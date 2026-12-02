@@ -2,7 +2,11 @@
 
 **Status: the module list and the direction of use between modules were agreed by the owner on 2026-12-02.** It is
 step 3 of the order of work, first pass: the modules, what each one is for, and which way the dependencies run. The
-interface documents (one per boundary, listed in section 4) are written next and are not agreed yet. No code exists.
+interface documents (one per boundary, listed in section 4) are proposals and are not agreed yet. No code exists.
+
+Later on 2026-12-02 the owner settled five points the first interface documents raised. Four of them change entries
+below (`schema`, `graph`, `views`, `tools`, `callpath`, `host`); no module was added and no "may use" list changed.
+They are listed in section 5.
 
 It is built on [reflow2 as found](reflow2-as-found.md). Each choice below names the finding it answers.
 
@@ -38,7 +42,7 @@ flowchart TB
   exchange["exchange: import and export"]
   kinds["kinds: one unit per kind of record"]
   views["views: derived results, kept current"]
-  graph["graph: records and links of one design"]
+  gr["graph: records and links of one design"]
   search["search: full-text search"]
   schema["schema: the record types and link types"]
   store["store: keyed storage and batches"]
@@ -56,12 +60,12 @@ flowchart TB
   checks --> views
   kinds --> views
   kinds --> search
-  exchange --> graph
-  views --> graph
-  search --> graph
+  exchange --> gr
+  views --> gr
+  search --> gr
   search --> views
-  graph --> schema
-  graph --> store
+  gr --> schema
+  gr --> store
 ```
 
 Arrows a module has through another are left off the picture (for example `tools` also uses `graph`). The full
@@ -81,12 +85,17 @@ list is in each entry below.
 - **Job:** say what the 28 record types and 71 link types are, and check one record or link against them.
 - **May use:** nothing.
 - **Does the work for:** `describe_schema`.
-- **Draws from:** the 11 schema files and their checks.
+- **Draws from:** the 11 schema files and their checks. The files are a copy taken at reflow2 0.105.0; a later
+  change to reflow2's schema is brought across on purpose, as a recorded change.
+- **Also holds:** the definition of a property's value. `graph` hands it on as part of a record, so a module that
+  may use `graph` and not `schema` still reads values.
 
 ### graph
 
 - **Job:** the records and links of one design: read one, list one type, write, link, delete, and the design's
   identity. It hands out a read view and a write batch, and on commit it gives out the batch's list of changes.
+  It keeps which type each id has, as a key written with the record, so a record can be read by its id alone the
+  instant a design opens.
 - **May use:** `store`, `schema`.
 - **Holds no rule about any one kind of record.** It offers a place for a kind to register its rules (see `kinds`).
 - **Does the work for:** `get_node`, `scan_nodes`, `create_node`, `create_nodes`, `create_edge`, `create_edges`,
@@ -104,8 +113,8 @@ list is in each entry below.
 
 ### views
 
-- **Job:** the results worked out from the records and kept current: which type each id has, each record's
-  neighbours, counts per type.
+- **Job:** the results worked out from the records and kept current: each record's neighbours, and counts beyond
+  what a count of keys gives.
 - **May use:** `graph`.
 - **Answers:** rule 4.
 
@@ -171,6 +180,9 @@ list is in each entry below.
 - **Job:** one handler per tool: the tool's name, its published arguments, and the reply it builds. Handlers are
   short and grouped by family (read, write, link, report, across designs). It also holds the tool list.
 - **May use:** every module above except `host` and `callpath`.
+- **Also offers:** the one "put a design together" function: open the store, make the open design, register each
+  kind's rules, attach the derived results and the text index. It is here because `tools` is the one module below
+  `host` that may use all of those.
 - **Does the work for:** `find_tools`.
 - **Tool count:** 66 (the 44 starting tools, the seventeen, the delete tool, and the four hub tools).
 
@@ -180,6 +192,8 @@ list is in each entry below.
   a hub when asked, check the arguments, work out who is calling, check they may write, open and commit the batch,
   cut a write's reply to a receipt, attach hints, hold the reply to its size limit.
 - **May use:** `tools`, `hub`, `graph`, `kinds`.
+- **Passes up to `host`:** the "put a design together" function that `tools` offers, so `host` can open a design
+  without naming the modules a design is made of.
 - **Which of reflow2's steps are kept:** a step is kept when an acceptance check depends on it. The steps no
   acceptance check depends on are listed for the owner in step 4, not carried over by default.
 
@@ -188,7 +202,8 @@ list is in each entry below.
 - **Job:** speak the protocol through the official Rust SDK and run the program in its ways of starting. Hosted,
   it holds many designs in one process, opens and closes them, takes the caller's name from the gateway, and
   limits calls in flight.
-- **May use:** `callpath`, `hub`, `store`.
+- **May use:** `callpath`, `hub`, `store`. It opens a design through the "put a design together" function that
+  `callpath` passes up; it does not use `graph`, `kinds`, `views` or `search`.
 - **Ways to start, proposed:** serve one design over stdio; serve many designs over HTTP behind flo2.io; run one
   tool, an import or an export from the shell. reflow2 has more than a dozen.
 
@@ -226,7 +241,19 @@ list is in each entry below.
 And the three outward ones: the tools as a client sees them (names, arguments, replies), the import and export
 file, and what the gateway sends.
 
-## 5. Not decided here
+## 5. Decided after the first pass, and not decided here
+
+Settled by the owner on 2026-12-02, after the first four interface documents raised them:
+
+| Point | Decided | Where it shows |
+|---|---|---|
+| Which module puts an open design together | `tools` offers one function; `callpath` passes it up to `host` | the `tools`, `callpath` and `host` entries; interface 3 |
+| Where "which type has this id" lives | in `graph`, as a key written with the record | the `graph` and `views` entries; interface 3 |
+| Where the schema files live | copied into flo2-core at reflow2 0.105.0; later changes come across on purpose | the `schema` entry; interface 2 |
+| Where a property's value is defined | in `schema`, handed on by `graph`; no fourteenth crate | the `schema` entry; interface 2 |
+| The near-match check inside a batch | the kind's rule also compares against the records the batch has made so far | interface 5; interface 4 when written |
+
+Not decided here:
 
 - The interface documents themselves.
 - Which on-disk store is the lasting choice. The storage boundary is drawn so that it can be changed.

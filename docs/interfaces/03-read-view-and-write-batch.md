@@ -1,0 +1,198 @@
+# Interface 3: read view and write batch
+
+**Status: proposed on 2026-12-02. Not agreed by the owner yet, except the two points in section 7 that the owner
+settled on 2026-12-02.** It is one of the interface documents that section 4 of the [module list](../modules.md)
+calls for. It says what `graph` offers every module above it. No code exists.
+
+It is built on [reflow2 as found](../reflow2-as-found.md), sections 1, 2, 5 and 8, and on interfaces
+[1 (storage)](01-storage.md) and [2 (schema)](02-schema.md).
+
+## 1. The sides
+
+| Side | Module | What it does at this boundary |
+|---|---|---|
+| Provides | `graph` | the records and links of one design, as a read view or a write batch |
+| Uses | `views`, `search` | read, to build and to answer |
+| Uses | `kinds` | read, and write through a batch |
+| Uses | `checks` | read only |
+| Uses | `exchange` | read for an export; write through an import batch |
+| Uses | `hub` | read, and write through a batch |
+| Uses | `tools` | hands a view or a batch to the modules that do a tool's work |
+| Uses | `callpath` | opens the batch for a call and commits or discards it |
+
+This is rule 2 of the module list made concrete: a tool is handed **a read view or a write batch of one design
+and nothing wider**. No key, stored byte or store is offered here.
+
+```mermaid
+flowchart TB
+  above["views, search, kinds, checks, exchange, hub, tools, callpath"]
+  gr["graph"]
+  schema["schema"]
+  store["store"]
+  above -- "ask for a view; ask for a batch; read; write; commit or discard" --> gr
+  gr -- "records, links, stamps, a receipt, refusals" --> above
+  gr -- "check this write" --> schema
+  gr -- "take a view; commit" --> store
+```
+
+## 2. The three things handed out
+
+| Thing | What it is | How many at once |
+|---|---|---|
+| **An open design** | one design whose store is open; the thing a view or a batch is asked of | one per design in a process |
+| **A read view** | the design as it stood at one commit number | any number; none makes a writer wait |
+| **A write batch** | the design plus the writes made so far in this batch, not yet committed | one per design |
+
+**A record** is: its type, its id, and its properties (a map from a property's name to a value, as interface 2
+defines a value). **A link** is: its type, the id of the record it leaves, the id of the record it enters, and
+its properties.
+
+## 3. What crosses
+
+### Asked of an open design
+
+| Ask | Given | Answer |
+|---|---|---|
+| A read view | nothing | a view of the last commit; never waits |
+| A write batch | ordinary or import (section 4, rule 6); how long to wait | a batch, or "busy" when another batch is still open after the wait |
+| The design's identity | nothing | its id and name |
+
+### Asked of a read view (and of a write batch, which answers the same asks)
+
+| Ask | Given | Answer |
+|---|---|---|
+| The commit number | nothing | the number this view is as of |
+| One record | its type and id | the record, or "absent" |
+| One record, type not known | its id | the record; "absent"; or the list of types, when more than one type holds that id |
+| The records of one type | the type | a stream of records |
+| How many records | a type, or none for all types | a number; no record is read |
+| The links out of a record | its id; optionally a link type | a stream of links; a link type is narrowed by the key, not after the read |
+| The links into a record | its id; optionally a link type | the same |
+| One link | its type and both ends | the link, or "absent" |
+| Every link of one type | the type | a stream of links |
+| Records by an indexed property | a type, a property, a value | a stream of records |
+| A record's stamps | its type and id | when it was created, when it last changed, and whether those times were written here or came in with an import |
+| The full-text properties of a type | the type | their names (handed on from `schema`, because `search` may not use `schema`) |
+| A derived result | which one | what `views` attached to this view (interface 5) |
+
+Two things can be put around a view by whoever holds it:
+
+- **A read counter**: it counts each kind of ask. Step 4 uses it to hold a tool to a number of reads, which does
+  not change from one machine to the next the way a duration does.
+- **A stop signal**: when it is raised, the next pull on any stream of this view ends with "stopped". This is how
+  a call that has run past its time is ended without holding anything.
+
+### Asked of a write batch only
+
+| Ask | Given | Answer |
+|---|---|---|
+| Put a record | type, id, properties; one of: must be new, must exist, either | done, with the names of any undeclared properties; or a refusal |
+| Change some properties of a record | type, id, the properties to set, the properties to remove | done; or a refusal |
+| Delete a record | type, id | done; its links are deleted with it |
+| Put a link | type, both ends, properties | done; or a refusal |
+| Delete a link | type, both ends | done; or "absent" |
+| Mark a point | nothing | a mark |
+| Go back to a mark | a mark | every write since the mark is undone |
+| Commit | nothing | a receipt: the new commit number, the list of changes (interface 5), the undeclared properties met |
+| Discard | nothing | nothing is written |
+
+A batch that is let go of without a commit is discarded.
+
+## 4. Rules that hold
+
+1. **A view answers every ask as of one commit number.** Records, links, stamps and derived results read through
+   one view agree with each other. A view is never changed by a later commit.
+2. **A batch reads its own writes.** A read asked of a batch sees the committed design plus what the batch has
+   written so far. Nothing outside the batch sees those writes before the commit.
+3. **A commit is whole or not at all**, and is on disk when the receipt is returned (how firmly on disk is the
+   open point in interface 1).
+4. **One batch per design at a time.** A second ask for a batch waits, up to the time it was given, then answers
+   "busy". Asking for a read view never waits.
+5. **Every ordinary write is checked against the schema** (interface 2) and refused if the check refuses it. A
+   kind's own rules run at the points interface 4 names. `graph` itself holds no rule about any one kind of
+   record.
+6. **An import batch is the one exception.** It stores what it is given: schema findings are reported in the
+   receipt and not enforced, no kind's rules run, and the stamps the import file carries are kept instead of new
+   ones. Only `exchange` opens one. A check in step 4 holds that no other module does.
+7. **A link's ends must exist when the link is put** in an ordinary batch (a record put earlier in the same batch
+   counts), because the check of a link needs the types at both ends. An import batch reports a link whose end is
+   missing and keeps it.
+8. **A property that is paired with a link is kept in step by `graph`.** Where the schema says a property and a
+   link are two copies of one relation, writing the record writes the link in the same batch. Putting or deleting
+   such a link directly is refused.
+9. **Stamps are written by `graph`, not by the caller.** A property under a reserved stamp name in a caller's
+   write is refused. A write that changes nothing keeps the record's stamps.
+10. **Opening a design scans nothing** (rule 6 of the module list). The design's identity is read from the store
+    itself, by one key. Anything reflow2 repaired by scanning at open is done at import instead.
+11. **A stream uses bounded memory** and keeps its view alive until it is let go of.
+12. **An id is any text without a zero byte.** That is reflow2's rule, kept so that every existing id imports.
+
+## 5. Failures
+
+| Failure | When | What it carries |
+|---|---|---|
+| Type not known | any ask naming a record or link type | the name asked for |
+| Refused by the schema | a write in an ordinary batch | the first refusal: type, property, reason, in reflow2's words |
+| Refused by a kind's rule | a write in an ordinary batch | the kind's refusal, passed up unchanged (its words are the tool's behaviour) |
+| Already exists, or does not exist | a put that said "must be new" or "must exist"; a link whose end is missing | which record |
+| A paired link written directly | put or delete a link | which property rules it |
+| Busy | asking for a batch | how long was waited |
+| Stopped | a pull on a stream after the stop signal | nothing |
+| Storage failed | any ask | the store's message, unchanged |
+
+A failure inside a batch leaves the batch open and unchanged by the failed write. The holder decides whether to go
+back to a mark, discard, or go on.
+
+## 6. Different from reflow2 0.105.0
+
+| In reflow2 | Here | Finding answered (reflow2 as found) |
+|---|---|---|
+| One type, `DesignGraph`, holds storage and 69% of the library's functions | `graph` holds records and links only; a kind's rules live in `kinds`, reports in `checks` | section 1; section 5 |
+| A tool is handed the whole design object and the whole service | a tool is handed a view or a batch | section 1 |
+| One lock per design; a long read makes a write wait | a view holds nothing a writer waits on | section 8, row 1 |
+| Opening scans every record once and every link twice | opening reads one key | section 2 |
+| Finding a record from its id alone asks each of the 28 record types in turn | `graph` keeps "which type has this id" as a key, written with the record | none in reflow2 as found; read from `graph.rs` for this document. Decided, section 7 |
+| The design's id is kept in a file beside the store, because the id starts every key | it is kept in the store, because one store holds one design | section 2 |
+| A link's properties are written three times; one of the three copies is never scanned | the layout is `graph`'s own to choose, by measurement | section 2, the key-space table |
+| Nested batches inside the storage engine | marks inside one batch | none; it keeps what the callers need and takes the engine out of it |
+| An import writes through the same functions as any write, with a mode that says whose stamps to keep | two ways to open a batch, chosen where the batch is opened | the `exchange` entry of the module list: an import stores everything it is given |
+
+## 7. Decided by the owner, and not decided
+
+Decided on 2026-12-02:
+
+- **Which module puts an open design together.** Opening a design means: open the store (`store`), make the open
+  design (`graph`), register each kind's rules (`kinds`), attach the derived results (`views`) and the text index
+  (`search`). `host` holds the open designs but may use only `callpath`, `hub` and `store`, so it cannot name the
+  others. `tools`, the one module below `host` that may use all of them, offers a single "put a design together"
+  function, and `callpath` passes it up to `host`. The other way was to let `host` use `graph`, `kinds`, `views`
+  and `search` directly, which would have widened the agreed module list.
+- **Where "which type has this id" lives.** In `graph`, as a plain key written with the record. Reading one record
+  by its id alone needs it, and it has to be right the instant a design opens. `views` keeps what takes working
+  out: neighbours, and counts beyond what a key count gives. The module list's `graph` and `views` entries were
+  changed to say so.
+
+Not decided:
+
+- **The layout of keys**, including whether links keep a third copy. `graph`'s own design, settled by measurement
+  against the speed limits.
+- **Whether a stamp keeps reflow2's seal** (a keyed mark that shows a stamp was written by the server). It turns
+  on whether the export file or any kept tool's reply shows it; to be settled with the import and export file's
+  document.
+- **How long asking for a batch waits** before "busy", and whether `callpath` tries again.
+- **Whether a write that leaves a record unchanged shows in the list of changes.** Proposed: no.
+
+## 8. What a check of this interface would show
+
+For step 4.
+
+- A view taken before a commit reads the same records, links, counts and derived results after it.
+- A read inside a batch sees the batch's writes; a view taken at the same moment does not.
+- Going back to a mark undoes exactly the writes since it.
+- A second batch asked for while one is open answers "busy" after its wait, and a view asked for at the same time
+  answers at once.
+- Opening a design of 10,000 records reads a fixed, small number of keys (counted at the store).
+- Narrowing links by type reads only links of that type (counted at the store).
+- An import batch stores a record an ordinary batch refuses, reports it, and keeps the stamps it came with.
+- Only `exchange` opens an import batch (read from the crates' sources).
+- Writing a record with a paired property writes its link; putting that link directly is refused.
