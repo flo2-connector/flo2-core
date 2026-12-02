@@ -1,0 +1,235 @@
+# flo2-core: modules and what each may use
+
+**Status: the module list and the direction of use between modules were agreed by the owner on 2026-12-02.** It is
+step 3 of the order of work, first pass: the modules, what each one is for, and which way the dependencies run. The
+interface documents (one per boundary, listed in section 4) are written next and are not agreed yet. No code exists.
+
+It is built on [reflow2 as found](reflow2-as-found.md). Each choice below names the finding it answers.
+
+## 1. The rules of the structure
+
+Seven rules. Each is a response to something seen in reflow2 0.105.0.
+
+| # | Rule | What it answers in reflow2 as found |
+|---|---|---|
+| 1 | **One crate per module, and a module uses only the modules its entry lists.** Cargo refuses a cycle between crates, so the compiler keeps the layers. | 59 of 124 library files call each other in one cycle (section 1). |
+| 2 | **No type owns everything.** A tool is handed a read view or a write batch of one design and nothing wider. | `DesignGraph` owns 69% of the library; `ReflowService` owns all 200 tools (section 1). |
+| 3 | **A rule about one kind of record lives with that kind**: its constructor, its status moves, its guards and what is worked out when it is read. | Rules for one kind sit inside the general create, link and read functions, so a plain read reaches 4,000 lines of reasoning code (section 5). |
+| 4 | **Derived results are kept current from each committed batch's list of changes.** They are not thrown away on a write. | Any write drops every derived result; the next call rebuilds by full scan (section 2). |
+| 5 | **A read works on a point-in-time view and holds nothing a writer waits on.** One writer per design at a time; a write is one batch, whole or not at all. | One lock per design, held by long reads on the worker threads (sections 2 and 8). |
+| 6 | **Opening a design scans nothing.** One-time conversions of old data happen at import. | Every open scans all records once and all links twice (section 2). |
+| 7 | **Each step around a call is its own stage**, and no stage scans records or touches a file on the calling thread. | The agent lookup scans every contributor and the usage file is opened on every call (section 3). |
+
+Rules 4 to 7 are structure chosen so the speed limits can be met. Whether they are met is measured when building,
+not claimed here.
+
+## 2. The modules
+
+Thirteen modules. An arrow reads "uses".
+
+```mermaid
+flowchart TB
+  host["host: the protocol, the ways it runs, many designs in one process"]
+  callpath["callpath: the steps around every call"]
+  tools["tools: one handler per tool, and the tool list"]
+  skills["skills: the kept skill texts"]
+  hub["hub: working across designs"]
+  checks["checks: the whole-design reports, one check per unit"]
+  exchange["exchange: import and export"]
+  kinds["kinds: one unit per kind of record"]
+  views["views: derived results, kept current"]
+  graph["graph: records and links of one design"]
+  search["search: full-text search"]
+  schema["schema: the record types and link types"]
+  store["store: keyed storage and batches"]
+
+  host --> callpath --> tools
+  host --> hub
+  tools --> skills
+  tools --> hub
+  tools --> checks
+  tools --> exchange
+  tools --> kinds
+  hub --> checks
+  hub --> exchange
+  checks --> kinds
+  checks --> views
+  kinds --> views
+  kinds --> search
+  exchange --> graph
+  views --> graph
+  search --> graph
+  search --> views
+  graph --> schema
+  graph --> store
+```
+
+Arrows a module has through another are left off the picture (for example `tools` also uses `graph`). The full
+list is in each entry below.
+
+### store
+
+- **Job:** keep and return keyed values for one design, commit a batch whole or not at all, and give a
+  point-in-time view to read from.
+- **May use:** nothing.
+- **Different from reflow2:** a scan returns a stream, not one list; a count does not read values; the link type is
+  filtered by the key. Two backends to start: in memory (for tests) and RocksDB.
+- **Draws from:** `foundation/store/`, which is already nearly a clean lower layer.
+
+### schema
+
+- **Job:** say what the 28 record types and 71 link types are, and check one record or link against them.
+- **May use:** nothing.
+- **Does the work for:** `describe_schema`.
+- **Draws from:** the 11 schema files and their checks.
+
+### graph
+
+- **Job:** the records and links of one design: read one, list one type, write, link, delete, and the design's
+  identity. It hands out a read view and a write batch, and on commit it gives out the batch's list of changes.
+- **May use:** `store`, `schema`.
+- **Holds no rule about any one kind of record.** It offers a place for a kind to register its rules (see `kinds`).
+- **Does the work for:** `get_node`, `scan_nodes`, `create_node`, `create_nodes`, `create_edge`, `create_edges`,
+  `delete_edge`, `delete_node`, `replace_text`, `design_identity`.
+- **Draws from:** the storage half of `graph.rs` and `graph_read.rs`, paired-link upkeep.
+
+### search
+
+- **Job:** full-text search over the prose of records, kept in step with the store from each batch's list of
+  changes.
+- **May use:** `graph`, `views`.
+- **Does the work for:** `search_design`.
+- **Different from reflow2:** no index commit on every write; a hit's linked records come from `views`, not from
+  about 27 link scans per hit.
+
+### views
+
+- **Job:** the results worked out from the records and kept current: which type each id has, each record's
+  neighbours, counts per type.
+- **May use:** `graph`.
+- **Answers:** rule 4.
+
+### kinds
+
+- **Job:** everything that is particular to one kind of record or link, one unit per kind. A unit holds the kind's
+  constructor, its status moves, its guards (for example: intent moves only on the owner's word; the near-match
+  check before a new record), and what is worked out when the record is read.
+- **May use:** `graph`, `schema`, `views`, `search`.
+- **Units, to start:** requirement, capability, decision, constraint and targets, verification, finding, artifact
+  and checksums, change event and snapshot, epoch and release, question and answer, typed links and their review,
+  claims and seats, project start.
+- **Does the work for (33 tools):** `add_requirement`, `set_requirement_status`, `set_requirement_lineage`,
+  `add_capability`, `set_capability_status`, `add_decision`, `set_decision_status`, `add_constraint`,
+  `set_closure_criterion`, `set_quality_target`, `add_verification`, `set_verification_status`, `record_finding`,
+  `add_artifact`, `link_artifact`, `set_artifact_checksums`, `add_change_event`, `snapshot_before_change`,
+  `add_epoch`, `plan_epoch`, `add_release`, `release_includes_all`, `ask_question`, `answer_question`, `genesis`,
+  `draw_edges`, `governed_by`, `realizes`, `authored_by`, `review_relations`, `claim_region`, `release_claim`,
+  `mint_seat`.
+- **Answers:** rule 3. `graph` compiles without `kinds`, and at run time only the rules of the kind being read or
+  written are run.
+
+### checks
+
+- **Job:** the reports that read a whole design. Each check is its own unit that takes a read view and returns
+  findings; a report is a named set of checks.
+- **May use:** `graph`, `schema`, `views`, `kinds`.
+- **Does the work for (12 tools):** `loop_status`, `graph_report`, `detect_gaps`, `gap_to_prompt`,
+  `acknowledge_gaps`, `propagate_from`, `arrival_delta`, `closure_report`, `what_next`, `unclaimed_findings`,
+  `reconcile_artifacts`, `open_questions`.
+- **How reflow2's code comes over:** one check at a time, each against its own tests. Half of what the starting
+  tools reach sits behind four of these tools, so this is where most of the brought-over code lands.
+
+### exchange
+
+- **Job:** bring a design in and write one out, without losing anything. One-time conversions of old data are done
+  here.
+- **May use:** `graph`, `schema`.
+- **Does the work for:** `import_graph`, `export_graph`.
+- **Why it is apart from `kinds`:** an import must store every record and link it is given, including ones today's
+  rules would refuse.
+
+### hub
+
+- **Job:** working across designs: which designs a hub names and how each stands to it, sending a requirement or
+  decision down to a part, a reference to a record in another design, and carrying a search or a change's spread
+  from one member to the next.
+- **May use:** `graph`, `views`, `kinds`, `checks`, `exchange`. It reaches another design only through a
+  "find a design by its id" interface that `host` provides.
+- **Does the work for:** `external_dependency`, `upstream_status`, `receive_from_design`, `send_to_design`, and the
+  `member` argument that sends any tool to one member of a hub. `compose_and_analyse` (the composed check across
+  three or more designs) is left out, on the owner's word of 2026-12-02.
+- **Draws from:** `service/view.rs`, `upstream.rs`, `tools/exchange.rs`.
+
+### skills
+
+- **Job:** the fourteen kept skill texts and the opening instructions, as data.
+- **May use:** nothing.
+- **Does the work for:** `get_skill`, `get_instructions`.
+
+### tools
+
+- **Job:** one handler per tool: the tool's name, its published arguments, and the reply it builds. Handlers are
+  short and grouped by family (read, write, link, report, across designs). It also holds the tool list.
+- **May use:** every module above except `host` and `callpath`.
+- **Does the work for:** `find_tools`.
+- **Tool count:** 66 (the 44 starting tools, the seventeen, the delete tool, and the four hub tools).
+
+### callpath
+
+- **Job:** the steps around every call, as an ordered list of separate stages: send the call to another member of
+  a hub when asked, check the arguments, work out who is calling, check they may write, open and commit the batch,
+  cut a write's reply to a receipt, attach hints, hold the reply to its size limit.
+- **May use:** `tools`, `hub`, `graph`, `kinds`.
+- **Which of reflow2's steps are kept:** a step is kept when an acceptance check depends on it. The steps no
+  acceptance check depends on are listed for the owner in step 4, not carried over by default.
+
+### host
+
+- **Job:** speak the protocol through the official Rust SDK and run the program in its ways of starting. Hosted,
+  it holds many designs in one process, opens and closes them, takes the caller's name from the gateway, and
+  limits calls in flight.
+- **May use:** `callpath`, `hub`, `store`.
+- **Ways to start, proposed:** serve one design over stdio; serve many designs over HTTP behind flo2.io; run one
+  tool, an import or an export from the shell. reflow2 has more than a dozen.
+
+### plugin packaging (not a crate)
+
+- **Job:** the files that make flo2-core installable as a plugin, in Claude Code's plugin format and in the Agent
+  Plugins spec. They name the built program and say how to start it.
+- **Files, not code.** It is an item beside the thirteen crates, not a fourteenth: it uses no module and no
+  module uses it.
+- **Answers:** the requirement that flo2-core ships as a plugin in both formats.
+
+## 3. What lies outside flo2-core, and where it meets it
+
+| Outside | Meets flo2-core at | Through |
+|---|---|---|
+| A coding agent on a person's machine | `host` | the protocol over stdio |
+| flo2.io's gateway, on behalf of a signed-in person | `host` | the protocol over HTTP; the gateway names the caller |
+| A design exported from reflow2 | `exchange` | reflow2's export file |
+| The files of the project a design describes | `kinds` (artifact and checksums) | checksums the caller sends, or files read locally |
+| Another design of the same hub | `hub` | "find a design by its id", provided by `host` |
+| A person installing the plugin | plugin packaging | the plugin files, which start `host` over stdio |
+
+## 4. The boundaries, each to get one interface document
+
+1. **Storage:** what `store` offers `graph`.
+2. **Schema:** what `schema` offers `graph`, `kinds`, `checks` and `exchange`.
+3. **Read view and write batch:** what `graph` offers every module above it.
+4. **A kind's rules:** what a unit of `kinds` registers with `graph`, and when each is run.
+5. **List of changes:** what `graph` gives `views` and `search` when a batch commits.
+6. **A check:** what a unit of `checks` takes and returns.
+7. **A tool:** what a handler in `tools` offers `callpath`.
+8. **Find a design by its id:** what `host` offers `hub`.
+9. **A session:** what `host` tells `callpath` about the caller and the connection.
+
+And the three outward ones: the tools as a client sees them (names, arguments, replies), the import and export
+file, and what the gateway sends.
+
+## 5. Not decided here
+
+- The interface documents themselves.
+- Which on-disk store is the lasting choice. The storage boundary is drawn so that it can be changed.
+- Which steps around a call are kept (step 4, from the acceptance checks).
+- Speed limits for the tools added to the starting 44.
+- How the 100-people-at-once requirement is measured.
