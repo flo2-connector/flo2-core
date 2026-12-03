@@ -127,7 +127,9 @@ Decided on 2026-12-02:
   0.105.0 already answers a later protocol version that treats each call on its own, and `loop_status` uses the
   counts to say that a write is owed after many reads.
 - **How the acting agent is found.** It is taken only when the call or the gateway names it. Guessing it from the
-  client's name is dropped, unless an acceptance check depends on it (step 4 says whether one does).
+  client's name is dropped. Step 4's count found seven reflow2 0.105.0 tests that depend on the guess, all in one
+  file, and the owner decided the same day that they are named differences and are not restated
+  ([the checks](../checks.md), section 6).
 - **Whether flo2-core checks a signed token itself.** No, to start: trusted gateway only (interface 12). reflow2
   can sit behind a trusted gateway or check a signed token on its own.
 - **Which protocol versions are answered.** The ones reflow2 0.105.0 answers, so a client that works with it works

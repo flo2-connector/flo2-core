@@ -166,11 +166,12 @@ Decided on 2026-12-02:
   exported is left out with it.
 - **flo2-core does not read a design's pinned designs from export files in a folder, to start** (interface 8,
   section 8). It goes with the point above.
+- **How the measurement is run.** Some designs on flo2.io belong to other people. The measurement reports counts
+  only: how many designs, records and links, and how many faults of each kind. It prints no content of any design,
+  no design's name and no person's name. Running it against the live flo2.io still needs the owner's word.
 
 Not decided:
 
-- **How the measurement is run.** Some designs on flo2.io belong to other people. The measurement reports counts
-  only and prints no content, and it needs the owner's word before it is run.
 - **Whether `export_graph` refuses `path` when hosted.** reflow2 0.105.0's engine does not (see below); interface
   12, rule 6, says that hosted no tool opens a file by a path. Proposed: refused here, in the same words as for
   `import_graph`, so the rule does not rest on the gateway alone. A person on flo2.io sees no change, because the
