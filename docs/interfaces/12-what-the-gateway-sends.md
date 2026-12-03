@@ -1,8 +1,9 @@
 # Interface 12: what the gateway sends
 
-**Status: proposed on 2026-12-02. Not agreed by the owner yet.** It is one of the three outward interface documents
-that section 4 of the [module list](../modules.md) calls for. It says what flo2.io's gateway sends flo2-core with a
-call, what flo2-core takes on trust from it, and what it answers. No code exists.
+**Status: proposed on 2026-12-02. On that day the owner agreed the points listed as decided in section 9; the rest
+is not agreed yet.** It is one of the three outward interface documents that section 4 of the
+[module list](../modules.md) calls for. It says what flo2.io's gateway sends flo2-core with a call, what flo2-core
+takes on trust from it, and what it answers. No code exists.
 
 It is built on the requirement that flo2-core runs hosted behind flo2.io, on
 [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for this document,
@@ -86,7 +87,7 @@ flo2-core is told, when it is started, the name of the one gateway in front of i
 | # | Layer | Refuses with |
 |---|---|---|
 | 1 | The probes are answered first, whatever else is wrong | none |
-| 2 | The host name the request was sent to must be one the operator listed | 400 |
+| 2 | The host name the request was sent to must be one the operator listed | 403, naming the host and the hosts allowed; 400 when the request names no host, or one that is not a host name |
 | 3 | The request must not be over the size allowed (4 MiB unless set; in reflow2 it may be set from 64 KiB to 512 MiB) | 413, with the limit |
 | 4 | The address must name a design in the folder | 404 |
 | 5 | The design must be open, or able to be opened now | 503, with how many seconds to wait (5 in reflow2) |
@@ -123,29 +124,43 @@ more layer, between 2 and 3, when it checks signed tokens itself (section 9).
 | In reflow2 | Here | Why |
 |---|---|---|
 | Each open design has its own protocol service and its own table of sessions | one host; a session belongs to a connection, not to a design | reflow2 as found, section 3; interface 9 |
-| The engine can also check a signed token itself, with the operator's mapping from token to contributor | proposed: trusted gateway only, to start (section 9) | fewer ways to start (reflow2 as found, section 3: 57 flags) |
-| A request to an unknown path is answered with the list of every design in the folder | proposed: "not found", with no list (section 9) | the list names designs to whoever asked |
+| The engine can also check a signed token itself, with the operator's mapping from token to contributor | trusted gateway only, to start (section 9) | fewer ways to start (reflow2 as found, section 3: 57 flags) |
+| A request to an unknown path is answered with the list of every design in the folder | "not found", with no list (section 9) | the list names designs to whoever asked |
 | A hub's member is reached by making a fresh session on the member's own service | `hub` is handed an open design by the finder (interface 8) | interface 8 |
 
-## 9. Not decided
+## 9. Decided by the owner, and not decided
 
-Each of these needs the owner's word, because flo2.io's gateway is a separate product that has to agree.
+flo2.io's gateway is a separate product, and it has to agree with each of these.
+
+Decided on 2026-12-02:
 
 - **The names the metadata travels under, and the shape of the address.** reflow2's names begin with its own name,
-  and its addresses have a fixed shape. Proposed: flo2-core keeps both exactly, to start. flo2.io's gateway can
-  then be pointed at reflow2 or at flo2-core for a given design without a change to the gateway, which is what
-  makes a side-by-side trial possible. New names can be added beside the old ones later, and the old ones retired
-  only after a release that says so.
-- **Whether flo2-core checks signed tokens itself.** Proposed: no, to start. flo2.io signs people in; a second way
-  in is a second thing to keep safe.
-- **What an unknown path answers.** Proposed: "not found" and how an address is formed, with no list of designs.
+  and its addresses have a fixed shape. flo2-core keeps both exactly, to start. flo2.io's gateway can then be
+  pointed at reflow2 or at flo2-core for a given design without a change to the gateway, which is what makes a
+  side-by-side trial possible. New names can be added beside the old ones later, and the old ones retired only
+  after a release that says so.
+- **flo2-core does not check signed tokens itself, to start.** flo2.io signs people in; a second way in is a
+  second thing to keep safe.
+- **An unknown path answers "not found"**, and how an address is formed, with no list of designs.
+- **Which protocol versions are answered** (also interface 9). The versions reflow2 0.105.0 answers, which already
+  include one in which each call stands alone.
+
+Not decided:
+
 - **Whether the gateway goes on speaking to one engine per design or one for all.** That is flo2.io's choice; this
   interface is the same either way.
-- **Which protocol versions are answered** (also interface 9). reflow2 0.105.0 already answers a
-  version in which each call stands alone. Proposed: flo2-core answers the versions reflow2 0.105.0 answers.
 
-Not established in reflow2 0.105.0, to be read from the source before step 4: the exact words of the refusal for
-an unlisted host name; how the protocol library keys a session.
+Read from reflow2 0.105.0's source on 2026-12-02, after this document was first written:
+
+- **An unlisted host name is answered 403**, in plain text that names the host asked for, the hosts allowed, and
+  the setting that would admit it. A request that names no host, or one that is not a host name, is answered 400.
+  This document first said 400 for both; section 5 now says what the source says.
+- **A session is keyed by an id the protocol library issues** when a connection opens, which the client sends back
+  with each request. A request that is not an opening one and carries no id is answered 400, and one whose id is
+  not known 404. reflow2 keeps one table of ids for each open design, so an id issued at one design's address is
+  not known at another's. Here a session belongs to a connection, not to a design (section 8).
+- **Five protocol versions are answered**, from 2024-11-05 to 2026-07-28. The last is the one in which each call
+  stands alone and no id is issued. The list is the protocol library's own, at the version reflow2 pins.
 
 ## 10. What a check of this interface would show
 

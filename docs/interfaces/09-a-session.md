@@ -1,8 +1,9 @@
 # Interface 9: a session
 
-**Status: proposed on 2026-12-02. Not agreed by the owner yet.** It is one of the interface documents that section 4
-of the [module list](../modules.md) calls for. It says what `host` tells `callpath` about the caller and the
-connection, once per connection and once per call. No code exists.
+**Status: proposed on 2026-12-02. On that day the owner agreed the points listed as decided in section 7; the rest
+is not agreed yet.** It is one of the interface documents that section 4 of the [module list](../modules.md) calls
+for. It says what `host` tells `callpath` about the caller and the connection, once per connection and once per
+call. No code exists.
 
 It is built on [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for
 this document, and on interfaces [4 (a kind's rules)](04-a-kinds-rules.md), [7 (a tool)](07-a-tool.md),
@@ -21,7 +22,7 @@ this document, and on interfaces [4 (a kind's rules)](04-a-kinds-rules.md), [7 (
 
 **Where the shape is declared.** `host` may use `callpath`, and `callpath` may not use `host` (the module list). So
 the session's shape and the four asks of section 3 are declared in `callpath`; `host` fills a session in and
-asks. Proposed: it keeps every use between modules one-way, with no new module.
+asks. The owner agreed this on 2026-12-02: it keeps every use between modules one-way, with no new module.
 
 ```mermaid
 flowchart TB
@@ -61,7 +62,7 @@ flowchart TB
 | The design's owners, as the host names them | given as information; it grants nothing in the design (rule 5) |
 | The finder | interface 8 |
 | When the call arrived, and the stop signal | the stop signal is raised when the client cancels, the connection drops, or the call's time is over |
-| What this connection has done so far | the counts of its reads and writes, and whether they are counted at all (section 8) |
+| What this connection has done so far | the counts of its reads and writes, and whether they are counted at all (section 7) |
 
 ## 3. What crosses
 
@@ -109,7 +110,7 @@ All four are asked by `host` of `callpath`.
 |---|---|---|
 | The session is fields of the service object, which every handler can read and change | a value `host` makes and `callpath` narrows | section 1 |
 | Each open design has its own service and its own sessions | one host holds the sessions; a design holds none | section 3, hosting |
-| The acting agent is found by scanning every contributor for the client's name, under the design's lock, on every call | an indexed read, or not done (section 8) | section 3; section 8 |
+| The acting agent is found by scanning every contributor for the client's name, under the design's lock, on every call | taken only when the call or the gateway names it; nothing is scanned (section 7) | section 3; section 8 |
 | When a connection opens, the client's name is written to a file beside the store and a line to the usage file, on the worker thread | if kept, handed to a writer of its own (rule 7 of the module list) | section 3 |
 | State is kept per session, per design, per process and in files beside the store | per call and per connection in the session; everything else in the design | section 3, hosting |
 
@@ -118,20 +119,24 @@ All four are asked by `host` of `callpath`.
 Decided earlier, and repeated here because this interface depends on it: flo2-core runs on a person's own machine
 and hosted behind flo2.io.
 
+Decided on 2026-12-02:
+
+- **Where the session's shape is declared.** In `callpath`; `host` fills a session in and asks (section 1).
+- **What is kept between calls.** The counts of a connection's reads and writes are kept where a connection lasts,
+  and the session says "not counted" where it does not, as reflow2 does today when it has no session. reflow2
+  0.105.0 already answers a later protocol version that treats each call on its own, and `loop_status` uses the
+  counts to say that a write is owed after many reads.
+- **How the acting agent is found.** It is taken only when the call or the gateway names it. Guessing it from the
+  client's name is dropped, unless an acceptance check depends on it (step 4 says whether one does).
+- **Whether flo2-core checks a signed token itself.** No, to start: trusted gateway only (interface 12). reflow2
+  can sit behind a trusted gateway or check a signed token on its own.
+- **Which protocol versions are answered.** The ones reflow2 0.105.0 answers, so a client that works with it works
+  here.
+
 Not decided:
 
-- **Whether anything is kept between calls at all.** reflow2 0.105.0 already answers a later protocol version
-  that treats each call on its own. reflow2 counts a connection's reads and writes, and `loop_status` uses the
-  counts to say that a write is owed after many reads. Proposed: the counts are kept where a connection lasts,
-  and the session says "not counted" where it does not, as reflow2 does today when it has no session.
-- **How the acting agent is found.** Proposed: taken only when the call or the gateway names it; the fallback of
-  guessing it from the client's name is dropped, unless an acceptance check depends on it (step 4).
-- **Whether flo2-core checks a signed token itself.** reflow2 can sit behind a trusted gateway or check a signed
-  token on its own. Proposed: trusted gateway only, to start (interface 12).
 - **What is recorded when a connection opens.** reflow2 writes the client's name beside the store and a usage
   line. Whether either is kept is step 4's.
-- **Which protocol versions are answered.** Proposed: the ones reflow2 0.105.0 answers, so a client that works
-  with it works here.
 
 ## 8. What a check of this interface would show
 

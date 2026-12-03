@@ -1,9 +1,9 @@
 # Interface 10: the tools as a client sees them
 
-**Status: proposed on 2026-12-02. Not agreed by the owner yet.** It is one of the three outward interface documents
-that section 4 of the [module list](../modules.md) calls for. It says what a client of flo2-core is given: the tool
-names, their arguments, the shape of a reply and of a refusal, and what the tool list says about each tool. No code
-exists.
+**Status: proposed on 2026-12-02. On that day the owner agreed the points listed as decided in section 9; the rest
+is not agreed yet.** It is one of the three outward interface documents that section 4 of the
+[module list](../modules.md) calls for. It says what a client of flo2-core is given: the tool names, their
+arguments, the shape of a reply and of a refusal, and what the tool list says about each tool. No code exists.
 
 It is built on the requirement that each kept tool keeps its name, arguments and behaviour as in reflow2 0.105.0,
 on [reflow2 as found](../reflow2-as-found.md), sections 3, 4 and 6, on a reading of reflow2 0.105.0's source for
@@ -102,7 +102,7 @@ done.
 
 reflow2 0.105.0 adds each of these to a tool's reply or description. Each changes what a client sees, so each is
 either part of "keeps its behaviour" or it is not, and that is settled in step 4 (question 6 of reflow2 as found).
-This document only lists them.
+Section 9 says which the owner has settled so far.
 
 | What | Where a client sees it |
 |---|---|
@@ -131,26 +131,34 @@ This document only lists them.
 
 | In reflow2 | Here | Why |
 |---|---|---|
-| About 200 tools are served. A client is listed a short list of 44 and reaches the rest through one tool that calls another tool by name | 66 tools, all listed (proposed; section 9) | the 66 are the whole product; the tool that calls another is not among them |
+| About 200 tools are served. A client is listed a short list of 44 and reaches the rest through one tool that calls another tool by name | 66 tools, all listed (section 9) | the 66 are the whole product; the tool that calls another is not among them |
 | The tool list is rebuilt for each listing, reading the design for recorded lessons | fixed at build time | reflow2 as found, section 3 |
 | Descriptions, hints and skill texts name tools from all 200 | each is edited to name only the 66, or the sentence is removed | a hint to call a tool that does not exist is a fault |
-| The reply's text is shaped by which client is calling | open (section 9) | reflow2 as found, section 3 |
+| The reply's text is shaped by which client is calling | one shape for every client (section 9) | reflow2 as found, section 3 |
 
-## 9. Not decided
+## 9. Decided by the owner, and not decided
 
-- **How the 66 are listed.** reflow2 lists 44 and hides the rest behind one tool, to keep the listing small for
-  an agent. That tool is not among the 66, and flo2-core's design holds no decision on a short list (searched on
-  2026-12-02). Proposed: list all 66, with no second listing and no tool that calls another; measure the size of
-  the listing in step 4 and bring it to the owner if it is too large for an agent's context.
-- **Which of section 6's additions are kept.** Step 4, from the acceptance checks; where no check depends on one,
-  it is the owner's choice. Proposed starting point: keep the receipt, the size limit and the cleaned-text note,
-  because agents act on them; leave the notice of removal until there is something to remove; decide hints,
-  lessons and the usage file one at a time.
-- **Whether the reply is shaped per client.** Proposed: one shape, data and one sentence of text, for every
-  client, unless a client is shown to need another.
+Decided on 2026-12-02:
+
+- **How the 66 are listed.** All 66 are listed, with no second listing and no tool that calls another. reflow2
+  lists 44 and hides the rest behind one tool, to keep the listing small for an agent; that tool is not among the
+  66. The size of the listing is measured in step 4, and brought to the owner if it is too large for an agent's
+  context.
+- **Three of section 6's additions are kept**: the receipt, the limit on a reply's size (rule 5) and the
+  cleaned-text note, because agents act on them.
+- **The reply has one shape for every client**: data and one sentence of text. It is not shaped by the client's
+  name.
+
+Not decided:
+
+- **The rest of section 6's additions**: hints, lessons on descriptions, the usage file and the notice of removal.
+  The owner agreed that each is decided on its own in step 4, from the acceptance checks; where no check depends
+  on one, it is the owner's choice. Proposed for the notice of removal: leave it until there is something to
+  remove.
 - **The names under which notes are served.** reflow2 serves the settling declaration and the hint names under
   names that begin with its own name. Proposed: keep those names unchanged, so flo2.io's gateway and any client
-  written against reflow2 read flo2-core's replies without change (also interface 12).
+  written against reflow2 read flo2-core's replies without change. The owner's decision to keep the names the
+  gateway uses exactly (interface 12) covers the ones the gateway reads; the rest were not put to the owner.
 - **Tool descriptions.** Whether each description is taken word for word, or shortened where it tells the story
   of a past fault. Proposed: word for word to start, apart from rule 4's edits; shortening is a later, measured
   change, because the descriptions are what agents were proven on.

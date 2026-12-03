@@ -1,6 +1,6 @@
 # Interface 3: read view and write batch
 
-**Status: proposed on 2026-12-02. Not agreed by the owner yet, except the two points in section 7 that the owner
+**Status: proposed on 2026-12-02. Not agreed by the owner yet, except the points in section 7 that the owner
 settled on 2026-12-02.** It is one of the interface documents that section 4 of the [module list](../modules.md)
 calls for. It says what `graph` offers every module above it. No code exists.
 
@@ -111,12 +111,15 @@ A batch that is let go of without a commit is discarded.
 5. **Every ordinary write is checked against the schema** (interface 2) and refused if the check refuses it. A
    kind's own rules run at the points interface 4 names. `graph` itself holds no rule about any one kind of
    record.
-6. **An import batch is the one exception.** It stores what it is given: schema findings are reported in the
-   receipt and not enforced, no kind's rules run, and the stamps the import file carries are kept instead of new
-   ones. Only `exchange` opens one. A check in step 4 holds that no other module does.
+6. **An import batch is the one exception.** No kind's rules run in it, and the stamps the import file carries are
+   kept instead of new ones. Everything it is given is checked against the schema and every fault is listed. It
+   keeps what the schema faults only when `exchange` asks it to. The tool `import_graph` does not ask, so one
+   fault refuses the whole import, as in reflow2 0.105.0 (interface 11). Only `exchange` opens an import batch. A
+   check in step 4 holds that no other module does.
 7. **A link's ends must exist when the link is put** in an ordinary batch (a record put earlier in the same batch
-   counts), because the check of a link needs the types at both ends. An import batch reports a link whose end is
-   missing and keeps it.
+   counts), because the check of a link needs the types at both ends. An import batch skips a link whose end is in
+   neither the file nor the design and names it in the report, as reflow2 does; the rest is imported. Rules 6 and
+   7 were reworded on 2026-12-02, on the owner's word.
 8. **A property that is paired with a link is kept in step by `graph`.** Where the schema says a property and a
    link are two copies of one relation, writing the record writes the link in the same batch. Putting or deleting
    such a link directly is refused.
@@ -155,7 +158,7 @@ back to a mark, discard, or go on.
 | The design's id is kept in a file beside the store, because the id starts every key | it is kept in the store, because one store holds one design | section 2 |
 | A link's properties are written three times; one of the three copies is never scanned | the layout is `graph`'s own to choose, by measurement | section 2, the key-space table |
 | Nested batches inside the storage engine | marks inside one batch | none; it keeps what the callers need and takes the engine out of it |
-| An import writes through the same functions as any write, with a mode that says whose stamps to keep | two ways to open a batch, chosen where the batch is opened | the `exchange` entry of the module list: an import stores everything it is given |
+| An import writes through the same functions as any write, with a mode that says whose stamps to keep | two ways to open a batch, chosen where the batch is opened | the `exchange` entry of the module list |
 
 ## 7. Decided by the owner, and not decided
 
@@ -171,14 +174,16 @@ Decided on 2026-12-02:
   by its id alone needs it, and it has to be right the instant a design opens. `views` keeps what takes working
   out: neighbours, and counts beyond what a key count gives. The module list's `graph` and `views` entries were
   changed to say so.
+- **What an import batch keeps.** Rules 6 and 7, as reworded: it keeps what the schema faults only when `exchange`
+  asks, and `import_graph` does not ask.
+- **A stamp carries no seal.** reflow2's seal is a keyed mark that shows a stamp was written by the server. `graph`
+  already records which kind of batch wrote a record's times, and that is the same distinction without a key to
+  keep (interface 11, section 8).
 
 Not decided:
 
 - **The layout of keys**, including whether links keep a third copy. `graph`'s own design, settled by measurement
   against the speed limits.
-- **Whether a stamp keeps reflow2's seal** (a keyed mark that shows a stamp was written by the server). It turns
-  on whether the export file or any kept tool's reply shows it; to be settled with the import and export file's
-  document.
 - **How long asking for a batch waits** before "busy", and whether `callpath` tries again.
 - **Whether a write that leaves a record unchanged shows in the list of changes.** Proposed: no.
 
@@ -193,6 +198,8 @@ For step 4.
   answers at once.
 - Opening a design of 10,000 records reads a fixed, small number of keys (counted at the store).
 - Narrowing links by type reads only links of that type (counted at the store).
-- An import batch stores a record an ordinary batch refuses, reports it, and keeps the stamps it came with.
+- An import batch runs no kind's rule: it stores a record that a kind's rule refuses in an ordinary batch, and
+  keeps the stamps it came with.
+- An import through `import_graph` with one record the schema faults writes nothing and lists that record.
 - Only `exchange` opens an import batch (read from the crates' sources).
 - Writing a record with a paired property writes its link; putting that link directly is refused.

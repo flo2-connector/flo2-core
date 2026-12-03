@@ -1,8 +1,9 @@
 # Interface 8: find a design by its id
 
-**Status: proposed on 2026-12-02. Not agreed by the owner yet.** It is one of the interface documents that section 4
-of the [module list](../modules.md) calls for. It says what `host` offers `hub` so that a call can reach another
-design of the same hub, and how a call is sent to one member or to all of them. No code exists.
+**Status: proposed on 2026-12-02. On that day the owner agreed the points listed as decided in section 8; the rest
+is not agreed yet.** It is one of the interface documents that section 4 of the [module list](../modules.md) calls
+for. It says what `host` offers `hub` so that a call can reach another design of the same hub, and how a call is
+sent to one member or to all of them. No code exists.
 
 It is built on [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for
 this document, and on interfaces [3 (read view and write batch)](03-read-view-and-write-batch.md),
@@ -21,7 +22,7 @@ this document, and on interfaces [3 (read view and write batch)](03-read-view-an
 
 **Where the shape is declared.** `host` may use `hub`, and `hub` may not use `host` (the module list). So the
 finder's shape, the three asks of section 3, is declared in `hub`, and `host` supplies what stands behind it.
-Proposed: it keeps every use between modules one-way, with no new module.
+The owner agreed this on 2026-12-02: it keeps every use between modules one-way, with no new module.
 
 ```mermaid
 sequenceDiagram
@@ -51,8 +52,8 @@ member cannot be left out by a mistake in `hub`.
 
 Hosted, the narrowing comes from what the gateway sends with the call
 ([interface 12](12-what-the-gateway-sends.md)): the members of this hub, and the designs the caller may read. A
-hub does not store its member list. On a person's own machine there is one design and no gateway; what the finder
-holds there is an open point (section 8).
+hub does not store its member list. On a person's own machine there is one design and no gateway, and the finder
+is empty, to start (section 8).
 
 ## 3. What crosses
 
@@ -115,7 +116,7 @@ holds there is an open point (section 8).
 | Tool | Reads or writes | What it needs from another design |
 |---|---|---|
 | `external_dependency` | writes | nothing live. It records, in this design, which other design is used, at which version, and where it can be read |
-| `upstream_status` | reads | each pinned design's current content, to say whether it has moved since it was pinned (at most 16 in reflow2). Through the finder when the pinned design is one the finder gives |
+| `upstream_status` | reads | each pinned design's current content, to say whether it has moved since it was pinned (at most 16 in reflow2). Proposed: through the finder when the pinned design is one the finder gives (section 8) |
 | `send_to_design` | writes | nothing live. It records in the sending design where a requirement or decision went |
 | `receive_from_design` | writes | nothing live. It makes a proposed requirement that names the design and the record it came from |
 
@@ -138,18 +139,28 @@ holds there is an open point (section 8).
 | The handle that gives out a member authorises nothing; the check sits in the service, before the handle is used | the finder is narrowed before `hub` sees it | none; read from the source for this document |
 | Routing and the steps around a call are parts of one function | `hub` answers where; `callpath` runs | the `hub` and `callpath` entries of the module list |
 | Each open design has its own service and its own sessions | one host, one set of stages, an open design per design | reflow2 as found, section 3, hosting |
-| A design that pins others can stand in for a hub on one machine, read from export files in the folder | open (section 8) | reflow2 as found, section 3: more than a dozen ways to start |
+| A design that pins others can stand in for a hub on one machine, read from export files in the folder | not to start: a local design is one design, and its finder is empty (section 8) | reflow2 as found, section 3: more than a dozen ways to start |
 
-## 8. Not decided
+## 8. Decided by the owner, and not decided
 
-- **What the finder holds on a person's own machine.** reflow2 reads the designs a design pins from their export
-  files, so a search can cover them without a host. That needs export files kept beside the design
-  ([interface 11](11-the-import-and-export-file.md)). Proposed: to start, a local design is one design and its
-  finder is empty; working across designs is done through flo2.io. It is a loss against reflow2 for a person
-  working without flo2.io, so it is the owner's to choose.
-- **Whether `upstream_status` reads a pinned design through the finder.** Whether reflow2 0.105.0 does so for a
-  design held by the same host was not established. Proposed: yes, when the finder gives it; otherwise the tool
-  says the design was not reached and where it could be read.
+Decided on 2026-12-02:
+
+- **Where the finder's shape is declared.** In `hub`; `host` supplies what stands behind it (section 1).
+- **Who runs a call aimed at a member.** `hub` says where, and `callpath` runs the tool there (sections 1 and 3).
+- **What the finder holds on a person's own machine.** Nothing, to start: a local design is one design, and working
+  across designs is done through flo2.io. reflow2 reads the designs a design pins from their export files, so a
+  search can cover them without a host. That needs export files kept beside the design
+  ([interface 11](11-the-import-and-export-file.md)), which is also not done to start. It is a loss against
+  reflow2 for a person working without flo2.io, and the owner accepted it as the starting point.
+
+Not decided:
+
+- **Whether `upstream_status` reads a pinned design through the finder.** reflow2 0.105.0 has no way to read a
+  design held by the same host from inside the program (read from its source on 2026-12-02). It reads a pinned
+  design from an export file named by a path, or fetches it from its address over the network; hosted it does not
+  reach out, so a design pinned by its address comes back as refused. Reading it through the finder would be more
+  than reflow2 does. Proposed: yes, when the finder gives it; otherwise the tool says the design was not reached
+  and where it could be read.
 - **Whether members are read one after another or at once.** reflow2 reads them in turn. Reading them at once
   would use the one clock better. Proposed: in turn to start, so the order of the reply is fixed; measured before
   it is changed.

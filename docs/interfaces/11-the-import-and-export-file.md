@@ -1,16 +1,18 @@
 # Interface 11: the import and export file
 
-**Status: proposed on 2026-12-02. Not agreed by the owner yet.** It is one of the three outward interface documents
-that section 4 of the [module list](../modules.md) calls for. It says what the file that carries a design in and
-out holds, what an export promises, and what an import does with a file. No code exists.
+**Status: proposed on 2026-12-02. On that day the owner agreed the points listed as decided in section 8; the rest
+is not agreed yet.** It is one of the three outward interface documents that section 4 of the
+[module list](../modules.md) calls for. It says what the file that carries a design in and out holds, what an
+export promises, and what an import does with a file. No code exists.
 
 It is built on the requirement that every flo2.io design can be imported without loss, on
 [reflow2 as found](../reflow2-as-found.md), sections 2 and 8, on a reading of reflow2 0.105.0's source for this
 document, and on interfaces [2 (schema)](02-schema.md) and
 [3 (read view and write batch)](03-read-view-and-write-batch.md).
 
-**This document finds that interfaces 2 and 3, as written, say more than reflow2 does about an import.** Section 6
-sets the two side by side, and section 8 asks the owner to choose.
+**This document found that interfaces 2 and 3, as first written, said more than reflow2 does about an import.**
+Section 6 sets the two side by side. The owner chose on 2026-12-02 (section 8), and interfaces 2 and 3 were
+reworded the same day.
 
 ## 1. The sides
 
@@ -57,7 +59,8 @@ The file is reflow2 0.105.0's export file, unchanged: one JSON document. flo2-co
    so a file kept under version control changes only when the design does.
 3. **The hash is of the content.** Anyone can work it out again from the file and compare.
 4. **Times are left out unless asked for.** A record's created and last-changed times are not in the file unless
-   the caller asks for them (`stamps`). When they are, they are stated as data.
+   the caller asks for them (`stamps`). When they are, they are stated as data, and they are inside the content
+   hash, so an export with times and one without have different hashes (section 8).
 5. **It is read from one view.** An export is as of one commit, whatever is written while it runs, and it makes
    no writer wait.
 6. **It says what it left out.** reflow2 leaves out an artifact's checksum when it equals the one its accepting
@@ -66,7 +69,7 @@ The file is reflow2 0.105.0's export file, unchanged: one JSON document. flo2-co
 
 `export_graph`'s arguments are reflow2's: `path` to write to a file, `overwrite` to allow replacing one,
 `accept_divergence` to write even though the file there holds work this design does not, and `stamps`. With no
-`path` the document is the reply.
+`path` the document is the reply. Whether `path` is refused when hosted is in section 8.
 
 ## 4. What an import does
 
@@ -108,9 +111,9 @@ The file is reflow2 0.105.0's export file, unchanged: one JSON document. flo2-co
 | A file would be replaced, or work would be lost | an export to a `path` that exists, without `overwrite`; or the file there holds work this design lacks, without `accept_divergence` | which, and the argument that allows it |
 | Busy | another batch is open | interface 3 |
 
-## 6. What reflow2 0.105.0 does with a file the schema faults, and what interfaces 2 and 3 say
+## 6. What reflow2 0.105.0 does with a file the schema faults, and what interfaces 2 and 3 first said
 
-| Case | reflow2 0.105.0 | Interfaces 2 and 3, as written |
+| Case | reflow2 0.105.0 | Interfaces 2 and 3, as first written |
 |---|---|---|
 | A record or link the schema refuses | the whole import is refused, and every fault is listed | "an import is not refused"; the record is stored and the finding reported |
 | A link whose end is in neither the file nor the design | the link is skipped and named in the report; the rest is imported | "reports a link whose end is missing and keeps it" |
@@ -118,11 +121,12 @@ The file is reflow2 0.105.0's export file, unchanged: one JSON document. flo2-co
 | A missing property that has a default | filled in, and counted in the report | filled in |
 | A record a kind's rule would refuse | imported; no such rule runs | imported; no such rule runs |
 
-The first two rows differ. Interfaces 2 and 3 were written from the requirement that nothing is lost on import;
+The first two rows differed. Interfaces 2 and 3 were written from the requirement that nothing is lost on import;
 reflow2's tool is stricter than that, and `import_graph` is a kept tool whose behaviour is to stay.
 
 Both can be true at once only if they are two things: the tool behaves as reflow2's does, and moving a whole
-design across is allowed to keep what the tool would refuse.
+design across is allowed to keep what the tool would refuse. The owner agreed that on 2026-12-02 (section 8). Rule
+2 of interface 2 and rules 6 and 7 of interface 3 now say what the reflow2 column says.
 
 ## 7. Different from reflow2 0.105.0
 
@@ -131,43 +135,62 @@ design across is allowed to keep what the tool would refuse.
 | An import writes through the same functions as any write, with a mode | `exchange` opens an import batch, which only it can open | the `exchange` entry of the module list |
 | Three conversions of old data run every time a design is opened, by scanning | done once, as a file is imported | section 2, opening a design |
 | An export holds the design's one lock while it reads everything | an export reads one view | section 8, row 1 |
-| A file beside the store is exported again, whole, after each burst of writes, and hashed | open (section 8); proposed: not to start | section 8: the file export |
-| A stamp carries a keyed seal showing which store wrote it | open (section 8); proposed: no seal | none; interface 3 left it to this document |
+| A file beside the store is exported again, whole, after each burst of writes, and hashed | not to start (section 8) | section 8: the file export |
+| A stamp carries a keyed seal showing which store wrote it | no seal (section 8) | none; interface 3 left it to this document |
+| Hosted, the engine does not itself refuse `path` on an export; flo2.io's gateway refuses it in front of the engine | proposed: refused here too (section 8) | none; read from the source for this document |
 
 ## 8. Decided by the owner, and not decided
 
 Decided earlier, and repeated here because this interface rests on it: every flo2.io design can be imported
 without loss; the schema files are copied at 0.105.0.
 
-Not decided, and needing the owner's word:
+Decided on 2026-12-02:
 
-- **What an import does with a record or link the schema faults** (section 6). Proposed: `import_graph` behaves as
-  reflow2's does, refusing the whole import and listing every fault, and skipping and naming a link with a missing
-  end. A second way, "keep everything", stores what the tool would refuse and reports it; it is offered only when
-  importing from the shell, for moving a design across, and never to an agent's tool call. If the owner agrees,
-  rule 2 of interface 2 and rules 6 and 7 of interface 3 are reworded to say "an import batch can keep what the
-  schema faults, when `exchange` asks it to", and the tool does not ask.
-- **Whether "keep everything" is needed at all.** It matters only if a real flo2.io design holds something the
-  0.105.0 schema refuses. That can be measured before step 5: export every design on flo2.io and check each file
-  against the copied schema. Proposed: measure first, and build "keep everything" only if a design needs it.
-- **Whether a stamp keeps a seal** (left open by interface 3). In reflow2, exported times read as "recorded here"
-  only in the store whose key sealed them; anywhere else they read as imported. Proposed: no seal. `graph` already
-  records, for each record, whether its times were written here or came in with an import, by which kind of batch
-  wrote them (interface 3), and that is the same distinction without a key to keep. Times from a reflow2 file
-  arrive as stated and read as imported.
-- **Whether an export file is kept current after writes** (left open by interface 5). reflow2 does it only when
-  started with a setting for it, and raises a finding when a design has never been exported. Proposed: not to
-  start. Hosted, flo2.io keeps its own backups; on a person's machine `export_graph` with a `path` is one call. It
-  can be added later as a consumer that follows behind (interface 5) without changing anything else. The finding
-  that a design was never exported is left out with it.
-- **Whether flo2-core reads a design's pinned designs from export files in a folder** (interface 8, section 8).
-  It depends on the point above.
+- **What an import does with a record or link the schema faults** (section 6). `import_graph` behaves as reflow2's
+  does: it refuses the whole import and lists every fault, and it skips and names a link with a missing end. Rule
+  2 of interface 2 and rules 6 and 7 of interface 3 were reworded to say that an import batch can keep what the
+  schema faults when `exchange` asks it to, and the tool does not ask.
+- **"Keep everything" waits on a measurement.** A second way, which stores what the tool would refuse and reports
+  it, matters only if a real flo2.io design holds something the 0.105.0 schema refuses. So before step 5 every
+  design on flo2.io is exported and each file is checked against the copied schema. "Keep everything" is built
+  only if a design needs it, and then only for importing from the shell, never for an agent's tool call.
+- **A stamp keeps no seal** (left open by interface 3). In reflow2, exported times read as "recorded here" only in
+  the store whose key sealed them; anywhere else they read as imported. `graph` already records, for each record,
+  whether its times were written here or came in with an import, by which kind of batch wrote them (interface 3),
+  and that is the same distinction without a key to keep. Times from a reflow2 file arrive as stated and read as
+  imported.
+- **No export file is kept current after writes, to start** (left open by interface 5). reflow2 does it only when
+  started with a setting for it, and raises a finding when a design has never been exported. Hosted, flo2.io keeps
+  its own backups; on a person's machine `export_graph` with a `path` is one call. It can be added later as a
+  consumer that follows behind (interface 5) without changing anything else. The finding that a design was never
+  exported is left out with it.
+- **flo2-core does not read a design's pinned designs from export files in a folder, to start** (interface 8,
+  section 8). It goes with the point above.
 
-Not established in reflow2 0.105.0, to be read from the source before step 4:
+Not decided:
 
-- whether the content hash of an export made with `stamps` covers the stamps;
-- whether hosted `export_graph` refuses `path` as `import_graph` does;
-- how an import's batch sits inside the write that the call itself opened.
+- **How the measurement is run.** Some designs on flo2.io belong to other people. The measurement reports counts
+  only and prints no content, and it needs the owner's word before it is run.
+- **Whether `export_graph` refuses `path` when hosted.** reflow2 0.105.0's engine does not (see below); interface
+  12, rule 6, says that hosted no tool opens a file by a path. Proposed: refused here, in the same words as for
+  `import_graph`, so the rule does not rest on the gateway alone. A person on flo2.io sees no change, because the
+  gateway already refuses it.
+- **Whether an imported record is credited to the caller.** Not established in reflow2 (see below). It goes with
+  the writer's credit of interface 4, which is also open.
+
+Read from reflow2 0.105.0's source on 2026-12-02, after this document was first written:
+
+- **The content hash of an export made with `stamps` covers the stamps.** They are put into each record before
+  the hash is taken. No reflow2 test asserts it; it is read from the code.
+- **Hosted, `import_graph` refuses `path`, and `export_graph` does not.** With a `path`, reflow2's engine writes
+  the file on the host unless it was started for reading only. On flo2.io the gateway refuses the argument before
+  the engine sees it.
+- **An import sits inside the one write the call opened.** Every writing tool call opens one unit of work, which
+  is committed if the call succeeds and thrown away if it is refused. The import's own batch is a step inside it.
+- **Whether an imported record is credited to the caller was only partly established.** By one reading of the
+  code an import writes records by a way that does not note them for credit, so they get none; comments elsewhere
+  in the source read as if every write is noted. No reflow2 test asserts either. It can be settled by importing a
+  file into reflow2 0.105.0 itself and reading the result.
 
 ## 9. What a check of this interface would show
 
@@ -177,6 +200,8 @@ For step 4.
   have the same content hash.
 - A file flo2-core exports is imported by reflow2 0.105.0 with no fault.
 - Two exports of an unchanged design are equal byte for byte apart from `taken_at`.
+- An export made with `stamps` and one made without have different content hashes, and each file's hash is the
+  one worked out again from that file.
 - An import with one faulty record writes nothing and lists that record.
 - An import with `check_only` leaves the commit number unchanged.
 - After an import, opening the design reads no record (read counter), and each of the three conversions has left

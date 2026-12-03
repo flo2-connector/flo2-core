@@ -1,6 +1,6 @@
 # Interface 2: schema
 
-**Status: proposed on 2026-12-02. Not agreed by the owner yet, except the two points in section 7 that the owner
+**Status: proposed on 2026-12-02. Not agreed by the owner yet, except the points in section 7 that the owner
 settled on 2026-12-02.** It is one of the interface documents that section 4 of the [module list](../modules.md)
 calls for. It says what `schema` offers the modules that use it. No code exists.
 
@@ -14,7 +14,7 @@ It is built on [reflow2 as found](../reflow2-as-found.md), section 2.
 | Uses | `graph` | checks every ordinary write; learns which properties are indexed and which links are paired with a property |
 | Uses | `kinds` | reads a kind's allowed values and property definitions |
 | Uses | `checks` | reads which types exist and how a link is meant to be read |
-| Uses | `exchange` | checks what an import carries, and reports instead of refusing |
+| Uses | `exchange` | checks what an import carries, and lists every fault it finds |
 | Uses | `tools` | builds the reply of `describe_schema` |
 
 `schema` uses no module and reads no design. Everything it is asked about is handed to it in the ask.
@@ -89,9 +89,11 @@ that uses `graph` and not `schema` still reads values.
 
 1. **Reading is never checked.** A record or link already in a design is returned as it is stored, whatever today's
    schema says about it. Only a write is checked.
-2. **An ordinary write is refused if a check refuses it. An import is not.** `exchange` runs the same checks and
-   reports what they found; the record or link is stored either way. This is what "bring a design across without
-   losing anything" needs.
+2. **An ordinary write is refused if a check refuses it. An import batch can keep what a check faults, when
+   `exchange` asks it to.** `exchange` runs the same checks on everything an import carries and lists every fault.
+   The tool `import_graph` does not ask: it behaves as reflow2 0.105.0 does and refuses the whole import. The
+   other way, "keep everything", is for moving a design across from the shell, and is built only if a real
+   flo2.io design needs it (interface 11, section 8). Reworded on 2026-12-02, on the owner's word.
 3. **A refusal names the type, the property and the reason.** A write that is refused tells the caller the first
    refusal in the fixed order, in reflow2's words, as reflow2 does. Which refusals an acceptance check reads is
    settled in step 4.
@@ -125,6 +127,8 @@ Decided on 2026-12-02:
   when the files are compared.
 - **Where the value of a property is defined.** In `schema`, handed on by `graph`. The other way was a fourteenth
   small crate for the few definitions several modules share.
+- **What an import does with what a check faults.** `import_graph` behaves as reflow2 0.105.0 does (rule 2).
+  Whether "keep everything" is built waits on a measurement of the real flo2.io designs (interface 11, section 8).
 
 Not decided:
 
