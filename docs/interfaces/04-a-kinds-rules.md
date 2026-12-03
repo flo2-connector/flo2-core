@@ -170,8 +170,9 @@ Decided on 2026-12-02:
   is for a line of reasoning. `create_node` and `create_edge` can still make those records and links, and an
   imported design may hold them. The rules that protect a signature and the owner's word are kept for every
   record type. The reasoning rules (a circular line, a second conclusion, the refutation watch) are not decided
-  by this: they are to be listed for the owner with the acceptance checks that depend on them, and that list
-  has not been made yet.
+  by this. They are listed for the owner, with the acceptance checks that depend on them, in
+  [the reasoning rules](../reasoning-rules.md), made on 2026-12-03 with a recommendation. The ruling is the
+  owner's and is not made.
 - **A read rule that fails does not fail the read.** The reply is given without that rule's fields and says so,
   so a fault in one reading cannot hide a record.
 - **The writer's credit failing fails the batch** (section 8, last row). reflow2 lets the writes stand and
@@ -179,7 +180,8 @@ Decided on 2026-12-02:
 
 Not decided:
 
-- **The reasoning rules** named above, until the owner has their list.
+- **The reasoning rules** named above. Their list is made ([the reasoning rules](../reasoning-rules.md)); the
+  owner has not ruled on it.
 - **How the near-match check scores a record that is not in the index.** reflow2 compares each hit's score to the
   new record's own score, which needs the new record in the index. `search` would offer "score this text against
   these records" for the batch's own. Which acceptance checks depend on the exact result is a step-4 matter.

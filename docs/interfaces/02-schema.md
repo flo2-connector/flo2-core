@@ -85,6 +85,9 @@ A property's value is one of: nothing, true or false, a whole number, a number, 
 from names to values. This definition lives in `schema`. `graph` hands it on as part of a record, so a module
 that uses `graph` and not `schema` still reads values.
 
+Calendar arithmetic on the dates a property holds is defined beside it and handed on the same way, so a module
+that may use `graph` and not `schema`, such as `search`, still reaches it (decided on 2026-12-03).
+
 ## 4. Rules that hold
 
 1. **Reading is never checked.** A record or link already in a design is returned as it is stored, whatever today's
@@ -127,7 +130,8 @@ Decided on 2026-12-02:
   tie the two projects' releases together. Two copies can drift apart; that is accepted, because the drift shows
   when the files are compared.
 - **Where the value of a property is defined.** In `schema`, handed on by `graph`. The other way was a fourteenth
-  small crate for the few definitions several modules share.
+  small crate for the few definitions several modules share. Calendar arithmetic goes the same way (decided on
+  2026-12-03).
 - **What an import does with what a check faults.** `import_graph` behaves as reflow2 0.105.0 does (rule 2).
   Whether "keep everything" is built waited on a measurement of the real flo2.io designs. It was run on
   2026-12-02 and found nothing the schema faults, so it is not built (interface 11, section 8).

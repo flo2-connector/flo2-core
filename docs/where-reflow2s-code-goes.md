@@ -1,10 +1,13 @@
 # Where reflow2's code goes: its files against the thirteen modules
 
-**Status: a first pass, made on 2026-12-02, and a proposal.** The owner asked for a table from reflow2's files to
+**Status: a first pass, made on 2026-12-02 and revised on 2026-12-03, and a proposal.** The owner asked for a table from reflow2's files to
 flo2-core's thirteen modules, so that each module's interface document can say which code it draws on. This is
 that table. Only the rows marked "named" repeat something already agreed; every other row is either measured or a
 judgment made by reading, and says which. reflow2 was read as source only, at its tag `v0.105.0`: nothing in it
 was built, run or changed. No flo2-core code exists.
+
+Revised on 2026-12-03 for two rulings of the owner (the two small helpers, section 3.3; the reports about a saved
+copy, section 3.5), and to point at [the list of reasoning rules](reasoning-rules.md), which now exists.
 
 It is built on [what the 66 kept tools reach](what-the-66-tools-reach.md), which says which files come over, and
 on the [module list](modules.md), which says which module does the work for each tool.
@@ -18,10 +21,10 @@ reached code goes to, and the other modules that take a part of it. Each row say
 | Basis | What it means | Files | Reached lines |
 |---|---|---:|---:|
 | named | The module list or an interface document already names this file, or the place it belongs. | 43 | 14,765 |
-| measured | At least 90% of the file's reached lines are reached only through the tools of that one module. | 45 | 15,869 |
-| read | A judgment, made from the file's opening comment, the names of its reached functions, and which tools reach them. | 53 | 12,759 |
-| not decided | The documents do not yet say whether, or where, this code is kept (sections 3.1 and 3.3). | 13 | 8,823 |
-| decided | A choice the owner has already made leaves it out, to start. | 8 | 724 |
+| measured | At least 90% of the file's reached lines are reached only through the tools of that one module. | 43 | 15,174 |
+| read | A judgment, made from the file's opening comment, the names of its reached functions, and which tools reach them. | 51 | 12,365 |
+| not decided | The owner has not yet ruled whether, or where, this code is kept (section 3.1). | 11 | 8,713 |
+| decided | A choice the owner has made. For all but two files it leaves the code out, to start; for the two small helpers it names where they go (section 3.3). | 14 | 1,923 |
 | proposed | It serves a way of starting the program that is not among the three the module list proposes. | 6 | 632 |
 
 The column "the measure" gives the evidence beside each judgment: the module whose tools alone reach the largest
@@ -51,24 +54,23 @@ The scripts that made the table are kept outside this repository.
 | Goes to | Library files | Library lines reached | Server files | Server lines reached |
 |---|---:|---:|---:|---:|
 | `store` | 8 | 1,176 | 0 | 0 |
-| `schema` | 5 | 825 | 0 | 0 |
-| `graph` | 8 | 3,401 | 0 | 0 |
+| `schema` | 6 | 898 | 0 | 0 |
+| `graph` | 9 | 3,438 | 0 | 0 |
 | `search` | 3 | 715 | 0 | 0 |
 | `views` | 1 | 42 | 0 | 0 |
 | `kinds` | 13 | 4,125 | 2 | 330 |
-| `checks` | 38 | 15,405 | 3 | 277 |
-| `exchange` | 4 | 1,240 | 4 | 1,148 |
+| `checks` | 36 | 14,710 | 3 | 277 |
+| `exchange` | 4 | 1,240 | 3 | 792 |
 | `hub` | 4 | 1,042 | 4 | 965 |
 | `skills` | 0 | 0 | 2 | 201 |
 | `tools` | 1 | 20 | 25 | 10,308 |
 | `callpath` | 2 | 94 | 7 | 1,564 |
-| `host` | 1 | 87 | 6 | 428 |
+| `host` | 1 | 87 | 5 | 390 |
 | Not decided: the reasoning family | 11 | 8,713 | 0 | 0 |
-| Not decided: two small helpers | 2 | 110 | 0 | 0 |
-| Not carried, to start | 0 | 0 | 14 | 1,356 |
+| Not carried, to start | 2 | 695 | 16 | 1,750 |
 | **All** | 101 | 36,995 | 67 | 16,577 |
 
-Read with the limits above: `checks` is where most of the library lands (42% of
+Read with the limits above: `checks` is where most of the library lands (40% of
 what comes over), as the module list expected. `kinds` is second among the modules. The reasoning family is larger than
 `kinds` and has no module. `views` is small because flo2-core works those results out in a new way, and
 `callpath` and `host` are small because the measure does not see them.
@@ -92,14 +94,16 @@ left out, but the kept tools still reach this code:
 
 [Interface 4](interfaces/04-a-kinds-rules.md) says the reasoning rules are not decided, that none of the thirteen
 units is for a line of reasoning, and that the list of those rules, with the acceptance checks that depend on
-each, is still to be made for the owner. This table shows what waits on that list. If the rules are kept, rule 3
-of the module list puts what is worked out when a record is read, and the guards, in `kinds`, and the parts that
-read a whole design in `checks`. If they are not, about a quarter of the library does not come over, and every
-reply that today says a record reads as supported or refuted changes. Neither is assumed here.
+each, is owed to the owner. **That list is now made: [the reasoning rules](reasoning-rules.md).** It finds that
+more than half of this code is one shared evaluator, so keeping it or not is in effect one choice, and it gives a
+recommendation. The ruling is the owner's and is not made. If the rules are kept, rule 3 of the module list puts
+what is worked out when a record is read, and the guards, in `kinds`, and the parts that read a whole design in
+`checks`. If they are not, about a quarter of the library does not come over, and every reply that today says a
+record reads as supported or refuted changes. Neither is assumed here.
 
 ### 3.2 Files that split across modules
 
-41 files, apart from the handler files, have parts that go to more than one module. The large ones:
+39 files, apart from the handler files, have parts that go to more than one module. The large ones:
 
 | File | Reached | First module | Parts also go to |
 |---|---:|---|---|
@@ -111,11 +115,9 @@ reply that today says a record reads as supported or refuted changes. Neither is
 | `identity.rs` (library) | 595 | `graph` | `host`, `kinds` |
 | `owed.rs` (library) | 557 | `checks` | `kinds` |
 | `budget.rs` (library) | 489 | `kinds` | `checks` |
-| `unexported.rs` (library) | 454 | `checks` | `exchange` |
 | `provenance.rs` (library) | 433 | `graph` | `exchange`, `tools` |
 | `saved_design.rs` (server) | 408 | `exchange` | `hub` |
 | `foundation/store/engine/mod.rs` (library) | 385 | `store` | `graph` |
-| `sync_debt.rs` (server) | 356 | `exchange` | `checks` |
 | `relate.rs` (library) | 332 | `kinds` | `checks` |
 | `structure.rs` (library) | 322 | `checks` | `views` |
 | `hierarchy.rs` (library) | 316 | `checks` | `kinds` |
@@ -125,16 +127,16 @@ reply that today says a record reads as supported or refuted changes. Neither is
 The eleven handler files split by design: a handler stays in `tools`, and a rule written inside it goes to the
 module that does the work. `tools/capture.rs` alone holds 15 kept handlers and 2,466 reached lines.
 
-### 3.3 Two small helpers have no module named
+### 3.3 The two small helpers get no module of their own
 
 - `dates.rs` (73 lines): calendar arithmetic, used by code that goes to `kinds`, `search` and `checks`.
 - `sanitize.rs` (37 lines reached): strips hidden instructions out of incoming text. Import uses it, and stage 3
   of the steps around a call does the same job for a write.
 
-The only modules that all of their users may use are `graph` and, through it, `schema`. A proposal, for the owner:
-no fourteenth crate. Dates go beside the definition of a property's value in `schema`, handed on by `graph`, as
-was decided for values. The cleaning of text goes in `graph`, offered with the write batch, since both of its
-users write through one.
+The only modules that all of their users may use are `graph` and, through it, `schema`. **Decided by the owner on
+2026-12-03:** no fourteenth crate. Calendar arithmetic sits beside the definition of a property's value in
+`schema` and is handed on by `graph`, as was decided for values. The cleaning of text sits in `graph`, offered
+with the write batch, since both of its users write through one. No module's "may use" list changes.
 
 ### 3.4 Code that reflow2 runs inside a check, and flo2-core gives to `hub` and `host`
 
@@ -152,20 +154,24 @@ is in `depends.rs`, `flowdown.rs` and `crosslink.rs`. The entry is corrected.
 
 ### 3.5 Files that only make sense where the program can see this machine's files
 
-11 files that come over, 2,451 reached lines, read or write files on the machine the program runs on: the saved
+7 files that come over, 1,362 reached lines, read or write files on the machine the program runs on: the saved
 copy of a design, git, a registered file's checksum, a project's own settings. Hosted, no tool opens a file by a
 path ([interface 12](interfaces/12-what-the-gateway-sends.md)), so this code comes over for the local way of
 running only, if at all. They are marked "local" in the tables:
-`unexported.rs`, `saved_design.rs`, `sync_debt.rs`, `git.rs`, `mcp_http.rs`, `compare.rs`, `nudge.rs`, `measure.rs`, `sync.rs`, `pointer.rs`, `wall_check.rs`.
+`saved_design.rs`, `git.rs`, `mcp_http.rs`, `nudge.rs`, `measure.rs`, `sync.rs`, `wall_check.rs`.
 
 [Interface 11](interfaces/11-the-import-and-export-file.md) already decided that no export file is kept current
-after writes, to start, and that the finding that a design was never exported is left out with it. 3 more files
-exist for exactly that and are under "not carried": `call_export.rs`, `export_standing.rs`, `auto_export.rs`.
+after writes, to start, and that the finding that a design was never exported is left out with it.
 
-That decision does not name the rest of what reflow2 does with a saved copy, which `loop_status` reports today:
-what the store holds that the saved copy does not (`unexported.rs`, `compare.rs`), and whether the shared copy
-moved since the session last looked (`sync_debt.rs`). With no copy kept current there may be little for them to
-say. Whether they go the same way is a question for the owner.
+**Decided by the owner on 2026-12-03:** the rest of what reflow2 does with a saved copy goes the same way, to
+start. That is what the store holds that the saved copy does not (`unexported.rs`, and the part of `compare.rs`
+that is reached), whether the shared copy moved since the session last looked (`sync_debt.rs`), and the reading
+of the file in a code folder that names its design (`pointer.rs`). With no copy kept current there is nothing for
+them to compare against. `loop_status` reports the first three today, so its reply differs from reflow2's there,
+and the reflow2 tests that assert them become named differences. Any of them can be added later, with the export
+file kept current.
+
+7 local files are under "not carried" for these reasons: `unexported.rs`, `sync_debt.rs`, `compare.rs`, `call_export.rs`, `export_standing.rs`, `pointer.rs`, `auto_export.rs`.
 
 ### 3.6 False links in the map of calls
 
@@ -188,7 +194,7 @@ Following paths through the map showed links that are two functions sharing a na
 | `DesignGraph::debt_since` in `report.rs` | `ReflowService::detect_gaps` in `tools/coherence.rs` |
 
 With all of them cut, the server's low figure falls from 16,577 to 15,818 lines (759 fewer, 5%); the
-library's is unchanged at 36,995. The lines that go: `shared.rs` 333, `proxy.rs` 100, `read_only_client.rs` 91, `tools/coherence.rs` 91, `profile.rs` 43, `mcp_http.rs` 41, `tools/built.rs` 20, `one_shot.rs` 19, `bearer.rs` 12, `service.rs` 6, `content_policy.rs` 3.
+library's is unchanged at 36,995. The lines that go: `shared.rs` 333, `proxy.rs` 100, `tools/coherence.rs` 91, `read_only_client.rs` 91, `profile.rs` 43, `mcp_http.rs` 41, `tools/built.rs` 20, `one_shot.rs` 19, `bearer.rs` 12, `service.rs` 6, `content_policy.rs` 3.
 
 7 files are reached through these links and nothing else: `shared.rs`, `proxy.rs`, `read_only_client.rs`, `profile.rs`, `one_shot.rs`, `bearer.rs`, `content_policy.rs`. All but `one_shot.rs`
 belong to things flo2-core does not carry, to start. The lines lost in `tools/coherence.rs` and `tools/built.rs`
@@ -200,9 +206,13 @@ not be caught by it, so others may exist.
 
 ### 3.7 Smaller points
 
-- **Lessons cannot live in `skills`.** `lessons.rs` reads the lessons a design holds; `skills` may use nothing. If
-  `get_skill` is to carry a design's lessons beside a skill's text, the handler in `tools` does the reading.
-  Whether it does is not decided; only "not added to tool descriptions, to start" is.
+- **Lessons cannot live in `skills`.** `lessons.rs` (167 lines) reads the lessons a design holds; `skills` may
+  use nothing. Only "not added to tool descriptions, to start" is decided. **Recommended to the owner on
+  2026-12-03, and not decided:** a design's lessons are still carried in the two places that are read for each
+  call, beside a skill's text in `get_skill` and beside one tool's description when `describe_schema` is asked
+  about that tool. Neither touches the fixed tool list. The handler in `tools` joins the fixed text from `skills`
+  with the lessons it reads through `graph`, and a finding's `steps` are still checked against the fixed list of
+  names when it is written. Without this, `steps` would be written and never delivered.
 - **The text index sits under the store in reflow2** (`foundation/store/engine/fulltext.rs`). The module list
   says `store` draws from `foundation/store/`; this one file goes to `search`.
 - **Five graph algorithms beside the two the owner ruled on** (`paths`, `cuts`, `scc`, `cycles`, `components`)
@@ -234,6 +244,7 @@ not be caught by it, so others may exist.
 | `vocabulary.rs` | 337 of 592 |  | read | shared 92% | What the schema accepts, for `describe_schema`. |
 | `foundation/core/schema.rs` | 332 of 676 |  | named | shared 90% | Checks one record or link against the schema. |
 | `nodes.rs` | 76 of 87 |  | read | `checks` 58% | The names of record and link types as constants, and a small property builder. |
+| `dates.rs` | 73 of 83 | `graph` | decided | shared 100% | Calendar arithmetic. Decided on 2026-12-03: it sits in `schema` beside the definition of a property's value, and `graph` hands it on to the code in `kinds`, `search` and `checks` that uses it. |
 | `foundation/core/value.rs` | 54 of 54 |  | named | shared 100% | The definition of a property's value. |
 | `schema.rs` | 26 of 177 |  | named | `kinds` 54% | Loads the schema files. |
 
@@ -250,6 +261,7 @@ not be caught by it, so others may exist.
 | `twins.rs` | 262 of 285 | `exchange` | named | shared 82% | Paired-link upkeep. Its one-time repair of old data goes to `exchange`. |
 | `foundation/store/engine/stamps.rs` | 162 of 277 |  | named | shared 50% | The times written on a record. Interface 1 moves them out of the store and into `graph`. |
 | `bulk.rs` | 136 of 200 |  | read | shared 37% | Many records or links written in one call. |
+| `sanitize.rs` | 37 of 58 |  | decided | `exchange` 100% | Strips hidden instructions out of text that comes in. Decided on 2026-12-03: `graph` offers it with the write batch, so import (`exchange`) and stage 3 (`callpath`) both reach it. |
 | `graph_read.rs` | 19 of 57 |  | named | shared 100% | Reads of the open design. |
 
 ### `search`
@@ -309,7 +321,6 @@ not be caught by it, so others may exist.
 | `closure.rs` | 631 of 648 |  | read | `checks` 90% | The closure report. |
 | `propagate.rs` | 574 of 580 |  | measured | `checks` 100% | `propagate_from`: what a change reaches. |
 | `owed.rs` | 557 of 565 | `kinds` | read | `checks` 64% | Which kept computations a change says must be run again. |
-| `unexported.rs` | 454 of 477 | `exchange` | measured | `checks` 100% | Local. What the store holds that the saved copy does not, grouped by who wrote it. |
 | `drift.rs` | 402 of 421 |  | measured | `checks` 100% | `reconcile_artifacts`: what the design says was built against the files. |
 | `maturity.rs` | 352 of 352 |  | measured | `checks` 100% | Where a design sits between function and structure. |
 | `structure.rs` | 322 of 337 | `views` | measured | `checks` 100% | The design as a network, for the defect checks. flo2-core keeps neighbours as a derived result in `views`. |
@@ -318,7 +329,6 @@ not be caught by it, so others may exist.
 | `open_increments.rs` | 287 of 326 |  | measured | `checks` 100% | Increments planned and never closed. |
 | `confirm.rs` | 277 of 277 |  | measured | `checks` 99% | When each claim was last checked against reality. |
 | `graphalg/communities.rs` | 270 of 270 |  | named | `checks` 100% | The finding of communities (the owner's ruling). |
-| `compare.rs` | 241 of 585 | `exchange` | measured | `checks` 100% | Local. Comparing two designs is left out. What is reached is the comparison that says what the store holds that the saved copy does not. |
 | `allocate.rs` | 198 of 278 |  | measured | `checks` 100% | Scores how functions are spread over components. |
 | `arrival.rs` | 182 of 189 |  | read | `checks` 73% | Whether something the design pointed at has since been built. |
 | `granularity.rs` | 167 of 167 |  | measured | `checks` 100% | Whether the build separates what the design separates. |
@@ -366,7 +376,6 @@ not be caught by it, so others may exist.
 | File | Reached, of lines in functions | Parts also go to | Basis | The measure | What it is |
 |---|---:|---|---|---|---|
 | `saved_design.rs` | 408 of 408 | `hub` | read | `exchange` 65% | Local. Reads the saved copy of a design from this machine. |
-| `sync_debt.rs` | 356 of 426 | `checks` | read | shared 86% | Local. Whether the shared saved copy moved since this session last looked. |
 | `git.rs` | 281 of 473 |  | measured | `exchange` 100% | Local. Reads git for `export_graph`. |
 | `export_write.rs` | 103 of 108 |  | measured | `exchange` 100% | Writes the export. |
 
@@ -472,7 +481,6 @@ not be caught by it, so others may exist.
 |---|---:|---|---|---|---|
 | `registry_http.rs` | 285 of 671 |  | named | `checks` 98% | Chooses the design for each session over HTTP (interface 8). Reached only because `propagate_from` opens another design. |
 | `registry.rs` | 58 of 144 |  | named | `checks` 95% | Maps a design's id to where it is kept (interface 8). |
-| `pointer.rs` | 38 of 219 |  | read | `checks` 100% | Local. The file in a code folder that names its design. Whether flo2-core reads one is not decided. |
 | `one_shot.rs` | 19 of 338 |  | read | shared 100% | Reached only through a false link. Running one tool from the shell. It sits above the handlers, so the measure cannot see it. |
 | `opening.rs` | 15 of 18 |  | read | `checks` 100% | Whether an open may create a store. |
 | `drain.rs` | 13 of 375 |  | read | `checks` 100% | A server told to stop finishes its calls first. |
@@ -495,26 +503,26 @@ not be caught by it, so others may exist.
 | `equivalence.rs` | 158 of 158 |  | not decided | shared 85% | Two statements proven equivalent, and the check for a circular line. |
 | `far.rs` | 113 of 124 | `hub` | not decided | `checks` 71% | A premise held in another design. |
 
-### Not decided: two small helpers
+### Not carried, to start
+
+Rows marked "decided" are left out by a choice the owner has made: no signed tokens to start, one reply shape,
+no notice of removal yet, no composed check, no export file kept current after writes, and with it no report
+that compares the design with a saved copy and no reading of a file that names a folder's design. Rows marked
+"proposed" serve a way of starting that is not among the three the module list proposes, where reflow2 has
+more than a dozen.
 
 **Library**
 
 | File | Reached, of lines in functions | Parts also go to | Basis | The measure | What it is |
 |---|---:|---|---|---|---|
-| `dates.rs` | 73 of 83 |  | not decided | shared 100% | Calendar arithmetic. Used by code that goes to `kinds`, `search` and `checks`. |
-| `sanitize.rs` | 37 of 58 |  | not decided | `exchange` 100% | Strips hidden instructions out of text that comes in. Used by import (`exchange`) and wanted by stage 3 (`callpath`). |
-
-### Not carried, to start
-
-Rows marked "decided" are left out by a choice the owner has made: no signed tokens to start, one reply shape,
-no notice of removal yet, no composed check, no export file kept current after writes. Rows marked "proposed"
-serve a way of starting that is not among the three the module list proposes, where reflow2 has more than a
-dozen.
+| `unexported.rs` | 454 of 477 |  | decided | `checks` 100% | Local. What the store holds that the saved copy does not, grouped by who wrote it. Decided on 2026-12-03: not carried, to start. |
+| `compare.rs` | 241 of 585 |  | decided | `checks` 100% | Local. Comparing two designs is left out. What is reached is the comparison that says what the store holds that the saved copy does not. Decided on 2026-12-03: not carried, to start. |
 
 **Server**
 
 | File | Reached, of lines in functions | Parts also go to | Basis | The measure | What it is |
 |---|---:|---|---|---|---|
+| `sync_debt.rs` | 356 of 426 |  | decided | shared 86% | Local. Whether the shared saved copy moved since this session last looked. Decided on 2026-12-03: not carried, to start. |
 | `shared.rs` | 347 of 413 |  | proposed | `kinds` 96% | Reached only through a false link. One server per design shared by every session on a machine. flo2-core proposes no such way of starting. |
 | `call_export.rs` | 239 of 334 |  | decided | `checks` 100% | Local. A writing call from the shell keeps the export file current. Interface 11: not to start. |
 | `deprecation.rs` | 224 of 821 |  | decided | shared 60% | The notice of removal. Not built until there is something to remove. |
@@ -523,6 +531,7 @@ dozen.
 | `read_only_client.rs` | 91 of 300 |  | proposed | `kinds` 100% | Reached only through a false link. A client that may only read. flo2-core proposes no such way of starting. |
 | `client_setup.rs` | 68 of 295 | `hub` | proposed | `hub` 100% | The setup command. One small function, the address a design is served at, is used by the hub's code. |
 | `profile.rs` | 46 of 122 |  | decided | `kinds` 93% | Reached only through a false link. Reply shapes per client. flo2-core has one reply shape. |
+| `pointer.rs` | 38 of 219 |  | decided | `checks` 100% | Local. The file in a code folder that names its design. Decided on 2026-12-03: flo2-core does not read one, to start. |
 | `bearer.rs` | 12 of 1,052 |  | decided | `checks` 100% | Reached only through a false link. Signed-token checking. None to start: the gateway is trusted. |
 | `client_measure.rs` | 12 of 578 |  | proposed | `checks` 100% | The remote client measuring files on this machine. flo2-core proposes no such way of starting. |
 | `auto_export.rs` | 7 of 182 |  | decided | shared 57% | Local. Keeps an export file current after writes. Interface 11: not to start. 7 lines are reached. |
@@ -565,16 +574,20 @@ It settles nothing by itself: it is a proposal. What it gives:
 
 - each module's interface document can now name the reflow2 files it draws on, and which of them split;
 - the order of bringing code over can be planned by module, with the sizes of section 2;
-- the reasoning family's size is known, before the list of reasoning rules is put to the owner.
+- the reasoning family's size was known before [the list of reasoning rules](reasoning-rules.md) was made.
+
+Settled since, by the owner on 2026-12-03:
+
+- **Where the two helpers go** (section 3.3): calendar arithmetic in `schema`, the cleaning of text in `graph`.
+- **The reports about a saved copy, and reading a file that names a folder's design** (section 3.5): not carried,
+  to start.
 
 Not settled:
 
-- **Whether the reasoning family is kept, and where it goes** (section 3.1). It waits on the list of reasoning
-  rules owed under interface 4.
-- **Where the two helpers go** (section 3.3). A proposal is made there.
-- **Whether the reports about a saved copy go the way of the export file kept current** (section 3.5), and
-  whether flo2-core reads a file that names a folder's design.
-- **Whether `get_skill` carries a design's lessons** (section 3.7).
+- **Whether the reasoning family is kept, and where it goes** (section 3.1). The list is made and carries a
+  recommendation; the ruling is the owner's.
+- **Whether `get_skill` and `describe_schema` carry a design's lessons** (section 3.7). A recommendation is made
+  there.
 - **Every row marked "read".** Each is one reader's judgment and is checked again when that module's code is
   brought over against its tests.
 - **Types and constants**, which the measure does not follow.

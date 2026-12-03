@@ -430,4 +430,5 @@ Not settled by this:
 - **Exact reach.** The low and the high figure differ by about 3,000 lines. Bringing code over piece by piece
   against its tests settles it in practice.
 - **Which module of flo2-core each file's code goes to.** A first pass, as a proposal, is in
-  [where reflow2's code goes](where-reflow2s-code-goes.md). It leaves open where the reasoning code goes.
+  [where reflow2's code goes](where-reflow2s-code-goes.md). Where the reasoning code goes is still open: it is
+  set out, with a recommendation, in [the reasoning rules](reasoning-rules.md).

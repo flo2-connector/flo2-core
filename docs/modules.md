@@ -93,7 +93,8 @@ list is in each entry below.
 - **Draws from:** the 11 schema files and their checks. The files are a copy taken at reflow2 0.105.0; a later
   change to reflow2's schema is brought across on purpose, as a recorded change.
 - **Also holds:** the definition of a property's value. `graph` hands it on as part of a record, so a module that
-  may use `graph` and not `schema` still reads values.
+  may use `graph` and not `schema` still reads values. Calendar arithmetic sits beside it and is handed on the
+  same way (decided on 2026-12-03).
 
 ### graph
 
@@ -103,6 +104,9 @@ list is in each entry below.
   instant a design opens.
 - **May use:** `store`, `schema`.
 - **Holds no rule about any one kind of record.** It offers a place for a kind to register its rules (see `kinds`).
+- **Also offers:** the cleaning of hidden instructions out of incoming text, with the write batch, so that import
+  (`exchange`) and the cleaning stage of the steps around a call (`callpath`) both reach it (decided on
+  2026-12-03).
 - **Does the work for:** `get_node`, `scan_nodes`, `create_node`, `create_nodes`, `create_edge`, `create_edges`,
   `delete_edge`, `delete_node`, `replace_text`, `design_identity`.
 - **Draws from:** the storage half of `graph.rs` and `graph_read.rs`, paired-link upkeep.
@@ -272,9 +276,20 @@ Settled by the owner in step 4, later the same day:
 | Which steps around a call are kept | the receipt, the reply-size limit, the cleaned-text note and hints are kept; lessons are not added to tool descriptions, to start; the notice of removal is not built until there is something to remove | interfaces 7 and 10; [the checks](checks.md), section 7 |
 | How the 100-people-at-once requirement is measured | as one defined load, with its pass mark | [the checks](checks.md), section 5 |
 
+Settled by the owner on 2026-12-03, after the table from reflow2's files to the modules raised them:
+
+| Point | Decided | Where it shows |
+|---|---|---|
+| Where reflow2's two small helper files go | no fourteenth crate: calendar arithmetic in `schema`, beside the value of a property, handed on by `graph`; the cleaning of incoming text in `graph`, offered with the write batch | the `schema` and `graph` entries; interface 2; [where reflow2's code goes](where-reflow2s-code-goes.md), section 3.3 |
+| The reports that compare the design with a saved copy, and reading a file that names a folder's design | not carried, to start; they go the way of the export file kept current | interface 11; [where reflow2's code goes](where-reflow2s-code-goes.md), section 3.5 |
+
 Not decided here:
 
 - The points each interface document lists as not decided.
+- Whether the reasoning code is kept. Its list is made, with a recommendation
+  ([the reasoning rules](reasoning-rules.md)).
+- Whether `get_skill` and `describe_schema` carry a design's lessons
+  ([where reflow2's code goes](where-reflow2s-code-goes.md), section 3.7).
 - Which on-disk store is the lasting choice. The storage boundary is drawn so that it can be changed.
 - Whether the usage file is kept. It waits on one answer ([the checks](checks.md), section 7).
 - Speed limits for the tools added to the starting 44.

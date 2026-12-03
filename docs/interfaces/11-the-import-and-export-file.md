@@ -164,7 +164,10 @@ Decided on 2026-12-02:
   started with a setting for it, and raises a finding when a design has never been exported. Hosted, flo2.io keeps
   its own backups; on a person's machine `export_graph` with a `path` is one call. It can be added later as a
   consumer that follows behind (interface 5) without changing anything else. The finding that a design was never
-  exported is left out with it.
+  exported is left out with it. So are the reports that compare the design with a saved copy (what the store
+  holds that the copy does not, and whether a shared copy moved since the session last looked) and the reading
+  of a file that names a folder's design: decided on 2026-12-03. `loop_status` reports the first two in reflow2,
+  so its reply differs there.
 - **flo2-core does not read a design's pinned designs from export files in a folder, to start** (interface 8,
   section 8). It goes with the point above.
 - **How the measurement is run.** Some designs on flo2.io belong to other people. The measurement reports counts
