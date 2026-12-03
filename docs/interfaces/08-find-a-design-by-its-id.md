@@ -1,0 +1,172 @@
+# Interface 8: find a design by its id
+
+**Status: proposed on 2026-12-02. Not agreed by the owner yet.** It is one of the interface documents that section 4
+of the [module list](../modules.md) calls for. It says what `host` offers `hub` so that a call can reach another
+design of the same hub, and how a call is sent to one member or to all of them. No code exists.
+
+It is built on [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for
+this document, and on interfaces [3 (read view and write batch)](03-read-view-and-write-batch.md),
+[7 (a tool)](07-a-tool.md) and [9 (a session)](09-a-session.md).
+
+## 1. The sides
+
+| Side | Module | What it does at this boundary |
+|---|---|---|
+| Provides | `host` | holds the open designs, and makes a finder for each call |
+| Uses | `hub` | says where a call is aimed, asks the finder for the designs, and puts the replies together |
+| Carries | `callpath` | takes the finder from the session, hands it to `hub`, and runs the tool on each design `hub` names |
+
+`hub` may not use `tools` or `callpath`, so it cannot run a tool. It says **where**; `callpath` runs the tool
+**there**, through the same stages as any call (interface 7).
+
+**Where the shape is declared.** `host` may use `hub`, and `hub` may not use `host` (the module list). So the
+finder's shape, the three asks of section 3, is declared in `hub`, and `host` supplies what stands behind it.
+Proposed: it keeps every use between modules one-way, with no new module.
+
+```mermaid
+sequenceDiagram
+  participant H as host
+  participant C as callpath
+  participant U as hub
+  participant T as a tool's handler
+  H->>C: a call, its session, and a finder for this call
+  C->>U: where is this call aimed (the tool's entry, the arguments, the finder)
+  U->>H: find this design (through the finder)
+  H-->>U: an open design, or "not here"
+  U-->>C: the designs to run on, and the arguments for each
+  loop each design named
+    C->>T: the stages of interface 7, on that design
+    T-->>C: a reply
+  end
+  C->>U: put these replies together
+  U-->>C: one reply, with each id marked with its design
+  C-->>H: the reply
+```
+
+## 2. The finder
+
+A finder is made by `host` for one call and is good for that call only. It is **already narrowed to the designs
+this caller may read on this call**. `hub` cannot ask it for anything else, so the check that a caller may read a
+member cannot be left out by a mistake in `hub`.
+
+Hosted, the narrowing comes from what the gateway sends with the call
+([interface 12](12-what-the-gateway-sends.md)): the members of this hub, and the designs the caller may read. A
+hub does not store its member list. On a person's own machine there is one design and no gateway; what the finder
+holds there is an open point (section 8).
+
+## 3. What crosses
+
+### Asked of the finder by `hub`
+
+| Ask | Given | Answer |
+|---|---|---|
+| The members | nothing | the ids of this hub's members the caller may read, in the order the host named them, the hub itself left out; and the ids of members the caller may not read |
+| Find a design | its id | an open design (interface 3), which stays open while it is held; "not here"; or "cannot be opened now" |
+| Is this the design the call came to | an id | yes or no |
+
+### Asked of `hub` by `callpath`
+
+| Ask | Given | Answer |
+|---|---|---|
+| Where is this call aimed | the tool's entry (reads or writes; runs on any member or on the hub only); the arguments; the finder | one of the aims below |
+| Put these replies together | the aim; each design's reply, or why it has none | one reply |
+
+| Aim | When | What `callpath` then does |
+|---|---|---|
+| This design | the design is no hub; or the tool runs on the hub only; or the tool writes and names no member | runs the tool once, here |
+| One member | the call names it, by a `member` argument or by an id that starts with the member's id and a colon | runs the tool once on that member, with the mark taken off the arguments |
+| Every readable member | a tool that reads, on a hub, naming no member | runs the tool on the hub, then on each member in turn |
+| Refused | the arguments name two designs; a member is named and the caller cannot read it or it is not a member; a member is named where there is no hub | answers the refusal; nothing runs |
+
+### What `hub` puts in the reply
+
+| Aim | The reply |
+|---|---|
+| One member | the member's reply, with each id it holds marked with the member's id, and a note saying which design answered |
+| Every readable member | the replies listed by design; for `search_design`, one list of hits in order of score. Designs that were not reached are named, with why |
+
+## 4. Rules that hold
+
+1. **`hub` reaches another design only through the finder.** It opens no store, reads no folder, and makes no
+   network call.
+2. **The finder never gives out a design the caller may not read**, and gives the same answer, "not here", for a
+   design that does not exist and one the caller may not read.
+3. **A call on a member runs as the same caller.** `callpath` runs the member's stages with the same session
+   facts, so the member's own checks (is the writer a contributor there) are the ones that
+   decide. The owners the host named for the hub are not carried to a member.
+4. **A write lands in one design.** A write that names no member lands in the hub's own design. A write whose
+   arguments name two designs is refused, and nothing runs. A relation across designs is a record in one of them
+   that names the other.
+5. **A call to every member has one clock.** The time allowed (25 seconds in reflow2) is counted from when the
+   call arrived. Members not reached in time are named as not reached; the reply is still given.
+6. **Each member is read on its own view.** A reply across members is not as of one moment: each part is as of
+   that member's last commit when it was read.
+7. **A found design is held only for the call.** `host` does not close a design that is held. When all the
+   designs a host may have open are busy, the finder answers "cannot be opened now", and that member is named as
+   not reached.
+8. **Some tools never leave the hub's own design**: the ones about the server itself (`get_instructions`,
+   `get_skill`, `find_tools`, `describe_schema`), import and export, releases, claims and seats, and
+   `send_to_design` and `receive_from_design`. Each tool's entry says so (interface 7).
+9. **A search says what it did not search.** A design that is pinned and not a readable member is named in the
+   reply, with where it could be read and why it was not.
+
+## 5. The four tools of `hub`
+
+| Tool | Reads or writes | What it needs from another design |
+|---|---|---|
+| `external_dependency` | writes | nothing live. It records, in this design, which other design is used, at which version, and where it can be read |
+| `upstream_status` | reads | each pinned design's current content, to say whether it has moved since it was pinned (at most 16 in reflow2). Through the finder when the pinned design is one the finder gives |
+| `send_to_design` | writes | nothing live. It records in the sending design where a requirement or decision went |
+| `receive_from_design` | writes | nothing live. It makes a proposed requirement that names the design and the record it came from |
+
+## 6. Failures
+
+| Failure | When | What the caller is told |
+|---|---|---|
+| Not here | a named member is not a member, does not exist, or may not be read | the id asked for, and that nothing ran |
+| Cannot be opened now | the host is at its limit of open designs and all are busy | named as not reached; or, for a call aimed at that one member, to try again |
+| Two designs named | the arguments carry ids of two members | both ids; that a write lands in one design; nothing ran |
+| A member named where there is no hub | a `member` argument on a design with no members | that this design is not a hub |
+| Out of time | a call to every member | the members not reached, and the time allowed |
+| Will not reach out | a tool is asked to read a design at a network address, where the way of running does not allow it | which design, and where it could be read |
+
+## 7. Different from reflow2 0.105.0
+
+| In reflow2 | Here | Finding answered |
+|---|---|---|
+| The hub is handed a whole fresh session of the member's service and runs the call function on it | `hub` is handed an open design; `callpath` runs the stages | reflow2 as found, section 1: one type owns every tool |
+| The handle that gives out a member authorises nothing; the check sits in the service, before the handle is used | the finder is narrowed before `hub` sees it | none; read from the source for this document |
+| Routing and the steps around a call are parts of one function | `hub` answers where; `callpath` runs | the `hub` and `callpath` entries of the module list |
+| Each open design has its own service and its own sessions | one host, one set of stages, an open design per design | reflow2 as found, section 3, hosting |
+| A design that pins others can stand in for a hub on one machine, read from export files in the folder | open (section 8) | reflow2 as found, section 3: more than a dozen ways to start |
+
+## 8. Not decided
+
+- **What the finder holds on a person's own machine.** reflow2 reads the designs a design pins from their export
+  files, so a search can cover them without a host. That needs export files kept beside the design
+  ([interface 11](11-the-import-and-export-file.md)). Proposed: to start, a local design is one design and its
+  finder is empty; working across designs is done through flo2.io. It is a loss against reflow2 for a person
+  working without flo2.io, so it is the owner's to choose.
+- **Whether `upstream_status` reads a pinned design through the finder.** Whether reflow2 0.105.0 does so for a
+  design held by the same host was not established. Proposed: yes, when the finder gives it; otherwise the tool
+  says the design was not reached and where it could be read.
+- **Whether members are read one after another or at once.** reflow2 reads them in turn. Reading them at once
+  would use the one clock better. Proposed: in turn to start, so the order of the reply is fixed; measured before
+  it is changed.
+- **The limit on open designs, and when an unused one is closed** (8, and 15 minutes, in reflow2). They are
+  `host`'s own, set when the requirement to serve 100 people at once is measured.
+- **Whether a call to every member may be stopped early by the caller** once enough has been found.
+
+## 9. What a check of this interface would show
+
+For step 4.
+
+- A caller who may read two of a hub's three members gets replies from those two, and the third is named as not
+  readable and never opened (counted at `host`).
+- The same call made through a hub with a member named, and made on that member directly, gives the same reply
+  apart from the marks on the ids.
+- A write through a hub that names a member is credited to the caller in that member, and is refused there when
+  the caller is not one of its contributors.
+- A call whose arguments name two members is refused and changes neither.
+- A call to every member that runs out of time names the members not reached and still replies.
+- `hub`'s sources name no store, no folder and no network library (read from the crate).

@@ -1,0 +1,185 @@
+# Interface 11: the import and export file
+
+**Status: proposed on 2026-12-02. Not agreed by the owner yet.** It is one of the three outward interface documents
+that section 4 of the [module list](../modules.md) calls for. It says what the file that carries a design in and
+out holds, what an export promises, and what an import does with a file. No code exists.
+
+It is built on the requirement that every flo2.io design can be imported without loss, on
+[reflow2 as found](../reflow2-as-found.md), sections 2 and 8, on a reading of reflow2 0.105.0's source for this
+document, and on interfaces [2 (schema)](02-schema.md) and
+[3 (read view and write batch)](03-read-view-and-write-batch.md).
+
+**This document finds that interfaces 2 and 3, as written, say more than reflow2 does about an import.** Section 6
+sets the two side by side, and section 8 asks the owner to choose.
+
+## 1. The sides
+
+| Side | Who | What it does at this boundary |
+|---|---|---|
+| Provides | flo2-core's `exchange` | writes the file from a read view; reads the file into an import batch |
+| Uses | reflow2 0.105.0, and flo2.io, which holds designs made by it | writes files flo2-core must read |
+| Uses | a person or an agent | keeps a design as a file, compares two files, moves a design from one place to another |
+
+```mermaid
+flowchart LR
+  reflow2["a design held by reflow2 or flo2.io"]
+  file["the export file"]
+  core["flo2-core: exchange"]
+  design["a design held by flo2-core"]
+  reflow2 -- "export_graph" --> file
+  file -- "import_graph" --> core
+  core -- "one import batch, all or nothing" --> design
+  design -- "a read view" --> core
+  core -- "export_graph" --> file
+```
+
+## 2. The file
+
+The file is reflow2 0.105.0's export file, unchanged: one JSON document. flo2-core reads every file reflow2
+0.105.0 writes, and writes a file reflow2 0.105.0 reads.
+
+| Field | What it holds |
+|---|---|
+| `taken_at` | when the export was made |
+| `stamp` | which program and version wrote it. May be absent in a file to be read |
+| `content_hash` | a SHA-256 of the design's content: the records, the links and the design's id, written compactly with every name in sorted order. `taken_at` is not part of it |
+| `prev_content_hash` | the content hash of the file this one replaced, when it replaced one |
+| `reading_notes` | notes for a reader of the file, such as what was left out and why |
+| `graph_id` | the design's id |
+| `nodes` | every record of every type. Each: its type, its id, its properties |
+| `edges` | every link. Each: its type, the ids of both ends, its properties |
+
+## 3. What an export promises
+
+1. **Everything.** Every record of every type and every link, including types no kept tool can make.
+2. **The same design gives the same bytes.** Types are in sorted order, records by id, links by type and ends,
+   and every name inside a record in sorted order. Two exports of an unchanged design differ only in `taken_at`,
+   so a file kept under version control changes only when the design does.
+3. **The hash is of the content.** Anyone can work it out again from the file and compare.
+4. **Times are left out unless asked for.** A record's created and last-changed times are not in the file unless
+   the caller asks for them (`stamps`). When they are, they are stated as data.
+5. **It is read from one view.** An export is as of one commit, whatever is written while it runs, and it makes
+   no writer wait.
+6. **It says what it left out.** reflow2 leaves out an artifact's checksum when it equals the one its accepting
+   change recorded, and says so in `reading_notes`. flo2-core does the same, so the two programs' files of one
+   design are equal.
+
+`export_graph`'s arguments are reflow2's: `path` to write to a file, `overwrite` to allow replacing one,
+`accept_divergence` to write even though the file there holds work this design does not, and `stamps`. With no
+`path` the document is the reply.
+
+## 4. What an import does
+
+`import_graph`'s arguments are reflow2's.
+
+| Argument | What it does | Unless asked |
+|---|---|---|
+| `document` or `path` | the file itself, or where to read it. Hosted, `path` is refused and the file is sent as `document` | one of the two is required |
+| `merge` | a record the design already holds keeps the properties the file leaves out | off: the file states each record whole, and a property it leaves out is removed |
+| `add_only` | a record or link the design already holds is a fault | off |
+| `proposals_only` | a record that would arrive settled, or a change to anything settled, or an approver's signature, is a fault | off |
+| `accept_newer` | read a file written by a later version than this program | off: refused |
+| `check_only` | do the whole import, report, and write nothing | off |
+
+1. **One batch, all or nothing.** Either every record and link of the file is in the design after the import, or
+   the design is as it was.
+2. **Every fault is listed, not only the first**, so a file can be put right in one pass.
+3. **No kind's rules run** (interface 4, rule 3). An import is not refused because a record reads like an
+   existing one, or because a settled record carries no signature made here; the report says how many arrived
+   settled without one.
+4. **One-time conversions are done here, and nowhere else.** The three that reflow2 does each time it opens a
+   design (an older form of the author link; an older way of linking an artifact to a verification; a paired
+   property and link that have drifted apart) are done as the file is read, and the report names each one made.
+   Opening a design then scans nothing (rule 6 of the module list).
+5. **An empty design takes the file's id.** A design that already has an id keeps it, and the report says which
+   happened.
+6. **The report says what was written**: how many records and links, what was converted, which defaults the
+   program filled in that the file did not state, which links were skipped and why, and, for a check, what would
+   have been written and whether it would have been refused.
+
+## 5. Failures
+
+| Failure | When | What the caller is told |
+|---|---|---|
+| Not an export file | the document cannot be read as one | what was wrong, and where |
+| Written by a later version | the stamp is newer than this program and `accept_newer` was not given | both versions, and what reading it anyway would do |
+| Faults | section 6 | every fault, each naming its record or link; nothing was written |
+| Too large | hosted, the request is over the size the host allows (4 MiB in reflow2) | the size and the limit |
+| A file would be replaced, or work would be lost | an export to a `path` that exists, without `overwrite`; or the file there holds work this design lacks, without `accept_divergence` | which, and the argument that allows it |
+| Busy | another batch is open | interface 3 |
+
+## 6. What reflow2 0.105.0 does with a file the schema faults, and what interfaces 2 and 3 say
+
+| Case | reflow2 0.105.0 | Interfaces 2 and 3, as written |
+|---|---|---|
+| A record or link the schema refuses | the whole import is refused, and every fault is listed | "an import is not refused"; the record is stored and the finding reported |
+| A link whose end is in neither the file nor the design | the link is skipped and named in the report; the rest is imported | "reports a link whose end is missing and keeps it" |
+| A property the type does not declare | kept | kept |
+| A missing property that has a default | filled in, and counted in the report | filled in |
+| A record a kind's rule would refuse | imported; no such rule runs | imported; no such rule runs |
+
+The first two rows differ. Interfaces 2 and 3 were written from the requirement that nothing is lost on import;
+reflow2's tool is stricter than that, and `import_graph` is a kept tool whose behaviour is to stay.
+
+Both can be true at once only if they are two things: the tool behaves as reflow2's does, and moving a whole
+design across is allowed to keep what the tool would refuse.
+
+## 7. Different from reflow2 0.105.0
+
+| In reflow2 | Here | Finding answered (reflow2 as found) |
+|---|---|---|
+| An import writes through the same functions as any write, with a mode | `exchange` opens an import batch, which only it can open | the `exchange` entry of the module list |
+| Three conversions of old data run every time a design is opened, by scanning | done once, as a file is imported | section 2, opening a design |
+| An export holds the design's one lock while it reads everything | an export reads one view | section 8, row 1 |
+| A file beside the store is exported again, whole, after each burst of writes, and hashed | open (section 8); proposed: not to start | section 8: the file export |
+| A stamp carries a keyed seal showing which store wrote it | open (section 8); proposed: no seal | none; interface 3 left it to this document |
+
+## 8. Decided by the owner, and not decided
+
+Decided earlier, and repeated here because this interface rests on it: every flo2.io design can be imported
+without loss; the schema files are copied at 0.105.0.
+
+Not decided, and needing the owner's word:
+
+- **What an import does with a record or link the schema faults** (section 6). Proposed: `import_graph` behaves as
+  reflow2's does, refusing the whole import and listing every fault, and skipping and naming a link with a missing
+  end. A second way, "keep everything", stores what the tool would refuse and reports it; it is offered only when
+  importing from the shell, for moving a design across, and never to an agent's tool call. If the owner agrees,
+  rule 2 of interface 2 and rules 6 and 7 of interface 3 are reworded to say "an import batch can keep what the
+  schema faults, when `exchange` asks it to", and the tool does not ask.
+- **Whether "keep everything" is needed at all.** It matters only if a real flo2.io design holds something the
+  0.105.0 schema refuses. That can be measured before step 5: export every design on flo2.io and check each file
+  against the copied schema. Proposed: measure first, and build "keep everything" only if a design needs it.
+- **Whether a stamp keeps a seal** (left open by interface 3). In reflow2, exported times read as "recorded here"
+  only in the store whose key sealed them; anywhere else they read as imported. Proposed: no seal. `graph` already
+  records, for each record, whether its times were written here or came in with an import, by which kind of batch
+  wrote them (interface 3), and that is the same distinction without a key to keep. Times from a reflow2 file
+  arrive as stated and read as imported.
+- **Whether an export file is kept current after writes** (left open by interface 5). reflow2 does it only when
+  started with a setting for it, and raises a finding when a design has never been exported. Proposed: not to
+  start. Hosted, flo2.io keeps its own backups; on a person's machine `export_graph` with a `path` is one call. It
+  can be added later as a consumer that follows behind (interface 5) without changing anything else. The finding
+  that a design was never exported is left out with it.
+- **Whether flo2-core reads a design's pinned designs from export files in a folder** (interface 8, section 8).
+  It depends on the point above.
+
+Not established in reflow2 0.105.0, to be read from the source before step 4:
+
+- whether the content hash of an export made with `stamps` covers the stamps;
+- whether hosted `export_graph` refuses `path` as `import_graph` does;
+- how an import's batch sits inside the write that the call itself opened.
+
+## 9. What a check of this interface would show
+
+For step 4.
+
+- For each real design exported from flo2.io: import it into flo2-core and export it again, and the two files
+  have the same content hash.
+- A file flo2-core exports is imported by reflow2 0.105.0 with no fault.
+- Two exports of an unchanged design are equal byte for byte apart from `taken_at`.
+- An import with one faulty record writes nothing and lists that record.
+- An import with `check_only` leaves the commit number unchanged.
+- After an import, opening the design reads no record (read counter), and each of the three conversions has left
+  nothing for an open to do.
+- An export taken while a batch commits holds either all of that batch or none of it.
+- Importing 10,000 records takes a time within the limit set for it, and memory stays within the limit set.

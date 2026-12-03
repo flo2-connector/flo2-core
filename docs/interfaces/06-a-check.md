@@ -1,0 +1,176 @@
+# Interface 6: a check
+
+**Status: proposed on 2026-12-02. Not agreed by the owner yet.** It is one of the interface documents that section 4
+of the [module list](../modules.md) calls for. It says what a unit of `checks` takes and what it returns, and how
+a report is made of checks. No code exists.
+
+It is built on [reflow2 as found](../reflow2-as-found.md), sections 4 and 8, on a reading of reflow2 0.105.0's
+source for this document, and on interfaces [3 (read view and write batch)](03-read-view-and-write-batch.md),
+[4 (a kind's rules)](04-a-kinds-rules.md) and [5 (list of changes)](05-list-of-changes.md).
+
+## 1. The sides
+
+| Side | Module | What it does at this boundary |
+|---|---|---|
+| Provides | `checks` | the checks, each its own unit, and the reports that are named sets of them |
+| Uses | `tools` | the handlers of the twelve report tools ask for a report |
+| Uses | `hub` | carries a report or a change's spread from one member of a hub to the next |
+
+A check itself uses `graph` (a read view), `views` (derived results), `schema` (which types exist and how a link
+reads) and `kinds` (what a kind says about one of its records, for example whether a decision has been
+discontinued).
+
+```mermaid
+flowchart TB
+  tools["tools: a report tool's handler"]
+  hub["hub"]
+  report["checks: a report"]
+  check["checks: one check"]
+  shared["shared results of this run"]
+  view["a read view, with its read counter and stop signal"]
+  tools -- "run this report, with these arguments" --> report
+  hub -- "run this report on a member" --> report
+  report -- "run" --> check
+  check -- "findings, does not apply, or stopped" --> report
+  check -- "reads" --> view
+  check -- "asks for" --> shared
+  shared -- "reads once" --> view
+  report -- "the reply, and what was not computed" --> tools
+```
+
+## 2. The three things in `checks`
+
+| Thing | What it is |
+|---|---|
+| **A check** | one unit. It looks for one thing that is missing or wrong in a design, and returns findings |
+| **A shared result** | something several checks need and none should work out twice: counts by type, the set of discontinued records, the evaluation of the lines of reasoning |
+| **A report** | a named set of checks, the order they run in, and how the result is cut to the size and time allowed |
+
+Not every report tool is a set of checks. `propagate_from` walks outward from the records it is given, and
+`graph_report` and `arrival_delta` each read the design their own way. Each of those is a report with its own
+unit of work in place of checks. The rules in section 5 hold for all of them.
+
+**A finding** is what reflow2 calls a gap, with the same fields, because the tools' replies carry them:
+
+| Field | What it holds |
+|---|---|
+| id | `gap:` and 16 hex digits, worked out from the check's name and the ids the finding is about (rule 4) |
+| source | the name of what was found. reflow2 0.105.0 has 73 such names, raised by 53 detecting functions |
+| scope | project, phase, component or capability |
+| severity | a number from 0 to 1 |
+| title, description | prose |
+| affected ids | the records the finding is about |
+| suggested depth | how far around those records to look |
+| evidence | what was read that shows it |
+
+## 3. What crosses
+
+### Asked of one check
+
+| Ask | Given | Answer |
+|---|---|---|
+| What are you | nothing | its name; the names of the findings it can raise; the shared results it needs; the record types that must be present for it to apply |
+| Run | a read view with a read counter and a stop signal; the shared results of this run | its findings (none is a good answer); "does not apply"; or "stopped" |
+
+### Asked of the shared results
+
+| Ask | Given | Answer |
+|---|---|---|
+| A shared result | which one | the result, worked out on first ask from the view and kept for the rest of the run; or read from `views` when it is one the design keeps current |
+
+### Asked of `checks` by a handler
+
+| Ask | Given | Answer |
+|---|---|---|
+| Run a report | which report; a read view; the tool's arguments (the size allowed, a region and depth, the time allowed); when the call arrived | the reply's content, and a list of what was not computed and why |
+| Record an acknowledgement | a write batch; the findings' ids; the reason; the owner's signature | done: an accepted decision per finding, a link to it from each record the finding is about, and the signature link, all or none |
+| Record the questions a finding raised | a write batch; the finding; the answers | done: a question and its links |
+| Record artifacts that have drifted | a write batch; the checksums the caller sent | done: one record per drifted artifact, only when the caller asked for records |
+
+## 4. The twelve tools
+
+| Tool | Reads or writes | Made of |
+|---|---|---|
+| `detect_gaps` | reads | every check |
+| `loop_status` | reads | a floor that is always worked out, then five timed sections in a fixed order: the confirmation ledger, reasoning, loop closure, gaps, defects |
+| `what_next`, `closure_report`, `open_questions`, `unclaimed_findings`, `graph_report`, `arrival_delta` | read | their own units. Which of them run checks is read from the source when each is brought over |
+| `propagate_from` | reads | a walk outward from the given records, to a depth (5 unless asked) |
+| `acknowledge_gaps` | writes | records an acknowledgement for each finding it is given |
+| `gap_to_prompt` | writes once answers are supplied | one finding turned into questions |
+| `reconcile_artifacts` | writes only when asked to record | compares checksums the caller sends with the ones recorded |
+
+## 5. Rules that hold
+
+1. **A check reads through the view it is handed and through nothing else.** It holds nothing a writer waits on,
+   so a long report never delays a write.
+2. **A check writes nothing.** The three tools that write do it afterwards, through a write batch and through the
+   constructors of `kinds` (interface 4), so the owner's-word rule is the same one every other write meets.
+3. **A check that stops or fails loses only itself.** The report carries on, and names the check in what was not
+   computed: which section, what it would have said, which call gives it, why it did not run, and whether it had
+   started.
+4. **A finding's id is fixed by what it is about.** It is the check's finding name and the sorted affected ids,
+   put through the same hash reflow2 uses. A finding that counts a whole population uses the name and the word for
+   the whole in place of the ids, so it keeps its id as the population grows. The ids must equal reflow2's,
+   because an acknowledgement is a stored decision whose id is made from the finding's id, and it has to go on
+   matching after an import.
+5. **A finding is open until an accepted acknowledgement of it exists.** An acknowledgement has no end date. When
+   the records a finding is about change, its id changes, and it is open again.
+6. **Parking is read, not kept by `checks`.** A link that parks a record under an accepted decision is a record
+   of the design; the checks that honour it read it like anything else.
+7. **Checks run in a fixed order, and a report's reply is the same for the same view and arguments.**
+8. **A shared result is worked out at most once in a run.**
+9. **Size is cut in a fixed order.** For findings: first no more than 8 affected ids per finding; then the
+   description, evidence and affected ids are dropped from every finding; then only the most severe are kept. The
+   total count and the count by source are always whole. Asking for a region runs every check and keeps the
+   findings that touch the region (depth 2 unless asked).
+10. **Time is counted from when the call arrived**, which the session says (interface 9). `loop_status` works out
+    its floor whatever the time, then runs its sections in order until the time is used (20 seconds unless asked),
+    and names the rest as not computed.
+
+## 6. Failures
+
+| Failure | When | What it carries |
+|---|---|---|
+| Stopped | the stop signal was raised while a check was reading | which check; it becomes an entry in "not computed" |
+| A check failed | a check met a failure of its own | which check and why; an entry in "not computed" |
+| Refused by a kind's rule | recording an acknowledgement without the owner's signature | the kind's refusal, unchanged |
+| Storage failed | any read | the store's message, unchanged; the report fails |
+
+## 7. Different from reflow2 0.105.0
+
+| In reflow2 | Here | Finding answered (reflow2 as found) |
+|---|---|---|
+| One function calls every detecting function in turn, inside the type that owns the design | each check is a unit that can be built, run and tested alone | section 1; the `checks` entry of the module list |
+| A report holds the design's one lock for as long as it reads | a report reads a view | section 8, row 1 |
+| The findings, and what the checks share, are kept until any write, then dropped | what the design keeps current comes from `views`; the rest is worked out once per run | section 2; section 8 |
+| A stop is asked at a checkpoint before each detecting function | the stop signal ends the read the check is waiting on | none; a check that is slow inside one read can also be stopped |
+
+## 8. Not decided
+
+- **Whether the defects come over as checks of this shape.** `loop_status`'s last section reports defects, of 11
+  categories in reflow2 0.105.0, from a separate part of the library, with fields of their own (a suggested fix,
+  and whether the repair is a judgement). `detect_defects`, the tool that reports them alone, is not one of the
+  66. Proposed: yes, as checks whose finding carries the defect's fields, brought over because `loop_status`
+  shows them.
+- **Whether a finding set is kept from one call to the next.** Proposed: kept with the view it was worked out on
+  and dropped when that view is let go of. Moving individual findings forward from the list of changes would be
+  faster and is much harder to get right; it is left until a measurement asks for it.
+- **The finding that a design has never been exported.** reflow2 raises it from files beside the store, outside
+  the checks. It goes with the question of the export file kept after writes
+  ([interface 11](11-the-import-and-export-file.md)).
+- **How many checks run at once.** A view can be read from several threads. Proposed: one after another to start,
+  so that the order of the reply is plainly fixed; measured before it is changed.
+- **Which checks come over.** Every one that a kept tool's acceptance check depends on (step 4). A check about a
+  kind of record that no kept tool can make is listed for the owner, not carried over by default.
+
+## 9. What a check of this interface would show
+
+For step 4.
+
+- For a real exported design, each check returns the same findings, with the same ids, as reflow2 0.105.0.
+- An acknowledgement made in reflow2 and imported still closes its finding.
+- A report asked on one view while a batch commits answers for the view, and the write did not wait.
+- A check made to stop leaves the others' findings in the reply, and is named as not computed.
+- `loop_status` with no time left still returns its floor.
+- A reply cut for size still carries the whole count and the count by source.
+- Each check, at 1,000 and at 10,000 records, stays within a number of reads set for it (read counter).

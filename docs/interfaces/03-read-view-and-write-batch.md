@@ -54,7 +54,7 @@ its properties.
 | Ask | Given | Answer |
 |---|---|---|
 | A read view | nothing | a view of the last commit; never waits |
-| A write batch | ordinary or import (section 4, rule 6); how long to wait | a batch, or "busy" when another batch is still open after the wait |
+| A write batch | ordinary or import (section 4, rule 6); how long to wait; for an ordinary batch, the writer's facts, which `graph` keeps with the batch and reads none of (interface 4) | a batch, or "busy" when another batch is still open after the wait |
 | The design's identity | nothing | its id and name |
 
 ### Asked of a read view (and of a write batch, which answers the same asks)

@@ -1,0 +1,162 @@
+# Interface 12: what the gateway sends
+
+**Status: proposed on 2026-12-02. Not agreed by the owner yet.** It is one of the three outward interface documents
+that section 4 of the [module list](../modules.md) calls for. It says what flo2.io's gateway sends flo2-core with a
+call, what flo2-core takes on trust from it, and what it answers. No code exists.
+
+It is built on the requirement that flo2-core runs hosted behind flo2.io, on
+[reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for this document,
+and on interfaces [8 (find a design by its id)](08-find-a-design-by-its-id.md), [9 (a session)](09-a-session.md)
+and [10 (the tools as a client sees them)](10-the-tools-as-a-client-sees-them.md).
+
+## 1. The sides
+
+| Side | Who | What it does at this boundary |
+|---|---|---|
+| Provides | flo2-core's `host`, started to serve many designs over HTTP | answers calls on the designs under one folder |
+| Uses | flo2.io's gateway | signs people in, decides which designs each may reach, and makes each call for them |
+
+A person's client never reaches flo2-core directly when hosted. It reaches the gateway.
+
+```mermaid
+sequenceDiagram
+  participant P as a person's client
+  participant G as flo2.io's gateway
+  participant H as flo2-core: host
+  participant C as flo2-core: callpath
+  P->>G: a tool call, signed in
+  G->>G: who is this, and which designs may they reach
+  G->>H: the call, at the design's address, with the caller named beside it
+  H->>H: checks the address, the size, and that the design can be opened
+  H->>C: the call and its session (interface 9)
+  C-->>H: a reply
+  H-->>G: the reply
+  G-->>P: the reply, with what the gateway adds
+```
+
+## 2. Where a call is sent
+
+Each design has its own address: a path that holds the design's id as one segment. The id is only ever an id. A
+path to a file, or a segment that tries to climb out of the folder, is answered as "no such design", so the
+address is not a second way to reach a file.
+
+| Path | Answer |
+|---|---|
+| a design's address | the protocol, for that design |
+| the two probe paths | whether the program is alive, and whether it is ready to serve |
+| anything else | not found |
+
+## 3. What the gateway sends beside a call
+
+These travel in the call's own metadata, as the protocol provides, and **not** in HTTP headers. Each is read from
+the call it came with and is never remembered for the next.
+
+| Sent | What it is | What flo2-core does with it |
+|---|---|---|
+| Who the call writes for | a contributor's id | the session's "who the call writes for", established as "the gateway said so" (interface 9) |
+| The acting agent | the id of a contributor that is an automated agent | recorded beside the person; it grants nothing (interface 4) |
+| The designs the caller may read | a list of design ids, on every call | narrows the finder (interface 8). A call without it reaches no other design |
+| The hub's members the caller may read | a list of design ids, on a call to a hub | the members the hub's view covers (interface 8). A call without it is served on the one design alone |
+| The design's owners | a list of contributors' ids | used only to decide whether to offer a hint about settling; nothing is written from it and it grants nothing |
+| The seat | a short handle for the caller, at most 128 printing characters | written on the call's usage line, so hints are followed per caller; a seat that is not well formed is treated as not sent |
+
+What flo2-core sends back that the gateway reads: the settling declaration on each settling tool in the tool list,
+and the names of the hints attached to a reply (interface 10).
+
+What the gateway adds on its own, which flo2-core neither sends nor sees: a block about the signed-in person on
+replies, and the signature on a settling call, which it fills in as the caller from the settling declaration.
+
+## 4. What is taken on trust
+
+flo2-core is told, when it is started, the name of the one gateway in front of it. From then on:
+
+1. **The gateway's word is the only word on who is calling.** A statement a session made about itself is not
+   used.
+2. **flo2-core cannot check two things, and says so.** It cannot check that the gateway replaced a "who the call
+   writes for" that a client sent, and it cannot check that nothing but the gateway reaches its port. Both are
+   properties of how flo2.io is set up, and naming the gateway at start is the operator's statement that they
+   hold.
+3. **Started hosted with no gateway named, nobody can sign.** Reads and proposals work; no call can settle intent,
+   and the refusal says what was not set.
+4. **Every signature a call writes is the caller's own.** One naming anyone else is refused, and nothing is
+   written (interface 4).
+
+## 5. What a request passes, in order
+
+| # | Layer | Refuses with |
+|---|---|---|
+| 1 | The probes are answered first, whatever else is wrong | none |
+| 2 | The host name the request was sent to must be one the operator listed | 400 |
+| 3 | The request must not be over the size allowed (4 MiB unless set; in reflow2 it may be set from 64 KiB to 512 MiB) | 413, with the limit |
+| 4 | The address must name a design in the folder | 404 |
+| 5 | The design must be open, or able to be opened now | 503, with how many seconds to wait (5 in reflow2) |
+| 6 | The call goes to `callpath`, with its session | a reply or a refusal (interface 10) |
+
+A request that is being answered when the program is told to stop is finished before it stops. reflow2 has one
+more layer, between 2 and 3, when it checks signed tokens itself (section 9).
+
+## 6. Limits the gateway can meet
+
+| Limit | In reflow2 0.105.0 | Here |
+|---|---|---|
+| Designs open at once | 8 unless set | set when the requirement to serve 100 people at once is measured (section 5 of the module list) |
+| An unused design is closed after | 15 minutes | the same question |
+| Calls in flight | no limit | the same question |
+| A call's time | no general limit; a few reports stop themselves | every call has a stop signal (interface 9); the limit is set with the measurement |
+| The size of a request | 4 MiB | the same, unless a real design's import needs more (interface 11) |
+
+## 7. Rules that hold
+
+1. **One program serves every design in one folder, and never reaches outside it.**
+2. **A call reaches one design, the one its address names.** Reaching another is done only through the finder,
+   for the designs the gateway listed on that call (interface 8).
+3. **Nothing the gateway sends is kept after the call.** The next call must say it again. So a person's rights
+   can change between two calls and the second call already has the new ones.
+4. **"Try again" is told apart from "no such design".** A design that cannot be opened now is 503 with a wait,
+   never 404, so a gateway does not tell a person their design is gone when it is only busy.
+5. **What flo2-core refuses for the gateway's sake, it refuses in words a person can act on**, because the
+   gateway passes the refusal on.
+6. **Hosted, no tool opens a file by a path or reaches out to another server** (interface 9).
+
+## 8. Different from reflow2 0.105.0
+
+| In reflow2 | Here | Why |
+|---|---|---|
+| Each open design has its own protocol service and its own table of sessions | one host; a session belongs to a connection, not to a design | reflow2 as found, section 3; interface 9 |
+| The engine can also check a signed token itself, with the operator's mapping from token to contributor | proposed: trusted gateway only, to start (section 9) | fewer ways to start (reflow2 as found, section 3: 57 flags) |
+| A request to an unknown path is answered with the list of every design in the folder | proposed: "not found", with no list (section 9) | the list names designs to whoever asked |
+| A hub's member is reached by making a fresh session on the member's own service | `hub` is handed an open design by the finder (interface 8) | interface 8 |
+
+## 9. Not decided
+
+Each of these needs the owner's word, because flo2.io's gateway is a separate product that has to agree.
+
+- **The names the metadata travels under, and the shape of the address.** reflow2's names begin with its own name,
+  and its addresses have a fixed shape. Proposed: flo2-core keeps both exactly, to start. flo2.io's gateway can
+  then be pointed at reflow2 or at flo2-core for a given design without a change to the gateway, which is what
+  makes a side-by-side trial possible. New names can be added beside the old ones later, and the old ones retired
+  only after a release that says so.
+- **Whether flo2-core checks signed tokens itself.** Proposed: no, to start. flo2.io signs people in; a second way
+  in is a second thing to keep safe.
+- **What an unknown path answers.** Proposed: "not found" and how an address is formed, with no list of designs.
+- **Whether the gateway goes on speaking to one engine per design or one for all.** That is flo2.io's choice; this
+  interface is the same either way.
+- **Which protocol versions are answered** (also interface 9). reflow2 0.105.0 already answers a
+  version in which each call stands alone. Proposed: flo2-core answers the versions reflow2 0.105.0 answers.
+
+Not established in reflow2 0.105.0, to be read from the source before step 4: the exact words of the refusal for
+an unlisted host name; how the protocol library keys a session.
+
+## 10. What a check of this interface would show
+
+For step 4.
+
+- flo2.io's gateway, unchanged, pointed at flo2-core: a signed-in person lists the tools, reads, writes and
+  settles, and each write is credited to them.
+- A call for a member the gateway did not list as readable is refused, and that member is never opened.
+- With no gateway named at start, a settling call is refused and a read is answered.
+- A request over the size limit is answered 413 and reaches no design.
+- With every open design busy, a call for another is answered 503 with a wait, and succeeds when tried again.
+- The same call sent twice with different readable lists is answered each time by the list it carried.
+- 100 callers at once, across designs, are served within the limits set for the requirement (measured, section 5
+  of the module list).

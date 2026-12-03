@@ -1,0 +1,199 @@
+# Interface 4: a kind's rules
+
+**Status: proposed on 2026-12-02. Not agreed by the owner yet, except the one point in section 8 that the owner
+settled on 2026-12-02.** It is one of the interface documents that section 4 of the [module list](../modules.md)
+calls for. It says what a unit of `kinds` registers with `graph`, when each registered rule is run, and what a rule
+may do when it runs. No code exists.
+
+It is built on [reflow2 as found](../reflow2-as-found.md), sections 1 and 5, on a reading of reflow2 0.105.0's
+source for this document, and on interfaces [2 (schema)](02-schema.md),
+[3 (read view and write batch)](03-read-view-and-write-batch.md) and [5 (list of changes)](05-list-of-changes.md).
+
+## 1. The sides
+
+| Side | Module | What it does at this boundary |
+|---|---|---|
+| Provides | `graph` | a place where a kind registers its rules, and the fixed points of a write or a read at which it runs them |
+| Uses | `kinds` | each unit registers the rules of its kind |
+| Uses | `tools` | registers every unit once, when it puts a design together; its handlers call a kind's constructor or status move |
+| Uses | `callpath` | opens the batch with the writer's facts, and asks for the writer's credit before the commit |
+
+This is rule 3 of the module list made concrete: **a rule about one kind of record lives with that kind**, and
+`graph` holds none. `graph` compiles without `kinds`.
+
+```mermaid
+flowchart TB
+  tools["tools: a handler"]
+  kinds["kinds: one unit per kind"]
+  gr["graph: a batch or a view"]
+  tools -- "make this record; move this status" --> kinds
+  kinds -- "registers its rules, once" --> gr
+  kinds -- "reads and writes through the batch" --> gr
+  gr -- "runs a registered rule at its point" --> kinds
+  kinds -- "go ahead, a refusal, more writes, or fields for the reply" --> gr
+```
+
+## 2. The two places a kind's rule lives
+
+| Place | Run when | Why it is there |
+|---|---|---|
+| **In the kind's own constructor or status move** | the kind's own tool is called (`add_requirement`, `set_decision_status`, and the like) | the rule belongs to that tool's behaviour and to no other tool |
+| **Registered with `graph`** | any ordinary write or any full read of that kind, whichever tool makes it | the rule must hold however the record is reached, including through `create_node`, `create_edge`, `delete_node` and `get_node` |
+
+Only the second place is an interface between modules, and it is what sections 3 to 6 describe. The first is plain
+use of `graph` by `kinds` through interface 3. It is set out in section 7 because the two together are what
+reflow2 does around a write, and each of reflow2's rules has to land in one place or the other.
+
+## 3. The points at which `graph` runs a registered rule
+
+| Point | When | The rule is handed | It may |
+|---|---|---|---|
+| Before a record is put | an ordinary batch is asked to put or change a record | the batch, to read; the record as it would be stored; the record as it is stored now, if any; the writer's facts | refuse |
+| Before a link is put | an ordinary batch is asked to put a link | the batch, to read; the link; both end records; the writer's facts | refuse |
+| Before a record is deleted | an ordinary batch is asked to delete a record | the batch, to read; the record | refuse |
+| Before a link is deleted | an ordinary batch is asked to delete a link | the batch, to read; the link; the writer's facts | refuse |
+| After a write | the write above has been made in the batch | the batch, to read and write; what was written; the writer's facts | add writes to the same batch; give named fields for the reply |
+| When a record is read in full | a handler asks for a record's reading (in reflow2: `get_node` and `scan_nodes`) | a read view; the record | give named fields for the reply |
+
+A rule registers for one record type, for one link type, or for every type. "Every type" has to be said on
+purpose; reflow2 has one such rule, the mark that a record has been discontinued.
+
+**The writer's facts** are three things about the call that opened the batch: who the write is for, how that was
+established, and the agent acting for them, if one was named. They come from the session (interface 9). `graph`
+keeps them with the batch and hands them to a rule. It reads none of them itself.
+
+## 4. What crosses
+
+### From `kinds` to `graph`, once
+
+| Ask | Given | Answer |
+|---|---|---|
+| Register a rule | the point; the type it is for (or every type); the rule | done. Asked only while a design is being put together |
+
+### From `graph` to a rule, at each point
+
+| Point | Answer the rule gives |
+|---|---|
+| Any "before" point | go ahead, or a refusal in the kind's own words |
+| After a write | named fields for the reply, or none; it has written what it adds through the batch |
+| When a record is read in full | a set of named fields and their values, or none |
+
+### From `callpath`, once per batch
+
+| Ask | Given | Answer |
+|---|---|---|
+| Credit the writer | the batch; the records the batch touched; the writer's facts | done: `kinds` draws the author links through the batch, before the commit |
+
+## 5. Rules that hold
+
+1. **Rules are registered once, when the design is put together, and the set never changes after.** Every design
+   in one build of the program has the same rules.
+2. **Only the rules registered for the type being written or read are run.** Putting a requirement runs the
+   requirement's rules and no other kind's.
+3. **No rule runs in an import batch** (interface 3, rule 6). A record that today's rules would refuse still
+   imports.
+4. **A refusal is passed up unchanged.** Its words are the tool's behaviour. The write it refused is not in the
+   batch, and the batch stays open, as interface 3 says of any failed write.
+5. **A "before" rule reads and does not write.** An "after" rule writes through the same batch. What it writes is
+   checked against the schema and by the "before" rules, and starts no "after" rule of its own, so one write
+   cannot set off a chain.
+6. **The rules of one point run in the order they were registered, and stop at the first refusal.** The order is
+   fixed, so the same write gets the same refusal every time.
+7. **A rule does not scan.** It reads by key, by the links of a record, by an indexed property, or from a derived
+   result (interface 5). What a reflow2 rule finds by scanning a whole type becomes a derived result in `views`.
+   The read counter of interface 3 is what holds a rule to this in step 4.
+8. **A read rule adds fields and changes none.** It never alters a stored property in the reply, never writes,
+   and is not run by a scan of ids, a count or a search.
+9. **A rule is handed the writer's facts, never the session.** Nothing about the connection, the client or the
+   gateway reaches `kinds` through this interface.
+10. **The writer's credit is drawn inside the batch, before the commit**, so a record and its author link are
+    committed together or not at all.
+
+## 6. Failures
+
+| Failure | When | What it carries |
+|---|---|---|
+| Refused by a kind's rule | a "before" point | the kind's refusal, unchanged |
+| A rule's own write was refused | after a write | the refusal of the added write; the first write is undone with it, by going back to a mark |
+| A rule failed | any point | which rule, and the failure it met (storage failed, stopped) |
+| Registered too late | a rule is offered after the design was put together | which rule. A fault in the build, not in any design |
+
+## 7. Where each of reflow2's rules lands
+
+Read from reflow2 0.105.0. "Constructor" means the kind's own constructor or status move, called by the tool's
+handler; "registered" means one of the points in section 3.
+
+| What reflow2 does | Lands | May refuse | May add writes | May add to the reply |
+|---|---|---|---|---|
+| A field is required to create a record and optional to revise it; a null on a required field is refused | constructor | yes | no | no |
+| An unknown status, a second baseline on one artifact, or a content hash that has moved since the caller read it, is refused | constructor | yes | no | no |
+| The near-match check: a new requirement, rule, capability, component or decision that reads like an existing one of its type is refused unless the caller says it is distinct or names what it replaces; for an interface or a constraint the match is only reported | constructor | yes | yes (the replacement link, and the links the new record inherits) | yes |
+| The earlier content of a revised record is kept as a snapshot, when nothing already holds it | constructor | no | yes | yes |
+| A write that would settle intent is refused, or recorded with a note, when it carries no owner's signature | constructor, and registered before a record is put, so `create_node` meets the same rule | yes | yes (the approver's signature link) | yes |
+| A status move: requirement, decision, capability, verification | constructor | yes | yes (the signature link, where the move needs the owner) | yes |
+| A signature link that names anyone but the caller is refused; a signature may not be removed | registered, before a link is put and before a link is deleted | yes | no | no |
+| The acting agent is recorded beside the person it acted for | registered, after a write | no | yes | no |
+| A link that would make a line of reasoning circular, or give a step a second conclusion, is refused | registered, before a link is put | yes | no | no |
+| A link is watched for refuting something that stood before it, and the reply says what it refuted | registered, after a link is put, so `create_edge` says it too | no | no | yes |
+| A typed link's own guard (for example: a ruling that parks something that can never be parked) | constructor of that link tool | yes | no | no |
+| Deleting a record or a link that would lose a schedule is refused | registered, before a delete | yes | no | no |
+| `draw_edges`: every item is checked, every failure is named, and nothing is written if one fails | constructor, using a mark in the batch | yes | no | yes |
+| What is worked out when a record is read: discontinued; a component's built reading; a requirement's reason to exist; a verification's test reading; and others | registered, when a record is read in full | no | no | yes |
+| The records a write touched are credited to the caller with author links | called by `callpath` before the commit | no | yes | no |
+
+Two things reflow2 does at these points belong elsewhere here. Keeping a paired property and its link in step is
+`graph`'s (interface 3, rule 8), because the schema says which pairs exist. Dropping the derived results after a
+commit does not happen: they are moved forward by the list of changes (interface 5).
+
+## 8. Different from reflow2 0.105.0
+
+| In reflow2 | Here | Finding answered (reflow2 as found) |
+|---|---|---|
+| Rules for one kind sit inside the general create, link and read functions | each rule is a unit's own, in its constructor or registered at a point | section 5 |
+| A plain read of one record reaches the reasoning code, whatever its type | only the read rules of that record's type run | section 5, the first coupling |
+| Making any link starts the watch for refutations | the watch is a rule registered for the link types that can refute, and reads a derived result | section 5, the second coupling |
+| The near-match check writes the new record first, searches, and deletes the record again if the caller has not chosen | the same order, with a mark in the batch in place of the delete | none; it removes a delete that could itself fail |
+| The text index is committed before the near-match search, so the search sees the batch | the check searches the index as of the last commit and also compares against the records the batch has made | section 8; interface 5 |
+| The discontinued mark scans every decision; keeping earlier content scans every snapshot | both read a derived result | section 5; section 8 |
+| The writer's credit is drawn when the call lets go of the design, and a failure there is only printed | it is drawn inside the batch and fails the batch | none; a record and its author link no longer part company |
+
+## 9. Decided by the owner, and not decided
+
+Decided on 2026-12-02:
+
+- **The near-match check also compares against the batch's own records.** The text index holds committed records
+  only (interface 5), so the check searches the index and also compares the new record against each record the
+  batch has made so far, which it reads through the batch. A second near-alike record in one batch is caught, as
+  it is in reflow2.
+
+Not decided:
+
+- **Which registered rules are kept for kinds that have no unit.** The module list names thirteen units, and none
+  is for a line of reasoning. `create_node` and `create_edge` can still make those records and links, and an
+  imported design may hold them. Proposed: the rules that protect a signature and the owner's word are kept for
+  every type; the reasoning rules (a circular line, a second conclusion, the refutation watch) are listed for the
+  owner in step 4 with the acceptance checks that depend on them.
+- **How the near-match check scores a record that is not in the index.** reflow2 compares each hit's score to the
+  new record's own score, which needs the new record in the index. `search` would offer "score this text against
+  these records" for the batch's own. Which acceptance checks depend on the exact result is a step-4 matter.
+- **Whether a read rule that fails fails the read**, or the reply is given without that rule's fields and says so.
+  Proposed: the second, so a fault in one reading cannot hide a record.
+- **Whether the writer's credit failing should fail the batch.** Proposed: yes (section 8, last row). reflow2 lets
+  the writes stand and prints the loss.
+- **Which derived results the rules need.** At least: the discontinued set, and which snapshot holds which earlier
+  content. Each one is added to `views` when the rule that needs it is brought over.
+
+## 10. What a check of this interface would show
+
+For step 4.
+
+- Putting a record of one kind runs no rule of another kind (counted where the rules are run).
+- The same refusal comes back whether a record is made through its own tool or through `create_node`, for each
+  rule registered before a record is put.
+- A refused write leaves the batch as it was, and the batch can go on.
+- An import batch stores a record that a registered rule would refuse.
+- Two near-alike records made in one batch: the second is refused, in reflow2's words.
+- No rule reads every record of a type (held with the read counter, at 1,000 and at 10,000 records).
+- A record and its author link are both present after a commit, and both absent after a discard.
+- A read of one record gives the same extra fields as reflow2 0.105.0 gives for the same record of the same
+  design.

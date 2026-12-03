@@ -1,0 +1,170 @@
+# Interface 10: the tools as a client sees them
+
+**Status: proposed on 2026-12-02. Not agreed by the owner yet.** It is one of the three outward interface documents
+that section 4 of the [module list](../modules.md) calls for. It says what a client of flo2-core is given: the tool
+names, their arguments, the shape of a reply and of a refusal, and what the tool list says about each tool. No code
+exists.
+
+It is built on the requirement that each kept tool keeps its name, arguments and behaviour as in reflow2 0.105.0,
+on [reflow2 as found](../reflow2-as-found.md), sections 3, 4 and 6, on a reading of reflow2 0.105.0's source for
+this document, and on interfaces [7 (a tool)](07-a-tool.md), [9 (a session)](09-a-session.md) and
+[12 (what the gateway sends)](12-what-the-gateway-sends.md).
+
+## 1. The sides
+
+| Side | Who | What it does at this boundary |
+|---|---|---|
+| Provides | flo2-core: `host` answers the connection, `callpath` shapes the reply, `tools` holds the list | serves the tools over the Model Context Protocol |
+| Uses | an agent's client on a person's own machine | lists and calls the tools |
+| Uses | flo2.io's gateway | lists and calls the tools for a signed-in person, and reads what each tool says about settling |
+
+```mermaid
+flowchart LR
+  local["an agent's client, on a person's own machine"]
+  gateway["flo2.io's gateway, for a signed-in person"]
+  core["flo2-core"]
+  local -- "list the tools; call a tool" --> core
+  gateway -- "list the tools; call a tool, naming the caller" --> core
+  core -- "the tool list; a reply or a refusal" --> local
+  core -- "the tool list; a reply or a refusal" --> gateway
+```
+
+## 2. The tools
+
+Sixty-six, as section 2 of the module list sets them out by module. For each one:
+
+- **its name** is reflow2 0.105.0's;
+- **its arguments** are reflow2 0.105.0's: the same names, the same types, the same required ones, the same allowed
+  values, and an argument the tool does not declare is refused;
+- **its behaviour** is reflow2 0.105.0's, as the acceptance checks of step 4 pin it down.
+
+The published description of each tool's arguments is copied from reflow2 0.105.0 and checked against it, tool by
+tool, in step 4.
+
+### Arguments many tools share
+
+| Argument | On | What it does | Unless asked |
+|---|---|---|---|
+| `echo` | every tool that writes | `receipt`: the reply says what was written. `node`: the reply carries the record back | `receipt` |
+| `budget_chars` | tools whose reply can be long | the size the reply may be before it is cut, in a stated order | 30,000 |
+| `check_only` | `import_graph`, `create_nodes`, `create_edges`, `acknowledge_gaps`, `set_artifact_checksums`, `draw_edges` | reports what the call would write, and writes nothing | off |
+| `member` | every tool that runs across a hub | which member of the hub the call is for (interface 8) | the hub, or all members for a read |
+| `time_budget_ms` | `loop_status` | how long the report may take before it names what it did not work out | 20,000 |
+
+## 3. The reply
+
+| Part | What it holds |
+|---|---|
+| The content as data | the reply itself, as one object. A list is given as a count and its items; a single value is given under one name |
+| The content as text | one sentence saying what the data holds, for a client that shows text |
+| Notes beside the content | what is not the answer itself: which hints were attached (section 6) |
+
+A refusal comes in one of two shapes, as in reflow2, and a client can tell them apart:
+
+| Shape | When | What it carries |
+|---|---|---|
+| A protocol error | the tool is not known; the arguments do not fit; something failed inside | a kind (bad arguments, bad request, internal failure) and a message |
+| A tool reply marked as an error | the tool understood the call and will not do it | the refusal in the tool's own words |
+
+Which refusals take which shape is reflow2 0.105.0's, tool by tool. The words of a refusal are part of a tool's
+behaviour: agents read them to decide what to do next.
+
+## 4. The tool list
+
+What a client is given for each tool when it lists them:
+
+| Given | What it is |
+|---|---|
+| Name, title, description | the description is reflow2 0.105.0's, edited only where it names a tool that is not among the 66 |
+| The arguments | the closed description of section 2 |
+| Reads or writes; destroys or not | marks a client may show or act on (interface 7) |
+| **The settling declaration** | on each tool that can settle intent: which argument does it, at which values, where the owner's signature goes, and what happens when there is none (refused, or recorded with a note). flo2.io's gateway reads this to sign as the signed-in person, so flo2-core serves it in the form reflow2 0.105.0 does, under the same name |
+
+`create_node` and `create_nodes` carry a second form of the declaration, because whether they settle anything
+depends on the record: a requirement's status, a decision's status, and whether a rule is enforced.
+
+## 5. `describe_schema`
+
+Interface 2 left this reply to this document. It keeps reflow2 0.105.0's arguments and reply:
+
+| Asked with | The reply holds |
+|---|---|
+| nothing | every record type and every link type, with their properties |
+| `node_type` | that type's properties and the links it can carry; with `required_only`, only what a new record must supply |
+| `from` and `to` | which link types may join those two record types |
+| `tool` | how to call that tool: its arguments, in brief, or whole with `full` |
+
+When the reply is over the size allowed, detail is withheld before names are: first the prose, then each entry is
+cut to its structure, then lists are shortened with every name still given, and the reply says which of these was
+done.
+
+## 6. What reflow2 adds around a reply
+
+reflow2 0.105.0 adds each of these to a tool's reply or description. Each changes what a client sees, so each is
+either part of "keeps its behaviour" or it is not, and that is settled in step 4 (question 6 of reflow2 as found).
+This document only lists them.
+
+| What | Where a client sees it |
+|---|---|
+| Hints for what to call next: at most three, in a block at the end of the reply, with their names in the notes beside the content | the reply |
+| A write's reply cut to a receipt, with a note saying how to get the record back | the reply |
+| A note that hidden characters were cleaned out of the text sent | the reply |
+| A notice that an argument or a tool is to be removed in a later release | the reply |
+| The reply shaped differently for different clients: text and data both, text as a signpost only, or no text | the reply |
+| Lessons a design has recorded about a tool, added to that tool's description | the tool list |
+| A line about the call in a usage file beside the store | not seen by the client; read by `usage_report`, which is not one of the 66 |
+
+## 7. Rules that hold
+
+1. **A kept tool's name, arguments and behaviour are reflow2 0.105.0's.** A difference is a fault unless the
+   owner agreed it and it is written in section 8 or in a later decision.
+2. **What the list says of a tool is what is enforced.** The arguments are checked against the published
+   description and against nothing else (interface 7, rule 8).
+3. **The tool list is the same for every design and every caller of one build.** It is fixed when the program is
+   built, and listing it reads no design.
+4. **A tool that is not among the 66 is answered as not known**, with its name, as any unknown name is.
+5. **Data is never cut silently.** A reply held to a size says what was withheld and how to get it; counts and ids
+   are kept whole.
+6. **A write says what it wrote**, and a refusal says that nothing was written.
+
+## 8. Different from reflow2 0.105.0
+
+| In reflow2 | Here | Why |
+|---|---|---|
+| About 200 tools are served. A client is listed a short list of 44 and reaches the rest through one tool that calls another tool by name | 66 tools, all listed (proposed; section 9) | the 66 are the whole product; the tool that calls another is not among them |
+| The tool list is rebuilt for each listing, reading the design for recorded lessons | fixed at build time | reflow2 as found, section 3 |
+| Descriptions, hints and skill texts name tools from all 200 | each is edited to name only the 66, or the sentence is removed | a hint to call a tool that does not exist is a fault |
+| The reply's text is shaped by which client is calling | open (section 9) | reflow2 as found, section 3 |
+
+## 9. Not decided
+
+- **How the 66 are listed.** reflow2 lists 44 and hides the rest behind one tool, to keep the listing small for
+  an agent. That tool is not among the 66, and flo2-core's design holds no decision on a short list (searched on
+  2026-12-02). Proposed: list all 66, with no second listing and no tool that calls another; measure the size of
+  the listing in step 4 and bring it to the owner if it is too large for an agent's context.
+- **Which of section 6's additions are kept.** Step 4, from the acceptance checks; where no check depends on one,
+  it is the owner's choice. Proposed starting point: keep the receipt, the size limit and the cleaned-text note,
+  because agents act on them; leave the notice of removal until there is something to remove; decide hints,
+  lessons and the usage file one at a time.
+- **Whether the reply is shaped per client.** Proposed: one shape, data and one sentence of text, for every
+  client, unless a client is shown to need another.
+- **The names under which notes are served.** reflow2 serves the settling declaration and the hint names under
+  names that begin with its own name. Proposed: keep those names unchanged, so flo2.io's gateway and any client
+  written against reflow2 read flo2-core's replies without change (also interface 12).
+- **Tool descriptions.** Whether each description is taken word for word, or shortened where it tells the story
+  of a past fault. Proposed: word for word to start, apart from rule 4's edits; shortening is a later, measured
+  change, because the descriptions are what agents were proven on.
+
+## 10. What a check of this interface would show
+
+For step 4.
+
+- The list holds exactly the 66 names, and each tool's published arguments equal reflow2 0.105.0's (compared by
+  program, tool by tool).
+- For each tool's acceptance cases, the reply equals reflow2 0.105.0's on the same design, apart from the
+  differences this document names.
+- A call with an argument the tool does not declare is refused in reflow2's words.
+- Each settling tool's declaration equals reflow2 0.105.0's, and flo2.io's gateway signs a settling call through
+  flo2-core without a change to the gateway.
+- No description, hint or skill text served names a tool that is not listed.
+- Listing the tools reads no record (read counter), and its size is measured and recorded.

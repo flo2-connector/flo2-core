@@ -1,0 +1,184 @@
+# Interface 7: a tool
+
+**Status: proposed on 2026-12-02. Not agreed by the owner yet.** It is one of the interface documents that section 4
+of the [module list](../modules.md) calls for. It says what a handler in `tools` offers `callpath`: what a tool
+declares about itself, what its handler is handed, and what it returns. It also lists the stages `callpath` puts
+around a handler. No code exists.
+
+It is built on [reflow2 as found](../reflow2-as-found.md), sections 1 and 3, on a reading of reflow2 0.105.0's
+source for this document, and on interfaces [3 (read view and write batch)](03-read-view-and-write-batch.md),
+[4 (a kind's rules)](04-a-kinds-rules.md), [8 (find a design by its id)](08-find-a-design-by-its-id.md) and
+[9 (a session)](09-a-session.md).
+
+## 1. The sides
+
+| Side | Module | What it does at this boundary |
+|---|---|---|
+| Provides | `tools` | the tool list, one handler per tool, and the one function that puts a design together |
+| Uses | `callpath` | finds the tool, runs its stages around the handler, and passes "put a design together" up to `host` |
+
+This is rule 2 of the module list made concrete from the other side: a handler is handed **a read view or a write
+batch of one design and nothing wider**. It is never handed the server, the session, or another tool.
+
+```mermaid
+flowchart LR
+  callpath["callpath: the stages around a call"]
+  list["tools: the tool list"]
+  handler["tools: one handler"]
+  below["kinds, checks, exchange, hub, search, skills, schema"]
+  callpath -- "what is this tool" --> list
+  list -- "its declaration" --> callpath
+  callpath -- "arguments, a view or a batch, the caller's facts, limits" --> handler
+  handler -- "a reply, a refusal, or a failure" --> callpath
+  handler -- "does the work through" --> below
+```
+
+## 2. What a tool declares
+
+One entry in the tool list per tool. `callpath` reads the entry; it never reads a handler's code.
+
+| Declared | What it is | Who reads it |
+|---|---|---|
+| Name, title, description | as a client sees them ([interface 10](10-the-tools-as-a-client-sees-them.md)) | the client; `find_tools` |
+| The arguments | a closed description of each argument: an argument the tool does not declare is refused | `callpath`, to check a call before the handler runs; the client |
+| **Reads or writes** | one of the two, always stated | `callpath`, to hand a view or open a batch |
+| What it needs of the design | nothing; a read view; a write batch; or an import (section 5, rule 4) | `callpath` |
+| The general arguments it takes | the size allowed for the reply; "check only"; the time allowed | `callpath` and the handler |
+| Whether it destroys anything | a mark the client is shown | the client |
+| Where it runs in a hub | on any member, or on the hub's own design only | `hub`, through interface 8 |
+| What settles intent | which argument, at which values, carries the owner's word; where the signature goes; what happens without one | the gateway, which signs for its caller ([interface 12](12-what-the-gateway-sends.md)) |
+| Whether it opens a file by a path | yes or no | `callpath`, which refuses the path where the way of running does not allow it (interface 9) |
+
+## 3. What crosses
+
+### Asked of the tool list by `callpath`
+
+| Ask | Given | Answer |
+|---|---|---|
+| The tools | nothing | every entry, in a fixed order |
+| One tool | its name | its entry and its handler, or "not known" |
+| Check a call's arguments | the tool; the arguments as sent | the arguments decoded, or every fault found, in reflow2's words |
+
+### Handed to a handler
+
+| What | When |
+|---|---|
+| Its arguments, decoded and already checked | always |
+| A read view of one design | the tool reads |
+| A write batch of one design | the tool writes; the batch was opened by `callpath` with the writer's facts (interface 4) |
+| The caller's facts: who the call is for and how that was established, the acting agent, the seat, the client's name, the counts of this session's reads and writes, and what this way of running allows | always; a part of the session (interface 9), not the whole |
+| The size allowed for the reply | always |
+| When the call arrived, and the stop signal | always; already put around the view |
+| The finder | only for the four tools of `hub` (interface 8) |
+
+### Returned by a handler
+
+| Answer | Meaning | What `callpath` does |
+|---|---|---|
+| A reply | the content, and optional notes beside it | commits the batch, if there is one |
+| A refusal | the call was understood and is not done, in the tool's own words | discards the batch |
+| Bad arguments | the arguments passed the check and still make no sense together | discards the batch |
+| A failure | something below failed | discards the batch |
+
+How each answer is shown to a client is interface 10's.
+
+### The one function beside the handlers
+
+| Ask | Given | Answer |
+|---|---|---|
+| Put a design together | a store that `host` has opened (interface 1) | an open design, with each kind's rules registered, the derived results attached and the text index following; or the failure met |
+| Take a design apart | an open design | the store, ready for `host` to close, once the text index has confirmed the last commit |
+
+`host` holds the open design without being able to look inside it, and hands it back with each call.
+
+## 4. The stages `callpath` puts around a handler
+
+In order. "Needed" means another interface document depends on the stage. "Step 4" means reflow2 0.105.0 does it,
+and whether flo2-core does is settled from the acceptance checks, as the module list says.
+
+| # | Stage | Kept because |
+|---|---|---|
+| 1 | Find the tool. Ask `hub` where the call is aimed, and run the rest once for each design it names | needed: interface 8 |
+| 2 | Check the arguments; take out the general arguments that are `callpath`'s own | needed: this interface |
+| 3 | Clean hidden characters out of a write's text; refuse an id that holds one | step 4 |
+| 4 | Read who is calling from the session; for a write, check that the writer is a contributor of this design, that the acting agent is one, and that the design is not served for reading only | needed: interfaces 4 and 9 |
+| 5 | Take a view, or open a batch with the writer's facts | needed: interface 3 |
+| 6 | Run the handler | needed |
+| 7 | For a write that replied: credit the writer, then commit. Otherwise discard | needed: interfaces 3 and 4 |
+| 8 | Cut a write's reply to a receipt, unless the caller asked for the record back | step 4 |
+| 9 | Attach hints for what to call next | step 4 |
+| 10 | Hold the reply to the size allowed | step 4 |
+| 11 | Append one line about the call to the usage record | step 4 |
+
+## 5. Rules that hold
+
+1. **Every tool says whether it reads or writes, and there is one reading of the answer.** A tool with no answer
+   does not build.
+2. **A handler gets a view or a batch, not both, and never the open design.** A write tool reads through its
+   batch.
+3. **A handler does not commit, discard or open a batch.** `callpath` does, from the handler's answer.
+4. **`import_graph` is the one exception to rule 3.** Only `exchange` opens an import batch (interface 3, rule 6),
+   so for this tool `callpath` hands the open design to `exchange` through the handler, and `exchange` opens,
+   commits or discards. No other tool is handed an open design.
+5. **A tool that is asked to check only gets a batch that is always discarded.** What it reports is what the same
+   call would have written.
+6. **A handler calls no other handler.** Work two tools share lives in the module below them.
+7. **A handler does not read the clock, a file beside the store, or anything about the connection.** What it may
+   know of those is in the caller's facts.
+8. **The arguments are checked once, against the published description**, before the handler runs, so what a
+   client is told and what is enforced cannot differ.
+9. **A stage does one thing and can be left out without changing another stage.** That is rule 7 of the module
+   list, and it is what lets step 4 decide the stages marked "step 4" one at a time.
+10. **No stage scans records or touches a file on the calling thread** (rule 7 of the module list). The check that
+    the writer is a contributor reads one record by its id. The usage line is handed to a writer of its own.
+
+## 6. Failures
+
+| Failure | Raised by | What the caller is told |
+|---|---|---|
+| Tool not known | stage 1 | the name asked for |
+| Arguments do not fit | stage 2 | every fault, in reflow2's words |
+| The writer is not a contributor of this design, or may not write | stage 4 | which rule refused, and nothing was written |
+| Busy | stage 5 | another write is in progress; how long was waited (interface 3) |
+| Refused, bad arguments, or a failure from the handler | stage 6 | the handler's words, unchanged |
+| The commit failed | stage 7 | that nothing was written |
+| Stopped | any stage reading the design | that the call ran past its time or was cancelled |
+
+## 7. Different from reflow2 0.105.0
+
+| In reflow2 | Here | Finding answered (reflow2 as found) |
+|---|---|---|
+| Every handler is a method of the one service type, and is handed the whole of it | a handler is handed a view or a batch and the caller's facts | section 1 |
+| Two readings of "is this a write": one counts a tool that says nothing as a read, the other as a write | one, and saying nothing is not allowed | none; read from the source for this document |
+| The steps around a call are one function of several hundred lines | a list of stages, each its own unit | section 3; rule 7 of the module list |
+| A handler takes the design's lock itself | `callpath` hands the view or the batch | section 2 |
+| Finding the acting agent from the client's name scans every contributor, on every call | read by an indexed property, or not done (interface 9) | section 3 |
+| The usage file is opened, appended and closed on the worker thread, on every call | handed to a writer of its own, if kept | section 3 |
+| Listing the tools scans every recorded lesson and decorates all 200 tools before filtering | the tool list is fixed when the program is built | section 3 |
+
+## 8. Not decided
+
+- **Which of the stages marked "step 4" are kept.** The module list leaves this to the acceptance checks. This
+  document only fixes that each is separate.
+- **Whether a check-only call needs the writer's lock.** A check-only batch is discarded, so it could run on a view
+  with a private batch on top and never make a writer wait. Proposed: decide by measurement; start with an
+  ordinary batch.
+- **Whether `callpath` tries again on "busy"**, and for how long (also open in interface 3).
+- **Hints.** In reflow2 a handler's reply carries fields that the step after it turns into hints. Proposed: a
+  handler returns its hints beside the reply, as data, and stage 9 chooses which to attach. Whether hints are kept
+  at all is step 4's.
+- **What `find_tools` searches.** In reflow2 it searches every served tool, and names relations and arguments. Here
+  the list is 66. Its reply keeps reflow2's fields (interface 10).
+
+## 9. What a check of this interface would show
+
+For step 4.
+
+- Every entry in the tool list says read or write, and a tool that reads is never handed a batch (read from the
+  crates' sources and held by the types).
+- A call with an argument the tool does not declare is refused before the handler runs.
+- A handler's refusal leaves the design unchanged; a reply commits exactly once.
+- A check-only call changes nothing (the commit number is the same before and after).
+- With any one "step 4" stage left out, every other stage's checks still pass.
+- A call on a design of 10,000 records reads a fixed, small number of records outside its handler (read counter).
+- Only the handler of `import_graph` is handed an open design (read from the crates' sources).

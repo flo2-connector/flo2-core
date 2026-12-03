@@ -1,0 +1,148 @@
+# Interface 9: a session
+
+**Status: proposed on 2026-12-02. Not agreed by the owner yet.** It is one of the interface documents that section 4
+of the [module list](../modules.md) calls for. It says what `host` tells `callpath` about the caller and the
+connection, once per connection and once per call. No code exists.
+
+It is built on [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for
+this document, and on interfaces [4 (a kind's rules)](04-a-kinds-rules.md), [7 (a tool)](07-a-tool.md),
+[8 (find a design by its id)](08-find-a-design-by-its-id.md) and
+[12 (what the gateway sends)](12-what-the-gateway-sends.md).
+
+## 1. The sides
+
+| Side | Module | What it does at this boundary |
+|---|---|---|
+| Provides | `host` | reads what the connection and the call say, and states each fact with how it was established |
+| Uses | `callpath` | decides what each fact allows, and hands on only the part each module below may see |
+
+`callpath` hands on three narrowed parts and never the session itself: **the caller's facts** to a handler
+(interface 7), **the writer's facts** to a batch (interface 4), and **the finder** to `hub` (interface 8).
+
+**Where the shape is declared.** `host` may use `callpath`, and `callpath` may not use `host` (the module list). So
+the session's shape and the four asks of section 3 are declared in `callpath`; `host` fills a session in and
+asks. Proposed: it keeps every use between modules one-way, with no new module.
+
+```mermaid
+flowchart TB
+  client["a client, directly or through the gateway"]
+  host["host: reads the connection and the call"]
+  callpath["callpath: decides what the facts allow"]
+  handler["a handler: the caller's facts"]
+  batch["a write batch: the writer's facts"]
+  hub["hub: the finder"]
+  client -- "a connection, then calls" --> host
+  host -- "a session: facts, each with how it was established" --> callpath
+  callpath --> handler
+  callpath --> batch
+  callpath --> hub
+```
+
+## 2. What a session holds
+
+### Said once, for a connection
+
+| Fact | What it is |
+|---|---|
+| The way of running | on a person's own machine, or hosted behind a gateway |
+| What that way allows | whether a tool may open a file by a path; whether a tool may reach out to another server; whether the design is served for reading only |
+| The protocol version agreed | as the client and the server settled it |
+| The client's name and version | as the client stated them; a statement, not a proof |
+
+### Said with every call
+
+| Fact | What it is |
+|---|---|
+| The open design the call came to | held by `host`; not looked into by `host` |
+| Who the call writes for | a contributor's id, or nobody |
+| How that was established | the trusted gateway said so; the caller said so on a person's own machine; or nobody was named, with why |
+| The acting agent | the agent making the call for that person, if one was named, and how it was established |
+| The seat | the host's short handle for the caller (one agent, one person's app), never a person's name, if one was sent. At most 128 printing characters; anything else is treated as not sent |
+| The design's owners, as the host names them | given as information; it grants nothing in the design (rule 5) |
+| The finder | interface 8 |
+| When the call arrived, and the stop signal | the stop signal is raised when the client cancels, the connection drops, or the call's time is over |
+| What this connection has done so far | the counts of its reads and writes, and whether they are counted at all (section 8) |
+
+## 3. What crosses
+
+| Ask | Given | Answer |
+|---|---|---|
+| Run this call | the tool's name; the arguments as sent; the session | a reply or a refusal, in the shape interface 10 gives |
+| List the tools | the session | the tool list (interface 10) |
+| A connection has opened | the connection's facts | the server's name, version and opening instructions |
+| A connection has closed | the session | done; nothing of the session is kept |
+
+All four are asked by `host` of `callpath`.
+
+## 4. Rules that hold
+
+1. **`host` establishes; `callpath` decides.** `host` never looks inside a design, so it cannot check that a
+   named person is one of the design's contributors. `callpath` does, through `kinds` (interface 7, stage 4).
+2. **Every fact says how it was established.** A rule that needs proof, such as the owner's signature, can tell
+   "the gateway said so" from "the caller said so about itself".
+3. **What a caller says about itself is trusted only as far as the way of running allows.** On a person's own
+   machine the caller's word is taken, as in reflow2. Hosted, only the gateway names the caller; with no gateway
+   declared, reads and proposals work and no call can sign or settle intent (interface 12).
+4. **Nothing a tool needs in order to be right may live only in the session.** A session may end between any two
+   calls. A claim on part of a design is a record in the design, and the seat that owns it is an argument of the
+   claim tools. The session's seat names no claim's owner; it is there for the usage line and the hints.
+5. **The host's list of owners grants nothing.** Who may settle intent is decided by the design's own
+   contributors and signatures (interface 4).
+6. **A handler never sees the session.** It sees the caller's facts. `kinds` sees only the writer's facts. `hub`
+   sees only the finder.
+7. **The stop signal reaches every read.** `callpath` puts it around the view or the batch before the handler
+   runs (interface 3).
+8. **A session is one caller's.** Two connections never share one, whichever design they are on.
+
+## 5. Failures
+
+| Failure | When | What the caller is told |
+|---|---|---|
+| Nobody was named, on a write | the call writes and the session names no one | that the write needs a named writer, and how to give one for this way of running |
+| The named writer is not a contributor of this design | `callpath`'s check, stage 4 | the id, and that nothing was written |
+| Served for reading only, on a write | the way of running says so | that this server does not write |
+| The design cannot be opened now | hosted, with every open design busy | to try again shortly (interface 12) |
+
+## 6. Different from reflow2 0.105.0
+
+| In reflow2 | Here | Finding answered (reflow2 as found) |
+|---|---|---|
+| The session is fields of the service object, which every handler can read and change | a value `host` makes and `callpath` narrows | section 1 |
+| Each open design has its own service and its own sessions | one host holds the sessions; a design holds none | section 3, hosting |
+| The acting agent is found by scanning every contributor for the client's name, under the design's lock, on every call | an indexed read, or not done (section 8) | section 3; section 8 |
+| When a connection opens, the client's name is written to a file beside the store and a line to the usage file, on the worker thread | if kept, handed to a writer of its own (rule 7 of the module list) | section 3 |
+| State is kept per session, per design, per process and in files beside the store | per call and per connection in the session; everything else in the design | section 3, hosting |
+
+## 7. Decided by the owner, and not decided
+
+Decided earlier, and repeated here because this interface depends on it: flo2-core runs on a person's own machine
+and hosted behind flo2.io.
+
+Not decided:
+
+- **Whether anything is kept between calls at all.** reflow2 0.105.0 already answers a later protocol version
+  that treats each call on its own. reflow2 counts a connection's reads and writes, and `loop_status` uses the
+  counts to say that a write is owed after many reads. Proposed: the counts are kept where a connection lasts,
+  and the session says "not counted" where it does not, as reflow2 does today when it has no session.
+- **How the acting agent is found.** Proposed: taken only when the call or the gateway names it; the fallback of
+  guessing it from the client's name is dropped, unless an acceptance check depends on it (step 4).
+- **Whether flo2-core checks a signed token itself.** reflow2 can sit behind a trusted gateway or check a signed
+  token on its own. Proposed: trusted gateway only, to start (interface 12).
+- **What is recorded when a connection opens.** reflow2 writes the client's name beside the store and a usage
+  line. Whether either is kept is step 4's.
+- **Which protocol versions are answered.** Proposed: the ones reflow2 0.105.0 answers, so a client that works
+  with it works here.
+
+## 8. What a check of this interface would show
+
+For step 4.
+
+- Hosted with no gateway declared, a call that names its own writer can read and propose, and cannot sign or
+  settle intent.
+- The same tool call gives the same reply on a connection that has made a hundred calls and on a new one, apart
+  from the counts.
+- A claim made on one connection is honoured on another that passes the same seat to the claim tools.
+- A cancelled call stops reading (read counter stops rising) and writes nothing.
+- No handler's source names the session (read from the crates' sources and held by the types).
+- A call on a design of 10,000 contributors reads the same number of records to establish its caller as on a
+  design of ten (read counter).
