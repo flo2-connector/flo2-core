@@ -1,6 +1,7 @@
 # Interface 7: a tool
 
-**Status: proposed on 2026-12-02. Not agreed by the owner yet.** It is one of the interface documents that section 4
+**Status: proposed on 2026-12-02. On that day the owner agreed the points listed as decided in section 8; the
+rest is not agreed yet.** It is one of the interface documents that section 4
 of the [module list](../modules.md) calls for. It says what a handler in `tools` offers `callpath`: what a tool
 declares about itself, what its handler is handed, and what it returns. It also lists the stages `callpath` puts
 around a handler. No code exists.
@@ -110,6 +111,10 @@ and whether flo2-core does is settled from the acceptance checks, as the module 
 | 10 | Hold the reply to the size allowed | step 4 |
 | 11 | Append one line about the call to the usage record | step 4 |
 
+Settled so far, on 2026-12-02: stages 3, 8 and 10 are kept (interface 10, section 9). Stage 9 is kept (section 8).
+Stage 11 waits on one answer (section 8). reflow2's notice of removal has no stage here until there is something
+to remove (interface 10, section 9).
+
 ## 5. Rules that hold
 
 1. **Every tool says whether it reads or writes, and there is one reading of the answer.** A tool with no answer
@@ -131,6 +136,10 @@ and whether flo2-core does is settled from the acceptance checks, as the module 
    list, and it is what lets step 4 decide the stages marked "step 4" one at a time.
 10. **No stage scans records or touches a file on the calling thread** (rule 7 of the module list). The check that
     the writer is a contributor reads one record by its id. The usage line is handed to a writer of its own.
+11. **Each stage reads the arguments once.** reflow2 copies and walks a call's arguments several times: for the
+    schema check, once for each of its twelve removal entries, and to look for references to other designs. Here
+    a stage that needs the arguments walks them once and hands on what it found; a counter of the passes checks
+    it (section 9). Decided by the owner on 2026-12-02.
 
 ## 6. Failures
 
@@ -156,17 +165,28 @@ and whether flo2-core does is settled from the acceptance checks, as the module 
 | The usage file is opened, appended and closed on the worker thread, on every call | handed to a writer of its own, if kept | section 3 |
 | Listing the tools scans every recorded lesson and decorates all 200 tools before filtering | the tool list is fixed when the program is built | section 3 |
 
-## 8. Not decided
+## 8. Decided by the owner, and not decided
 
-- **Which of the stages marked "step 4" are kept.** The module list leaves this to the acceptance checks. This
-  document only fixes that each is separate.
-- **Whether a check-only call needs the writer's lock.** A check-only batch is discarded, so it could run on a view
-  with a private batch on top and never make a writer wait. Proposed: decide by measurement; start with an
-  ordinary batch.
+Decided on 2026-12-02:
+
+- **Hints are kept, and a handler returns them as data.** In reflow2 a handler's reply carries fields that the
+  step after it turns into hints, so the reply is walked a second time. Here a handler returns its hints beside
+  the reply, as data, and stage 9 chooses which to attach.
+- **A check-only call starts as an ordinary batch.** A check-only batch is discarded, so it could run on a view
+  with a private batch on top and never make a writer wait. Whether it should is decided by measurement.
+- **Each stage reads the arguments once** (rule 11).
+- **Which of the stages marked "step 4" are kept**: stages 3, 8, 9 and 10. Stage 11 is below.
+
+Not decided:
+
+- **Stage 11, the usage line, and with it where stage 9's memory lives.** The owner took the recommendation to
+  leave the usage file out to start. A check of reflow2 0.105.0's source, made the same day, found that stage 9
+  depends on it: on every write reflow2 reads the tail of the usage file to learn which of six end-of-batch
+  hints it has already offered this caller, and holds those back until the batch ends (25 calls or 15 minutes).
+  With no usage file it holds nothing back, which is what reflow2 does for a design that has no such file. So
+  the usage file is not settled. The choices: keep that memory in the session where a connection lasts and
+  hold nothing back where it does not; keep the usage file; or drop the holding back.
 - **Whether `callpath` tries again on "busy"**, and for how long (also open in interface 3).
-- **Hints.** In reflow2 a handler's reply carries fields that the step after it turns into hints. Proposed: a
-  handler returns its hints beside the reply, as data, and stage 9 chooses which to attach. Whether hints are kept
-  at all is step 4's.
 - **What `find_tools` searches.** In reflow2 it searches every served tool, and names relations and arguments. Here
   the list is 66. Its reply keeps reflow2's fields (interface 10).
 
@@ -181,4 +201,5 @@ For step 4.
 - A check-only call changes nothing (the commit number is the same before and after).
 - With any one "step 4" stage left out, every other stage's checks still pass.
 - A call on a design of 10,000 records reads a fixed, small number of records outside its handler (read counter).
+- No stage walks a call's arguments more than once (a counter of the passes, read after the call).
 - Only the handler of `import_graph` is handed an open design (read from the crates' sources).

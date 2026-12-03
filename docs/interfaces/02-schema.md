@@ -93,7 +93,8 @@ that uses `graph` and not `schema` still reads values.
    `exchange` asks it to.** `exchange` runs the same checks on everything an import carries and lists every fault.
    The tool `import_graph` does not ask: it behaves as reflow2 0.105.0 does and refuses the whole import. The
    other way, "keep everything", is for moving a design across from the shell, and is built only if a real
-   flo2.io design needs it (interface 11, section 8). Reworded on 2026-12-02, on the owner's word.
+   flo2.io design needs it (interface 11, section 8). The measurement of 2026-12-02 found none that does, so it
+   is not built. Reworded on 2026-12-02, on the owner's word.
 3. **A refusal names the type, the property and the reason.** A write that is refused tells the caller the first
    refusal in the fixed order, in reflow2's words, as reflow2 does. Which refusals an acceptance check reads is
    settled in step 4.
@@ -128,7 +129,12 @@ Decided on 2026-12-02:
 - **Where the value of a property is defined.** In `schema`, handed on by `graph`. The other way was a fourteenth
   small crate for the few definitions several modules share.
 - **What an import does with what a check faults.** `import_graph` behaves as reflow2 0.105.0 does (rule 2).
-  Whether "keep everything" is built waits on a measurement of the real flo2.io designs (interface 11, section 8).
+  Whether "keep everything" is built waited on a measurement of the real flo2.io designs. It was run on
+  2026-12-02 and found nothing the schema faults, so it is not built (interface 11, section 8).
+- **How a property's value is stored, and which kinds of value are indexed.** reflow2's way is kept: a record's
+  properties are stored as one MessagePack map, and only text, whole-number and true-or-false values are
+  indexed. It is changed only if a measurement asks for it. The step-back look found this and no document
+  spoke to it ([the checks](../checks.md), section 8, row 11).
 
 Not decided:
 

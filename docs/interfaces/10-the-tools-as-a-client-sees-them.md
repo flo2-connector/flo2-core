@@ -148,20 +148,29 @@ Decided on 2026-12-02:
   cleaned-text note, because agents act on them.
 - **The reply has one shape for every client**: data and one sentence of text. It is not shaped by the client's
   name.
+- **Hints are kept.** At most three, in a block at the end of the reply, with their names in the notes beside the
+  content, as in reflow2. A handler returns them as data (interface 7, section 8). About 58 of reflow2's server
+  tests of kept tools touch them.
+- **Lessons are not added to tool descriptions, to start.** The tool list is fixed when the program is built
+  (section 8), and a list fixed at build cannot carry text read from a design. About 11 reflow2 tests become
+  named differences.
+- **The notice of removal is not built until there is something to remove**, and it is built before the first
+  removal, so that a removal is still announced by a release first. About 11 reflow2 tests are named differences
+  until then.
+- **The names under which notes are served are kept unchanged.** reflow2 serves the settling declaration and the
+  hint names under names that begin with its own name. Keeping them lets flo2.io's gateway and any client
+  written against reflow2 read flo2-core's replies without change.
+- **Tool descriptions are taken word for word, to start**, apart from rule 4's edits. Shortening one where it
+  tells the story of a past fault is a later, measured change, because the descriptions are what agents were
+  proven on.
 
 Not decided:
 
-- **The rest of section 6's additions**: hints, lessons on descriptions, the usage file and the notice of removal.
-  The owner agreed that each is decided on its own in step 4, from the acceptance checks; where no check depends
-  on one, it is the owner's choice. Proposed for the notice of removal: leave it until there is something to
-  remove.
-- **The names under which notes are served.** reflow2 serves the settling declaration and the hint names under
-  names that begin with its own name. Proposed: keep those names unchanged, so flo2.io's gateway and any client
-  written against reflow2 read flo2-core's replies without change. The owner's decision to keep the names the
-  gateway uses exactly (interface 12) covers the ones the gateway reads; the rest were not put to the owner.
-- **Tool descriptions.** Whether each description is taken word for word, or shortened where it tells the story
-  of a past fault. Proposed: word for word to start, apart from rule 4's edits; shortening is a later, measured
-  change, because the descriptions are what agents were proven on.
+- **The usage file.** The owner took the recommendation to leave it out to start; its reader, `usage_report`, is
+  not one of the 66, and about 8 reflow2 tests would become named differences. A check of reflow2 0.105.0's
+  source, made the same day, found that the hints depend on it: reflow2 reads the file's tail on every write to
+  hold back end-of-batch hints it has already offered this caller. So it waits on one answer: where that memory
+  lives if the file is left out (interface 7, section 8).
 
 ## 10. What a check of this interface would show
 

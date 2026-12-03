@@ -1,6 +1,7 @@
 # Interface 6: a check
 
-**Status: proposed on 2026-12-02. Not agreed by the owner yet.** It is one of the interface documents that section 4
+**Status: proposed on 2026-12-02. On that day the owner agreed the points listed as decided in section 8; the
+rest is not agreed yet.** It is one of the interface documents that section 4
 of the [module list](../modules.md) calls for. It says what a unit of `checks` takes and what it returns, and how
 a report is made of checks. No code exists.
 
@@ -145,21 +146,27 @@ unit of work in place of checks. The rules in section 5 hold for all of them.
 | The findings, and what the checks share, are kept until any write, then dropped | what the design keeps current comes from `views`; the rest is worked out once per run | section 2; section 8 |
 | A stop is asked at a checkpoint before each detecting function | the stop signal ends the read the check is waiting on | none; a check that is slow inside one read can also be stopped |
 
-## 8. Not decided
+## 8. Decided by the owner, and not decided
 
-- **Whether the defects come over as checks of this shape.** `loop_status`'s last section reports defects, of 11
+Decided on 2026-12-02:
+
+- **The defects come over as checks of this shape.** `loop_status`'s last section reports defects, of 11
   categories in reflow2 0.105.0, from a separate part of the library, with fields of their own (a suggested fix,
   and whether the repair is a judgement). `detect_defects`, the tool that reports them alone, is not one of the
-  66. Proposed: yes, as checks whose finding carries the defect's fields, brought over because `loop_status`
-  shows them.
-- **Whether a finding set is kept from one call to the next.** Proposed: kept with the view it was worked out on
-  and dropped when that view is let go of. Moving individual findings forward from the list of changes would be
-  faster and is much harder to get right; it is left until a measurement asks for it.
+  66. They come over as checks whose finding carries the defect's fields, because `loop_status` shows them.
+- **A finding set is kept with the view it was worked out on**, and dropped when that view is let go of. Moving
+  individual findings forward from the list of changes would be faster and is much harder to get right; it is
+  left until a measurement asks for it.
+- **Checks run one after another, to start**, so that the order of the reply is plainly fixed. A view can be
+  read from several threads, so this can change; it is measured before it is changed.
+- **The finding of communities lands here.** It is one of reflow2's graph algorithms, and it comes over with the
+  report that uses it. The centrality measure becomes a derived result in `views` (the module list).
+
+Not decided:
+
 - **The finding that a design has never been exported.** reflow2 raises it from files beside the store, outside
   the checks. It goes with the question of the export file kept after writes
   ([interface 11](11-the-import-and-export-file.md)).
-- **How many checks run at once.** A view can be read from several threads. Proposed: one after another to start,
-  so that the order of the reply is plainly fixed; measured before it is changed.
 - **Which checks come over.** Every one that a kept tool's acceptance check depends on (step 4). A check about a
   kind of record that no kept tool can make is listed for the owner, not carried over by default.
 

@@ -1,9 +1,9 @@
 # Interface 5: list of changes
 
-**Status: proposed on 2026-12-02. Not agreed by the owner yet, except the one point in section 8 that the owner
-settled on 2026-12-02.** It is one of the interface documents that section 4 of the [module list](../modules.md)
-calls for. It says what `graph` gives `views` and `search` when a batch commits, and what they give back. No code
-exists.
+**Status: proposed on 2026-12-02. Not agreed by the owner yet, except the points listed as decided in section 8,
+which the owner settled on 2026-12-02.** It is one of the interface documents that section 4 of the
+[module list](../modules.md) calls for. It says what `graph` gives `views` and `search` when a batch commits, and
+what they give back. No code exists.
 
 It is built on [reflow2 as found](../reflow2-as-found.md), sections 2 and 8, and on
 [interface 3 (read view and write batch)](03-read-view-and-write-batch.md).
@@ -148,16 +148,17 @@ Decided on 2026-12-02:
   records the batch has made so far, which it reads through the batch. reflow2 pays for the same thing by
   committing the index before every such search. Which acceptance checks depend on the exact result is a step-4
   matter.
+- **`views` does not follow behind, to start.** Every derived result is moved forward when a batch commits. A
+  result that is costly to move forward and seldom read may follow behind later, only if a measurement asks for
+  it.
+- **A write that leaves a record unchanged makes no entry** (also in interface 3).
 
 Not decided:
 
 - **The size limit** over which a list is replaced by "everything may have changed", and how many unconfirmed
   lists may be kept before the oldest is dropped.
-- **Whether `views` should also be able to follow behind** for a derived result that is costly to move forward
-  and seldom read. Proposed: not to start; add it only if a measurement asks for it.
 - **Other follow-behind consumers.** reflow2 keeps an export file current after writes. Whether flo2-core does is
   a matter for the import and export file's document; this interface would carry it without change.
-- **Whether a write that leaves a record unchanged makes an entry.** Proposed: no (also in interface 3).
 
 ## 9. What a check of this interface would show
 

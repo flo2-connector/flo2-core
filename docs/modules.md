@@ -2,11 +2,16 @@
 
 **Status: the module list and the direction of use between modules were agreed by the owner on 2026-12-02.** It is
 step 3 of the order of work, first pass: the modules, what each one is for, and which way the dependencies run. The
-interface documents (one per boundary, listed in section 4) are proposals and are not agreed yet. No code exists.
+interface documents (one per boundary, listed in section 4) are proposals; each says in its own status line which
+of its points the owner has agreed. No code exists.
 
 Later on 2026-12-02 the owner settled five points the first interface documents raised. Four of them change entries
 below (`schema`, `graph`, `views`, `tools`, `callpath`, `host`); no module was added and no "may use" list changed.
 They are listed in section 5.
+
+In step 4, the same day, the owner ruled on where reflow2's graph algorithms land (the `views` and `checks`
+entries), on the wording of the `exchange` entry, and on which steps around a call are kept. Section 5 lists
+these too.
 
 It is built on [reflow2 as found](reflow2-as-found.md). Each choice below names the finding it answers.
 
@@ -113,8 +118,8 @@ list is in each entry below.
 
 ### views
 
-- **Job:** the results worked out from the records and kept current: each record's neighbours, and counts beyond
-  what a count of keys gives.
+- **Job:** the results worked out from the records and kept current: each record's neighbours, counts beyond
+  what a count of keys gives, and the centrality measure, which reflow2 also keeps as a derived result.
 - **May use:** `graph`.
 - **Answers:** rule 4.
 
@@ -140,7 +145,8 @@ list is in each entry below.
 ### checks
 
 - **Job:** the reports that read a whole design. Each check is its own unit that takes a read view and returns
-  findings; a report is a named set of checks.
+  findings; a report is a named set of checks. The finding of communities, one of reflow2's graph algorithms,
+  lives here with the report that uses it.
 - **May use:** `graph`, `schema`, `views`, `kinds`.
 - **Does the work for (12 tools):** `loop_status`, `graph_report`, `detect_gaps`, `gap_to_prompt`,
   `acknowledge_gaps`, `propagate_from`, `arrival_delta`, `closure_report`, `what_next`, `unclaimed_findings`,
@@ -154,8 +160,8 @@ list is in each entry below.
   here.
 - **May use:** `graph`, `schema`.
 - **Does the work for:** `import_graph`, `export_graph`.
-- **Why it is apart from `kinds`:** an import must store every record and link it is given, including ones today's
-  rules would refuse.
+- **Why it is apart from `kinds`:** an import runs no kind's rules; what the schema faults is refused, as reflow2
+  does.
 
 ### hub
 
@@ -167,7 +173,11 @@ list is in each entry below.
 - **Does the work for:** `external_dependency`, `upstream_status`, `receive_from_design`, `send_to_design`, and the
   `member` argument that sends any tool to one member of a hub. `compose_and_analyse` (the composed check across
   three or more designs) is left out, on the owner's word of 2026-12-02.
-- **Draws from:** `service/view.rs`, `upstream.rs`, `tools/exchange.rs`.
+- **Draws from:** in the server `service/view.rs`, `upstream.rs` and `service/far.rs`; in the library
+  `depends.rs`, `flowdown.rs` and `crosslink.rs`. The handlers of its four tools are in `tools/built.rs` and
+  `tools/capture.rs`. (Corrected on 2026-12-02: this line named `tools/exchange.rs`, which holds the handlers of
+  import and export and of tools that are left out.) The table for every module is in
+  [where reflow2's code goes](where-reflow2s-code-goes.md).
 
 ### skills
 
@@ -253,10 +263,18 @@ Settled by the owner on 2026-12-02, after the first four interface documents rai
 | Where a property's value is defined | in `schema`, handed on by `graph`; no fourteenth crate | the `schema` entry; interface 2 |
 | The near-match check inside a batch | the kind's rule also compares against the records the batch has made so far | interface 5; interface 4 when written |
 
+Settled by the owner in step 4, later the same day:
+
+| Point | Decided | Where it shows |
+|---|---|---|
+| Where reflow2's graph algorithms land | the finding of communities in `checks`, with the report that uses it; the centrality measure as a derived result in `views` | the `checks` and `views` entries |
+| What an import does about a kind's rules | it runs none; what the schema faults is refused, as reflow2 does | the `exchange` entry; interface 11 |
+| Which steps around a call are kept | the receipt, the reply-size limit, the cleaned-text note and hints are kept; lessons are not added to tool descriptions, to start; the notice of removal is not built until there is something to remove | interfaces 7 and 10; [the checks](checks.md), section 7 |
+| How the 100-people-at-once requirement is measured | as one defined load, with its pass mark | [the checks](checks.md), section 5 |
+
 Not decided here:
 
-- The interface documents themselves.
+- The points each interface document lists as not decided.
 - Which on-disk store is the lasting choice. The storage boundary is drawn so that it can be changed.
-- Which steps around a call are kept (step 4, from the acceptance checks).
+- Whether the usage file is kept. It waits on one answer ([the checks](checks.md), section 7).
 - Speed limits for the tools added to the starting 44.
-- How the 100-people-at-once requirement is measured.

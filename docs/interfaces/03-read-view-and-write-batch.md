@@ -179,13 +179,16 @@ Decided on 2026-12-02:
 - **A stamp carries no seal.** reflow2's seal is a keyed mark that shows a stamp was written by the server. `graph`
   already records which kind of batch wrote a record's times, and that is the same distinction without a key to
   keep (interface 11, section 8).
+- **A write that leaves a record unchanged does not show in the list of changes.**
+- **How a property's value is written, and which values "records by an indexed property" can be asked for.**
+  reflow2's way is kept: the properties are written as one MessagePack map, and text, whole-number and
+  true-or-false values are indexed. It is changed only if a measurement asks for it (interface 2, section 7).
 
 Not decided:
 
 - **The layout of keys**, including whether links keep a third copy. `graph`'s own design, settled by measurement
   against the speed limits.
 - **How long asking for a batch waits** before "busy", and whether `callpath` tries again.
-- **Whether a write that leaves a record unchanged shows in the list of changes.** Proposed: no.
 
 ## 8. What a check of this interface would show
 

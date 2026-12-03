@@ -137,7 +137,7 @@ design across is allowed to keep what the tool would refuse. The owner agreed th
 | An export holds the design's one lock while it reads everything | an export reads one view | section 8, row 1 |
 | A file beside the store is exported again, whole, after each burst of writes, and hashed | not to start (section 8) | section 8: the file export |
 | A stamp carries a keyed seal showing which store wrote it | no seal (section 8) | none; interface 3 left it to this document |
-| Hosted, the engine does not itself refuse `path` on an export; flo2.io's gateway refuses it in front of the engine | proposed: refused here too (section 8) | none; read from the source for this document |
+| Hosted, the engine does not itself refuse `path` on an export; flo2.io's gateway refuses it in front of the engine | refused here too (section 8) | none; read from the source for this document |
 
 ## 8. Decided by the owner, and not decided
 
@@ -153,7 +153,8 @@ Decided on 2026-12-02:
 - **"Keep everything" waits on a measurement.** A second way, which stores what the tool would refuse and reports
   it, matters only if a real flo2.io design holds something the 0.105.0 schema refuses. So before step 5 every
   design on flo2.io is exported and each file is checked against the copied schema. "Keep everything" is built
-  only if a design needs it, and then only for importing from the shell, never for an agent's tool call.
+  only if a design needs it, and then only for importing from the shell, never for an agent's tool call. The
+  measurement was run the same day and no design needs it (below), so it is not built.
 - **A stamp keeps no seal** (left open by interface 3). In reflow2, exported times read as "recorded here" only in
   the store whose key sealed them; anywhere else they read as imported. `graph` already records, for each record,
   whether its times were written here or came in with an import, by which kind of batch wrote them (interface 3),
@@ -168,16 +169,35 @@ Decided on 2026-12-02:
   section 8). It goes with the point above.
 - **How the measurement is run.** Some designs on flo2.io belong to other people. The measurement reports counts
   only: how many designs, records and links, and how many faults of each kind. It prints no content of any design,
-  no design's name and no person's name. Running it against the live flo2.io still needs the owner's word.
+  no design's name and no person's name. The owner gave the word the same day, and it was run on flo2.io's own
+  backup of that morning, so the live server was not touched.
 
 Not decided:
 
-- **Whether `export_graph` refuses `path` when hosted.** reflow2 0.105.0's engine does not (see below); interface
-  12, rule 6, says that hosted no tool opens a file by a path. Proposed: refused here, in the same words as for
-  `import_graph`, so the rule does not rest on the gateway alone. A person on flo2.io sees no change, because the
-  gateway already refuses it.
 - **Whether an imported record is credited to the caller.** Not established in reflow2 (see below). It goes with
-  the writer's credit of interface 4, which is also open.
+  the writer's credit of interface 4, where the owner decided on 2026-12-02 that a credit that fails fails the
+  batch; who an imported record is credited to is not decided by that.
+
+Measured on 2026-12-02 ([the checks](../checks.md), section 10, has every count):
+
+- **No real flo2.io design holds anything the 0.105.0 schema faults.** All 80 designs of that morning's backup
+  were exported and checked: no fault, no link with a missing end, no old form converted and no default filled
+  in.
+- **reflow2 0.105.0 reads back every one of them without loss.** Each export, imported into an empty design and
+  exported again, has the same content hash. That is the mark the first check of section 9 has to meet; it is
+  not that check, because nothing of flo2-core was run.
+- **Four of the 80 export files are over 4 MiB**, the size a hosted request may be (section 5). The largest is
+  51 MB.
+
+Decided on 2026-12-02, after the measurement:
+
+- **A design whose export file is over the hosted size is imported from the shell, by a path.** The hosted limit
+  is not raised for the move. Whether the smaller designs are moved the same way is not decided.
+- **The measurement is taken again just before designs are moved across**, in the same way, because designs
+  change and one was not in the copy that was measured.
+- **Hosted, `export_graph` refuses `path`**, in the same words as `import_graph`, so that rule 6 of interface 12
+  (hosted, no tool opens a file by a path) does not rest on the gateway alone. reflow2 0.105.0's engine does not
+  refuse it (below). A person on flo2.io sees no change, because the gateway already refuses it.
 
 Read from reflow2 0.105.0's source on 2026-12-02, after this document was first written:
 
@@ -209,3 +229,4 @@ For step 4.
   nothing for an open to do.
 - An export taken while a batch commits holds either all of that batch or none of it.
 - Importing 10,000 records takes a time within the limit set for it, and memory stays within the limit set.
+- Hosted, `export_graph` with a `path` is refused in the words `import_graph` uses, and no file is written.

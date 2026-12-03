@@ -104,7 +104,7 @@ more layer, between 2 and 3, when it checks signed tokens itself (section 9).
 | An unused design is closed after | 15 minutes | the same question |
 | Calls in flight | no limit | the same question |
 | A call's time | no general limit; a few reports stop themselves | every call has a stop signal (interface 9); the limit is set with the measurement |
-| The size of a request | 4 MiB | the same, unless a real design's import needs more (interface 11) |
+| The size of a request | 4 MiB | the same. Four real designs' export files are over it; the owner decided on 2026-12-02 that such a design is imported from the shell by a path, so the limit is not raised (interface 11, section 8) |
 
 ## 7. Rules that hold
 

@@ -116,7 +116,7 @@ is empty, to start (section 8).
 | Tool | Reads or writes | What it needs from another design |
 |---|---|---|
 | `external_dependency` | writes | nothing live. It records, in this design, which other design is used, at which version, and where it can be read |
-| `upstream_status` | reads | each pinned design's current content, to say whether it has moved since it was pinned (at most 16 in reflow2). Proposed: through the finder when the pinned design is one the finder gives (section 8) |
+| `upstream_status` | reads | each pinned design's current content, to say whether it has moved since it was pinned (at most 16 in reflow2). It is read through the finder when the pinned design is one the finder gives (section 8) |
 | `send_to_design` | writes | nothing live. It records in the sending design where a requirement or decision went |
 | `receive_from_design` | writes | nothing live. It makes a proposed requirement that names the design and the record it came from |
 
@@ -152,18 +152,17 @@ Decided on 2026-12-02:
   search can cover them without a host. That needs export files kept beside the design
   ([interface 11](11-the-import-and-export-file.md)), which is also not done to start. It is a loss against
   reflow2 for a person working without flo2.io, and the owner accepted it as the starting point.
+- **`upstream_status` reads a pinned design through the finder, when the finder gives it.** Otherwise the tool
+  says the design was not reached and where it could be read. reflow2 0.105.0 has no way to read a design held
+  by the same host from inside the program (read from its source on 2026-12-02). It reads a pinned design from
+  an export file named by a path, or fetches it from its address over the network; hosted it does not reach
+  out, so a design pinned by its address comes back as refused. Reading it through the finder is more than
+  reflow2 does.
+- **Members are read one after another, to start**, so the order of the reply is fixed. Reading them at once
+  would use the one clock better; it is measured before it is changed.
 
 Not decided:
 
-- **Whether `upstream_status` reads a pinned design through the finder.** reflow2 0.105.0 has no way to read a
-  design held by the same host from inside the program (read from its source on 2026-12-02). It reads a pinned
-  design from an export file named by a path, or fetches it from its address over the network; hosted it does not
-  reach out, so a design pinned by its address comes back as refused. Reading it through the finder would be more
-  than reflow2 does. Proposed: yes, when the finder gives it; otherwise the tool says the design was not reached
-  and where it could be read.
-- **Whether members are read one after another or at once.** reflow2 reads them in turn. Reading them at once
-  would use the one clock better. Proposed: in turn to start, so the order of the reply is fixed; measured before
-  it is changed.
 - **The limit on open designs, and when an unused one is closed** (8, and 15 minutes, in reflow2). They are
   `host`'s own, set when the requirement to serve 100 people at once is measured.
 - **Whether a call to every member may be stopped early by the caller** once enough has been found.

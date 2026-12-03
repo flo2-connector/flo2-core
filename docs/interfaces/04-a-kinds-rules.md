@@ -1,9 +1,9 @@
 # Interface 4: a kind's rules
 
-**Status: proposed on 2026-12-02. Not agreed by the owner yet, except the one point in section 8 that the owner
-settled on 2026-12-02.** It is one of the interface documents that section 4 of the [module list](../modules.md)
-calls for. It says what a unit of `kinds` registers with `graph`, when each registered rule is run, and what a rule
-may do when it runs. No code exists.
+**Status: proposed on 2026-12-02. Not agreed by the owner yet, except the points listed as decided in section 9,
+which the owner settled on 2026-12-02.** It is one of the interface documents that section 4 of the
+[module list](../modules.md) calls for. It says what a unit of `kinds` registers with `graph`, when each registered
+rule is run, and what a rule may do when it runs. No code exists.
 
 It is built on [reflow2 as found](../reflow2-as-found.md), sections 1 and 5, on a reading of reflow2 0.105.0's
 source for this document, and on interfaces [2 (schema)](02-schema.md),
@@ -166,20 +166,23 @@ Decided on 2026-12-02:
   batch has made so far, which it reads through the batch. A second near-alike record in one batch is caught, as
   it is in reflow2.
 
-Not decided:
-
 - **Which registered rules are kept for kinds that have no unit.** The module list names thirteen units, and none
   is for a line of reasoning. `create_node` and `create_edge` can still make those records and links, and an
-  imported design may hold them. Proposed: the rules that protect a signature and the owner's word are kept for
-  every type; the reasoning rules (a circular line, a second conclusion, the refutation watch) are listed for the
-  owner in step 4 with the acceptance checks that depend on them.
+  imported design may hold them. The rules that protect a signature and the owner's word are kept for every
+  record type. The reasoning rules (a circular line, a second conclusion, the refutation watch) are not decided
+  by this: they are to be listed for the owner with the acceptance checks that depend on them, and that list
+  has not been made yet.
+- **A read rule that fails does not fail the read.** The reply is given without that rule's fields and says so,
+  so a fault in one reading cannot hide a record.
+- **The writer's credit failing fails the batch** (section 8, last row). reflow2 lets the writes stand and
+  prints the loss.
+
+Not decided:
+
+- **The reasoning rules** named above, until the owner has their list.
 - **How the near-match check scores a record that is not in the index.** reflow2 compares each hit's score to the
   new record's own score, which needs the new record in the index. `search` would offer "score this text against
   these records" for the batch's own. Which acceptance checks depend on the exact result is a step-4 matter.
-- **Whether a read rule that fails fails the read**, or the reply is given without that rule's fields and says so.
-  Proposed: the second, so a fault in one reading cannot hide a record.
-- **Whether the writer's credit failing should fail the batch.** Proposed: yes (section 8, last row). reflow2 lets
-  the writes stand and prints the loss.
 - **Which derived results the rules need.** At least: the discontinued set, and which snapshot holds which earlier
   content. Each one is added to `views` when the rule that needs it is brought over.
 
