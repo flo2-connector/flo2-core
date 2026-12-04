@@ -1,0 +1,117 @@
+# Interface 16: the skill texts
+
+**Status: proposed on 2026-12-03. On that day the owner agreed that this document be written. It settles nothing
+new: each line is taken from the document it cites and is as agreed, or as little agreed, as it is there.** It is
+one of the four interface documents added to section 4 of the [module list](../modules.md) when a count showed
+that sixteen allowed uses between modules had no document. It says what `skills` offers `tools`, the one module
+that may use it. No code exists.
+
+It is built on interfaces [7 (a tool)](07-a-tool.md), [9 (a session)](09-a-session.md) and
+[10 (the tools as a client sees them)](10-the-tools-as-a-client-sees-them.md), on the `skills` and `tools`
+entries of the module list, and on [the reasoning rules](../reasoning-rules.md), section 5.
+
+## 1. The sides
+
+| Side | Module | What it does at this boundary |
+|---|---|---|
+| Provides | `skills` | the fourteen kept skill texts and the opening instructions, as data fixed when the program is built |
+| Uses | `tools` | the handlers of `get_skill` and `get_instructions` ask for a text; the handler of `get_skill` joins a design's lessons to it. `tools` also hands the opening instructions on to `callpath`, beside the tool list (decided on 2026-12-04) |
+
+```mermaid
+flowchart LR
+  handler["tools: the handler of get_skill or get_instructions"]
+  skills["skills: fixed texts"]
+  view["a read view: the lessons a design holds"]
+  handler -- "the text of this skill; the opening instructions" --> skills
+  skills -- "the text, or no such skill" --> handler
+  handler -- "reads the lessons for this skill" --> view
+  beside["tools: beside the tool list"]
+  callpath["callpath: a connection has opened"]
+  callpath -- "the opening instructions" --> beside
+  beside -- "the opening instructions" --> skills
+```
+
+## 2. What crosses
+
+| Ask | Given | Answer |
+|---|---|---|
+| One skill's text | its name | the text, or "no such skill" |
+| The opening instructions | nothing | the text |
+| The names of the skills | nothing | the fourteen names, in a fixed order |
+
+`skills` is handed no view and no batch. The lessons a design holds about a skill are read by the handler in
+`tools`, through `graph`, and put beside the fixed text (the `tools` entry of the module list; interface 10,
+section 9).
+
+The opening instructions are asked for twice over: by the handler of `get_instructions`, and by `tools` for
+`callpath`, which answers a new connection with them ([interface 9](09-a-session.md), section 3) and may not
+use `skills`. `callpath` takes them from `tools` as it takes the tool list ([interface 7](07-a-tool.md),
+section 3). Decided on 2026-12-04.
+
+## 3. Rules that hold
+
+1. **`skills` uses no other module and reads no design.** Its answers are the same for every design and every
+   caller (the module list).
+2. **The texts are fixed when the program is built**, as the tool list is (interface 10, section 8).
+3. **No served text names a tool that is not listed.** Each text is edited to name only the 66, or the sentence
+   is removed (interface 10, sections 8 and 10).
+4. **A design's lessons are joined by `tools`, never by `skills`** (decided on 2026-12-03; interface 10,
+   section 9).
+5. **`get_skill` and `get_instructions` never leave the hub's own design** when a call is aimed at a hub
+   (interface 8, rule 8).
+6. **`callpath` never asks `skills`.** The fixed text a new connection is answered with reaches it through
+   `tools` (decided on 2026-12-04).
+
+## 4. Failures
+
+| Failure | When | What it carries |
+|---|---|---|
+| No such skill | a name that is not one of the fourteen | the name asked for; the handler answers in reflow2's words |
+
+## 5. Different from reflow2 0.105.0
+
+| In reflow2 | Here | Where it is said |
+|---|---|---|
+| The skill texts name tools from all 200 | each is edited to name only the 66 | interface 10, section 8 |
+| More skills are served | fourteen are kept; the three proof and argument skills are among those left out | the module list; [the reasoning rules](../reasoning-rules.md), section 1 |
+| Three kept skills have a step that writes a line of reasoning | that step is changed in each, when the skills are brought over | [the reasoning rules](../reasoning-rules.md), section 5 |
+
+## 6. Decided by the owner
+
+Decided on 2026-12-03:
+
+- **That this document be written**, with interfaces 13, 14 and 15. No "may use" list is changed by it.
+
+Decided on 2026-12-04. The owner was given a recommendation on each and took it:
+
+- **`tools` hands the opening instructions on to `callpath`, beside the tool list** (section 2; rule 6). No
+  "may use" list is changed by it.
+- **Where a finding's `steps` are checked against the fixed list of names is left** until `record_finding` is
+  brought over and reflow2's source is read (section 7).
+- **`callpath` adds the lines of the opening text that are not fixed**, from the session's facts
+  ([interface 9](09-a-session.md)). Read from reflow2 0.105.0's source on 2026-12-04: the text a new connection
+  is answered with is put together from a fixed part and from lines that depend on how the program was started
+  and on who is calling (a design held only in memory; a server behind a gateway). `callpath` already holds those
+  facts, so no "may use" list is changed by it. Put to the owner on 2026-12-04 with this recommendation, and he
+  took it.
+
+## 7. Not decided
+
+- **Where a finding's `steps` are checked against the fixed list of names.** The check is kept
+  ([where reflow2's code goes](../where-reflow2s-code-goes.md), section 3.7). `record_finding` is the work of the
+  finding unit of `kinds`, and `kinds` may use neither `skills` nor `tools`, which hold the names. Nothing is
+  proposed. The owner's word of 2026-12-04 is that where the check sits is read from reflow2's source when
+  `record_finding` is brought over.
+
+## 8. What a check of this interface would show
+
+For step 4.
+
+- The skills served are exactly the fourteen names, and each text equals reflow2 0.105.0's apart from the edits
+  named for it (compared by program).
+- No skill text, and not the opening instructions, names a tool outside the 66 (by program).
+- `get_skill` on a design that holds a lesson for that skill returns the text and the lesson; on one that holds
+  none, the text alone.
+- The sources of `skills` name no other module (read from the crate).
+- The sources of `callpath` do not name `skills`, and the fixed part of the text a new connection is answered
+  with is the text `skills` holds (read from the crate, and compared by program).

@@ -20,6 +20,15 @@ this document, and on interfaces [3 (read view and write batch)](03-read-view-an
 `hub` may not use `tools` or `callpath`, so it cannot run a tool. It says **where**; `callpath` runs the tool
 **there**, through the same stages as any call (interface 7).
 
+`tools` may use `hub`, for one thing: the handlers of the four tools of section 5 are in `tools`, as every
+handler is, and they call `hub` for the part of the work that is about another design. Added on 2026-12-03, so
+that this allowed use is written down.
+
+`hub` may use `exchange` and `kinds`, each for one thing (decided on 2026-12-04; section 8). It asks `exchange`
+for the content fingerprint of a design's export, to tell whether a pinned design has moved
+([interface 11](11-the-import-and-export-file.md), section 1). It makes its own records through the kind's
+constructor ([interface 13](13-what-a-kind-offers.md), section 2).
+
 **Where the shape is declared.** `host` may use `hub`, and `hub` may not use `host` (the module list). So the
 finder's shape, the three asks of section 3, is declared in `hub`, and `host` supplies what stands behind it.
 The owner agreed this on 2026-12-02: it keeps every use between modules one-way, with no new module.
@@ -161,10 +170,38 @@ Decided on 2026-12-02:
 - **Members are read one after another, to start**, so the order of the reply is fixed. Reading them at once
   would use the one clock better; it is measured before it is changed.
 
+Decided on 2026-12-04. The owner was given a recommendation on each and took it:
+
+- **`hub` keeps `exchange` on its list, and the reason is written down.** To tell whether a pinned design has
+  moved, `upstream_status` compares a content fingerprint worked out from that design's export with the one
+  kept when the design was pinned; `external_dependency` takes the one that is kept. Read from reflow2
+  0.105.0's source: the fingerprint is worked out from the export that came back, and the one written inside
+  the export is not trusted. The other way was to take `exchange` off `hub`'s list, and was not taken.
+- **`hub` makes its records through the kind's own constructor**, as `checks` does, so the rules every other
+  write meets apply to these too. They are the proposed requirement `receive_from_design` makes and the record
+  `send_to_design` keeps of where a requirement or decision went (section 5;
+  [interface 13](13-what-a-kind-offers.md), section 2).
+- **What `hub` asks of `views` is left until `hub` is designed in detail**, as the limit on open designs was
+  ([interface 14](14-derived-results.md), section 7).
+
+No "may use" list is changed by these.
+
 Not decided:
 
 - **The limit on open designs, and when an unused one is closed** (8, and 15 minutes, in reflow2). They are
-  `host`'s own, set when the requirement to serve 100 people at once is measured.
+  `host`'s own, set when the requirement to serve 100 people at once is measured. Read from flo2.io's logs on
+  2026-12-03 ([the checks](../checks.md), section 12): flo2.io sets the limit to 64, about 105 unused designs are
+  closed a day, and twelve times in under six days 22 to 31 were closed in the same second. What opened those
+  together was not established. A call across a hub's members would fit; if that is it, the limit has to be
+  larger than the largest hub's member list, or such a call has to manage with fewer members open at once.
+  Decided on 2026-12-03: the run of the load starts from 64 designs and 15 minutes, and the lasting limits are
+  set from what it shows. How a call across a hub's members stands to the limit is left open until `hub` is
+  designed in detail.
+- **How the export of a pinned design reaches `exchange`.** Decided on 2026-12-04: `hub` asks `exchange` for
+  its content fingerprint. Whether `hub` hands over a read view of that design, found through the finder, or
+  the export itself as it came back from where the design is held, is set when `hub` is designed in detail.
+- **What `hub` asks of `views`.** Left, by the owner's word of 2026-12-04, until `hub` is designed in detail
+  ([interface 14](14-derived-results.md), section 7).
 - **Whether a call to every member may be stopped early by the caller** once enough has been found.
 
 ## 9. What a check of this interface would show

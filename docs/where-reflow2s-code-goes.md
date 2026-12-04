@@ -6,8 +6,9 @@ that table. Only the rows marked "named" repeat something already agreed; every 
 judgment made by reading, and says which. reflow2 was read as source only, at its tag `v0.105.0`: nothing in it
 was built, run or changed. No flo2-core code exists.
 
-Revised on 2026-12-03 for two rulings of the owner (the two small helpers, section 3.3; the reports about a saved
-copy, section 3.5), and to point at [the list of reasoning rules](reasoning-rules.md), which now exists.
+Revised on 2026-12-03 for four rulings of the owner: the two small helpers (section 3.3), the reports about a
+saved copy (section 3.5), the reasoning family (section 3.1, with [the list of reasoning rules](reasoning-rules.md))
+and where a design's lessons are delivered (section 3.7).
 
 It is built on [what the 66 kept tools reach](what-the-66-tools-reach.md), which says which files come over, and
 on the [module list](modules.md), which says which module does the work for each tool.
@@ -22,9 +23,8 @@ reached code goes to, and the other modules that take a part of it. Each row say
 |---|---|---:|---:|
 | named | The module list or an interface document already names this file, or the place it belongs. | 43 | 14,765 |
 | measured | At least 90% of the file's reached lines are reached only through the tools of that one module. | 43 | 15,174 |
-| read | A judgment, made from the file's opening comment, the names of its reached functions, and which tools reach them. | 51 | 12,365 |
-| not decided | The owner has not yet ruled whether, or where, this code is kept (section 3.1). | 11 | 8,713 |
-| decided | A choice the owner has made. For all but two files it leaves the code out, to start; for the two small helpers it names where they go (section 3.3). | 14 | 1,923 |
+| read | A judgment, made from the file's opening comment, the names of its reached functions, and which tools reach them. | 50 | 12,198 |
+| decided | A choice the owner has made. For most of these files it leaves the code out, to start. For the two small helpers (section 3.3), the lessons file (section 3.7) and the kept parts of the reasoning family (section 3.1) it names where they go. | 26 | 10,803 |
 | proposed | It serves a way of starting the program that is not among the three the module list proposes. | 6 | 632 |
 
 The column "the measure" gives the evidence beside each judgment: the module whose tools alone reach the largest
@@ -66,13 +66,13 @@ The scripts that made the table are kept outside this repository.
 | `tools` | 1 | 20 | 25 | 10,308 |
 | `callpath` | 2 | 94 | 7 | 1,564 |
 | `host` | 1 | 87 | 5 | 390 |
-| Not decided: the reasoning family | 11 | 8,713 | 0 | 0 |
+| The reasoning family: not carried, to start, but for 405 lines | 11 | 8,713 | 0 | 0 |
 | Not carried, to start | 2 | 695 | 16 | 1,750 |
 | **All** | 101 | 36,995 | 67 | 16,577 |
 
 Read with the limits above: `checks` is where most of the library lands (40% of
 what comes over), as the module list expected. `kinds` is second among the modules. The reasoning family is larger than
-`kinds` and has no module. `views` is small because flo2-core works those results out in a new way, and
+`kinds`; by the owner's ruling of 2026-12-03 all but 405 of its lines are not carried, to start (section 3.1). `views` is small because flo2-core works those results out in a new way, and
 `callpath` and `host` are small because the measure does not see them.
 
 The eleven schema files are data, not code, and are not in the table. They go to `schema`, as already decided.
@@ -80,7 +80,7 @@ The skill texts are data too: fourteen of them go to `skills`.
 
 ## 3. What the table found
 
-### 3.1 The reasoning family has no module, and it is about a quarter of the library that comes over
+### 3.1 The reasoning family is about a quarter of the library the kept tools reach, and most of it is not carried
 
 11 library files, 8,713 reached lines, 24% of the library's 36,995:
 steps from premises to a conclusion, how a record reads because of them, proven equivalence, hypothesis tests read
@@ -92,14 +92,22 @@ left out, but the kept tools still reach this code:
 - `add_verification` reaches 712 of the 792 lines reached in `hypothesis.rs`, and the same 19 reach more than half;
 - `record_finding` reaches all 946 lines reached in `search_map.rs`; no other tool reaches more than 15.
 
-[Interface 4](interfaces/04-a-kinds-rules.md) says the reasoning rules are not decided, that none of the thirteen
-units is for a line of reasoning, and that the list of those rules, with the acceptance checks that depend on
-each, is owed to the owner. **That list is now made: [the reasoning rules](reasoning-rules.md).** It finds that
-more than half of this code is one shared evaluator, so keeping it or not is in effect one choice, and it gives a
-recommendation. The ruling is the owner's and is not made. If the rules are kept, rule 3 of the module list puts
-what is worked out when a record is read, and the guards, in `kinds`, and the parts that read a whole design in
-`checks`. If they are not, about a quarter of the library does not come over, and every reply that today says a
-record reads as supported or refuted changes. Neither is assumed here.
+[Interface 4](interfaces/04-a-kinds-rules.md) left the reasoning rules undecided until the owner had their list,
+with the acceptance checks that depend on each. That list is [the reasoning rules](reasoning-rules.md). It finds
+that more than half of this code is one shared evaluator, so keeping it or not is in effect one choice.
+
+**Decided by the owner on 2026-12-03: the evaluator is not carried, to start.** Of the 8,713 lines, 405
+come over, all to `kinds`: the guards that run when a link is written and the small questions they ask (210), the
+kept-record rule (137), and the question "does this record take part in a line of reasoning" (58). The other
+8,308 do not. A record that takes part in a line of reasoning is still stored, exported and
+imported without loss; a read of it says that flo2-core stores the line and does not evaluate it, and the import
+report counts the steps a file holds with the same note. Every reply that in reflow2 says a record reads as
+supported or refuted differs here, and the reflow2 tests that assert it become named differences. The evaluator
+can be added later as one unit; [the reasoning rules](reasoning-rules.md), section 4, says where each group would
+go.
+
+The table keeps the eleven files together under one heading. Four of them have a part that is carried, and their
+rows say how many lines.
 
 ### 3.2 Files that split across modules
 
@@ -194,7 +202,7 @@ Following paths through the map showed links that are two functions sharing a na
 | `DesignGraph::debt_since` in `report.rs` | `ReflowService::detect_gaps` in `tools/coherence.rs` |
 
 With all of them cut, the server's low figure falls from 16,577 to 15,818 lines (759 fewer, 5%); the
-library's is unchanged at 36,995. The lines that go: `shared.rs` 333, `proxy.rs` 100, `tools/coherence.rs` 91, `read_only_client.rs` 91, `profile.rs` 43, `mcp_http.rs` 41, `tools/built.rs` 20, `one_shot.rs` 19, `bearer.rs` 12, `service.rs` 6, `content_policy.rs` 3.
+library's is unchanged at 36,995. The lines that go: `shared.rs` 333, `proxy.rs` 100, `read_only_client.rs` 91, `tools/coherence.rs` 91, `profile.rs` 43, `mcp_http.rs` 41, `tools/built.rs` 20, `one_shot.rs` 19, `bearer.rs` 12, `service.rs` 6, `content_policy.rs` 3.
 
 7 files are reached through these links and nothing else: `shared.rs`, `proxy.rs`, `read_only_client.rs`, `profile.rs`, `one_shot.rs`, `bearer.rs`, `content_policy.rs`. All but `one_shot.rs`
 belong to things flo2-core does not carry, to start. The lines lost in `tools/coherence.rs` and `tools/built.rs`
@@ -207,12 +215,13 @@ not be caught by it, so others may exist.
 ### 3.7 Smaller points
 
 - **Lessons cannot live in `skills`.** `lessons.rs` (167 lines) reads the lessons a design holds; `skills` may
-  use nothing. Only "not added to tool descriptions, to start" is decided. **Recommended to the owner on
-  2026-12-03, and not decided:** a design's lessons are still carried in the two places that are read for each
-  call, beside a skill's text in `get_skill` and beside one tool's description when `describe_schema` is asked
-  about that tool. Neither touches the fixed tool list. The handler in `tools` joins the fixed text from `skills`
-  with the lessons it reads through `graph`, and a finding's `steps` are still checked against the fixed list of
-  names when it is written. Without this, `steps` would be written and never delivered.
+  use nothing. **Decided by the owner on 2026-12-03:** a design's lessons are carried in the two places that are
+  read for each call, beside a skill's text in `get_skill` and beside one tool's description when
+  `describe_schema` is asked about that tool. Neither touches the fixed tool list, which stays without lessons as
+  decided on 2026-12-02. The handler in `tools` joins the fixed text from `skills` with the lessons it reads
+  through `graph`, and a finding's `steps` are still checked against the fixed list of names when it is written.
+  This is weaker than reflow2, which also puts a tool's lessons on the tool list: here a lesson about a tool
+  arrives only when the agent asks about that tool.
 - **The text index sits under the store in reflow2** (`foundation/store/engine/fulltext.rs`). The module list
   says `store` draws from `foundation/store/`; this one file goes to `search`.
 - **Five graph algorithms beside the two the owner ruled on** (`paths`, `cuts`, `scc`, `cycles`, `components`)
@@ -432,7 +441,7 @@ not be caught by it, so others may exist.
 | `tools/operate_tools.rs` | 217 of 500 | `kinds` | named | `kinds` 100% | 2 kept handlers and 17 of tools left out. The handler stays in `tools`; the rules inside it go to the module that does the work. |
 | `bulk_edges.rs` | 200 of 200 | `kinds` | read | `kinds` 84% | The table through which `draw_edges` runs each typed link tool's own body. |
 | `tools/skills_tools.rs` | 191 of 376 | `skills`, `graph` | named | `skills` 85% | 3 kept handlers and 4 of tools left out. The handler stays in `tools`; the rules inside it go to the module that does the work. |
-| `lessons.rs` | 167 of 167 | `skills` | read | shared 77% | The lessons a design holds for a tool or a skill. Not added to tool descriptions, to start. It cannot live in `skills`, which may use nothing, because it reads the design. |
+| `lessons.rs` | 167 of 167 | `skills` | decided | shared 77% | The lessons a design holds for a tool or a skill. Decided on 2026-12-03: delivered beside a skill's text in `get_skill`, and beside one tool's description when `describe_schema` is asked about that tool; not added to the tool list. It cannot live in `skills`, which may use nothing, because it reads the design. |
 | `describe_tool.rs` | 151 of 219 |  | read | `schema` 100% | A tool described in full. |
 | `find_relations.rs` | 121 of 129 |  | measured | `tools` 100% | The link types ranked beside the tools by `find_tools`. |
 | `nulls.rs` | 109 of 141 | `kinds` | read | `kinds` 100% | A null in an argument unsets the value, at every constructor. |
@@ -485,23 +494,23 @@ not be caught by it, so others may exist.
 | `opening.rs` | 15 of 18 |  | read | `checks` 100% | Whether an open may create a store. |
 | `drain.rs` | 13 of 375 |  | read | `checks` 100% | A server told to stop finishes its calls first. |
 
-### Not decided: the reasoning family
+### The reasoning family: not carried, to start, but for 405 lines
 
 **Library**
 
 | File | Reached, of lines in functions | Parts also go to | Basis | The measure | What it is |
 |---|---:|---|---|---|---|
-| `inference.rs` | 4,876 of 5,646 |  | not decided | shared 87% | A stated step from premises to a conclusion, and how a record reads because of it. The second largest file that comes over. |
-| `search_map.rs` | 946 of 1,131 |  | not decided | `kinds` 98% | The map of a proof search. Reached through `record_finding`. |
-| `hypothesis.rs` | 792 of 792 | `kinds` | not decided | shared 58% | A statistical test read from its kept record. `add_verification` reaches nine tenths of it; 18 other tools reach more than half when they read a record. |
-| `inference/ruling.rs` | 419 of 419 |  | not decided | shared 85% | A ruling on a step. |
-| `reason_to_exist.rs` | 380 of 380 | `checks` | not decided | shared 65% | Reasoning attached to the structure it justifies. |
-| `reasoning.rs` | 354 of 1,230 | `checks` | not decided | `checks` 80% | A line of reasoning read back. Its own tool is left out; what is reached is reached through reports. |
-| `failed_route.rs` | 270 of 334 |  | not decided | shared 53% | A route that was tried and fails, kept as a record. |
-| `kept_record.rs` | 225 of 225 |  | not decided | shared 96% | A computed fact counts only through its kept record. |
-| `inference/memo.rs` | 180 of 210 |  | not decided | shared 92% | Remembers a reading while one call lasts. |
-| `equivalence.rs` | 158 of 158 |  | not decided | shared 85% | Two statements proven equivalent, and the check for a circular line. |
-| `far.rs` | 113 of 124 | `hub` | not decided | `checks` 71% | A premise held in another design. |
+| `inference.rs` | 4,876 of 5,646 | `kinds` | decided | shared 87% | A stated step from premises to a conclusion, and how a record reads because of it. The second largest file the kept tools reach. Decided on 2026-12-03: 167 of the reached lines are carried (the guards on a link, the small questions about a step, and "does this record take part in a line of reasoning"); the evaluator is not carried, to start. |
+| `search_map.rs` | 946 of 1,131 |  | decided | `kinds` 98% | The map of a proof search. Reached through `record_finding`. Decided on 2026-12-03: not carried, to start. |
+| `hypothesis.rs` | 792 of 792 |  | decided | shared 58% | A statistical test read from its kept record. `add_verification` reaches nine tenths of it; 18 other tools reach more than half when they read a record. Decided on 2026-12-03: not carried, to start. `add_verification` loses the one argument that feeds it. |
+| `inference/ruling.rs` | 419 of 419 |  | decided | shared 85% | A ruling on a step. Decided on 2026-12-03: not carried, to start. |
+| `reason_to_exist.rs` | 380 of 380 |  | decided | shared 65% | Reasoning attached to the structure it justifies. Decided on 2026-12-03: not carried, to start. |
+| `reasoning.rs` | 354 of 1,230 |  | decided | `checks` 80% | A line of reasoning read back. Its own tool is left out; what is reached is reached through reports. Decided on 2026-12-03: not carried, to start. |
+| `failed_route.rs` | 270 of 334 | `kinds` | decided | shared 53% | A route that was tried and fails, kept as a record. Decided on 2026-12-03: 79 of the reached lines are carried, with the guards on a link; the rest is not carried, to start. |
+| `kept_record.rs` | 225 of 225 | `kinds` | decided | shared 96% | A computed fact counts only through its kept record. Decided on 2026-12-03: kept. 137 of the reached lines are carried, to the verification unit of `kinds`; the rest needs the evaluator and is not carried, to start. |
+| `inference/memo.rs` | 180 of 210 | `kinds` | decided | shared 92% | Remembers a reading while one call lasts. Decided on 2026-12-03: 22 of the reached lines are carried, with the question "does this record take part in a line of reasoning"; the rest is not carried, to start. |
+| `equivalence.rs` | 158 of 158 |  | decided | shared 85% | Two statements proven equivalent, and the check for a circular line. Decided on 2026-12-03: not carried, to start. |
+| `far.rs` | 113 of 124 |  | decided | `checks` 71% | A premise held in another design. Decided on 2026-12-03: not carried, to start. |
 
 ### Not carried, to start
 
@@ -552,10 +561,10 @@ them. From reading:
 | `service/tracked.rs` | 438 | not carried, to start | Reads the designs a hub pins from their saved copies in a folder. flo2-core does not do this, to start. |
 | `degraded.rs` | 255 | `host` | The server that starts when a design cannot be opened. |
 | `file_handles.rs` | 219 | `host` | Raises the open-file limit for a server holding many designs. |
-| `usage.rs` | 217 | `callpath` | The usage record (stage 11). Whether it is kept waits on one answer. |
+| `usage.rs` | 217 | not carried, to start | The usage record (stage 11). Decided on 2026-12-03: left out, to start. The memory of hints already offered, which reflow2 reads from this file's tail, is a table in the running program (interface 7, section 8). |
 | `host_gate.rs` | 145 | `host` | The list of host names the HTTP door answers to. |
 | `checkpoint.rs` | 139 | `host` | Copies every design a server holds without stopping it. |
-| `said_once.rs` | 139 | not decided: the reasoning family | A reasoning read-back says each reason once. |
+| `said_once.rs` | 139 | not carried, to start | A reasoning read-back says each reason once. The read-back is not carried, to start (section 3.1). |
 | `readiness.rs` | 81 | `host` | The two addresses that say whether the server is ready. |
 | `request_size.rs` | 73 | `host` | The largest request the HTTP door takes. |
 | `handshake.rs` | 59 | `host` | Who connected and what was agreed, written to disk. |
@@ -581,13 +590,12 @@ Settled since, by the owner on 2026-12-03:
 - **Where the two helpers go** (section 3.3): calendar arithmetic in `schema`, the cleaning of text in `graph`.
 - **The reports about a saved copy, and reading a file that names a folder's design** (section 3.5): not carried,
   to start.
+- **The reasoning family** (section 3.1): the evaluator is not carried, to start; 405 lines of guards and small
+  rules are, to `kinds`.
+- **A design's lessons** (section 3.7): carried with `get_skill` and with `describe_schema` asked about one tool.
 
 Not settled:
 
-- **Whether the reasoning family is kept, and where it goes** (section 3.1). The list is made and carries a
-  recommendation; the ruling is the owner's.
-- **Whether `get_skill` and `describe_schema` carry a design's lessons** (section 3.7). A recommendation is made
-  there.
 - **Every row marked "read".** Each is one reader's judgment and is checked again when that module's code is
   brought over against its tests.
 - **Types and constants**, which the measure does not follow.

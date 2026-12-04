@@ -70,7 +70,7 @@ flowchart TB
 |---|---|---|
 | Run this call | the tool's name; the arguments as sent; the session | a reply or a refusal, in the shape interface 10 gives |
 | List the tools | the session | the tool list (interface 10) |
-| A connection has opened | the connection's facts | the server's name, version and opening instructions |
+| A connection has opened | the connection's facts | the server's name, version and opening instructions. `callpath` takes the fixed text of the instructions from `tools`, beside the tool list, and adds the lines that depend on how the program was started and on who is calling, from the session's facts (both decided on 2026-12-04; [interface 16](16-the-skill-texts.md), section 6) |
 | A connection has closed | the session | done; nothing of the session is kept |
 
 All four are asked by `host` of `callpath`.
@@ -86,7 +86,8 @@ All four are asked by `host` of `callpath`.
    declared, reads and proposals work and no call can sign or settle intent (interface 12).
 4. **Nothing a tool needs in order to be right may live only in the session.** A session may end between any two
    calls. A claim on part of a design is a record in the design, and the seat that owns it is an argument of the
-   claim tools. The session's seat names no claim's owner; it is there for the usage line and the hints.
+   claim tools. The session's seat names no claim's owner; it is there for the hints, which are remembered for
+   each design and each seat (interface 7, section 8).
 5. **The host's list of owners grants nothing.** Who may settle intent is decided by the design's own
    contributors and signatures (interface 4).
 6. **A handler never sees the session.** It sees the caller's facts. `kinds` sees only the writer's facts. `hub`
@@ -111,7 +112,7 @@ All four are asked by `host` of `callpath`.
 | The session is fields of the service object, which every handler can read and change | a value `host` makes and `callpath` narrows | section 1 |
 | Each open design has its own service and its own sessions | one host holds the sessions; a design holds none | section 3, hosting |
 | The acting agent is found by scanning every contributor for the client's name, under the design's lock, on every call | taken only when the call or the gateway names it; nothing is scanned (section 7) | section 3; section 8 |
-| When a connection opens, the client's name is written to a file beside the store and a line to the usage file, on the worker thread | if kept, handed to a writer of its own (rule 7 of the module list) | section 3 |
+| When a connection opens, the client's name is written to a file beside the store and a line to the usage file, on the worker thread | no usage line is written, to start (decided on 2026-12-03; interface 7, section 8); the client's name, if kept, is handed to a writer of its own (rule 7 of the module list) | section 3 |
 | State is kept per session, per design, per process and in files beside the store | per call and per connection in the session; everything else in the design | section 3, hosting |
 
 ## 7. Decided by the owner, and not decided
@@ -137,8 +138,9 @@ Decided on 2026-12-02:
 
 Not decided:
 
-- **What is recorded when a connection opens.** reflow2 writes the client's name beside the store and a usage
-  line. Whether either is kept is step 4's.
+- **Whether the client's name is recorded when a connection opens.** reflow2 writes it beside the store, with a
+  usage line. The usage line is not written, to start (decided on 2026-12-03; interface 7, section 8). Whether
+  the client's name is kept is step 4's.
 
 ## 8. What a check of this interface would show
 

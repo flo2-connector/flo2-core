@@ -430,5 +430,7 @@ Not settled by this:
 - **Exact reach.** The low and the high figure differ by about 3,000 lines. Bringing code over piece by piece
   against its tests settles it in practice.
 - **Which module of flo2-core each file's code goes to.** A first pass, as a proposal, is in
-  [where reflow2's code goes](where-reflow2s-code-goes.md). Where the reasoning code goes is still open: it is
-  set out, with a recommendation, in [the reasoning rules](reasoning-rules.md).
+  [where reflow2's code goes](where-reflow2s-code-goes.md). Where the reasoning code goes was decided by the
+  owner on 2026-12-03: the shared evaluator is not carried, to start, and 405 lines of guards and small rules go
+  to `kinds` ([the reasoning rules](reasoning-rules.md), section 5). So 8,308 of the library lines counted here
+  as reached do not come over, to start.

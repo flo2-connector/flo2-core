@@ -111,7 +111,7 @@ Section 9 says which the owner has settled so far.
 | A note that hidden characters were cleaned out of the text sent | the reply |
 | A notice that an argument or a tool is to be removed in a later release | the reply |
 | The reply shaped differently for different clients: text and data both, text as a signpost only, or no text | the reply |
-| Lessons a design has recorded about a tool, added to that tool's description | the tool list |
+| Lessons a design has recorded about a tool or a skill, added to its description or text | the tool list; `describe_schema` asked about one tool; `get_skill` |
 | A line about the call in a usage file beside the store | not seen by the client; read by `usage_report`, which is not one of the 66 |
 
 ## 7. Rules that hold
@@ -132,9 +132,11 @@ Section 9 says which the owner has settled so far.
 | In reflow2 | Here | Why |
 |---|---|---|
 | About 200 tools are served. A client is listed a short list of 44 and reaches the rest through one tool that calls another tool by name | 66 tools, all listed (section 9) | the 66 are the whole product; the tool that calls another is not among them |
-| The tool list is rebuilt for each listing, reading the design for recorded lessons | fixed at build time | reflow2 as found, section 3 |
+| The tool list is rebuilt for each listing, reading the design for recorded lessons | fixed at build time, and without lessons. A design's lessons are delivered with `get_skill` and with `describe_schema` asked about one tool (section 9) | reflow2 as found, section 3 |
 | Descriptions, hints and skill texts name tools from all 200 | each is edited to name only the 66, or the sentence is removed | a hint to call a tool that does not exist is a fault |
 | The reply's text is shaped by which client is calling | one shape for every client (section 9) | reflow2 as found, section 3 |
+| A read says how a record reads from the lines of reasoning it takes part in, a write's reply says what it has just refuted, and reports give reasoning figures and gaps | none of these. A record that takes part in a line of reasoning says, when read in full, that the line is stored and not evaluated (section 9) | the reasoning evaluator is not carried, to start: [the reasoning rules](../reasoning-rules.md) |
+| `add_verification` takes a `hypothesis_block` | it does not | the same |
 
 ## 9. Decided by the owner, and not decided
 
@@ -164,20 +166,39 @@ Decided on 2026-12-02:
   tells the story of a past fault is a later, measured change, because the descriptions are what agents were
   proven on.
 
-Not decided:
+Decided on 2026-12-03:
 
-- **The usage file.** The owner took the recommendation to leave it out to start; its reader, `usage_report`, is
-  not one of the 66, and about 8 reflow2 tests would become named differences. A check of reflow2 0.105.0's
-  source, made the same day, found that the hints depend on it: reflow2 reads the file's tail on every write to
-  hold back end-of-batch hints it has already offered this caller. So it waits on one answer: where that memory
-  lives if the file is left out (interface 7, section 8).
+- **A design's lessons are delivered where they are read for each call**: beside a skill's text in `get_skill`,
+  and beside one tool's description when `describe_schema` is asked about that tool, as reflow2 does in both
+  places. The tool list stays fixed and without lessons. This is weaker than reflow2: a lesson about a tool
+  reaches an agent only when it asks about that tool. Of the about 11 reflow2 tests on lessons, those that look
+  at the tool list stay named differences and the others are restated; which is which is read when they are
+  brought over.
+- **No reply says how a line of reasoning reads.** The reasoning evaluator is not carried, to start
+  ([the reasoning rules](../reasoning-rules.md), section 5). A record that takes part in a line of reasoning
+  carries one note, when read in full, that flo2-core stores the line and does not evaluate it; an import's
+  report counts the steps with the same note ([interface 11](11-the-import-and-export-file.md)).
+  `add_verification` loses its `hypothesis_block`. About 59 reflow2 tests that could have been restated as they
+  stand become named differences; that count is of words, and each test is read before it is named.
+- **The usage file is left out, to start.** Its reader, `usage_report`, is not one of the 66, and about 8 reflow2
+  tests become named differences. reflow2 reads the file's tail on every write to hold back end-of-batch hints it
+  has already offered this caller. Here that memory is kept in the running program, for each design and each
+  caller's seat (interface 7, section 8). What a client can see of it: after a restart a hint may be offered a
+  second time, and a caller that sends no seat is offered each hint each time.
+- **This interface asks for no proof of identity and no encryption of its own.** On a person's own machine the
+  client speaks to flo2-core over stdio, and no port is opened. Hosted, the only caller is flo2.io's gateway,
+  which has signed the person in ([interface 12](12-what-the-gateway-sends.md)). A requirement added the same
+  day says that, hosted, nothing but the gateway can reach flo2-core's port.
+
+Not decided: nothing on this interface's own list. The point interface 7 held about that memory was decided on
+2026-12-03 (interface 7, section 8).
 
 ## 10. What a check of this interface would show
 
 For step 4.
 
 - The list holds exactly the 66 names, and each tool's published arguments equal reflow2 0.105.0's (compared by
-  program, tool by tool).
+  program, tool by tool), apart from the arguments section 8 names.
 - For each tool's acceptance cases, the reply equals reflow2 0.105.0's on the same design, apart from the
   differences this document names.
 - A call with an argument the tool does not declare is refused in reflow2's words.

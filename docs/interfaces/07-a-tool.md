@@ -59,6 +59,7 @@ One entry in the tool list per tool. `callpath` reads the entry; it never reads 
 | The tools | nothing | every entry, in a fixed order |
 | One tool | its name | its entry and its handler, or "not known" |
 | Check a call's arguments | the tool; the arguments as sent | the arguments decoded, or every fault found, in reflow2's words |
+| The opening instructions | nothing | the fixed text, which `tools` takes from `skills` ([interface 16](16-the-skill-texts.md)). Decided on 2026-12-04 |
 
 ### Handed to a handler
 
@@ -109,11 +110,11 @@ and whether flo2-core does is settled from the acceptance checks, as the module 
 | 8 | Cut a write's reply to a receipt, unless the caller asked for the record back | step 4 |
 | 9 | Attach hints for what to call next | step 4 |
 | 10 | Hold the reply to the size allowed | step 4 |
-| 11 | Append one line about the call to the usage record | step 4 |
+| 11 | Append one line about the call to the usage record | not carried, to start (section 8) |
 
 Settled so far, on 2026-12-02: stages 3, 8 and 10 are kept (interface 10, section 9). Stage 9 is kept (section 8).
-Stage 11 waits on one answer (section 8). reflow2's notice of removal has no stage here until there is something
-to remove (interface 10, section 9).
+Stage 11 is left out, to start, decided on 2026-12-03 (section 8). reflow2's notice of removal has no stage here
+until there is something to remove (interface 10, section 9).
 
 ## 5. Rules that hold
 
@@ -135,7 +136,8 @@ to remove (interface 10, section 9).
 9. **A stage does one thing and can be left out without changing another stage.** That is rule 7 of the module
    list, and it is what lets step 4 decide the stages marked "step 4" one at a time.
 10. **No stage scans records or touches a file on the calling thread** (rule 7 of the module list). The check that
-    the writer is a contributor reads one record by its id. The usage line is handed to a writer of its own.
+    the writer is a contributor reads one record by its id. No usage line is written, to start, and stage 9's
+    memory of the hints it has offered is a table in memory (section 8).
 11. **Each stage reads the arguments once.** reflow2 copies and walks a call's arguments several times: for the
     schema check, once for each of its twelve removal entries, and to look for references to other designs. Here
     a stage that needs the arguments walks them once and hands on what it found; a counter of the passes checks
@@ -162,7 +164,7 @@ to remove (interface 10, section 9).
 | The steps around a call are one function of several hundred lines | a list of stages, each its own unit | section 3; rule 7 of the module list |
 | A handler takes the design's lock itself | `callpath` hands the view or the batch | section 2 |
 | Finding the acting agent from the client's name scans every contributor, on every call | read by an indexed property, or not done (interface 9) | section 3 |
-| The usage file is opened, appended and closed on the worker thread, on every call | handed to a writer of its own, if kept | section 3 |
+| The usage file is opened, appended and closed on the worker thread, on every call | not written, to start; the memory stage 9 needs is a table in the running program (section 8) | section 3 |
 | Listing the tools scans every recorded lesson and decorates all 200 tools before filtering | the tool list is fixed when the program is built | section 3 |
 
 ## 8. Decided by the owner, and not decided
@@ -177,15 +179,27 @@ Decided on 2026-12-02:
 - **Each stage reads the arguments once** (rule 11).
 - **Which of the stages marked "step 4" are kept**: stages 3, 8, 9 and 10. Stage 11 is below.
 
+Decided on 2026-12-03:
+
+- **Stage 11, the usage line, is left out, to start, and stage 9's memory is kept in the running program.** In
+  reflow2 0.105.0, on every write, stage 9 reads the tail of the usage file to learn which of six end-of-batch
+  hints it has already offered this caller, and holds those back until the batch ends (25 calls or 15 minutes).
+  Here that memory is a table in the running program, kept for each design and each caller's seat (interface 9),
+  and no file is read or written. It costs two things. A restart forgets the table, so a hint may be offered a
+  second time. A caller that sends no seat is offered each hint each time, which is what reflow2 does for a
+  design that has no usage file. `usage_report`, the file's reader, is not one of the 66.
+- **`callpath` holds stage 9's table, and an entry is dropped when its batch ends** (25 calls or 15 minutes, as
+  in reflow2). The table has a fixed largest size. The number, and which entry goes first when the table is
+  full, are set when `callpath` is designed in detail.
+
+Decided on 2026-12-04:
+
+- **`tools` hands the opening instructions to `callpath`, beside the tool list.** `callpath` answers a new
+  connection and may not use `skills`; it already takes the tool list from `tools`, and takes this text the
+  same way (section 3; [interface 16](16-the-skill-texts.md), section 6). No "may use" list is changed.
+
 Not decided:
 
-- **Stage 11, the usage line, and with it where stage 9's memory lives.** The owner took the recommendation to
-  leave the usage file out to start. A check of reflow2 0.105.0's source, made the same day, found that stage 9
-  depends on it: on every write reflow2 reads the tail of the usage file to learn which of six end-of-batch
-  hints it has already offered this caller, and holds those back until the batch ends (25 calls or 15 minutes).
-  With no usage file it holds nothing back, which is what reflow2 does for a design that has no such file. So
-  the usage file is not settled. The choices: keep that memory in the session where a connection lasts and
-  hold nothing back where it does not; keep the usage file; or drop the holding back.
 - **Whether `callpath` tries again on "busy"**, and for how long (also open in interface 3).
 - **What `find_tools` searches.** In reflow2 it searches every served tool, and names relations and arguments. Here
   the list is 66. Its reply keeps reflow2's fields (interface 10).

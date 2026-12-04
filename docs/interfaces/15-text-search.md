@@ -1,0 +1,127 @@
+# Interface 15: text search
+
+**Status: proposed on 2026-12-03. On that day the owner agreed that this document be written. It settles nothing
+new: each line is taken from the document it cites and is as agreed, or as little agreed, as it is there.** It is
+one of the four interface documents added to section 4 of the [module list](../modules.md) when a count showed
+that sixteen allowed uses between modules had no document. It says what `search` offers the two modules that may
+use it. No code exists.
+
+It is built on interfaces [2 (schema)](02-schema.md),
+[3 (read view and write batch)](03-read-view-and-write-batch.md), [4 (a kind's rules)](04-a-kinds-rules.md),
+[5 (list of changes)](05-list-of-changes.md), [7 (a tool)](07-a-tool.md) and
+[8 (find a design by its id)](08-find-a-design-by-its-id.md), and on the `search` entry of the module list.
+
+**How it stands to interface 5.** Interface 5 is how the text index is kept current after a batch commits. This
+document is the other half: what a module asks of the index.
+
+## 1. The sides
+
+| Side | Module | What it does at this boundary |
+|---|---|---|
+| Provides | `search` | full-text search over the prose of one design's records |
+| Uses | `tools` | the handler of `search_design` asks for hits; "put a design together" attaches the text index, and "take a design apart" waits for it (interface 7, section 3) |
+| Uses | `kinds` | the near-match check asks for records that read like a new one (interface 4, section 7) |
+
+```mermaid
+flowchart TB
+  tools["tools: the handler of search_design"]
+  kinds["kinds: the near-match check"]
+  search["search"]
+  index["the text index, following behind"]
+  view["a read view"]
+  views["views: a hit's linked records"]
+  tools -- "search this view for these words" --> search
+  kinds -- "which records of this type read like this text" --> search
+  search -- "catches up to the view's commit number, then asks" --> index
+  search -- "reads the hits' records" --> view
+  search -- "reads the hits' neighbours" --> views
+  search -- "hits, in order of score" --> tools
+```
+
+## 2. What crosses
+
+### Asked by `tools`
+
+| Ask | Given | Answer |
+|---|---|---|
+| Attach the text index | the open design being put together | done: `search` is registered as a consumer that follows behind (interface 5, section 3) |
+| Has the index confirmed the last commit | an open design being taken apart | yes, once it has (interface 7, section 3) |
+| Search | a read view; the arguments of `search_design` | hits in order of score, each with its record and its linked records |
+
+### Asked by `kinds`
+
+| Ask | Given | Answer |
+|---|---|---|
+| Records that read like this text | a read view or a batch; the record type; the text | the committed records of that type that read alike, in order of score |
+
+The index holds committed records only. The comparison against records the batch has made and not yet committed
+is the constructor's own, read through the batch ([interface 13](13-what-a-kind-offers.md), rule 7).
+
+## 3. Rules that hold
+
+1. **A search answers for the view it is asked on.** The index may be behind; asked on a view at commit number N,
+   `search` first catches up to N. A search therefore reflects every commit before that view (interface 5,
+   rule 5).
+2. **A write does not wait for the index.** The index is told after the commit, off the writer's path, and is not
+   committed on every write (interface 5, section 3; the module list).
+3. **Which properties are searched is handed on by `graph`.** `search` may not use `schema`; a view answers "the
+   full-text properties of a type" (interface 3, section 3). A property's value and calendar arithmetic reach it
+   the same way (interface 2, section 3).
+4. **A hit's linked records come from `views`**, as of the same commit ([interface 14](14-derived-results.md)).
+5. **After a stop without warning the index replays the lists it has not confirmed.** Nothing is rebuilt by
+   scanning, and no marker has to be written at close (interface 5, rule 6).
+6. **An index that fails does not fail a write.** It is dropped, reported and built again from a view (interface
+   5, rules 2 and 7).
+7. **`search` knows one design.** A search across a hub's members is run on each member by `callpath`, and `hub`
+   puts the hits in one list in order of score (interface 8, section 3).
+
+## 4. Failures
+
+| Failure | When | What it carries |
+|---|---|---|
+| The index could not catch up | a search, when a list it needs is no longer kept | none to the caller: the index is built again from a view, and that it was is reported (interface 5, rule 7) |
+| The words asked for cannot be read as a query | a search | the refusal, in reflow2's words |
+| Storage failed, or stopped | any read | the failure, unchanged |
+
+## 5. Different from reflow2 0.105.0
+
+| In reflow2 | Here | Where it is said |
+|---|---|---|
+| The text index is committed on every write outside a batch, and before a search inside one | it follows behind and catches up when a search needs it | interface 5, section 7 |
+| The index is trusted at open only if a marker written at close matches; otherwise it is rebuilt by scanning | the lists not yet confirmed are replayed; no marker | interface 5, section 7 |
+| A hit's linked records cost about 27 link scans for each hit | read from `views` | interface 5, section 7 |
+| The near-match check commits the index so that a search sees the batch | the check searches the index as of the last commit, and compares against the batch's records itself | interface 4, section 8 |
+
+## 6. Decided by the owner
+
+Decided on 2026-12-02 (recorded in the documents cited): the near-match check also compares against the batch's
+own records; the size of the index's writing buffer for each open design, 50 MB in reflow2, is one of the memory
+points read during the 100-at-once load ([the checks](../checks.md), section 8, finding 71).
+
+Decided on 2026-12-03:
+
+- **That this document be written**, with interfaces 13, 14 and 16. No "may use" list is changed by it.
+
+## 7. Not decided
+
+- **How the near-match check scores a record that is not in the index.** reflow2 compares each hit's score with
+  the new record's own, which needs the new record in the index. `search` would offer "score this text against
+  these records" for the batch's own (interface 4, section 9). Not agreed.
+- **Whether a score means the same in two designs.** Interface 8 puts the hits of several members in one list by
+  score, and each member has its own index. What reflow2 does is read when `search_design` is brought over.
+- **Where the index is kept, and which library holds it.** reflow2 uses Tantivy
+  ([reflow2 as found](../reflow2-as-found.md), section 1).
+
+## 8. What a check of this interface would show
+
+For step 4. That a search on a view at commit N finds a record written in commit N, and that a stop between the
+commit and the index loses nothing, are points of interface 5 and are not repeated.
+
+- For a real exported design, `search_design` returns the same hits in the same order as reflow2 0.105.0 for a
+  set of queries.
+- A new requirement that reads like a committed one is refused in reflow2's words, and the refusal names the same
+  record.
+- A search reads a hit's linked records without a link scan of its own (read counter).
+- A write's time is the same with the index made slow (measured), and the next search still finds what was
+  written.
+- The sources of `search` name `graph` and `views` and no other module (read from the crate).

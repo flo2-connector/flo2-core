@@ -1,0 +1,140 @@
+# Interface 14: derived results
+
+**Status: proposed on 2026-12-03. On that day the owner agreed that this document be written. It settles nothing
+new: each line is taken from the document it cites and is as agreed, or as little agreed, as it is there.** It is
+one of the four interface documents added to section 4 of the [module list](../modules.md) when a count showed
+that sixteen allowed uses between modules had no document. It says what the modules that may use `views` ask of
+it. No code exists.
+
+It is built on interfaces [3 (read view and write batch)](03-read-view-and-write-batch.md),
+[4 (a kind's rules)](04-a-kinds-rules.md), [5 (list of changes)](05-list-of-changes.md) and
+[6 (a check)](06-a-check.md), and on the `views` entry of the module list.
+
+**How it stands to interface 5.** Interface 5 is how `graph` keeps `views` current when a batch commits. This
+document is the other half: how a module reads what `views` keeps.
+
+## 1. The sides
+
+| Side | Module | What it does at this boundary |
+|---|---|---|
+| Provides | `views` | the results worked out from the records and kept current: each record's neighbours, counts beyond what a count of keys gives, and the centrality measure |
+| Uses | `kinds` | a rule reads a derived result where reflow2 scans a whole type (interface 4, rule 7) |
+| Uses | `checks` | a shared result that the design keeps current is read from `views` (interface 6, section 3) |
+| Uses | `search` | a hit's linked records (interface 5, section 7) |
+| Uses | `tools` | attaches the derived results when it puts a design together (interface 7, section 3) |
+| Uses | `hub` | not stated. Left, by the owner's word of 2026-12-04, until `hub` is designed in detail (section 7) |
+
+```mermaid
+flowchart TB
+  kinds["kinds: a rule"]
+  checks["checks: a shared result"]
+  search["search: a hit's linked records"]
+  tools["tools: put a design together"]
+  hub["hub"]
+  views["views"]
+  view["a read view, with what views attached to it"]
+  tools -- "attach the derived results, once" --> views
+  kinds -- "this result, on this view" --> views
+  checks -- "this result, on this view" --> views
+  search -- "this record's neighbours, on this view" --> views
+  hub -. "not stated" .-> views
+  views -- "reads its state from" --> view
+  views -- "the answer, as of the view's commit number" --> kinds
+```
+
+## 2. What crosses
+
+### Asked by `tools`, once
+
+| Ask | Given | Answer |
+|---|---|---|
+| Attach the derived results | the open design being put together | done: `views` is registered as the in-step consumer of the list of changes (interface 5, section 3) |
+
+### Asked by a module that reads
+
+Every ask is given a read view. `graph` attaches the state of `views` to each view without knowing what is in it
+(interface 5, section 5), and a view answers "a derived result" with what was attached (interface 3, section 3).
+`views` is what reads that state and answers the question.
+
+| Ask | Given | Answer |
+|---|---|---|
+| A record's neighbours | a read view; the record | the records linked to it |
+| A count | a read view; which count | a number, for a count that a count of keys does not give |
+| The centrality measure | a read view | the measure |
+| Another derived result | a read view; which one | that result |
+
+**The list of derived results is not fixed here.** Interface 4, section 9, names two more that the rules need:
+the set of discontinued records, and which snapshot holds which earlier content. Each is added when the rule or
+the check that needs it is brought over.
+
+## 3. Rules that hold
+
+1. **An answer is as of the view's commit number.** Records, links and derived results read through one view are
+   all as of one commit (interface 5, section 3).
+2. **Inside a batch, a derived result is as of the last commit.** It does not see the batch's own writes
+   (interface 5, rule 8).
+3. **A result that has never been asked for costs nothing.** It is built from a view the first time it is
+   needed, and opening a design scans nothing (interface 5, rule 3).
+4. **A derived result never fails a write.** One that fails is dropped, reported, and built again the next time
+   it is asked for (interface 5, rule 2).
+5. **`views` writes nothing to the design** (interface 5, rule 4).
+6. **`views` does not follow behind, to start.** Every result is moved forward when a batch commits (interface 5,
+   section 8).
+7. **A result is worked out from records and links alone.** `views` may use only `graph` (the module list), so it
+   calls no kind's rule and reads no schema file of its own.
+8. **A module that can read a derived result does not scan for the same thing** (interface 4, rule 7; the
+   `search` entry of the module list).
+
+## 4. Failures
+
+| Failure | When | What it carries |
+|---|---|---|
+| A result could not be built | the first ask, or the ask after a failure | which result, and the failure met (storage failed, stopped) |
+| No such result | a module asks for a result `views` does not keep | which one. A fault in the build, not in any design |
+
+## 5. Different from reflow2 0.105.0
+
+| In reflow2 | Here | Where it is said |
+|---|---|---|
+| Any write drops every derived result, and the next call rebuilds it by a full scan | each result is moved forward by the list of changes | interface 5, section 7 |
+| A derived result can be read while a batch is half written | a result is as of a commit and arrives with the view | interface 5, section 7 |
+| The discontinued mark scans every decision; keeping earlier content scans every snapshot | both read a derived result | interface 4, section 8 |
+| A search hit's linked records cost about 27 link scans for each hit | `search` reads them from `views` | interface 5, section 7 |
+
+## 6. Decided by the owner
+
+Decided on 2026-12-02 (recorded in the documents cited): `views` does not follow behind, to start; "which type
+has this id" is `graph`'s and not a derived result; the centrality measure is a derived result here.
+
+Decided on 2026-12-03:
+
+- **That this document be written**, with interfaces 13, 15 and 16. No "may use" list is changed by it.
+
+Decided on 2026-12-04:
+
+- **What `hub` asks of `views` is left until `hub` is designed in detail.** `views` stays on `hub`'s list.
+
+## 7. Not decided
+
+- **What `hub` asks of `views`.** The module list lets `hub` use `views`, and no document says for what. Nothing
+  is proposed. The owner's word of 2026-12-04 is that it is settled when `hub` is designed in detail.
+- **Whether a handler in `tools` reads a derived result itself**, for example a record's neighbours for
+  `get_node`. It is read from reflow2's source when each handler is brought over.
+- **Who writes a result that only one kind needs.** `views` may not use `kinds`, so as the module list stands the
+  definition of the discontinued set is written in `views`, from records and links. The other way is for a kind
+  to hand `views` the definition when the design is put together, which `kinds` may do because it may use
+  `views`. Not chosen.
+- **The whole list of derived results** (section 2).
+
+## 8. What a check of this interface would show
+
+For step 4. That each result equals the same result built fresh is a point of interface 5 and is not repeated.
+
+- With two views held at once, one from before a commit and one from after, each answers a derived result as of
+  its own commit number.
+- A design that is opened and never asked for a derived result scans nothing; one that is asked twice scans at
+  most once (counted at the store).
+- A rule of `kinds`, a check and a search hit that each need a record's neighbours make no link scan of their own
+  (read counter).
+- A result made to fail fails the ask by name, fails no write, and is right on the next ask.
+- The sources of `views` name no module but `graph` (read from the crate).

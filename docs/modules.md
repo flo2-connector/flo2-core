@@ -13,6 +13,10 @@ In step 4, the same day, the owner ruled on where reflow2's graph algorithms lan
 entries), on the wording of the `exchange` entry, and on which steps around a call are kept. Section 5 lists
 these too.
 
+On 2026-12-03 the owner settled seven more points (section 5, last table). Four more interface documents were
+written with them (13 to 16, section 4), so that an allowed use between two modules has a document. No module was
+added and no "may use" list changed.
+
 It is built on [reflow2 as found](reflow2-as-found.md). Each choice below names the finding it answers.
 
 ## 1. The rules of the structure
@@ -136,6 +140,10 @@ list is in each entry below.
 - **Units, to start:** requirement, capability, decision, constraint and targets, verification, finding, artifact
   and checksums, change event and snapshot, epoch and release, question and answer, typed links and their review,
   claims and seats, project start.
+- **No unit evaluates a line of reasoning** (decided on 2026-12-03: the evaluator is not carried, to start). The
+  guards on a reasoning link and the note that a line is stored and not evaluated are kept here in the unit
+  "typed links and their review", and the kept-record rule in the verification unit (decided on 2026-12-03;
+  interface 4, section 9).
 - **Does the work for (33 tools):** `add_requirement`, `set_requirement_status`, `set_requirement_lineage`,
   `add_capability`, `set_capability_status`, `add_decision`, `set_decision_status`, `add_constraint`,
   `set_closure_criterion`, `set_quality_target`, `add_verification`, `set_verification_status`, `record_finding`,
@@ -174,6 +182,10 @@ list is in each entry below.
   from one member to the next.
 - **May use:** `graph`, `views`, `kinds`, `checks`, `exchange`. It reaches another design only through a
   "find a design by its id" interface that `host` provides.
+- **Why `exchange` and `kinds`** (decided on 2026-12-04): it asks `exchange` for the content fingerprint of a
+  design's export, which is how it tells whether a pinned design has moved; and it makes its own records
+  through the kind's constructor, as `checks` does, so the same rules apply to every write. What it asks of
+  `views` is left until `hub` is designed in detail.
 - **Does the work for:** `external_dependency`, `upstream_status`, `receive_from_design`, `send_to_design`, and the
   `member` argument that sends any tool to one member of a hub. `compose_and_analyse` (the composed check across
   three or more designs) is left out, on the owner's word of 2026-12-02.
@@ -194,9 +206,14 @@ list is in each entry below.
 - **Job:** one handler per tool: the tool's name, its published arguments, and the reply it builds. Handlers are
   short and grouped by family (read, write, link, report, across designs). It also holds the tool list.
 - **May use:** every module above except `host` and `callpath`.
-- **Also offers:** the one "put a design together" function: open the store, make the open design, register each
-  kind's rules, attach the derived results and the text index. It is here because `tools` is the one module below
-  `host` that may use all of those.
+- **Also offers:** the one "put a design together" function: take the store `host` has opened (interface 7,
+  section 3), make the open design, register each kind's rules, attach the derived results and the text index. It
+  is here because `tools` is the one module below `host` that may use all of those.
+- **Also holds:** the lookup of a design's lessons, for `get_skill` and for `describe_schema` asked about one
+  tool (decided on 2026-12-03). It joins the fixed text from `skills` with the lessons it reads through `graph`,
+  because `skills` may use nothing. The tool list carries no lessons.
+- **Hands on to `callpath`:** the opening instructions, beside the tool list (decided on 2026-12-04).
+  `callpath` answers a new connection with them and may not use `skills`.
 - **Does the work for:** `find_tools`.
 - **Tool count:** 66 (the 44 starting tools, the seventeen, the delete tool, and the four hub tools).
 
@@ -206,6 +223,9 @@ list is in each entry below.
   a hub when asked, check the arguments, work out who is calling, check they may write, open and commit the batch,
   cut a write's reply to a receipt, attach hints, hold the reply to its size limit.
 - **May use:** `tools`, `hub`, `graph`, `kinds`.
+- **Also holds:** the table of hints already offered, for each design and each caller's seat (decided on
+  2026-12-03). An entry is dropped when its batch ends, 25 calls or 15 minutes as in reflow2, and the table has a
+  fixed largest size (interface 7, section 8).
 - **Passes up to `host`:** the "put a design together" function that `tools` offers, so `host` can open a design
   without naming the modules a design is made of.
 - **Which of reflow2's steps are kept:** a step is kept when an acceptance check depends on it. The steps no
@@ -218,6 +238,9 @@ list is in each entry below.
   limits calls in flight.
 - **May use:** `callpath`, `hub`, `store`. It opens a design through the "put a design together" function that
   `callpath` passes up; it does not use `graph`, `kinds`, `views` or `search`.
+- **Where it listens** (decided on 2026-12-04): hosted, only on the machine's own loopback address, unless the
+  operator names another. That is what flo2.io does today, and it is what answers the requirement that only
+  the gateway can reach flo2-core's port.
 - **Ways to start, proposed:** serve one design over stdio; serve many designs over HTTP behind flo2.io; run one
   tool, an import or an export from the shell. reflow2 has more than a dozen.
 
@@ -255,6 +278,20 @@ list is in each entry below.
 And the three outward ones: the tools as a client sees them (names, arguments, replies), the import and export
 file, and what the gateway sends.
 
+Four more were added on 2026-12-03, after a count found sixteen allowed uses between two modules that no document
+covered. The owner agreed that they be written. Each says in its status line that nothing in it is newly agreed.
+
+13. **What a kind offers:** what `kinds` offers `tools`, `callpath`, `checks` and `hub` when they call it.
+14. **Derived results:** what `views` offers `kinds`, `checks`, `search`, `tools` and `hub`.
+15. **Text search:** what `search` offers `kinds` and `tools`.
+16. **The skill texts:** what `skills` offers `tools`.
+
+These four cover twelve of the sixteen. One of the twelve is covered only by a line saying that no document
+states the use: `hub` with `views`, which the owner left on 2026-12-04 until `hub` is designed in detail. Four
+more uses are a line in an existing document: `tools` with `store` (interface 1, section 1), `tools` with `hub`
+(interface 8, section 1), `tools` with `exchange` and `hub` with `exchange` (interface 11, section 1, for
+both). The last was settled by the owner on 2026-12-04 (section 5).
+
 ## 5. Decided after the first pass, and not decided here
 
 Settled by the owner on 2026-12-02, after the first four interface documents raised them:
@@ -282,14 +319,47 @@ Settled by the owner on 2026-12-03, after the table from reflow2's files to the 
 |---|---|---|
 | Where reflow2's two small helper files go | no fourteenth crate: calendar arithmetic in `schema`, beside the value of a property, handed on by `graph`; the cleaning of incoming text in `graph`, offered with the write batch | the `schema` and `graph` entries; interface 2; [where reflow2's code goes](where-reflow2s-code-goes.md), section 3.3 |
 | The reports that compare the design with a saved copy, and reading a file that names a folder's design | not carried, to start; they go the way of the export file kept current | interface 11; [where reflow2's code goes](where-reflow2s-code-goes.md), section 3.5 |
+| The reasoning code | the shared evaluator is not carried, to start; the guards on a link, the small questions about a step and the kept-record rule are kept, in `kinds`; a read and an import each say that a line of reasoning is stored and not evaluated | the `kinds` entry; interfaces 4, 6, 10 and 11; [the reasoning rules](reasoning-rules.md), section 5 |
+| Where a design's lessons are delivered | beside a skill's text in `get_skill`, and beside one tool's description when `describe_schema` is asked about that tool; the tool list stays without lessons | the `tools` entry; interface 10; [where reflow2's code goes](where-reflow2s-code-goes.md), section 3.7 |
+| Where the kept reasoning parts sit | the note on a read is registered for every record type; the guards and the note sit in the unit "typed links and their review" and the kept-record rule in the verification unit, with no unit of their own | the `kinds` entry; interface 4, section 9 |
+| The usage file, and the memory of hints already offered | the usage file is left out, to start; the memory is a table in the running program, for each design and each caller's seat | interface 7, section 8; [the checks](checks.md), section 7 |
+| How the designs are moved from reflow2 | every design is imported from the shell, by a path; who runs it on the host is left until there is a program | interface 11, section 8 |
+| Which tools the 100-at-once load calls | each tool's share is its share of real use, counted from flo2.io's call log | [the checks](checks.md), sections 5 and 12 |
+
+Settled by the owner on 2026-12-03, later the same day:
+
+| Point | Decided | Where it shows |
+|---|---|---|
+| The split of reads and writes in the 100-at-once load | the measured split, 43% reads and 57% writes, in place of 80% and 20% | [the checks](checks.md), section 5 |
+| A tool whose share comes to less than one call in the run of the load | it is called once, so that all 66 are exercised | [the checks](checks.md), section 5 |
+| The limits the run of the load starts from | flo2.io's present ones: 64 open designs, and 15 minutes unused. The lasting limits are still set from the run | [the checks](checks.md), sections 5 and 7; interface 8, section 8 |
+| The table of hints already offered | `callpath` holds it; an entry is dropped when its batch ends (25 calls or 15 minutes, as in reflow2); the table has a fixed largest size | the `callpath` entry; interface 7, section 8 |
+| How a call across a hub's members stands to the limit on open designs | left open until `hub` is designed in detail | interface 8, section 8; [the checks](checks.md), section 12 |
+| Identity and encryption at the two outward call interfaces | flo2-core asks for neither at either one; and a requirement was added that, hosted, only the gateway can reach flo2-core's port | interfaces 10 and 12; [the checks](checks.md), section 2, row 14 |
+| The sixteen allowed uses with no document | four more interface documents (13 to 16), and a line in interfaces 1, 8 and 11 | section 4 |
+
+Settled by the owner on 2026-12-04. Five points that the four new documents and the design's own checks had
+raised were put to him, each with a recommendation, and he took each. No "may use" list is changed.
+
+| Point | Settled as | Where it is written |
+|---|---|---|
+| Why `hub` may use `exchange` | it stays on the list: `hub` asks it for the content fingerprint of a design's export, to tell whether a pinned design has moved | interface 8, section 8; interface 11, section 1 |
+| What `hub` asks of `kinds` | it makes its own records through the kind's constructor, as `checks` does | interface 13, section 2 |
+| What `hub` asks of `views` | left until `hub` is designed in detail | interface 14, section 7 |
+| How the opening instructions reach a new connection | `tools` hands them on to `callpath`, beside the tool list | interface 16, section 2; interface 7, section 3 |
+| Which module adds the lines of the opening text that are not fixed (found while carrying out the above, and put to the owner the same day) | `callpath`, from the session's facts | interface 16, section 6; interface 9, section 3 |
+| Where a finding's steps are checked against the skill names | left until `record_finding` is brought over and reflow2's source is read | interface 16, section 7 |
+| What satisfies "hosted, only the gateway can reach flo2-core's port" | hosted, `host` listens only on the machine's own loopback address unless the operator names another | the `host` entry; interface 12, section 9 |
+| The design's warning that every path between modules runs through `tools` | acknowledged as intended. The modules are linked into one program, so `tools` is not a point where a running system fails. It is the module most touched by any change, and that is watched as it grows | the design |
 
 Not decided here:
 
 - The points each interface document lists as not decided.
-- Whether the reasoning code is kept. Its list is made, with a recommendation
-  ([the reasoning rules](reasoning-rules.md)).
-- Whether `get_skill` and `describe_schema` carry a design's lessons
-  ([where reflow2's code goes](where-reflow2s-code-goes.md), section 3.7).
 - Which on-disk store is the lasting choice. The storage boundary is drawn so that it can be changed.
-- Whether the usage file is kept. It waits on one answer ([the checks](checks.md), section 7).
+- The largest size of the table of hints already offered, and which entry goes first when it is full. Both are
+  set when `callpath` is designed in detail.
+- How a call across a hub's members stands to the limit on open designs. Left until `hub` is designed in detail.
+- What `hub` asks of `views` (interface 14, section 7). Left until `hub` is designed in detail.
+- Where a finding's steps are checked against the skill names (interface 16, section 7). Left until
+  `record_finding` is brought over.
 - Speed limits for the tools added to the starting 44.

@@ -16,6 +16,10 @@ It is built on [reflow2 as found](../reflow2-as-found.md), sections 2 and 8.
 
 No other module sees this interface. A module above `graph` never holds a key or a stored byte.
 
+`tools` may use `store` (the module list), and does so only in passing: its "put a design together" function is
+handed a store that `host` has opened and passes it to `graph` ([interface 7](07-a-tool.md), section 3). It asks
+nothing of the store itself. Added on 2026-12-03, so that this allowed use is written down.
+
 ```mermaid
 flowchart LR
   host["host"] -- "open, close, copy while open, memory limit" --> store["store"]

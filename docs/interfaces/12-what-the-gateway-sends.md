@@ -59,7 +59,7 @@ the call it came with and is never remembered for the next.
 | The designs the caller may read | a list of design ids, on every call | narrows the finder (interface 8). A call without it reaches no other design |
 | The hub's members the caller may read | a list of design ids, on a call to a hub | the members the hub's view covers (interface 8). A call without it is served on the one design alone |
 | The design's owners | a list of contributors' ids | used only to decide whether to offer a hint about settling; nothing is written from it and it grants nothing |
-| The seat | a short handle for the caller, at most 128 printing characters | written on the call's usage line, so hints are followed per caller; a seat that is not well formed is treated as not sent |
+| The seat | a short handle for the caller, at most 128 printing characters | the key under which flo2-core remembers, for this design and this caller, which hints it has offered, so that one is not repeated within a batch (interface 7, section 8). It is kept in memory and written to no file. A seat that is not well formed is treated as not sent, and a caller with no seat is offered each hint each time |
 
 What flo2-core sends back that the gateway reads: the settling declaration on each settling tool in the tool list,
 and the names of the hints attached to a reply (interface 10).
@@ -100,8 +100,8 @@ more layer, between 2 and 3, when it checks signed tokens itself (section 9).
 
 | Limit | In reflow2 0.105.0 | Here |
 |---|---|---|
-| Designs open at once | 8 unless set | set when the requirement to serve 100 people at once is measured (section 5 of the module list) |
-| An unused design is closed after | 15 minutes | the same question |
+| Designs open at once | 8 unless set; flo2.io sets 64 | set when the requirement to serve 100 people at once is measured (section 5 of the module list). Read from flo2.io's logs on 2026-12-03: twelve times in under six days the engine closed 22 to 31 unused designs in the same second, so far more than 8 are open together in real use ([the checks](../checks.md), section 12). Proposed, not decided: start the run from 64 |
+| An unused design is closed after | 15 minutes | the same question. From the same reading, about 105 unused designs are closed a day. Proposed, not decided: start the run from 15 minutes |
 | Calls in flight | no limit | the same question |
 | A call's time | no general limit; a few reports stop themselves | every call has a stop signal (interface 9); the limit is set with the measurement |
 | The size of a request | 4 MiB | the same. Four real designs' export files are over it; the owner decided on 2026-12-02 that such a design is imported from the shell by a path, so the limit is not raised (interface 11, section 8) |
@@ -112,7 +112,9 @@ more layer, between 2 and 3, when it checks signed tokens itself (section 9).
 2. **A call reaches one design, the one its address names.** Reaching another is done only through the finder,
    for the designs the gateway listed on that call (interface 8).
 3. **Nothing the gateway sends is kept after the call.** The next call must say it again. So a person's rights
-   can change between two calls and the second call already has the new ones.
+   can change between two calls and the second call already has the new ones. One thing is remembered, by the
+   owner's decision of 2026-12-03: the seat, only as the key under which the hints already offered are kept
+   (section 3). It grants nothing.
 4. **"Try again" is told apart from "no such design".** A design that cannot be opened now is 503 with a wait,
    never 404, so a gateway does not tell a person their design is gone when it is only busy.
 5. **What flo2-core refuses for the gateway's sake, it refuses in words a person can act on**, because the
@@ -145,6 +147,22 @@ Decided on 2026-12-02:
 - **Which protocol versions are answered** (also interface 9). The versions reflow2 0.105.0 answers, which already
   include one in which each call stands alone.
 
+Decided on 2026-12-03:
+
+- **flo2-core asks for no proof of identity and no encryption of its own at this interface.** It believes the
+  gateway named at start. With that, a requirement was added: hosted, nothing but the gateway can reach
+  flo2-core's port. That is a property of the host's setup and is checked there (section 4, point 2). It matches
+  flo2.io today, where the engine listens on the machine's own loopback address only. Mutual TLS between the
+  gateway and flo2-core was the other way, and was not taken.
+
+Decided on 2026-12-04:
+
+- **Hosted, `host` listens only on the machine's own loopback address unless the operator names another.**
+  This is what answers the requirement above: with nothing set, no other machine can reach the port. An
+  operator who names another address has taken on keeping everything but the gateway away from it, and the
+  inspection of the host's setup ([the checks](../checks.md), section 2, row 14) is what shows whether they
+  have.
+
 Not decided:
 
 - **Whether the gateway goes on speaking to one engine per design or one for all.** That is flo2.io's choice; this
@@ -175,3 +193,5 @@ For step 4.
 - The same call sent twice with different readable lists is answered each time by the list it carried.
 - 100 callers at once, across designs, are served within the limits set for the requirement (measured, section 5
   of the module list).
+- The host's setup is inspected: flo2-core's port cannot be reached from another machine (the requirement added
+  on 2026-12-03). flo2-core cannot check this itself.

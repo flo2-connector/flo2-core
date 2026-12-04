@@ -22,6 +22,16 @@ reworded the same day.
 | Uses | reflow2 0.105.0, and flo2.io, which holds designs made by it | writes files flo2-core must read |
 | Uses | a person or an agent | keeps a design as a file, compares two files, moves a design from one place to another |
 
+Inside flo2-core, `tools` uses `exchange`: the handler of `export_graph` hands it a read view, and the handler of
+`import_graph` hands it the open design ([interface 7](07-a-tool.md), section 5). Added on 2026-12-03, so that
+this allowed use is written down.
+
+`hub` uses `exchange` too, for one thing: the content fingerprint of a design's export. `upstream_status`
+tells whether a pinned design has moved by comparing that fingerprint with the one kept when the design was
+pinned, and `external_dependency` takes the one that is kept. The fingerprint is worked out from the export;
+the one written inside it is not trusted, as in reflow2 0.105.0. Decided by the owner on 2026-12-04, when the
+other way was to take `exchange` off `hub`'s list ([interface 8](08-find-a-design-by-its-id.md), section 8).
+
 ```mermaid
 flowchart LR
   reflow2["a design held by reflow2 or flo2.io"]
@@ -98,7 +108,9 @@ The file is reflow2 0.105.0's export file, unchanged: one JSON document. flo2-co
    happened.
 6. **The report says what was written**: how many records and links, what was converted, which defaults the
    program filled in that the file did not state, which links were skipped and why, and, for a check, what would
-   have been written and whether it would have been refused.
+   have been written and whether it would have been refused. It also counts the steps of a line of reasoning the
+   file holds, and says that flo2-core stores them and does not evaluate them (decided on 2026-12-03). The count
+   is of the records of the step type, made as the file is read.
 
 ## 5. Failures
 
@@ -195,7 +207,8 @@ Measured on 2026-12-02 ([the checks](../checks.md), section 10, has every count)
 Decided on 2026-12-02, after the measurement:
 
 - **A design whose export file is over the hosted size is imported from the shell, by a path.** The hosted limit
-  is not raised for the move. Whether the smaller designs are moved the same way is not decided.
+  is not raised for the move. Decided on 2026-12-03: the smaller designs are moved the same way, so every design
+  is moved from the shell by a path. Who runs it on the host is left until there is a program to import into.
 - **The measurement is taken again just before designs are moved across**, in the same way, because designs
   change and one was not in the copy that was measured.
 - **Hosted, `export_graph` refuses `path`**, in the same words as `import_graph`, so that rule 6 of interface 12

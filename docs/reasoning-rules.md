@@ -1,10 +1,11 @@
 # The reasoning rules: what the 66 kept tools still reach, and what depends on it
 
-**Status: a first pass, made on 2026-12-03, and a proposal.** [Interface 4](interfaces/04-a-kinds-rules.md) left
-the reasoning rules undecided until the owner had their list, with the acceptance checks that depend on each.
-This is that list. Whether flo2-core keeps the reasoning code is the owner's to rule on; nothing here is decided,
-and each recommendation is marked as one. reflow2 was read as source only, at its tag `v0.105.0`: nothing in it
-was built, run or changed. No flo2-core code exists.
+**Status: a first pass, made on 2026-12-03, and ruled on by the owner the same day.**
+[Interface 4](interfaces/04-a-kinds-rules.md) left the reasoning rules undecided until the owner had their list,
+with the acceptance checks that depend on each. This is that list. It was put to the owner with a recommendation,
+and the owner took it on 2026-12-03: **flo2-core does not carry the shared evaluator, to start** (section 5). The
+measurements are still a first pass, and section 6 says what is not done. reflow2 was read as source only, at its
+tag `v0.105.0`: nothing in it was built, run or changed. No flo2-core code exists.
 
 It is built on [what the 66 kept tools reach](what-the-66-tools-reach.md) and on
 [where reflow2's code goes](where-reflow2s-code-goes.md), section 3.1.
@@ -136,7 +137,8 @@ proof and argument work, not of everyday design work.
 ## 4. The eleven groups
 
 Each group says what it does, when reflow2 runs it, how big it is, which reflow2 server tests look for it, what a
-client would see change without it, and a recommendation. The test table columns are: tests that mention the
+client would see change without it, and what was recommended. The owner accepted every recommendation on
+2026-12-03, so each is marked "Decided". The test table columns are: tests that mention the
 word; of those, tests that call a kept tool; tests that call only kept tools; tests that call `add_inference`.
 
 ### 4.1 Guards on a link
@@ -159,7 +161,7 @@ support, conclude or object to anything, and rewrites a step's generated name wh
 **Without it.** `create_edge` would store a circular line or a step with two conclusions. flo2-core would then
 hold, and export, a design that reflow2 refuses to write.
 
-**Recommendation: keep.** It is small, it stands alone, and it keeps what flo2-core stores sound for any program
+**Decided: kept.** It is small, it stands alone, and it keeps what flo2-core stores sound for any program
 that does evaluate it. It goes to `kinds`, as registered rules that run before a link is put
 ([interface 4](interfaces/04-a-kinds-rules.md), sections 3 and 7).
 
@@ -171,7 +173,7 @@ which is its conclusion.
 **Size.** 3 entry points; pulls 26 lines of the reasoning files,
 0 of them pulled by nothing else; 54 of the 66 tools reach it. It does not need the evaluator.
 
-**Recommendation: keep**, with 4.1, which uses it. It goes to `kinds`.
+**Decided: kept**, with 4.1, which uses it. It goes to `kinds`.
 
 ### 4.3 The refutation watch
 
@@ -188,7 +190,7 @@ which is its conclusion.
 
 **Without it.** A write reply no longer carries `now_refuted`.
 
-**Recommendation: goes with the evaluator** (section 5). If kept, it is a registered rule in `kinds` that runs
+**Decided: not carried, to start; it goes with the evaluator** (section 5). If the evaluator is added later, it is a registered rule in `kinds` that runs
 after a batch.
 
 ### 4.4 How one record reads
@@ -215,7 +217,7 @@ reasoning code at all (the first coupling in [reflow2 as found](reflow2-as-found
 
 **Without it.** `get_node` returns the record and its links as stored, with none of those fields.
 
-**Recommendation: goes with the evaluator.** If kept, each is a read rule in `kinds` for the record types it
+**Decided: not carried, to start; it goes with the evaluator.** If the evaluator is added later, each is a read rule in `kinds` for the record types it
 applies to, so a read of any other type no longer reaches it.
 
 ### 4.5 What a change does to the reasoning
@@ -235,7 +237,7 @@ the reasons to exist and arguments that are lost, and the records proved equival
 **Without it.** `propagate_from` still follows every link as stored, a step's links among them, and no longer
 says what reasoning is lost.
 
-**Recommendation: goes with the evaluator.** If kept, it goes to `checks`, with `propagate_from`.
+**Decided: not carried, to start; it goes with the evaluator.** If the evaluator is added later, it goes to `checks`, with `propagate_from`.
 
 ### 4.6 Whole-design checks of the reasoning
 
@@ -260,7 +262,7 @@ independence, equivalent pairs).
 
 **Without it.** Those three kinds of gap are never raised, and `loop_status` has no reasoning figures.
 
-**Recommendation: goes with the evaluator.** If kept, each is a check in `checks`, and the evaluation is the
+**Decided: not carried, to start; it goes with the evaluator.** If the evaluator is added later, each is a check in `checks`, and the evaluation is the
 shared result [interface 6](interfaces/06-a-check.md) already names.
 
 ### 4.7 Delivery through a step
@@ -277,7 +279,7 @@ this way reads the same in a reply as one delivered by a capability.
 **Without it.** A requirement that only a step concludes reads as not delivered. A design of a system, where
 capabilities deliver requirements, reads the same as before.
 
-**Recommendation: goes with the evaluator.** If kept, it goes to `checks`.
+**Decided: not carried, to start; it goes with the evaluator.** If the evaluator is added later, it goes to `checks`.
 
 ### 4.8 A statistical test read from a kept record
 
@@ -300,9 +302,10 @@ moved criteria do not.
 **Without it.** `add_verification` has no `hypothesis_block`; a read carries no `test_reading`; the
 moved-criteria gap is never raised.
 
-**Recommendation: goes with the evaluator.** This is the one group that changes an argument of a kept tool, so it
-is the one to weigh by itself: about 5 tests could be restated as they
-stand. If kept, it goes to `kinds`, with the check kind.
+**Decided: not carried, to start; it goes with the evaluator.** This is the one group that changes an argument
+of a kept tool: `add_verification` no longer takes its `hypothesis_block`, and about
+5 tests that could have been restated as they stand become named
+differences. If the evaluator is added later, it goes to `kinds`, with the check kind.
 
 ### 4.9 A computed check and its kept record
 
@@ -320,7 +323,7 @@ such a check as a result that came back, where a status somebody typed is only a
 
 **Without it.** A design whose checks are all computed ones reads as if no result had ever come back.
 
-**Recommendation: keep.** It is not reasoning in the sense of sections 4.3 to 4.8: it is a rule about one kind of
+**Decided: kept.** It is not reasoning in the sense of sections 4.3 to 4.8: it is a rule about one kind of
 record, it is small, and the calculators that work beside a design depend on it. It goes to `kinds`, with the
 check kind, and `checks` reads it.
 
@@ -341,7 +344,7 @@ other group.
 
 **Without it.** `record_finding` stores a search-round finding as any other finding.
 
-**Recommendation: leave out, whatever is decided about the evaluator.** It serves the proof skills, which are
+**Decided: left out.** This would have been left out whatever was decided about the evaluator. It serves the proof skills, which are
 already left out, and no test that calls only kept tools looks for it.
 
 ### 4.11 Reading a line of reasoning for another design
@@ -361,14 +364,15 @@ stands, and lists the references a design's reasoning makes into other designs.
 **Without it.** A link into another design is still stored, shown and followed by the hub. The far record's
 standing in a line of reasoning is not worked out.
 
-**Recommendation: goes with the evaluator.** If kept, it goes to `hub`.
+**Decided: not carried, to start; it goes with the evaluator.** If the evaluator is added later, it goes to `hub`.
 
-## 5. The choice, and a recommendation
+## 5. The ruling
 
-**Recommendation: flo2-core does not carry the evaluator, to start.** It keeps the guards on a link (4.1, 4.2)
-and the kept-record rule (4.9), 347 lines, and the small question "does this record take part in a
-line of reasoning" (58 more), which the note proposed below needs: 405 of the 8,713
-lines. The other 8,308 do not come over.
+**Decided by the owner on 2026-12-03: flo2-core does not carry the evaluator, to start.** It keeps the guards on
+a link (4.1, 4.2) and the kept-record rule (4.9), 347 lines, and the small question "does this record
+take part in a line of reasoning" (58 more), which the note on a read needs: 405 of the
+8,713 lines. The other 8,308 do not come over. It was put to the owner as a recommendation
+with the reasons and costs below, and the owner took it ("go with both your recommendations").
 
 Why:
 
@@ -381,62 +385,77 @@ Why:
    26 designs on flo2.io that hold a step, 20 hold nothing of a system design, and
    they hold 492 of the 584 steps.
 4. **It can come back as one unit.** Because the evaluator is one piece, adding it later is adding one unit to
-   `kinds` and its checks to `checks`; no module's "may use" list changes, and interface 6 already names the
-   place for its result.
+   `kinds` and its checks to `checks`; no module's "may use" list changes, and interface 6 keeps the place for
+   its result. Section 4 says where each group would go.
 
 What it costs:
 
-- **26 of the 80 designs on flo2.io would read differently in flo2-core**: their steps are
+- **26 of the 80 designs on flo2.io read differently in flo2-core**: their steps are
   kept, and nothing says how a claim reads. For 20 of them that is the whole point of the design,
-  so they would stay with reflow2. 6 designs of a system hold 92 steps between them.
-- **Three kept skills each lose a step** (section 1). Proposed: the brainstorm and intent-capture skills drop the
-  step that records a consequential choice as a chain; the root-cause skill keeps recording the cause as a dated
+  so they stay with reflow2. 6 designs of a system hold 92 steps between them.
+- **Three kept skills each change a step** (section 1). The brainstorm and intent-capture skills drop the step
+  that records a consequential choice as a chain. The root-cause skill keeps recording the cause as a dated
   finding with its cause link and the evidence for it, which `record_finding` already does, and drops the chain.
-  This is the cost that touches everyday work, and it is the one to weigh: a cause or a choice would be recorded
-  with its evidence in words, and nothing would re-check it when a premise changes.
+  This is the cost that touches everyday work: a cause or a choice is recorded with its evidence in words, and
+  nothing re-checks it when a premise changes.
 - **About 59 reflow2 tests that could be restated as they stand become named
   differences**, and about 151 more that would have needed
-  rewriting are not restated.
-- **One argument of `add_verification` goes** (4.8).
+  rewriting are not restated. Both are word counts (section 2).
+- **One argument of `add_verification` goes**: its `hypothesis_block` (4.8).
+- **The tool that writes a step does not join the tool list.** A step can still be written with `create_node` and
+  `create_edge`, and it still arrives by import.
 
-Two things are proposed with it, so that the loss is never silent:
+Two things come with it, so that the loss is never silent:
 
 - **A read says so.** A record that takes part in a line of reasoning carries one plain note that flo2-core
   stores the line and does not evaluate it.
 - **An import says so.** The import report counts the steps the file holds, with the same note.
 
-**If the owner rules the other way**, the evaluator is kept whole, section 4 says where each group goes, and only
-the search round (4.10, 948 lines nothing else uses) is left out. Two things then follow:
+Where the carried parts go:
 
-- The evaluator and the rules for one record go to `kinds` as a fourteenth unit, "a line of reasoning", because
-  `kinds` may not use `checks` and the read rules need the evaluation. The whole-design checks, the change walk
-  and delivery through a step go to `checks`, and reading for another design to `hub`.
-- The three skill steps are reworded to make a step with `create_node` and `create_edge`, which loses
-  `add_inference`'s own checks; or `add_inference` joins as a sixty-seventh tool, which the owner's rule for the
-  tool list allows, since three kept skills name it.
+| Part | Lines | Goes to | How |
+|---|---:|---|---|
+| The guards on a link, with the small questions they ask (4.1, 4.2) | 210 | `kinds` | registered rules that run before a link is put ([interface 4](interfaces/04-a-kinds-rules.md), sections 3 and 7) |
+| The kept-record rule (4.9) | 137 | `kinds`, with the check kind | `checks` reads it |
+| "Does this record take part in a line of reasoning" | 58 | `kinds` | a read rule that gives the note. It reads the record's own links and properties and scans nothing |
+| The count of steps in an import | 0 | `exchange` | a count of the records of the step type, made as the file is read. It needs none of the reasoning code |
+
+**Decided by the owner later on 2026-12-03:** two points of placement that the first recommendation did not
+name. They were put to the owner by name, and the owner took both.
+
+- The note on a read is registered **for every record type**, because a record of any type can be a premise.
+  Interface 4 asks that "every type" be said on purpose; this is its second such rule, after the mark that a
+  record is discontinued. A plain read of any record then still runs one small rule that looks at that record's
+  links, and never the evaluator.
+- There is no unit of `kinds` for a line of reasoning. The guards and the note sit in the unit "typed links and
+  their review"; the kept-record rule sits in the verification unit.
 
 ## 6. What this settles, and what it does not
 
-It settles nothing. It gives the owner the list interface 4 asked for:
+Settled by the owner on 2026-12-03:
+
+- the evaluator and every group that needs it are not carried, to start (4.3 to 4.8, 4.11);
+- the guards on a link, the small questions and the kept-record rule are kept (4.1, 4.2, 4.9);
+- the value of a round of a proof search is left out (4.10);
+- a read and an import each say that a line of reasoning is stored and not evaluated;
+- the three skill steps change as section 5 says, and `add_verification` loses one argument;
+- where the kept parts sit: the note on a read runs for every record type, and the parts sit in two existing
+  units of `kinds` (section 5).
+
+It rests on what this list gave the owner:
 
 - what the reasoning code does, in eleven groups, and which calls run it;
 - that the eleven are in effect one choice, because 54% of the code is one shared evaluator;
 - which reflow2 tests look for each rule, as word counts;
 - how many designs on flo2.io hold a step today, and how often a step was written;
-- that three kept skills have a step that writes one;
-- a recommendation, and where each group would go under either ruling.
+- that three kept skills have a step that writes one.
 
-For the owner to rule on:
-
-1. Is the evaluator carried, or left out to start?
-2. If left out: are the guards on a link, the kept-record rule and the two notes (on a read, on an import) as
-   proposed, and do the three skill steps change as proposed?
-3. If carried: does `add_inference` join the tool list, or are the three skill steps reworded to the general
-   tools?
+Not settled: nothing on this list.
 
 Not done:
 
 - No test was read by hand. Before any test is named a difference, the tests in its row are read.
+- The three skill texts are not edited yet. They are edited when the skills are brought over.
 - The count of designs is from the backup of 2026-12-02; it is taken again before any design is moved, with the
   rest of that measurement.
 - The reply fields named here were read from reflow2's source and tests, not from a running server.

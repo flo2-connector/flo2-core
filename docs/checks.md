@@ -3,12 +3,15 @@
 **Status: proposed on 2026-12-02. On that day the owner settled the points section 7 lists as decided and ruled on
 the nine findings of section 8 that no document answered; the rest is not agreed.** It is step 4 of the order of
 work, first pass: a planned check for each requirement, before anything is built. Every check here is
-**planned**, except two that need no flo2-core code and were run on 2026-12-02: the measurement of the real
-flo2.io designs (section 10) and the reach of the 66 kept tools in reflow2 (section 11). No other has been run,
-because no code exists.
+**planned**, except three that need no flo2-core code and were run: the measurement of the real flo2.io designs
+(section 10) and the reach of the 66 kept tools in reflow2 (section 11), on 2026-12-02, and the reading of
+flo2.io's logs (section 12), on 2026-12-03. No other has been run, because no code exists.
+
+Later on 2026-12-03 the owner settled the split of reads and writes in the 100-at-once load and what its run
+starts from (section 5), and a requirement was added (section 2, row 14). Section 7 lists these.
 
 It is built on the requirements in the design, on the [module list](modules.md), on the last section of each of
-the twelve [interface documents](interfaces/), on [reflow2 as found](reflow2-as-found.md), and on a count of
+the sixteen [interface documents](interfaces/), on [reflow2 as found](reflow2-as-found.md), and on a count of
 reflow2 0.105.0's server tests taken for this document (section 6). Section 8, added later the same day, is the
 first reading for the check of requirement 12.
 
@@ -58,6 +61,7 @@ two disagree, the design is right and this document is out of date.
 | 11 | Its dependencies are reviewed and updated monthly | A dated dependency review exists for each month | inspection, system | counted from the month the first code is committed |
 | 12 | Its structure comes from a step-back look at reflow2's structure and architecture | Each finding of the step-back look is answered, or named as not answered | analysis, system | section 8 |
 | 13 | Proper systems engineering is done on it | The order of work was kept, and every requirement has a check | review, system | requirements, then structure, then interfaces, then checks, then code; and no requirement without a check |
+| 14 | Hosted, only the gateway can reach flo2-core's port | The host's setup is inspected: the port is bound to the machine's own loopback address, as flo2.io's engine is today, and a connection from another machine is refused. Decided on 2026-12-04: `host` listens there unless the operator names another address, and where one is named the inspection shows that nothing but the gateway reaches it | inspection, system | nothing but the gateway reaches flo2-core, which asks for no proof of identity and no encryption of its own. Added on 2026-12-03. It is a check of the host's setup, not of flo2-core's code |
 
 ## 3. Each rule of the project and its check
 
@@ -88,13 +92,19 @@ set for the interface. It is not copied here, so that it is written in one place
 | 9 | [A session](interfaces/09-a-session.md) | integration | 6 | section 8 |
 | 10 | [The tools as a client sees them](interfaces/10-the-tools-as-a-client-sees-them.md) | integration | 6 | section 10 |
 | 11 | [The import and export file](interfaces/11-the-import-and-export-file.md) | integration | 10 | section 9 |
-| 12 | [What the gateway sends](interfaces/12-what-the-gateway-sends.md) | integration | 7 | section 10 |
+| 12 | [What the gateway sends](interfaces/12-what-the-gateway-sends.md) | integration | 8 | section 10 |
+| 13 | [What a kind offers](interfaces/13-what-a-kind-offers.md) | integration | 5 | section 8 |
+| 14 | [Derived results](interfaces/14-derived-results.md) | integration | 5 | section 8 |
+| 15 | [Text search](interfaces/15-text-search.md) | integration | 5 | section 8 |
+| 16 | [The skill texts](interfaces/16-the-skill-texts.md) | integration | 4 | section 8 |
 
-All twelve are tests. The three outward interfaces (10, 11, 12) are also checked by the acceptance checks of
+All sixteen are tests, except the eighth point of interface 12, which is an inspection of the host's setup
+(requirement 14). The three outward interfaces (10, 11, 12) are also checked by the acceptance checks of
 requirements 1, 2, 3, 5 and 8 above.
 
 A point in a check set that depends on something not yet decided in its document is written when that is decided.
-Interfaces 1, 6 and 7 are proposals the owner has not agreed in any part.
+Interfaces 1, 6 and 7 are proposals the owner has not agreed in any part. Interfaces 13 to 16 were written on
+2026-12-03 at the owner's word; they state what other documents already say, and nothing in them is newly agreed.
 
 ## 5. The speed limits
 
@@ -117,14 +127,16 @@ yet.
 ### The load that "100 people at once" means
 
 Decided by the owner on 2026-12-02. The numbers were put forward by the agent as a first definition that can be run
-on the present box. They are not a measurement of real use, and the owner can change them.
+on the present box. They are not a measurement of real use, and the owner can change them. On 2026-12-03 the
+owner changed one row and added one, after flo2.io's logs were read (section 12); each says so.
 
 | What | Value |
 |---|---|
 | Connections | 100 |
 | Designs they are spread over | 25, one of them the owner's largest stored design |
 | Calls | each connection makes one every 5 seconds, which is 20 a second in all |
-| Reads and writes | 80% of the calls read and 20% write |
+| Reads and writes | 43% of the calls read and 57% write, as counted from real use (below). Changed by the owner on 2026-12-03 from 80% and 20% |
+| What the run starts from | at most 64 designs open, and an unused one closed after 15 minutes: what flo2.io uses today. Decided on 2026-12-03 |
 | How long | 10 minutes |
 | Where | flo2.io's present box |
 
@@ -133,8 +145,91 @@ when tried again.
 
 Memory is read during the run at named points. One of them is the text index's writing buffer, which in reflow2
 is 50 MB for each open design (section 8, row 71). The run is also what sets the limits `host` needs: how many
-designs are open at once, when an unused one is closed, and how many calls are in flight. Which tools the calls
-are, and in what shares, is not said yet (section 7).
+designs are open at once, when an unused one is closed, and how many calls are in flight. The 64 designs and 15
+minutes in the table are where the run starts; the lasting limits are what the run shows.
+
+### Which tools the calls of the load are
+
+Decided by the owner on 2026-12-03: each tool's share of the load is its share of real use, counted from flo2.io's
+call log (section 12). Every one of the 66 kept tools was called there at least once, so every one is in the
+load. Over the load's 12,000 calls, a share of 1% is 120 calls.
+
+| Tool | Reads or writes | Calls counted | Share of the calls to the 66 |
+|---|---|---:|---:|
+| `get_node` | reads | 6,233 | 18.80% |
+| `search_design` | reads | 3,929 | 11.85% |
+| `replace_text` | writes | 2,086 | 6.29% |
+| `add_requirement` | writes | 1,812 | 5.47% |
+| `add_decision` | writes | 1,802 | 5.44% |
+| `record_finding` | writes | 1,356 | 4.09% |
+| `add_change_event` | writes | 1,201 | 3.62% |
+| `add_artifact` | writes | 1,074 | 3.24% |
+| `scan_nodes` | reads | 1,008 | 3.04% |
+| `add_verification` | writes | 913 | 2.75% |
+| `add_capability` | writes | 867 | 2.62% |
+| `review_relations` | writes | 789 | 2.38% |
+| `loop_status` | reads | 763 | 2.30% |
+| `set_decision_status` | writes | 737 | 2.22% |
+| `set_artifact_checksums` | writes | 722 | 2.18% |
+| `get_skill` | reads | 513 | 1.55% |
+| `propagate_from` | reads | 458 | 1.38% |
+| `link_artifact` | writes | 456 | 1.38% |
+| `create_edges` | writes | 401 | 1.21% |
+| `governed_by` | writes | 357 | 1.08% |
+| `draw_edges` | writes | 323 | 0.97% |
+| `authored_by` | writes | 311 | 0.94% |
+| `add_constraint` | writes | 301 | 0.91% |
+| `detect_gaps` | reads | 272 | 0.82% |
+| `create_edge` | writes | 263 | 0.79% |
+| `create_nodes` | writes | 262 | 0.79% |
+| `answer_question` | writes | 257 | 0.78% |
+| `plan_epoch` | writes | 246 | 0.74% |
+| `ask_question` | writes | 245 | 0.74% |
+| `set_capability_status` | writes | 237 | 0.71% |
+| `get_instructions` | reads | 224 | 0.68% |
+| `set_verification_status` | writes | 218 | 0.66% |
+| `set_requirement_status` | writes | 201 | 0.61% |
+| `realizes` | writes | 200 | 0.60% |
+| `describe_schema` | reads | 180 | 0.54% |
+| `delete_edge` | writes | 175 | 0.53% |
+| `find_tools` | reads | 170 | 0.51% |
+| `snapshot_before_change` | writes | 159 | 0.48% |
+| `claim_region` | writes | 146 | 0.44% |
+| `set_requirement_lineage` | writes | 124 | 0.37% |
+| `arrival_delta` | reads | 120 | 0.36% |
+| `add_epoch` | writes | 105 | 0.32% |
+| `release_claim` | writes | 100 | 0.30% |
+| `open_questions` | reads | 75 | 0.23% |
+| `genesis` | writes | 72 | 0.22% |
+| `add_release` | writes | 58 | 0.17% |
+| `design_identity` | writes | 57 | 0.17% |
+| `closure_report` | reads | 54 | 0.16% |
+| `mint_seat` | reads | 52 | 0.16% |
+| `release_includes_all` | writes | 50 | 0.15% |
+| `graph_report` | reads | 47 | 0.14% |
+| `create_node` | writes | 43 | 0.13% |
+| `external_dependency` | writes | 40 | 0.12% |
+| `gap_to_prompt` | writes | 40 | 0.12% |
+| `export_graph` | reads | 39 | 0.12% |
+| `reconcile_artifacts` | writes | 37 | 0.11% |
+| `what_next` | reads | 30 | 0.09% |
+| `acknowledge_gaps` | writes | 28 | 0.08% |
+| `unclaimed_findings` | reads | 21 | 0.06% |
+| `delete_node` | writes | 20 | 0.06% |
+| `set_closure_criterion` | writes | 19 | 0.06% |
+| `set_quality_target` | writes | 18 | 0.05% |
+| `upstream_status` | reads | 14 | 0.04% |
+| `receive_from_design` | writes | 10 | 0.03% |
+| `send_to_design` | writes | 10 | 0.03% |
+| `import_graph` | writes | 2 | 0.01% |
+| | | **33,152** | |
+
+**Decided on 2026-12-03: the split of reads and writes is the measured one.** The first definition said 80% of
+the calls read and 20% write. Counted from real use, 43% of the calls to the 66 tools read and 57% write. Shares
+taken from the counts give the measured split, so the two could not both hold, and the owner took the measured
+one. It mirrors real use, and it is the harder load, because writes to one design go one at a time and reads do
+not wait. Also decided: a tool whose share comes to less than one call in the run is called once, so that all 66
+are exercised.
 
 ## 6. The acceptance suite, and what reflow2's tests offer it
 
@@ -169,8 +264,10 @@ What follows from the count:
    after writes and the finding that a design was never exported; a signed token checked by the engine; the short
    tool list and the tool that calls another; a reply shaped by the client's name; the acting agent guessed from
    the client's name (seven tests, all in one file); lessons added to tool descriptions (about 11 tests); the
-   notice of removal, until it is built (about 11). Each such test becomes a **named difference**: it is listed
-   with the decision that removed it, and is not restated.
+   notice of removal, until it is built (about 11); and, decided on 2026-12-03, what the reasoning evaluator
+   works out (about 59 tests that could have been restated as they stand, and about 151 more that would have
+   needed rewriting first; both are counts of words, from [the reasoning rules](reasoning-rules.md)). Each such
+   test becomes a **named difference**: it is listed with the decision that removed it, and is not restated.
 5. **Some reflow2 tests assert things not yet decided** (section 7). Each is an acceptance case if the thing is
    kept and a named difference if it is not.
 
@@ -197,22 +294,67 @@ A check cannot be finished until these are said. None is assumed here.
   them as decided.
 - **The nine findings no document answered** are each ruled on (section 8).
 
-**About the acceptance suite**
+**Decided on 2026-12-03.** The owner was given a recommendation on each and took it.
 
-- **The usage file, and with it where the hints' "say it once" memory lives.** The owner took the recommendation
-  to leave the usage file out to start (about 8 tests). The recommendation came with a check still owed. The
-  check, made the same day from reflow2 0.105.0's source, found that one kept behaviour reads the file: on every
-  write reflow2 reads the file's tail to learn which of six end-of-batch hints it has already offered this
-  caller, and holds those back until the batch ends (25 calls or 15 minutes). With no usage file it offers each
-  of them on every write, which is what reflow2 does today for a design that has no such file. So this is not
-  settled. The choices: keep that memory in the session where a connection lasts, and hold nothing back where
-  it does not; keep the usage file; or drop the holding back.
-- **A field reflow2 adds to five kept tools' replies** that says a record now reads as refuted. It belongs to the
-  proof and argument work, whose three skills were left out. Kept, or a named difference.
+- **The reasoning evaluator is not carried, to start** ([the reasoning rules](reasoning-rules.md), section 5).
+  The guards on a link and the kept-record rule are kept, and their tests are restated. A test that asserts how
+  a record reads, what a write refuted, a gap about reasoning, the reasoning figures of `loop_status`, or a
+  statistical test read from a kept record becomes a named difference. The field that five kept tools' replies
+  carry to say a record now reads as refuted goes with it. No test was read by hand for the counts, so the tests
+  of each row of that list are read before any is named a difference. Two cases are new: a read of a record that
+  takes part in a line of reasoning carries the note that the line is stored and not evaluated, and an import's
+  report counts the steps with the same note.
+- **A design's lessons are delivered with `get_skill` and with `describe_schema` asked about one tool**
+  (interface 10). Of the about 11 tests on lessons, those that look at the tool list stay named differences and
+  the others are restated; which is which is read when they are brought over.
+- **The usage file is left out, to start, and the hints' "say it once" memory is kept in the running program**
+  (interface 7, section 8). About 8 tests become named differences. On every write reflow2 reads the usage
+  file's tail to learn which of six end-of-batch hints it has already offered this caller, and holds those back
+  until the batch ends (25 calls or 15 minutes). Here that memory is a table in the running program, for each
+  design and each caller's seat. A restart forgets it, so a hint may be offered a second time; a caller that
+  sends no seat is offered each hint each time. Two cases are new: a hint offered once to a seat is held back on
+  that seat's next write, and a caller with no seat is offered it again.
+- **Where the kept reasoning parts sit** (interface 4, section 9): the note on a read is registered for every
+  record type, and the kept parts sit in two existing units of `kinds`, with no unit of their own.
+- **Each tool's share of the 100-at-once load is its share of real use**, counted from flo2.io's call log
+  (section 5). The logs were read on the owner's word, by counts only (section 12).
+- **Every design is moved from the shell, by a path** (interface 11, section 8), the smaller ones too. Who runs
+  it on the host is left until there is a program to import into.
+
+**Decided later on 2026-12-03.** The owner was again given a recommendation on each and took it.
+
+- **The 100-at-once load uses the measured split of reads and writes**, 43% and 57%, in place of 80% and 20%
+  (section 5).
+- **A tool whose share comes to less than one call in the run is called once** (section 5).
+- **The run of the load starts from what flo2.io uses today**: 64 open designs, and 15 minutes unused
+  (section 5). The lasting limits are set from the run.
+- **`callpath` holds the table of hints already offered** (interface 7, section 8). An entry is dropped when
+  its batch ends, and the table has a fixed largest size.
+- **How a call across a hub's members stands to the limit on open designs is left open** until `hub` is
+  designed in detail (section 12).
+- **Neither outward call interface asks for proof of identity or encryption of its own** (interfaces 10 and
+  12). A requirement was added with it: hosted, only the gateway can reach flo2-core's port (section 2, row 14).
+- **Four more interface documents are written**, 13 to 16, each with a check set (section 4).
+
+**Decided on 2026-12-04.** Five points were put to the owner, each with a recommendation, and he took each.
+
+- **`hub` keeps `exchange`**, for the content fingerprint of a design's export, which is how it tells whether
+  a pinned design has moved (interface 8, section 8; interface 11, section 1).
+- **`hub` makes its records through the kind's constructor**, and what it asks of `views` is left until `hub`
+  is designed in detail (interfaces 13 and 14).
+- **`tools` hands the opening instructions on to `callpath`**, and where a finding's steps are checked against
+  the skill names is left until `record_finding` is brought over (interface 16).
+- **Hosted, `host` listens only on the machine's own loopback address unless the operator names another**
+  (section 2, row 14; interface 12). This is what answers the requirement of row 14.
+- **The design's warning that every path between modules runs through `tools` is acknowledged as intended.**
+  The modules are linked into one program, so `tools` is not a point where a running system fails. It is the
+  module most touched by any change, and that is watched as it grows.
 
 **About speed and load**
 
-- **Which tools the calls of the 100-at-once load are**, and in what shares (section 5).
+- **How many designs may be open at once, and when an unused one is closed.** The run of the load starts from 64
+  designs and 15 minutes; the lasting limits are set from what the run shows.
+- **How a call across a hub's members stands to the limit on open designs** (section 12).
 - **Which of the owner's stored designs is the largest**, for the stress case. It is looked up, by counts only.
 - **A pass mark for the stress case**, if there is to be one.
 - **Limits for the seventeen tools that joined.**
@@ -257,10 +399,10 @@ the list after the tables gathers them.
 
 | Status | What it means | Rows |
 |---|---|---|
-| Answered | a rule or a row says what flo2-core does about it | 56 |
+| Answered | a rule or a row says what flo2-core does about it | 62 |
 | Kept | reflow2's way is kept as found | 9 |
-| In part | the structure is answered, and a number or a choice is still open | 16 |
-| To be measured | the owner ruled that it is measured, and when | 4 |
+| In part | the structure is answered, and a number or a choice is still open | 11 |
+| To be measured | the owner ruled that it is measured, and when | 3 |
 | Set aside | the owner set it aside, with the reason | 1 |
 | Not answered | no document speaks to it | 0 |
 | No answer needed | a fact that calls for none | 1 |
@@ -314,10 +456,10 @@ to an earlier row.
 | 29 | A write's batch is committed or dropped after the handler | Interface 7, stage 7 | Kept |
 | 30 | After a burst of writes the whole design is exported to a file again and hashed | Interface 11, row 4: not to start, decided on 2026-12-02 | Answered |
 | 31 | The reply is walked once to collect hints and serialised again to measure it | Decided on 2026-12-02: hints are kept, and a handler returns them beside the reply as data (interface 7, section 8), so the reply is not walked to collect them. Nothing speaks to the second pass that measures the reply | In part |
-| 32 | The usage file is opened, appended to and closed on the worker thread on every call, and each write reads its tail again | Rule 7. Interface 7, row 6: handed to a writer of its own, if kept. Whether it is kept waits on one answer: reflow2 reads the file's tail to hold back hints it has already offered (section 7) | In part |
+| 32 | The usage file is opened, appended to and closed on the worker thread on every call, and each write reads its tail again | Decided on 2026-12-03: there is no usage file, to start, so nothing is opened or read on a call. The memory of hints already offered is a table in the running program, for each design and each caller's seat (interface 7, section 8) | Answered |
 | 33 | A write's reply is cut down to a receipt | Kept, decided on 2026-12-02 (interface 10) | Kept |
-| 34 | Hints, cleaned-text notes and any notice of removal are attached to the reply | The cleaned-text note and hints are kept. The notice of removal is not built until there is something to remove. Where the memory that holds back a hint already offered lives is open (section 7) | In part |
-| 35 | Listing the tools takes the lock, scans every recorded lesson and decorates all 200 tools | Interface 7, row 7, and interface 10, row 2: the tool list is fixed when the program is built. Decided on 2026-12-02: lessons are not added to descriptions, to start | Answered |
+| 34 | Hints, cleaned-text notes and any notice of removal are attached to the reply | The cleaned-text note and hints are kept. The notice of removal is not built until there is something to remove. Decided on 2026-12-03: the memory that holds back a hint already offered is kept in the running program, for each design and each caller's seat (section 7) | Answered |
+| 35 | Listing the tools takes the lock, scans every recorded lesson and decorates all 200 tools | Interface 7, row 7, and interface 10, row 2: the tool list is fixed when the program is built. Decided on 2026-12-02: lessons are not added to descriptions, to start. Decided on 2026-12-03: a design's lessons are delivered with `get_skill` and with `describe_schema` asked about one tool | Answered |
 | 36 | Over HTTP a request passes a shutdown tracker, the probes, a host-name check, a sign-in check, a size limit and a router | Interface 12, section 5. Sign-in is by the trusted gateway only, decided on 2026-12-02 | Answered |
 | 37 | Each open design has its own service and its own sessions | Interface 8, row 4; interface 9, row 2; interface 12, row 1 | Answered |
 | 38 | At most 8 designs are open at once, an unused one closes after 15 minutes, and a newcomer is told to retry when all are busy | Interface 12, section 6, and its rule 4: "try again" is told apart from "no such design". The load is defined (section 5); the numbers come from its run | In part |
@@ -339,8 +481,8 @@ to an earlier row.
 
 | # | Finding | What answers it | Status |
 |---|---|---|---|
-| 47 | A plain read computes verdicts | Rule 3. Interface 4, row 2: only the read rules of that record's type run | Answered |
-| 48 | Drawing a link watches for refutations | Interface 4, row 3: the watch is a rule registered for the link types that can refute. Whether the field that says a record now reads as refuted stays on five kept tools' replies is open (section 7) | In part |
+| 47 | A plain read computes verdicts | Rule 3. Interface 4, row 2: only the read rules of that record's type run. Decided on 2026-12-03: the reasoning evaluator is not carried, to start, so a read works out no verdict about a line of reasoning; a record that takes part in one carries a note saying so | Answered |
+| 48 | Drawing a link watches for refutations | Interface 4, row 3. Decided on 2026-12-03: the watch is not carried, to start, with the reasoning evaluator, and the field that says a record now reads as refuted is a named difference (section 7) | Answered |
 | 49 | The plainest write is still wide | Rule 3. The `kinds` entry. Interface 4, row 1. Interface 9, row 3 | Answered |
 
 ### Section 6: the skills and the starting tools
@@ -374,7 +516,7 @@ to an earlier row.
 | 64 | A text-index commit on every write outside a batch, and before a search inside one | The `search` entry. Interface 5, row 3. Interface 4, row 5 | Answered |
 | 65 | A search does about 27 link scans for each hit | The `search` entry. Interface 5, row 5: a hit's linked records are read from `views` | Answered |
 | 66 | The acting-agent lookup scans every contributor on every call | Row 26 | Answered |
-| 67 | The usage file is opened and appended on every call | Row 32. Whether it is kept waits on one answer (section 7) | In part |
+| 67 | The usage file is opened and appended on every call | Row 32: not written, to start | Answered |
 | 68 | The file export exports and hashes the whole design again after each burst of writes | Row 30 | Answered |
 | 69 | One global lock on a read cache of 10,000 entries | Interface 1, row 7: no cache in `store` beyond the backend's own | Answered |
 | 70 | One shared 128 MiB RocksDB cache | Interface 1, section 7, lists the size of the shared memory limit as not decided, to be measured | In part |
@@ -389,7 +531,7 @@ to an earlier row.
 | 74 | 3. Which skills are kept? | Fourteen, on the owner's word | Answered |
 | 75 | 4. Is creating the other 19 record types in scope? | Yes: a general constructor, the added constructors and a delete tool, on the owner's word | Answered |
 | 76 | 5. Which tests become the acceptance checks? | Section 6 of this document, on the owner's word | Answered |
-| 77 | 6. Which of the steps around a call are part of "each kept tool keeps its behaviour"? | Decided: the receipt, the reply-size limit, the cleaned-text note, one reply shape, hub routing, no guessing of the acting agent, hints kept, lessons on descriptions left out to start, and the notice of removal left until there is something to remove. Open: the usage file (section 7) | In part |
+| 77 | 6. Which of the steps around a call are part of "each kept tool keeps its behaviour"? | Decided: the receipt, the reply-size limit, the cleaned-text note, one reply shape, hub routing, no guessing of the acting agent, hints kept, lessons on descriptions left out to start, and the notice of removal left until there is something to remove. Decided on 2026-12-03: the usage file is left out, to start (section 7) | Answered |
 | 78 | 7. The store | The `store` entry and interface 1. Which on-disk store is the lasting choice is not decided | In part |
 | 79 | 8. Hosting, and serving 100 people at once | Rule 5 and the `host` entry. The load that "100 people at once" means was decided on 2026-12-02 (section 5) | Answered |
 | 80 | 9. Which ways to start does flo2-core need? | Three, proposed in the `host` entry | Answered |
@@ -403,7 +545,7 @@ to an earlier row.
 | 83 | The reach of the steps around every call, as a line count | Ruled on 2026-12-02: the lines of each module are reported as it is built. There is no pass mark unless the owner sets one | To be measured |
 | 84 | What each test asserts | Section 6 counts by word match. The cases are listed one by one as each module is built | In part |
 | 85 | Whether any handler lets go of the lock part-way through a long analysis | It no longer bears on the structure: under rule 5 a read holds nothing a writer waits on | Answered |
-| 86 | How often designs are reopened when hosted | Ruled on 2026-12-02: read from flo2.io's logs, by counts only, when the owner gives the word. It bears on rule 6 and on when an unused design is closed. Not yet read | To be measured |
+| 86 | How often designs are reopened when hosted | Read on 2026-12-03 from flo2.io's logs, by counts only (section 12). The engine closes about 105 unused designs a day, and a typical run of calls on one design is 6 calls in under 3 minutes, so opening a design is an everyday event and rule 6 carries weight. flo2.io allows 64 designs open at once and closes an unused one after 15 minutes | Answered |
 | 87 | The cost of argument handling inside the protocol library, and its connection time limits | Ruled on 2026-12-02: measured when `host` is built | To be measured |
 
 ### The nine findings no document answered, and what the owner ruled
@@ -419,7 +561,7 @@ Ruled by the owner on 2026-12-02, each on the agent's recommendation.
 | 71 | The text index's writing buffer, 50 MB for each open design in reflow2 (400 MB with 8 designs open) | One of the memory points read during the 100-at-once load (section 5) |
 | 82 | Exact reach, from a call graph made by the compiler | Set aside. Code is brought over piece by piece against its tests, and that settles reach in practice |
 | 83 | The size of the steps around every call | The lines of each module are reported as it is built. No pass mark unless the owner sets one |
-| 86 | How often a design is reopened when hosted | Read from flo2.io's logs, by counts only, when the owner gives the word. Not yet read |
+| 86 | How often a design is reopened when hosted | Read from flo2.io's logs, by counts only, when the owner gives the word. The owner gave it on 2026-12-03, and the logs were read the same day (section 12) |
 | 87 | What the protocol library costs for each call's arguments, and its connection time limits | Measured when `host` is built |
 
 ## 9. Not done in this first pass
@@ -465,7 +607,8 @@ once for real, into a throwaway design that was exported again.
   the first check of requirement 3. It is not that check: flo2-core has no code, so nothing of flo2-core was run.
 - **Four designs cannot be sent in one hosted call at the present size limit.** The owner decided on
   2026-12-02 that such a design is imported from the shell, by a path, and the hosted limit stays as it is
-  (interface 12, section 6). Whether the smaller designs are moved the same way is not decided.
+  (interface 12, section 6). Decided on 2026-12-03: the smaller designs are moved the same way, so every design
+  is moved from the shell by a path. Who runs it on the host is left until there is a program to import into.
 
 **What it does not show.**
 
@@ -531,3 +674,66 @@ matched by reading text and not by the compiler.
   reflow2's files to the thirteen modules, as a proposal, is in
   [where reflow2's code goes](where-reflow2s-code-goes.md). It also found twelve false links in the map of calls:
   with them cut, the server's low figure is 15,818 lines, not 16,577.
+
+## 12. The reading of flo2.io's logs, run on 2026-12-03
+
+Row 86 of section 8 asked how often a design is reopened when hosted, and the load of section 5 needed to know
+which tools are called and how often. The owner gave the word on 2026-12-03 to read flo2.io's logs for both, by
+counts only: no name of a person or a design was read or kept, and nothing a call carried. Nothing on flo2.io was
+changed. Two logs were read, and they do not cover the same days.
+
+**The call log**, 71 days from 2026-09-24 to 2026-12-03: 43,739 calls by 7 callers, naming 86 designs.
+
+| What | Count |
+|---|---|
+| Calls that named one of reflow2's tools | 37,237 |
+| Of those, calls to the 66 kept tools | 33,152, which is 89% |
+| Kept tools called at least once | all 66 |
+| Calls to the 66 that read, and that write | 43% and 57% |
+| Minutes with at least one call | 9,577 |
+| Calls in such a minute | 3 in the middle one; 27 or fewer in 99 of 100 |
+| The busiest minute, and the busiest second | 186 calls, and 19 calls |
+| Callers in one hour | 1 in the middle hour; never more than 3 |
+| Share of the calls on the busiest design, the busiest 5 and the busiest 25 | 23.5%, 60.9% and 89.6% |
+| Runs of calls on one design, a run ending when 15 minutes pass with none | 3,147; the middle run is 6 calls in 2.6 minutes, and 577 runs are one call |
+
+The share of each of the 66 tools is in section 5.
+
+**The engine's own log.** reflow2 writes a line each time it closes a design, with the reason. That log exists
+only since the engine's container was made on 2026-11-28, so it covers 5.8 days.
+
+| What | Count |
+|---|---|
+| Designs closed | 681, over 83 different designs |
+| Closed because unused for 15 minutes | 609, about 105 a day |
+| Closed to make room for another | 37 |
+| Closed because the server was stopping | 35 |
+| Calls refused because every open design was busy | none found, in either log |
+| Designs flo2.io allows open at once | 64. reflow2's own figure, unless set, is 8 |
+
+**The two logs disagree, and the engine's is the one to believe.** In the same 5.8 days the call log shows 199
+openings, over 15 designs. The engine closed 681, over 83. So counting from the call log alone gives about a
+third of the openings and a fifth of the designs. 334 of the 609 closes of an unused design came in twelve
+sweeps, each closing 22 to 31 designs in the same second; the rest came in ones, twos and threes. The closes are
+spread over the day and are not gathered at the hour of the nightly backup.
+
+**What it shows.**
+
+- **Opening a design is an everyday event.** About 105 unused designs are closed each day and opened again
+  later, and a typical run of calls on one design is short. So what an open costs is paid many times a day, which
+  is what rule 6 of the module list is for.
+- **Far more than 8 designs are open together in real use.** The sweeps of 22 to 31 say so, and flo2.io already
+  sets 64.
+- **Real use is far below the load of section 5.** That load holds 20 calls a second for ten minutes. In 71 days
+  no second had 20 calls, the busiest minute had 186, and no hour had more than 3 callers.
+- **Real use writes more than it reads**, among the 66 tools: 57% to 43%.
+
+**What it does not show.**
+
+- **What opens the designs that no call names.** It was not established. A call made across a hub's members
+  would fit: a hub's address serves a view over its members, and a sweep is the size of a hub's member list. It
+  was not tested, and it is not recorded as the cause. On 2026-12-03 the owner left it open until `hub` is
+  designed in detail.
+- **How long an open takes.** No timing was read; the owner's word was for counts.
+- **More than six days of opening and closing.** The engine's log is that short. The count is taken again when
+  the load is run.

@@ -44,7 +44,7 @@ flowchart TB
 | Thing | What it is |
 |---|---|
 | **A check** | one unit. It looks for one thing that is missing or wrong in a design, and returns findings |
-| **A shared result** | something several checks need and none should work out twice: counts by type, the set of discontinued records, the evaluation of the lines of reasoning |
+| **A shared result** | something several checks need and none should work out twice: counts by type, the set of discontinued records. In reflow2 the evaluation of the lines of reasoning is a third; flo2-core does not carry it, to start (section 8), and this is the place it would take |
 | **A report** | a named set of checks, the order they run in, and how the result is cut to the size and time allowed |
 
 Not every report tool is a set of checks. `propagate_from` walks outward from the records it is given, and
@@ -93,7 +93,7 @@ unit of work in place of checks. The rules in section 5 hold for all of them.
 | Tool | Reads or writes | Made of |
 |---|---|---|
 | `detect_gaps` | reads | every check |
-| `loop_status` | reads | a floor that is always worked out, then five timed sections in a fixed order: the confirmation ledger, reasoning, loop closure, gaps, defects |
+| `loop_status` | reads | a floor that is always worked out, then five timed sections in a fixed order: the confirmation ledger, reasoning, loop closure, gaps, defects. The reasoning section has no figures that need the evaluator, to start (section 8); what it shows in their place is settled when `loop_status` is brought over |
 | `what_next`, `closure_report`, `open_questions`, `unclaimed_findings`, `graph_report`, `arrival_delta` | read | their own units. Which of them run checks is read from the source when each is brought over |
 | `propagate_from` | reads | a walk outward from the given records, to a depth (5 unless asked) |
 | `acknowledge_gaps` | writes | records an acknowledgement for each finding it is given |
@@ -162,6 +162,15 @@ Decided on 2026-12-02:
 - **The finding of communities lands here.** It is one of reflow2's graph algorithms, and it comes over with the
   report that uses it. The centrality measure becomes a derived result in `views` (the module list).
 
+Decided on 2026-12-03:
+
+- **The evaluation of the lines of reasoning is not carried, to start**
+  ([the reasoning rules](../reasoning-rules.md), section 5). The checks that need it do not come over: the three
+  kinds of gap about reasoning are never raised, `loop_status` has no reasoning figures, and no report says how
+  a claim reads. Each is a named difference from reflow2. The rule that a computed check counts only through its
+  kept record is kept: `kinds` holds it, and the checks that use it read it. The shared result keeps its place,
+  so adding the evaluator later changes no check's shape.
+
 Not decided:
 
 - **The finding that a design has never been exported.** reflow2 raises it from files beside the store, outside
@@ -174,7 +183,8 @@ Not decided:
 
 For step 4.
 
-- For a real exported design, each check returns the same findings, with the same ids, as reflow2 0.105.0.
+- For a real exported design, each check that comes over returns the same findings, with the same ids, as
+  reflow2 0.105.0. The checks that do not come over are named (section 8).
 - An acknowledgement made in reflow2 and imported still closes its finding.
 - A report asked on one view while a batch commits answers for the view, and the write did not wait.
 - A check made to stop leaves the others' findings in the reply, and is named as not computed.
