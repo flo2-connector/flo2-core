@@ -93,7 +93,7 @@ unit of work in place of checks. The rules in section 5 hold for all of them.
 | Tool | Reads or writes | Made of |
 |---|---|---|
 | `detect_gaps` | reads | every check |
-| `loop_status` | reads | a floor that is always worked out, then five timed sections in a fixed order: the confirmation ledger, reasoning, loop closure, gaps, defects. The reasoning section has no figures that need the evaluator, to start (section 8); what it shows in their place is settled when `loop_status` is brought over |
+| `loop_status` | reads | a floor that is always worked out, then five timed sections in a fixed order: the confirmation ledger, reasoning, loop closure, gaps, defects. The reasoning section has no figures that need the evaluator, to start (section 8); in their place it carries a fixed reading that flo2-core stores lines of reasoning and does not evaluate them, counted in neither `clean` nor `next` (decided 2026-12-05) |
 | `what_next`, `closure_report`, `open_questions`, `unclaimed_findings`, `graph_report`, `arrival_delta` | read | their own units. Which of them run checks is read from the source when each is brought over |
 | `propagate_from` | reads | a walk outward from the given records, to a depth (5 unless asked) |
 | `acknowledge_gaps` | writes | records an acknowledgement for each finding it is given |
@@ -134,7 +134,7 @@ unit of work in place of checks. The rules in section 5 hold for all of them.
 |---|---|---|
 | Stopped | the stop signal was raised while a check was reading | which check; it becomes an entry in "not computed" |
 | A check failed | a check met a failure of its own | which check and why; an entry in "not computed" |
-| Refused by a kind's rule | recording an acknowledgement without the owner's signature | the kind's refusal, unchanged |
+| Refused by a kind's rule | recording an acknowledgement when the call has nobody established (with a caller established and no approver named, it is recorded with a note, as reflow2 does; corrected 2026-12-05) | the kind's refusal, unchanged |
 | Storage failed | any read | the store's message, unchanged; the report fails |
 
 ## 7. Different from reflow2 0.105.0
@@ -171,13 +171,19 @@ Decided on 2026-12-03:
   kept record is kept: `kinds` holds it, and the checks that use it read it. The shared result keeps its place,
   so adding the evaluator later changes no check's shape.
 
-Not decided:
+Decided on 2026-12-05, with [detailed design 7](../detailed-design/07-checks.md):
 
-- **The finding that a design has never been exported.** reflow2 raises it from files beside the store, outside
-  the checks. It goes with the question of the export file kept after writes
-  ([interface 11](11-the-import-and-export-file.md)).
-- **Which checks come over.** Every one that a kept tool's acceptance check depends on (step 4). A check about a
-  kind of record that no kept tool can make is listed for the owner, not carried over by default.
+- **Which checks come over** (choice C1). All 48 of reflow2's 51 gap checks that do not need the evaluator, and
+  every defect check without the parts that need it. The two whose helpers sit in files not otherwise carried
+  (duplicate links; a check's criteria changed after its data) come over with those helpers. A requirement is
+  counted as delivered through its satisfying and decomposing links only, never through a line of reasoning, a
+  named difference. `create_node` and an import can make a record of any kind, so no check is left out for want
+  of a tool.
+- **The finding that a design has never been exported** is left out, as decided with
+  [interface 11](11-the-import-and-export-file.md) (no export file is kept current, to start).
+- **What the reasoning section of `loop_status` shows** (choice C5): section 4 says.
+- **An acknowledgement without the owner's signature** is refused when the call has nobody established; when a caller is established and names no approver, it is recorded with a note, as reflow2 records it (section 6, corrected from
+  "refused").
 
 ## 9. What a check of this interface would show
 

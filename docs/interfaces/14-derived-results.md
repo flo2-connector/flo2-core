@@ -22,7 +22,6 @@ document is the other half: how a module reads what `views` keeps.
 | Uses | `checks` | a shared result that the design keeps current is read from `views` (interface 6, section 3) |
 | Uses | `search` | a hit's linked records (interface 5, section 7) |
 | Uses | `tools` | attaches the derived results when it puts a design together (interface 7, section 3), handing `views` the definitions `kinds` wrote |
-| Uses | `hub` | not stated. Left, by the owner's word of 2026-12-04, until `hub` is designed in detail (section 7) |
 
 ```mermaid
 flowchart TB
@@ -30,14 +29,12 @@ flowchart TB
   checks["checks: a shared result"]
   search["search: a hit's linked records"]
   tools["tools: put a design together"]
-  hub["hub"]
   views["views"]
   view["a read view, with what views attached to it"]
   tools -- "attach the derived results, once" --> views
   kinds -- "this result, on this view" --> views
   checks -- "this result, on this view" --> views
   search -- "this record's neighbours, on this view" --> views
-  hub -. "not stated" .-> views
   views -- "reads its state from" --> view
   views -- "the answer, as of the view's commit number" --> kinds
 ```
@@ -114,6 +111,8 @@ Decided on 2026-12-03:
 Decided on 2026-12-04:
 
 - **What `hub` asks of `views` is left until `hub` is designed in detail.** `views` stays on `hub`'s list.
+  (Settled on 2026-12-05, with [detailed design 9](../detailed-design/09-hub.md), choice H6: nothing, and `views` is taken off `hub`'s
+  list.)
 
 Decided on 2026-12-05, with [detailed design 4](../detailed-design/04-views.md):
 
@@ -132,8 +131,6 @@ Decided on 2026-12-05, with [detailed design 5](../detailed-design/05-search.md)
 
 ## 7. Not decided
 
-- **What `hub` asks of `views`.** The module list lets `hub` use `views`, and no document says for what. Nothing
-  is proposed. The owner's word of 2026-12-04 is that it is settled when `hub` is designed in detail.
 - **Whether a handler in `tools` reads a derived result itself**, for example a record's neighbours for
   `get_node`. It is read from reflow2's source when each handler is brought over.
 

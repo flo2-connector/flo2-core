@@ -114,7 +114,8 @@ A batch that is let go of without a commit is discarded.
 5. **Every ordinary write is checked against the schema** (interface 2) and refused if the check refuses it. A
    kind's own rules run at the points interface 4 names. `graph` itself holds no rule about any one kind of
    record.
-6. **An import batch is the one exception.** No kind's rules run in it, and the stamps the import file carries are
+6. **An import batch is the one exception.** Only the rules registered to run on an import run in it (interface
+   4, rule 3; changed 2026-12-05, [detailed design 8](../detailed-design/08-exchange.md), choice X2), and the stamps the import file carries are
    kept instead of new ones. Everything it is given is checked against the schema and every fault is listed. It
    keeps what the schema faults only when `exchange` asks it to. The tool `import_graph` does not ask, so one
    fault refuses the whole import, as in reflow2 0.105.0 (interface 11). Only `exchange` opens an import batch. A
@@ -205,6 +206,10 @@ Decided on 2026-12-05, with [detailed design 5](../detailed-design/05-search.md)
 - **A view answers the full-text mark**, so that the text index can tell whether it was built over the same
   properties without asking `schema`.
 
+Decided on 2026-12-05, with [detailed design 8](../detailed-design/08-exchange.md):
+
+- **Which rules run in an import batch** (choice X2): only those registered to run on an import too (rule 6).
+
 Not decided:
 
 - **How long asking for a batch waits** before "busy", and whether `callpath` tries again.
@@ -220,8 +225,9 @@ For step 4.
   answers at once.
 - Opening a design of 10,000 records reads a fixed, small number of keys (counted at the store).
 - Narrowing links by type reads only links of that type (counted at the store).
-- An import batch runs no kind's rule: it stores a record that a kind's rule refuses in an ordinary batch, and
-  keeps the stamps it came with.
+- An import batch runs only the rules registered to run on an import: it stores a record that another of a kind's
+  rules refuses in an ordinary batch, refuses an author link in someone else's name, and keeps the stamps it came
+  with.
 - An import through `import_graph` with one record the schema faults writes nothing and lists that record.
 - Only `exchange` opens an import batch (read from the crates' sources).
 - Writing a record with a paired property writes its link; putting that link directly is refused.

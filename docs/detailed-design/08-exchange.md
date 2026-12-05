@@ -1,0 +1,180 @@
+# Detailed design 8: `exchange`
+
+**Status: agreed by the owner on 2026-12-05** ("Yes, I agree with the 3 choices and three interface changes",
+to every recommendation of section 4 and the changes of section 9). It is the eighth of the thirteen detailed
+designs ([the order](README.md)). It says how `exchange` keeps [interface 11 (the import and export file)](../interfaces/11-the-import-and-export-file.md),
+on top of `graph` and `schema` as their detailed designs ([2](02-schema.md), [3](03-graph.md)) were agreed. No code
+exists.
+
+It is built on those documents; on the `exchange` entry of the [module list](../modules.md); on
+[where reflow2's code goes](../where-reflow2s-code-goes.md) (the `exchange` rows); and on reflow2 0.105.0's
+source, read for this document: the handlers of `import_graph` and `export_graph` (`reflow2-mcp/src/tools/exchange.rs`),
+`export.rs`, `item_layout.rs`, `narrowing.rs`, `twins.rs`, `sync.rs`, `export_write.rs`, `saved_design.rs`,
+`git.rs`, the `--import` entry of `main.rs`, and the link and record writes of `graph.rs` that an import goes
+through.
+
+## 1. What `exchange` is for
+
+Bringing a whole design in from reflow2's export file, and writing one out, without losing anything. The one-time
+conversions of old forms are done here. It holds no rule about any one kind of record.
+
+It provides interface 11. It uses `graph` (a read view, and the import batch only it may open) and `schema`.
+
+## 2. Its parts
+
+One crate, `exchange`.
+
+| File | Holds | Drawn from |
+|---|---|---|
+| `document.rs` | the export document: its fields, reading it, writing it in reflow2's order (types by name, records by id, links by type and ends, every name sorted), pretty-printed with a closing newline, and its content hash (SHA-256 of the compact sorted JSON of the design's id, records and links) | `export.rs` types, `content_hash` |
+| `export.rs` | writing the document from one view; leaving out an artifact's checksum when it equals its current acceptance, and saying so | `export.rs` `export_graph_carrying`, `current_acceptances` |
+| `import.rs` | reading a document into one import batch: every fault collected; `merge`, `add_only`, `proposals_only`, `check_only`, `accept_newer`; links with a missing end skipped and named; the report | `export.rs` `import_document` |
+| `conversions.rs` | the one-time conversions: the older author link, the older link from an artifact to a verification, a whole number in a property declared as a fraction, an artifact's left-out checksum put back, and the paired property and link brought into step | `narrowing.rs` `EDGE_REWRITES`, `graph.rs` `normalize_authored_by_props`, `widen_ints_for_float_props`, `export.rs` `fill_accepted_checksum`, `twins.rs` `repair_stored_twins` |
+
+The public types: `ExportDocument`, `ImportOptions` (reflow2's arguments), `ImportReport` (what was written,
+converted, filled in, skipped, and for a check what would have been written and refused), and `ExchangeError`.
+
+```mermaid
+flowchart LR
+  tools["tools: export_graph, import_graph"]
+  shell["host: an import from the shell, by a path"]
+  subgraph ex["exchange"]
+    doc["document.rs: shape, order, hash"]
+    out["export.rs"]
+    inn["import.rs"]
+    conv["conversions.rs"]
+  end
+  view["graph: one read view"]
+  batch["graph: one import batch"]
+  sch["schema"]
+  tools --> out
+  tools --> inn
+  shell --> inn
+  out --> doc
+  inn --> doc
+  inn --> conv
+  out --> view
+  inn --> batch
+  inn --> sch
+```
+
+## 3. How each ask is carried out
+
+### An export
+
+Read every record of every type the schema declares, and each one's links, from one view; leave out the stamps
+unless `stamps` is asked; leave out an artifact's checksum when it equals the one its current acceptance recorded
+(the accepting change with the highest sequence), with reflow2's sentence in `reading_notes`; write the document;
+work out its hash. The document is as of the view's commit and makes no writer wait (interface 11, section 3).
+
+With no `path` the document is the reply. With a `path`, see choice X3.
+
+### An import
+
+reflow2's order of steps, in one import batch:
+
+1. Read the document (inline, or the file a path names on the stdio way of running or from the shell). Refuse a
+   document written by a later version unless `accept_newer`.
+2. If the design is empty, take the document's id. In reflow2 this is written to a file before the batch and is
+   not undone if the import then fails; here the id is written in the same batch, so it is.
+3. Each record in the document's order: the fault for `add_only` if the design holds it; the left-out checksum put
+   back; with `merge`, the stored properties the document leaves out kept; the document's stamps kept, and none
+   made up when it states none; checked against the schema, its defaults filled in and counted; the fault for
+   `proposals_only`; the registered rules of choice X2. Every fault is collected; none stops the run.
+4. Properties that name a record that is in neither the document nor the design are named in the report, not
+   refused.
+5. Each link: skipped and named if an end is in neither the document nor the design; the older author link and
+   the older artifact link converted; the fault for `add_only`; checked against the schema; the registered rules
+   of choice X2. A link from a record to itself that its type does not allow is kept, as the document holds it,
+   and named.
+6. The paired properties and links brought into step, inside the batch.
+7. Any fault: a check reports, an import is refused, and nothing is written. Otherwise the batch commits; with
+   `check_only` it is always let go of.
+
+The report is reflow2's, with the count of the steps of a line of reasoning the document holds and the sentence
+that flo2-core stores them and does not evaluate them (decided 2026-12-03).
+
+## 4. Choices
+
+Each recommendation below was taken by the owner on 2026-12-05, and is what is decided.
+
+| # | Choice | Ways it could go | Recommendation | Why |
+|---|---|---|---|---|
+| X1 | Whether an imported record is credited to the caller (interface 11, section 8, not decided) | credit every imported record to the caller; credit none | **Credit none, as reflow2 does**; where an acting agent is named, the author links the document holds get that agent beside them, as reflow2 does | reflow2's import writes past the list of touched records that its credit reads, so it credits nothing (read from the source). An imported record's authors are the ones the document states; crediting the person who moved the file would put their name on everyone's work |
+| X2 | Which rules run in an import batch | none (interfaces 3 and 4 as written: "no kind's rules run"); the ones reflow2 runs on an import | **The ones reflow2 runs, registered as rules that also run on an import**: a signature in someone else's name is refused; intent settled with nobody established is refused; a link that would make a line of reasoning circular, or give a step a second conclusion, or make a failed route support something, is refused; the acting agent is recorded beside an author link. No other rule runs (no near-match check, no owner's word asked of a settled record made elsewhere) | reflow2 runs these four at its one link write and its one record write, which an import goes through too (read from the source). With none, a hosted caller could import an author link in someone else's name and forge their signature. Interfaces 3, 4 and 11 say no rule runs; that is changed (section 9) |
+| X3 | `export_graph` to a `path` | carry reflow2's whole file side (the item layout of one file per record, reading git for the file's lineage and the moment, a file beside the store recording the last export, auto-export); the single file only; no `path` | **Hosted: refused, in the words `import_graph` uses (decided with interface 11). On the stdio way of running: the single file only, written by the handler in `tools`**, refusing an existing file without `overwrite`, and chaining `prev_content_hash` from the file it replaces. The item layout, git and the file beside the store are not carried, to start; an item-layout path is refused, saying so. `accept_divergence` refuses when the file there holds records or links this design does not, unless given | `exchange` may use only `graph` and `schema`, so the file is the handler's, as the files of K6 are. The owner decided on 2026-12-03 that the saved-copy comparisons are not carried; git and the record of the last export are the same family. Without that record a design's own deletions since the last export also count as the file holding more, so `accept_divergence` is asked for a little more often than in reflow2, a named difference |
+
+## 5. Failures
+
+| Failure | When | What it carries |
+|---|---|---|
+| Not an export document | the document or file cannot be read as one | reflow2's words, and where |
+| Written by a later version | its stamp is newer and `accept_newer` was not given | reflow2's words, with both versions |
+| Faults | any record or link refused by the schema, by a rule of X2, or by `add_only` or `proposals_only` | every fault, each naming its record or link; nothing written |
+| A path is not served here | hosted, a `path` on either tool | reflow2's words for `import_graph` |
+| A file would be replaced, or the file there holds more | X3 | which, and the argument that allows it |
+| Storage failed, or busy | any read or write | the failure, unchanged (interface 3) |
+
+## 6. Threads, memory and disk
+
+- **Threads:** none of its own; the caller's thread.
+- **Memory:** an export builds the whole document before it is sent or written, as reflow2 does; an import holds
+  the document and the batch. flo2.io's largest export is about 51 MB (measured 2026-12-02); the import of 10,000
+  records has time and memory limits set in step 4 (interface 11, section 9).
+- **Disk:** none in `exchange`. The handler writes or reads the file on the stdio way of running and from the
+  shell (X3).
+
+## 7. What comes from reflow2 0.105.0
+
+| From | What happens to it |
+|---|---|
+| `export.rs`: the document, its order, its hash, the export, the import with every option, the checksum left out and put back | kept |
+| `narrowing.rs` `EDGE_REWRITES`, `graph.rs` `normalize_authored_by_props` and `widen_ints_for_float_props`, `twins.rs` `repair_stored_twins` | the one-time conversions, done as a file is read and never at open (interface 11, section 4) |
+| `narrowing.rs`: the hints for retired types in a refusal | kept, in the fault's wording |
+| the checks at `graph.rs`'s one record write and one link write | the rules of X2, registered to run on an import too |
+| `identity::adopt_on_import` (an empty design takes the document's id, written before the batch) | kept, inside the batch |
+| `item_layout.rs`, `saved_design.rs`, `git.rs`, `sync.rs`, `export_write.rs`, `auto_export.rs` | not carried, to start (X3; decided 2026-12-03 for the saved copy) |
+| the stamp's seal | not carried (decided 2026-12-02) |
+| `record_sync` after an import from a path | not carried (no file beside the store) |
+| the stale-program refusal before an export | `host`'s, if kept; not `exchange`'s |
+
+## 8. Tests
+
+The planned checks of interface 11 run against `exchange` on `graph` with the in-memory store and with RocksDB.
+Its own tests:
+
+- every flo2.io design exported by reflow2 0.105.0: imported here and exported again, the same content hash; and
+  imported by reflow2 0.105.0 with no fault;
+- reflow2's import tests, restated, with reflow2's fault words;
+- an imported author link naming someone other than the hosted caller is refused; an imported circular line of
+  reasoning is refused (X2);
+- a failed import leaves the design's id as it was (section 3, step 2);
+- an imported record carries no author link the document did not hold (X1);
+- an export to an existing file without `overwrite` writes nothing (X3).
+
+## 9. Changes this asks of interface documents
+
+All three were made on the owner's word of 2026-12-05.
+
+1. **Interface 11, section 8: "whether an imported record is credited to the caller".** Settled by X1. Made:
+   listed as decided, with what reflow2 does.
+2. **Interface 3, rule 6; interface 4, rule 3; interface 11, section 4, rule 3: "no kind's rules run in an
+   import batch".** Made: "only the rules registered to run on an import do: the four reflow2 runs at its one
+   record and link write (X2)". Interface 4, section 4 gains that a rule is registered for ordinary batches, or
+   for imports too. The planned checks of interfaces 3 and 4 that said an import runs no rule, and the agreed
+   graph design's paragraph on the import batch, carry the same change (the graph design as a dated note).
+3. **Interface 11, section 3: `export_graph` with a `path`.** Made: what X3 says for each way of running.
+
+The second changes what an interface promised, to match what reflow2 does and to close a way to forge a
+signature.
+
+## 10. Left for the owner
+
+Nothing. The owner ruled on 2026-12-05 and took each recommendation:
+
+1. **X1:** no imported record credited to the caller, as reflow2.
+2. **X2:** an import runs the four rules reflow2 runs on it (signatures, intent with nobody established, the
+   reasoning-link guards, the acting agent), and no other.
+3. **X3:** hosted, no path; on the stdio way of running, a single file only, written by the handler; no item
+   layout, git or record of the last export, to start.
+4. **Section 9:** the three changes to interfaces 11, 3 and 4, made.

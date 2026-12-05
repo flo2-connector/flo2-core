@@ -66,13 +66,16 @@ registered with `graph` so that `create_node` meets them too, is the table in in
 |---|---|---|
 | What does this kind say about this record | a read view; the record | the kind's answer, for example whether a decision has been discontinued (interface 6, section 1) |
 | Does this computed check count | a read view; the verification | whether it has its kept record. `kinds` holds the rule, and the checks that use it read it (interface 6, section 8) |
-| Make a record of this kind | as for a handler | as for a handler. The three report tools that write do it through a kind's constructor (interface 6, rule 2) |
+| Record an acknowledgement | a write batch; the findings' ids and reasons; the approver, if named | done: what reflow2 writes for `acknowledge_gaps`, by the decision unit (decided 2026-12-05, [detailed design 7](../detailed-design/07-checks.md), choice C3) |
+| Record a question put for a finding | a write batch; the finding's id, the question and its evidence | done: what reflow2 writes on `gap_to_prompt`'s second pass, by the question unit (the same) |
+| Record a drift event | a write batch; the artifact and what drifted | done: what reflow2 writes for `reconcile_artifacts` when asked to record, by the artifact unit (the same) |
 
 ### Asked by `hub`
 
 | Ask | Given | Answer |
 |---|---|---|
-| Make a record of this kind | as for a handler | as for a handler. `receive_from_design` makes its proposed requirement this way, and `send_to_design` its record of where a requirement or decision went (interface 8, section 5). Decided on 2026-12-04 |
+| Record a received requirement | a write batch; the requirement's id, name and words; the design and record it came from; the kind of hand-off; the sender, if named | done: what reflow2 writes for `receive_from_design`, by the requirement unit: the reference record, the proposed requirement with where it came from, its link for a piece or a derived requirement, the sender's author link (decided 2026-12-05, [detailed design 9](../detailed-design/09-hub.md), choice H1) |
+| Record where a requirement or decision went | a write batch; the record; the design and record it went to; the kind of hand-off; the approver, if named | done: what reflow2 writes for `send_to_design`, by the requirement and decision units; a requirement moved out needs the owner's signature and is refused while still satisfied here (the same) |
 
 ## 3. Rules that hold
 
@@ -84,9 +87,10 @@ registered with `graph` so that `create_node` meets them too, is the table in in
    (interface 4, rule 10 and section 9).
 5. **A question from `checks` writes nothing** (interface 6, rules 1 and 2).
 6. **A write made for a report, or by `hub`, meets the same rules as any other write.** An acknowledgement
-   recorded without the owner's signature is refused by the decision kind, in its own words (interface 6,
-   section 6). A requirement `hub` makes meets the near-match check and the owner's-word rule (decided on
-   2026-12-04).
+   without the owner's signature is refused when the call has nobody established; when a caller is established and names no approver, it is recorded with a note, as reflow2 records it, by the decision kind, in its own words (interface 6,
+   section 6; corrected 2026-12-05 from "refused"). A requirement `hub` makes meets the registered rules every write meets, and not the near-match check, as in
+   reflow2 (decided on 2026-12-05, [detailed design 9](../detailed-design/09-hub.md), choice H1, changing the 2026-12-04 wording that named the
+   near-match check).
 7. **The near-match check is the constructor's.** It asks `search` ([interface 15](15-text-search.md)) and also
    compares against the records the batch has made so far (interface 4, section 9).
 8. **A unit does not scan.** Where it needs more than a key, a record's links or an indexed property give, it
@@ -131,11 +135,19 @@ Decided on 2026-12-05, with [detailed design 6](../detailed-design/06-kinds.md):
   designs 4 and 5 (choices V1 and T6).
 - **The reads of every record of one type that a unit may make** (choice K4), listed in rule 8.
 
+Decided on 2026-12-05, with [detailed design 7](../detailed-design/07-checks.md):
+
+- **The three writes of `checks` are functions of the kind's units** (choice C3), each writing exactly what
+  reflow2 writes, with reflow2's fixed ids; not the public constructors, whose ids and refusals differ (section 2).
+- **The two writes of `hub`** (with [detailed design 9](../detailed-design/09-hub.md), choice H1): functions of the requirement and decision
+  units that write what reflow2 writes. Read from reflow2 0.105.0's source: `receive_from_design` runs no
+  near-match check, and the received requirement always lands proposed, so it settles nothing; `send_to_design`
+  with `moved` needs the owner's signature. The registered rules run on both. This changes the 2026-12-04 point
+  above, which named the near-match check.
+- **An unsigned acknowledgement** is refused when the call has nobody established; when a caller is established and names no approver, it is recorded with a note, as reflow2 records it (rule 6).
+
 ## 7. Not decided
 
-- **Whether reflow2 0.105.0 runs the same rules on the two writes `hub` makes.** It is read from reflow2's
-  source when `receive_from_design` and `send_to_design` are brought over. If it does not, that is a difference
-  from reflow2 and is listed in section 5 then.
 - **Which questions `checks` asks of each kind.** Each is listed when the check that asks it is brought over
   (interface 6, section 8).
 
@@ -148,8 +160,8 @@ For step 4.
 - `callpath` asks for the writer's credit exactly once for each batch it commits (counted).
 - A question `checks` asks of a kind leaves the commit number as it was, and stays within a number of reads set
   for it (read counter).
-- An acknowledgement recorded by a report tool without the owner's signature is refused in the same words
-  `add_decision` gives.
+- An acknowledgement recorded by a report tool on a call with nobody established is refused in reflow2's words;
+  with a caller established and no approver named, it is recorded with reflow2's note.
 - No source of `hub` writes a requirement, a decision or another kind's record straight through the batch (read
   from the crate).
 - The sources of `kinds` name no session, connection or gateway (read from the crate).

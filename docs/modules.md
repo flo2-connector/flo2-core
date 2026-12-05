@@ -180,12 +180,13 @@ list is in each entry below.
 - **Job:** working across designs: which designs a hub names and how each stands to it, sending a requirement or
   decision down to a part, a reference to a record in another design, and carrying a search or a change's spread
   from one member to the next.
-- **May use:** `graph`, `views`, `kinds`, `checks`, `exchange`. It reaches another design only through a
+- **May use:** `graph`, `kinds`, `checks`, `exchange`. It reaches another design only through a
   "find a design by its id" interface that `host` provides.
 - **Why `exchange` and `kinds`** (decided on 2026-12-04): it asks `exchange` for the content fingerprint of a
   design's export, which is how it tells whether a pinned design has moved; and it makes its own records
-  through the kind's constructor, as `checks` does, so the same rules apply to every write. What it asks of
-  `views` is left until `hub` is designed in detail.
+  through the kind's functions, as `checks` does, so the registered rules apply to every write. `views` was taken
+  off this list on 2026-12-05, when `hub` was designed in detail and was found to ask nothing of it ([detailed design 9](detailed-design/09-hub.md),
+  choice H6).
 - **Does the work for:** `external_dependency`, `upstream_status`, `receive_from_design`, `send_to_design`, and the
   `member` argument that sends any tool to one member of a hub. `compose_and_analyse` (the composed check across
   three or more designs) is left out, on the owner's word of 2026-12-02.
@@ -282,12 +283,13 @@ Four more were added on 2026-12-03, after a count found sixteen allowed uses bet
 covered. The owner agreed that they be written. Each says in its status line that nothing in it is newly agreed.
 
 13. **What a kind offers:** what `kinds` offers `tools`, `callpath`, `checks` and `hub` when they call it.
-14. **Derived results:** what `views` offers `kinds`, `checks`, `search`, `tools` and `hub`.
+14. **Derived results:** what `views` offers `kinds`, `checks`, `search` and `tools` (`hub` taken off on 2026-12-05).
 15. **Text search:** what `search` offers `kinds` and `tools`.
 16. **The skill texts:** what `skills` offers `tools`.
 
-These four cover twelve of the sixteen. One of the twelve is covered only by a line saying that no document
-states the use: `hub` with `views`, which the owner left on 2026-12-04 until `hub` is designed in detail. Four
+These four cover twelve of the sixteen. One of the twelve, `hub` with `views`, was covered only by a line saying
+that no document stated the use; on 2026-12-05, when `hub` was designed in detail, it was found unused and taken off
+`hub`'s list. Four
 more uses are a line in an existing document: `tools` with `store` (interface 1, section 1), `tools` with `hub`
 (interface 8, section 1), `tools` with `exchange` and `hub` with `exchange` (interface 11, section 1, for
 both). The last was settled by the owner on 2026-12-04 (section 5).
@@ -345,10 +347,10 @@ raised were put to him, each with a recommendation, and he took each. No "may us
 |---|---|---|
 | Why `hub` may use `exchange` | it stays on the list: `hub` asks it for the content fingerprint of a design's export, to tell whether a pinned design has moved | interface 8, section 8; interface 11, section 1 |
 | What `hub` asks of `kinds` | it makes its own records through the kind's constructor, as `checks` does | interface 13, section 2 |
-| What `hub` asks of `views` | left until `hub` is designed in detail | interface 14, section 7 |
+| What `hub` asks of `views` | nothing; `views` taken off `hub`'s list (decided 2026-12-05) | [detailed design 9](detailed-design/09-hub.md), choice H6 |
 | How the opening instructions reach a new connection | `tools` hands them on to `callpath`, beside the tool list | interface 16, section 2; interface 7, section 3 |
 | Which module adds the lines of the opening text that are not fixed (found while carrying out the above, and put to the owner the same day) | `callpath`, from the session's facts | interface 16, section 6; interface 9, section 3 |
-| Where a finding's steps are checked against the skill names | left until `record_finding` is brought over and reflow2's source is read | interface 16, section 7 |
+| Where a finding's steps are checked against the skill names | in the handler of `record_finding` in `tools`, before it calls the finding unit (decided 2026-12-05) | [detailed design 10](detailed-design/10-skills.md), choice S4 |
 | What satisfies "hosted, only the gateway can reach flo2-core's port" | hosted, `host` listens only on the machine's own loopback address unless the operator names another | the `host` entry; interface 12, section 9 |
 | The design's warning that every path between modules runs through `tools` | acknowledged as intended. The modules are linked into one program, so `tools` is not a point where a running system fails. It is the module most touched by any change, and that is watched as it grows | the design |
 
@@ -358,8 +360,4 @@ Not decided here:
 - Which on-disk store is the lasting choice. The storage boundary is drawn so that it can be changed.
 - The largest size of the table of hints already offered, and which entry goes first when it is full. Both are
   set when `callpath` is designed in detail.
-- How a call across a hub's members stands to the limit on open designs. Left until `hub` is designed in detail.
-- What `hub` asks of `views` (interface 14, section 7). Left until `hub` is designed in detail.
-- Where a finding's steps are checked against the skill names (interface 16, section 7). Left until
-  `record_finding` is brought over.
 - Speed limits for the tools added to the starting 44.

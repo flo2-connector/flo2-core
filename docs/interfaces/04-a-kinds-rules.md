@@ -68,7 +68,7 @@ keeps them with the batch and hands them to a rule. It reads none of them itself
 
 | Ask | Given | Answer |
 |---|---|---|
-| Register a rule | the point; the type it is for (or every type); the rule | done. Asked only while a design is being put together |
+| Register a rule | the point; the type it is for (or every type); the rule; whether it runs on an import too (added 2026-12-05) | done. Asked only while a design is being put together |
 
 ### From `graph` to a rule, at each point
 
@@ -90,8 +90,11 @@ keeps them with the batch and hands them to a rule. It reads none of them itself
    in one build of the program has the same rules.
 2. **Only the rules registered for the type being written or read are run.** Putting a requirement runs the
    requirement's rules and no other kind's.
-3. **No rule runs in an import batch** (interface 3, rule 6). A record that today's rules would refuse still
-   imports.
+3. **Only the rules registered to run on an import run in an import batch** (interface 3, rule 6). They are the
+   ones reflow2 0.105.0 runs at its one record write and one link write, which its import goes through too:
+   a signature in someone else's name is refused; intent settled when the call has nobody established is refused; a link that would make a line of reasoning circular, give a step a second conclusion, or make a failed route support something is refused; and an acting agent is recorded beside an author link. A record that any other of today's rules would refuse still imports. (Changed on 2026-12-05,
+   [detailed design 8](../detailed-design/08-exchange.md), choice X2, from "no rule runs", which would have let a hosted import forge a
+   signature.)
 4. **A refusal is passed up unchanged.** Its words are the tool's behaviour. The write it refused is not in the
    batch, and the batch stays open, as interface 3 says of any failed write.
 5. **A "before" rule reads and does not write.** An "after" rule writes through the same batch. What it writes is
@@ -210,6 +213,11 @@ Decided on 2026-12-05, with [detailed design 6](../detailed-design/06-kinds.md):
   property (choice K3). Any other is added to `views` when the rule that needs it is brought over.
 - **The near-match check is scored before the write** (choice K2), as section 8 says.
 
+Decided on 2026-12-05, with [detailed design 8](../detailed-design/08-exchange.md):
+
+- **Which rules run in an import batch** (choice X2): the four of rule 3, each registered to run on an import too
+  (section 4).
+
 ## 10. What a check of this interface would show
 
 For step 4.
@@ -218,7 +226,8 @@ For step 4.
 - The same refusal comes back whether a record is made through its own tool or through `create_node`, for each
   rule registered before a record is put.
 - A refused write leaves the batch as it was, and the batch can go on.
-- An import batch stores a record that a registered rule would refuse.
+- An import batch stores a record that a registered rule would refuse, unless that rule is registered to run on an
+  import too; an imported author link in someone else's name is refused.
 - Two near-alike records made in one batch: the second is refused, in reflow2's words.
 - No rule reads every record of a type (held with the read counter, at 1,000 and at 10,000 records).
 - A record and its author link are both present after a commit, and both absent after a discard.

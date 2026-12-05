@@ -178,7 +178,9 @@ then the three keys; then the "after" rules.
 links is two prefix scans under its own id, so the cost follows the record's own links and not the design's size.
 
 **An import batch** is the same with steps 6 and 9 and the link rules left out, the stamps it is given kept, and
-every schema fault listed instead of the first one returned (interface 3, rule 6). Only `exchange` asks for
+every schema fault listed instead of the first one returned (interface 3, rule 6). (Later the same day, with
+[detailed design 8](08-exchange.md), choice X2, the owner agreed that steps 6 and 9 and the link rules run, in an import
+batch, only the rules registered to run on an import too: the four reflow2 runs on its import.) Only `exchange` asks for
 one: the function that opens it is marked for `exchange` alone, and the step-4 check reads the crates' sources for
 any other caller (interface 3, section 8).
 

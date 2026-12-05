@@ -79,7 +79,13 @@ The file is reflow2 0.105.0's export file, unchanged: one JSON document. flo2-co
 
 `export_graph`'s arguments are reflow2's: `path` to write to a file, `overwrite` to allow replacing one,
 `accept_divergence` to write even though the file there holds work this design does not, and `stamps`. With no
-`path` the document is the reply. Whether `path` is refused when hosted is in section 8.
+`path` the document is the reply. With a `path` (decided 2026-12-05, [detailed design 8](../detailed-design/08-exchange.md), choice X3): hosted, it
+is refused in the words `import_graph` uses; on the stdio way of running, the handler in `tools` writes one file,
+refuses an existing file without `overwrite`, chains `prev_content_hash` from the file it replaces, and refuses
+without `accept_divergence` when the file there holds records or links this design does not. reflow2's layout of
+one file per record, its reading of git and its record of the last export are not carried, to start; a path
+for that layout is refused, saying so. With no record of the last export, a design's own deletions since then
+also count as the file holding more, so `accept_divergence` is asked for a little more often than in reflow2.
 
 ## 4. What an import does
 
@@ -97,9 +103,12 @@ The file is reflow2 0.105.0's export file, unchanged: one JSON document. flo2-co
 1. **One batch, all or nothing.** Either every record and link of the file is in the design after the import, or
    the design is as it was.
 2. **Every fault is listed, not only the first**, so a file can be put right in one pass.
-3. **No kind's rules run** (interface 4, rule 3). An import is not refused because a record reads like an
-   existing one, or because a settled record carries no signature made here; the report says how many arrived
-   settled without one.
+3. **Only the rules registered to run on an import run** (interface 4, rule 3): the ones reflow2 0.105.0 runs at
+   its one record write and one link write, which an import goes through too. They are: a signature in someone else's name is refused; intent settled when the call has nobody established is refused; a link that would make a line of reasoning circular, give a step a second conclusion, or make a failed route support something is refused; and an acting agent is recorded beside an author link. No other
+   rule runs. An import is not refused because a record reads like an existing one, or because a settled record
+   carries no signature made here; the report says how many arrived settled without one. (Changed on 2026-12-05,
+   [detailed design 8](../detailed-design/08-exchange.md), choice X2, from "no kind's rules run", which would have let a hosted import forge a
+   signature.)
 4. **One-time conversions are done here, and nowhere else.** The three that reflow2 does each time it opens a
    design (an older form of the author link; an older way of linking an artifact to a verification; a paired
    property and link that have drifted apart) are done as the file is read, and the report names each one made.
@@ -149,7 +158,7 @@ design across is allowed to keep what the tool would refuse. The owner agreed th
 | An export holds the design's one lock while it reads everything | an export reads one view | section 8, row 1 |
 | A file beside the store is exported again, whole, after each burst of writes, and hashed | not to start (section 8) | section 8: the file export |
 | A stamp carries a keyed seal showing which store wrote it | no seal (section 8) | none; interface 3 left it to this document |
-| Hosted, the engine does not itself refuse `path` on an export; flo2.io's gateway refuses it in front of the engine | refused here too (section 8) | none; read from the source for this document |
+| Hosted, the engine does not itself refuse `path` on an export; flo2.io's gateway refuses it in front of the engine | refused here too (section 3) | none; read from the source for this document |
 
 ## 8. Decided by the owner, and not decided
 
@@ -187,11 +196,14 @@ Decided on 2026-12-02:
   no design's name and no person's name. The owner gave the word the same day, and it was run on flo2.io's own
   backup of that morning, so the live server was not touched.
 
-Not decided:
+Decided on 2026-12-05, with [detailed design 8](../detailed-design/08-exchange.md):
 
-- **Whether an imported record is credited to the caller.** Not established in reflow2 (see below). It goes with
-  the writer's credit of interface 4, where the owner decided on 2026-12-02 that a credit that fails fails the
-  batch; who an imported record is credited to is not decided by that.
+- **An imported record is not credited to the caller** (choice X1), as in reflow2 0.105.0, whose import writes
+  past the list of touched records its credit reads (read from the source). An imported record's authors are the
+  ones the file states. Where an acting agent is named, the author links the file holds get that agent beside
+  them, as reflow2 does.
+- **The rules that run on an import** (choice X2): section 4, rule 3.
+- **`export_graph` with a `path`** (choice X3): section 3.
 
 Measured on 2026-12-02 ([the checks](../checks.md), section 10, has every count):
 

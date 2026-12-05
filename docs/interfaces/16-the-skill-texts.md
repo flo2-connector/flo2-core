@@ -54,7 +54,8 @@ section 3). Decided on 2026-12-04.
    caller (the module list).
 2. **The texts are fixed when the program is built**, as the tool list is (interface 10, section 8).
 3. **No served text names a tool that is not listed.** Each text is edited to name only the 66, or the sentence
-   is removed (interface 10, sections 8 and 10).
+   is removed (interface 10, sections 8 and 10). The build checks it: a backquoted tool name in any text that is
+   not a served tool fails the build (decided on 2026-12-05, [detailed design 10](../detailed-design/10-skills.md), choice S2).
 4. **A design's lessons are joined by `tools`, never by `skills`** (decided on 2026-12-03; interface 10,
    section 9).
 5. **`get_skill` and `get_instructions` never leave the hub's own design** when a call is aimed at a hub
@@ -95,13 +96,18 @@ Decided on 2026-12-04. The owner was given a recommendation on each and took it:
   facts, so no "may use" list is changed by it. Put to the owner on 2026-12-04 with this recommendation, and he
   took it.
 
+Decided on 2026-12-05, with [detailed design 10](../detailed-design/10-skills.md):
+
+- **A finding's `steps` are checked by the handler of `record_finding` in `tools`, before it calls the finding
+  unit of `kinds`** (choice S4), in reflow2's words ("names {step}, which this server serves as neither a skill
+  nor a tool"). Read from reflow2 0.105.0's source: the check reads the served skill and tool lists, which `tools`
+  holds and `kinds` may not reach. This settles the point of 2026-12-04 above. No "may use" list is changed.
+- **The build checks the texts against the served tools** (choice S2; rule 3).
+
 ## 7. Not decided
 
-- **Where a finding's `steps` are checked against the fixed list of names.** The check is kept
-  ([where reflow2's code goes](../where-reflow2s-code-goes.md), section 3.7). `record_finding` is the work of the
-  finding unit of `kinds`, and `kinds` may use neither `skills` nor `tools`, which hold the names. Nothing is
-  proposed. The owner's word of 2026-12-04 is that where the check sits is read from reflow2's source when
-  `record_finding` is brought over.
+Nothing. The last open point, where a finding's `steps` are checked against the fixed list of names, was
+decided with `skills` (section 6).
 
 ## 8. What a check of this interface would show
 

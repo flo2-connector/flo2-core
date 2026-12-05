@@ -123,11 +123,16 @@ Decided on 2026-12-05, with [detailed design 6](../detailed-design/06-kinds.md):
 - **The near-match ask searches records of every type** (choice K2), as reflow2 asks its index for 12 hits of
   any type and only then sets aside the other types; searching one type would change which records are named.
 
+Decided on 2026-12-05, with [detailed design 9](../detailed-design/09-hub.md):
+
+- **Whether a score means the same in two designs** (choice H5). The hits of several members are put in one list
+  by each design's own score, as reflow2 does, ties in the order the designs were asked. Scores from two indexes are not strictly comparable; making them so would change
+  every merged search, which the acceptance check compares with reflow2's.
+
 ## 7. Not decided
 
-- **Whether a score means the same in two designs.** Interface 8 puts the hits of several members in one list by
-  score, and each member has its own index. What reflow2 does is read when `search_design` is brought over. It is
-  `hub`'s, and is settled with `hub`'s detailed design.
+Nothing. The last open point, whether a score means the same in two designs, was decided with `hub`
+(section 6).
 
 ## 8. What a check of this interface would show
 

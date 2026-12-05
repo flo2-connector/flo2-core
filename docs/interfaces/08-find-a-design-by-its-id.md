@@ -195,14 +195,22 @@ Not decided:
   together was not established. A call across a hub's members would fit; if that is it, the limit has to be
   larger than the largest hub's member list, or such a call has to manage with fewer members open at once.
   Decided on 2026-12-03: the run of the load starts from 64 designs and 15 minutes, and the lasting limits are
-  set from what it shows. How a call across a hub's members stands to the limit is left open until `hub` is
-  designed in detail.
-- **How the export of a pinned design reaches `exchange`.** Decided on 2026-12-04: `hub` asks `exchange` for
-  its content fingerprint. Whether `hub` hands over a read view of that design, found through the finder, or
-  the export itself as it came back from where the design is held, is set when `hub` is designed in detail.
-- **What `hub` asks of `views`.** Left, by the owner's word of 2026-12-04, until `hub` is designed in detail
-  ([interface 14](14-derived-results.md), section 7).
-- **Whether a call to every member may be stopped early by the caller** once enough has been found.
+  set from what it shows. How a call across a hub's members stands to the limit: decided below.
+
+Decided on 2026-12-05, with [detailed design 9](../detailed-design/09-hub.md):
+
+- **A call across a hub's members holds one member at a time** (choice H3), and lets it go before the next is
+  asked, so a hub of any size needs one place under the limit on open designs. A change's spread carried into
+  members asks each member once per call, under the call's one clock (choice H2).
+- **A caller may not stop a call to every member early** (choice H3). The clock is the only early stop, as in
+  reflow2; a search merged by score needs every member's hits.
+- **How a pinned design reaches `exchange`** (choice H4): `hub` hands `exchange` a read view of the pinned design,
+  found through the finder, and the fingerprint is worked out from it as from an export; the same view lets
+  `upstream_status` check that each reference's far end still exists.
+- **What `hub` asks of `views`** (choice H6): nothing. None of reflow2's cross-design code reads a derived result,
+  and `views` is taken off `hub`'s "may use" list ([interface 14](14-derived-results.md); the module list).
+- **The rules `hub`'s two writes meet** (choice H1): the registered rules, and not the near-match check, as in
+  reflow2. This changes the 2026-12-04 point above ([interface 13](13-what-a-kind-offers.md), section 6).
 
 ## 9. What a check of this interface would show
 

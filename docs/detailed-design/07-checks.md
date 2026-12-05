@@ -1,0 +1,246 @@
+# Detailed design 7: `checks`
+
+**Status: agreed by the owner on 2026-12-05** ("yes, I agree with the six choices and the five interface
+changes", to every recommendation of section 4 and the changes of section 9). It is the seventh of the thirteen
+detailed designs ([the order](README.md)). It says how `checks` keeps [interface 6 (a check)](../interfaces/06-a-check.md), on top of
+`graph`, `views` and `kinds` as their detailed designs ([3](03-graph.md), [4](04-views.md), [6](06-kinds.md)) were
+agreed. No code exists.
+
+It is built on those documents; on the `checks` entry of the [module list](../modules.md); on
+[where reflow2's code goes](../where-reflow2s-code-goes.md) and [the reasoning rules](../reasoning-rules.md); and on
+reflow2 0.105.0's source, read for this document: the handlers of the twelve tools (`coherence.rs`, `ask.rs`,
+`assure.rs`, `built.rs`, `temporal_tools.rs` in `reflow2-mcp/src/tools/`), and the library files they call:
+`detect.rs` (the gap checks, finding ids, acknowledgements, questions), `heal.rs` (the defects), `report.rs`
+(`loop_status`, `graph_report`, `what_next`), `scope.rs`, `propagate.rs`, `owed.rs`, `confirm.rs`,
+`loop_closure.rs`, `open_increments.rs`, `closure.rs`, `drift.rs`, `structure.rs`, `surprises.rs` and
+`graphalg/communities.rs`.
+
+## 1. What `checks` is for
+
+The reports that read a whole design, for twelve tools: `detect_gaps`, `loop_status`, `what_next`,
+`graph_report`, `propagate_from`, `arrival_delta`, `closure_report`, `open_questions`, `unclaimed_findings`,
+`acknowledge_gaps`, `gap_to_prompt` and `reconcile_artifacts`. A check reads one view and returns findings; a
+report is a named set of checks, or a unit of its own.
+
+It provides interface 6. It uses `graph` (a read view), `views` (derived results), `schema` and `kinds` (what a
+kind says about one of its records, and the three writes of section 3).
+
+## 2. Its parts
+
+One crate, `checks`.
+
+| Part | Holds | Drawn from |
+|---|---|---|
+| `finding.rs` | the finding and its fields; its id (FNV-1a of the check's name and the sorted affected ids, or `|aggregate` for the 18 finding names that count a whole population); the order (findings with affected records first, then severity, then id); cutting to size | `detect.rs` types, `gap_id`, `budget_gaps` |
+| `shared.rs` | the shared results of one run (section 3) | `detect.rs` `population`, `breaches_not_closed`; the memo of `graph.rs` |
+| `gaps/` | one unit for each of the 48 gap checks that come over (choice C1), in reflow2's order | the 51 detecting functions of `detect.rs` and the helpers they call |
+| `defects/` | the defect checks, each a unit whose finding carries the defect's fields (decided 2026-12-02) | `heal.rs` |
+| `reports/` | the twelve reports: `detect_gaps` (with region), `loop_status` (floor and five sections), `what_next`, `graph_report` (JSON and markdown), `propagate_from` (the walk and the redo list), `arrival_delta`, `closure_report`, `open_questions`, `unclaimed_findings`, `reconcile_artifacts`, and the read halves of `acknowledge_gaps` and `gap_to_prompt` | `report.rs`, `scope.rs`, `propagate.rs`, `owed.rs`, `confirm.rs`, `loop_closure.rs`, `open_increments.rs`, `closure.rs`, `drift.rs`, `temporal.rs` |
+| `communities.rs` | reflow2's Leiden communities, used by the surprising-couplings part of `graph_report` (decided 2026-12-02) | `graphalg/communities.rs`, `surprises.rs` |
+
+The public types:
+
+| Type | What it is |
+|---|---|
+| `Check` | a unit: what it is (its name, the finding names it raises, the shared results it needs, the record types it applies to) and `run` |
+| `Finding` | the fields of interface 6, section 2, with a defect's own fields when it is one |
+| `Report` | a report's reply content and its list of what was not computed |
+| `NotComputed` | which section or check, what it would have said, which call gives it, why, and whether it had started |
+| `ChecksError` | the failures of section 5 |
+
+```mermaid
+flowchart TB
+  tools["tools: a report tool's handler"]
+  hub["hub: a report on a member"]
+  subgraph ck["checks"]
+    reports["reports: twelve"]
+    gaps["gap checks: 48"]
+    defects["defect checks"]
+    shared["shared results of one run"]
+    found["finding sets, kept with the view"]
+  end
+  vw["views: counts, withdrawn set, design network, centrality"]
+  gr["graph: a read view, with its read counter and stop signal"]
+  kd["kinds: what a kind says; the three writes"]
+  tools --> reports
+  hub --> reports
+  reports --> gaps
+  reports --> defects
+  gaps --> shared
+  defects --> shared
+  reports --> found
+  shared --> vw
+  gaps --> gr
+  defects --> gr
+  reports --> kd
+```
+
+## 3. How each ask is carried out
+
+### A run of checks
+
+A report asks for the finding set of its view. If the view already has one, it is used: it is kept with the view
+and dropped when the view is let go of (decided 2026-12-02), so `loop_status`, `graph_report`, `open_questions`
+and `gap_to_prompt` asked on one view work the checks out once between them, as reflow2's memo did between
+writes. Otherwise each check runs in order, one after another, on the caller's thread. Before each, the report
+asks whether the call has been stopped or its time is used; a check that stops or fails is named in what was not
+computed, and the rest go on. After the gap checks, reflow2's post-pass that joins an unallocated and an
+unrealized finding on one capability runs, and the set is sorted.
+
+A finding with an accepted acknowledgement (the decision `decision:ack:` and the finding's id without `gap:`) is
+taken out of the set, as reflow2 does. Parking is read by the checks that honour it, from the record's governing
+link, and the ten finding names reflow2 lists as readers of parking get the parking sentence.
+
+### The shared results of one run
+
+Worked out on first ask, kept for the run (interface 6, rule 8):
+
+- from `views`: the counts by type, the withdrawn set, the design network and the centrality measure;
+- worked out here: the population (how many records of each kind the checks compare against); the breaches
+  not yet closed, which reflow2 works out twice in one `loop_status` (once in its floor, once in the gaps
+  section); whether the design holds a line of reasoning, which reflow2 works out four times in one run.
+
+### `loop_status`
+
+The floor first, always, with no time limit, as in reflow2: questions, decisions put to someone, capabilities
+claiming a result without a passing check, drift without a disposition, follow-ups, deferrals, breaches, owed
+computations, repairs, open increments, the digest of checks, and, for one contributor, what awaits their word.
+Then the five sections in order (the confirmation ledger, reasoning, loop closure, gaps, defects), each only while
+time is left (20 seconds unless asked, counted from when the call arrived). The reasoning section is choice C5.
+
+### `detect_gaps` with a region
+
+reflow2 works out the region as the seed's contained records, and what `propagate_from` reaches from them to the
+depth asked. Choice C2 keeps that set and drops the ranking it does not use.
+
+### `propagate_from`
+
+reflow2's walk: breadth first over each record's links, with reflow2's table of which link types are walked up,
+down, sideways or not at all, its pruning rules, depth 5 unless asked, ranked by distance, then whether a risk link
+was crossed, then the centrality measure from `views` (decided 2026-12-05, choice V5), then id. The redo list is
+reflow2's second walk with no depth limit. The fields that need the evaluator (inferences, objections returning,
+checks gone stale, rulings lost, reasons to exist lost, arguments lost, equivalents reached) are not carried
+(decided 2026-12-03). A walk into another design is `hub`'s (interface 8).
+
+### The three writes (`acknowledge_gaps`, `gap_to_prompt`, `reconcile_artifacts`)
+
+The report reads; the write goes through `kinds` (interface 6, rule 2), in a function of the kind's unit that does
+exactly what reflow2 writes (choice C3):
+
+| Tool | Unit | What is written, as reflow2 writes it |
+|---|---|---|
+| `acknowledge_gaps` | decision | for each finding: the accepted decision `decision:ack:<hex>`, named "Reviewed: {gap id}", with the reason; a governing link from each affected record that exists; the approver's signature when named. All or none. Unsigned: refused when the call has nobody established, and otherwise recorded with a note, as reflow2 does |
+| `gap_to_prompt`, its second pass | question and answer | the question `question:<hex>` with the finding's id, the wording, who it was put to and its place in a batch; links to the evidence and the affected records |
+| `reconcile_artifacts`, when asked to record | artifact and checksums | for each drifted artifact, the drift event `drift:<hex>` once, with its link to the artifact; the date an artifact was last confirmed, when a date is given |
+
+`reconcile_artifacts` compares the checksums the caller sends; it measures no file (decided 2026-12-05, choice
+K6), and with nothing sent it gives reflow2's answer for a server that does not hold the project's files.
+
+### The other reports
+
+`what_next`, `graph_report` (with its markdown form), `arrival_delta`, `closure_report`, `open_questions` and
+`unclaimed_findings` are carried as reflow2 has them, reading through the view, with the exceptions of choices C4
+and C6.
+
+## 4. Choices
+
+Each recommendation below was taken by the owner on 2026-12-05, and is what is decided.
+
+| # | Choice | Ways it could go | Recommendation | Why |
+|---|---|---|---|---|
+| C1 | Which checks come over (interface 6, section 8, not decided) | every gap and defect check reflow2 runs, minus those that need the evaluator (decided 2026-12-03); also leave out the two whose helpers live in files not carried; also leave out checks about kinds of record no kept tool makes | **All 48 gap checks that do not need the evaluator, and every defect check, minus the parts that need it. The two whose helpers sit in files not carried (duplicate links, and a check's criteria changed after its data) come over with those helpers, about 180 lines that read links and nothing more. The two gap checks and the "awaits your word" list that count a requirement as delivered through a line of reasoning count it through its satisfying and decomposing links only**, a named difference | `create_node` and an import can make a record of any kind, so no kind is out of reach of a kept tool, and every check a design's records can raise is one the acceptance check can compare. The two helpers are plain link reads that happen to live in files whose other contents need the evaluator. The three reasoning gap checks were left out on 2026-12-03 |
+| C2 | The region of `detect_gaps` asked for one part of a design | reflow2's call of `propagate_from`, which also works out the centrality of the whole design to rank rows the region never uses; the same walk, with no ranking | **The same walk, with no ranking** | It returns the same set of records, so the same findings; the centrality is the costliest result `views` keeps (choice V5) |
+| C3 | How the three writes go through `kinds` | through the public constructors (`add_decision`, `ask_question`); through a function of each unit that writes what reflow2 writes | **A function of each unit, writing exactly what reflow2 writes** | reflow2 writes these with fixed ids made from the finding's id, and without the near-match check or the arguments of the public tools; going through `add_decision` would change the ids and add refusals reflow2 does not have, and an acknowledgement made in reflow2 must still close its finding after an import (interface 6, section 9) |
+| C4 | What `loop_status` and `graph_report` read outside the design | carry reflow2's reads (the project's files measured, the person's own agent settings for the session-end nudge, other designs' export files, the state of the saved copy, the running program's file date); none in `checks` | **None in `checks`.** The version of the running program and whether it is stale come from `host` through the caller's facts, and the handler adds them. The rest is not carried: measuring files (decided 2026-12-05, choice K6), the saved copy and the export files (decided 2026-12-03), and the session-end nudge, which reads the settings of whoever runs the server | Hosted, the server's own files and home folder say nothing about the caller's project. Each left-out field is a named difference in the reply |
+| C5 | What `loop_status`'s reasoning section shows, with the evaluator not carried (interface 6, section 4, left to now) | leave the field out; mark it not computed (which would make `clean` false in every design); a fixed reading that the reasoning is stored and not evaluated | **The field, with a fixed reading that flo2-core stores lines of reasoning and does not evaluate them, counted in neither `clean` nor `next`** | Leaving it out changes the reply's shape for a client that reads it; "not computed" would say every design owes something no call can give. The reading matches the note a record's read carries (decided 2026-12-03) |
+| C6 | Two things reflow2 does that look unintended | keep both; change both; change one | **Keep `acknowledge_gaps` taking any finding id; change `what_next` to leave out withdrawn decisions**, a named difference | An acknowledgement of a finding no check raises today is how one survives a retired check or an import, and reflow2 keeps such acknowledgements on purpose (`reviewed_gaps`). `what_next` is the one report that reads decisions without leaving out the withdrawn ones; recommending a withdrawn decision as the next to settle is wrong, and every other report already leaves them out |
+
+## 5. Failures
+
+| Failure | When | What it carries |
+|---|---|---|
+| Stopped | the call was stopped, or its time used, while a check or section ran | which; an entry in what was not computed; the floor of `loop_status` is never stopped |
+| A check failed | a check met a failure of its own | which and why; an entry in what was not computed |
+| Refused by a kind's rule | one of the three writes | the kind's refusal, unchanged |
+| A finding is not open | `gap_to_prompt` given an id no check raises now | reflow2's refusal ("no open gap has the id …") |
+| Storage failed | any read | the failure, unchanged; the report fails |
+
+## 6. Threads, memory and disk
+
+- **Threads:** none of its own. Checks run one after another on the caller's thread (decided 2026-12-02).
+- **Memory:** a finding set per view while the view is held, and the shared results of one run. Nothing between
+  views.
+- **Disk:** none. `checks` opens no file (C4).
+- **Reads:** most checks read every record of one or more types, as reflow2's do; the read counter holds each to
+  a limit at 1,000 and 10,000 records (interface 6, section 9). One check compares every pair of components
+  (possible duplicates), which is work and not reads.
+- **Set by measurement:** each check's read limit, the time of a whole run on flo2.io's largest design, and the
+  time of `propagate_from`'s first call after a write, which waits for the centrality (choice V5).
+
+## 7. What comes from reflow2 0.105.0
+
+| From | What happens to it |
+|---|---|
+| `detect.rs`: 51 detecting functions, the finding names, ids, order, cutting to size, acknowledgements, questions | 48 checks and the rest of it kept (C1); the three reasoning checks not carried (decided 2026-12-03) |
+| `detect.rs`: the finding that a design has never been exported, raised from outside the checks | not carried: no export file is kept current, and this finding goes with it (decided with interface 11) |
+| `heal.rs`: the defect sweep | the defect checks, without the parts that read the standing of a contradiction or a single point of a line of reasoning (decided 2026-12-03) |
+| `report.rs`, `owed.rs`, `confirm.rs`, `loop_closure.rs`, `open_increments.rs`, `repair.rs`, `awaiting.rs`, `frontier.rs` | `loop_status`'s floor and sections; the reasoning section a fixed reading (C5) |
+| `scope.rs` | the region, with no ranking (C2) |
+| `propagate.rs`, `owed.rs` (the redo list), `edge_prose.rs` | `propagate_from`, the centrality read from `views` |
+| `surprises.rs`, `graphalg/communities.rs` | kept; reflow2's Leiden is already deterministic (no random restarts), so the same design gives the same communities |
+| `equivalence.rs` `equivalent_pairs`; `hypothesis.rs` `tests_with_moved_criteria` and what it calls | the two helpers carried with their checks (C1); nothing else in those files |
+| `inference.rs` `is_concluded`, `takes_part_in_reasoning`, `is_a_reasoning_design` | one-link reads, carried with the checks that ask them |
+| the memo cleared on every write | the finding set kept with the view (decided 2026-12-02) |
+| the clock read at named points | the stop signal and time of the call (interface 7) |
+| `detect.rs` `acknowledge_gap_by`, `record_asked_question`; `drift.rs` `write_drift_event` | functions of the decision, question and artifact units of `kinds` (C3) |
+| the handler's reads of files, settings, export files and the program's own file | not in `checks` (C4) |
+
+## 8. Tests
+
+The planned checks of interface 6 run against `checks` on `graph`, `views` and `kinds` with the in-memory store.
+Its own tests:
+
+- for flo2.io's real exported designs, each check that comes over returns the same findings, with the same ids,
+  as reflow2 0.105.0; the differences named here (C1, C4, C5, C6) are the only ones;
+- an acknowledgement made in reflow2 and imported closes its finding (C3);
+- `detect_gaps` for a region returns the same findings as reflow2 for the same seed and depth, and works out no
+  centrality (C2);
+- `loop_status` with no time left returns its floor; a check made to stop is named, and the others' findings are
+  in the reply;
+- a reply cut for size still carries the whole count and the count by source;
+- each check's read count at 1,000 and 10,000 records, held to its limit;
+- the sources of `checks` name no file, session or other design (read from the crate).
+
+## 9. Changes this asks of interface documents
+
+All five were made on the owner's word of 2026-12-05.
+
+1. **Interface 6, section 8: "which checks come over".** Settled by C1. Made: listed as decided.
+2. **Interface 6, section 8: "the finding that a design has never been exported".** Interface 11 already
+   decided that no export file is kept current and that this finding is left out with it. Made: listed as
+   decided, citing interface 11.
+3. **Interface 6, section 4: the reasoning section of `loop_status`.** Settled by C5. Made: the table says
+   what the section shows.
+4. **Interface 6, section 6, and interface 13, rule 6: an acknowledgement without the owner's signature.** Both
+   say it is refused. reflow2 refuses it only when the call has nobody established; when a caller is established
+   and names no approver, it records the acknowledgement with a note (its rule for `acknowledge_gaps`). Made:
+   both say so, as reflow2 does, and interface 13's planned check says the same.
+5. **Interface 13, section 2: what `checks` asks of `kinds`.** Made: the three writes of C3 listed by name
+   (record an acknowledgement, record a question put for a finding, record a drift event) in place of "make a
+   record of this kind".
+
+None changes what an interface promised a caller, except the fourth, which corrects a line that did not match
+reflow2.
+
+## 10. Left for the owner
+
+Nothing. The owner ruled on 2026-12-05 and took each recommendation:
+
+1. **C1:** all 48 gap checks and the defect checks that do not need the evaluator, with the two helpers they need;
+   delivery through a line of reasoning not counted.
+2. **C2:** a region worked out by the same walk, with no ranking.
+3. **C3:** the three writes through functions of the kind's units that write what reflow2 writes.
+4. **C4:** nothing read outside the design; the program's version from `host`.
+5. **C5:** the reasoning section a fixed reading, counted in neither `clean` nor `next`.
+6. **C6:** `acknowledge_gaps` kept taking any id; `what_next` leaves out withdrawn decisions.
+7. **Section 9:** the five changes to interfaces 6 and 13, made.
