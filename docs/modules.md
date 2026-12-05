@@ -225,9 +225,10 @@ list is in each entry below.
   a hub when asked, check the arguments, work out who is calling, check they may write, open and commit the batch,
   cut a write's reply to a receipt, attach hints, hold the reply to its size limit.
 - **May use:** `tools`, `hub`, `graph`, `kinds`.
-- **Also holds:** the table of hints already offered, for each design and each caller's seat (decided on
-  2026-12-03). An entry is dropped when its batch ends, 25 calls or 15 minutes as in reflow2, and the table has a
-  fixed largest size (interface 7, section 8).
+- **Also holds:** the table of hints already offered, for each design and each caller's seat, or its connection
+  when it sends none (decided on 2026-12-03 and 2026-12-05). An entry is dropped when its batch ends, 25 calls or
+  15 minutes as in reflow2, and the table has a fixed largest size: 4,096 entries, the one used longest ago going
+  first when it is full (interface 7, section 8; [detailed design 12](detailed-design/12-callpath.md)).
 - **Passes up to `host`:** the "put a design together" function that `tools` offers, so `host` can open a design
   without naming the modules a design is made of.
 - **Which of reflow2's steps are kept:** a step is kept when an acceptance check depends on it. The steps no
@@ -336,7 +337,7 @@ Settled by the owner on 2026-12-03, later the same day:
 | The split of reads and writes in the 100-at-once load | the measured split, 43% reads and 57% writes, in place of 80% and 20% | [the checks](checks.md), section 5 |
 | A tool whose share comes to less than one call in the run of the load | it is called once, so that all 66 are exercised | [the checks](checks.md), section 5 |
 | The limits the run of the load starts from | flo2.io's present ones: 64 open designs, and 15 minutes unused. The lasting limits are still set from the run | [the checks](checks.md), sections 5 and 7; interface 8, section 8 |
-| The table of hints already offered | `callpath` holds it; an entry is dropped when its batch ends (25 calls or 15 minutes, as in reflow2); the table has a fixed largest size | the `callpath` entry; interface 7, section 8 |
+| The table of hints already offered | `callpath` holds it; an entry is dropped when its batch ends (25 calls or 15 minutes, as in reflow2); the table has a fixed largest size, set on 2026-12-05 at 4,096 entries, the one used longest ago going first when it is full | the `callpath` entry; interface 7, section 8; [detailed design 12](detailed-design/12-callpath.md) |
 | How a call across a hub's members stands to the limit on open designs | left open until `hub` is designed in detail | interface 8, section 8; [the checks](checks.md), section 12 |
 | Identity and encryption at the two outward call interfaces | flo2-core asks for neither at either one; and a requirement was added that, hosted, only the gateway can reach flo2-core's port | interfaces 10 and 12; [the checks](checks.md), section 2, row 14 |
 | The sixteen allowed uses with no document | four more interface documents (13 to 16), and a line in interfaces 1, 8 and 11 | section 4 |
@@ -359,6 +360,4 @@ Not decided here:
 
 - The points each interface document lists as not decided.
 - Which on-disk store is the lasting choice. The storage boundary is drawn so that it can be changed.
-- The largest size of the table of hints already offered, and which entry goes first when it is full. Both are
-  set when `callpath` is designed in detail.
 - Speed limits for the tools added to the starting 44.

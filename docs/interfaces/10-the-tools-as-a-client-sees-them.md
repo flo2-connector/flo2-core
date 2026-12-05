@@ -63,13 +63,19 @@ A refusal comes in one of two shapes, as in reflow2, and a client can tell them 
 
 | Shape | When | What it carries |
 |---|---|---|
-| A protocol error | the tool is not known; a handler refuses, or finds its arguments make no sense together; something failed inside; a write sent to a server that serves for reading only | a kind (bad arguments, bad request, internal failure) and a message; a handler's refusal is in the tool's own words |
-| A tool reply marked as an error | the arguments do not fit their published description | every fault, listed in one answer, in reflow2's words |
+| A protocol error | the tool is not known; the call is aimed at two designs, or at a design that is not a readable member of the hub; a handler refuses, or finds its arguments make no sense together; something failed inside, a failed commit among them; a write sent to a server that serves for reading only | a kind (bad arguments, bad request, internal failure) and a message; a handler's refusal is in the tool's own words |
+| A tool reply marked as an error | a refusal made before the handler runs: the arguments do not fit their published description; `echo` is not one of its values; an id holds a hidden character; the writer or the acting agent cannot be recorded in this design; `member` is sent to a design that is not a hub; another write held the design past the wait ("busy") | for arguments that do not fit, every fault, listed in one answer, in reflow2's words; for the others, reflow2's words and that nothing was written. "Busy" is flo2-core's own |
 
 Corrected on 2026-12-05, with [detailed design 11](../detailed-design/11-tools.md): this table first said the opposite for arguments that do not fit and for a
 tool's own refusal. reflow2 0.105.0 does as it is written now, read from its source: 126 places in its handler
 files refuse as "bad arguments" and 12 report an internal failure, and the one reply marked as an error there
 belongs to the tool that calls another, which is not kept.
+
+Completed on 2026-12-05, with [detailed design 12](../detailed-design/12-callpath.md): the table first gave a reply marked as an error only to
+arguments that do not fit. Read from reflow2 0.105.0's source, every refusal made before a handler runs takes
+that shape (the dispatch in `service.rs`; `member` with no hub in `service/view.rs`), and `hub`'s refusals of
+where a call is aimed are protocol errors. "Busy" is flo2-core's own: reflow2 waits for a write with no limit
+(detailed design 12, choice P1).
 
 Which refusals take which shape is reflow2 0.105.0's, tool by tool. The words of a refusal are part of a tool's
 behaviour: agents read them to decide what to do next.
@@ -192,7 +198,10 @@ Decided on 2026-12-03:
   tests become named differences. reflow2 reads the file's tail on every write to hold back end-of-batch hints it
   has already offered this caller. Here that memory is kept in the running program, for each design and each
   caller's seat (interface 7, section 8). What a client can see of it: after a restart a hint may be offered a
-  second time, and a caller that sends no seat is offered each hint each time.
+  second time, and a caller that sends no seat is offered each hint each time. (Changed on 2026-12-05,
+  [detailed design 12](../detailed-design/12-callpath.md), choice P3: a caller that sends no seat is remembered by its
+  connection, as reflow2 remembers one session; only a caller that makes each call on a new connection is
+  offered each hint each time.)
 - **This interface asks for no proof of identity and no encryption of its own.** On a person's own machine the
   client speaks to flo2-core over stdio, and no port is opened. Hosted, the only caller is flo2.io's gateway,
   which has signed the person in ([interface 12](12-what-the-gateway-sends.md)). A requirement added the same
@@ -202,6 +211,13 @@ Decided on 2026-12-05, with [detailed design 11](../detailed-design/11-tools.md)
 
 - **Which refusals take which shape** is reflow2 0.105.0's, and section 3's table now says it as reflow2 does it.
 - **Two fixed lists**, the hub's with `member` on every tool (rule 3; choice L2).
+
+Decided on 2026-12-05, with [detailed design 12](../detailed-design/12-callpath.md):
+
+- **Every refusal made before a handler runs is a reply marked as an error**, as in reflow2, and "busy" with
+  them (section 3; choice P1).
+- **The memory of hints offered** holds at most 4,096 callers, and a caller that sends no seat is remembered by
+  its connection (choices P2 and P3; interface 7, section 8).
 
 Not decided: nothing on this interface's own list. The point interface 7 held about that memory was decided on
 2026-12-03 (interface 7, section 8).

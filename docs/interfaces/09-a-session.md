@@ -88,7 +88,7 @@ All four are asked by `host` of `callpath`.
 4. **Nothing a tool needs in order to be right may live only in the session.** A session may end between any two
    calls. A claim on part of a design is a record in the design, and the seat that owns it is an argument of the
    claim tools. The session's seat names no claim's owner; it is there for the hints, which are remembered for
-   each design and each seat (interface 7, section 8).
+   each design and each seat, or each connection when no seat is sent (interface 7, section 8).
 5. **The host's list of owners grants nothing.** Who may settle intent is decided by the design's own
    contributors and signatures (interface 4).
 6. **A handler never sees the session.** It sees the caller's facts. `kinds` sees only the writer's facts. `hub`
@@ -101,10 +101,15 @@ All four are asked by `host` of `callpath`.
 
 | Failure | When | What the caller is told |
 |---|---|---|
-| Nobody was named, on a write | the call writes and the session names no one | that the write needs a named writer, and how to give one for this way of running |
-| The named writer is not a contributor of this design | `callpath`'s check, stage 4 | the id, and that nothing was written |
+| Intent settled or signed with nobody named | a write that would settle intent or sign, when the session names no one (`kinds`' owner's-word rules, interface 4) | in reflow2's words, what was not set, and that nothing was written. A write with nobody named that settles and signs nothing runs and credits nobody, as in reflow2 |
+| The named writer, or the named acting agent, cannot be recorded in this design | `callpath`'s check through `kinds`, stage 4 | the id, why, and that nothing was written, in reflow2's words |
 | Served for reading only, on a write | the way of running says so | that this server does not write |
 | The design cannot be opened now | hosted, with every open design busy | to try again shortly (interface 12) |
+
+Corrected on 2026-12-05, with [detailed design 12](../detailed-design/12-callpath.md): the first row said a write with nobody
+named is refused. reflow2 0.105.0 refuses no write for want of a name: such a write runs and credits nobody,
+and only settling intent or signing is refused, by the owner's-word rules (interface 4), as interface 12, rule 3
+says ("reads and proposals work").
 
 ## 6. Different from reflow2 0.105.0
 
@@ -113,7 +118,7 @@ All four are asked by `host` of `callpath`.
 | The session is fields of the service object, which every handler can read and change | a value `host` makes and `callpath` narrows | section 1 |
 | Each open design has its own service and its own sessions | one host holds the sessions; a design holds none | section 3, hosting |
 | The acting agent is found by scanning every contributor for the client's name, under the design's lock, on every call | taken only when the call or the gateway names it; nothing is scanned (section 7) | section 3; section 8 |
-| When a connection opens, the client's name is written to a file beside the store and a line to the usage file, on the worker thread | no usage line is written, to start (decided on 2026-12-03; interface 7, section 8); the client's name, if kept, is handed to a writer of its own (rule 7 of the module list) | section 3 |
+| When a connection opens, the client's name is written to a file beside the store and a line to the usage file, on the worker thread | nothing is written: no usage line (decided on 2026-12-03; interface 7, section 8), and the client's name is kept in the session only (decided on 2026-12-05, section 7) | section 3 |
 | State is kept per session, per design, per process and in files beside the store | per call and per connection in the session; everything else in the design | section 3, hosting |
 
 ## 7. Decided by the owner, and not decided
@@ -142,11 +147,14 @@ Decided on 2026-12-05, with [detailed design 11](../detailed-design/11-tools.md)
 - **The session says the running program's version** (section 2). The checks design relied on it (choice C4)
   and no interface had listed it.
 
-Not decided:
+Decided on 2026-12-05, with [detailed design 12](../detailed-design/12-callpath.md):
 
-- **Whether the client's name is recorded when a connection opens.** reflow2 writes it beside the store, with a
-  usage line. The usage line is not written, to start (decided on 2026-12-03; interface 7, section 8). Whether
-  the client's name is kept is step 4's.
+- **The client's name is kept in the session while the connection lasts, written nowhere, and handed to no
+  handler** (choice P4). reflow2 writes it to a file beside the store, with a usage line; read from its source,
+  both are read only by `usage_report`, which is not one of the 66, and no handler of the 66 reads the name.
+- **A write with nobody named runs and credits nobody**, as in reflow2 (section 5, corrected).
+
+Not decided: nothing on this interface's own list.
 
 ## 8. What a check of this interface would show
 

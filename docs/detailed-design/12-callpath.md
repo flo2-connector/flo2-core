@@ -1,0 +1,331 @@
+# Detailed design 12: `callpath`
+
+**Status: agreed by the owner on 2026-12-05** ("yes, i agree with the six choices and the seven changes", to every
+recommendation of section 4 and the changes of section 9). It is the twelfth of the thirteen detailed designs
+([the order](README.md)). It says how `callpath` keeps [interface 9 (a session)](../interfaces/09-a-session.md),
+its side of [interface 7 (a tool)](../interfaces/07-a-tool.md), and its part of
+[interface 10 (the tools as a client sees them)](../interfaces/10-the-tools-as-a-client-sees-them.md), on top of
+the eleven modules whose detailed designs were agreed ([1](01-store.md) to [11](11-tools.md)). No code exists.
+
+It is built on those documents; on the `callpath` entry of the [module list](../modules.md); on interfaces
+[3](../interfaces/03-read-view-and-write-batch.md), [4](../interfaces/04-a-kinds-rules.md),
+[8](../interfaces/08-find-a-design-by-its-id.md), [12](../interfaces/12-what-the-gateway-sends.md),
+[13](../interfaces/13-what-a-kind-offers.md) and [16](../interfaces/16-the-skill-texts.md); and on reflow2
+0.105.0's source, read for this document: in `reflow2-mcp/src`, `service.rs` (`call_tool` and
+`call_tool_unshaped`, the answer to a new connection, the listing, the checks of the writer and the acting
+agent, the read-only refusal, the counts), `service/unit.rs` (the write unit of a call), `service/view.rs` (a call
+across a hub's members), `service/far.rs`, `service/tracked.rs`, `arguments.rs`, `write_sanitize.rs`,
+`receipt.rs`, `cues.rs`, `usage.rs`, `reply_budget.rs`, `caller.rs`, `handshake.rs`, `profile.rs`,
+`tool_listing.rs`, `time_budget.rs`, `deprecation.rs`, `content_policy.rs` and `registry_http.rs`; and
+reflow2-core's `attribution.rs`, `acting.rs`, `identity.rs` (seats) and `graph.rs` (finding a named contributor).
+
+## 1. What `callpath` is for
+
+The steps around every call, as a list of separate stages, and the answer a new connection gets. It is the only
+module that sees a session. It decides what each fact of the session allows, and hands on only a narrowed part:
+the caller's facts to a handler, the writer's facts to a batch, the finder to `hub` (interface 9, rule 6).
+
+It provides interface 9 to `host`: the session's shape is declared here and `host` fills it in (decided
+2026-12-02). With `tools` and `host` it provides interface 10. It uses `tools` (the list, the check of a call's
+arguments, the handlers, the opening text, putting a design together), `hub` (where a call is aimed, and the
+replies put together), `graph` (the view, the batch, the cleaning function) and `kinds` (checking the writer, and
+crediting the writer). It passes "put a design together" up to `host` unchanged.
+
+## 2. Its parts
+
+One crate, `callpath`.
+
+| File | Holds | Drawn from |
+|---|---|---|
+| `session.rs` | the session's shape: the facts said once for a connection and with every call, each with how it was established (interface 9); the three narrowed parts it hands on | the per-session fields of reflow2's service, and the per-call facts `call_tool` sets; `caller.rs` |
+| `opening.rs` | the answer to a new connection: the program's name and version, the protocol versions answered, the opening text (the fixed part from `tools`, and the lines that vary) | `service.rs` `get_info` and `handshake_instructions`; `handshake.rs`; `caller.rs` `handshake_note` |
+| `listing.rs` | the tool list in one of `tools`' two fixed forms, in the protocol's own types, both made once at start (choice P6) | `service.rs` `list_tools`; `service/view.rs` `declare_member`; `tool_listing.rs` |
+| `stages.rs` | a call: the stages in order, each its own function, each handing the next what it found | `service.rs` `call_tool`, `call_tool_unshaped` |
+| `aim.rs` | stage 1: asks `hub` where the call is aimed, runs stages 4 to 9 on each design named, hands the replies to `hub` to put together, under one clock (choice P5) | `service/view.rs` `serve`, `route`, `on_one` |
+| `general.rs` | stage 2's own part: the general arguments taken out after `tools` has checked them (`member`, `echo`, `budget_chars`, `check_only`, `time_budget_ms`), each tool taking the ones its entry declares | `receipt.rs` (`echo`); `service.rs` |
+| `clean.rs` | stage 3: `graph`'s cleaning function run over a write's text; an id that holds a hidden character refused; the cleaned-text note | `write_sanitize.rs` |
+| `caller.rs` | stage 4: who is calling, as this way of running allows; for a write, the read-only refusal and `kinds`' check of the writer and the acting agent; the held-back hints read from the table | `caller.rs`; `service.rs` `writes_for_precheck`, `acting_agent_precheck`, `write_lock` |
+| `batch.rs` | stages 5 and 7: a view, or a batch with the writer's facts and its wait (choice P1); then the writer's credit and the commit, or the discard | `service/unit.rs`; reflow2-core `attribution.rs` |
+| `receipt.rs` | stage 8: a write's reply cut to a receipt, unless `echo` asks for the record | `receipt.rs` |
+| `offered.rs` | stage 9, and the table of hints held back (choices P2, P3): at most three chosen by `tools`' ranks, the block at the end of the reply, their names in the notes | `cues.rs` |
+| `size.rs` | stage 10: the hints block never pushes a reply over its size; through a hub, a reply over its size with what the hub adds is asked for again, smaller | `cues.rs` `attach_block`; `service/view.rs` `within_budget` |
+| `reply.rs` | a handler's answer, or a stage's refusal, made into the protocol's reply or error, in interface 10's shapes (choice P6) | `service.rs` `json_result`, `dyno_err` |
+| `counts.rs` | the connection's counts of reads and writes | `service.rs` `count_call` |
+
+```mermaid
+flowchart TB
+  hostm["host: a connection, a session, a call"]
+  subgraph cp["callpath"]
+    open["opening.rs and listing.rs"]
+    once["stages 1 to 3, once: aim, check, clean"]
+    each["stages 4 to 9, on each design named: caller, view or batch, handler, commit, receipt, hints"]
+    last["stage 10, once: the size"]
+    table["offered.rs: the hints held back"]
+  end
+  tl["tools: list, check, handlers, opening text"]
+  hb["hub: where, and the replies put together"]
+  gph["graph: view, batch, cleaning"]
+  kd["kinds: check and credit the writer"]
+  hostm --> open
+  hostm --> once --> each --> last
+  each --- table
+  open --> tl
+  once --> tl
+  once --> hb
+  each --> gph
+  each --> kd
+  each --> tl
+  last --> hb
+```
+
+## 3. How each ask is carried out
+
+### A connection opens
+
+Asked by `host` with the connection's facts. The answer:
+
+- **The program's name and version**: flo2-core's own. Read from flo2's source: flo2.io's gateway answers a
+  connection with its own name, so this name is seen only on a person's own machine.
+- **The protocol version**: the ones reflow2 0.105.0 answers (decided 2026-12-02), as its protocol library does
+  by default: a client's own version is answered when it is one of the five known and still opens with a
+  handshake; otherwise the newest with a handshake, 2025-11-25.
+- **The opening text**: the fixed part, which `tools` hands over beside the list (decided 2026-12-04), and the
+  lines that vary, in reflow2's words. A design held only in memory gets reflow2's warning that nothing is kept.
+  Behind a gateway, reflow2's line naming the gateway; hosted with no gateway named, reflow2's line that the design
+  is served for others without knowing who is calling; on a person's own machine, nothing. reflow2's line on
+  whether the person's agent has a reminder at the end of a session is not carried: it is read from the settings
+  of whoever runs the server, and `loop_status`'s same field was left out for that reason (detailed design 7,
+  choice C4). Its line for a server that checks signed tokens is not carried (interface 12).
+
+Nothing is written when a connection opens (choice P4). The client's name and version stay in the session while
+the connection lasts.
+
+### Listing the tools
+
+One of `tools`' two fixed forms (choice L2): the hub's form when the design called is a hub and the call names
+the members the caller may read (interface 12, section 3); the plain form otherwise. Both are made into the
+protocol's types once at start. For a client on protocol 2026-07-28 or later, the two caching fields reflow2 adds,
+with reflow2's values. There is no 44-tool listing (decided 2026-12-02).
+
+### A call: the stages
+
+Interface 7, section 4, in order. On a design that is not a hub, "each design" below is the one design.
+
+| # | Stage | Here |
+|---|---|---|
+| 1 | Find the tool; ask `hub` where the call is aimed | A name the list does not hold is refused in reflow2's words. `hub` answers with an aim (interface 8): this design, one member, or every readable member, or a refusal |
+| 2 | Check the arguments; take out the general ones | `tools` checks the arguments against the form it served, and decodes them; every fault comes back in one reply marked as an error. Then `general.rs` takes out the general arguments. A bad `echo` is refused in reflow2's words |
+| 3 | Clean a write's text | Writes only, and not `import_graph`, which `exchange` cleans (decided 2026-12-03). One walk with `graph`'s function. An id that holds a hidden character is refused, not cleaned, as reflow2 does, because cleaning it would name a different record. What was cleaned becomes the note attached at the end, at most 20 places, as reflow2 lists them |
+| 4 | Who is calling; may they write | The caller's facts are built from the session: who the call writes for and how that was established, the acting agent only when the call or the gateway names it (decided 2026-12-02), the seat, the counts, the way of running, the owners as the host names them, the program's version, and the hints held back on this call, read from the table. For a write: served for reading only is refused; otherwise `kinds` checks the writer and the acting agent (section 9, change 3). A write with nobody named runs and credits nobody, as in reflow2; signing and settling intent are `kinds`' rules (interface 4) |
+| 5 | A view, or a batch | A read gets a view, with the stop signal put around it. A write asks `graph` for an ordinary batch with the writer's facts and waits up to 10 seconds (choice P1). "Check only" gets a batch that is always discarded. `get_instructions`, `find_tools` and `mint_seat` need nothing of the design. `import_graph` is handed the open design for `exchange` (interface 7, rule 4) |
+| 6 | Run the handler | Handed its decoded arguments, the view or the batch, the caller's facts, the size allowed for the reply and, for the four tools of `hub`, the finder |
+| 7 | Commit or discard | A reply on a batch: `kinds` credits the writer for the records the batch named, then the batch is committed. A failed credit fails the batch (interface 13). Anything else, and every "check only", is discarded |
+| 8 | A write's receipt | A write's reply that is not an error, unless `echo` asks for the record: values over 200 characters given by their size, the fields at risk kept whole, and reflow2's note on how to get the record back |
+| 9 | Hints | From the hints the handler returned as data, at most three, by `tools`' ranks as reflow2 chooses them, in a block of at most 600 characters at the end of the reply, their names in the notes under reflow2's name for them. None on a list, a refusal, or a reply already over its size. Then the table records what was offered and what this call acted on |
+| 10 | Hold the reply to its size | The size is `budget_chars`, or 30,000 characters, as in reflow2. A handler holds its own reply to it (detailed design 11); this stage keeps the block from pushing it over. Through a hub, see below |
+
+reflow2's stage 11, a line about the call in a usage file, is not carried (decided 2026-12-03).
+
+After the reply, the connection's counts move: each call once, refused or not, and an unknown tool as a read, as
+reflow2 counts them.
+
+### A call across a hub's members
+
+Stages 1 to 3 run once, on the hub, against the hub's form of the list (choice P5). Stages 4 to 9 run on each
+design `hub` names, with the same session facts (interface 8, rule 3): the member's own check of the writer, its
+own view or batch, its own entry in the hints table. The owners the host named for the hub are not handed to a
+member. `hub` puts the replies together (detailed design 9): a member that refused or failed becomes its part's
+error, in reflow2's form. One clock covers the call, 25 seconds unless the tool is given a time, counted from when
+the call arrived; members are held one at a time (choice H3).
+
+Stage 10 runs once. When the call ran on the hub alone or on one member, the reply is measured with what the hub
+adds (the marks on ids and the note). If that is over the size, the design is asked again with a smaller size,
+at most four times, as reflow2 does. A read on every member is held by each design's own size, and the list of
+hits by `hub` (choice H5).
+
+### Checking and crediting the writer
+
+Both are asked of `kinds`. The check (section 9, change 3) reads one contributor by its id. If there is none, it
+reads an actor by that id, for reflow2's words that the id is of the wrong kind. If a name was given in place of
+an id, it finds the contributors by `name`, an indexed property, as detailed design 6 already lists, for
+reflow2's hint. The acting agent is a contributor by its id, of the kind "automated agent". Nothing is scanned
+(interface 9, section 8). The credit is asked once per batch, before the commit (interface 4).
+
+### Waiting for a batch, and "busy"
+
+`graph`'s batch waits up to the time it is given, then answers "busy" (interface 3, rule 4). `callpath` gives 10
+seconds, or less if the stop signal is raised first (choice P1). The caller is then told, in a reply marked as an
+error, that another write on this design held it for 10 seconds, that nothing was written, and to send the same
+call again. `callpath` does not try again. A read never waits.
+
+### The table of hints held back
+
+reflow2 holds back six end-of-batch hints (`detect_gaps`, the detect-and-ask skill, `detect_defects`, the
+check-health skill, `loop_status`, `governed_by`) from a caller who was offered one within its last 25 calls and
+15 minutes and has not called it since. Here the same rule is kept in a table in the running program, shared by
+every open design.
+
+- **Key**: the design and the seat; or the design and the connection, when no seat is sent (choice P3).
+- **What an entry holds**: how many calls the key has made on the design, and for each of the six, the call and
+  the time it was last offered and whether a later call acted on it. Every call of the key counts, reads too, as
+  reflow2 counts every line of a session. Calling the tool a hint names, or reading the skill it names, acts on
+  it.
+- **Size** (choice P2): at most 4,096 entries. An entry not used for 15 minutes holds nothing back and is dropped.
+  When the table is full, the entry used longest ago goes first.
+- **Locking**: one short lock, held only to read or change one entry, never across a handler.
+
+### The stop signal, and the time a call may take
+
+The stop signal comes in the session: it is raised when the client cancels, the connection drops, or the call's
+time is over. `callpath` puts it around the view or the batch before the handler runs (interface 9, rule 7). The
+times are reflow2's, to start: `loop_status` 20 seconds unless it is given `time_budget_ms`; a call across a
+hub's members 25 seconds. No other call has a time of its own until the measurement of interface 12, section 6,
+sets one. Each clock starts when the call arrived.
+
+### Putting a design together
+
+`tools`' function, passed up to `host` unchanged (interface 7, section 3).
+
+## 4. Choices
+
+Each recommendation below was taken by the owner on 2026-12-05, and is what is decided.
+
+| # | Choice | Ways it could go | Recommendation | Why |
+|---|---|---|---|---|
+| P1 | How long a write waits for the design, and whether `callpath` tries again (interfaces 3 and 7, not decided) | reflow2's way: wait with no limit, never "busy", never again; wait until the stop signal; a fixed wait, then "busy"; a fixed wait and one more try | **Wait up to 10 seconds, then answer "busy". Never try again inside.** The answer is a reply marked as an error, the shape reflow2 gives every refusal before anything ran | reflow2 waits with no limit, so behind flo2.io a write stuck behind a long one ends at the gateway's 30-second limit with no word from the design. A wait well under that always answers, and says what happened. 10 seconds is ten writes at the agreed one-second limit. At the agreed load (20 calls a second over 25 designs, 57% of them writes) a design sees about one write every two seconds, so a wait is rare and short. Trying again is a longer wait under another name; the caller can send the call again, and the reply tells it to. The number is checked by the load run |
+| P2 | The largest size of the hints table, and which entry goes first when it is full (module list and interface 7: set here) | a fixed number for each open design; one table for the program with a fixed number of entries | **One table, at most 4,096 entries. An entry unused for 15 minutes is dropped; when full, the entry used longest ago goes first** | After 15 minutes unused an entry holds nothing back (reflow2's own window), so dropping it changes nothing a caller sees. The load run has 100 callers; 4,096 is forty times that. A table per design would multiply by the 64 designs open at once. Losing an entry is what a restart does, which was accepted on 2026-12-03: a hint may be offered once more. At most about 1.2 MB |
+| P3 | Whose memory of hints a caller that sends no seat has | each hint each time, as written on 2026-12-03; the connection stands in for the seat | **The connection, when no seat is sent** | On a person's own machine nothing sends a seat, so under the 2026-12-03 wording every local caller is offered every end-of-batch hint on every write. reflow2 holds them back there: one program, one session, one seat. A connection is one caller's (interface 9, rule 8). Hosted, flo2.io sends a seat and nothing changes. A client that makes each call on its own connection (protocol 2026-07-28) is offered each hint each time, as the 2026-12-03 wording says. It changes a decided sentence in three documents (section 9, change 5) |
+| P4 | Whether the client's name is recorded when a connection opens (interface 9, not decided) | as reflow2: a file beside the store and a line in the usage file; kept in the session only; kept in the session and handed to handlers | **Kept in the session while the connection lasts, written nowhere, and handed to no handler** | Read from reflow2's source: the file and the line are read by `usage_report`, which is not one of the 66. Otherwise the client's name chose a reply's shape (not carried, 2026-12-02) and guessed the acting agent (dropped, 2026-12-02). No handler of the 66 reads it. Hosted, reflow2 writes that file on the server's disk beside each design. Interface 7 lists it among the caller's facts; it comes out (section 9, change 6) |
+| P5 | Which stages run once and which on each design, in a call across a hub's members | reflow2's way: the whole call again on a fresh session of each member; stages 1 to 3 once, 4 to 9 on each design with the same session, 10 once | **1 to 3 once, 4 to 9 on each design, 10 once** | Once the member's mark is taken off, the arguments are the same on every design, so checking and cleaning them again finds nothing new (interface 7, rule 11: each stage reads the arguments once). The writer's check, the view or batch and the hints are each design's own (interface 8, rule 3). reflow2's fresh session makes a member's `loop_status` say "not counted", and leaves a call aimed at one member uncounted on the hub's connection. Here the counts are the connection's: a named difference in `loop_status`'s `counted` through a hub |
+| P6 | Where the replies are made into the protocol's types (choice L7 put the protocol's SDK in `callpath` and `host` only) | `callpath` answers in the SDK's types and `host` carries them; `callpath` answers in types of its own and `host` turns them into the SDK's | **`callpath` answers in the SDK's types; `host` carries them and holds the connections** | Stages 9 and 10, and the replies `hub` puts together, measure and shape what the client receives: the notes, the block, the size. Done on the SDK's own reply, what is measured is what is sent; turned later, the measuring would be of a copy. `host` stays the only module with the transport, the sessions and the gateway; `callpath` uses only the SDK's message types. Both crates name the SDK, which L7 already accepted |
+
+## 5. Failures
+
+Interface 7, section 6, and interface 9, section 5, with the shapes of interface 10 and reflow2's words:
+
+| Failure | Stage | Shape | What it carries |
+|---|---|---|---|
+| The tool is not known | 1 | protocol error, bad arguments | reflow2's words, naming `find_tools` |
+| Aimed at two designs, or at a design that is not a readable member | 1 | protocol error, bad arguments | reflow2's words ("REFUSED, and nothing ran: …") |
+| `member` sent to a design that is not a hub | 1 | reply marked as an error | reflow2's words |
+| The arguments do not fit | 2 | reply marked as an error | every fault, in reflow2's template |
+| `echo` is not one of its values | 2 | reply marked as an error | reflow2's words |
+| An id holds a hidden character | 3 | reply marked as an error | reflow2's words, naming the place |
+| A write on a design served for reading only | 4 | protocol error, bad request | reflow2's words |
+| The writer or the acting agent cannot be recorded | 4 | reply marked as an error | reflow2's words: who, why, and that nothing was written |
+| Busy | 5 | reply marked as an error | how long was waited; nothing was written; send the call again (P1) |
+| Stopped | any read | as each tool reports it | `loop_status` and a call across members name what they did not reach, as in reflow2 |
+| The handler refused, found its arguments make no sense, or met a failure | 6 | protocol error | the handler's words, unchanged (detailed design 11) |
+| The credit failed | 7 | protocol error, internal failure | the failure; nothing was written |
+| The commit failed | 7 | protocol error, internal failure | reflow2's words: the call succeeded, nothing was written, send it again |
+
+## 6. Threads, memory and disk
+
+- **Threads:** none of its own. A call runs on the task `host` gives it. A call across members asks them one after
+  another, on the same task, under one clock.
+- **Waiting:** for a batch only, up to 10 seconds (P1); and for the table's short lock, never held across a
+  handler. Never on a file.
+- **Memory:** the hints table, at most about 1.2 MB (P2); the two forms of the list in the protocol's types, made
+  once. For each connection, its session. For each call, its arguments, its view or batch, and its reply.
+- **Disk:** none. No file is opened, read or written (P4; stage 11 not carried).
+- **Set by measurement:** the 10-second wait (P1) and the 4,096 entries (P2), with the load run; a time for every
+  call (interface 12, section 6).
+
+## 7. What comes from reflow2 0.105.0
+
+| From | What happens to it |
+|---|---|
+| `service.rs` `call_tool` and `call_tool_unshaped` (75 and 435 lines) | `stages.rs`, as separate stages |
+| `profile.rs`: the tool that calls another, and the 44-tool listing | not carried (decided 2026-12-02) |
+| `content_policy.rs`: a reply shaped by the client's name | not carried (decided 2026-12-02) |
+| `service/tracked.rs`: a design pinned by its export file, read for a call; a copy of every call's arguments | not carried: no export file is kept beside a store (decided 2026-12-03); a pinned design is reached through the finder (choice H4) |
+| `deprecation.rs`: on every call a copy of the arguments, walked up to 18 times after the reply | not carried until there is something to remove (decided 2026-12-02); when it is built it walks the arguments once (interface 7, rule 11) |
+| `arguments.rs`: the check | `tools`' (detailed design 11); stage 2 asks for it |
+| `receipt.rs`: `echo` and cutting a reply | `general.rs` and `receipt.rs` |
+| `write_sanitize.rs` | the function is `graph`'s (detailed design 3); `clean.rs` runs it |
+| `caller.rs`: four ways a caller is known | three: a person's own machine, hosted behind a gateway, hosted with none. The signed token is not carried (interface 12) |
+| `service.rs` `effective_acting_agent`: every contributor scanned for the client's name, on every call | not carried (decided 2026-12-02) |
+| `service.rs` `writes_for_precheck`, `acting_agent_precheck`; reflow2-core `require_contributor` | `kinds`' check of the writer (section 9, change 3), asked by `caller.rs`; the name hint read by an index, not a scan |
+| `service/unit.rs`: the lock taken at a handler's first write, with no limit on the wait | `batch.rs`: the batch opened before the handler, waited for up to 10 seconds (P1) |
+| reflow2-core `attribution.rs`: the credit drawn when the call lets go, a failure only printed | `kinds`' credit before the commit; a failure fails the batch (decided 2026-12-05) |
+| `service/far.rs`: before every call behind a gateway, the design's references to other designs read, and each far design read | not carried: the readings feed the reasoning evaluator, which is not carried (decided 2026-12-03) |
+| `cues.rs`: the usage file's last 256 KB read and parsed before every write; the block chosen and attached | `offered.rs`: the table in its place (P2, P3); the choosing and the block kept; the ranks in `tools`' `hints.rs` |
+| `usage.rs`: a line about every call, written on the call's own thread | not carried (decided 2026-12-03) |
+| `handshake.rs`: the client's name in a file beside the store, and a usage line, when a connection opens | not carried (P4) |
+| `nudge.rs`: the line on a session-end reminder in the opening text | not carried (as choice C4) |
+| the read-hint memory, the write counter that refreshes it, and the export started after a commit | not carried: a read carries no `loop_hint` (detailed design 11), and no export file is kept |
+| `service/view.rs`: `serve`, `route`, `on_one`, `within_budget`, `reply_value` | where a call is aimed and how replies are put together are `hub`'s (detailed design 9); running each design and asking again within the size are `aim.rs` and `size.rs` (P5) |
+| `time_budget.rs`: 20 seconds for `loop_status`, 25 for a call across members | kept |
+| `registry_http.rs`: the "busy" answers when a design cannot be opened | `host`'s |
+| `service.rs` `count_call` | `counts.rs`: every call counted once, on its connection (P5) |
+| the program's name, `reflow2-mcp` | flo2-core's own name; seen only on a person's own machine |
+
+## 8. Tests
+
+The planned checks of interface 9 (section 8), and those of interfaces 7 and 10 that are about the stages, run
+with `tools` over designs in the in-memory store. Its own tests:
+
+- with any one stage marked "step 4" in interface 7 left out, every other stage's tests still pass (interface 7,
+  rule 9);
+- a counter of the passes over a call's arguments reads one for each stage that reads them, on a plain design and
+  through a hub (interface 7, rule 11; P5);
+- a write behind a batch held for 11 seconds is answered "busy" after 10, and the commit number has not moved; one
+  held for 2 seconds runs (P1);
+- with the table full, a new key drops the entry used longest ago, and an entry unused for 15 minutes is gone (P2);
+- over one connection that sends no seat, an end-of-batch hint offered on a write is held back on the next write,
+  and offered again once the call it names is made, as reflow2 does over one session (P3);
+- opening a connection leaves the disk as it was, and no handler's arguments name the client (read from the types)
+  (P4);
+- through a hub, a member's `loop_status` reads the connection's counts, and a call aimed at one member is counted
+  once (P5);
+- what is measured for the size is the reply as sent: when a handler's reply fits, the reply the client receives
+  fits (P6);
+- each failure of section 5 has its shape and reflow2's words;
+- the crate opens no file, and its sources do not name `skills` (interface 16, rule 6).
+
+## 9. Changes this asks of interface documents
+
+All seven were made on the owner's word of 2026-12-05.
+
+1. **Interface 10, section 3: which refusals take which shape.** The table gives a reply marked as an error only
+   to arguments that do not fit. Read from reflow2 0.105.0's source, the same shape carries every refusal made
+   before a handler runs: a writer or an acting agent the design cannot record, an id holding a hidden
+   character, a bad `echo`, and `member` sent to a design that is not a hub. "Busy" joins them (P1). The
+   protocol error row gains `hub`'s refusals of where a call is aimed: two designs named, or a design that is not
+   a readable member.
+2. **Interface 9, section 5: a write with nobody named.** The row says such a write is refused. reflow2 refuses no
+   write for want of a name: it runs and credits nobody, and only signing or settling intent is refused, by the
+   owner's-word rules (interface 4, rule 3), as interface 12, rule 3 says ("reads and proposals work"). The row
+   becomes "intent settled or signed with nobody named", raised by `kinds`. Section 7: the client's name,
+   decided (P4).
+3. **Interface 13, section 2: one more ask from `callpath`, "check the writer"**: a read view, who the write is
+   for, and the acting agent; done, or the refusal in reflow2's words. Interface 7 (stage 4) and interface 9
+   (rule 1) say `callpath` checks the writer "through `kinds`", and interface 13 lists no ask for it. A dated note
+   in the agreed [detailed design 6](06-kinds.md) says that `common/credit.rs` answers it, from reflow2's
+   `require_writes_for` and `require_acting_agent`.
+4. **Interfaces 3 and 7: how long a batch is waited for, and no second try** (P1), moved to decided; interface 7's
+   "busy" row says 10 seconds.
+5. **The hints table** (P2, P3): interface 7, section 8; interface 10, section 9; the hints lines of
+   [the checks](../checks.md); and the module list's "not decided" line. Each says the size and which entry goes
+   first, and that the connection stands in for a seat that is not sent, with a dated note where it changes the
+   2026-12-03 sentence "a caller that sends no seat is offered each hint each time".
+6. **Interface 7, section 3: the client's name taken out of the caller's facts** (P4).
+7. **Interface 7, section 4, stage 1**: "run the rest once for each design it names" becomes "stages 2 and 3 run
+   once; stages 4 to 9 run for each design it names; stage 10 runs once, on what `hub` puts together" (P5).
+
+The first two correct lines that do not match reflow2. None of the others changes what a client is promised,
+apart from P3, which holds back on a person's own machine the hints reflow2 holds back there.
+
+## 10. Left for the owner
+
+Nothing. The owner ruled on 2026-12-05 and took each recommendation:
+
+1. **P1:** a write waits up to 10 seconds for its batch, then "busy"; no second try.
+2. **P2:** one hints table of at most 4,096 entries; an unused entry dropped after 15 minutes; the one used
+   longest ago first when full.
+3. **P3:** the connection stands in for a seat that is not sent.
+4. **P4:** the client's name kept in the session only, written nowhere, handed to no handler.
+5. **P5:** in a call across a hub's members, stages 1 to 3 once, 4 to 9 on each design, 10 once.
+6. **P6:** `callpath` answers in the protocol SDK's types; `host` carries them.
+7. **Section 9:** the seven changes, to interfaces 10, 9, 13, 3 and 7, the checks, the module list, and a dated
+   note in detailed design 6, made.

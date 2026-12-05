@@ -59,6 +59,7 @@ registered with `graph` so that `create_node` meets them too, is the table in in
 | Ask | Given | Answer |
 |---|---|---|
 | Credit the writer | the batch; the records the batch touched; the writer's facts | done: `kinds` draws the author links through the batch, before the commit (interface 4, section 4) |
+| Check the writer, before a write's batch is opened | a read view; who the write is for; the acting agent, if one is named | done; or the refusal in reflow2's words: no contributor has that id (with reflow2's hint when a name was given in place of an id), the id is an actor's where a contributor is needed, or the acting agent is not a contributor of the kind "automated agent". It reads by id and by the indexed `name`, and scans nothing (added 2026-12-05, [detailed design 12](../detailed-design/12-callpath.md)) |
 
 ### Asked by `checks`
 
@@ -104,6 +105,7 @@ registered with `graph` so that `create_node` meets them too, is the table in in
 |---|---|---|
 | Refused by a kind's rule | a constructor, a status move or a typed link | the kind's refusal, unchanged |
 | The credit failed | `callpath` asks for the writer's credit | the failure met; the batch fails with it |
+| The writer or the acting agent cannot be recorded | `callpath` asks to check the writer | reflow2's words; no batch is opened and nothing is written |
 | Storage failed, or stopped | any read or write | the failure, unchanged |
 
 ## 5. Different from reflow2 0.105.0
@@ -146,6 +148,12 @@ Decided on 2026-12-05, with [detailed design 7](../detailed-design/07-checks.md)
   above, which named the near-match check.
 - **An unsigned acknowledgement** is refused when the call has nobody established; when a caller is established and names no approver, it is recorded with a note, as reflow2 records it (rule 6).
 
+Decided on 2026-12-05, with [detailed design 12](../detailed-design/12-callpath.md):
+
+- **`callpath` asks `kinds` to check the writer** (section 2), before a write's batch is opened. Interfaces 7
+  (stage 4) and 9 (rule 1) said `callpath` checks the writer through `kinds`, and this document listed no ask
+  for it.
+
 ## 7. Not decided
 
 - **Which questions `checks` asks of each kind.** Each is listed when the check that asks it is brought over
@@ -158,6 +166,8 @@ For step 4.
 - Each of the 33 tools the module list gives to `kinds` reaches its record through a unit of `kinds`; no handler
   writes such a record straight through the batch (read from the crates' sources).
 - `callpath` asks for the writer's credit exactly once for each batch it commits (counted).
+- A write naming a writer the design does not hold is refused before its batch is opened, and the read counter
+  shows no read of every contributor.
 - A question `checks` asks of a kind leaves the commit number as it was, and stays within a number of reads set
   for it (read counter).
 - An acknowledgement recorded by a report tool on a call with nobody established is refused in reflow2's words;

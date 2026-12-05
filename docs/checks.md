@@ -313,7 +313,10 @@ A check cannot be finished until these are said. None is assumed here.
   until the batch ends (25 calls or 15 minutes). Here that memory is a table in the running program, for each
   design and each caller's seat. A restart forgets it, so a hint may be offered a second time; a caller that
   sends no seat is offered each hint each time. Two cases are new: a hint offered once to a seat is held back on
-  that seat's next write, and a caller with no seat is offered it again.
+  that seat's next write, and a caller with no seat is offered it again. (Changed on 2026-12-05,
+  [detailed design 12](detailed-design/12-callpath.md), choice P3: a caller that sends no seat is remembered by its
+  connection, as reflow2 remembers one session; only one that makes each call on a new connection is offered
+  each hint each time.)
 - **Where the kept reasoning parts sit** (interface 4, section 9): the note on a read is registered for every
   record type, and the kept parts sit in two existing units of `kinds`, with no unit of their own.
 - **Each tool's share of the 100-at-once load is its share of real use**, counted from flo2.io's call log
@@ -329,7 +332,9 @@ A check cannot be finished until these are said. None is assumed here.
 - **The run of the load starts from what flo2.io uses today**: 64 open designs, and 15 minutes unused
   (section 5). The lasting limits are set from the run.
 - **`callpath` holds the table of hints already offered** (interface 7, section 8). An entry is dropped when
-  its batch ends, and the table has a fixed largest size.
+  its batch ends, and the table has a fixed largest size. The size was set on 2026-12-05
+  ([detailed design 12](detailed-design/12-callpath.md), choice P2): at most 4,096 entries, an entry unused for 15
+  minutes dropped, and the one used longest ago first when the table is full.
 - **How a call across a hub's members stands to the limit on open designs is left open** until `hub` is
   designed in detail (section 12).
 - **Neither outward call interface asks for proof of identity or encryption of its own** (interfaces 10 and

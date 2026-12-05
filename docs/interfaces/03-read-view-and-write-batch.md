@@ -216,9 +216,13 @@ Decided on 2026-12-05, with [detailed design 11](../detailed-design/11-tools.md)
 - **A batch may set the design's name** (choice L6), so that `design_identity` with `label` keeps reflow2's
   behaviour now that the name is kept in `meta` and not in a file beside the store.
 
-Not decided:
+Decided on 2026-12-05, with [detailed design 12](../detailed-design/12-callpath.md):
 
-- **How long asking for a batch waits** before "busy", and whether `callpath` tries again.
+- **How long asking for a batch waits** (choice P1): `callpath` gives up to 10 seconds, less if the call's stop
+  signal is raised first, and does not try again. The caller is told that another write held the design, that
+  nothing was written, and to send the call again. The number is checked by the load run.
+
+Not decided: nothing on this interface's own list.
 
 ## 8. What a check of this interface would show
 

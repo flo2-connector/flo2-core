@@ -68,7 +68,7 @@ One entry in the tool list per tool. `callpath` reads the entry; it never reads 
 | Its arguments, decoded and already checked | always |
 | A read view of one design | the tool reads |
 | A write batch of one design | the tool writes; the batch was opened by `callpath` with the writer's facts (interface 4) |
-| The caller's facts: who the call is for and how that was established, the acting agent, the seat, the client's name, the counts of this session's reads and writes, and what this way of running allows; the end-of-batch hints held back on this call; the design's owners as the host names them; the running program's version and whether a newer one is installed (the last three added on 2026-12-05, [detailed design 11](../detailed-design/11-tools.md)) | always; a part of the session (interface 9), not the whole |
+| The caller's facts: who the call is for and how that was established, the acting agent, the seat, the counts of this session's reads and writes, and what this way of running allows; the end-of-batch hints held back on this call; the design's owners as the host names them; the running program's version and whether a newer one is installed (the last three added on 2026-12-05, [detailed design 11](../detailed-design/11-tools.md); the client's name taken out on 2026-12-05, [detailed design 12](../detailed-design/12-callpath.md), as no handler reads it) | always; a part of the session (interface 9), not the whole |
 | The size allowed for the reply | always |
 | When the call arrived, and the stop signal | always; already put around the view |
 | The finder | only for the four tools of `hub` (interface 8) |
@@ -100,7 +100,7 @@ and whether flo2-core does is settled from the acceptance checks, as the module 
 
 | # | Stage | Kept because |
 |---|---|---|
-| 1 | Find the tool. Ask `hub` where the call is aimed, and run the rest once for each design it names | needed: interface 8 |
+| 1 | Find the tool. Ask `hub` where the call is aimed. Stages 2 and 3 run once; stages 4 to 9 run for each design it names; stage 10 runs once, on what `hub` puts together (decided 2026-12-05, [detailed design 12](../detailed-design/12-callpath.md), choice P5) | needed: interface 8 |
 | 2 | Check the arguments; take out the general arguments that are `callpath`'s own | needed: this interface |
 | 3 | Clean hidden characters out of a write's text; refuse an id that holds one | step 4 |
 | 4 | Read who is calling from the session; for a write, check that the writer is a contributor of this design, that the acting agent is one, and that the design is not served for reading only | needed: interfaces 4 and 9 |
@@ -150,7 +150,7 @@ until there is something to remove (interface 10, section 9).
 | Tool not known | stage 1 | the name asked for |
 | Arguments do not fit | stage 2 | every fault, in reflow2's words |
 | The writer is not a contributor of this design, or may not write | stage 4 | which rule refused, and nothing was written |
-| Busy | stage 5 | another write is in progress; how long was waited (interface 3) |
+| Busy | stage 5 | another write held the design for the 10 seconds waited; nothing was written; send the call again (interface 3; decided 2026-12-05) |
 | Refused, bad arguments, or a failure from the handler | stage 6 | the handler's words, unchanged |
 | The commit failed | stage 7 | that nothing was written |
 | Stopped | any stage reading the design | that the call ran past its time or was cancelled |
@@ -187,10 +187,11 @@ Decided on 2026-12-03:
   Here that memory is a table in the running program, kept for each design and each caller's seat (interface 9),
   and no file is read or written. It costs two things. A restart forgets the table, so a hint may be offered a
   second time. A caller that sends no seat is offered each hint each time, which is what reflow2 does for a
-  design that has no usage file. `usage_report`, the file's reader, is not one of the 66.
+  design that has no usage file (changed on 2026-12-05, below). `usage_report`, the file's reader, is not one of
+  the 66.
 - **`callpath` holds stage 9's table, and an entry is dropped when its batch ends** (25 calls or 15 minutes, as
   in reflow2). The table has a fixed largest size. The number, and which entry goes first when the table is
-  full, are set when `callpath` is designed in detail.
+  full, are set when `callpath` is designed in detail (set on 2026-12-05, below).
 
 Decided on 2026-12-04:
 
@@ -209,9 +210,20 @@ Decided on 2026-12-05, with [detailed design 11](../detailed-design/11-tools.md)
   reflow2's wording of an owner's hint; and the running program's version, which `checks` relies on (detailed
   design 7, choice C4).
 
-Not decided:
+Decided on 2026-12-05, with [detailed design 12](../detailed-design/12-callpath.md):
 
-- **Whether `callpath` tries again on "busy"**, and for how long (also open in interface 3).
+- **"Busy"** (choice P1): a write waits up to 10 seconds for its batch, less if the stop signal is raised
+  first, and `callpath` does not try again (section 6; interface 3).
+- **The table of hints held back** (choices P2 and P3): one table for the program, at most 4,096 entries. An
+  entry unused for 15 minutes is dropped, as it then holds nothing back; when the table is full, the entry used
+  longest ago goes first, which for that caller is what a restart does. A caller that sends no seat is
+  remembered by its connection, as reflow2 remembers one session, so on a person's own machine the hints are
+  held back as reflow2 holds them. A caller that makes each call on a new connection is offered each hint each
+  time.
+- **The client's name is not among the caller's facts** (choice P4; section 3): no handler of the 66 reads it.
+- **Which stages run once in a call across a hub's members** (choice P5; section 4, stage 1).
+
+Not decided: nothing on this interface's own list.
 
 ## 9. What a check of this interface would show
 

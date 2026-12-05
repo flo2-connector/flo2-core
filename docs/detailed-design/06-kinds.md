@@ -56,7 +56,7 @@ The shared part, `common`:
 | `keep_prior.rs` | keeping a revised record's earlier content as a snapshot, when no snapshot already holds it (choice K3) | `temporal.rs` `preserve_prior_state`, `prior_state_coverage`; `capture.rs` `revision_of` |
 | `prose.rs` | a status that has moved past its prose; a settled question whose prose still reads open; a name that still reads open | `prose_currency.rs` |
 | `drawn.rs` | the reply's sentences for links drawn and already present | `drawn_edges.rs` |
-| `credit.rs` | the writer's credit, asked for by `callpath` once per batch | `attribution.rs` |
+| `credit.rs` | the writer's credit, asked for by `callpath` once per batch; and the check of the writer, asked before a write's batch is opened (added 2026-12-05) | `attribution.rs`; `acting.rs` |
 | `definitions.rs` | the definitions `views` and `search` are handed (decided 2026-12-05, choices V1 and T6) | `detect.rs`, `structure.rs`, `search.rs` constants |
 
 The public types:
@@ -153,6 +153,15 @@ an error, and that is kept).
 Once per batch, before the commit: for each record the batch named (interface 3, decided 2026-12-05, choice
 G8), except snapshots and contributors, an author link to the person the write is for, as reflow2 draws it. A
 batch that only drew links credits nothing, as in reflow2. A failure fails the batch (interface 13, rule 4).
+
+### The writer's check, asked by `callpath`
+
+Added on 2026-12-05, with [detailed design 12](12-callpath.md) (interface 13, section 2). Before a write's batch
+is opened, through a read view: the contributor by the id the write is for; if there is none, an actor by that
+id, for reflow2's words that the id is of the wrong kind; if a name was given in place of an id, the
+contributors by `name`, an indexed property, as the reads below list, for reflow2's hint; and the acting agent,
+if one is named, a contributor of the kind "automated agent", by its id. reflow2's `require_writes_for` and
+`require_acting_agent`, with their words. Nothing is scanned.
 
 ### A question from `checks`
 
