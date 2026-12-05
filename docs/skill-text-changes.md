@@ -1,0 +1,2042 @@
+# The skill texts: every sentence that changes
+
+**Status: agreed by the owner on 2026-12-05** ("go with your recommendations to the 5 questions"), the day it was
+written, before the `skills` crate is built. It is
+the document that choice S1 of [detailed design 10](detailed-design/10-skills.md) calls for: every sentence of the
+kept skill texts and the opening instructions that changes, before and after. Interface
+[16 (the skill texts)](interfaces/16-the-skill-texts.md), rule 3, says why: no served text may name a tool that
+is not one of the 66. No code exists.
+
+## 1. What was read, and how far to trust it
+
+- **The texts:** reflow2 0.105.0's fourteen kept skills, `getting-started/skills/<name>/SKILL.md`, and its
+  `getting-started/AGENTS.md` and `getting-started/POINTER.md`. That is the folder reflow2's build embeds
+  (`crates/reflow2-mcp/build.rs`, `kit_dir()`, lines 162-170). The copies under `.claude/skills` are
+  byte-identical at that version. No line in the sixteen texts is marked as hosted-only or local-only, so every
+  change below holds for both ways of running.
+- **One sentence that is not in a text file:** the line that heads the list of skills every new connection is
+  given is built in code (`skills.rs`, `catalogue()`). It names two tools that are not kept, so it is listed too.
+- **The 66:** the 44 of reflow2's short list (`LITE_TOOLS`, `profile.rs`), without the tool that calls another
+  by name, and the 22 added ([what the 66 kept tools reach](what-the-66-tools-reach.md), section 3).
+- **What counts as naming a tool:** one of reflow2 0.105.0's served tool names, backquoted, or bare where it is
+  used as a tool. Left as they are: a link's name where the sentence is about the link in the design, not the
+  tool (`a retargeted satisfies`); an argument's name (`verifies`, `answers`); and the slash commands of kept
+  skills (`/req`, `/gaps`, `/where`, `/note`, `/log-issue`).
+- **How the list was made:** a helper read every text and wrote each change as data, with its reason and the
+  place in reflow2's source that supports it. A script matched every "before" against the texts at
+  v0.105.0: all match. Read by hand: five samples spread across the texts, every change that touches a line of
+  reasoning, and every change the helper marked uncertain. Seven were corrected (section 3). The others are the
+  helper's reading, which is why every one is set out below for the owner.
+
+## 2. The counts
+
+| Text | Changes | Naming a tool not kept | Pointing at a skill not kept | A step of a line of reasoning | Removed outright |
+|---|---:|---:|---:|---:|---:|
+| AGENTS.md | 29 | 22 | 2 | 5 | 10 |
+| POINTER.md | 1 | 1 | 0 | 0 | 1 |
+| the skill list in the opening (code) | 1 | 1 | 0 | 0 | 0 |
+| adopt | 22 | 20 | 2 | 0 | 5 |
+| brainstorm | 10 | 3 | 0 | 7 | 5 |
+| capture-intent | 27 | 19 | 1 | 7 | 7 |
+| capture-session | 7 | 6 | 1 | 0 | 0 |
+| detect-and-ask | 21 | 20 | 1 | 0 | 1 |
+| genesis | 6 | 5 | 1 | 0 | 0 |
+| hub | 4 | 2 | 2 | 0 | 2 |
+| jot | 2 | 2 | 0 | 0 | 0 |
+| link-artifacts | 5 | 4 | 1 | 0 | 0 |
+| optimize | 1 | 1 | 0 | 0 | 0 |
+| plan-increments | 6 | 4 | 2 | 0 | 1 |
+| revise-design | 9 | 5 | 4 | 0 | 0 |
+| root-cause | 12 | 10 | 1 | 1 | 5 |
+| where-am-i | 6 | 6 | 0 | 0 | 5 |
+| **All** | **169** | **131** | **18** | **20** | **42** |
+
+A change is the smallest piece that reads on its own: a sentence, a list item or a table row. Where an item of a
+numbered list is removed, the list is renumbered; that is not listed change by change.
+
+## 3. The rules applied
+
+1. **A link tool that `draw_edges` also runs becomes a `draw_edges` item** (S1): "call `satisfies`" becomes
+   "a `satisfies` item of `draw_edges`". An item names its helper by that tool's name (`DrawEdgeItem.tool`,
+   `bulk_edges.rs` 150-157), and `draw_edges` runs 30 of them (`HELPERS`, `bulk_edges.rs` 60-91).
+2. **A record with no kept tool of its own is made with `create_node` and its type** (S1): "`add_component`"
+   becomes "`create_node` with type `Component`".
+3. **A tool that is not kept and has no kept way is removed; where a kept report says the same, the text points
+   at it** (S1). It points only where reflow2's source shows the kept report carries it; each change says where.
+4. **A step that writes a line of reasoning is dropped** (the owner's ruling of 2026-12-03,
+   [the reasoning rules](reasoning-rules.md), section 5): brainstorm and intent capture drop the step that records
+   a consequential choice as a chain; root-cause keeps recording the cause as a dated finding with its cause link
+   and evidence, and drops the chain. Sentences that read a requirement's reason to exist, or argue a link by a
+   step, go too: interface 4 and detailed design 7 already say flo2-core does not work those out.
+
+**Seven of the helper's changes were corrected.** Six (in brainstorm, intent capture and the opening
+instructions, two each) kept a sentence reading a requirement's reason to exist and one arguing a link by a step;
+both rest on the evaluator flo2-core does not carry, so both are removed. One (plan-increments, closing an
+increment) used `add_epoch` without the name, type and sequence it needs.
+
+## 4. The five questions put to the owner
+
+Each recommendation below was taken by the owner on 2026-12-05, and is what is decided. The changes in section 5
+are written as decided; a change a question covers says so.
+
+1. **The build check and the names of `draw_edges`'s items.** Choice S2 fails the build on "a backquoted tool name
+   in any text that is not a served tool". A `draw_edges` item is named by a reflow2 tool name that is not served
+   (`satisfies`, `deploy_to`, and 28 others), so rule 1 above writes names the check would refuse.
+   **Recommendation: the check also accepts the 30 names `draw_edges` takes as items**, and still fails on every
+   other reflow2 tool name that is not served. One sentence each in interface 16, rule 3, and in detailed
+   design 10, choice S2. The other way, writing item names without backquotes, would make the texts harder to
+   follow and leave the names unchecked. Made: interface 16, rule 3 and section 6; detailed design 10, choice S2.
+2. **Pointers to a skill flo2-core does not serve** (23 changes). S1 decides tools, not skills. The
+   skills named: report-friction and impact-check (4 each), establish-taxonomy and check-health (3 each), ci-gate,
+   retire-from-design and link-projects (2 each), governance-proposal and kpp-proposal (1 each).
+   **Recommendation: point at one of the fourteen where it does that job, otherwise remove the pointer and keep
+   the advice where it stands on its own**, as written below.
+3. **A kept tool does most of the job** (11 changes). For example, `loop_status` gives the two counts
+   `repair_report` gave, but not its list; `graph_report` gives the five worst drifts `dimension_drifts` listed;
+   `set_verification_status` writes a result but keeps no record of the difference `reconcile_verification` kept.
+   **Recommendation: point at the kept tool, as written below.** Each change's note says what is lost.
+4. **Nothing kept does it** (11 changes). The largest is section 4b of plan-increments, how to close an
+   increment that will not arrive (16 lines, `close_increment`). The others: going back on an accepted choice
+   (`fork_point`, `reopen_choice`; the new decision is kept, through `add_decision` with `replaces`), the region
+   sweep (`coverage_report`), ranked link candidates (`relation_candidates`), the change log of a hosted member
+   (`changelog_view`), findings a change has overtaken (`invalidated_findings`), the skill listing
+   (`list_skills`), and the record of what a new component or design rule replaces (`create_node` takes no
+   `replaces`). **Recommendation: removed, as S1 says.**
+5. **Advice about a chain that names no tool** (4 changes, removed below). A chain can still arrive in a
+   design by import, so this advice could be kept. **Recommendation: removed**, because the step it advises on is
+   no longer taught.
+
+## 5. Every change, text by text
+
+### AGENTS.md (`texts/AGENTS.md`)
+
+**Line 23** · `find_skills` · removed
+
+```diff
+- `find_tools`
+- takes a job description in your own words — *"compose a prompt for a model that turns what a person
+- said into design entries"*, *"the slice of the design relevant to this sentence"* — and
+- `find_skills` does the same for skills.
++ `find_tools`
++ takes a job description in your own words — *"compose a prompt for a model that turns what a person
++ said into design entries"*, *"the slice of the design relevant to this sentence"*.
+```
+
+> find_skills (crates/reflow2-mcp/src/tools/skills_tools.rs:180) is not kept, and find_tools ranks tools only, not skills (crates/reflow2-mcp/src/tools/query.rs:1211-1228). The served instructions still carry a one-line trigger per skill (crates/reflow2-mcp/src/skills.rs:335-345).
+
+**Line 119** · `list_skills` · removed · question 4
+
+```diff
+- - `list_skills` — the catalogue, with the trigger conditions that say when each one applies.
+```
+
+*Removed.*
+
+> list_skills (crates/reflow2-mcp/src/tools/skills_tools.rs:119) is not kept. The handshake still names each skill with a short trigger (skills.rs:335-345, which itself says '`list_skills` has full triggers; `find_skills` finds one by its job' and needs the same change in flo2-core's code), and line 122 already says so; 'without listing' there then refers to nothing.
+
+**Line 149** · `detect_defects`, `check-health` · removed + skill pointer · question 2
+
+```diff
+- One script, three events — at session start it prints the orientation reminder; after
+-    each tool call it counts reflow2 graph writes (a `loop_status` / `detect_gaps` /
+-    `detect_defects` call resets the count); and when a session tries to finish with writes
+-    nobody checked, it blocks the stop **once** with what to do (`loop_status`, then
+-    detect-and-ask / check-health if debt is named).
++ One script, three events — at session start it prints the orientation reminder; after
++    each tool call it counts reflow2 graph writes (a `loop_status` / `detect_gaps` call resets the count); and when a session tries to finish with writes
++    nobody checked, it blocks the stop **once** with what to do (`loop_status`, then
++    detect-and-ask if debt is named).
+```
+
+> Describes reflow2's kit hook script tools/loop_nudge.py: whether flo2-core ships it, and which calls it counts, is outside S1. detect_defects has no kept equivalent (only counted, crates/reflow2-core/src/report.rs:473); no one of the 14 checks structural health.
+
+**Line 217** · `add_component`, `add_interface` · create_node
+
+```diff
+- `add_requirement` (what must be true), `add_capability` (what the system does),
+-      `add_component` (what part owns it), `add_interface` (the contract where two components
+-      meet — an API, event, data feed, save format, physical or human connection point).
++ `add_requirement` (what must be true), `add_capability` (what the system does),
++      `create_node` with type `Component` (what part owns it), `create_node` with type `Interface` (the contract where two components
++      meet — an API, event, data feed, save format, physical or human connection point).
+```
+
+**Line 220** · `satisfies`, `allocate`, `contains`, `provides`, `consumes` · draw_edges item
+
+```diff
+- Link the golden thread: `satisfies` (Capability→Requirement), `allocate`
+-      (Capability→Component), `contains` (Project→child), and `provides`/`consumes`
+-      (Component→Interface) for **both** sides of every contract.
++ Link the golden thread with `draw_edges`, one item each: `satisfies` (Capability→Requirement), `allocate`
++      (Capability→Component), `contains` (Project→child), and `provides`/`consumes`
++      (Component→Interface) for **both** sides of every contract.
+```
+
+**Line 239** · `add_flow`, `part_of_flow` · create_node + draw_edges item
+
+```diff
+- model it as a `Flow`: `add_flow`, then `part_of_flow` for each step with
+-      its `step_order`.
++ model it as a `Flow`: `create_node` with type `Flow`, then a `part_of_flow` item of `draw_edges` for each step with
++      its `step_order`.
+```
+
+> `step_order` is an argument of the part_of_flow helper (PartOfFlowReq: capability_id, flow_id, step_order, puts_together, closes; crates/reflow2-mcp/src/service.rs).
+
+**Line 242** · `flow_report` · removed
+
+```diff
+- `flow_report` reads it back —
+-      its cycles are the process's design, not defects, and anything it confesses (an unmatched
+-      entry point, unordered steps, unroled transitions) is a gap in the model to fix.
+```
+
+*Removed.*
+
+> flow_report (crates/reflow2-mcp/src/tools/capture.rs:3338) has no kept equivalent. The sentence before it (TRIGGERS edges with a `role`) stays.
+
+**Line 252** · `constrains` · draw_edges item
+
+```diff
+- When that limit **is** a **numeric budget** — a mass budget, an end-to-end latency, a cost
+-      cap — add `quantity` (unit-bearing: `mass_kg`, `latency_ms`), `limit` and `direction`, then
+-      attach each spender with `constrains` (+ its `contribution` and `basis`).
++ When that limit **is** a **numeric budget** — a mass budget, an end-to-end latency, a cost
++      cap — add `quantity` (unit-bearing: `mass_kg`, `latency_ms`), `limit` and `direction`, then
++      attach each spender with a `constrains` item of `draw_edges` (+ its `contribution` and `basis`).
+```
+
+> `contribution` and `basis` are arguments of the constrains helper (ConstrainsReq: constraint_id, constraint_type, target_type, target_id, contribution, unit, source, basis, measured_at, note; crates/reflow2-mcp/src/service.rs).
+
+**Line 254** · `budget_report` · removed · question 3
+
+```diff
+- `budget_report`
+-      answers whether it fits — honestly: an unstated contribution makes the verdict
+-      `incomplete`, never a quietly partial sum.
+```
+
+*Removed.*
+
+> budget_report (crates/reflow2-mcp/src/tools/capture.rs:3869) is not kept. closure_report (kept) runs it inside its budgets leg (crates/reflow2-core/src/closure.rs:702-820) but reports only the leg's counts and worst offender, not one budget's total and `incomplete` verdict, so it is not pointed at.
+
+**Line 257** · `add_inference`, `root-cause`, `brainstorm`, `capture-intent` · reasoning (2026-12-03)
+
+```diff
+- - **When you make a consequential recommendation** — a decision the person will act on, a
+-      cause you pin down, a choice you settle — record it as an inference chain (`add_inference`):
+-      the premises (each one a record the person can point at), the rule (all, any one, or k of
+-      n), and the conclusion. A Decision may be a chain's conclusion when its premises are
+-      checkable; once the owner accepts it, the acceptance and the chain's own verdict read side by
+-      side. A counter-argument is a statement of its own that CONTRADICTS the claim, never a
+-      ChangeEvent. Everything else stays prose — the chains that matter are not buried
+-      among chains that don't. The chain is your stated argument, made so that every step can be
+-      checked; it is not a transcript of how you reached it. Never say "this is how the AI
+-      thought" — say "every step can be checked." A short rationale paragraph may stay beside the
+-      chain for the reader. The three skills that produce the most consequential recommendations
+-      — **root-cause**, **brainstorm** and **capture-intent** — each name their own moment.
+```
+
+*Removed.*
+
+> Ruling of 2026-12-03 (flo2-core docs/reasoning-rules.md section 5) names brainstorm, capture-intent and root-cause; this AGENTS.md bullet is the general form of the same step and add_inference is not among the 66, so it goes. Its last sentence names those three skills' own moments, which this survey also removes (brainstorm 198-199, capture-intent 58 and 180, root-cause 261).
+
+**Line 277** · no tool named · reasoning (2026-12-03)
+
+```diff
+- A requirement's reason to exist is the Decision it is GOVERNED_BY: record the choice as a Decision (concluded by its chain when its premises are checkable), draw `governed_by` from the requirement to it, and set the requirement's lineage `derived`, which covers both a technical necessity the Decision forced and the owner's words chosen through it.
++ A requirement's reason to exist is the Decision it is GOVERNED_BY: record the choice as a Decision, draw `governed_by` from the requirement to it, and set the requirement's lineage `derived`, which covers both a technical necessity the Decision forced and the owner's words chosen through it.
+```
+
+> names no tool; the parenthesis is the dropped chain step (same as brainstorm 208, capture-intent 59).
+
+**Line 278** · no tool named · reasoning (2026-12-03) · question 5
+
+```diff
+- Never make the requirement the chain's conclusion: why it exists and whether it is delivered stay two claims.
+```
+
+*Removed.*
+
+> names no tool. Advice about a chain no longer recorded; a chain can still arrive by create_node or import, so the owner may keep it.
+
+**Line 279** · `reasoning_report` · reasoning (2026-12-03)
+
+```diff
+- `get_node` and `reasoning_report` read it back as `reason_to_exist`, and a change that breaks the Decision's support names the requirement (`propagate_from`, `reasons_to_exist_lost`).
+```
+
+*Removed.*
+
+> Settled already, not by S1: a requirement's reason to exist, the reasons and arguments lost on a change, and a claim argued by a step all need the reasoning evaluator, which flo2-core does not carry (interface 4, section on what is worked out when a record is read; detailed design 7, section 3). Removed.
+
+**Line 280** · `satisfies`, `depends_on` · reasoning (2026-12-03)
+
+```diff
+- To argue for an edge, record the claim as a statement of its own ("X satisfies Y", `statement_kind: proposition`), conclude it with a step over what the claim rests on, and name it on the edge with `argued_by` (`satisfies` and `depends_on` take it; `satisfies` also takes `evidence`).
+```
+
+*Removed.*
+
+> Settled already, not by S1: a requirement's reason to exist, the reasons and arguments lost on a change, and a claim argued by a step all need the reasoning evaluator, which flo2-core does not carry (interface 4, section on what is worked out when a record is read; detailed design 7, section 3). Removed.
+
+**Line 285** · `reviewed_gaps` · removed
+
+```diff
+- If the user judges a
+-    gap acceptable, record that with `acknowledge_gaps` (+ their reason) so it moves to
+-    `reviewed_gaps` — the open list must keep meaning "still needs attention".
++ If the user judges a
++    gap acceptable, record that with `acknowledge_gaps` (+ their reason) so it leaves `detect_gaps` — the open list must keep meaning "still needs attention".
+```
+
+> reviewed_gaps (crates/reflow2-mcp/src/tools/coherence.rs:2032) has no kept equivalent; acknowledge_gaps still takes the gap off the open list.
+
+**Line 324** · `check-health`, `detect_defects`, `propose_heal`, `apply_heal` · skill pointer + removed · question 2
+
+```diff
+- After any structural change, and before a build push, run the
+-    **check-health** skill: `detect_defects` → `propose_heal` → `apply_heal`. It finds defects in
+-    the design's *shape* rather than its meaning — circular dependencies, single points of
+-    failure, disconnected clusters, duplicates. Only `duplicate` is machine-fixable; everything
+-    else is a design decision `propose_heal` leaves in `generated_content` for the user, so read
+-    `requires_human_review` and `skipped_operations` before acting.
+```
+
+*Removed.*
+
+> No one of the 14 checks structural health, and none of detect_defects, propose_heal, apply_heal is kept or has a kept equivalent (defects are only counted: loop_status structural_defects, crates/reflow2-core/src/report.rs:473; graph_report defect_count :354). The step's heading '5. **Keep it healthy.**' and its last sentence (next unit) stay.
+
+**Line 329** · `hierarchy_issues`, `dimension_drifts` · pointed at detect_gaps + pointed at graph_report · question 3
+
+```diff
+- `graph_report` answers "what
+-    should I look at?"; `hierarchy_issues` and `dimension_drifts` surface decomposition and
+-    quality drift.
++ `graph_report` answers "what
++    should I look at?" and lists the steepest quality drift (`declining`); `detect_gaps`
++    surfaces decomposition issues.
+```
+
+> hierarchy_issues: detect_gaps raises every hierarchy issue as a gap (crates/reflow2-core/src/detect.rs:6707-6760). for dimension_drifts: graph_report's `declining` carries only the top 5 drifts (TOP_N, crates/reflow2-core/src/report.rs:26, :2334-2340), and dimension_drifts could be asked for one node on one dimension.
+
+**Line 360** · `report-friction` · skill pointer · question 2
+
+```diff
+- Run the **report-friction** skill. It writes a report redacted of the user's design content and
+- offers to file it; it never files anything without asking, and it does not interrupt the work —
+- note the friction, carry on, raise it at a natural break.
+```
+
+*Removed.*
+
+> no one of the 14 writes and files a redacted report on the tool itself. capture-session records hand-rolled work against the tool as a finding (its manual-work section, lines 215-247: tool_missing / tool_not_found / tool_refused) but keeps it in the design and files nothing, so it is not proposed. The section's first paragraph (lines 355-358) and the sentence after (362-364) stay; the owner may want the section pointed at flo2-core's own channel.
+
+**Line 382** · `compare_designs`, `reconcile_verification` · removed
+
+```diff
+- The graph against the committed export
+-   (`compare_designs`), the design against the files on disk (`reconcile_artifacts`), what you
+-   recorded against what a real run reported (`reconcile_verification`).
++ The design against the files on disk (`reconcile_artifacts`).
+```
+
+> compare_designs (crates/reflow2-mcp/src/tools/exchange.rs:670) and reconcile_verification (assure.rs:511) are the diffs; no kept tool compares the graph with an export or a recorded status with a run's outcomes.
+
+**Line 390** · `coverage_report` · removed
+
+```diff
+- `coverage_report` exists for exactly this question, and it only ever
+-   answers as wide as the sweep you hand it.
+```
+
+*Removed.*
+
+> No kept tool names what no node claims (coverage_report, crates/reflow2-mcp/src/tools/assure.rs:815). The habit's first sentence stays.
+
+**Line 395** · `report-friction` · skill pointer · question 2
+
+```diff
+- **reflow2 is still being built** — if you find it silent about
+- something it should have caught, that is as worth reporting as anything that blocked you, and the
+- same **report-friction** skill carries it.
++ **reflow2 is still being built** — if you find it silent about
++ something it should have caught, that is as worth reporting as anything that blocked you.
+```
+
+> No one of the 14 files friction; see line 360.
+
+**Line 429** · `detect_defects`, `propose_heal`, `evaluate_allocation`, `propose_allocation`, `hierarchy_issues`, `dimension_drifts`, `flow_report`, `budget_report` · removed
+
+```diff
+- - **Detect / analyze:** `detect_gaps`, `propagate_from` (from seed ids, or one recorded change's
+-   id), `graph_report` (`format` `markdown` for a document), `detect_defects`, `propose_heal`,
+-   `evaluate_allocation`, `propose_allocation`, `hierarchy_issues`, `dimension_drifts` (the whole
+-   design, or one node on one dimension), `flow_report` (a process read back as facts — steps, roled transitions,
+-   cycles reported never judged), `budget_report` (a budget rolled up honestly — total, worst
+-   dependency path, and `incomplete` when any contribution is unstated).
++ - **Detect / analyze:** `detect_gaps`, `propagate_from` (from seed ids, or one recorded change's
++   id), `graph_report` (`format` `markdown` for a document).
+```
+
+> None of the eight is kept. Not re-pointed in a list of tools: evaluate_allocation's summary already rides graph_report (`allocation`, crates/reflow2-core/src/report.rs:274-289, :2312), hierarchy_issues' findings ride detect_gaps, and dimension_drifts' top 5 ride graph_report (`declining`), and both kept tools are already in the list.
+
+**Line 435** · `contain_component`, `add_component`, `hierarchy_issues` · draw_edges item + create_node + pointed at detect_gaps
+
+```diff
+- `contain_component` nests one Component inside another (the assembly
+-   spine). Set `level` on `add_component` — `component` (default), `subsystem`, `system`,
+-   `system_of_systems`, `enterprise` — and nest one level at a time; `hierarchy_issues` compares
+-   the levels either side and will otherwise report every nesting as a mismatch.
++ A `contain_component` item of `draw_edges` nests one Component inside another (the assembly
++   spine). Set `level` on the Component (`create_node` with type `Component`) — `component` (default), `subsystem`, `system`,
++   `system_of_systems`, `enterprise` — and nest one level at a time; `detect_gaps` compares
++   the levels either side and will otherwise report every nesting as a mismatch.
+```
+
+> `level` is a Component property (schema/structure.yaml:20). detect_gaps raises the level checks as gaps (level_mismatch, unknown_level…; crates/reflow2-core/src/detect.rs:6707-6760).
+
+**Line 445** · `withdraw_question` · create_node · question 3
+
+```diff
+- `withdraw_question`
+-   retires one overtaken by events.
++ `create_node` with type `Question`, its `question_id` as `id` and `status: withdrawn` in `props`
++   retires one overtaken by events.
+```
+
+> withdraw_question only rewrote the Question node's `status` to `withdrawn`, keeping its other properties (set_question_status, crates/reflow2-core/src/detect.rs:2727, 2771-2793); create_node merges the same way and Question.status allows `withdrawn` (schema/core.yaml:327). It took a `gap_id`; open_questions returns each question's `question_id` (AskedRecord, detect.rs:1404).
+
+**Line 455** · `set_provenance` · create_node
+
+```diff
+- - **Recording an existing system:** `set_provenance` on a `Requirement`, `Capability`, `Component`
+-   or `Interface` — `authored` (someone stated it) / `inferred` (you read it out of the code) /
+-   `planned` / `healed` / `reconciled` / `imported`.
++ - **Recording an existing system:** `create_node` with the node's type and id and `provenance` in `props`, on a `Requirement`, `Capability`, `Component`
++   or `Interface` — `authored` (someone stated it) / `inferred` (you read it out of the code) /
++   `planned` / `healed` / `reconciled` / `imported`.
+```
+
+> set_provenance only wrote the `provenance` property (crates/reflow2-mcp/src/tools/capture.rs:2832-2857); it is a property of all four types (schema/core.yaml:76, functional.yaml:23, structure.yaml:24, :114), and create_node merges.
+
+**Line 462** · `add_project`, `add_component`, `contain_component`, `set_provenance`, `add_interface`, `add_flow`, `part_of_flow`, `constrains`, `satisfies`, `allocate`, `contains`, `provides`, `consumes`, `apply_heal` · create_node + draw_edges item + removed
+
+```diff
+- - **Build:** `add_project`, `add_requirement`, `add_capability`, `add_component`,
+-   `contain_component`, `set_requirement_status`, `set_capability_status`, `set_provenance`,
+-   `add_interface`, `add_flow`, `part_of_flow`, `add_constraint`, `constrains`, `satisfies`,
+-   `allocate`, `contains`, `provides`, `consumes`, `create_node`, `create_edge`, `get_node`,
+-   `scan_nodes`, `delete_node`, `delete_edge`, `apply_heal`.
++ - **Build:** `add_requirement`, `add_capability`, `set_requirement_status`, `set_capability_status`,
++   `add_constraint`, `create_node` (a `Project`, `Component`, `Interface` or `Flow`, and a node's
++   `provenance`), `draw_edges` (items `contain_component`, `part_of_flow`, `constrains`, `satisfies`,
++   `allocate`, `contains`, `provides`, `consumes`), `create_edge`, `get_node`, `scan_nodes`,
++   `delete_node`, `delete_edge`.
+```
+
+> The list is rebuilt rather than edited name by name: kept tools in their order, the four types without a kept constructor under create_node, the eight helpers under draw_edges, apply_heal removed.
+
+**Line 484** · `add_environment`, `add_resource`, `deploy_to`, `require_resource`, `release_includes`, `release_report`, `reconcile_verification`, `reconcile_deployment` · create_node + draw_edges item + removed
+
+```diff
+- - **Verify & operate:** `add_verification` (its `verifies` says what it checks),
+-   `set_verification_status`, `add_release`,
+-   `add_environment`, `add_resource`, `deploy_to`, `require_resource`, `release_includes`,
+-   `release_report`, `reconcile_verification`, `reconcile_deployment` — the last two feed
+-   *reality* back in: what a real test run reported per check, and what you observed running per
+-   environment, each compared against what the design records. A recorded divergence nags as a
+-   gap until the record or the reality is fixed and a later observation agrees.
++ - **Verify & operate:** `add_verification` (its `verifies` says what it checks),
++   `set_verification_status`, `add_release`, `create_node` (an `Environment` or a `Resource`), and
++   the `deploy_to`, `require_resource` and `release_includes` items of `draw_edges`.
+```
+
+> release_report (crates/reflow2-mcp/src/tools/operate_tools.rs:428), reconcile_verification (assure.rs:511) and reconcile_deployment (operate_tools.rs:645) have no kept equivalent, so the clause about the last two ('feed *reality* back in… a later observation agrees') goes with them. `verifies` here is add_verification's argument (VerificationReq, service.rs:3498) and is unchanged.
+
+**Line 490** · `reconcile_verification` · pointed at set_verification_status · question 3
+
+```diff
+- **After any real
+-   test run, call `reconcile_verification` with the outcomes** — a status written once and
+-   believed forever is how a design erodes into fiction.
++ **After any real
++   test run, record each check's outcome with `set_verification_status`** — a status written once and
++   believed forever is how a design erodes into fiction.
+```
+
+> (same as adopt 185): set_verification_status writes one status; reconcile_verification compared the run with every recorded status and kept each divergence as a DriftEvent, which is lost.
+
+**Line 495** · `reviewed_gaps`, `withdraw_gap_acknowledgement` · removed + pointed at set_decision_status
+
+```diff
+- - **Ask the user:** `gap_to_prompt`, `acknowledge_gaps`, `reviewed_gaps`,
+-   `withdraw_gap_acknowledgement`.
++ - **Ask the user:** `gap_to_prompt`, `acknowledge_gaps`, and `set_decision_status` `superseded` on a gap's
++   `decision:ack:…` Decision to withdraw its acknowledgement.
+```
+
+> withdraw_gap_acknowledgement only set the acknowledgement Decision `decision:ack:<gap id without gap:>` to `superseded` (crates/reflow2-core/src/detect.rs:2008-2013, :2324-2337); set_decision_status (kept; SetDecisionStatusReq: decision_id, status, approver, acted_at, chose, name) does the same, and Decision.status allows `superseded` (schema/structure.yaml:172). reviewed_gaps has no kept equivalent.
+
+### POINTER.md (`texts/POINTER.md`)
+
+**Line 24** · `list_skills` · removed · question 4
+
+```diff
+- 2. **`list_skills`** — the workflows available (capturing intent, surfacing gaps, checking health,
+-    adopting an existing codebase, and more), each with the situation it applies to.
+```
+
+*Removed.*
+
+> list_skills (crates/reflow2-mcp/src/tools/skills_tools.rs:119) is not kept; the handshake's one-line trigger per skill, which lines 28-29 already name, is what remains. Removing the item leaves the next one numbered 3 (line 26) and 'without listing' (line 29) pointing at nothing; 'checking health' in the removed text named check-health, not among the 14.
+
+### The skill list in the opening instructions (code)
+
+**Line 336** · `list_skills`, `find_skills` · removed
+
+```diff
+- SKILLS ARE SERVED, NOT INSTALLED, and NOT auto-loaded: read one with `get_skill` before its work (`list_skills` has full triggers; `find_skills` finds one by its job). Use when:
++ SKILLS ARE SERVED, NOT INSTALLED, and NOT auto-loaded: read one with `get_skill` before its work. Use when:
+```
+
+> Not in a text file: this sentence is built in code (catalogue(), skills.rs 335-347) and heads the list of skills every new connection is given. Neither tool is among the 66; get_skill's own reply, for a name that is not one of the fourteen, lists the fourteen.
+
+### adopt (`texts/skills/adopt/SKILL.md`)
+
+**Line 37** · `complies_with` · draw_edges item
+
+```diff
+- Record it
+-   as an `EnvironmentRule` (`rule_type: standard`, with `authority`, `reference` and the `checker`
+-   that validates a file) that the Project `complies_with`; if they follow no recognized standard,
+-   say so by acknowledging `artifact_standard_undeclared` with that reason.
++ Record it
++   as an `EnvironmentRule` (`rule_type: standard`, with `authority`, `reference` and the `checker`
++   that validates a file) that the Project complies with (`draw_edges` with a `complies_with` item); if they follow no recognized standard,
++   say so by acknowledging `artifact_standard_undeclared` with that reason.
+```
+
+**Line 46** · `add_design_rule`, `ci-gate` · create_node + skill pointer · question 2
+
+```diff
+- How imports resolve, how tests run, what a commit must carry —
+-   the per-repo procedural know-how reflow2 cannot hold because it does no file I/O — goes in as
+-   `add_design_rule` with `category` `convention` and `steps` naming the served skills it bears
+-   on (adopt, link-artifacts, root-cause, ci-gate); `get_skill` then hands the convention over
+-   beside the skill, at the moment it matters, and a convention with no steps comes back as
+-   `convention_delivered_nowhere`.
++ How imports resolve, how tests run, what a commit must carry —
++   the per-repo procedural know-how reflow2 cannot hold because it does no file I/O — goes in as
++   `create_node` with type `DesignRule` and props `category` `convention` and `steps` naming the served skills it bears
++   on (adopt, link-artifacts, root-cause); `get_skill` then hands the convention over
++   beside the skill, at the moment it matters, and a convention with no steps comes back as
++   `convention_delivered_nowhere`.
+```
+
+> add_design_rule checks each name in `steps` against the served skills and tools and refuses an unknown one (DesignRuleReq.steps, crates/reflow2-mcp/src/service.rs:2396); create_node stores the list unchecked. ci-gate is not one of the 14 kept skills, so it leaves the example list (a skill pointer: not decided by S1, the owner's call).
+
+**Line 51** · `documents` · draw_edges item
+
+```diff
+- The instruction file itself (AGENTS.md, CLAUDE.md, a
+-   project-local skill) is the thin adapter: register it with `add_artifact` (`document`) and
+-   `documents` to the Project with `doc_kind` `agent_instructions`, so the design knows the
+-   adapter exists and `reconcile_artifacts` notices when it goes stale; a design with a real
+-   number of artifacts and no registered adapter comes back as `agent_instructions_unregistered`.
++ The instruction file itself (AGENTS.md, CLAUDE.md, a
++   project-local skill) is the thin adapter: register it with `add_artifact` (`document`) and
++   `draw_edges` with a `documents` item to the Project with `doc_kind` `agent_instructions`, so the design knows the
++   adapter exists and `reconcile_artifacts` notices when it goes stale; a design with a real
++   number of artifacts and no registered adapter comes back as `agent_instructions_unregistered`.
+```
+
+**Line 75** · `contain_component` · draw_edges item
+
+```diff
+- Nest what you record with `contain_component`, and give each part a `level`
+-   naming a rung on the design's ladder (`Project.decomposition_levels`; absent means the default
+-   `component ▸ subsystem ▸ system ▸ system_of_systems ▸ enterprise`).
++ Nest what you record with `draw_edges` `contain_component` items, and give each part a `level`
++   naming a rung on the design's ladder (`Project.decomposition_levels`; absent means the default
++   `component ▸ subsystem ▸ system ▸ system_of_systems ▸ enterprise`).
+```
+
+**Line 85** · `hierarchy_issues` · removed
+
+```diff
+- Re-run on reflow2 itself with only this
+-   step added, the same artifact yielded four rungs, `hierarchy_issues` 0, and no parent over the
+-   3–7 span-of-control bound, while the hand-built functional design of the same system exceeded
+-   it in four places.
++ Re-run on reflow2 itself with only this
++   step added, the same artifact yielded four rungs, 0 hierarchy issues, and no parent over the
++   3–7 span-of-control bound, while the hand-built functional design of the same system exceeded
++   it in four places.
+```
+
+> A past measurement: only the tool's name goes, the figure stays in words. detect_gaps raises the same issues as gaps (crates/reflow2-core/src/detect.rs:6707-6760).
+
+**Line 90** · `contains` · draw_edges item
+
+```diff
+- **Every root of the spine is contained by the Project** — `contains` from the Project to each
+-   top-level part, including a part that is one indivisible thing with no children.
++ **Every root of the spine is contained by the Project** — `draw_edges` with a `contains` item from the Project to each
++   top-level part, including a part that is one indivisible thing with no children.
+```
+
+**Line 96** · `hierarchy_issues` · pointed at detect_gaps
+
+```diff
+- And check the result: `hierarchy_issues` reports a `level` that is not a rung
+-   on the ladder, a parent that is not exactly one rung above its child, and a box in two boxes.
++ And check the result: `detect_gaps` reports a `level` that is not a rung
++   on the ladder, a parent that is not exactly one rung above its child, and a box in two boxes.
+```
+
+> detect_gaps raises every hierarchy issue as a gap of its own kind (unknown_level, level_mismatch, multiple_parents, missing_intermediate_level, orphan_level, level_spine_disagreement): crates/reflow2-core/src/detect.rs:6707-6760, run from all_gaps at detect.rs:3199. One difference: a gap the user acknowledged leaves detect_gaps.
+
+**Line 124** · `provides`, `consumes` · draw_edges item
+
+```diff
+- - **Both sides of every contract** (`provides` / `consumes`) — this is where the structural
+-   findings come from.
++ - **Both sides of every contract** (`draw_edges` with `provides` / `consumes` items) — this is where the structural
++   findings come from.
+```
+
+**Line 137** · `add_component` · create_node
+
+```diff
+- A graph that calls a production system `planned` asserts it is
+-   unbuilt — so pass `status: "realized"` **in the constructor call** (`add_component`,
+-   `add_capability`, `add_release` all take it; every constructor of a type that carries a status
+-   does, and names what omitting it lands).
++ A graph that calls a production system `planned` asserts it is
++   unbuilt — so pass `status: "realized"` **in the constructor call** (`create_node` with type `Component`,
++   `add_capability`, `add_release` all take it; every constructor of a type that carries a status
++   does, and names what omitting it lands).
+```
+
+> The sentence after it ('there is no component status setter to fix it afterwards') stops being true: create_node on an existing id merges, so a Component's status can be set later (CreateNodeReq, crates/reflow2-mcp/src/service.rs:3022). It names no tool and is not listed.
+
+**Line 162** · `establish-taxonomy` · skill pointer · question 2
+
+```diff
+- Before you
+-   record them in bulk, decide ONCE how an instance of each is encoded (node type, the
+-   discriminator it always carries, the edges every instance has, the name pattern) as an accepted
+-   Decision the owner confirms, and govern every instance by it — the **establish-taxonomy**
+-   skill.
++ Before you
++   record them in bulk, decide ONCE how an instance of each is encoded (node type, the
++   discriminator it always carries, the edges every instance has, the name pattern) as an accepted
++   Decision the owner confirms, and govern every instance by it.
+```
+
+> No one of the 14 decides an encoding per category before bulk capture, so the pointer is removed and the step stays. Not decided by S1.
+
+**Line 173** · `reconcile_dependencies` · removed
+
+```diff
+- `reconcile_dependencies` then checks it against what the build resolves.
+```
+
+*Removed.*
+
+> No kept tool compares a declared dependency with what the build resolves (crates/reflow2-mcp/src/tools/built.rs:348). upstream_status (kept) answers a different question: whether the other design moved (built.rs:314).
+
+**Line 178** · `detect_defects`, `hierarchy_issues`, `evaluate_allocation` · removed + pointed at detect_gaps + pointed at graph_report · question 3
+
+```diff
+- - `detect_gaps` (expect `design_without_intent` first: structure exists, intent does not — that
+-   is Phase 3's work, arriving as a question rather than a complaint), `detect_defects`,
+-   `hierarchy_issues`, `possible_duplicate` (duplicate implementations are *the* characteristic
+-   brownfield defect — confirm with the user before any merge), `evaluate_allocation`.
++ - `detect_gaps` (expect `design_without_intent` first: structure exists, intent does not — that
++   is Phase 3's work, arriving as a question rather than a complaint; it raises the hierarchy issues too),
++   `possible_duplicate` (duplicate implementations are *the* characteristic
++   brownfield defect — confirm with the user before any merge), `graph_report`'s `allocation` (modularity, misplaced capabilities, routing hubs).
+```
+
+> detect_defects: no kept tool lists the defects; loop_status and graph_report only count them (crates/reflow2-core/src/report.rs:473 structural_defects, :354 defect_count), so it is removed. hierarchy_issues: detect_gaps raises each issue as a gap (detect.rs:6707-6760). evaluate_allocation: graph_report holds a SUMMARY of the same evaluation (report.rs:2312 calls evaluate_allocation; AllocationSummary at report.rs:274: component_count, modularity, components_with_coupling, misplaced_count, god_components), not the per-component coupling. whether the owner counts that summary as the same report.
+
+**Line 185** · `reconcile_verification` · pointed at set_verification_status · question 3
+
+```diff
+- - **Run the test suite** and feed the real outcomes to `reconcile_verification`
+-   (`record_events: true`). A recorded `passing` the run fails is the system telling you its own
+-   documentation lies — the highest-value finding this phase produces.
++ - **Run the test suite** and record each check's real outcome with
++   `set_verification_status`. A recorded `passing` the run fails is the system telling you its own
++   documentation lies — the highest-value finding this phase produces.
+```
+
+> reconcile_verification compared the run with every recorded status, sorted a recorded 'passing' the run failed first, and kept each divergence as a DriftEvent (crates/reflow2-mcp/src/tools/assure.rs:511). set_verification_status records one outcome and compares nothing, so noticing the 'passing' the run failed is left to the agent. reconcile_verification's own description names set_verification_status as the design-side answer. The alternative is to remove the item.
+
+**Line 188** · `wall_check` · removed
+
+```diff
+- - **Hold the structure you recovered against the imports** with `wall_check` once the artifacts are
+-   registered: it walks the registered files' imports and reports every coupling your recovered
+-   decomposition did not declare, and every declared contract no import backs — at every level, with
+-   what it could not read counted, never scored clean. Evidence for the next pass, never written back.
+```
+
+*Removed.*
+
+> wall_check reads the registered files' imports (crates/reflow2-mcp/src/tools/built.rs:395); no kept tool does.
+
+**Line 194** · `reconcile_deployment` · removed
+
+```diff
+- - **If it is deployed anywhere, observe what actually runs** and feed `reconcile_deployment`.
+```
+
+*Removed.*
+
+> No kept tool compares what runs with DEPLOYED_TO (crates/reflow2-mcp/src/tools/operate_tools.rs:645). Phase 4 step 1 (line 221, 're-run the reconcile family — artifacts, verification, deployment') names no tool and is not listed, though two of its three members are gone.
+
+**Line 199** · `satisfies` · draw_edges item
+
+```diff
+- Draw a `satisfies` edge only when you can point
+-   at the code that satisfies it.
++ Draw a `satisfies` item with `draw_edges` only when you can point
++   at the code that satisfies it.
+```
+
+**Line 210** · `why` · skill pointer · question 2
+
+```diff
+- The **why** skill (`/why`) interviews them feature by feature and change by
+-   change, with the git history setting the questions, and records each reason as recalled. It is
+-   a separate skill because it is a different job — it can run without this one, and long after it.
+```
+
+*Removed.*
+
+> No one of the 14 interviews the person who designed the system; the pointer is removed and the bold sentence before it stays. Not decided by S1.
+
+**Line 213** · `constrains` · draw_edges item
+
+```diff
+- - Found numeric limits (a latency target in a config, a size cap in a comment backed by a
+-   test) become budget `Constraint`s with `constrains` contributions.
++ - Found numeric limits (a latency target in a config, a size cap in a comment backed by a
++   test) become budget `Constraint`s with contributions drawn as `draw_edges` `constrains` items.
+```
+
+**Line 223** · `detect_defects` · removed
+
+```diff
+- Run `detect_gaps` and `detect_defects` and hold every finding to: **true of the system, or
+-    an error in the model.**
++ Run `detect_gaps` and hold every finding to: **true of the system, or
++    an error in the model.**
+```
+
+> No kept tool lists the defects; loop_status and graph_report only count them (crates/reflow2-core/src/report.rs:473, :354).
+
+**Line 227** · `coverage_report` · removed · question 4
+
+```diff
+- Sweep the tree yourself and hand the paths to
+-    `coverage_report` — reflow2 does no file I/O, so its answer is only as wide as your sweep.
+```
+
+*Removed.*
+
+> in extent: no kept tool takes a sweep of paths and names the regions no node claims (coverage_report, crates/reflow2-mcp/src/tools/assure.rs:815). The rest of step 3 (lines 229-274: exclusions 'come back listed', deriving the scope, reporting the unclaimed regions) and 'the unclaimed regions' at line 278 describe this report's input and output and name no tool, so they are not listed; with the report gone the owner may want step 3 dropped whole.
+
+**Line 303** · `coverage_report` · removed
+
+```diff
+- `loop_status` lists the deferrals (`deferrals`) as owed, and
+-    `coverage_report` with the sweep (`observed`, derived from `git ls-files`) lists what is NOT
+-    captured at all; without a sweep it says that is not known rather than reading clean.
++ `loop_status` lists the deferrals (`deferrals`) as owed.
+```
+
+> The next sentence ('the design keeps saying what you have not looked at') rested on coverage_report and names no tool; not listed.
+
+**Line 307** · `invalidates` · draw_edges item
+
+```diff
+- 5. **Settle a deferral** by recovering the intent (Phase 3) and closing the marker — `valid_to` on
+-    the fact, or `invalidates` from the record that answered it — which brings the finding back if
+-    the intent is still missing.
++ 5. **Settle a deferral** by recovering the intent (Phase 3) and closing the marker — `valid_to` on
++    the fact, or `draw_edges` with an `invalidates` item from the record that answered it — which brings the finding back if
++    the intent is still missing.
+```
+
+### brainstorm (`texts/skills/brainstorm/SKILL.md`)
+
+**Line 45** · `reopen_choice` · removed
+
+```diff
+- If they do want to,
+-   record it as reopening that node (`reopen_choice`, or a dated note on the node itself),
+-   not as a fresh idea beside it.
++ If they do want to,
++   record it as reopening that node (a dated note on the node itself),
++   not as a fresh idea beside it.
+```
+
+> reopen_choice minted a new proposed Decision and kept the original accepted (crates/reflow2-mcp/src/tools/assure.rs:738); no kept tool does both. set_decision_status to `proposed` reopens the same node and loses the record that it was settled, so it is not offered. The dated note (replace_text, kept) is the sentence's other way already.
+
+**Line 106** · `register_alternative` · pointed at add_artifact + governed_by · question 3
+
+```diff
+- So
+- the loop says nothing while you are still thinking, and starts asking the moment the ideas stop
+- being ideas: if a brainstormed option grows a design of its own, `register_alternative` makes it a
+- fork, and *then* being nudged to choose is correct.
++ So
++ the loop says nothing while you are still thinking, and starts asking the moment the ideas stop
++ being ideas: if a brainstormed option grows a design of its own, an Artifact for it (`add_artifact`, its `location` where that design lives) drawn `governed_by` to the Decision makes it a
++ fork, and *then* being nudged to choose is correct.
+```
+
+> An alternative is any Artifact GOVERNED_BY the Decision (alternatives_for, crates/reflow2-core/src/alternatives.rs:253-266), which is what undecided_decision_point counts. register_alternative wrote that pair plus CONTRADICTS to each sibling alternative in one batch and refused a Decision not `proposed` (alternatives.rs:282-345); the two kept tools write the pair without that refusal or the sibling CONTRADICTS. The owner may prefer removing the clause.
+
+**Line 198** · `add_inference` · reasoning (2026-12-03)
+
+```diff
+- - **A promoted "this follows from those"** — a claim the person says stands because other records hold — is recorded as an **Inference** step (`add_inference`: its premises, its conclusion, and whether all, any one or k of them must hold), not as prose in the idea. capture-intent's routing table has the row.
+```
+
+*Removed.*
+
+> Ruling of 2026-12-03 (flo2-core docs/reasoning-rules.md section 5): brainstorm drops the step that records a consequential choice as a chain; add_inference is not among the 66.
+
+**Line 199** · `add_inference` · reasoning (2026-12-03)
+
+```diff
+- - **When the promotion is consequential** — a decision the person will act on now — and the
+-   reasoning has premises worth checking, record it as an inference chain (`add_inference`): the
+-   premises considered, the rule, and the chosen option as the conclusion.
+-   A Decision may be a chain's conclusion when its premises are checkable; once the owner accepts
+-   it, reflow2 reads the acceptance and the chain's own verdict side by side, so a first,
+-   incomplete chain never makes the decision read unsupported. The chain is the
+-   stated argument for the choice, not a summary of the brainstorm — every step can be checked.
+-   Everything else from the thinking stays in the brainstorm's own record.
+```
+
+*Removed.*
+
+> Ruling of 2026-12-03 (flo2-core docs/reasoning-rules.md section 5): brainstorm drops the step that records a consequential choice as a chain; add_inference is not among the 66. The item's last sentence ('Everything else from the thinking stays in the brainstorm's own record') contrasts with the chain and goes with it.
+
+**Line 207** · no tool named · reasoning (2026-12-03)
+
+```diff
+- - **A requirement the chosen option brings into being** — the owner's words, chosen through the
+-   Decision — is recorded the same way.
++ - **A requirement the chosen option brings into being** — the owner's words, chosen through the
++   Decision — is recorded through that Decision.
+```
+
+> names no tool. 'the same way' points at the chain step removed above, so it is reworded; the owner may prefer another wording or none.
+
+**Line 208** · no tool named · reasoning (2026-12-03)
+
+```diff
+- A requirement's reason to exist is the Decision it is GOVERNED_BY: record the choice as a Decision (concluded by its chain when its premises are checkable), draw `governed_by` from the requirement to it, and set the requirement's lineage `derived`, which covers both a technical necessity the Decision forced and the owner's words chosen through it.
++ A requirement's reason to exist is the Decision it is GOVERNED_BY: record the choice as a Decision, draw `governed_by` from the requirement to it, and set the requirement's lineage `derived`, which covers both a technical necessity the Decision forced and the owner's words chosen through it.
+```
+
+> names no tool; the parenthesis is the dropped chain step.
+
+**Line 208** · no tool named · reasoning (2026-12-03) · question 5
+
+```diff
+- Never make the requirement the chain's conclusion: why it exists and whether it is delivered stay two claims.
+```
+
+*Removed.*
+
+> names no tool. Advice about a chain the skill no longer records; a chain can still arrive by create_node or import, so the owner may keep it.
+
+**Line 208** · `reasoning_report` · reasoning (2026-12-03)
+
+```diff
+- `get_node` and `reasoning_report` read it back as `reason_to_exist`, and a change that breaks the Decision's support names the requirement (`propagate_from`, `reasons_to_exist_lost`).
+```
+
+*Removed.*
+
+> Settled already, not by S1: a requirement's reason to exist, the reasons and arguments lost on a change, and a claim argued by a step all need the reasoning evaluator, which flo2-core does not carry (interface 4, section on what is worked out when a record is read; detailed design 7, section 3). Removed.
+
+**Line 209** · `satisfies`, `depends_on` · reasoning (2026-12-03)
+
+```diff
+- To argue for an edge, record the claim as a statement of its own ("X satisfies Y", `statement_kind: proposition`), conclude it with a step over what the claim rests on, and name it on the edge with `argued_by` (`satisfies` and `depends_on` take it; `satisfies` also takes `evidence`).
+```
+
+*Removed.*
+
+> Settled already, not by S1: a requirement's reason to exist, the reasons and arguments lost on a change, and a claim argued by a step all need the reasoning evaluator, which flo2-core does not carry (interface 4, section on what is worked out when a record is read; detailed design 7, section 3). Removed.
+
+**Line 228** · `documents` · draw_edges item
+
+```diff
+- When the choice rests on numbers, that rationale keeps its math: where each input came from
+-   (the person, a cited document, a measured or reported value, never your memory), computed in a
+-   calculator helper if one is connected (flo2-calc is one), its kept record registered
+-   (`add_artifact`) with `documents` drawn from it to the decision — and if none is, the arithmetic
+-   written out.
++ When the choice rests on numbers, that rationale keeps its math: where each input came from
++   (the person, a cited document, a measured or reported value, never your memory), computed in a
++   calculator helper if one is connected (flo2-calc is one), its kept record registered
++   (`add_artifact`) with a `documents` item of `draw_edges` drawn from it to the decision — and if none is, the arithmetic
++   written out.
+```
+
+### capture-intent (`texts/skills/capture-intent/SKILL.md`)
+
+**Line 15** · `add_contributor` · create_node
+
+```diff
+- `add_contributor` for the person whose design this
+- is (`kind: person`, their handle) — and, if you want the split on the record, `add_contributor`
+- for yourself (`kind: automated_agent`).
++ `create_node` with type `Contributor` for the person whose design this
++ is (`kind: person`, their handle) — and, if you want the split on the record, `create_node` with type `Contributor`
++ for yourself (`kind: automated_agent`).
+```
+
+> `kind` and `handle` are Contributor properties (schema/core.yaml Contributor; ContributorReq, crates/reflow2-mcp/src/service.rs:5422), so they go in create_node's `props`.
+
+**Line 48** · `add_component` · create_node
+
+```diff
+- | "the X part", "the bit that does the…" | **Component** → `add_component` |
++ | "the X part", "the bit that does the…" | **Component** → `create_node` with type `Component` |
+```
+
+**Line 49** · `add_interface`, `provides`, `consumes` · create_node + draw_edges item
+
+```diff
+- | "where X meets Y", "what we hand over", "the format between us" | **Interface** → `add_interface`, plus `provides` / `consumes` on BOTH sides |
++ | "where X meets Y", "what we hand over", "the format between us" | **Interface** → `create_node` with type `Interface`, plus `draw_edges` with `provides` / `consumes` items on BOTH sides |
+```
+
+> add_interface could also draw the two sides in the same call (`provided_by` / `consumed_by`, IdName at crates/reflow2-mcp/src/service.rs:2136); create_node cannot, so the draw_edges items are the only way.
+
+**Line 50** · `add_flow`, `part_of_flow` · create_node + draw_edges item
+
+```diff
+- | "first this, then that", "the steps are…" — an ordered process | **Flow** → `add_flow`, then `part_of_flow` per step |
++ | "first this, then that", "the steps are…" — an ordered process | **Flow** → `create_node` with type `Flow`, then `draw_edges` with a `part_of_flow` item per step |
+```
+
+**Line 51** · `constrains` · draw_edges item
+
+```diff
+- | "it may only be A, B or C" — a closed set of permitted values, an enum, a status list | **Constraint** → `add_constraint` (`statement` carries the value set), then `constrains` what it binds |
++ | "it may only be A, B or C" — a closed set of permitted values, an enum, a status list | **Constraint** → `add_constraint` (`statement` carries the value set), then `draw_edges` with a `constrains` item for what it binds |
+```
+
+**Line 53** · `constrains` · draw_edges item
+
+```diff
+- **Constraint** → `add_constraint` with `quantity`/`unit`/`limit`/`direction`, then `constrains` each spender with its `contribution`, **its `unit` and its `source`** — the rollup adds only numbers in the constraint's own unit and reports the rest, and names a number nobody sourced.
++ **Constraint** → `add_constraint` with `quantity`/`unit`/`limit`/`direction`, then `draw_edges` with a `constrains` item for each spender, with its `contribution`, **its `unit` and its `source`** — the rollup adds only numbers in the constraint's own unit and reports the rest, and names a number nobody sourced.
+```
+
+**Line 55** · `governance-proposal` · skill pointer · question 2
+
+```diff
+- | "we always…", "we never…" — how the team works, not what the thing does | **DesignRule** — stop and use **governance-proposal**, which asks whether breaking it should fail a build |
++ | "we always…", "we never…" — how the team works, not what the thing does | **DesignRule** |
+```
+
+> No one of the 14 records a rule and asks whether breaking it should fail a build, so the pointer is removed. That leaves the row with no way: the owner may prefer '**DesignRule** → `create_node` with type `DesignRule`', which is S1's rule 2 for add_design_rule. Not decided by S1.
+
+**Line 56** · `documents` · draw_edges item
+
+```diff
+- | "here's the drawing / the spec / the doc" | **Artifact** → `add_artifact`, then `documents` to what you read out of it |
++ | "here's the drawing / the spec / the doc" | **Artifact** → `add_artifact`, then `draw_edges` with a `documents` item to what you read out of it |
+```
+
+**Line 57** · `add_environment_rule` · create_node
+
+```diff
+- `add_environment_rule` is NOT this: it is for what cannot be negotiated (a code, a law), and a flag default can
++ `create_node` with type `EnvironmentRule` is NOT this: it is for what cannot be negotiated (a code, a law), and a flag default can
+```
+
+**Line 58** · `add_inference` · reasoning (2026-12-03)
+
+```diff
+- | "this follows from those", "it holds because A and B hold", "either one is enough", "two of the three must hold" — a claim whose truth rests on other records' truth | **Inference** → `add_inference`: the premises, the one conclusion, and the rule — all of them, any one, or k of n with its k (a named rule such as modus ponens is all, with its name). reflow2 then checks the conclusion follows, and says when a changed premise breaks or weakens it. A Decision may be a chain's conclusion: when a choice rests on premises reflow2 can read (a passing check, a measured finding, an accepted decision, a constraint, an accepted requirement), record the chain with the Decision as its conclusion; once the owner accepts it, the acceptance and the chain's own verdict read side by side. In a step that concludes a Decision, a requirement, capability or interface premise is read as its owner's INTENT (accepted holds, proposed is unknown, dropped fails); in every other step it is read by its DELIVERY (delivered or met). `as_intent` and `as_delivery` say it per premise: a release or go/no-go decision rests on delivery. A source is never a premise: it DOCUMENTS the claim. A computed result enters as a passing check marked `computed`, its kept calculator record (an Artifact with its checksum) named in the check's `location` and the result in its `findings`. A choice whose reasons cannot be read keeps them in the Decision's rationale |
+```
+
+*Removed.*
+
+> Ruling of 2026-12-03 (flo2-core docs/reasoning-rules.md section 5): capture-intent drops the step that records a consequential choice as a chain; add_inference is not among the 66. The whole routing row goes.
+
+**Line 59** · no tool named · reasoning (2026-12-03)
+
+```diff
+- A requirement's reason to exist is the Decision it is GOVERNED_BY: record the choice as a Decision (concluded by its chain when its premises are checkable), draw `governed_by` from the requirement to it, and set the requirement's lineage `derived`, which covers both a technical necessity the Decision forced and the owner's words chosen through it.
++ A requirement's reason to exist is the Decision it is GOVERNED_BY: record the choice as a Decision, draw `governed_by` from the requirement to it, and set the requirement's lineage `derived`, which covers both a technical necessity the Decision forced and the owner's words chosen through it.
+```
+
+> names no tool; the parenthesis is the dropped chain step.
+
+**Line 59** · no tool named · reasoning (2026-12-03) · question 5
+
+```diff
+- Never make the requirement the chain's conclusion: why it exists and whether it is delivered stay two claims.
+```
+
+*Removed.*
+
+> names no tool. Advice about a chain the skill no longer records; a chain can still arrive by create_node or import, so the owner may keep it.
+
+**Line 59** · `reasoning_report` · reasoning (2026-12-03)
+
+```diff
+- `get_node` and `reasoning_report` read it back as `reason_to_exist`, and a change that breaks the Decision's support names the requirement (`propagate_from`, `reasons_to_exist_lost`).
+```
+
+*Removed.*
+
+> Settled already, not by S1: a requirement's reason to exist, the reasons and arguments lost on a change, and a claim argued by a step all need the reasoning evaluator, which flo2-core does not carry (interface 4, section on what is worked out when a record is read; detailed design 7, section 3). Removed.
+
+**Line 59** · `satisfies`, `depends_on` · reasoning (2026-12-03)
+
+```diff
+- To argue for an edge, record the claim as a statement of its own ("X satisfies Y", `statement_kind: proposition`), conclude it with a step over what the claim rests on, and name it on the edge with `argued_by` (`satisfies` and `depends_on` take it; `satisfies` also takes `evidence`).
+```
+
+*Removed.*
+
+> Settled already, not by S1: a requirement's reason to exist, the reasons and arguments lost on a change, and a claim argued by a step all need the reasoning evaluator, which flo2-core does not carry (interface 4, section on what is worked out when a record is read; detailed design 7, section 3). Removed.
+
+**Line 80** · `documents` · draw_edges item
+
+```diff
+- If a calculator helper is
+- connected (flo2-calc is one), compute the numbers there, register its kept record (`add_artifact`)
+- and draw `documents` from it to the decision; if none is, show the arithmetic in the rationale.
++ If a calculator helper is
++ connected (flo2-calc is one), compute the numbers there, register its kept record (`add_artifact`)
++ and draw a `documents` item with `draw_edges` from it to the decision; if none is, show the arithmetic in the rationale.
+```
+
+**Line 84** · no tool named · reasoning (2026-12-03) · question 5
+
+```diff
+- When the decision is also
+- concluded by a step, the computation is a premise only as a passing check (`add_verification`,
+- `computed: true`) whose `location` names that record and whose `findings` state the result; the
+- record itself is never a premise, since a file carries no truth.
+```
+
+*Removed.*
+
+> names no tool kept or not; it says how a computation enters a chain that concludes a decision, the step the ruling drops. The owner may keep it for chains that arrive by import.
+
+**Line 92** · `add_component` · create_node
+
+```diff
+-    - **Components** — the part that will own a capability. → `add_component`
++    - **Components** — the part that will own a capability. → `create_node` with type `Component`
+```
+
+**Line 93** · `add_interface` · create_node
+
+```diff
+-    - **Interfaces** — the contract where two Components meet: an API, an event, a data feed,
+-      a save-file format, a physical or human connection point. → `add_interface`
++    - **Interfaces** — the contract where two Components meet: an API, an event, a data feed,
++      a save-file format, a physical or human connection point. → `create_node` with type `Interface`
+```
+
+**Line 132** · `record_alias` · create_node · question 3
+
+```diff
+- `record_alias`
+-    puts the user's own noun on the node — *"we call that a query"*, *"that's the sled"* —
+-    so the next session, and the next reader, meets their vocabulary instead of
+-    re-deriving it.
++ `create_node` on the node (its type and id, their word in `aliases`)
++    puts the user's own noun on it — *"we call that a query"*, *"that's the sled"* —
++    so the next session, and the next reader, meets their vocabulary instead of
++    re-deriving it.
+```
+
+> record_alias MERGED new terms into `aliases` (crates/reflow2-mcp/src/tools/capture.rs:2798, AliasReq service.rs:2678); create_node overwrites a property it is given, so the stored words must be sent again with the new one. Line 138's 'It merges rather than replaces, so a second word never costs the first' is then not true of create_node; it names no tool and is not listed.
+
+**Line 163** · `relation_candidates` · removed · question 4
+
+```diff
+- Once the requirement is written, call
+-    `relation_candidates` on it. With no `pool_type` it ranks requirements and ideas together, so
+-    the idea it grew from and its siblings come back too.
+```
+
+*Removed.*
+
+> relation_candidates ranked candidates by shared neighbours and rare shared terms (crates/reflow2-mcp/src/tools/exchange.rs:1338); no kept tool reports that (search_design is a text search, not the same). the next sentence ('Put the two or three real candidates to the person…') then rests on the near-matches the write returns (search_first.near_matches, line 112).
+
+**Line 180** · `add_inference` · reasoning (2026-12-03)
+
+```diff
+- When a decision or requirement is consequential — the person will act on it now — and the
+-    reasoning has premises worth checking, record it as an inference chain (`add_inference`): the
+-    premises, the rule, and the conclusion. This is the capture-time instruction; **root-cause**
+-    and **brainstorm** add it at their own decision points.
+```
+
+*Removed.*
+
+> Ruling of 2026-12-03 (flo2-core docs/reasoning-rules.md section 5): capture-intent drops the step that records a consequential choice as a chain; add_inference is not among the 66. The second sentence says root-cause and brainstorm add the chain too; both drop it under the same ruling.
+
+**Line 185** · `documents` · draw_edges item
+
+```diff
+- When the intent came out of something you read (a brief, a feedback log, a handover note, a spec
+-    someone sent), `add_artifact` with `artifact_type: document` and `location` set to the path, then
+-    `documents` from it to every node that reading produced.
++ When the intent came out of something you read (a brief, a feedback log, a handover note, a spec
++    someone sent), `add_artifact` with `artifact_type: document` and `location` set to the path, then
++    `draw_edges` with a `documents` item from it to every node that reading produced.
+```
+
+**Line 197** · `satisfies` · draw_edges item
+
+```diff
+- `DOCUMENTS` means *"this text is where that came from"* and claims nothing about delivery — do
+-    **not** reach for `satisfies` or `realizes` to express provenance.
++ `DOCUMENTS` means *"this text is where that came from"* and claims nothing about delivery — do
++    **not** reach for a `satisfies` item or `realizes` to express provenance.
+```
+
+**Line 203** · `satisfies` · draw_edges item
+
+```diff
+-    - `satisfies` — Capability → Requirement it fulfills.
++    - a `satisfies` item (`draw_edges`) — Capability → Requirement it fulfills.
+```
+
+**Line 204** · `allocate` · draw_edges item
+
+```diff
+-    - `allocate` — Capability → Component that implements it.
++    - an `allocate` item (`draw_edges`) — Capability → Component that implements it.
+```
+
+**Line 205** · `contains`, `add_project` · draw_edges item + create_node
+
+```diff
+-    - `contains` — Project → each child (`add_project` first if the project node is missing).
++    - a `contains` item (`draw_edges`) — Project → each child (`create_node` with type `Project` first if the project node is missing).
+```
+
+**Line 206** · `provides`, `consumes` · draw_edges item
+
+```diff
+-    - `provides` / `consumes` — Component → Interface, for **both** sides of every contract.
++    - `provides` / `consumes` items (`draw_edges`) — Component → Interface, for **both** sides of every contract.
+```
+
+### capture-session (`texts/skills/capture-session/SKILL.md`)
+
+**Line 66** · `invalidates` · draw_edges item
+
+```diff
+- A defect fact the session FIXED owes an
+- `INVALIDATES` from the fix (the `invalidates` tool), or `defect_overtaken_by_change` will ask
+- whether the change was the fix; a fix the session recorded with no cause is what
+- `fix_without_recorded_cause` counts — and the root-cause skill (`get_skill` root-cause) is where
+- the cause gets written, before the fix rather than at session end.
++ A defect fact the session FIXED owes an
++ `INVALIDATES` from the fix (a `draw_edges` `invalidates` item), or `defect_overtaken_by_change` will ask
++ whether the change was the fix; a fix the session recorded with no cause is what
++ `fix_without_recorded_cause` counts — and the root-cause skill (`get_skill` root-cause) is where
++ the cause gets written, before the fix rather than at session end.
+```
+
+**Line 96** · `invalidates` · draw_edges item
+
+```diff
+- Work it, and close what your work actually made false with
+- `invalidates`.
++ Work it, and close what your work actually made false with
++ `draw_edges` `invalidates` items.
+```
+
+**Line 161** · `documents` · draw_edges item
+
+```diff
+- | A choice that was made, with its reasoning | Decision, accepted; the rationale carries *why the alternatives lost* — and, when the choice rests on numbers, where each input came from (the person, a cited document, a measured or reported value, never your memory) and its math: computed in a calculator helper if one is connected (flo2-calc is one), its kept record registered (`add_artifact`) with `documents` drawn from it to the decision, else the arithmetic written out |
++ | A choice that was made, with its reasoning | Decision, accepted; the rationale carries *why the alternatives lost* — and, when the choice rests on numbers, where each input came from (the person, a cited document, a measured or reported value, never your memory) and its math: computed in a calculator helper if one is connected (flo2-calc is one), its kept record registered (`add_artifact`) with a `documents` item of `draw_edges` drawn from it to the decision, else the arithmetic written out |
+```
+
+**Line 200** · `report-friction` · skill pointer · question 2
+
+```diff
+- If you notice the user asking for this in their own
+-   words session after session, that is worth reporting — the **report-friction** skill is for
+-   exactly that.
++ If you notice the user asking for this in their own
++   words session after session, that is worth reporting.
+```
+
+> No one of the 14 reports friction with the tool itself; the pointer is removed. Not decided by S1.
+
+**Line 211** · `report_manual_work` · pointed at record_finding · question 3
+
+```diff
+- **Ask yourself this before you finish, and record the answer with `report_manual_work`.**
++ **Ask yourself this before you finish, and record the answer with `record_finding` (`fact_type` `manual_work`).**
+```
+
+> in form. report_manual_work wrote a TemporalFact with fact_type `manual_work`, subject_id the Project, the work as `statement`, basis `measured`, and `value` holding the diagnosis and tool name (crates/reflow2-core/src/manual_work.rs:109-137); record_finding (kept) writes the same record when given those arguments (RecordFindingReq: id, subject_id, statement, fact_type, basis, value; crates/reflow2-mcp/src/service.rs:7148). Lost: the check that a named reflow2_tool is served (tools/temporal_tools.rs:395). The section's diagnosis table (lines 228-235) then describes the `value` field and names no tool.
+
+**Line 222** · `compare_designs` · removed
+
+```diff
+- It has already produced two of this project's central findings, both times by an agent noticing
+- unprompted: comparing the allocation layer against the artifact layer (no tool does it —
+- `reconcile_artifacts` compares design against DISK, `compare_designs` compares design against
+- DESIGN, and neither compares two layers of ONE design), and *"does my declared decomposition match
+- the real coupling?"*.
++ It has already produced two of this project's central findings, both times by an agent noticing
++ unprompted: comparing the allocation layer against the artifact layer (no tool does it —
++ `reconcile_artifacts` compares design against DISK, and does not compare two layers of ONE design), and *"does my declared decomposition match
++ the real coupling?"*.
+```
+
+> History. compare_designs compared two design records (crates/reflow2-mcp/src/tools/exchange.rs:670); no kept tool does, so only the clause naming it goes.
+
+**Line 247** · `manual_work_ledger` · removed
+
+```diff
+- Recording nothing is therefore never evidence that nothing was hand-rolled — and
+- `manual_work_ledger` says so when it comes back empty.
++ Recording nothing is therefore never evidence that nothing was hand-rolled.
+```
+
+> manual_work_ledger read every manual_work TemporalFact (crates/reflow2-mcp/src/tools/temporal_tools.rs:419); no kept tool lists them by fact_type (scan_nodes lists every TemporalFact unfiltered, ScanReq at crates/reflow2-mcp/src/service.rs:5661), so the clause goes.
+
+### detect-and-ask (`texts/skills/detect-and-ask/SKILL.md`)
+
+**Line 146** · `satisfies`, `allocate` · draw_edges item
+
+```diff
+-    | `unsatisfied_requirement` / `unallocated_capability` | `add_capability` + `satisfies`, `allocate` |
++    | `unsatisfied_requirement` / `unallocated_capability` | `add_capability` + `draw_edges` with `satisfies` and `allocate` items |
+```
+
+**Line 148** · `complies_with` · draw_edges item
+
+```diff
+- Ask what STANDARD the design's artifacts must be in — who issues it, what tool checks a file against it — and record it as an `EnvironmentRule` (`rule_type: standard`, with `authority`, `reference`, `checker`) that the Project `complies_with`.
++ Ask what STANDARD the design's artifacts must be in — who issues it, what tool checks a file against it — and record it as an `EnvironmentRule` (`rule_type: standard`, with `authority`, `reference`, `checker`) that the Project complies with (`draw_edges` with a `complies_with` item).
+```
+
+**Line 149** · `complies_with`, `violates_rule` · draw_edges item
+
+```diff
+- For each drawing or model it names: `complies_with` the declared standard (`verified: true`, with the checker's output as `evidence`, only when the checker actually ran), or `violates_rule` saying what format it is in instead and why.
++ For each drawing or model it names: a `complies_with` item of `draw_edges` to the declared standard (`verified: true`, with the checker's output as `evidence`, only when the checker actually ran), or a `violates_rule` item saying what format it is in instead and why.
+```
+
+**Line 151** · `constrains` · draw_edges item
+
+```diff
+- Each named budget or contribution carries a number and no unit: `add_constraint` again with `unit`, or `constrains` again with `unit`.
++ Each named budget or contribution carries a number and no unit: `add_constraint` again with `unit`, or a `constrains` item of `draw_edges` again with `unit`.
+```
+
+**Line 153** · `constrains` · draw_edges item
+
+```diff
+- `add_constraint` again with `limit_basis` and `limit_source`, or `constrains` again with `source` — a tool, an artifact, a check, or a person by id.
++ `add_constraint` again with `limit_basis` and `limit_source`, or a `constrains` item of `draw_edges` again with `source` — a tool, an artifact, a check, or a person by id.
+```
+
+**Line 155** · `establish-taxonomy` · skill pointer · question 2
+
+```diff
+- Run the **establish-taxonomy** skill: propose ONE encoding per category, ask, record it as an accepted Decision on their word, and govern every instance by it.
++ Propose ONE encoding per category, ask, record it as an accepted Decision on their word, and govern every instance by it.
+```
+
+> No one of the 14 does this job; the pointer is removed and the step it describes stays. Not decided by S1.
+
+**Line 156** · `add_design_rule`, `ci-gate` · create_node + skill pointer · question 2
+
+```diff
+- For each convention it names: at which served step does it matter — adopt, link-artifacts, root-cause, ci-gate, a tool? `add_design_rule` again with the same id and `steps`; the skill then carries it.
++ For each convention it names: at which served step does it matter — adopt, link-artifacts, root-cause, a tool? `create_node` with type `DesignRule`, the same id and `steps`; the skill then carries it.
+```
+
+> add_design_rule checked each name in `steps` against the served skills and tools (DesignRuleReq.steps, crates/reflow2-mcp/src/service.rs:2396); create_node stores the list unchecked. ci-gate is not one of the 14 kept skills, so it leaves the example list (skill pointer, the owner's call).
+
+**Line 157** · `documents` · draw_edges item
+
+```diff
+- `add_artifact` it (`document`) and `documents` the Project with `doc_kind` `agent_instructions`.
++ `add_artifact` it (`document`) and draw a `documents` item (`draw_edges`) to the Project with `doc_kind` `agent_instructions`.
+```
+
+**Line 159** · `allocate` · draw_edges item
+
+```diff
+- So: put that question to the user first, then allocate what they decide with `allocate` — **never apply a proposal yourself**.
++ So: put that question to the user first, then allocate what they decide with `draw_edges` `allocate` items — **never apply a proposal yourself**.
+```
+
+**Line 159** · `propose_allocation` · removed
+
+```diff
+- ⚠️ `propose_allocation` is the PERFORMANCE answer specifically, and it clusters `DEPENDS_ON` between capabilities, which most designs have never declared: on reflow2's own graph that is 1 edge across 210 capabilities, so it returns one cluster per capability and tells you nothing. Check before relying on it, and say so rather than presenting singletons as a proposal.
+```
+
+*Removed.*
+
+> propose_allocation clustered capabilities into components (crates/reflow2-mcp/src/tools/coherence.rs:1688); no kept tool proposes an allocation. The second sentence ('Check before relying on it…') is about it and goes with it.
+
+**Line 159** · `evaluate_allocation` · pointed at graph_report · question 3
+
+```diff
+- `evaluate_allocation` scores the result and reports `modularity: null` when it has nothing to run on.
++ `graph_report`'s `allocation` scores the result and reports `modularity: null` when it has nothing to run on.
+```
+
+> graph_report carries a summary of the same evaluation (crates/reflow2-core/src/report.rs:2312 calls evaluate_allocation; AllocationSummary report.rs:274-289, `modularity: Option<f64>`, None when there is no partition), not the full per-component report.
+
+**Line 160** · `satisfies`, `retire-from-design` · draw_edges item + skill pointer · question 2
+
+```diff
+- `add_requirement` + `satisfies` if the user names the need it serves — **or**, if they confirm it is dead, hand off to the **retire-from-design** skill (which forces the "was this ever true?" question and retires-on-the-record vs. deletes-a-mistake, rather than a bare `delete_node` that erases the history and every attached edge with no undo).
++ `add_requirement` + `draw_edges` with a `satisfies` item if the user names the need it serves — **or**, if they confirm it is dead, retire it on the record (not a bare `delete_node`, which erases the history and every attached edge with no undo).
+```
+
+> (skill pointer, not decided by S1): no one of the 14 retires a node on the record; revise-design itself hands retirement to retire-from-design (its line 111). The pointer is removed and the warning against a bare delete_node kept.
+
+**Line 161** · `propose_heal`, `apply_heal` · removed
+
+```diff
+- if the user confirms they are one thing, draw the `DUPLICATES` edge with `create_edge` — **do not merge them yourself**; HEAL's `propose_heal`/`apply_heal` does that safely once the edge asserts it.
++ if the user confirms they are one thing, draw the `DUPLICATES` edge with `create_edge` — **do not merge them yourself**.
+```
+
+> No kept tool proposes or applies a merge (propose_heal coherence.rs:1628, apply_heal :2466).
+
+**Line 162** · `add_interface`, `provides`, `consumes` · create_node + draw_edges item
+
+```diff
+-    | `unprovided_interface` | `add_interface` + `provides` / `consumes` |
++    | `unprovided_interface` | `create_node` with type `Interface` + `draw_edges` with `provides` / `consumes` items |
+```
+
+**Line 169** · `add_component` · create_node
+
+```diff
+- Move the status to what the evidence shows (`set_capability_status`; `add_component` or `add_release` again with the id and `status`), or, if `planned` is deliberate, `acknowledge_gaps` with why.
++ Move the status to what the evidence shows (`set_capability_status`; `create_node` with type `Component` or `add_release` again with the id and `status`), or, if `planned` is deliberate, `acknowledge_gaps` with why.
+```
+
+**Line 170** · `add_environment`, `deploy_to`, `add_resource`, `require_resource` · create_node + draw_edges item
+
+```diff
+-    | `no_deploy_operate` | `add_release`, `add_environment`, `deploy_to`, `add_resource`, `require_resource` |
++    | `no_deploy_operate` | `add_release`, `create_node` with type `Environment`, a `deploy_to` item of `draw_edges`, `create_node` with type `Resource`, a `require_resource` item |
+```
+
+**Line 182** · `documents` · draw_edges item
+
+```diff
+- If a calculator helper is connected (flo2-calc is one), compute the numbers there,
+-    register its kept record (`add_artifact`) and draw `documents` from it to the decision; if none
+-    is, show the arithmetic in the rationale.
++ If a calculator helper is connected (flo2-calc is one), compute the numbers there,
++    register its kept record (`add_artifact`) and draw a `documents` item with `draw_edges` from it to the decision; if none
++    is, show the arithmetic in the rationale.
+```
+
+**Line 192** · `gaps_to_prompts` · pointed at gap_to_prompt
+
+```diff
+- **When the person who decides is NOT in the chat** — an owner another agent stands in for, a
+-    manager, a delegated owner — put the questions to them BY NAME instead of carrying them by
+-    hand: `gaps_to_prompts` with `asked_of` (their Contributor) and `batch` (a name such as
+-    `round-2`: one batch per round, the next sent once this one is answered), and per gap the
+-    `evidence` the recommendation rests on (the finding, file or check ids).
++ **When the person who decides is NOT in the chat** — an owner another agent stands in for, a
++    manager, a delegated owner — put the questions to them BY NAME instead of carrying them by
++    hand: `gap_to_prompt` for each gap, with `asked_of` (their Contributor) and `batch` (a name such as
++    `round-2`: one batch per round, the next sent once this one is answered), and the
++    `evidence` the recommendation rests on (the finding, file or check ids).
+```
+
+> gaps_to_prompts was the bulk form of gap_to_prompt (crates/reflow2-mcp/src/tools/ask.rs:54); gap_to_prompt (kept) takes the same `asked_of`, `batch` and `evidence` (GapToPromptReq, crates/reflow2-mcp/src/service.rs:8079). Lost: the bulk call's all-or-none recording of the round.
+
+**Line 208** · `answers` · draw_edges item
+
+```diff
+- ⭐ **AND NAME WHAT THE ANSWER BECAME: `record` on `answer_question`, which draws `answers`
+-    from the node you just wrote to the Question in the same call** (or `answers` on its own, when
+-    the record is written after the answer).
++ ⭐ **AND NAME WHAT THE ANSWER BECAME: `record` on `answer_question`, which draws `answers`
++    from the node you just wrote to the Question in the same call** (or a `draw_edges` `answers` item on its own, when
++    the record is written after the answer).
+```
+
+> The first `answers` in the sentence names the edge answer_question draws, not the tool, and is left as it is; so is the edge name at line 219.
+
+**Line 224** · `reviewed_gaps` · removed
+
+```diff
+- It moves
+-    into `reviewed_gaps` — recorded, not deleted — and the reason becomes a real Decision node
+-    that outlives this session.
++ It leaves
++    `detect_gaps` — recorded, not deleted — and the reason becomes a real Decision node
++    that outlives this session.
+```
+
+> reviewed_gaps listed the acknowledged gaps with their reasons (crates/reflow2-mcp/src/tools/coherence.rs:2032); no kept tool lists them. The acknowledgement itself is still a Decision node (`decision:ack:…`, crates/reflow2-core/src/detect.rs:2008).
+
+**Line 231** · `withdraw_gap_acknowledgement` · pointed at set_decision_status
+
+```diff
+- If a review turns out to be wrong, `withdraw_gap_acknowledgement` puts it back.
++ If a review turns out to be wrong, `set_decision_status` with `status` `superseded` on its acknowledgement Decision (`decision:ack:` and the gap id after `gap:`) puts it back.
+```
+
+> withdraw_gap_acknowledgement only set that Decision's status to `superseded` (crates/reflow2-core/src/detect.rs:2324-2337), and a gap counts as acknowledged only while its Decision is `accepted` (detect.rs:2959-2966); the id is `decision:ack:<gap id without gap:>` (detect.rs:2008). Not checked: whether set_decision_status asks an approver for `superseded`.
+
+### genesis (`texts/skills/genesis/SKILL.md`)
+
+**Line 28** · `complies_with` · draw_edges item
+
+```diff
+- Record the answer as
+- an `EnvironmentRule` with `rule_type: standard` (its `authority`, `reference` and `checker`) that
+- the Project `complies_with`, **before a single artifact exists**.
++ Record the answer as
++ an `EnvironmentRule` with `rule_type: standard` (its `authority`, `reference` and `checker`) that
++ the Project complies with (`draw_edges` with a `complies_with` item), **before a single artifact exists**.
+```
+
+**Line 41** · `constrains`, `set_interface_spec` · draw_edges item + create_node
+
+```diff
+- From then on every budget (`add_constraint … unit`), every
+- contribution (`constrains … unit`) and every quantity crossing a boundary
+- (`set_interface_spec … units`) is checked against it, and a quantity with no unit or a unit outside
+- the system is reported.
++ From then on every budget (`add_constraint … unit`), every
++ contribution (a `constrains` item of `draw_edges` … `unit`) and every quantity crossing a boundary
++ (an Interface's `units`, set with `create_node`) is checked against it, and a quantity with no unit or a unit outside
++ the system is reported.
+```
+
+> set_interface_spec wrote Interface properties (InterfaceSpecReq: interface_id, medium, …, units; crates/reflow2-mcp/src/service.rs:6558); `units` is an Interface property in schema/structure.yaml, and create_node on an existing id merges (CreateNodeReq, service.rs:3022).
+
+**Line 88** · `documents` · draw_edges item
+
+```diff
+- Either way register the file as the adapter (`add_artifact` as a `document`, then
+-    `documents` to the Project with `doc_kind` `agent_instructions`).
++ Either way register the file as the adapter (`add_artifact` as a `document`, then
++    `draw_edges` with a `documents` item to the Project with `doc_kind` `agent_instructions`).
+```
+
+**Line 101** · `satisfies` · draw_edges item
+
+```diff
+-    - `add_capability` for each thing the system does (P1); link it with `satisfies` to the
+-      requirement(s) it fulfills.
++    - `add_capability` for each thing the system does (P1); link it with a `draw_edges` `satisfies` item to the
++      requirement(s) it fulfills.
+```
+
+**Line 103** · `contains` · draw_edges item
+
+```diff
+-    - `contains` each new node under the Project.
++    - `draw_edges` with a `contains` item for each new node under the Project.
+```
+
+**Line 140** · `establish-taxonomy` · skill pointer · question 2
+
+```diff
+- The brief's plural nouns are
+-      the categories the design will hold many of; decide ONCE how an instance of each is encoded
+-      — node type, discriminator, edges, name pattern — as an accepted Decision the owner
+-      confirms, and govern every instance by it (the **establish-taxonomy** skill).
++ The brief's plural nouns are
++      the categories the design will hold many of; decide ONCE how an instance of each is encoded
++      — node type, discriminator, edges, name pattern — as an accepted Decision the owner
++      confirms, and govern every instance by it.
+```
+
+> No one of the 14 does this job; the pointer is removed and the step stays. Not decided by S1.
+
+### hub (`texts/skills/hub/SKILL.md`)
+
+**Line 3** · `link-projects` · skill pointer · question 2
+
+```diff
+- Not for making two designs' interface real (link-projects), and not for a session that reaches only one design.
++ Not for making two designs' interface real, and not for a session that reaches only one design.
+```
+
+> Frontmatter description, which the server serves as the skill's description. No one of the 14 makes two designs' interface real; the parenthesised pointer goes and the exclusion stays. Not decided by S1.
+
+**Line 42** · `link-projects` · skill pointer · question 2
+
+```diff
+- For each interface, run the link-projects skill so this design
+- mirrors it.
+```
+
+*Removed.*
+
+> No one of the 14 mirrors another design's interface (the tool that did, mirror_surface, is not among the 66 either), so the pointer sentence is removed. Not decided by S1. 'mirrored Interface' later in the paragraph (lines 45, 93) then has no way to be made in flo2-core.
+
+**Line 45** · `depends_on` · draw_edges item
+
+```diff
+- **Then
+- connect the pin to what uses it**: `depends_on` from the hub's component or capability that uses
+- that design to the pin.
++ **Then
++ connect the pin to what uses it**: `draw_edges` with a `depends_on` item from the hub's component or capability that uses
++ that design to the pin.
+```
+
+**Line 94** · `compose_and_analyse` · removed
+
+```diff
+- 5. **Before work that several designs share, run one composed check over them.** When an effort
+-    or a fix spans three or more designs, call `compose_and_analyse` from the hub with
+-    `tracked_designs: true` (every design it pins; through a hub's address, every member), or with
+-    `other_graph_ids` naming the designs the effort touches. It runs the ordinary checks over all
+-    of them together, in memory, and writes nothing. Each finding comes back under `by_design`, or
+-    `by_pair` for two designs, so a finding between two members shows even when neither is the
+-    hub. Report the pairs, and name every design in `not_composed`. An empty `by_pair` is not
+-    agreement: read `link_status`, which says for every pair whether it is `linked` (declared, or
+-    computed on exact evidence: the same file, a pin naming the other), has only name
+-    `candidates` for the person to confirm, `never_touch`es, or was `not_checked`. A member filed
+-    as a cut-off cluster under its pair with the hub usually means the hub's pin of it is wired to
+-    nothing: connect the pin to the component or capability that uses that design.
+```
+
+*Removed.*
+
+> compose_and_analyse was left out of the 66 by the owner on 2026-12-02 (flo2-core docs/detailed-design/10-skills.md, S1 row). The whole step goes: every sentence after its first describes that tool's reply (by_design, by_pair, not_composed, link_status). Line 48 ('the composed check (section 2, step 5) reads that member as a cut-off cluster') refers to this step and names no tool; not listed.
+
+### jot (`texts/skills/jot/SKILL.md`)
+
+**Line 69** · `invalidates` · draw_edges item
+
+```diff
+- The
+-   note is closed by drawing `invalidates` from that record to it.
++ The
++   note is closed by drawing a `draw_edges` `invalidates` item from that record to it.
+```
+
+**Line 72** · `invalidates` · draw_edges item
+
+```diff
+- Again `invalidates` from the thing it became.
++ Again a `draw_edges` `invalidates` item from the thing it became.
+```
+
+### link-artifacts (`texts/skills/link-artifacts/SKILL.md`)
+
+**Line 97** · `impact-check` · skill pointer · question 2
+
+```diff
+- Update the design
+-      *first* (run **capture-intent**, record it with `snapshot_before_change` — and **impact-check** if it
+-      touches anything else), then accept passing that ChangeEvent's id as
+-      `design_change_event_id`.
++ Update the design
++      *first* (run **capture-intent**, record it with `snapshot_before_change` — and `propagate_from` if it
++      touches anything else), then accept passing that ChangeEvent's id as
++      `design_change_event_id`.
+```
+
+> (skill pointer, not decided by S1): no one of the 14 does impact-check's job; its core call, propagate_from, is kept, and revise-design line 21 names it as that skill's call. The owner may prefer removing the clause.
+
+**Line 110** · `set_artifact_intent` · create_node
+
+```diff
+- Declare them with `set_artifact_intent` and
+- the reports stop asking:
++ Declare them with `create_node` on the Artifact (its id and type, `volatility` or `granularity` in `props`) and
++ the reports stop asking:
+```
+
+> set_artifact_intent wrote the Artifact properties granularity, volatility and audience (ArtifactIntentReq, crates/reflow2-mcp/src/service.rs:6836); all three are Artifact properties in schema/build.yaml, and create_node on an existing id merges (service.rs:3022). Lost: the tool's check that a value is one of its words.
+
+**Line 121** · `coverage_report` · removed
+
+```diff
+- **A directory artifact claims
+-   everything beneath it**, so without this a registration check and `coverage_report` both go
+-   green over files nobody can reference — measured once at 359 of them.
++ **A directory artifact claims
++   everything beneath it**, so without this a registration check goes
++   green over files nobody can reference — measured once at 359 of them.
+```
+
+> No kept tool takes a sweep of paths and names unclaimed regions (coverage_report, crates/reflow2-mcp/src/tools/assure.rs:815).
+
+**Line 132** · `documents` · draw_edges item
+
+```diff
+- A design doc, ADR, README, runbook or agent-instruction
+- file (AGENTS.md, CLAUDE.md) **describes** the design instead: register it with `add_artifact`
+- (artifact_type `document`) and link it with `documents` (+ `doc_kind`), not `realizes` — and for
+- the file an agent reads FIRST (AGENTS.md, CLAUDE.md, a project-local skill), `doc_kind`
+- `agent_instructions` on the Project, which is how the design knows its thin adapter exists.
++ A design doc, ADR, README, runbook or agent-instruction
++ file (AGENTS.md, CLAUDE.md) **describes** the design instead: register it with `add_artifact`
++ (artifact_type `document`) and link it with a `draw_edges` `documents` item (+ `doc_kind`), not `realizes` — and for
++ the file an agent reads FIRST (AGENTS.md, CLAUDE.md, a project-local skill), `doc_kind`
++ `agent_instructions` on the Project, which is how the design knows its thin adapter exists.
+```
+
+**Line 174** · `coverage_report` · removed
+
+```diff
+- It does **not establish** that the build is correct: a file no Artifact
+- points at is invisible, and `coverage_report` is the call that names those.
++ It does **not establish** that the build is correct: a file no Artifact
++ points at is invisible.
+```
+
+> No kept tool names the files no Artifact points at (coverage_report, crates/reflow2-mcp/src/tools/assure.rs:815).
+
+### optimize (`texts/skills/optimize/SKILL.md`)
+
+**Line 66** · `constrains`, `budget_report` · draw_edges item + removed
+
+```diff
+- Then `constrains` it to the thing it governs, and `budget_report` can roll it up later.
++ Then `draw_edges` with a `constrains` item to the thing it governs.
+```
+
+> budget_report (crates/reflow2-mcp/src/tools/capture.rs:3869) has no kept equivalent: closure_report runs it inside its budgets leg but reports only the leg's share and worst offender (crates/reflow2-core/src/closure.rs:702-820), and loop_status lists only open breaches. The next sentence's 'or the report counts only one side' (line 68) refers to it and names no tool; not listed.
+
+### plan-increments (`texts/skills/plan-increments/SKILL.md`)
+
+**Line 49** · `kpp-proposal` · skill pointer · question 2
+
+```diff
+- It is the scheduling face of a KPP, so treat it
+- the way **kpp-proposal** treats inviolable intent — ask, never assume.
++ It is the scheduling face of a KPP, so treat it
++ as inviolable intent — ask, never assume.
+```
+
+> No one of the 14 records a KPP; the pointer is removed and the instruction kept. Not decided by S1.
+
+**Line 95** · `schedule_for` · draw_edges item
+
+```diff
+- `schedule_for` each Requirement or Capability the user has
+-    agreed belongs there.
++ `draw_edges` with a `schedule_for` item for each Requirement or Capability the user has
++    agreed belongs there.
+```
+
+**Line 98** · `precedes` · draw_edges item
+
+```diff
+- `precedes` between epochs.
++ `draw_edges` with `precedes` items between epochs.
+```
+
+**Line 109** · `report-friction` · skill pointer · question 2
+
+```diff
+- The tools that recorded readiness gates and derived a delivery date from them were
+- retired on 2026-10-30; if this plan needs them, say so to the person you work for and file a
+- **report-friction**, because a retired tool somebody needed is restored at the December re-count.
++ The tools that recorded readiness gates and derived a delivery date from them were
++ retired on 2026-10-30; if this plan needs them, say so to the person you work for.
+```
+
+> No one of the 14 files friction with the tool itself; the pointer is removed, and with it the clause about reflow2's December re-count, which is reflow2's process, not flo2-core's. Not decided by S1.
+
+**Line 115** · `set_epoch_status`, `release_includes` · pointed at add_epoch + draw_edges item · question 4
+
+```diff
+- 1. `set_epoch_status` to arrived, and `add_release` / `release_includes` for what actually
+-    shipped.
++ 1. `add_epoch` with the epoch's id, its name, type and sequence as recorded, and `status` `arrived`, and `add_release` / a `release_includes` item of `draw_edges` for what actually
++    shipped.
+```
+
+> set_epoch_status is not kept. add_epoch writes the status it is given on an existing id (reflow2 0.105.0, tools/temporal_tools.rs 509-517; the store upserts, temporal.rs 690-697), and needs the name, type and sequence again. Lost: set_epoch_status's refusal to mark arrived an increment that was closed as dropped, deferred or superseded; close_increment is not kept either (open question 4).
+
+**Line 131** · `close_increment`, `set_epoch_status`, `retire-from-design` · removed · question 4
+
+```diff
+- An increment that is not going to arrive is **closed honestly**, never marked arrived to quiet the
+- reminder, and never left `planned` for ever. `close_increment`, on the owner's word (`approver`):
+- 
+- - **`deferred`** — still meant, later. It leaves the open-increments list and is counted apart;
+-   `set_epoch_status` `planned` reopens it.
+- - **`dropped`** — no longer meant. `reason` says why, in their words.
+- - **`superseded`** — another increment took its place, named in `superseded_by`.
+- 
+- **Ask about every unfinished item; default none.** For each item scheduled for it and not
+- delivered, the owner says whether it **moves** to another open increment (a recorded slip),
+- is **dropped** from this one (with the reason; the requirement itself keeps its status, so
+- retiring it is a separate **retire-from-design**), or, on a deferral only, **stays** with it. The
+- call refuses until every one has an answer. When an item leaves and the plan is not on the record
+- yet, name an arrived epoch in `recorded_in`: the close snapshots the plan there first, so
+- `arrival_delta` on the closed increment reads each item as moved or dropped rather than the plan
+- as always smaller. The close writes one dated change with every fate and reason.
+```
+
+*Removed.*
+
+> the whole of section 4b describes close_increment (crates/reflow2-mcp/src/tools/temporal_tools.rs:611; CloseIncrementReq service.rs:7086: how, reason, superseded_by, leftovers, recorded_in, approver), which has no kept equivalent: add_epoch refuses a closing status (temporal_tools.rs:470-485), and create_node could set the status but would skip the leftovers, the plan's snapshot and the ChangeEvent. Inside it: `set_epoch_status` `planned` reopens (line 135) and a pointer to retire-from-design (line 142). The section heading (line 129) goes with it. The owner may prefer to keep the first sentence ('closed honestly … never left `planned` for ever') as a principle with no tool.
+
+### revise-design (`texts/skills/revise-design/SKILL.md`)
+
+**Line 3** · `impact-check` · skill pointer · question 2
+
+```diff
+- The update half of the loop; impact-check tells you what the change touches, this is how you then touch it.
++ The update half of the loop; `propagate_from` tells you what the change touches, this is how you then touch it.
+```
+
+> (skill pointer in the frontmatter description, which the server serves as the skill's description; not decided by S1): no one of the 14 does impact-check's job, and its core call propagate_from is kept (step 1, line 21). The owner may prefer removing the clause.
+
+**Line 21** · `impact-check` · skill pointer · question 2
+
+```diff
+- Run **impact-check** (`propagate_from` on the nodes you intend to touch)
+-    and read the blast radius before deciding the final shape of the change.
++ Run `propagate_from` on the nodes you intend to touch
++    and read the blast radius before deciding the final shape of the change.
+```
+
+> No one of the 14 does impact-check's job; the sentence already names the kept call it rests on, so only the pointer goes. Not decided by S1.
+
+**Line 44** · `add_interface` · create_node
+
+```diff
+-    - **Node text or properties** — call the node's own **typed constructor** (`add_requirement`,
+-      `add_capability`, `add_decision`, `add_interface`, …) with the SAME `id` and only the
+-      properties you are changing.
++    - **Node text or properties** — call the node's own **typed constructor** (`add_requirement`,
++      `add_capability`, `add_decision`, …) with the SAME `id` and only the
++      properties you are changing.
+```
+
+> An Interface has no typed constructor among the 66, so it leaves the example list; the paragraph after (lines 50-57) already says to use create_node, which merges, when no typed constructor covers the node.
+
+**Line 67** · `set_provenance` · removed
+
+```diff
+-    - **Statuses** — prefer the typed setters where they exist: `set_requirement_status` and
+-      `set_decision_status` (both take `approver` — a settling status written without one is
+-      reported back as carrying nobody's name), `set_capability_status`, `set_verification_status`, `set_provenance`,
+-      `set_artifact_checksums` (which demands a drift disposition — that is deliberate).
++    - **Statuses** — prefer the typed setters where they exist: `set_requirement_status` and
++      `set_decision_status` (both take `approver` — a settling status written without one is
++      reported back as carrying nobody's name), `set_capability_status`, `set_verification_status`,
++      `set_artifact_checksums` (which demands a drift disposition — that is deliberate).
+```
+
+> set_provenance only wrote a node's `provenance` property (crates/reflow2-mcp/src/tools/capture.rs:2832); the kept way is create_node on the node with `provenance` in props (it merges). Not added to this list, which names typed setters; the owner may want it said.
+
+**Line 73** · `documents` · draw_edges item
+
+```diff
+- Redo
+-      the sum in a calculator helper if one is connected (flo2-calc is one), register its kept
+-      record (`add_artifact`) and draw `documents` from it to the decision; if none is, show the
+-      arithmetic.
++ Redo
++      the sum in a calculator helper if one is connected (flo2-calc is one), register its kept
++      record (`add_artifact`) and draw a `documents` item with `draw_edges` from it to the decision; if none is, show the
++      arithmetic.
+```
+
+**Line 82** · `fork_point`, `reopen_choice` · removed + pointed at add_decision · question 4
+
+```diff
+- When the owner wants to go
+-      back on an accepted choice, read `fork_point` first — the design version it was made in
+-      (or, when none is recorded, the earliest committed export holding it, which is evidence,
+-      not the date it was decided), what it governs, what changed since, and the bad news behind
+-      it. Then, **on the owner's word only**, `reopen_choice`: a NEW proposed decision that
+-      retires the original while the original stays accepted, with the road taken as its first
+-      alternative when you pass `road_taken_location` from `fork_point`.
++ When the owner wants to go
++      back on an accepted choice, then, **on the owner's word only**, `add_decision` with a new id,
++      `status: proposed` and `replaces: [<the original>]`: a NEW proposed decision that
++      retires the original while the original stays accepted.
+```
+
+> fork_point (read-only: the version a decision is pinned to, its export hash, what changed since, the bad news behind it; crates/reflow2-mcp/src/tools/assure.rs:671) has no kept equivalent and is removed, with the road-taken alternative it fed. reopen_choice wrote a new `proposed` Decision that OBSOLETES the original and left the original `accepted` (crates/reflow2-core/src/fork.rs:255-330). add_decision (kept) with a new id, `status: proposed` and `replaces: [<original>]` writes a new Decision that OBSOLETES the old one and leaves its stored status alone (DecisionReq has `replaces` and `status`, crates/reflow2-mcp/src/service.rs; the effect is described at revise-design lines 100-111). Differences: `replaces` also records a deprecation snapshot, and reopen_choice's refusals (original not accepted, one already re-opening it) are lost.
+
+**Line 91** · `check-health` · skill pointer · question 2
+
+```diff
+- Run `detect_gaps` (or **check-health** after structural edits).
++ Run `detect_gaps`.
+```
+
+> No one of the 14 checks structural health; the pointer is removed. Not decided by S1.
+
+**Line 101** · `add_component`, `add_design_rule` · removed · question 4
+
+```diff
+-    The constructors of the five guarded types (`add_requirement`, `add_capability`,
+-    `add_component`, `add_decision`, `add_design_rule`) take `replaces: [<old id>]`, and it does
+-    steps 2–3 for that pair: the old node's ending is recorded as a `deprecation` whose snapshot
+-    keeps its properties AND edges, the thread that says what it was for moves to the new node
+-    (a capability's `SATISFIES`, the `ALLOCATED_TO` pointing at a component — nothing else,
+-    because what built or checked the old node is a fact about the old node), and the new node
+-    `OBSOLETES` it.
++    The constructors of the guarded types (`add_requirement`, `add_capability`,
++    `add_decision`) take `replaces: [<old id>]`, and it does
++    steps 2–3 for that pair: the old node's ending is recorded as a `deprecation` whose snapshot
++    keeps its properties AND edges, the thread that says what it was for moves to the new node
++    (a capability's `SATISFIES`, the `ALLOCATED_TO` pointing at a component — nothing else,
++    because what built or checked the old node is a fact about the old node), and the new node
++    `OBSOLETES` it.
+```
+
+> create_node, the kept way for a Component or DesignRule, takes no `replaces` (CreateNodeReq, crates/reflow2-mcp/src/service.rs:3022), so those two types lose the replacement record and the near-match guard; the list shrinks to the three typed constructors kept. The parenthesis about 'the ALLOCATED_TO pointing at a component' then only moves when a Capability is replaced.
+
+**Line 109** · `retire-from-design` · skill pointer · question 2
+
+```diff
+- The old node's stored status does not move; `standing` in the reply says what, if anything,
+-    still withdraws it — for a requirement that is `dropped` on the owner's word, and for a
+-    capability or component it is an accepted Decision that OBSOLETES it (**retire-from-design**).
++ The old node's stored status does not move; `standing` in the reply says what, if anything,
++    still withdraws it — for a requirement that is `dropped` on the owner's word, and for a
++    capability or component it is an accepted Decision that OBSOLETES it.
+```
+
+> No one of the 14 retires a node; the pointer is removed. Not decided by S1.
+
+### root-cause (`texts/skills/root-cause/SKILL.md`)
+
+**Line 3** · `impact-check` · skill pointer · question 2
+
+```diff
+- Distinct from impact-check, which asks what a change would BREAK; this asks what already broke, or what is already strange, and why.
+```
+
+*Removed.*
+
+> (skill pointer in the frontmatter description, which the server serves; not decided by S1): the sentence tells this skill apart from impact-check, which flo2-core does not serve, so it is removed. The owner may prefer 'Distinct from `propagate_from`, which asks what a change would BREAK'.
+
+**Line 136** · `seam_report` · removed
+
+```diff
+- | **Contract** | Is the seam unstated, or stated and unchecked? | `seam_report`; an Interface with an empty spec cannot be violated *or* honoured |
++ | **Contract** | Is the seam unstated, or stated and unchecked? | an Interface with an empty spec cannot be violated *or* honoured |
+```
+
+> seam_report compared the two sides of a seam across two designs (crates/reflow2-mcp/src/tools/exchange.rs:179); no kept tool does. The row's own guidance stays.
+
+**Line 138** · `coverage_report` · removed
+
+```diff
+- | **Assurance** | Is there a check at all, and did it ever run? | `coverage_report`; a Verification that never ran proves nothing |
++ | **Assurance** | Is there a check at all, and did it ever run? | a Verification that never ran proves nothing |
+```
+
+> coverage_report named files no Artifact claims (crates/reflow2-mcp/src/tools/assure.rs:815); no kept tool does. Not proposed, because it does not report the same thing: loop_status's `verifications` (every check with its status and when it last ran) answers this row's question, 'did it ever run?'. The owner may want it named.
+
+**Line 140** · `detect_defects` · removed
+
+```diff
+- | **Governance** | Does this violate a Decision, DesignRule or Constraint already settled? | `detect_defects`; a `CONTRADICTS` edge is a cause somebody already predicted |
++ | **Governance** | Does this violate a Decision, DesignRule or Constraint already settled? | a `CONTRADICTS` edge is a cause somebody already predicted |
+```
+
+> No kept tool lists the defects; loop_status and graph_report only count them (crates/reflow2-core/src/report.rs:473, :354).
+
+**Line 141** · `invalidated_findings` · removed
+
+```diff
+- | **Staleness** | Is a record here describing a world that has moved? | `invalidated_findings` — a finding that outlived its fix sends you down a dead path |
++ | **Staleness** | Is a record here describing a world that has moved? | a finding that outlived its fix sends you down a dead path |
+```
+
+> invalidated_findings listed every finding some record claims to have answered, with whether a re-run is owed (crates/reflow2-mcp/src/tools/assure.rs:435); no kept tool reports that (unclaimed_findings, kept, answers a different question: open observations a session's changes touched).
+
+**Line 142** · `choices_in_doubt`, `reconcile_verification` · removed
+
+```diff
+- | **Choice** | Does the failure stand behind a decision you already settled — a road worth re-opening? | `choices_in_doubt`, AFTER the failing run is fed back (`reconcile_verification` with `record_events`, by file with `observed_by_file`) — it lists every accepted decision the bad news reaches, unranked, and re-opens nothing |
+```
+
+*Removed.*
+
+> The whole row goes: its answer cell is only choices_in_doubt (crates/reflow2-mcp/src/tools/assure.rs:642) and reconcile_verification (assure.rs:511), and no kept tool walks bad news back to the accepted decisions it reaches.
+
+**Line 153** · `changelog_view` · removed · question 4
+
+```diff
+- | **Change across** | Did a member design this one uses, or is part of, move since this design last looked? | `upstream_status`, which names the members that moved. A design hosted on a server cannot watch another, so there, read each member's `changelog_view` |
++ | **Change across** | Did a member design this one uses, or is part of, move since this design last looked? | `upstream_status`, which names the members that moved |
+```
+
+> changelog_view (crates/reflow2-mcp/src/tools/temporal_tools.rs:327) is not kept, so a hosted design is left with no way to see whether a member moved; the owner may want that said.
+
+**Line 154** · `seam_report`, `mirror_surface` · removed
+
+```diff
+- | **Seam** | Does the interface used or provided here still match the other side's current version? | the mirrored Interface here against the member's own (`seam_report` there; `mirror_surface` again shows what moved) |
++ | **Seam** | Does the interface used or provided here still match the other side's current version? | the mirrored Interface here against the member's own |
+```
+
+> Neither seam_report nor mirror_surface (crates/reflow2-mcp/src/tools/exchange.rs:179, :460) is kept; without mirror_surface a mirrored Interface cannot be made in flo2-core, so the owner may want the whole row dropped.
+
+**Line 167** · `coverage_report` · removed
+
+```diff
+- `coverage_report` names the files no Artifact points at. On this project that has been 136 files in
+- 9 directories.
+```
+
+*Removed.*
+
+> No kept tool names the files no Artifact points at (coverage_report, crates/reflow2-mcp/src/tools/assure.rs:815). The figure after it measures that report's output and goes with it; the bold lead-in and the 'If every bone comes back clean' sentence stay.
+
+**Line 261** · `add_inference` · reasoning (2026-12-03)
+
+```diff
+-   ⭐ **WHEN THE CAUSE IS CONSEQUENTIAL — one the person will act on — record the reasoning as
+-   an inference chain** (`add_inference`): the observations that led to the cause as premises,
+-   the rule, and the cause as the conclusion. Every step can be checked; a later reader can
+-   name the one premise they disagree with. The chain is your stated argument for the cause,
+-   not a transcript — the investigation stays in its own record.
+```
+
+*Removed.*
+
+> Ruling of 2026-12-03 (flo2-core docs/reasoning-rules.md section 5): root-cause keeps recording the cause as a dated finding with its cause link and evidence (record_finding, lines 245-250, unchanged) and drops the chain.
+
+**Line 274** · `repair_report` · pointed at loop_status · question 3
+
+```diff
+- This is where step ⑥ becomes durable. You have just asked *"would this fix have stopped the
+-   report from three weeks ago?"*; `repair` is where the answer is written down, and
+-   `repair_report` is what reads it back — **what still rests on a patch**, with the number that
+-   said nothing reported beside it. On reflow2's own graph the first reading was 248 repairs and
+-   248 unstated, which is the honest starting point and not a clean bill.
++ This is where step ⑥ becomes durable. You have just asked *"would this fix have stopped the
++   report from three weeks ago?"*; `repair` is where the answer is written down, and
++   `loop_status` reads it back in `repairs` — **how many patches still stand**, with the number that
++   said nothing reported beside it. On reflow2's own graph the first reading was 248 repairs and
++   248 unstated, which is the honest starting point and not a clean bill.
+```
+
+> loop_status's `repairs` line carries repair_report's two counts, standing patches and unlabelled repairs (RepairLine, crates/reflow2-core/src/repair.rs:274-286), but not its list of standing patches each with the sentence naming the proper fix (RepairReport.standing, repair.rs:64-90). The sentence's history ('the first reading was 248 repairs and 248 unstated') is left as it was.
+
+**Line 318** · `coverage_report` · removed
+
+```diff
+- `coverage_report` is what tells the two apart.
+```
+
+*Removed.*
+
+> No kept tool names the files or regions no node claims (coverage_report, crates/reflow2-mcp/src/tools/assure.rs:815).
+
+### where-am-i (`texts/skills/where-am-i/SKILL.md`)
+
+**Line 21** · `compare_designs` · removed
+
+```diff
+- - If the project commits a design export (a `reflow2.json` under version control),
+-   `compare_designs` with that file as `base_path` first — it says exactly how the live graph
+-   and the committed record have diverged, node by node, instead of leaving you to guess from
+-   counts. Identical is one line; a divergence is something to tell the user about.
+```
+
+*Removed.*
+
+> compare_designs diffed the live graph against a committed export (crates/reflow2-mcp/src/tools/exchange.rs:670); no kept tool does.
+
+**Line 30** · `maturity_report` · pointed at graph_report
+
+```diff
+- - `maturity_report` — the fuller reading behind the trajectory band in that snapshot: how far
+-   intent, function, allocation, seams, realization, assurance and operation have each come, and
+-   which one is the frontier. Deliberately NOT a verdict: a demonstrator may sit at 40% forever and
+-   be right, so report the shape and let the user judge it.
++ - `graph_report`'s `maturity` — the fuller reading behind the trajectory band in that snapshot: how far
++   intent, function, allocation, seams, realization, assurance and operation have each come, and
++   which one is the frontier. Deliberately NOT a verdict: a demonstrator may sit at 40% forever and
++   be right, so report the shape and let the user judge it.
+```
+
+> graph_report carries the whole MaturityProfile that maturity_report returns, from the same call (crates/reflow2-core/src/report.rs:2328 `let maturity = self.maturity_report()?`, field report.rs:367; the MCP handler, crates/reflow2-mcp/src/tools/coherence.rs:2199, only returns it).
+
+**Line 45** · `reviewed_gaps` · removed
+
+```diff
+- - `reviewed_gaps` — what was raised and consciously accepted.
+```
+
+*Removed.*
+
+> reviewed_gaps listed acknowledged gaps with their reasons (crates/reflow2-mcp/src/tools/coherence.rs:2032); no kept tool lists them as such. The acknowledgements are Decision nodes with ids `decision:ack:…` that `scan_nodes` for `Decision` (line 42) already returns, but without whether the gap is still raised.
+
+**Line 57** · `invalidated_findings` · removed · question 4
+
+```diff
+- - `invalidated_findings` — every check or measurement that some record CLAIMS to have answered,
+-   and whether a re-run is owed. **Read it before quoting any `failing` verdict as current.** A
+-   status is a measurement at an instant, not a standing property, and this is the one call that
+-   says whether somebody has since done the work it was complaining about. `rerun_owed` is
+-   three-valued: null means a date is missing on one side and nobody can say — never read null
+-   as "no".
+```
+
+*Removed.*
+
+> invalidated_findings (crates/reflow2-mcp/src/tools/assure.rs:435) has no kept equivalent, and the bullet carries the warning 'read it before quoting any `failing` verdict as current'; the owner may want that warning kept without the tool.
+
+**Line 194** · `coverage_report` · removed
+
+```diff
+- If the gap between those two readings matters here, `coverage_report`
+-    names the files no Artifact points at, which is the honest edge of what the graph can see.
+```
+
+*Removed.*
+
+> No kept tool names the files no Artifact points at (coverage_report, crates/reflow2-mcp/src/tools/assure.rs:815).
+
+**Line 251** · `close_increment` · removed · question 4
+
+```diff
+- When the person
+-    says one will not be finished, the honest close is **plan-increments**' step 4b
+-    (`close_increment`): deferred, dropped or superseded, every unfinished item answered for.
+```
+
+*Removed.*
+
+> close_increment is not kept and plan-increments step 4b, which this points at, is removed in this survey (skills/plan-increments/SKILL.md:131). If the owner keeps 4b as a principle, this pointer can stay without the tool name.

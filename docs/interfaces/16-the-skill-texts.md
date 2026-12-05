@@ -56,6 +56,9 @@ section 3). Decided on 2026-12-04.
 3. **No served text names a tool that is not listed.** Each text is edited to name only the 66, or the sentence
    is removed (interface 10, sections 8 and 10). The build checks it: a backquoted tool name in any text that is
    not a served tool fails the build (decided on 2026-12-05, [detailed design 10](../detailed-design/10-skills.md), choice S2).
+   The 30 names `draw_edges` takes as items (`satisfies`, `deploy_to` and the rest) pass, because a text names an
+   item by its helper's name; every other reflow2 tool name still fails (decided on 2026-12-05, [the skill text changes](../skill-text-changes.md),
+   question 1).
 4. **A design's lessons are joined by `tools`, never by `skills`** (decided on 2026-12-03; interface 10,
    section 9).
 5. **`get_skill` and `get_instructions` never leave the hub's own design** when a call is aimed at a hub
@@ -104,6 +107,14 @@ Decided on 2026-12-05, with [detailed design 10](../detailed-design/10-skills.md
   holds and `kinds` may not reach. This settles the point of 2026-12-04 above. No "may use" list is changed.
 - **The build checks the texts against the served tools** (choice S2; rule 3).
 
+Decided on 2026-12-05, with [the skill text changes](../skill-text-changes.md), on the owner's word ("go with your recommendations to the 5 questions"):
+
+- **Every changed sentence of the texts, before and after**, as that document lists them (choice S1). A pointer
+  to a skill that is not served points at one of the fourteen where it does that job, or is removed with its
+  advice kept; where a kept tool does most of a job the text points at it; what nothing kept does is removed;
+  advice about a chain that names no tool is removed.
+- **The names `draw_edges` takes as items pass the build check** (rule 3).
+
 ## 7. Not decided
 
 Nothing. The last open point, where a finding's `steps` are checked against the fixed list of names, was
@@ -114,8 +125,9 @@ decided with `skills` (section 6).
 For step 4.
 
 - The skills served are exactly the fourteen names, and each text equals reflow2 0.105.0's apart from the edits
-  named for it (compared by program).
-- No skill text, and not the opening instructions, names a tool outside the 66 (by program).
+  named for it in [the skill text changes](../skill-text-changes.md) (compared by program).
+- No skill text, and not the opening instructions, names a tool outside the 66, apart from the 30 names `draw_edges` takes
+  as items (by program).
 - `get_skill` on a design that holds a lesson for that skill returns the text and the lesson; on one that holds
   none, the text alone.
 - The sources of `skills` name no other module (read from the crate).

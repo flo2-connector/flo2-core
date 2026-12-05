@@ -17,7 +17,8 @@ on reflow2 0.105.0's source, read for this document:
   `drain.rs`, `file_handles.rs`, `host_gate.rs`, `request_size.rs`, `readiness.rs`, `checkpoint.rs`, `shared.rs`,
   `caller.rs`, `one_shot.rs` and `runtime.rs`;
 - in `reflow2-core/src`: `identity.rs` and the store's `backend.rs`;
-- the protocol library reflow2 locks, rmcp 3.12.0: its HTTP service and its table of sessions;
+- the protocol library reflow2 locks, rmcp 3.12.0: its HTTP service and its table of sessions; and, for R3, the
+  list of protocol versions in rmcp 3.12.1, its latest release on 2026-12-05;
 - reflow2's release files at v0.105.0: the container image's recipe, the install script and the two set-up
   scripts.
 
@@ -173,8 +174,12 @@ A request that is being answered when the program is told to stop is finished be
 
 ### Sessions and the protocol library (R3)
 
-- **rmcp 3.12.0, the version reflow2 locks.** It answers the five protocol versions reflow2 answers (interface 9,
-  decided on 2026-12-02). A later rmcp is taken only with a change that says which versions are then answered.
+- **rmcp at its latest release when building starts: 3.12.1 on 2026-12-05.** It answers the same five protocol
+  versions as 3.12.0, the version reflow2 locks, which are the ones reflow2 answers (interface 9, decided on
+  2026-12-02); compared in both releases' source (`ProtocolVersion::KNOWN_VERSIONS`, `model.rs`). Each later
+  release is taken at the monthly dependency review (requirement 11), with a change that says which versions it
+  then answers. Changed on the owner's word of 2026-12-05 ("go with your recommendation for all 3"): this first said 3.12.0, which requirement 9 (the latest
+  official SDK) does not allow.
 - **Hosted, one protocol service and one table of sessions for the whole program** (interface 12, section 8),
   with rmcp's own settings, as reflow2 has them:
   - a session for every protocol version before 2026-07-28, opened with an id that the client sends back (a
@@ -340,7 +345,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 |---|---|---|---|---|
 | R1 | How a design is found in the folder, hosted (`identity.rs` gave finding to `host`; detailed design 3) | reflow2's identity file beside each store, read at request time; one index file for the folder; folders named by the id; open each store to read its id | **Keep reflow2's layout and identity file.** The file is read to find a design; the id in the store is the truth, and the two must agree | flo2.io makes, copies, finds and trashes designs by that file, so the gateway and its tools work unchanged. No store is opened to find one. An index file or folders named by id would change flo2.io |
 | R2 | When and how a new design is made | reflow2's way: at start on any place with no store, unless told not to; only at start on a named place; only at the first write | **At start on a named place; at the first write on the default place; never hosted by a request; never by a read.** `host` mints a 16-character id, `graph` writes it in the first commit, then the identity file is written | flo2.io makes a design by starting the program on a named place. A plugin started in every folder must not make a design in each. reflow2 avoids that with a second flag and a separate server for a folder with no design; this needs neither |
-| R3 | The protocol library, and how sessions are kept | rmcp at reflow2's version, with its settings; rmcp at its latest; another library | **rmcp 3.12.0, reflow2's, with its own settings; one service and one table of sessions for the whole program; closing a design ends no session** | The same five versions and the same exchange flo2.io's gateway handles today. One table is what interface 12 already says |
+| R3 | The protocol library, and how sessions are kept | rmcp at reflow2's version, with its settings; rmcp at its latest; another library | **rmcp at its latest release when building starts (3.12.1 on 2026-12-05), and each later one at the monthly review, with its own settings; one service and one table of sessions for the whole program; closing a design ends no session** | Requirement 9 asks for the latest release, and 3.12.1 answers the same five versions as reflow2's 3.12.0 (changed on the owner's word of 2026-12-05; first written as 3.12.0). The same five versions and the same exchange flo2.io's gateway handles today. One table is what interface 12 already says |
 | R4 | When a design counts as busy | reflow2's way: until its answer's first bytes leave; until each call's reply has been handed back | **Until each call's reply has been handed back** | In reflow2 a design whose call is still running can be closed to make room, and its sessions ended |
 | R5 | The starting numbers, hosted | each could start from reflow2's (no limit where it has none), or from flo2.io's | **64 designs open at once; closed after 15 minutes unused; 128 calls at once, a request past that waiting up to 5 seconds and then told to wait; a call's time 300 seconds; 4 MiB a request.** A view lasts no longer than its call. Each is set again by the run of 100 callers at once | 64 and 15 minutes are what flo2.io runs, and the run starts from them (decided on 2026-12-03). 300 seconds is the longest flo2.io waits for any call (the export when it copies a design). 128 is above the 100 callers the requirement names; it is a guess until the run |
 | R6 | How the program stops | reflow2's way: let calls finish, then close, when serving over HTTP, and no handler otherwise; the same stop for every way of running | **The same stop for every way of running:** no new calls, calls let finish for up to 5 seconds, their stop signals raised, every store closed within 2 seconds | A person's harness may end its server with a signal. A call running then is answered, not cut off; a write whose reply is lost leaves the agent to read it back. One stop for every way is one thing to test |
@@ -482,6 +487,7 @@ All six were made on 2026-12-05, on the owner's word.
 ## 10. Left for the owner
 
 Nothing. The owner ruled on 2026-12-05 and took each recommendation: the nine choices of section 4 (R1 to R9)
-and the six changes of section 9. What is still open is a measurement, not a choice: whether rmcp raises a
+and the six changes of section 9. R3 was corrected afterwards, on the owner's word of 2026-12-05 ("go with your recommendation for all 3"):
+rmcp is taken at its latest release, not at reflow2's 3.12.0 (section 3). What is still open is a measurement, not a choice: whether rmcp raises a
 call's stop signal when its connection drops (section 3), and the lasting numbers of R5, which the run of 100
 callers at once sets.

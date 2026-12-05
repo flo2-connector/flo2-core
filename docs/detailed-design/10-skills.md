@@ -27,7 +27,7 @@ One crate, `skills`, and the texts beside it in the repository:
 | `texts/skills/<name>/SKILL.md` (14) | adopt, brainstorm, capture-intent, capture-session, detect-and-ask, genesis, hub, jot, link-artifacts, optimize, plan-increments, revise-design, root-cause, where-am-i | reflow2 0.105.0's kit, edited (choice S1) |
 | `texts/AGENTS.md` | the opening instructions, about 36 KB, in sections | reflow2's `getting-started/AGENTS.md`, edited (S1) |
 | `texts/POINTER.md` | the short file a project with no instruction file is given, served as its own section | reflow2's, edited (S1) |
-| `build.rs` | embeds every text when the program is built; refuses to build if a skill folder has no text, or a text names a tool that is not listed (S2) | reflow2's `build.rs`, with the check added |
+| `build.rs` | embeds every text when the program is built; refuses to build if a skill folder has no text, or a text names a tool that is not listed, apart from the names `draw_edges` takes as items (S2) | reflow2's `build.rs`, with the check added |
 | `lib.rs` | a skill by its name or its slash command (reflow2's aliases: `gaps` is detect-and-ask, `req` is capture-intent, and so on); the hosted or local version of a line that differs (reflow2's marking, kept); the opening instructions whole or by section; the names in a fixed order | `skills.rs`, `skill_variants.rs` |
 
 ## 3. How each ask is carried out
@@ -49,7 +49,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | # | Choice | Ways it could go | Recommendation | Why |
 |---|---|---|---|---|
 | S1 | How a text that names a tool not among the 66 is changed (interface 16, rule 3) | remove each sentence that names one; rewrite each to the kept way of doing the same thing, and remove only what has none | **Rewrite to the kept way, remove only what has none**, and put every changed sentence, before and after, in one document for the owner to read before the crate is built. A link tool reflow2 also runs inside `draw_edges` (`satisfies`, `documents`, `constrains` and the other 27) becomes a `draw_edges` item; a record with no kept constructor of its own (a component, an interface, a design rule) becomes `create_node` with its type; a report not kept (`coverage_report`, `detect_defects` and the like) is removed, or pointed at the kept report that says the same where there is one. The three steps that write a line of reasoning change as decided on 2026-12-03 | Measured on reflow2 0.105.0's texts: the fourteen skills name tools outside the 66 151 times (adopt 20 distinct names, detect-and-ask 24, capture-intent 19, root-cause 10, the hub skill 2), and the opening instructions name 42. (Corrected on 2026-12-05 from 150 and 1: the list of kept tools the count was first made against wrongly held `compose_and_analyse`, which the owner left out on 2026-12-02; the hub skill names it once. Nothing decided changes.) Most are link tools `draw_edges` still runs, so the step still works. Removing them would drop working steps. The texts are what an agent does, so the owner reads every change |
-| S2 | Holding the texts to the tool list after they are edited | rely on the edit; a check when the program is built | **A check when the program is built**: a backquoted tool name in any text that is not a served tool fails the build | reflow2 drifted to 106 names outside the starting set across 35 of its 36 skills (reflow2 as found, section 9), because nothing checked. A check at build costs nothing at run time |
+| S2 | Holding the texts to the tool list after they are edited | rely on the edit; a check when the program is built | **A check when the program is built**: a backquoted tool name in any text that is not a served tool fails the build. The 30 names `draw_edges` takes as items pass (added on the owner's word of 2026-12-05, [the skill text changes](../skill-text-changes.md), question 1) | reflow2 drifted to 106 names outside the starting set across 35 of its 36 skills (reflow2 as found, section 9), because nothing checked. A check at build costs nothing at run time |
 | S3 | The extra sections `get_instructions` serves | keep both reflow2 has (the pointer file; the instructions for an agent that reaches reflow2 through a terminal command); keep the pointer only | **The pointer only** | The terminal section is for `reflow2 read` and `reflow2 write`, commands flo2-core does not have. The pointer is what genesis and adopt write into a project, on the stdio way of running |
 | S4 | Where a finding's `steps` are checked against the names of skills and tools (interface 16, section 7, left until `record_finding` was read) | in the finding unit of `kinds`, which may use neither `skills` nor `tools`; in the handler of `record_finding` in `tools`, before it calls the unit | **In the handler, before it calls the finding unit**, in reflow2's words ("names {step}, which this server serves as neither a skill nor a tool") | Read from reflow2's source: the check reads the served skill and tool lists (`lessons.rs`), which `tools` holds and `kinds` may not reach |
 
@@ -59,7 +59,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 |---|---|---|
 | No such skill | a name that is not one of the fourteen or their slash commands | reflow2's words, with the fourteen names |
 | No such section | `get_instructions` with a section it does not have | reflow2's words, with the sections |
-| The build fails | a skill folder with no text, or a text naming a tool not served (S2) | which text and which name |
+| The build fails | a skill folder with no text, or a text naming a tool not served, other than a `draw_edges` item (S2) | which text and which name |
 
 ## 6. Threads, memory and disk
 
@@ -80,7 +80,7 @@ about 245 KB, the opening instructions about 37 KB, the pointer 3 KB, before edi
 
 - each of the fourteen is served under its name and its slash commands, hosted and local, with the right line of
   each marked pair;
-- the build fails on a text naming a tool that is not served (S2);
+- the build fails on a text naming a tool that is not served, and passes on the name of a `draw_edges` item (S2);
 - `get_instructions` returns the whole text and each section, and its list of sections;
 - `record_finding` with a step that is neither a skill nor a tool is refused in reflow2's words, and writes
   nothing (S4).
@@ -93,14 +93,17 @@ Both were made on the owner's word of 2026-12-05.
    section 6, with nothing left open in section 7. The module list's line for this point says the same.
 2. **Interface 16, section 3: a rule that the build checks the texts against the tool list** (S2). Made: added to
    rule 3.
+3. **Interface 16, section 3: the names `draw_edges` takes as items pass that check.** Found while writing [the skill text changes](../skill-text-changes.md);
+   made on the owner's word of 2026-12-05 ("go with your recommendations to the 5 questions"): added to rule 3, and listed as decided in section 6.
 
 ## 10. Left for the owner
 
 Nothing. The owner ruled on 2026-12-05 and took each recommendation:
 
 1. **S1:** texts rewritten to the kept way of doing each step, and only what has none removed; every changed
-   sentence put to the owner first (that document is still owed, before the crate is built).
-2. **S2:** the build checks every text against the served tools.
+   sentence put to the owner first: [the skill text changes](../skill-text-changes.md), written and agreed on 2026-12-05 ("go with your recommendations to the 5 questions").
+2. **S2:** the build checks every text against the served tools; the names `draw_edges` takes as items pass
+   (2026-12-05).
 3. **S3:** `get_instructions` serves the pointer section and not the terminal one.
 4. **S4:** a finding's steps checked by the `record_finding` handler in `tools`.
 5. **Section 9:** the two changes to interface 16, made.
