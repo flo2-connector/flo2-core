@@ -44,7 +44,7 @@ flowchart TB
 
 | Ask | Given | Answer |
 |---|---|---|
-| Attach the text index | the open design being put together | done: `search` is registered as a consumer that follows behind (interface 5, section 3) |
+| Attach the text index | the open design being put together; the definitions `kinds` wrote (the link types of a hit's linked records; added 2026-12-05) | done: `search` is registered as a consumer that follows behind (interface 5, section 3) |
 | Has the index confirmed the last commit | an open design being taken apart | yes, once it has (interface 7, section 3) |
 | Search | a read view; the arguments of `search_design` | hits in order of score, each with its record and its linked records |
 
@@ -52,10 +52,12 @@ flowchart TB
 
 | Ask | Given | Answer |
 |---|---|---|
-| Records that read like this text | a read view or a batch; the record type; the text | the committed records of that type that read alike, in order of score |
+| Records that read like this text | a read view or a batch; the record type; the text; when given a batch, the batch's own records (added 2026-12-05) | the records of that type that read alike, in order of score, each marked as committed or from the batch; the new record is one of the batch's, so its own score comes back too |
 
-The index holds committed records only. The comparison against records the batch has made and not yet committed
-is the constructor's own, read through the batch ([interface 13](13-what-a-kind-offers.md), rule 7).
+The index holds committed records only. The batch's own records are scored as if they were in it: their
+documents and words are counted in the scoring statistics, and each is scored with the same weights. `search`
+gives the scores; the constructor's rule judges them ([interface 13](13-what-a-kind-offers.md), rule 7; decided
+2026-12-05, below).
 
 ## 3. Rules that hold
 
@@ -74,13 +76,14 @@ is the constructor's own, read through the batch ([interface 13](13-what-a-kind-
    5, rules 2 and 7).
 7. **`search` knows one design.** A search across a hub's members is run on each member by `callpath`, and `hub`
    puts the hits in one list in order of score (interface 8, section 3).
+8. **Any words are a query.** They are read as plain words, as in reflow2, with no query grammar; words that hold
+   no searchable word answer no hits, and are not refused (added 2026-12-05).
 
 ## 4. Failures
 
 | Failure | When | What it carries |
 |---|---|---|
 | The index could not catch up | a search, when a list it needs is no longer kept | none to the caller: the index is built again from a view, and that it was is reported (interface 5, rule 7) |
-| The words asked for cannot be read as a query | a search | the refusal, in reflow2's words |
 | Storage failed, or stopped | any read | the failure, unchanged |
 
 ## 5. Different from reflow2 0.105.0
@@ -90,7 +93,7 @@ is the constructor's own, read through the batch ([interface 13](13-what-a-kind-
 | The text index is committed on every write outside a batch, and before a search inside one | it follows behind and catches up when a search needs it | interface 5, section 7 |
 | The index is trusted at open only if a marker written at close matches; otherwise it is rebuilt by scanning | the lists not yet confirmed are replayed; no marker | interface 5, section 7 |
 | A hit's linked records cost about 27 link scans for each hit | read from `views` | interface 5, section 7 |
-| The near-match check commits the index so that a search sees the batch | the check searches the index as of the last commit, and compares against the batch's records itself | interface 4, section 8 |
+| The near-match check commits the index so that a search sees the batch | the check searches the index as of the last commit, with the batch's own records scored as if they were in it | interface 4, section 8; section 6 below |
 
 ## 6. Decided by the owner
 
@@ -102,15 +105,24 @@ Decided on 2026-12-03:
 
 - **That this document be written**, with interfaces 13, 14 and 16. No "may use" list is changed by it.
 
+Decided on 2026-12-05, with [detailed design 5](../detailed-design/05-search.md):
+
+- **Which library holds the index** (choice T1): Tantivy 0.26, the release reflow2 0.105.0 builds with, with
+  reflow2's document shape and analyzer unchanged. A newer release is a later step of its own.
+- **Where the index is kept** (choice T2): one index per design, in its own directory beside the design's store
+  (in memory for the in-memory store). Each index commit carries the commit number it is at, the design's id, the
+  full-text mark and the document format; at open, if all four match, the lists after that number are replayed,
+  and anything else is a rebuild, reported.
+- **How the near-match check scores a record that is not in the index** (choice T5): with the batch's own records
+  counted in the scoring statistics, as section 2 says.
+- **What attaching is given**: the definitions `kinds` wrote, as `views` is given them (interface 14).
+- **No query is refused** (rule 8). reflow2 never refused one; the failure this document listed is removed.
+
 ## 7. Not decided
 
-- **How the near-match check scores a record that is not in the index.** reflow2 compares each hit's score with
-  the new record's own, which needs the new record in the index. `search` would offer "score this text against
-  these records" for the batch's own (interface 4, section 9). Not agreed.
 - **Whether a score means the same in two designs.** Interface 8 puts the hits of several members in one list by
-  score, and each member has its own index. What reflow2 does is read when `search_design` is brought over.
-- **Where the index is kept, and which library holds it.** reflow2 uses Tantivy
-  ([reflow2 as found](../reflow2-as-found.md), section 1).
+  score, and each member has its own index. What reflow2 does is read when `search_design` is brought over. It is
+  `hub`'s, and is settled with `hub`'s detailed design.
 
 ## 8. What a check of this interface would show
 

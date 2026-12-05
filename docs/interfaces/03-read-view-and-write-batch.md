@@ -72,7 +72,9 @@ its properties.
 | Every link of one type | the type | a stream of links |
 | Records by an indexed property | a type, a property, a value | a stream of records |
 | A record's stamps | its type and id | when it was created, when it last changed, and whether those times were written here or came in with an import |
+| A record's content hash | its type and id | reflow2's hash of its properties, stamps left out, or "absent" (added 2026-12-05, detailed design 3, choice G8) |
 | The full-text properties of a type | the type | their names (handed on from `schema`, because `search` may not use `schema`) |
+| The full-text mark | nothing | the short text that changes whenever any full-text property is added or dropped (handed on from `schema` in the same way; added 2026-12-05, detailed design 5, choice T2) |
 | A derived result | which one | what `views` attached to this view (interface 5) |
 
 Two things can be put around a view by whoever holds it:
@@ -95,6 +97,7 @@ Two things can be put around a view by whoever holds it:
 | Go back to a mark | a mark | every write since the mark is undone |
 | Commit | nothing | a receipt: the new commit number, the list of changes (interface 5), the undeclared properties met |
 | Discard | nothing | nothing is written |
+| The records this batch named | nothing | every record a put, change or delete named so far, changed or not, for the writer's credit (added 2026-12-05, detailed design 3, choice G3) |
 
 A batch that is let go of without a commit is discarded.
 
@@ -129,6 +132,10 @@ A batch that is let go of without a commit is discarded.
     itself, by one key. Anything reflow2 repaired by scanning at open is done at import instead.
 11. **A stream uses bounded memory** and keeps its view alive until it is let go of.
 12. **An id is any text without a zero byte.** That is reflow2's rule, kept so that every existing id imports.
+13. **A property that names a record must name one the design holds, and a link may join a record to itself only
+    where the schema allows it.** Both are checked on every ordinary write, as reflow2 does; a record put earlier
+    in the same batch counts. An import batch keeps what it is given and names it in the report. Added on the
+    owner's word of 2026-12-05 (detailed design 3, section 9).
 
 ## 5. Failures
 
@@ -139,6 +146,8 @@ A batch that is let go of without a commit is discarded.
 | Refused by a kind's rule | a write in an ordinary batch | the kind's refusal, passed up unchanged (its words are the tool's behaviour) |
 | Already exists, or does not exist | a put that said "must be new" or "must exist"; a link whose end is missing | which record |
 | A paired link written directly | put or delete a link | which property rules it |
+| Names no record | a write in an ordinary batch whose record-naming property names nothing the design holds | the type, the property and the id named, in reflow2's words |
+| A link to itself where the schema forbids it | putting a link in an ordinary batch | the link type |
 | Busy | asking for a batch | how long was waited |
 | Stopped | a pull on a stream after the stop signal | nothing |
 | Storage failed | any ask | the store's message, unchanged |
@@ -184,10 +193,20 @@ Decided on 2026-12-02:
   reflow2's way is kept: the properties are written as one MessagePack map, and text, whole-number and
   true-or-false values are indexed. It is changed only if a measurement asks for it (interface 2, section 7).
 
+Decided on 2026-12-05, with [detailed design 3](../detailed-design/03-graph.md):
+
+- **The layout of keys.** Eight key spaces; a link's properties are written once, and the copies kept by its ends
+  carry keys only; every key looked up by a record's id begins with an 8-byte hash of the id (choice G1). Set again
+  if the 100-at-once run asks for it.
+- **Rule 13, two failures and two asks** (the content hash, the records a batch named) are added.
+
+Decided on 2026-12-05, with [detailed design 5](../detailed-design/05-search.md):
+
+- **A view answers the full-text mark**, so that the text index can tell whether it was built over the same
+  properties without asking `schema`.
+
 Not decided:
 
-- **The layout of keys**, including whether links keep a third copy. `graph`'s own design, settled by measurement
-  against the speed limits.
 - **How long asking for a batch waits** before "busy", and whether `callpath` tries again.
 
 ## 8. What a check of this interface would show

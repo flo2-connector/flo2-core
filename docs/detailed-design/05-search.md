@@ -1,0 +1,259 @@
+# Detailed design 5: `search`
+
+**Status: agreed by the owner on 2026-12-05** ("Yes, agree with the 7 choices and 6 interface changes", to every
+recommendation of section 4 and the changes of section 9). It is the fifth of the thirteen detailed designs
+([the order](README.md)). It says how `search` keeps [interface 15 (text search)](../interfaces/15-text-search.md),
+and how it takes part in [interface 5 (list of changes)](../interfaces/05-list-of-changes.md) as the one consumer
+that follows behind, on top of `graph` and `views` as their detailed designs ([3](03-graph.md), [4](04-views.md))
+were agreed. No code exists.
+
+It is built on those documents; on the `search` entry of the [module list](../modules.md); on interface 4,
+sections 7 to 9 (the near-match check); and on reflow2 0.105.0's `foundation/text.rs` (the index over Tantivy),
+`foundation/store/engine/fulltext.rs` (search, rebuild and the index's voucher), `search.rs` (what a hit carries)
+and `reflow2-mcp/src/tools/capture.rs` (the near-match check), all read as source, and on Tantivy 0.26.2's own
+source for the two points marked so below.
+
+## 1. What `search` is for
+
+Full-text search over the prose of one design's records, ranked by BM25, kept in step with the store from each
+list of changes without the writer waiting for it. It holds no rule about any one kind of record.
+
+It provides interface 15. It uses `graph` (interfaces 3 and 5) and `views` (interface 14).
+
+## 2. Its parts
+
+One crate, `search`, with no optional parts. It depends on Tantivy (choice T1).
+
+| File | Holds |
+|---|---|
+| `lib.rs` | the public types below; registering as the consumer that follows behind |
+| `index.rs` | one design's Tantivy index: the document shape, reading a query, committing with the commit number (from reflow2's `text.rs`) |
+| `follow.rs` | taking lists in: the worker, catching up before an ask, confirming to `graph` (choices T3, T4) |
+| `rebuild.rs` | building the index again from a view, when it cannot be trusted (choices T2, T7) |
+| `hits.rs` | a search: hits in order of score, each with its record and its linked records (choice T6) |
+| `near.rs` | scoring text against the committed records with the batch's own records counted (choice T5) |
+
+The public types:
+
+| Type | What it is |
+|---|---|
+| `Search` | the consumer registered with an open design, holding its index and the definitions it was handed |
+| `Definitions` | what `kinds` writes and `tools` hands in once, as data: the link types a hit's linked records are read along, and how many at most (choice T6) |
+| `Hit` | a record's id and type, its score, the record as read through the view, and its linked records |
+| `SearchResult` | the hits, the ids the index named that the view does not hold, the limit, and how many records were searched |
+| `BatchRecord` | a record of the open batch, given to `near.rs` as its type, id and full-text values |
+| `SearchError` | the failures of section 5 |
+
+```mermaid
+flowchart TB
+  tools["tools: search_design; attach, once"]
+  kinds["kinds: the near-match check"]
+  subgraph sr["search"]
+    hits["hits.rs: hits, records, linked records"]
+    near["near.rs: score with the batch counted"]
+    follow["follow.rs: take lists in, catch up"]
+    rebuild["rebuild.rs: build from a view"]
+    idx["index.rs: one Tantivy index per design"]
+  end
+  gr["graph: views, lists of changes"]
+  vw["views: neighbours, counts"]
+  disk["the index directory, beside the store"]
+  tools --> hits
+  kinds --> near
+  hits --> follow
+  near --> follow
+  follow --> idx
+  rebuild --> idx
+  gr -- "a list is ready" --> follow
+  follow -- "confirmed up to N" --> gr
+  hits --> vw
+  hits --> gr
+  idx --> disk
+```
+
+## 3. How each ask is carried out
+
+### Attaching, once
+
+When `tools` puts a design together, it hands `search` the definitions `kinds` wrote and the place of the design's
+store. `search` opens the index kept beside the store (choice T2), reads the commit number its last commit carried,
+and registers with `graph` as the consumer that follows behind, from that commit number (interface 5, section 3).
+`graph` then holds for it every list after that number. Opening reads no record (interface 3, rule 10).
+
+The definitions are data, fixed for the life of the open design:
+
+| Definition | What it says | Written by |
+|---|---|---|
+| A hit's linked records | the link types they are read along (reflow2's review relations and DECOMPOSES), and at most 8 per hit | the unit "typed links and their review" of `kinds`, which keeps the review relations |
+
+### Taking a list in
+
+`graph` tells `search` a list is ready (detailed design 3, choice G6). The worker (choice T3) takes in every list
+of that design that is ready, in order:
+
+1. It reads the newest view.
+2. For each entry: a record created or changed, of a type that has full-text properties, has its document
+   replaced by one built from the record as the newest view holds it; a record deleted has its document removed;
+   link entries are passed over. A record the newest view no longer holds is removed.
+3. It commits the index once, carrying the newest view's commit number, the design's id, the full-text mark and
+   the document format (choice T2).
+4. It confirms that commit number to `graph`, which may then drop the lists up to it (interface 5, rule 6).
+
+Reading through the newest view, and not the view of each list, means the index never holds a record as it stood
+at a commit between two lists. An index taken in this way may be ahead of an older view; section 3, "Search",
+says how that is kept from showing.
+
+"Everything may have changed", a commit number the store does not know, or an index that cannot be trusted at
+open, is a rebuild: every record of every type with full-text properties is read through the newest view, the
+index is cleared and written, and committed as in step 3. The rebuild is reported (interface 5, rule 7).
+
+### Catching up before an ask
+
+Asked on a view at commit number N, `search` first makes sure its index is at N or later. If the worker has not
+got there, the caller's thread takes the ready lists in itself, under the same lock as the worker, so the two never
+do it twice (interface 5, rule 5).
+
+### Search
+
+The handler of `search_design` gives a view, the words, an optional record type and a limit.
+
+1. Catch up to the view's commit number.
+2. Read the words as reflow2 does: split by the analyzer the text field uses (Tantivy's default: split on what is
+   not a letter or digit, drop tokens over 40 bytes, lower case), one term per token, any term enough to match,
+   ranked by BM25. Nothing is read as query grammar, so a colon or a parenthesis is only text. Words with no token
+   in them match nothing, and that is no hits, not a failure.
+3. Take the top hits up to the limit, of the type if one was given.
+4. Read each hit's record through the view. One the view does not hold goes in the result's `stale` list, as in
+   reflow2; when the index is ahead of an older view this is where a record deleted after it shows.
+5. Read each hit's linked records from `views` (choice T6), along the link types handed in, at most 8, outgoing
+   first, then by link type, then by id, as reflow2 orders them.
+6. Answer the hits, `stale`, the limit, and how many records the index searched.
+
+If no hit came back, the count of documents is compared with the count of records of the types with full-text
+properties, which `views` keeps (detailed design 4, choice V6). If they differ the index is rebuilt and the search
+asked again, and the rebuild is reported (choice T7).
+
+### Records that read like this text
+
+`kinds`' near-match check gives a view or a batch, the text, and the batch's own records of types with full-text
+properties (`BatchRecord`). `search` catches up to the batch's base commit and scores the text against the
+committed records with the batch's records counted as if they were in the index, and scores the batch's records
+the same way (choice T5). It answers both, each hit marked as committed or from the batch, in order of score. The
+check's rule (half the new record's own score, 12 hits asked, 6 reported, 12 words at least, which match may
+refuse) stays in `kinds`, as interface 4 says.
+
+### Has the index confirmed the last commit
+
+Asked by `tools` when it takes a design apart: the worker takes in what is ready, and the answer is given when
+the commit number confirmed equals the store's last.
+
+## 4. Choices
+
+Each recommendation below was taken by the owner on 2026-12-05, and is what is decided.
+
+| # | Choice | Ways it could go | Recommendation | Why |
+|---|---|---|---|---|
+| T1 | Which library holds the index | Tantivy, the release reflow2 0.105.0 builds with (0.26); Tantivy's latest; SQLite's full-text tables; BM25 written over the store's own keys | **Tantivy 0.26, with reflow2's document shape and analyzer unchanged**; a newer release is a later step of its own, after the acceptance check passes | Interface 15's check asks for the same hits in the same order as reflow2 for real designs. Only the same library, analyzer and document shape give the same scores. The order the full-text values are joined in does not change a score, so schema's sorted names (choice S4) cost nothing here |
+| T2 | Where the index is kept, and how it knows it matches the store | reflow2's voucher (a random anchor written into the store, a voucher in the index's commit, a separate file saying what fields it was built over, and a trust record in memory); the commit number, carried in each index commit | **One index per design, in its own directory beside the design's store (in memory for the in-memory store). Each index commit carries the commit number it is at, the design's id, the full-text mark and the document format.** At open, if all four match, the lists after that number are replayed; anything else is a rebuild, reported | Interface 5 already keeps every list until the index confirms it (rule 6), so the commit number is all the index needs to know where it stands. A store restored from an older backup holds commit numbers behind the index's, which interface 5 rule 7 turns into a rebuild. It replaces reflow2's voucher, store anchor, trust record and built-over file. One index per design drops reflow2's design-id field from each document, which changes no score |
+| T3 | When lists are taken in | only before an ask; a thread per open design; one worker thread for the process, and before an ask | **One worker thread for the process, taking in each design's ready lists together with one index commit; and on the caller's thread before an ask if the worker is behind.** The number of workers is set by the 100-at-once run | Only before an ask, a design written and never searched would pile up lists to the 1,000 limit and then rebuild (decided 2026-12-05, choice G7). A thread per design does not scale with many open designs. An index commit writes to disk, so taking several lists in under one commit is the saving reflow2 could not have, because it committed on every write |
+| T4 | The index's writer | held for the whole time a design is open, with Tantivy's default threads (reflow2: a 50 MB budget, which Tantivy splits over 3 indexing threads, for every open design); opened only while lists are taken in, with one indexing thread | **Opened only while lists are taken in or a rebuild runs, with one indexing thread and reflow2's 50 MB budget to start**; the budget and the cost of opening a writer are measured in the 100-at-once run | With one worker (T3), at most one writer is open at a time, so the budget is held once and not once per open design. The writer's budget is already a point the 100-at-once run reads (decided 2026-12-02). Tantivy's thread count is read from its source (`Index::writer`, 0.26.2) |
+| T5 | How the near-match check scores a record that is not in the index | write the batch's text into the index before the check (reflow2); a fixed score threshold; a throwaway index in memory; score with the batch's records counted in the BM25 statistics | **Score with the batch's records counted**: the search runs on the committed index with statistics that add the batch's records (documents, tokens, and which terms they hold), and each batch record is scored with the same weights. Tantivy offers this as a published hook (`Bm25StatisticsProvider`, read in 0.26.2's source) | The index holds committed records only (interface 15, section 2), so reflow2's way cannot be kept, and a refused write would leave its text behind. reflow2 measured one topic scoring 4.48 and 35.75 for two phrasings, so no fixed threshold works; the check compares with the new record's own score, which this keeps. A throwaway index's scores do not compare with the main one's. This settles an open point of interface 15 (section 7) |
+| T6 | What a hit carries, and where its linked records come from | `search` fills every field reflow2's hit has (name, excerpt, status, kind, age and what overturned it, the route a failed route was to, the design a reference stands for); `search` gives the record and its linked records, and the handler in `tools` shapes the rest | **`search` gives the id, type, score, the record as read through the view, and the linked records from `views` along the link types `kinds` hands in; the handler shapes the rest**, with `kinds` where a field is a kind's rule | Each of the other fields is a rule about one kind of record (an age reads a claim's dates and its INVALIDATES links; a failed route and a reference are kinds of statement and record), and `search` may use only `graph` and `views`. Linked records come from `views` as interface 15, rule 4, says, so a hit costs no link scan of its own |
+| T7 | A search that finds nothing, from an index that does not hold what the store holds | refuse, naming both counts (reflow2, which rebuilds at open and refuses after); rebuild and search again | **Rebuild from the view and search again, reported**; the call's stop signal ends a rebuild that runs past its time | reflow2 compares counts only on an empty result, because "nothing matched" is the answer a caller acts on. Here the counts come from `views` at no scan, and a rebuild is the one path interface 5 (rule 7) allows, so the caller gets an answer and not a refusal |
+
+## 5. Failures
+
+| Failure | When | What it carries |
+|---|---|---|
+| Rebuilt | a catch-up or a search found the index could not be trusted | none to the caller: reported beside the answer, with why (the lists it needed were dropped, the store did not know its commit number, the full-text mark changed, or the counts differed) |
+| The index could not be read | at open | none to the caller: the directory is set aside and the index rebuilt, as reflow2 does, and reported |
+| The index is held by another program | at open | a refusal naming the directory: another program is writing this design's index, and it is never taken from it |
+| Storage failed, or stopped | any read, or a rebuild | the failure, unchanged; a stopped rebuild keeps nothing, and the next ask rebuilds |
+| The index failed to take a list in | the worker | none to a writer (interface 15, rule 6): the index is marked untrusted, and the next ask rebuilds |
+
+Interface 15 lists one more, "the words asked for cannot be read as a query". reflow2 has no such refusal, and
+this design keeps that (section 9).
+
+## 6. Threads, memory and disk
+
+- **Threads:** one worker for the process (T3). A search, a near-match and a catch-up run on the caller's thread.
+  A rebuild runs on whichever thread found it was needed.
+- **Waiting:** a writer never waits for the index (interface 15, rule 2). A search waits for its own catch-up, and
+  for a rebuild another caller started on the same design.
+- **Memory:** the writer's budget, once at a time (T4); Tantivy's reader for each open design; the definitions.
+- **Disk:** one index directory per design, beside its store. Its size is not measured yet; flo2.io's largest
+  export is about 51 MB, which bounds the prose it holds.
+- **Set by measurement:** the number of workers (T3), the writer's budget and the cost of opening a writer (T4),
+  and how long a rebuild of flo2.io's largest design takes.
+
+## 7. What comes from reflow2 0.105.0
+
+| From | What happens to it |
+|---|---|
+| `text.rs`: the document shape, the analyzer, reading a query as plain words, the reader that reloads only on its own commits, committing with a payload, setting aside an unreadable index | kept (T1, T2); the design-id field is dropped (T2) |
+| `text.rs`: the read-only open for a second program, the file of what an index was built over | not carried: one program holds every design (the module list, `host`), and the full-text mark rides in the commit (T2) |
+| `fulltext.rs`: the voucher, the store anchor, the trust record, vouching on close | replaced by the commit number in each index commit (T2) |
+| `fulltext.rs`: the rebuild | kept in `rebuild.rs`, reading through a view instead of a scan of the store |
+| `fulltext.rs`: the count compared on an empty result | kept, with a rebuild in place of the refusal (T7), the counts from `views` |
+| `engine/mod.rs`: publishing a batch's text before a search inside the batch | not carried (T5) |
+| `search.rs`: `SearchResult` (hits, stale, limit, searched) | kept |
+| `search.rs`: the hit's name, excerpt, status, kind, age and route | to the handler in `tools`, with `kinds` (T6) |
+| `search.rs`: `linked_records` | from `views`, along the link types handed in; reflow2's order and limit of 8 kept (T6) |
+| `capture.rs`: the near-match check's rule and its numbers | to `kinds` (interface 4); `search` only scores (T5) |
+
+## 8. Tests
+
+The planned checks of interfaces 5 and 15 run against `search` on `graph` with the in-memory store and with
+RocksDB. Its own tests:
+
+- reflow2 0.105.0's tests of the index (`text.rs` and `fulltext_tests.rs`) that are about the index and not the
+  voucher, carried over;
+- for flo2.io's real exported designs, the same hits in the same order, with the same scores, as reflow2 0.105.0
+  for a set of queries, on an index built fresh in both;
+- the near-match check on a replay of real captures names the same records as reflow2 did (T5);
+- killed between the store's commit and the index commit, the next open replays the missing lists and rebuilds
+  nothing; with an index from an older backup it rebuilds, and says so;
+- many lists taken in make one index commit (T3);
+- an open design with nothing to take in holds no writer, and a writer runs one indexing thread (T4);
+- an empty search on an index short of the store rebuilds and finds the record (T7);
+- the crate's sources name `graph` and `views` and no other module.
+
+## 9. Changes this asks of interface documents
+
+All six were made on the owner's word of 2026-12-05.
+
+1. **Interface 15, section 4: "the words asked for cannot be read as a query".** reflow2 never refuses a query:
+   any input is read as plain words, and one with no word in it matches nothing. Made: the row removed, and rule 8
+   added to section 3, that words with no searchable word answer no hits.
+2. **Interface 15, sections 2 and 7: how the near-match check scores a record not in the index.** Settled by T5.
+   Made: the ask "records that read like this text" is also given the batch's own records, and answers them too,
+   marked; the sentence that this comparison is the constructor's own now says `search` scores and the
+   constructor's rule judges; the open point moved to section 6. The same open point in interface 4, section 9,
+   is marked decided there too.
+3. **Interface 15, section 7: where the index is kept and which library holds it.** Settled by T1 and T2. Made:
+   listed as decided.
+4. **Interface 15, section 2: what attaching is given.** Made: the definitions `kinds` wrote (the link types of a
+   hit's linked records), as with `views`.
+5. **Interface 14, section 2: a record's neighbours along chosen link types.** Made: the ask is given, optionally,
+   the link types.
+6. **Interface 3, section 3: the full-text mark.** Made: a view answers it, handed on from `schema` as the
+   full-text properties are.
+
+None changes what an interface already promised except the first, which removes a failure reflow2 never had.
+
+Left open, and not `search`'s: whether a score means the same in two designs (interface 15, section 7). It is
+`hub`'s, which puts several members' hits in one list, and is settled with `hub`'s detailed design.
+
+## 10. Left for the owner
+
+Nothing. The owner ruled on 2026-12-05 and took each recommendation:
+
+1. **T1:** Tantivy 0.26 with reflow2's document shape and analyzer; a newer release later, on its own.
+2. **T2:** one index per design beside its store, each index commit carrying its commit number, the design's id,
+   the full-text mark and the format; replay at open, otherwise rebuild.
+3. **T3:** one worker thread for the process taking lists in, and the caller catching up when it is behind.
+4. **T4:** the writer opened only while lists are taken in, one indexing thread, 50 MB to start.
+5. **T5:** the near-match check's scores worked out with the batch's records counted.
+6. **T6:** a hit carries its record and its linked records; the handler in `tools` shapes the rest.
+7. **T7:** an empty search on an index short of the store rebuilds and searches again.
+8. **Section 9:** the six changes to interfaces 15, 14 and 3, made.

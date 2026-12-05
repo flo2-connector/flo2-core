@@ -1,0 +1,346 @@
+# Detailed design 3: `graph`
+
+**Status: agreed by the owner on 2026-12-05** ("I agree with the eight choices and the four interface changes",
+to every recommendation of section 4 and the changes of section 9). It is the third of the thirteen detailed designs
+([the order](README.md)). It says how `graph` keeps [interface 3 (read view and write batch)](../interfaces/03-read-view-and-write-batch.md),
+[interface 4 (a kind's rules)](../interfaces/04-a-kinds-rules.md) and
+[interface 5 (list of changes)](../interfaces/05-list-of-changes.md), on top of `store` and `schema` as their
+detailed designs were agreed ([1](01-store.md), [2](02-schema.md)). No code exists.
+
+It is built on those five documents; on the `graph` entry of the [module list](../modules.md); on
+[where reflow2's code goes](../where-reflow2s-code-goes.md), the `graph` table; and on reflow2 0.105.0's
+`graph.rs`, `graph_read.rs`, `twins.rs`, `identity.rs`, `provenance.rs`, `sanitize.rs` and
+`foundation/store/engine/stamps.rs`, all read as source.
+
+## 1. What `graph` is for
+
+The records and links of one design, handed out as a read view or a write batch. It lays them out as keys in
+`store`, checks every ordinary write against `schema`, runs the rules each kind registers at fixed points, writes
+the times on a record, keeps paired properties and links in step, and on each commit builds the list of what
+changed and hands it to `views` and `search`. It holds no rule about any one kind of record.
+
+It provides interfaces 3, 4 and 5. It uses interfaces 1 and 2.
+
+## 2. Its parts
+
+One crate, `graph`, with no optional parts.
+
+| File | Holds |
+|---|---|
+| `lib.rs` | the public types below |
+| `layout.rs` | the key spaces, and how a record, a link, an index entry and a list of changes become keys and values (choice G1) |
+| `open.rs` | an open design: opening, the design's identity, the schema version check (choice G4), the current view |
+| `view.rs` | a read view: every read ask of interface 3, the read counter, the stop signal |
+| `batch.rs` | a write batch: the writes made so far, marks, reading through the batch, commit and discard |
+| `rules.rs` | where a kind's rules are registered, and the points at which they run (interface 4) |
+| `checks.rs` | the checks every ordinary write passes that belong to no kind: the schema check, a record-naming property, a link's ends, a link to itself, a paired link (section 3) |
+| `stamps.rs` | the times written on a record, and which kind of batch wrote them (choice G2) |
+| `changes.rs` | building the list of changes, keeping it, and telling the consumers (interface 5) |
+| `clean.rs` | the cleaning of hidden instructions out of incoming text, offered with the batch |
+| `hash.rs` | a record's content hash (choice G8), and the 8-byte hash of an id (choice G1) |
+
+The public types:
+
+| Type | What it is |
+|---|---|
+| `Design` | an open design. Holds the store, the schema, the registered rules, the consumers and the current view |
+| `View` | the design as of one commit number, with every in-step consumer's state attached. Can go to any thread |
+| `Batch` | the one write batch of a design, ordinary or import, with the writer's facts |
+| `Record`, `Link` | a record (type, id, properties) and a link (type, both ends, properties) |
+| `Stamps` | when a record was created and last changed, and whether by an ordinary batch or an import |
+| `Mark` | a point in a batch to go back to |
+| `Receipt` | what a commit answers: the commit number, the list of changes, the undeclared properties met |
+| `ChangeList` | one commit's list of changes (interface 5) |
+| `RuleSet` | the registered rules, fixed once the design is put together |
+| `WriterFacts` | the three facts about the writer, kept with the batch and never read by `graph` |
+| `GraphError` | the failures of section 5 |
+
+```mermaid
+flowchart TB
+  above["kinds, views, search, checks, exchange, hub, tools, callpath"]
+  subgraph gr["graph"]
+    open["open.rs: Design, identity, current view"]
+    view["view.rs: reads, counter, stop signal"]
+    batch["batch.rs: writes so far, marks, commit"]
+    rules["rules.rs: registered rules"]
+    chk["checks.rs: schema, ends, paired links"]
+    chg["changes.rs: list of changes, consumers"]
+    lay["layout.rs: keys and values"]
+  end
+  sch["schema"]
+  st["store"]
+  above --> open
+  above --> view
+  above --> batch
+  batch --> chk
+  batch --> rules
+  batch --> chg
+  chk --> sch
+  view --> lay
+  batch --> lay
+  chg --> lay
+  lay --> st
+```
+
+## 3. How each ask is carried out
+
+### The key spaces (choice G1)
+
+`graph` names eight key spaces when it opens the store, and says how each is read (`store`'s choice C5). Every
+key that is looked up by a record's id begins with an **8-byte hash of the id**, so that RocksDB's bloom filters
+and prefix settings work on it (an id's own length varies). The id itself follows the hash in full, so two ids
+with the same hash are still two keys. A type's code is `schema`'s 8-byte code (choice S3).
+
+| Key space | Key | Value | Read |
+|---|---|---|---|
+| `meta` | a fixed name | the design's id and name; the schema version that last wrote it; each follow-behind consumer's confirmed commit number | by whole key |
+| `records` | type code, id | the record's stamps and its properties (choice G2) | by fixed-length prefix (one type), and by whole key |
+| `id_types` | id hash, id, type code | nothing | by fixed-length prefix |
+| `links` | link type code, from id, a zero byte, to id | the link's properties | by fixed-length prefix (one link type), and by whole key |
+| `links_out` | from id hash, from id, a zero byte, link type code, to id | nothing | by fixed-length prefix |
+| `links_in` | to id hash, to id, a zero byte, link type code, from id | nothing | by fixed-length prefix |
+| `index` | type code, property name, a zero byte, the value written so that order is kept, id | nothing | in key order |
+| `changes` | commit number, 8 bytes, high byte first | the list of changes | in key order |
+
+A link's properties are written once. "The links out of a record" scans `links_out` under the record's id, or
+under the id and a link type when one is given (the type is narrowed by the key, as interface 3 asks), and reads
+the properties from `links` with one "get many".
+
+### Opening a design
+
+`tools` asks for it when it puts a design together; `host` gives the place.
+
+1. Open the store with the eight key spaces.
+2. Read `meta` by one key. A new store has its identity written in a first commit of its own, so it answers
+   "the design's identity" from the start. A store whose schema version is newer than this program's is refused
+   (choice G4).
+3. Take a view of the last commit. It is the current view, with no consumer state attached yet.
+
+Two keys read in all, with `store`'s own two. Nothing is scanned (interface 3, rule 10). A design is not usable
+until `kinds` has registered its rules and `views` and `search` have registered as consumers; `tools` does both,
+then seals the rule set (interface 4, rule 1).
+
+### Reading
+
+Every read ask of interface 3 is a few gets or one prefix scan, from the view's store view:
+
+| Ask | Done as |
+|---|---|
+| One record | one get in `records` |
+| One record, type not known | a scan of `id_types` under the id's hash and the id; then one get in `records`, or the list of types when there are several |
+| The records of one type | a scan of `records` under the type code, as a stream |
+| How many records | `store`'s count under the type code, or over `records`; no value is read |
+| Links out of or into a record | a scan of `links_out` or `links_in`, then "get many" in `links` |
+| One link | one get in `links` |
+| Every link of one type | a scan of `links` under the link type code |
+| Records by an indexed property | a scan of `index` under type, property and value, then "get many" in `records` |
+| A record's stamps | one get in `records`; the stamps are at the front of the value |
+| The full-text properties of a type | handed on from `schema` |
+| A derived result | read from the state attached to the view (interface 5) |
+
+The read counter counts each ask by kind. The stop signal is a flag shared with every stream of the view; a
+stream checks it on each pull.
+
+### A write batch
+
+Asking for a batch takes the design's one writer lock, waiting up to the time given, else "busy". The batch holds
+a view of the last commit and, over it, **the writes made so far**: for each key that has been written, its new
+value or "deleted". A read through the batch looks there first and then in the view, so a batch reads its own
+writes (interface 3, rule 2). A mark is the length of the batch's list of undo steps; going back to a mark plays
+the steps after it backwards.
+
+**Putting or changing a record in an ordinary batch** goes through these steps, in order. The first to refuse
+stops the write, and the batch is as it was before it:
+
+1. The type must be known.
+2. A caller's property under a stamp name is refused (interface 3, rule 9).
+3. Where the schema declares a property a number and the caller gave a whole number that a number holds exactly,
+   it is widened to a number, as reflow2 does.
+4. The schema's check of the record (interface 2): defaults filled in, every refusal listed; the first is
+   returned.
+5. A property the schema declares as naming a record must name one this design holds, read through the batch
+   (section 9, first change).
+6. The "before a record is put" rules registered for this type, in order (interface 4).
+7. The write: the record's value with its stamps (section "Stamps", below), its `id_types` key on first write,
+   its `index` entries changed where an indexed value moved.
+8. Its paired links are put or deleted to match its paired properties (interface 3, rule 8).
+9. The "after a write" rules registered for this type. What they write passes steps 1 to 8 and starts no "after"
+   rule of its own (interface 4, rule 5).
+
+**Putting a link in an ordinary batch:** the link type must be known; both ends must exist (read through the
+batch); the schema's check of the link with both end types; a property naming a record must name one the design
+holds; a link the schema says may not join a record to itself is refused when both ends are one record; a link
+that is the paired copy of a property is refused (interface 3, rule 8); then the "before a link is put" rules;
+then the three keys; then the "after" rules.
+
+**Deleting a record** runs the "before a record is deleted" rules, then deletes each of its links out and in
+(each through "before a link is deleted"), its `index` entries, its `id_types` key and its record key. Finding its
+links is two prefix scans under its own id, so the cost follows the record's own links and not the design's size.
+
+**An import batch** is the same with steps 6 and 9 and the link rules left out, the stamps it is given kept, and
+every schema fault listed instead of the first one returned (interface 3, rule 6). Only `exchange` asks for
+one: the function that opens it is marked for `exchange` alone, and the step-4 check reads the crates' sources for
+any other caller (interface 3, section 8).
+
+**The records a batch named.** Every put, change or delete of a record adds its type and id to a list kept with
+the batch, whether or not anything changed (choice G3). `callpath` asks for it to credit the writer before the
+commit (interface 4, section 4).
+
+### Stamps (choice G2)
+
+A record's value starts with its stamps: when it was created, when it last changed, and whether those were
+written by an ordinary batch or came with an import. The properties follow, as one MessagePack map with its names
+sorted (`schema`'s choice S4). The clock is reflow2's: UTC text to the microsecond, and a test can set it.
+
+An ordinary write that changes no property keeps the stamps it had and makes no entry in the list of changes. One
+that changes something keeps the created time and writes a new changed time; a new record gets both. An import
+keeps the times it brings and marks them as imported. There is no seal (decided 2026-12-02).
+
+### Commit
+
+1. If the batch wrote nothing, nothing is committed; the receipt carries the current commit number.
+2. The list of changes is built from the batch's writes (interface 5, section 2): one entry per record or link,
+   unchanged writes left out, a record created and deleted in the batch left out, a deleted record's links listed
+   before it.
+3. One `store` batch: every key written, the list of changes under the next commit number in `changes`, and for a
+   new design its identity in `meta`. `store` commits it and answers the commit number.
+4. Each in-step consumer (`views`) that has a state is called with the list, the view before, the view after and
+   its state; it answers its new state (interface 5, section 4). A consumer that fails has its state dropped and
+   the failure is reported; the commit stands (interface 5, rule 2).
+5. The new view, with the new states, becomes the current view in one swap (choice G5).
+6. The writer lock is let go and the receipt is answered.
+7. Each follow-behind consumer (`search`) is told that a list is ready (choice G6).
+
+### Lists of changes kept, and replayed
+
+A list stays in `changes` until every follow-behind consumer has confirmed its commit number in `meta`; the
+confirmed lists are deleted in a later commit with one "delete every key under this prefix" step for the range
+(`store`'s choice C4). A consumer that asks for the lists after commit number N gets them in order from a scan of
+`changes`, or "everything may have changed" when one was dropped. The limits are choice G7.
+
+### Text cleaning and the content hash
+
+**Cleaning:** reflow2's `sanitize.rs`, kept: three kinds of hidden character are removed (Unicode tag characters,
+bidirectional overrides, hidden formatting), and what was removed is reported by kind. It is offered beside the
+batch as a plain function; `graph` does not call it on a write. `exchange` and `callpath` call it (decided
+2026-12-03).
+
+**A record's content hash:** reflow2's function, unchanged: SHA-256 over the properties as JSON in name order,
+stamps left out, written `sha256:` and hex (choice G8).
+
+## 4. Choices
+
+Each recommendation below was taken by the owner on 2026-12-05, and is what is decided.
+
+| # | Choice | Ways it could go | Recommendation | Why |
+|---|---|---|---|---|
+| G1 | The key layout | reflow2's: three copies of a link, each holding its properties, and keys beginning with the design's id; links by their ends only, with no copy led by the link type; the layout of section 3 | **The layout of section 3**: a link's properties written once, the copies by its ends carrying keys only; every key looked up by an id beginning with an 8-byte hash of the id (the first 8 bytes of its SHA-256, the function `schema` uses for a type's code); set again if the 100-at-once run says so | A link is written once instead of three times. "Every link of one type" stays a prefix scan. The fixed-length hash lets `store` give "links out of this record" a bloom filter, so a record with no links of that kind costs no disk read; reflow2 could not, because its keys began with a design id of any length. The cost is one "get many" when a link's properties are wanted, which `store`'s choice C7 keeps for this. reflow2 as found already notes one of its three copies is never scanned |
+| G2 | Where a record's stamps are kept | as properties under reserved names inside the map (reflow2); a key space of their own; at the front of the record's value | **At the front of the record's value** | Every full read of a record reads its stamps, so one get serves both. The property map then holds exactly what the caller wrote, so the content hash and "did anything change" compare the map alone, with nothing to strip out first |
+| G3 | Which records the writer is credited with | those in the list of changes; every record a write named, changed or not (reflow2) | **Every record a write named, as reflow2 does** | reflow2 credits every record its write path passes, changed or not (the list it keeps in `graph.rs` as each
+record is written). A list of changes leaves out a write that changed nothing (decided 2026-12-02), so the credit needs its own list |
+| G4 | A design written by a newer schema | open it anyway; refuse it, as reflow2 does | **Refuse it, as reflow2 does; open one written by an older schema** | reflow2's schema grows by adding. A design written by a newer one may hold types this program cannot name, and reading it would quietly show less than is there. An older one is fully readable |
+| G5 | How the current view is swapped | a lock held only long enough to copy a pointer; the `arc-swap` crate | **A standard-library lock held only to copy a pointer** | A reader holds it for nanoseconds and never during a read, so no reader waits on a writer's work (interface 3, rule 4). It needs no new crate; `arc-swap` is the change if a measurement ever shows the lock |
+| G6 | How a follow-behind consumer is told | `graph` runs a thread that hands each list over; `graph` rings a bell and the consumer takes the list in on its own time | **`graph` rings a bell and starts no thread of its own** | `search` already has to catch up before it answers (interface 5, rule 5), so it can take the lists in from that path or from its own thread. `graph` then has no thread to start, stop or wait for when a design closes |
+| G7 | The limits on lists of changes | — | **A list over 10,000 entries is kept as "everything may have changed"; at most 1,000 unconfirmed lists are kept, after which the oldest is dropped and its consumer is told "everything may have changed"**; both set again from the run | A normal call writes tens of entries; only an import is large, and an import's consumers are better rebuilt from a view. The cap keeps a consumer that has stopped from growing the store without bound. Interface 5 left both numbers open |
+| G8 | Where a record's content hash lives | in `kinds`, beside the one rule that compares it; in `graph`, as reflow2 keeps it in its core | **In `graph`, reflow2's function unchanged** | `kinds` compares it (a write refused when the record moved since the caller read it) and `exchange` writes it; both may use `graph`, and only one copy of the function may exist, which is reflow2's own lesson. Unchanged, the same properties give the same hash as in reflow2 |
+
+## 5. Failures
+
+Interface 3's failures, with where each comes from:
+
+| Failure | Where |
+|---|---|
+| Type not known | any ask naming a type `schema` does not know |
+| Refused by the schema | step 4 of a write, in reflow2's words |
+| Names no record | step 5, or a link's property naming a record, in reflow2's words (section 9) |
+| A link to itself where the schema forbids it | putting a link (section 9) |
+| Refused by a kind's rule | a "before" rule, passed up unchanged |
+| Already exists, or does not exist | a put that said "must be new" or "must exist"; a link whose end is missing |
+| A paired link written directly | putting or deleting a link |
+| Busy | asking for a batch |
+| Stopped | a pull on a stream after the stop signal |
+| Written by a newer schema | opening (choice G4) |
+| Storage failed | any ask; `store`'s message unchanged |
+
+A failure inside a batch leaves the batch open and as it was before the failed write: the steps it had made are
+undone back to a mark taken at the start of that write.
+
+## 6. Threads, memory and disk
+
+- **Threads:** `graph` starts none (choice G6). A batch is used from one thread at a time; a view from any number.
+- **Waiting:** only for the writer lock, up to the time the asker gives. A reader waits on nothing (choice G5).
+- **Memory:** a batch holds the writes it has made and its undo steps, so its memory grows with the batch and not
+  with the design. An import of a large design is one batch, so it holds the whole import until it commits. flo2.io's
+  largest design, measured on 2026-12-02, exports at about 51 MB (9,472 records, 83,024 links); the batch holds
+  about that much, which the 100-at-once run is to confirm fits beside the shared store budget. A stream holds one record or link at a
+  time (interface 3, rule 11).
+- **Disk:** a link is three keys and one value; a record is one key and one value, plus one `id_types` key and one
+  `index` key per indexed property; a commit adds one list to `changes` until it is confirmed.
+- **Set by measurement:** the key layout (G1), the list limits (G7), and how long a batch is waited for, which is
+  `callpath`'s to give.
+
+## 7. What comes from reflow2 0.105.0
+
+| File | What happens to it |
+|---|---|
+| `graph.rs`, the storage half | kept in meaning, rewritten for views and batches: the write path's order (type, widening a whole number, the schema check, record-naming properties, then the kind's rules), the link path's order (type known first, then both ends, then the rest), and deleting a record with its links. Its helpers for particular kinds go to `kinds`; opening goes to `tools` (the module table) |
+| `graph.rs`, the near-alike numbers and derived memo | not here: derived results are `views`' (interface 5) |
+| `graph_read.rs` | the read counter, kept as interface 3 describes it |
+| `foundation/store/engine/stamps.rs` | the clock and the time format kept; the seal and its key not carried (decided 2026-12-02); stamps moved out of the property map (G2) |
+| `foundation/store/keys.rs` | not kept: the layout is section 3's (G1) |
+| `twins.rs` | keeping a paired link in step on every ordinary write, and refusing to write the copy directly, kept. The repair at open is not carried; the one-time repair of old data goes to `exchange` |
+| `identity.rs` | the design's id and name kept, in `meta` instead of a file beside the store (interface 3, section 6). Finding a store on disk goes to `host`; whether a seat is live goes to `kinds` |
+| `provenance.rs` | its rule kept: a design written by a newer schema is refused (G4). The version is kept in `meta`, not in a file beside the store |
+| `sanitize.rs` | kept unchanged, offered beside the batch |
+| `bulk.rs` | kept in meaning: `create_nodes` and `create_edges` put each item through one batch, name every failure, and go back to a mark taken before the first item if any failed |
+| `node_content_hash` | kept unchanged (G8) |
+
+Not carried from `graph.rs` because no kept tool needs them: writing under a second schema for a while, and the
+open-time timings and repairs (interface 3, rule 10).
+
+## 8. Tests
+
+The planned checks of interfaces 3, 4 and 5 (each document's last section) run against `graph` with the in-memory
+store, and the ones that count reads at the store run against RocksDB as well. Its own tests:
+
+- every key built by `layout.rs` reads back to what built it, for random ids that include zero-free text of any
+  length and ids whose hashes collide (forced by a test hash);
+- the order of `index` keys follows the order of the values, for whole numbers below and above zero;
+- a write that changes nothing makes no entry, keeps the stamps, and still names the record for the credit (G3);
+- the same record written with its properties in two different orders stores the same bytes (with `schema`'s S4);
+- each refusal of section 5 comes back in reflow2's words, for the cases reflow2's tests already hold;
+- an import batch keeps the times it was given and marks them imported;
+- the content hash equals reflow2 0.105.0's for every record of a sample design (G8);
+- a view held across a commit that deletes a range of `changes` still reads them (with `store`'s C4 check);
+- opening a design written by a newer schema version is refused, and by an older one is not (G4).
+
+## 9. Changes this asks of interface documents
+
+1. **Interface 3, section 4: two rules reflow2 keeps on every write are not written there.** A property the schema
+   declares as naming a record must name a record the design holds, and a link the schema says may not join a
+   record to itself is refused when both ends are one record. Made: rule 13, with the words "an import batch keeps
+   what it is given and names it in the report", as reflow2's restore does; "names no record" and "a link to
+   itself" added to section 5's failures.
+2. **Interface 3, section 3: two asks are used and not listed.** "A record's content hash" (G8), on a view and a
+   batch; and "the records this batch named" (G3), on a batch, which interface 4 says `callpath` hands to the
+   credit. Made: both rows added.
+3. **Interface 3, section 7: the layout of keys** is settled by G1, and listed as decided.
+4. **Interface 5, section 8: the size limit and the number of lists kept** are settled by G7, and listed as
+   decided with G6.
+
+None changes what an interface already promised; each adds or settles. All four were made on the owner's word
+of 2026-12-05.
+
+## 10. Left for the owner
+
+Nothing. The owner ruled on 2026-12-05 and took each recommendation:
+
+1. **G1:** a link's properties written once, and keys looked up by an id beginning with an 8-byte hash of it.
+2. **G2:** a record's stamps at the front of its value, outside the property map.
+3. **G3:** the writer credited with every record a write named, changed or not, as reflow2 does.
+4. **G4:** a design written by a newer schema refused at open, as reflow2 does.
+5. **G5:** the current view swapped under a standard-library lock held only to copy a pointer.
+6. **G6:** `graph` starts no thread; a follow-behind consumer is told and takes the list in on its own time.
+7. **G7:** 10,000 entries and 1,000 unconfirmed lists as the starting limits.
+8. **G8:** the content hash kept in `graph`, unchanged from reflow2.
+9. **Section 9:** the four changes to interfaces 3 and 5, made.

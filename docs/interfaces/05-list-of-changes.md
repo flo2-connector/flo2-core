@@ -153,10 +153,16 @@ Decided on 2026-12-02:
   it.
 - **A write that leaves a record unchanged makes no entry** (also in interface 3).
 
+Decided on 2026-12-05, with [detailed design 3](../detailed-design/03-graph.md), choice G7:
+
+- **The limits.** A list of more than 10,000 entries is kept as "everything may have changed", and at most 1,000
+  unconfirmed lists are kept, after which the oldest is dropped and its consumer is told "everything may have
+  changed". Both are starting numbers, set again from the 100-at-once run.
+- **How a follow-behind consumer is told** (choice G6). `graph` starts no thread: it tells the consumer a list is
+  ready, and the consumer takes it in on its own time, at the latest before it answers (rule 5).
+
 Not decided:
 
-- **The size limit** over which a list is replaced by "everything may have changed", and how many unconfirmed
-  lists may be kept before the oldest is dropped.
 - **Other follow-behind consumers.** reflow2 keeps an export file current after writes. Whether flo2-core does is
   a matter for the import and export file's document; this interface would carry it without change.
 

@@ -54,6 +54,7 @@ flowchart LR
 | The full-text mark | nothing | a short text that changes whenever any full-text property is added or dropped |
 | The paired links | nothing | every case where a property and a link are two copies of one relation, and which copy rules |
 | The schema, described | nothing | the data `describe_schema` replies with |
+| The code of a type | a record or link type's name | an 8-byte code made from the name, or "not known" (added 2026-12-05) |
 
 **A record type's definition** holds, for each property: the kind of value (text, whole number, number, true or
 false, date and time, one of a fixed list, list of text); whether it is required, indexed, full-text, allowed to
@@ -104,6 +105,9 @@ that may use `graph` and not `schema`, such as `search`, still reaches it (decid
 4. **The schema cannot be changed while the program runs.** There is no ask that adds a type or a property.
 5. **Asking about a type that is not known is not a failure.** The answer is "not known", and the asker decides
    what that means.
+6. **A type's code is the same in every design and every build, and no two types share one.** It is made from the
+   type's name alone, so a later schema that adds a type changes no other type's code. The program does not
+   start if two codes collide (added on the owner's word of 2026-12-05, detailed design 2, choice S3).
 
 ## 5. Failures
 
@@ -139,6 +143,14 @@ Decided on 2026-12-02:
   properties are stored as one MessagePack map, and only text, whole-number and true-or-false values are
   indexed. It is changed only if a measurement asks for it. The step-back look found this and no document
   spoke to it ([the checks](../checks.md), section 8, row 11).
+
+Decided on 2026-12-05, with [detailed design 2](../detailed-design/02-schema.md):
+
+- **A short code for each type.** `schema` gives every record and link type an 8-byte code made from a hash of its
+  name, so `store` can be tuned for keys whose first part has a fixed length. Whether and how `graph` puts the code
+  in a key is `graph`'s design.
+- **The order of names in a record's properties and in a map value** is sorted, so the same record always stores
+  and exports as the same bytes.
 
 Not decided:
 

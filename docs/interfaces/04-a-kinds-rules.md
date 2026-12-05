@@ -196,11 +196,14 @@ Decided on 2026-12-03:
   that record's links, and never the evaluator. The guards and the note sit in the unit "typed links and their
   review", and the kept-record rule in the verification unit, with no unit of their own.
 
-Not decided:
+Decided on 2026-12-05, with [detailed design 5](../detailed-design/05-search.md), choice T5:
 
-- **How the near-match check scores a record that is not in the index.** reflow2 compares each hit's score to the
-  new record's own score, which needs the new record in the index. `search` would offer "score this text against
-  these records" for the batch's own. Which acceptance checks depend on the exact result is a step-4 matter.
+- **How the near-match check scores a record that is not in the index.** `search` scores the batch's own records
+  as if they were in the index (their documents and words counted in the scoring statistics), and the hits come
+  back with the new record's own score, so reflow2's comparison is kept without writing the record into the
+  index ([interface 15](15-text-search.md), section 2).
+
+Not decided:
 - **Which derived results the rules need.** At least: the discontinued set, and which snapshot holds which earlier
   content. Each one is added to `views` when the rule that needs it is brought over.
 

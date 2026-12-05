@@ -18,10 +18,10 @@ document is the other half: how a module reads what `views` keeps.
 | Side | Module | What it does at this boundary |
 |---|---|---|
 | Provides | `views` | the results worked out from the records and kept current: each record's neighbours, counts beyond what a count of keys gives, and the centrality measure |
-| Uses | `kinds` | a rule reads a derived result where reflow2 scans a whole type (interface 4, rule 7) |
+| Uses | `kinds` | a rule reads a derived result where reflow2 scans a whole type (interface 4, rule 7); and writes, as data, the definitions of the results one kind defines (the withdrawn set, the design network), which `tools` hands to `views` (decided 2026-12-05) |
 | Uses | `checks` | a shared result that the design keeps current is read from `views` (interface 6, section 3) |
 | Uses | `search` | a hit's linked records (interface 5, section 7) |
-| Uses | `tools` | attaches the derived results when it puts a design together (interface 7, section 3) |
+| Uses | `tools` | attaches the derived results when it puts a design together (interface 7, section 3), handing `views` the definitions `kinds` wrote |
 | Uses | `hub` | not stated. Left, by the owner's word of 2026-12-04, until `hub` is designed in detail (section 7) |
 
 ```mermaid
@@ -48,7 +48,7 @@ flowchart TB
 
 | Ask | Given | Answer |
 |---|---|---|
-| Attach the derived results | the open design being put together | done: `views` is registered as the in-step consumer of the list of changes (interface 5, section 3) |
+| Attach the derived results | the open design being put together; the definitions `kinds` wrote, as data, fixed for the life of the open design | done: `views` is registered as the in-step consumer of the list of changes (interface 5, section 3) |
 
 ### Asked by a module that reads
 
@@ -58,14 +58,15 @@ Every ask is given a read view. `graph` attaches the state of `views` to each vi
 
 | Ask | Given | Answer |
 |---|---|---|
-| A record's neighbours | a read view; the record | the records linked to it |
-| A count | a read view; which count | a number, for a count that a count of keys does not give |
-| The centrality measure | a read view | the measure |
+| A record's neighbours | a read view; the record; optionally, the link types to follow (added 2026-12-05, detailed design 5) | the records linked to it: for each, the link's type and the direction (added 2026-12-05) |
+| A count | a read view; which count: records of one type, or links of one type | a number (named 2026-12-05) |
+| The withdrawn set | a read view; or a read view and one record | the records an accepted decision withdraws; or whether that one is withdrawn (added 2026-12-05) |
+| The design network | a read view | the records and links that count for structure, records in sorted id order, links undirected (added 2026-12-05) |
+| The centrality measure | a read view | the measure, one number per record of the design network |
 | Another derived result | a read view; which one | that result |
 
-**The list of derived results is not fixed here.** Interface 4, section 9, names two more that the rules need:
-the set of discontinued records, and which snapshot holds which earlier content. Each is added when the rule or
-the check that needs it is brought over.
+**The list to start is the one above (decided 2026-12-05).** Interface 4, section 9, names one more that the
+rules need, which snapshot holds which earlier content; it is added when the rule that needs it is brought over.
 
 ## 3. Rules that hold
 
@@ -114,17 +115,26 @@ Decided on 2026-12-04:
 
 - **What `hub` asks of `views` is left until `hub` is designed in detail.** `views` stays on `hub`'s list.
 
+Decided on 2026-12-05, with [detailed design 4](../detailed-design/04-views.md):
+
+- **Who writes a result that only one kind needs** (choice V1). `kinds` writes its definition as data (a few type,
+  property and link names), and `tools` hands it to `views` when it attaches the derived results. `views` still
+  runs no kind's code and reads no schema (rule 7).
+- **The list of derived results, to start** (choice V6): counts, the withdrawn set, the design network (choice V3)
+  and the centrality measure; a record's neighbours is an ask that keeps no state (choice V2). The snapshot map is
+  added when its rule is brought over.
+
+Decided on 2026-12-05, with [detailed design 5](../detailed-design/05-search.md):
+
+- **A record's neighbours can be asked along chosen link types**, as a search hit's linked records are read
+  (interface 15, rule 4).
+
 ## 7. Not decided
 
 - **What `hub` asks of `views`.** The module list lets `hub` use `views`, and no document says for what. Nothing
   is proposed. The owner's word of 2026-12-04 is that it is settled when `hub` is designed in detail.
 - **Whether a handler in `tools` reads a derived result itself**, for example a record's neighbours for
   `get_node`. It is read from reflow2's source when each handler is brought over.
-- **Who writes a result that only one kind needs.** `views` may not use `kinds`, so as the module list stands the
-  definition of the discontinued set is written in `views`, from records and links. The other way is for a kind
-  to hand `views` the definition when the design is put together, which `kinds` may do because it may use
-  `views`. Not chosen.
-- **The whole list of derived results** (section 2).
 
 ## 8. What a check of this interface would show
 

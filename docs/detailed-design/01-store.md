@@ -1,0 +1,220 @@
+# Detailed design 1: `store`
+
+**Status: agreed by the owner on 2026-12-04** ("Yes to all", to every recommendation of section 4 and both
+changes of section 9). It is the first of the thirteen detailed designs
+([the order](README.md)). It says how `store` keeps [interface 1 (storage)](../interfaces/01-storage.md). No code
+exists.
+
+It is built on interface 1; on the `store` entry of the [module list](../modules.md); on reflow2 0.105.0's
+`foundation/store/` (read as source, `backend.rs`, `keys.rs`, `cache.rs`); and on what reflow2's own design has
+already measured and decided about RocksDB: one memory budget shared by every open store (2026-09-27), and the
+plan of 2026-11-22 to use RocksDB the way its big users do (one key per link, kept results written in the same
+batch, a shared cache, snapshots for long reads, checkpoints for the backup). Most of that plan lands in `graph`
+and `views`; what lands here is the store those modules need.
+
+## 1. What `store` is for
+
+It keeps keyed values for one design, commits a batch whole or not at all, and gives a view of one commit to read
+from. It knows nothing of records, links or the schema.
+
+- **Provides:** [interface 1](../interfaces/01-storage.md), to `graph` (reads and commits) and `host` (open, close,
+  copy, memory limit). `tools` only passes an opened store on to `graph`.
+- **Uses:** nothing.
+
+## 2. Its parts
+
+One crate, `store`, with three files and one optional dependency.
+
+| File | Holds |
+|---|---|
+| `lib.rs` | the public types below, and the checks shared by both backends (key space known, batch not empty) |
+| `memory.rs` | the in-memory backend |
+| `rocks.rs` | the RocksDB backend, compiled only with the crate's `rocksdb` feature, so a test of any module above can build without the RocksDB compile (about ten minutes in reflow2) |
+
+The public types:
+
+| Type | What it is |
+|---|---|
+| `Store` | an open store. An `enum` of the two backends, not a trait object: two backends are known, and a match costs nothing |
+| `KeySpace` | a name and how it is read: by whole key, by a fixed-length prefix, or in key order (choice C5) |
+| `OpenMode` | make new, open existing, or open read-only |
+| `Place` | a folder, or "in memory" |
+| `View` | the store as it stood at one commit number. Can be sent to any thread and held as long as wanted |
+| `Batch` | an ordered list of put, delete and delete-every-key-under-a-prefix |
+| `Scan` | a stream of key and value pairs (or keys alone), pulled by the user, holding its `View` |
+| `CommitNumber` | a whole number that goes up by one with each commit that changed something |
+| `StoreError` | the failures of section 5 |
+
+```mermaid
+flowchart TB
+  host["host: open, close, copy, memory limit"]
+  gr["graph: views, scans, commits"]
+  subgraph store["store"]
+    lib["lib.rs: Store, View, Batch, Scan, CommitNumber, StoreError"]
+    mem["memory.rs: copy-on-write maps"]
+    rocks["rocks.rs: RocksDB, behind a feature"]
+    meta["reserved key space: commit number, format number"]
+  end
+  host --> lib
+  gr --> lib
+  lib --> mem
+  lib --> rocks
+  rocks --> meta
+  mem --> meta
+```
+
+## 3. How each ask is carried out
+
+### Open
+
+`graph` names its key spaces; `host` gives the place and the mode. The store adds one key space of its own, kept
+from every user, which holds the commit number and the format number.
+
+- **RocksDB:** one column family per key space, plus the reserved one. "Make new" refuses a folder that holds a
+  store; "open existing" refuses one that does not. RocksDB's lock file is what makes a second process's open
+  fail; its error is turned into "held by another process". "Read-only" opens with RocksDB's read-only mode. A
+  format number higher than this program's is refused before anything else is read.
+- **In memory:** one ordered map per key space. Its commit number starts at zero each time.
+
+Opening reads two keys. It scans nothing, as rule 6 of the module list asks.
+
+### Take a view
+
+- **RocksDB:** a RocksDB snapshot, with the commit number read through it. The crate (`rocksdb` 0.25) ties a
+  snapshot's lifetime to the database it came from, so a view that can go to any thread and be held as long as
+  wanted keeps the database and the snapshot together in one owned value. That takes one small `unsafe` block,
+  checked by a test that a view outlives every handle the caller had (section 8).
+- **In memory:** every key space is a map behind a shared pointer. A view takes a copy of the pointers, not of the
+  maps. A commit makes new maps for the key spaces it changed and swaps them in; a view taken before keeps the old
+  ones.
+
+Taking a view never waits on a commit, and a commit never waits on a view (rule 1).
+
+### Get, get many, scan, scan keys, count
+
+All are asked of a view.
+
+- **Get** reads one key. **Get many** asks RocksDB for many keys in one call (choice C7 says whether it stays).
+- **Scan** is a RocksDB iterator bounded by the prefix or the first and last key, reading through the view's
+  snapshot. It is pulled as the user asks, so its memory stays bounded (rule 5).
+- **Scan keys** and **count** do not copy any value out. RocksDB keeps a key and its value side by side on disk,
+  so the blocks holding the values are still read. This is a correction to interface 1 (section 9, first row): a
+  count that must be fast is kept as a value of its own by `views`, not counted here.
+
+### Commit
+
+1. The batch's steps become one RocksDB write batch, in the order given. "Delete every key under this prefix" is
+   one range delete (choice C4).
+2. If the batch changes nothing, nothing is written and the current commit number is answered (rule 4).
+3. Otherwise the commit number goes up by one, and the new number is written in the same write batch, into the
+   reserved key space (choice C2). So the number and the change land together or not at all.
+4. The write batch is written with the write-ahead log on. Whether each commit is forced onto the disk before it
+   answers is choice C3.
+5. The new commit number is answered.
+
+One commit at a time for a store (rule 3): a commit takes the store's write lock for the length of steps 3 to 5.
+
+### Close, copy while open, memory limit
+
+- **Close** flushes and drops the database; it answers when everything committed is on disk.
+- **Copy while open** is a RocksDB checkpoint into the empty place: hard links where the place is on the same
+  disk, copies where not. It answers with the commit number the copy holds. The in-memory backend refuses it.
+- **Memory limit:** as reflow2 does since 2026-09-27, one block cache for the whole process, with every store's
+  write buffers charged to it, so one number bounds both across all open designs. Set once, before the first
+  store opens. "Memory in use" reads the cache's figure.
+
+## 4. Choices
+
+Each recommendation below was taken by the owner on 2026-12-04, and is what is decided.
+
+| # | Choice | Ways it could go | Recommendation | Why |
+|---|---|---|---|---|
+| C1 | The on-disk store and its Rust crate | RocksDB through the `rocksdb` crate; RocksDB through `rust-rocksdb`; another store | **RocksDB through the `rocksdb` crate, at its latest release when building starts** (0.25 in reflow2) | The module list names RocksDB to start. reflow2 kept the `rocksdb` crate on 2026-10-02 once upstream resumed releasing, and parked the switch. flo2-core reads nothing reflow2 stored: designs come over through the export file (decided 2026-12-03), so the key layout and the crate version are flo2-core's own, with nothing to migrate |
+| C2 | The commit number | RocksDB's own sequence number; a counter of `store`'s own written in each commit | **A counter of its own, in the reserved key space, written in the same batch** | RocksDB's number goes up once per step, not once per commit, so it has gaps, and interface 5 orders lists of changes by a number with no gaps. The in-memory backend has no such number at all. A counter of its own is the same in both |
+| C3 | When a commit counts as on disk | the operating system decides (reflow2 today); forced onto the disk before answering | **Measure both in the 100-at-once run; force each commit onto the disk if the speed limits still hold, otherwise leave it to the operating system and say so in the operator's notes** | Forcing is what keeps a commit after a power cut. Whether it fits the speed limits on flo2.io's disk is not known; the run answers it. Either way the write-ahead log is on, so a crash of the program alone loses nothing |
+| C4 | How "delete every key under this prefix" is done | one range delete; one delete per key | **One range delete, kept only if the check that a view held across it still reads the old values passes** | A range delete is one step however many keys it covers. reflow2's source has a comment that RocksDB's range deletes "interact badly with older snapshots"; nothing in reflow2's design records a measurement of it, and flo2-core holds views for long reads. So the check of interface 1 decides it, against the RocksDB version used |
+| C5 | How a key space is tuned | the same settings for every key space; `graph` says how each is read | **`graph` says how each key space is read** (by whole key, by a fixed-length prefix, or in key order), and `store` turns that into RocksDB settings: a bloom filter for the first two, a prefix extractor for the second | It is how RocksDB's big users tune it, and reflow2's plan of 2026-11-22 (part f) asks for it. `store` still knows nothing of what a key means: it is told a read pattern, not a layout. reflow2 could not use a prefix extractor because its keys began with a design id of any length; flo2-core's keys hold no design id (one store, one design), so `graph` can give fixed-length prefixes |
+| C6 | The starting numbers | — | **reflow2's: a 128 MB shared budget, a 4 MB write buffer per key space, 64 open files per store**; each set again from the 100-at-once run | They are reflow2's defaults, chosen and measured on 2026-09-27. Interface 1 already says these are set by measurement |
+| C7 | Whether "get many" stays | keep; drop | **Keep it to start, and drop it if the run shows no gain over separate gets** | Interface 1 says the same. Reading the records at the far end of many links is a common step, and RocksDB answers many keys faster in one call |
+
+## 5. Failures
+
+| Failure | Where it comes from | What the caller is told |
+|---|---|---|
+| The place is not what the open asked for | the mode against what is in the folder | which mode, and what was found |
+| Held by another process | RocksDB's lock file | the folder |
+| The format number is higher than this program knows | the reserved key space | both numbers |
+| A write asked of a read-only store | the open mode | the store is read-only |
+| An unknown key space | any ask | its name |
+| The disk or the stored data failed | RocksDB | RocksDB's message, unchanged |
+
+After a failed commit nothing of the batch is in the store: RocksDB writes a write batch whole or not at all, and
+the commit number is in the same batch.
+
+## 6. Threads, memory and disk
+
+- **Every ask may wait on the disk** and runs on the thread that asks. `store` starts no thread of its own beyond
+  RocksDB's background flushing and compaction.
+- **A held view holds disk space, not memory**: RocksDB keeps the files the snapshot needs until it is let go.
+  How long a view may be held is set by `host` (interface 1, section 7); `store` reports the number of views held
+  and the age of the oldest, so the limit can be set from what is seen.
+- **Memory** is the one shared budget of section 3, plus RocksDB's index and filter blocks, which are charged to
+  the same cache.
+- **Open files**: the per-store number times the number of open designs. `host` checks the process's file limit
+  against it at start, as reflow2 does.
+
+## 7. What comes from reflow2 0.105.0
+
+| reflow2 | Here |
+|---|---|
+| `backend.rs`: the shared memory budget, the per-family write buffer, the open-file cap, the bloom filters, the checkpoint, the batch of put, delete and range delete | kept, as section 3 says |
+| `backend.rs`: six column families fixed in the store, one unused | not kept: `graph` names the key spaces |
+| `backend.rs`: put and delete outside a batch; a prefix scan returning one list | not kept: every write is a batch; a scan is a stream |
+| `backend.rs`: the write sequence and the search index's random anchor | replaced by the one commit number |
+| `keys.rs`: the next-prefix helper | kept, for the range delete's upper bound |
+| `keys.rs`: the key layout with the design's id first | not kept: the layout is `graph`'s, and holds no design id |
+| `cache.rs`: the 10,000-entry read cache behind one lock | not kept: RocksDB's block cache is the cache |
+
+## 8. Tests
+
+**The planned check for interface 1** runs as one set of tests against both backends, as its section 8 lists:
+
+- a view taken before a commit still reads the old values after it;
+- a batch cut off by killing the process leaves all of it or none of it (RocksDB only);
+- "delete every key under this prefix" removes an earlier put of the same batch and keeps a later one;
+- a scan of far more keys than the memory limit completes in bounded memory (RocksDB only);
+- the commit number is the same after a close and an open, and one higher after a commit that changed something.
+
+**Tests of this design's own choices:**
+
+- a view held across a range delete still reads the old values, under the RocksDB version used (choice C4);
+- a view sent to another thread and held after every other handle is dropped still reads correctly (the
+  `unsafe` block of section 3);
+- the commit number has no gaps over many commits, and a batch that changes nothing leaves it as it was (C2);
+- a second process's open fails as "held by another process";
+- a store made by a later format is refused before anything is read;
+- the shared budget holds with many stores open (memory in use stays at or under it).
+
+**Measured in the 100-at-once run:** forcing each commit onto the disk or not (C3); the starting numbers (C6);
+get many against separate gets (C7).
+
+## 9. Changes this asks of interface 1
+
+Both made on the owner's word of 2026-12-04.
+
+| Interface 1 says | Proposed | Why |
+|---|---|---|
+| "Scan keys … no value is read"; "Count … no value is read"; the check "a count and a key scan read no values" | **no value is copied out**; a count that must be fast is kept by `views` | RocksDB keeps a key and its value in the same block on disk, so reading the keys reads the blocks the values are in |
+| Open is given "the key spaces" | open is given **each key space's name and how it is read** (choice C5) | So RocksDB can be tuned per key space without `store` learning what a key means |
+
+## 10. Left for the owner
+
+Nothing. The owner ruled on 2026-12-04 and took each recommendation:
+
+1. **C1:** RocksDB through the `rocksdb` crate, at its latest release when building starts.
+2. **C2:** a commit number of `store`'s own, written in the same batch as the change.
+3. **C3:** measure, and force each commit onto the disk if the speed limits still hold.
+4. **C4:** one range delete, kept only if the view check passes.
+5. **C5:** `graph` says how each key space is read, and `store` tunes RocksDB from that.
+6. **C6 and C7:** start from reflow2's numbers and keep "get many", each set again from the run.
+7. **Section 9:** the two changes to interface 1.

@@ -1,6 +1,8 @@
 # Interface 1: storage
 
-**Status: proposed on 2026-12-02. Not agreed by the owner yet.** It is one of the interface documents that section 4
+**Status: proposed on 2026-12-02. On 2026-12-04 the owner agreed the store's detailed design
+([detailed design 1](../detailed-design/01-store.md)), which settles the points of section 7 it names and changed
+two lines here; the rest is as proposed.** It is one of the interface documents that section 4
 of the [module list](../modules.md) calls for. It says what crosses the boundary under `store`, in each direction,
 and the rules that hold there. No code exists.
 
@@ -32,7 +34,8 @@ flowchart LR
 - **One store holds one design.**
 - A store holds **key spaces**: named maps from a key to a value, kept in key order. Keys and values are bytes.
   Order is plain byte order.
-- The user names the key spaces when it opens the store. `store` does not know what a record or a link is, what
+- The user names the key spaces when it opens the store, and says how each is read: by whole key, by a
+  fixed-length prefix, or in key order (decided 2026-12-04). `store` does not know what a record or a link is, what
   the parts of a key mean, or anything about the schema. How keys are laid out is `graph`'s own business and is
   not part of any interface.
 - A store has a **commit number**: a whole number that goes up with every commit that changed something. It is
@@ -46,7 +49,7 @@ flowchart LR
 
 | Ask | Given | Answer |
 |---|---|---|
-| Open | a place (a folder, or "in memory"); the key spaces; one of: make new, open existing, open read-only | a store |
+| Open | a place (a folder, or "in memory"); each key space's name and how it is read, named by `graph`; one of: make new, open existing, open read-only | a store |
 | Close | the store | returns when everything committed is on disk; nothing is owed at the next open |
 | Copy while open | the store; an empty place | a complete copy as of one commit number, usable as a store |
 | Set the memory limit | a size, once per process | every store in the process shares the one limit |
@@ -62,8 +65,11 @@ Every read is asked of a **view**: the store as it stood at one commit number.
 | Get | a key space, a key | the value, or "absent" |
 | Get many | a key space, a list of keys | a value or "absent" for each, in the order asked |
 | Scan | a key space; a key prefix, or a first and last key; forwards or backwards | a stream of key and value pairs, in key order |
-| Scan keys | the same | a stream of keys; no value is read |
-| Count | a key space, a key prefix | how many keys; no value is read |
+| Scan keys | the same | a stream of keys; no value is copied out |
+| Count | a key space, a key prefix | how many keys; no value is copied out |
+
+A key and its value sit in the same block on disk, so a key scan and a count still read the blocks the values are
+in. A count that must be fast is kept as a value of its own by `views` (decided 2026-12-04).
 
 ### From `graph`: writing
 
@@ -126,16 +132,15 @@ After a failed commit nothing of the batch is in the store.
 
 ## 7. Not decided
 
-- **Which on-disk store is the lasting choice.** RocksDB to start, as the module list says. This interface is what
-  a different one would have to keep.
-- **When a commit counts as on disk.** RocksDB can force each commit onto the disk before answering, or leave the
-  timing to the operating system. Forcing is safer against a power cut and slower. reflow2 leaves it to the
-  operating system. To be measured when building, then put to the owner.
-- **The size of the shared memory limit and the number of open files allowed per store.** Both bear on serving 100
-  people at once. To be measured.
-- **How long a view may be held** before `host` ends the call that holds it.
-- **Whether "get many" earns its place.** It is here because reading the records at the far end of many links is a
-  common step. Kept only if the measurement shows it helps.
+- **Which on-disk store is the lasting choice.** RocksDB, through the `rocksdb` crate at its latest release when
+  building starts (decided 2026-12-04). This interface is what a different one would have to keep.
+- **How long a view may be held** before `host` ends the call that holds it. Set when `host` is designed; `store`
+  reports how many views are held and the age of the oldest.
+
+Settled on 2026-12-04 by the store's detailed design (its section 4): each commit is forced onto the disk if the
+100-at-once run shows the speed limits still hold; the memory limit and the open files per store start from
+reflow2's numbers and are set again from that run; "get many" is kept to start and dropped if the run shows no
+gain.
 
 ## 8. What a check of this interface would show
 
@@ -144,6 +149,6 @@ For step 4. Each is run against both backends unless it says otherwise.
 - A view taken before a commit still reads the old values after it.
 - A batch whose commit is cut off (the process is killed, RocksDB only) leaves all of it or none of it.
 - "Delete every key under this prefix" removes an earlier put of the same batch and keeps a later one.
-- A count and a key scan read no values (counted at the backend).
+- A count and a key scan copy no value out (counted at the backend).
 - A scan of far more keys than fit the memory limit completes in bounded memory (RocksDB only).
 - The commit number is the same after a close and an open, and higher after any commit that changed something.
