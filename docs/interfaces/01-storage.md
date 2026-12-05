@@ -134,13 +134,16 @@ After a failed commit nothing of the batch is in the store.
 
 - **Which on-disk store is the lasting choice.** RocksDB, through the `rocksdb` crate at its latest release when
   building starts (decided 2026-12-04). This interface is what a different one would have to keep.
-- **How long a view may be held** before `host` ends the call that holds it. Set when `host` is designed; `store`
-  reports how many views are held and the age of the oldest.
 
 Settled on 2026-12-04 by the store's detailed design (its section 4): each commit is forced onto the disk if the
 100-at-once run shows the speed limits still hold; the memory limit and the open files per store start from
 reflow2's numbers and are set again from that run; "get many" is kept to start and dropped if the run shows no
 gain.
+
+Settled on 2026-12-05 by `host`'s detailed design ([detailed design 13](../detailed-design/13-host.md), choice R5): **a view is held no
+longer than the call that holds it.** Hosted, a call's time is 300 seconds to start, set again by the 100-at-once
+run; on a person's own machine a call has no time limit. `store`'s count of views held and the age of the oldest
+are shown at `host`'s readiness address.
 
 ## 8. What a check of this interface would show
 

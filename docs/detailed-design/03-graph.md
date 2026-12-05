@@ -112,7 +112,9 @@ the properties from `links` with one "get many".
 
 1. Open the store with the eight key spaces.
 2. Read `meta` by one key. A new store has its identity written in a first commit of its own, so it answers
-   "the design's identity" from the start. A store whose schema version is newer than this program's is refused
+   "the design's identity" from the start. (Added on 2026-12-05, with [detailed design 13](13-host.md), choice
+   R2: the id and the name are the ones `host` hands with "put a design together" for a store it has just made.)
+   A store whose schema version is newer than this program's is refused
    (choice G4).
 3. Take a view of the last commit. It is the current view, with no consumer state attached yet.
 

@@ -532,11 +532,11 @@ more than a dozen.
 | File | Reached, of lines in functions | Parts also go to | Basis | The measure | What it is |
 |---|---:|---|---|---|---|
 | `sync_debt.rs` | 356 of 426 |  | decided | shared 86% | Local. Whether the shared saved copy moved since this session last looked. Decided on 2026-12-03: not carried, to start. |
-| `shared.rs` | 347 of 413 |  | proposed | `kinds` 96% | Reached only through a false link. One server per design shared by every session on a machine. flo2-core proposes no such way of starting. |
+| `shared.rs` | 347 of 413 |  | decided | `kinds` 96% | Reached only through a false link. One server per design shared by every session on a machine. Carried after all, decided on 2026-12-05 ([detailed design 13](detailed-design/13-host.md), choice R7): the holder in `host`, on a socket only the person's account can open. |
 | `call_export.rs` | 239 of 334 |  | decided | `checks` 100% | Local. A writing call from the shell keeps the export file current. Interface 11: not to start. |
 | `deprecation.rs` | 224 of 821 |  | decided | shared 60% | The notice of removal. Not built until there is something to remove. |
 | `export_standing.rs` | 190 of 193 |  | decided | `checks` 100% | Local. The finding that a design was never exported. Interface 11 leaves it out with the export file kept current. |
-| `proxy.rs` | 110 of 569 |  | proposed | `kinds` 91% | Reached only through a false link. Passing calls on to another server. flo2-core proposes no such way of starting. |
+| `proxy.rs` | 110 of 569 |  | decided | `kinds` 91% | Reached only through a false link. Passing calls on to another server. Carried after all, decided on 2026-12-05 (detailed design 13, choice R7): a session's input and output passed to the holder, in `host`. |
 | `read_only_client.rs` | 91 of 300 |  | proposed | `kinds` 100% | Reached only through a false link. A client that may only read. flo2-core proposes no such way of starting. |
 | `client_setup.rs` | 68 of 295 | `hub` | proposed | `hub` 100% | The setup command. One small function, the address a design is served at, is used by the hub's code. |
 | `profile.rs` | 46 of 122 |  | decided | `kinds` 93% | Reached only through a false link. Reply shapes per client. flo2-core has one reply shape. |

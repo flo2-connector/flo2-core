@@ -1,8 +1,9 @@
 # Detailed design, module by module
 
-**Status: proposed on 2026-12-04.** The owner said on that day to start the detailed design module by module, after
+**Status: done. The owner closed step 5 on 2026-12-05** ("close step 5"), when the last of the thirteen detailed
+designs, `host`, was agreed. The owner said on 2026-12-04 to start the detailed design module by module, after
 step 3 (modules and interfaces) closed. This page says what each module's detailed design holds and the order they
-are done in. Nothing on it is agreed yet. No code exists.
+were done in; each was agreed by the owner, as its own status says. No code exists.
 
 ## The order
 

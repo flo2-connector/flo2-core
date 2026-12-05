@@ -88,10 +88,11 @@ flo2-core is told, when it is started, the name of the one gateway in front of i
 |---|---|---|
 | 1 | The probes are answered first, whatever else is wrong | none |
 | 2 | The host name the request was sent to must be one the operator listed | 403, naming the host and the hosts allowed; 400 when the request names no host, or one that is not a host name |
-| 3 | The request must not be over the size allowed (4 MiB unless set; in reflow2 it may be set from 64 KiB to 512 MiB) | 413, with the limit |
+| 3 | The request must not be over the size allowed (4 MiB unless set; in reflow2 it may be set from 64 KiB to 512 MiB). Checked before any design is opened ([detailed design 13](../detailed-design/13-host.md)) | 413, with the limit |
 | 4 | The address must name a design in the folder | 404 |
-| 5 | The design must be open, or able to be opened now | 503, with how many seconds to wait (5 in reflow2) |
-| 6 | The call goes to `callpath`, with its session | a reply or a refusal (interface 10) |
+| 5 | There must be room for another call (added 2026-12-05, [detailed design 13](../detailed-design/13-host.md), choice R5) | after up to 5 seconds' wait for room, 503 with a wait of 5 seconds |
+| 6 | The design must be open, or able to be opened now | 503, with how many seconds to wait (5 in reflow2) |
+| 7 | The call goes to `callpath`, with its session | a reply or a refusal (interface 10) |
 
 A request that is being answered when the program is told to stop is finished before it stops. reflow2 has one
 more layer, between 2 and 3, when it checks signed tokens itself (section 9).
@@ -100,10 +101,10 @@ more layer, between 2 and 3, when it checks signed tokens itself (section 9).
 
 | Limit | In reflow2 0.105.0 | Here |
 |---|---|---|
-| Designs open at once | 8 unless set; flo2.io sets 64 | set when the requirement to serve 100 people at once is measured (section 5 of the module list). Read from flo2.io's logs on 2026-12-03: twelve times in under six days the engine closed 22 to 31 unused designs in the same second, so far more than 8 are open together in real use ([the checks](../checks.md), section 12). Proposed, not decided: start the run from 64 |
-| An unused design is closed after | 15 minutes | the same question. From the same reading, about 105 unused designs are closed a day. Proposed, not decided: start the run from 15 minutes |
-| Calls in flight | no limit | the same question |
-| A call's time | no general limit; a few reports stop themselves | every call has a stop signal (interface 9); the limit is set with the measurement |
+| Designs open at once | 8 unless set; flo2.io sets 64 | set when the requirement to serve 100 people at once is measured (section 5 of the module list). Read from flo2.io's logs on 2026-12-03: twelve times in under six days the engine closed 22 to 31 unused designs in the same second, so far more than 8 are open together in real use ([the checks](../checks.md), section 12). 64 to start (decided on 2026-12-05, [detailed design 13](../detailed-design/13-host.md), choice R5), set again by the run |
+| An unused design is closed after | 15 minutes | the same question. From the same reading, about 105 unused designs are closed a day. 15 minutes to start (decided on 2026-12-05, choice R5), set again by the run |
+| Calls in flight | no limit | 128 at once to start; a request past that waits up to 5 seconds for room, then is answered 503 with a wait of 5 seconds (decided on 2026-12-05, choice R5); set again by the run |
+| A call's time | no general limit; a few reports stop themselves | every call has a stop signal (interface 9). Hosted, 300 seconds to start, the longest flo2.io's gateway waits for any call (its export when it copies a design); none on a person's own machine (decided on 2026-12-05, choice R5); set again by the run |
 | The size of a request | 4 MiB | the same. Four real designs' export files are over it; the owner decided on 2026-12-02 that such a design is imported from the shell by a path, so the limit is not raised (interface 11, section 8) |
 
 ## 7. Rules that hold
@@ -129,6 +130,9 @@ more layer, between 2 and 3, when it checks signed tokens itself (section 9).
 | The engine can also check a signed token itself, with the operator's mapping from token to contributor | trusted gateway only, to start (section 9) | fewer ways to start (reflow2 as found, section 3: 57 flags) |
 | A request to an unknown path is answered with the list of every design in the folder | "not found", with no list (section 9) | the list names designs to whoever asked |
 | A hub's member is reached by making a fresh session on the member's own service | `hub` is handed an open design by the finder (interface 8) | interface 8 |
+| Closing a design ends every session on it, and the gateway makes a new one | closing a design ends no session; the next call on it reopens the design | a session belongs to the connection (row 1); [detailed design 13](../detailed-design/13-host.md), choice R3 |
+| A design counts as in use until its answer's first bytes leave, so one whose call is still running can be closed to make room | a design is held until each call's reply has been handed back | detailed design 13, choice R4 |
+| A profile asked for in the address gives a shorter listing | the one listing, whatever is asked | the shorter listing was not carried (decided on 2026-12-02) |
 
 ## 9. Decided by the owner, and not decided
 
@@ -163,6 +167,15 @@ Decided on 2026-12-04:
   inspection of the host's setup ([the checks](../checks.md), section 2, row 14) is what shows whether they
   have.
 
+Decided on 2026-12-05, with [detailed design 13](../detailed-design/13-host.md):
+
+- **The layout of the folder and the identity file beside each store are kept** (choice R1), so flo2.io's making,
+  copying, finding and trashing of designs work unchanged.
+- **The layer "room for another call"** (section 5) and **the starting limits** of section 6 (choice R5).
+- **A design is held until each call's reply has been handed back** (choice R4), and **closing a design ends no
+  session** (choice R3).
+- **The size is checked before any design is opened** (section 5).
+
 Not decided:
 
 - **Whether the gateway goes on speaking to one engine per design or one for all.** That is flo2.io's choice; this
@@ -195,3 +208,8 @@ For step 4.
   of the module list).
 - The host's setup is inspected: flo2-core's port cannot be reached from another machine (the requirement added
   on 2026-12-03). flo2-core cannot check this itself.
+- With a limit of one open design and a slow call on it, a request for another design is answered 503, and the
+  slow call's reply arrives (added 2026-12-05, detailed design 13, choice R4).
+- The program, started on a new folder's named place and sent one opening with its input then closed, ends with
+  0 and leaves a store and an identity file whose id fits the gateway's rule, as flo2.io makes a design (added
+  2026-12-05, choice R2).

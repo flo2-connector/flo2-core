@@ -45,7 +45,7 @@ flowchart TB
 
 | Fact | What it is |
 |---|---|
-| The way of running | on a person's own machine, or hosted behind a gateway |
+| The way of running | on a person's own machine, directly or through the holder that serves one design to every session on that machine, with the same facts either way; or hosted behind a gateway (changed 2026-12-05, [detailed design 13](../detailed-design/13-host.md), choice R7) |
 | What that way allows | whether a tool may open a file by a path; whether a tool may reach out to another server; whether the design is served for reading only |
 | The protocol version agreed | as the client and the server settled it |
 | The client's name and version | as the client stated them; a statement, not a proof |
@@ -62,7 +62,7 @@ flowchart TB
 | The seat | the host's short handle for the caller (one agent, one person's app), never a person's name, if one was sent. At most 128 printing characters; anything else is treated as not sent |
 | The design's owners, as the host names them | given as information; it grants nothing in the design (rule 5) |
 | The finder | interface 8 |
-| When the call arrived, and the stop signal | the stop signal is raised when the client cancels, the connection drops, or the call's time is over |
+| When the call arrived, and the stop signal | the stop signal is raised when the client cancels, the connection drops, or the call's time is over. Hosted, a call's time is 300 seconds to start; on a person's own machine there is none ([detailed design 13](../detailed-design/13-host.md), choice R5) |
 | What this connection has done so far | the counts of its reads and writes, and whether they are counted at all (section 7) |
 
 ## 3. What crosses
@@ -153,6 +153,13 @@ Decided on 2026-12-05, with [detailed design 12](../detailed-design/12-callpath.
   handler** (choice P4). reflow2 writes it to a file beside the store, with a usage line; read from its source,
   both are read only by `usage_report`, which is not one of the 66, and no handler of the 66 reads the name.
 - **A write with nobody named runs and credits nobody**, as in reflow2 (section 5, corrected).
+
+Decided on 2026-12-05, with [detailed design 13](../detailed-design/13-host.md):
+
+- **Two sessions on one design on a person's own machine share it through a holder** (choice R7). The holder
+  listens on a local socket that only the person's account can open, and each connection to it is a session of
+  its own (rule 8).
+- **A call's time** (choice R5): hosted, 300 seconds to start; on a person's own machine, none.
 
 Not decided: nothing on this interface's own list.
 

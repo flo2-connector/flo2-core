@@ -1,0 +1,487 @@
+# Detailed design 13: `host`
+
+**Status: agreed by the owner on 2026-12-05** ("yes, agree with the the nine choices and the six changes", to
+every recommendation of section 4 and the changes of section 9). It is the last of the thirteen detailed designs
+([the order](README.md)). It says how `host` keeps [interface 12 (what the gateway sends)](../interfaces/12-what-the-gateway-sends.md),
+fills in [interface 9 (a session)](../interfaces/09-a-session.md) for `callpath`, stands behind the finder of
+[interface 8](../interfaces/08-find-a-design-by-its-id.md), and makes the asks of
+[interface 1 (storage)](../interfaces/01-storage.md) that are `host`'s. It is built on top of the twelve modules
+whose detailed designs were agreed ([1](01-store.md) to [12](12-callpath.md)). Plugin packaging, which is not a
+crate, is written here too (section 3, the last part). No code exists.
+
+It is built on those documents; on the `host` and plugin packaging entries of the [module list](../modules.md); and
+on reflow2 0.105.0's source, read for this document:
+
+- in `reflow2-mcp/src`: `main.rs` (3,999 lines: every way of starting, the flags, the stop),
+  `registry_http.rs` (1,615 lines: the designs held at once, the door, the busy answers), `registry.rs`,
+  `drain.rs`, `file_handles.rs`, `host_gate.rs`, `request_size.rs`, `readiness.rs`, `checkpoint.rs`, `shared.rs`,
+  `caller.rs`, `one_shot.rs` and `runtime.rs`;
+- in `reflow2-core/src`: `identity.rs` and the store's `backend.rs`;
+- the protocol library reflow2 locks, rmcp 3.12.0: its HTTP service and its table of sessions;
+- reflow2's release files at v0.105.0: the container image's recipe, the install script and the two set-up
+  scripts.
+
+flo2.io's side was read from flo2's main branch: the gateway's client for the engine and its handling of
+failures; how it makes a design, copies one, finds a design's folder and moves one to the trash; and the two
+operations scripts that start the engine and check it.
+
+## 1. What `host` is for
+
+`host` is the program's outside. It:
+
+- runs the program in each way of starting (section 3);
+- speaks the protocol through the official Rust library, rmcp, and holds every connection and every session;
+- hosted, finds each design in one folder by its id, opens it, holds it for each call, and closes it when it is
+  unused or when room is needed;
+- reads what the gateway, or the connection, says about the caller, and fills in a session for `callpath`;
+- hosted, limits how many calls run at once and how long one may take;
+- stops cleanly.
+
+It never looks inside a design. It may use `callpath` (to answer each connection and each call, and to have a
+design put together), `hub` (the finder's shape, which it fills in) and `store` (open, close, copy while open, the
+memory limit). It does not use `graph`, `kinds`, `views` or `search`.
+
+## 2. Its parts
+
+One crate, `host`, which builds the one program, `flo2-core`.
+
+| File | What it holds | From reflow2 0.105.0 |
+|---|---|---|
+| `main.rs` | reads the command line, picks the way of running, sets the memory limit once, starts the runtime | `main.rs` `run`; `runtime.rs` |
+| `command.rs` | the flags and settings (choice R8); a flag the chosen way does not read is refused before anything opens | `main.rs` `Cli`; `one_shot.rs`, the checks of a command line |
+| `local.rs` | a person's own machine: one design over the program's input and output, directly or through the holder (R7) | `main.rs`, the input-and-output way; `proxy.rs` |
+| `holder.rs` | the background holder of one design for every session on one machine (R7) | `shared.rs` |
+| `shell.rs` | one tool, an import or an export from the shell, through `callpath` (R8); the exit codes | `main.rs` `--call`, `--import`, `--export` |
+| `making.rs` | a new store made: the id minted, the identity file written (R1, R2) | `identity.rs` (library), the minting and the file |
+| `folder.rs` | a design found in the folder by its identity file (R1) | `registry.rs` `discover` |
+| `designs.rs` | hosted, the designs open at once: one open per design, the limit, the least recently used closed, the idle sweep, the holds (R4, R5) | `registry_http.rs`, the router and its slots |
+| `door.rs` | the HTTP layers of interface 12, section 5, in order, then the protocol service | `registry_http.rs` `call`; `host_gate.rs`; `request_size.rs` |
+| `probes.rs` | the two addresses that say whether the program is alive and ready | `readiness.rs` |
+| `session.rs` | a session filled in from the connection and from each call's metadata (interface 9); the finder for each call (interface 8) | `caller.rs`; the metadata reads in `service.rs`; `registry_http.rs` `RegistryHandle` |
+| `stopping.rs` | the stop (R6) | `drain.rs` |
+| `backup.rs` | a copy of every design while it is open, when asked | `checkpoint.rs`; the copy in `registry_http.rs` |
+| `files.rs` | the open-file limit raised and checked at start | `file_handles.rs` |
+
+```mermaid
+flowchart TB
+  client["a client, or flo2.io's gateway"]
+  door["door.rs: probes, host name, size, address, room for a call"]
+  designs["designs.rs: open, hold, close"]
+  folder["folder.rs: find by the identity file"]
+  making["making.rs: a new store and its file"]
+  session["session.rs: the session and the finder"]
+  local["local.rs and holder.rs: a person's own machine"]
+  shell["shell.rs: one call from the shell"]
+  callpath["callpath: the stages around each tool"]
+  store["store: open, close, copy, memory"]
+  client -- "HTTP, hosted" --> door
+  client -- "input and output" --> local
+  door --> designs
+  designs --> folder
+  designs --> store
+  local --> making
+  shell --> making
+  making --> store
+  door --> session
+  local --> session
+  shell --> session
+  session --> callpath
+```
+
+## 3. How each ask is carried out
+
+### The ways of starting
+
+| Way | Started as | What it serves |
+|---|---|---|
+| A person's own machine | `flo2-core`; the place is `--graph-path`, by default `./.flo2/graph` (choice R9) | one design over the program's input and output. A second session on the same design goes through the holder (R7) |
+| Hosted | `flo2-core --registry-root DIR --http ADDR`, with the gateway named | every design in one folder over HTTP, each at `/g/<id>/` |
+| The shell | `flo2-core --call TOOL --args …`, `--import FILE`, or `--export` | one call through `callpath`, printed; then the program ends |
+
+The holder is started by the program itself, never by a person (R7).
+
+**Who the caller is.** On a person's own machine, directly or through the holder, the caller's word is taken
+(interface 9, rule 3). Hosted with the gateway named (`--http-trusted-gateway`, or `REFLOW2_TRUSTED_GATEWAY` as
+flo2.io sets it), the gateway names the caller. Hosted with none named, nobody can sign or settle intent.
+Signed tokens are not checked (interface 12, decided on 2026-12-02).
+
+**Where it listens, hosted:** only on the machine's own loopback address unless the operator names another
+(decided on 2026-12-04). The container image names `0.0.0.0:8080` inside the container, as reflow2's does, and
+the machine publishes that port on its own loopback address only; flo2.io does this with `127.0.0.1:8900`. The
+inspection of the host's setup ([the checks](../checks.md), section 2, row 14) is what shows it.
+
+### A request, hosted
+
+The layers of interface 12, section 5, in order, with the one this design adds (change 2):
+
+1. **The probes**, answered first. `/healthz` answers "alive". `/readyz` answers "ready: the design is served",
+   then the line with the open files, and the two headers that carry those numbers. These are reflow2's words,
+   kept because the container's health check asks `/readyz`. One line is added: the number of views held and the
+   age of the oldest (interface 1).
+2. **The host name.** The loopback names, plus each `--http-allow-host`. The answer is 403 or 400, in reflow2's
+   words.
+3. **The size.** A request that states a length over the limit is refused at once; one that states none is
+   counted as it is read, and refused at the limit. Either way it is answered 413, with the limit, **before any
+   design is opened**. reflow2 checks the size inside each design's protocol service, so the design is opened
+   first (`main.rs` 3426-3428).
+4. **The address.** `/g/<id>/` or `/g/<id>`. The id must be 1 to 128 letters, digits, `-` or `_`, the rule
+   flo2.io's gateway keeps; anything else is not looked up. An id the folder does not hold, or any other path, is
+   answered 404 "not found", with how an address is formed and no list of designs (decided on 2026-12-02).
+5. **Room for another call (added).** At most the set number of requests are answered at once (R5). A request
+   past it waits up to 5 seconds for room, then is answered 503 with a wait of 5 seconds, saying the server is
+   at its limit of calls at once.
+6. **The design open, or able to be opened now.** If not, the answer is 503 with a wait, in reflow2's words: 5
+   seconds when the server is stopping, when every open design is held and the limit is reached, or when a copy
+   for a backup is running; 30 seconds after a failed open.
+7. **The protocol service**, then `callpath`, with the session.
+
+A request that is being answered when the program is told to stop is finished before it stops (R6).
+
+### Finding a design (R1)
+
+- **The layout is reflow2's.** Each design is `<folder>/<name>/.reflow2/graph`, with an identity file beside the
+  store at `<folder>/<name>/.reflow2/graph.id.json`. flo2.io reads that file to learn a new design's id, to find
+  a design's folder, to copy a design and to move one to the trash (read from its source). So the layout is
+  kept, and the gateway and its tools work unchanged.
+- **A design is known by the `graph_id` in its identity file.** The folder's direct children are read again only
+  when a request names an id that is not yet known, as reflow2 does. No store is opened to find one, so the rule
+  that opening a design scans nothing (interface 3, rule 10) holds.
+- **The store's own record is the truth.** On open, the id in the store's `meta` must equal the file's. If it
+  does not, the design is not served, the refusal names both ids, and the log says which folder.
+- **One open per design.** Two requests for the same design wait on the same open. The open runs on the blocking
+  pool. A failed open is remembered for 30 seconds, then tried again, as in reflow2. An open has no time limit of
+  its own: it scans nothing, so it is short, and the request waiting for it is bounded by its call's time.
+
+### Making a new design (R2)
+
+- **When.** On a person's own machine, a store is made at start **when the command line names its place** and
+  nothing is there. flo2.io makes a design this way: it starts the program on a new folder's place, sends one
+  opening, closes the input, and then reads the identity file (read from its source). On the default place, the
+  store is made at **the first write**, so the plugin, started in any folder, makes nothing there until the
+  person writes a design (R9). From the shell, a write makes one and a read never does. Hosted, a request never
+  makes one.
+- **How.** `host` mints the id: 16 lower-case hexadecimal characters, reflow2's form (a hash of the time, the
+  process and the place). It fits the gateway's rule. The name is the project folder's name, as in reflow2.
+  `host` makes the store (interface 1, "make new"). It then hands the id and the name with "put a design
+  together", so `graph` writes them in the store's first commit (change 1). Last, it writes the identity file.
+- **The identity file** holds reflow2's four fields: `graph_id`, `label`, `origin` (`minted`) and `minted_by`.
+  It is written once and never rewritten. Only the id is read back, by flo2-core and by flo2.io; the design's
+  name in use is the one in `meta`, which `design_identity` sets.
+- **The order** means that a file always names a store that exists. A stop between the commit and the file leaves
+  a store with no file. On a person's own machine the file is written again from `meta` at the next start.
+  Hosted, such a store is not served, and the log names it.
+
+### Sessions and the protocol library (R3)
+
+- **rmcp 3.12.0, the version reflow2 locks.** It answers the five protocol versions reflow2 answers (interface 9,
+  decided on 2026-12-02). A later rmcp is taken only with a change that says which versions are then answered.
+- **Hosted, one protocol service and one table of sessions for the whole program** (interface 12, section 8),
+  with rmcp's own settings, as reflow2 has them:
+  - a session for every protocol version before 2026-07-28, opened with an id that the client sends back (a
+    request with none is answered 400, one with an unknown id 404); none in 2026-07-28, where each call stands
+    alone;
+  - replies as event streams, with a keep-alive every 15 seconds;
+  - a session unused for 5 minutes is ended, and an opening must arrive within 60 seconds.
+
+  rmcp's own check of the host name is off, because layer 2 is the one check. Its size limit is set from the same
+  setting as layer 3.
+- **The design for each call is the one its request's address names.** rmcp hands each message the HTTP request
+  it came in (`tower.rs` 2219, 2304), and the door puts the design's hold there (R4).
+- **Closing a design ends no session**, since a session belongs to the connection. reflow2 ends every session on a
+  design it closes, and flo2.io's gateway then makes a new one. Here its next call on the same session reopens the
+  design.
+- **On a person's own machine**, there is one session for the program's input and output, and one for each
+  connection to the holder.
+
+### What a session is filled in with (interface 9)
+
+- **Once for a connection:** the way of running, and what it allows. Hosted, no tool opens a file by a path or
+  reaches another server. Each way serves for reading only under `--read-only`. Then the protocol version agreed,
+  the client's name and version, and the program's version, with whether the program file on disk has changed
+  since it started (detailed design 7, choice C4).
+- **With each call:**
+  - the open design;
+  - from the call's metadata, under reflow2's names (interface 12, decided on 2026-12-02): `reflow2/writes_for`,
+    `reflow2/acting_agent`, `reflow2/readable_graph_ids`, `reflow2/view_graph_ids`, `reflow2/design_owners` and
+    `reflow2/seat`, each with how it was established. A seat over 128 printing characters is treated as not sent;
+  - the finder, narrowed to the designs listed as readable;
+  - the stop signal;
+  - the connection's counts.
+- **A profile asked for in the address is ignored.** flo2.io's gateway asks for two listings, "lite" and "full".
+  Both get the one listing, because the shorter listing was not carried (decided on 2026-12-02).
+
+### Holding a design for a call, and closing it (R4, R5)
+
+- **A hold** is taken in the door when a request is routed to a design, and travels with the request.
+  - For a call, it is let go when `callpath` has handed back the reply, not when the reply's first bytes leave.
+  - For anything else, it is let go when rmcp has answered.
+  - A design with a hold is never closed (interface 8, rule 7).
+- **A call across a hub's members** opens each member through the same table. Each member counts against the
+  limit and is held only for the call. A member that cannot be opened now is named as not reached (interface 8).
+- **At the limit,** the least recently used design with no hold is closed to make room. If every design is held,
+  the answer is 503.
+- **Unused designs** are closed after the idle time by a sweep that runs every minute. A request that needs room
+  also sweeps.
+- **Closing** asks the store to close: it returns when everything committed is on disk (interface 1). The text
+  index needs nothing written at close (interface 15, rule 5).
+
+In reflow2, a design counts as in use until the first bytes of its answer leave (`registry_http.rs` 1190-1195).
+With replies as event streams, those bytes leave as soon as the call is queued (rmcp `tower.rs` 2232-2243). So a
+design whose call is still running counts as unused, and can be closed to make room. Its sessions are then ended.
+Its store is freed only when the call lets go of it, so a new open of it waits up to 30 seconds or answers 503,
+"closed and a request is still finishing". Whether the running call's reply is still delivered was not
+established.
+
+### The stop signal, and a call's time
+
+The stop signal is raised:
+
+- by rmcp, when the client sends a cancellation. flo2.io's gateway sends one when it gives up after 30 seconds,
+  then reads a write back;
+- by `host`, when the call's time is over: hosted, 300 seconds to start (R5); on a person's own machine, never;
+- by `host`, when the program is stopping (R6).
+
+Whether rmcp raises it when the connection drops was not established from its source. A test settles it
+(section 8); if rmcp does not, `host` raises it when the reply's stream is dropped.
+
+A view lasts no longer than its call, so the call's time bounds how long a view is held. That answers interface
+1's open point (change 3).
+
+### Two sessions on one design, on a person's own machine (R7)
+
+- **The store lets one process open it** (RocksDB's lock).
+  - The first program to start on a design that has no holder starts one: `flo2-core --graph-path P --hold`,
+    detached.
+  - The holder opens the store, and listens on a local socket that only the person's account can open:
+    `<runtime folder>/flo2-core-<user>/<id>.sock`. The runtime folder is `XDG_RUNTIME_DIR`, or the temporary
+    folder. The `flo2-core-<user>` folder is made with owner-only rights. The socket is kept out of the design's
+    own folder because a socket's path is limited to about 104 characters.
+  - Every session's program connects and passes its input and output through. The holder serves each connection
+    as its own session.
+- **Two programs starting at once.** One gets the store's lock; the other waits up to 30 seconds for the socket,
+  as reflow2 waits for its shared server.
+- **The holder stops 60 seconds after its last session leaves.** Opening scans nothing, so starting again is
+  cheap. reflow2's shared server stays up for 2 hours.
+- **A shell call on a held design goes through the holder.** reflow2 copies the whole store into a temporary
+  folder to read it, and refuses a write.
+- **The holder's log** goes beside its socket, as `<id>.log`.
+- **Why a socket and not a port.** reflow2's shared server listens on a loopback port, and treats whoever connects
+  as the person (`caller.rs` 88-117, `main.rs` 3066). So any account on the machine that finds the port can write
+  as them. Only the person's account can open the socket.
+
+### Stopping (R6)
+
+On the first stop signal (SIGTERM or SIGINT), or, on a person's own machine, when the input closes:
+
+1. no new connection is taken. Hosted, a request that arrives is answered 503, "this server is stopping", in
+   reflow2's words;
+2. calls running are let finish, for up to the grace (5 seconds, `--shutdown-grace`);
+3. each call still running has its stop signal raised, and the event streams are ended;
+4. every store is closed, within 2 seconds, and the program ends with 0.
+
+A second signal ends it at once, with 1. A container is given 10 seconds to stop unless told otherwise, so 5 and 2
+fit. The holder stops the same way on a signal, and when its last session has been gone for 60 seconds.
+
+reflow2 stops this way only when it serves over HTTP. On its input-and-output way it has no handler, so a signal
+ends it with no close (`main.rs` 2856-2864), and a call running then is cut off with no reply. reflow2 then
+rebuilds its text index by a full scan at the next open. Here nothing is rebuilt (interface 15, rule 5), but a
+write whose reply was cut off still leaves the agent to read it back.
+
+### A copy of every design while it is open
+
+Kept from reflow2: with `--checkpoint-dir DIR` (or `REFLOW2_CHECKPOINT_DIR`), the signal SIGUSR1 copies every
+design. An open design is copied with the store's "copy while open" (interface 1); a closed one is copied from the
+disk while opens of it wait. Each copy is a whole store as of one commit, under `DIR/<time>/<name>/`. flo2.io does
+not use it today: its nightly backup stops the engine. With it, that nightly stop could end. That is flo2.io's
+choice.
+
+### The shell (R8)
+
+- **`--call TOOL --args JSON`** (or `-` for the input, or `@PATH` for a file): one call through `callpath`, as on
+  a person's own machine. With `--read-only`, it refuses a write. It prints the reply's structured content as one
+  line of JSON. It ends with:
+  - 0 for a reply;
+  - 2 for a reply marked as an error, and for a command line that cannot be read;
+  - 1 for anything refused before the tool ran.
+
+  reflow2's 3 ("written, but its export failed") has no use, since nothing is exported after a write (interface
+  11). flo2.io's script that times `loop_status` runs `--read-only --graph-path … --call` and judges 0, 1 and 2
+  (read from its source); that is kept.
+- **`--import FILE`** (or `-`): the `import_graph` tool through `callpath`, with the path. So the write's batch,
+  the writer's checks and the cleaning all apply. reflow2's shell import calls the library directly and skips
+  them (`main.rs` 2374-2387).
+- **`--export`**: the `export_graph` tool through `callpath`, with the document printed.
+
+### The plugin files (R9)
+
+- **Claude Code's format.** `.claude-plugin/plugin.json`, at the root of the repository, names one server,
+  `flo2-core`, started as `flo2-core` with no arguments. The default place, `./.flo2/graph`, is made at the first
+  write (R2). The plugin's version is the program's.
+- **The agent plugins spec.** Its manifest names the same command. Its file name and fields are taken from the
+  spec's version current when the files are written. Each format's own validator runs in the build checks
+  ([the checks](../checks.md), section 2, row 10).
+- **No skills, hooks or commands in the plugin.** The skills are served by the program (interface 16), and the
+  line that nudged at a session's end was not carried (detailed design 7, choice C4).
+- **The program is found on the PATH.** An install script fetches the release for the machine and checks its
+  checksum, as reflow2's does, for four targets: Linux and macOS, on x86-64 and ARM. The plugin carries no
+  program.
+- **The place on a person's own machine is `./.flo2/graph`**, not reflow2's `./.reflow2/graph`. So a project that
+  has a reflow2 design keeps it untouched beside the new one during a trial. Hosted keeps reflow2's layout, for
+  the gateway (R1).
+- **The container image** is made as reflow2's is: user 1000, the folder `/data`, port 8080 inside, a health
+  check that asks `/readyz`. Its entry passes `--registry-root "$REFLOW2_REGISTRY_ROOT" --http 0.0.0.0:8080`. So
+  flo2.io's start command works unchanged.
+
+## 4. Choices
+
+Each recommendation below was taken by the owner on 2026-12-05, and is what is decided.
+
+| # | Choice | Ways it could go | Recommendation | Why |
+|---|---|---|---|---|
+| R1 | How a design is found in the folder, hosted (`identity.rs` gave finding to `host`; detailed design 3) | reflow2's identity file beside each store, read at request time; one index file for the folder; folders named by the id; open each store to read its id | **Keep reflow2's layout and identity file.** The file is read to find a design; the id in the store is the truth, and the two must agree | flo2.io makes, copies, finds and trashes designs by that file, so the gateway and its tools work unchanged. No store is opened to find one. An index file or folders named by id would change flo2.io |
+| R2 | When and how a new design is made | reflow2's way: at start on any place with no store, unless told not to; only at start on a named place; only at the first write | **At start on a named place; at the first write on the default place; never hosted by a request; never by a read.** `host` mints a 16-character id, `graph` writes it in the first commit, then the identity file is written | flo2.io makes a design by starting the program on a named place. A plugin started in every folder must not make a design in each. reflow2 avoids that with a second flag and a separate server for a folder with no design; this needs neither |
+| R3 | The protocol library, and how sessions are kept | rmcp at reflow2's version, with its settings; rmcp at its latest; another library | **rmcp 3.12.0, reflow2's, with its own settings; one service and one table of sessions for the whole program; closing a design ends no session** | The same five versions and the same exchange flo2.io's gateway handles today. One table is what interface 12 already says |
+| R4 | When a design counts as busy | reflow2's way: until its answer's first bytes leave; until each call's reply has been handed back | **Until each call's reply has been handed back** | In reflow2 a design whose call is still running can be closed to make room, and its sessions ended |
+| R5 | The starting numbers, hosted | each could start from reflow2's (no limit where it has none), or from flo2.io's | **64 designs open at once; closed after 15 minutes unused; 128 calls at once, a request past that waiting up to 5 seconds and then told to wait; a call's time 300 seconds; 4 MiB a request.** A view lasts no longer than its call. Each is set again by the run of 100 callers at once | 64 and 15 minutes are what flo2.io runs, and the run starts from them (decided on 2026-12-03). 300 seconds is the longest flo2.io waits for any call (the export when it copies a design). 128 is above the 100 callers the requirement names; it is a guess until the run |
+| R6 | How the program stops | reflow2's way: let calls finish, then close, when serving over HTTP, and no handler otherwise; the same stop for every way of running | **The same stop for every way of running:** no new calls, calls let finish for up to 5 seconds, their stop signals raised, every store closed within 2 seconds | A person's harness may end its server with a signal. A call running then is answered, not cut off; a write whose reply is lost leaves the agent to read it back. One stop for every way is one thing to test |
+| R7 | Two sessions on one design, on a person's own machine | reflow2's way: a shared server on a loopback port, up for 2 hours; a holder on a socket only the person's account can open; no sharing, with the second session told another holds the design | **A holder on a socket only the person's account can open, stopping 60 seconds after its last session.** The code-placement document proposed no such way; this reverses that | reflow2's set-up scripts turn sharing on for every project, so two sessions in one folder work today. Its port lets any account on the machine write as the person. Without sharing, a second session could not use the design at all |
+| R8 | The flags, and the shell | keep reflow2's 55 flags; keep only those the three ways need, under reflow2's names; new names | **Keep 18, under reflow2's names (section 7), and add two for the new limits.** The shell's import and export run the tools through `callpath` | flo2.io's start command, its making and copying of designs, and its timing script work unchanged. The shell no longer skips the checks a tool call makes |
+| R9 | The plugin, and the place on a person's own machine | the program inside the plugin; the program on the PATH, installed by a script; a start script that fetches it. The place: reflow2's `.reflow2/graph`, or a new one | **The program on the PATH, installed by a script that checks its checksum; the plugin names it and carries no skills or hooks. The place is `./.flo2/graph`** | The plugin stays small and is the same on every machine. A new place leaves a project's reflow2 design untouched during a trial. The name is the owner's to choose |
+
+## 5. Failures
+
+| Failure | When | What the caller is told |
+|---|---|---|
+| Not an address of a design | any path that is not `/g/<id>/`, or an id outside the rule | 404, how an address is formed, no list |
+| No such design | an id the folder does not hold | 404, that no design of that id is served here |
+| A design found and not served | its identity file is missing or unreadable, or names another id than its store | 404, why; the log names the folder |
+| Over the size | over 4 MiB unless set | 413, with the limit; no design opened |
+| At the limit of calls | no room after 5 seconds | 503, wait 5 seconds |
+| At the limit of designs | every open design held | 503, wait 5 seconds, in reflow2's words |
+| A copy for a backup is running | on that design | 503, wait 5 seconds |
+| The open failed | the store could not be opened or put together | 503, wait 30 seconds; remembered for 30 seconds |
+| Stopping | after the first signal | 503, wait 5 seconds |
+| A session not known, or none sent | rmcp's check | 404, or 400 |
+| A store written by a later version | on open | the design is not served; both versions named (detailed design 3, choice G4) |
+| No design yet, on a person's own machine | a read on the default place before the first write | a reply marked as an error: no design here yet, and the first write makes one at that place |
+| The holder cannot be reached | no socket after 30 seconds | the program ends, naming the socket and the log |
+| Too few open files allowed | at start | a warning with the numbers, never a refusal, as in reflow2 |
+
+## 6. Threads, memory and disk
+
+- **Threads.** One async runtime with one worker for each core and 16 MiB stacks, as reflow2 has. Opens, closes
+  and copies run on the blocking pool.
+- **Memory.** The one store budget for the whole process (128 MB to start; detailed design 1, choice C6), set once
+  before any store opens; and each open design's text index (detailed design 5). `host` holds the table of open
+  designs, rmcp's table of sessions, and one hold for each call.
+- **Disk.** `host` writes the identity file when it makes a store, the holder's socket and log in the runtime
+  folder, and the copies asked for by SIGUSR1. Nothing else. reflow2 also writes, beside each store, a version
+  stamp, a sync record, the client's record, a usage file, and the shared server's record and log. None of these
+  is written here.
+- **Open files.** At start, the soft limit is raised to the hard one, and a warning is given if designs × (64 + 12)
+  + 32 is over it: reflow2's arithmetic, where 64 is each store's open files (detailed design 1, choice C6).
+  flo2.io sizes its container's limit by its own arithmetic: 84 for each design and 256 for the process, with
+  half kept free.
+
+## 7. What comes from reflow2 0.105.0
+
+| reflow2 | Here |
+|---|---|
+| `main.rs`: 55 flags and 23 settings read from the environment, more than a dozen ways of running | three ways and the holder (R8). Kept under reflow2's names: `--graph-path`, `--read-only`, `--call`, `--args`, `--import`, `--accept-newer`, `--export`, `--registry-root`, `--http`, `--http-allow-host`, `--http-trusted-gateway`, `--http-max-request-bytes`, `--registry-max-open`, `--registry-idle`, `--checkpoint-dir`, `--shutdown-grace`, `--store-memory`, `--version`; and the settings `REFLOW2_TRUSTED_GATEWAY`, `REFLOW2_HTTP_MAX_REQUEST_BYTES`, `REFLOW2_CHECKPOINT_DIR` and `RUST_LOG`. Added: `--calls-at-once`, `--call-time`, and `--hold`, which only the program uses |
+| `registry.rs`, `registry_http.rs`: the folder, the slots, the busy answers | kept (R1, R5), with the hold until each reply is handed back (R4), the size checked before an open, no list of designs in a 404, and no session ended when a design closes (R3) |
+| `host_gate.rs`, `request_size.rs`, `readiness.rs` | kept, with their words; `/readyz` gains a line on the views held |
+| `drain.rs` | kept, for every way of running (R6) |
+| `file_handles.rs` | kept |
+| `checkpoint.rs` | kept |
+| `shared.rs`, `proxy.rs` | the holder, on a socket only the person's account can open (R7) |
+| `caller.rs` | the local and trusted-gateway rules kept; the rule for a hosted program with no gateway kept (nobody can sign); signed tokens not carried |
+| `identity.rs` (library): minting, the identity file | kept for making a design (R2); the id and the name live in `meta` (detailed design 3) |
+| `one_shot.rs`: the shell | `--call`, `--import`, `--export`, through `callpath` (R8) |
+| `runtime.rs` | kept |
+
+Not carried, each a way of running or a flag that the three ways do not need:
+
+- the remote attachment and its set-up of a key;
+- the design held in memory only;
+- the shared server's flags, replaced by the holder;
+- the server for a folder that has no design, and the flag that asks for it: a folder with no design makes its
+  store at the first write instead (R2);
+- the pointer file to a remote design;
+- comparing and merging two exports, and the merge driver;
+- the snapshot export;
+- describing and listing the tools from the shell;
+- the two verbs for reading and writing from the shell;
+- the export written after each write;
+- the reply shapes per client and the 44-tool listing (decided on 2026-12-02);
+- checking signed tokens, with its six flags (decided on 2026-12-02).
+
+## 8. Tests
+
+- **flo2.io's gateway, unchanged, against flo2-core:** interface 12, section 10, every point.
+- **Making as flo2.io makes:**
+  - the program started on a new folder's named place, sent one opening, with its input then closed, ends with 0;
+  - it leaves a store and an identity file whose id fits the gateway's rule.
+- **Copying as flo2.io copies,** over the input and output: `import_graph` by a path, `get_node`,
+  `add_contributor`, and `add_change_event` with `reflow2/writes_for`.
+- **The upgrade check:** an opening sent to `/g/<id>/` is answered 200, with the line that names the trusted
+  gateway.
+- **A held design is not closed:** with a limit of one design and a slow call on it, a request for another design
+  is answered 503, and the slow call's reply arrives.
+- **Closing a design ends no session:** after an idle close, the next call on the same session is answered and
+  reopens the design.
+- **An over-size request is answered 413**, and no design is opened (count of opens).
+- **At the limit of calls,** a request is answered 503 after 5 seconds, and is answered when sent again.
+- **The stop:**
+  - a call running at the signal is answered;
+  - a second signal ends the program with 1;
+  - on the input-and-output way, a call running when the signal comes, or when the input closes, is answered
+    before the program ends.
+- **A dropped connection:** whether the call's stop signal is raised (the read counter stops rising). This
+  settles the open point of section 3.
+- **The holder:**
+  - two sessions on one design both read and write;
+  - another account on the machine cannot connect;
+  - the holder ends 60 seconds after the last session leaves;
+  - a shell call on a held design goes through it.
+- **The plugin in a folder with no design:** a read makes no store; the first write makes it.
+- **The shell:**
+  - it ends with 0, 1 and 2 as section 3 says;
+  - `--import` refuses what `import_graph` refuses, such as an id with a hidden character.
+- **The plugin:** both validators pass, and an install gives a working server ([the checks](../checks.md),
+  section 2, row 10).
+- **100 callers at once,** across designs, within the limits; the run sets R5's numbers.
+
+## 9. Changes this asks of interface documents
+
+All six were made on 2026-12-05, on the owner's word.
+
+1. **[Interface 7](../interfaces/07-a-tool.md), section 3, "put a design together":** for a store that `host` has
+   just made, it is also given the new design's id and name, which `graph` writes in the first commit (R2). A
+   dated note goes in [detailed design 3](03-graph.md), section 3 (opening, step 2), saying where they come from.
+2. **[Interface 12](../interfaces/12-what-the-gateway-sends.md):**
+   - section 5 gains the layer "room for another call" (R5), and says the size is checked before any design is
+     opened;
+   - section 6's last column gets the starting numbers (R5);
+   - section 8 gains three rows: a design's close ends no session; a design is held until its replies are handed
+     back; a profile asked for in the address gets the one listing;
+   - section 9 gets a decided block;
+   - section 10 gets the checks of a held design not closed, and of making a design on a named place.
+3. **[Interface 1](../interfaces/01-storage.md), section 7:** "how long a view may be held" is answered: no longer
+   than its call, and, hosted, 300 seconds to start (R5).
+4. **[Interface 9](../interfaces/09-a-session.md), section 2:**
+   - "the way of running" names the holder: on a person's own machine, directly or through the holder, with the
+     same facts (R7);
+   - the stop signal's row gives the call's time (R5).
+5. **[The module list](../modules.md):**
+   - `host`'s "ways to start" becomes the three ways, plus the holder (R7);
+   - plugin packaging's entry says what the files name, and that the program is installed beside them (R9).
+6. **[The code-placement document](../where-reflow2s-code-goes.md):** the rows of `shared.rs` and `proxy.rs`, now
+   "flo2-core proposes no such way of starting", become the holder, in `host` (R7). This applies only if R7 is
+   taken as recommended.
+
+## 10. Left for the owner
+
+Nothing. The owner ruled on 2026-12-05 and took each recommendation: the nine choices of section 4 (R1 to R9)
+and the six changes of section 9. What is still open is a measurement, not a choice: whether rmcp raises a
+call's stop signal when its connection drops (section 3), and the lasting numbers of R5, which the run of 100
+callers at once sets.

@@ -88,7 +88,7 @@ How each answer is shown to a client is interface 10's.
 
 | Ask | Given | Answer |
 |---|---|---|
-| Put a design together | a store that `host` has opened (interface 1) | an open design, with each kind's rules registered, the derived results attached and the text index following; or the failure met |
+| Put a design together | a store that `host` has opened (interface 1); for a store `host` has just made, also the new design's id and name, which `graph` writes in the store's first commit (added 2026-12-05, [detailed design 13](../detailed-design/13-host.md), choice R2) | an open design, with each kind's rules registered, the derived results attached and the text index following; or the failure met |
 | Take a design apart | an open design | the store, ready for `host` to close, once the text index has confirmed the last commit |
 
 `host` holds the open design without being able to look inside it, and hands it back with each call.
@@ -222,6 +222,11 @@ Decided on 2026-12-05, with [detailed design 12](../detailed-design/12-callpath.
   time.
 - **The client's name is not among the caller's facts** (choice P4; section 3): no handler of the 66 reads it.
 - **Which stages run once in a call across a hub's members** (choice P5; section 4, stage 1).
+
+Decided on 2026-12-05, with [detailed design 13](../detailed-design/13-host.md):
+
+- **A new design's id and name are `host`'s** (choice R2). `host` mints the id, 16 hexadecimal characters as
+  reflow2 does, and hands both with "put a design together" (section 3).
 
 Not decided: nothing on this interface's own list.
 

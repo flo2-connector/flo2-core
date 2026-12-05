@@ -244,8 +244,10 @@ list is in each entry below.
 - **Where it listens** (decided on 2026-12-04): hosted, only on the machine's own loopback address, unless the
   operator names another. That is what flo2.io does today, and it is what answers the requirement that only
   the gateway can reach flo2-core's port.
-- **Ways to start, proposed:** serve one design over stdio; serve many designs over HTTP behind flo2.io; run one
-  tool, an import or an export from the shell. reflow2 has more than a dozen.
+- **Ways to start** (decided on 2026-12-05, [detailed design 13](detailed-design/13-host.md)): serve one design
+  over stdio; serve many designs over HTTP behind flo2.io; run one tool, an import or an export from the shell. A
+  second session on the same design on one machine goes through a holder that the program starts itself and that
+  only the person's account can reach (choice R7). reflow2 has more than a dozen.
 
 ### plugin packaging (not a crate)
 
@@ -254,6 +256,10 @@ list is in each entry below.
 - **Files, not code.** It is an item beside the thirteen crates, not a fourteenth: it uses no module and no
   module uses it.
 - **Answers:** the requirement that flo2-core ships as a plugin in both formats.
+- **What the files name** (decided on 2026-12-05, detailed design 13, choice R9): one server, the program
+  `flo2-core` found on the PATH, started with no arguments, so its design is at `./.flo2/graph`. The program is
+  installed beside the plugin by a script that checks its checksum; the plugin carries no program, skills or
+  hooks.
 
 ## 3. What lies outside flo2-core, and where it meets it
 
