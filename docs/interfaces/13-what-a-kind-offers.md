@@ -46,6 +46,7 @@ flowchart TB
 | Ask | Given | Answer |
 |---|---|---|
 | Register your rules | the open design being put together | done (interface 4, section 4). Asked once for each unit |
+| The definitions | nothing | the definitions `views` and `search` need, as data: the withdrawn set and the design network for `views`, the link types of a hit's linked records for `search`. `tools` hands them on when it attaches each (added 2026-12-05) |
 | Make a record of this kind | a write batch, which carries the writer's facts; the tool's arguments | the record, and named fields for the reply; or a refusal in the kind's own words |
 | Move a status | a write batch; the record; the status asked for; the tool's arguments | the same |
 | Draw a typed link | a write batch; both ends; the tool's arguments | the same. For `draw_edges`, every item is checked and nothing is written if one fails |
@@ -89,7 +90,9 @@ registered with `graph` so that `create_node` meets them too, is the table in in
 7. **The near-match check is the constructor's.** It asks `search` ([interface 15](15-text-search.md)) and also
    compares against the records the batch has made so far (interface 4, section 9).
 8. **A unit does not scan.** Where it needs more than a key, a record's links or an indexed property give, it
-   reads a derived result ([interface 14](14-derived-results.md); interface 4, rule 7).
+   reads a derived result ([interface 14](14-derived-results.md); interface 4, rule 7). The exceptions are the
+   reads listed in [detailed design 6](../detailed-design/06-kinds.md), section 6, each of one type and counted against a limit (added
+   2026-12-05). Interface 4, rule 7, for registered rules, has no exceptions.
 
 ## 4. Failures
 
@@ -119,13 +122,20 @@ Decided on 2026-12-04:
 - **`hub` makes its records through the kind's own constructor**, as `checks` does, so the same rules apply to
   every write (section 2; rule 6). No "may use" list is changed by it.
 
+Decided on 2026-12-05, with [detailed design 6](../detailed-design/06-kinds.md):
+
+- **The shape in which a unit is asked** (choice K1): a typed function for each tool, with an arguments type of
+  its own, and one "register your rules" and one "the definitions" for all units. The handler in `tools` reads
+  the tool's JSON into the arguments type.
+- **What `kinds` writes for `views` and `search`**: "the definitions" (section 2), as decided with detailed
+  designs 4 and 5 (choices V1 and T6).
+- **The reads of every record of one type that a unit may make** (choice K4), listed in rule 8.
+
 ## 7. Not decided
 
 - **Whether reflow2 0.105.0 runs the same rules on the two writes `hub` makes.** It is read from reflow2's
   source when `receive_from_design` and `send_to_design` are brought over. If it does not, that is a difference
   from reflow2 and is listed in section 5 then.
-- **Whether every unit is asked in one shape**, or each kind has its own. Interface 7 says only that a handler
-  calls "a kind's constructor or status move". It is settled when the first unit is built.
 - **Which questions `checks` asks of each kind.** Each is listed when the check that asks it is brought over
   (interface 6, section 8).
 

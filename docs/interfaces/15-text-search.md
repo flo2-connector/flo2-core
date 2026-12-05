@@ -52,7 +52,7 @@ flowchart TB
 
 | Ask | Given | Answer |
 |---|---|---|
-| Records that read like this text | a read view or a batch; the record type; the text; when given a batch, the batch's own records (added 2026-12-05) | the records of that type that read alike, in order of score, each marked as committed or from the batch; the new record is one of the batch's, so its own score comes back too |
+| Records that read like this text | a read view or a batch; the text; how many to ask for; when given a batch, the batch's own records (added 2026-12-05) | the records of every type that read alike, as many as asked, in order of score, each with its type and marked as committed or from the batch; the new record is one of the batch's, so its own score comes back too. Which types may refuse is the asker's to judge (changed 2026-12-05, detailed design 6, choice K2) |
 
 The index holds committed records only. The batch's own records are scored as if they were in it: their
 documents and words are counted in the scoring statistics, and each is scored with the same weights. `search`
@@ -117,6 +117,11 @@ Decided on 2026-12-05, with [detailed design 5](../detailed-design/05-search.md)
   counted in the scoring statistics, as section 2 says.
 - **What attaching is given**: the definitions `kinds` wrote, as `views` is given them (interface 14).
 - **No query is refused** (rule 8). reflow2 never refused one; the failure this document listed is removed.
+
+Decided on 2026-12-05, with [detailed design 6](../detailed-design/06-kinds.md):
+
+- **The near-match ask searches records of every type** (choice K2), as reflow2 asks its index for 12 hits of
+  any type and only then sets aside the other types; searching one type would change which records are named.
 
 ## 7. Not decided
 

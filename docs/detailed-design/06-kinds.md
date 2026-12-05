@@ -1,0 +1,279 @@
+# Detailed design 6: `kinds`
+
+**Status: agreed by the owner on 2026-12-05** ("yes, I agree with the eight choices and the six interface
+changes", to every recommendation of section 4 and the changes of section 9). It is the sixth of the thirteen
+detailed designs ([the order](README.md)). It says how `kinds` keeps [interface 13 (what a kind offers)](../interfaces/13-what-a-kind-offers.md)
+and its half of [interface 4 (a kind's rules)](../interfaces/04-a-kinds-rules.md), on top of `graph`, `views` and
+`search` as their detailed designs ([3](03-graph.md), [4](04-views.md), [5](05-search.md)) were agreed. No code
+exists.
+
+It is built on those documents; on the `kinds` entry of the [module list](../modules.md); on
+[where reflow2's code goes](../where-reflow2s-code-goes.md) (the `kinds` rows) and
+[the reasoning rules](../reasoning-rules.md); and on reflow2 0.105.0's source, read for this document: the
+handlers of the 33 tools in `reflow2-mcp/src/tools/` (`capture.rs`, `exchange.rs`, `assure.rs`,
+`temporal_tools.rs`, `built.rs`, `operate_tools.rs`, `ask.rs`, `query.rs` with `bulk_edges.rs`,
+`claims_tools.rs`), the helpers they share (`service.rs`, `settles.rs`, `nulls.rs`, `prose_currency.rs`,
+`drawn_edges.rs`), the library files they call (`supersede.rs`, `temporal.rs`, `intent.rs`, `relate.rs`,
+`artifact.rs`, `budget.rs`, `balance.rs`, `operate.rs`, `claims.rs`, `genesis.rs`, `alternatives.rs`, `verify.rs`)
+and the schema files.
+
+## 1. What `kinds` is for
+
+Everything that is particular to one kind of record or link: each kind's constructor and status moves, its
+guards, the rules it registers with `graph`, and what is worked out when one of its records is read. `graph`
+holds none of it (rule 3 of the module list).
+
+It provides interface 13, and the rules side of interface 4. It uses `graph` (interfaces 3 and 4), `schema`
+(interface 2, for a kind's list of statuses and the like), `views` (interface 14) and `search` (interface 15).
+
+## 2. Its parts
+
+One crate, `kinds`. One module per unit of the module list, and a shared part that several units call.
+
+| Unit | Tools it does the work for | Rules it registers with `graph` (interface 4, section 7) |
+|---|---|---|
+| project start | `genesis`, `set_closure_criterion` | none |
+| requirement | `add_requirement`, `set_requirement_status`, `set_requirement_lineage` | intent moves only on the owner's word (before a record is put), registered once for the four types reflow2 guards: requirement, decision, design rule and epoch |
+| capability | `add_capability`, `set_capability_status` | none |
+| decision | `add_decision`, `set_decision_status`, `set_quality_target` | the discontinued mark (read, every type) |
+| constraint and targets | `add_constraint` | a budget summed down its parts (read) |
+| verification | `add_verification`, `set_verification_status` | the kept-record rule (decided 2026-12-03) |
+| finding | `record_finding` | none |
+| artifact and checksums | `add_artifact`, `link_artifact`, `set_artifact_checksums`, `realizes` | a component's built reading (read) |
+| change event and snapshot | `add_change_event`, `snapshot_before_change` | none |
+| epoch and release | `add_epoch`, `plan_epoch`, `add_release`, `release_includes_all` | a delete that would lose a schedule (before a delete) |
+| question and answer | `ask_question`, `answer_question` | none |
+| typed links and their review | `draw_edges`, `governed_by`, `authored_by`, `review_relations` | a signature in someone else's name, and the removal of one (before a link is put or deleted); the acting agent beside the person (after a write); the guards on a reasoning link; the note that a line of reasoning is stored and not evaluated (read, every type) |
+| claims and seats | `claim_region`, `release_claim`, `mint_seat` | none |
+
+The shared part, `common`:
+
+| File | Holds | Drawn from |
+|---|---|---|
+| `fields.rs` | a field required to create and optional to revise; a null that unsets a field, and the fields that cannot be unset; the optional-field setters | `service.rs` `RequiredFields`, `nulls.rs`, `capture.rs` setters |
+| `owners_word.rs` | the table of which statuses settle intent; an approver who must exist; signing as approver; the note when a status move carries nobody's name | `settles.rs`, `capture.rs` approver helpers, `intent.rs` |
+| `near_match.rs` | the near-match check: the four numbers, which hits may refuse, the three ways on (sharpen, `distinct_from`, `replaces`), and the refusal in reflow2's words (choice K2) | `capture.rs` `search_first`, `refuse_unless_deliberate`, `check_replaces`, `keep_the_choice`; `supersede.rs` |
+| `keep_prior.rs` | keeping a revised record's earlier content as a snapshot, when no snapshot already holds it (choice K3) | `temporal.rs` `preserve_prior_state`, `prior_state_coverage`; `capture.rs` `revision_of` |
+| `prose.rs` | a status that has moved past its prose; a settled question whose prose still reads open; a name that still reads open | `prose_currency.rs` |
+| `drawn.rs` | the reply's sentences for links drawn and already present | `drawn_edges.rs` |
+| `credit.rs` | the writer's credit, asked for by `callpath` once per batch | `attribution.rs` |
+| `definitions.rs` | the definitions `views` and `search` are handed (decided 2026-12-05, choices V1 and T6) | `detect.rs`, `structure.rs`, `search.rs` constants |
+
+The public types:
+
+| Type | What it is |
+|---|---|
+| `Units` | every unit, with `register` (all rules, once, while a design is put together) and `definitions` |
+| one arguments type per tool | the tool's arguments as the handler in `tools` read them (choice K1) |
+| `Reply` | named fields for the reply, which the handler puts in its answer |
+| `Refusal` | a refusal in the kind's own words, passed up unchanged (interface 13, rule 2) |
+| `KindsError` | a refusal, or a failure met in `graph` or `search` (section 5) |
+
+```mermaid
+flowchart TB
+  tools["tools: a handler"]
+  callpath["callpath: credit the writer"]
+  checks["checks and hub: ask a kind, make a record"]
+  subgraph kd["kinds"]
+    units["thirteen units: constructors, status moves, link tools"]
+    common["common: fields, owner's word, near-match, keep prior, prose, credit"]
+    rules["registered rules"]
+    defs["definitions for views and search"]
+  end
+  gr["graph: the batch or view; registered rules run at their points"]
+  vw["views: withdrawn set, counts"]
+  sr["search: the near-match scores"]
+  tools --> units
+  checks --> units
+  callpath --> common
+  units --> common
+  units --> gr
+  common --> sr
+  common --> vw
+  rules -- "registered once" --> gr
+  gr -- "runs at its point" --> rules
+  defs -- "handed on by tools" --> tools
+```
+
+## 3. How each ask is carried out
+
+### Registering, once
+
+While a design is put together, `tools` asks `Units::register`. Each unit registers its rules, in a fixed order
+(interface 4, rule 6), and `tools` asks `Units::definitions` and hands them to `views` and `search` when it
+attaches them. After that the set never changes (interface 4, rule 1).
+
+### A constructor (`add_requirement`, `add_capability`, `add_decision`, `add_constraint`, and the other `add_` tools)
+
+reflow2's order of steps is kept, with three changes:
+
+1. **Check the arguments before anything is written.** Statuses against the kind's list (read from `schema`); an
+   approver who must exist when a status that settles intent is asked for (`common/owners_word.rs`); the fields
+   required to create; the kind's own field rules (a failed route's fields, a proof hole's fields, a decision's
+   `kind`, a constraint's margin and composition, a change event's commit ids and repair). reflow2 checks a
+   decision's `kind` after the write and relies on the call being discarded; here it is checked first.
+2. **The near-match check, before the write** (choice K2). For a new record of a type that is checked, with at
+   least 12 words in its name and main text, the unit hands `search` the text and the record as it would be
+   stored, as one of the batch's own records. `search` scores it with the committed records and the batch's
+   records counted (decided 2026-12-05, choice T5). The unit keeps the hits scoring at least half the new
+   record's own score, the first 6 of the 12 asked for, and refuses, in reflow2's words, if one of them may
+   refuse (a record of the same type, not named in `distinct_from` or `replaces`, not a link target the call
+   names, and not an exploratory decision when a decision is made). Nothing has been written, so a refusal
+   needs no undo.
+3. **Write through the batch**, then the side writes: the approver's signature link, the links the call names,
+   what `replaces` moves (the older record's ending as a change event with a snapshot, the satisfying link of a
+   capability or the allocation of a component moved over, and the new record withdrawing the old), the
+   record's earlier content when a revise loses it (choice K3), and the fields a null unsets.
+
+The unit returns its named fields (`edges_drawn`, `replaced`, `judged_distinct`, `search_first`, `revision`,
+`approver_not_drawn`, the kind's own hint, and the like). The handler in `tools` adds what is not the kind's: the
+cue blocks and the hints already offered to this caller's seat (decided 2026-12-03, interface 7, section 8).
+
+### A status move (`set_requirement_status`, `set_decision_status`, and the like)
+
+Read the record (absent is refused); check the status; where the move settles intent and names no approver,
+reflow2 records it with a note and does not refuse, and that is kept; write; sign as approver when one is named;
+add the reply's prose fields (`prose_currency`, `settled_question_prose`, `name_still_reads_open`,
+`carries_nobodys_name`). Every other property is kept.
+
+### A typed link (`governed_by`, `realizes`, `authored_by`, `review_relations`, and `draw_edges`)
+
+Each link tool checks its own guard (a ruling that parks only from an accepted decision; a file that realizes
+only a capability, a component or an interface; a review relation that needs its reason in one sentence and never
+revises one already stored), then draws the link through the batch, keeping the properties of a link already
+there where reflow2 keeps them.
+
+`draw_edges` runs one of reflow2's 30 link helpers for each item, each checked against that helper's own
+arguments, in reflow2's order. The unit puts a mark in the batch first; if any item fails, it goes back to the
+mark and answers `applied: false` with every failure listed, as reflow2 does (reflow2 answers that as a reply, not
+an error, and that is kept).
+
+### The writer's credit, asked by `callpath`
+
+Once per batch, before the commit: for each record the batch named (interface 3, decided 2026-12-05, choice
+G8), except snapshots and contributors, an author link to the person the write is for, as reflow2 draws it. A
+batch that only drew links credits nothing, as in reflow2. A failure fails the batch (interface 13, rule 4).
+
+### A question from `checks`
+
+Read only, through the view it is handed. The questions are listed when each check is brought over
+(interface 13, section 7).
+
+## 4. Choices
+
+Each recommendation below was taken by the owner on 2026-12-05, and is what is decided.
+
+| # | Choice | Ways it could go | Recommendation | Why |
+|---|---|---|---|---|
+| K1 | The shape in which a unit is asked | one shape for every unit (a tool's name and its arguments as JSON); a typed function for each tool, with an arguments type of its own | **A typed function for each tool, with its own arguments type, and one `register` and one `definitions` for all units.** The handler in `tools` reads the JSON into the arguments type, as the tool's published input schema says | The 33 tools share almost nothing in their arguments. A typed function lets the compiler hold each handler to what the unit takes, and keeps JSON in `tools`, which owns the published schemas (interface 7). It settles the open point of interface 13, section 7 |
+| K2 | The order of the near-match check, and which records it searches | write the new record, search, and go back to a mark if refused (interface 4, section 8, as written); score before writing, with the new record given to `search` as a batch record; search records of the new record's type only, or of every type | **Score before writing, over records of every type, 12 asked**, as reflow2 asks its index | reflow2 wrote the record first only because its index had to hold it to score it; `search` now scores a batch's records without that (choice T5). reflow2 searches every type and only then sets aside the other types: a record of another type that scores high still takes one of the 12 places, so searching one type would change which records are named, and the acceptance check asks for the same ones |
+| K3 | How keeping a revised record's earlier content finds what is already kept | scan every snapshot (reflow2: twice per revise); a derived result in `views` (the "snapshot map" of interface 14); read the record's snapshots by the snapshot's `target_id`, an indexed property | **Read them by `target_id`**, one indexed read per revise | reflow2 reads every snapshot and keeps those whose `target_id` is the record's, so an indexed read of `target_id` returns the same snapshots, with no scan and nothing kept in memory. The snapshot map is then not needed (section 9) |
+| K4 | Reads of every record of one type, which interface 13 rule 8 forbids | a derived result for each; allow a short named list, each read counted against a limit | **Allow a short named list**: `release_includes_all` (every artifact, component and release, and the statuses of every capability, decision, requirement and verification), the epoch-sequence hint on a refused `add_epoch`, and the project record (`genesis`, the owner's-word check). Every other whole-type read reflow2 makes here becomes a key, link or indexed read (section 6) | `release_includes_all` is about the whole design by its nature and is asked once per release; keeping it current as a derived result would cost memory in every open design for a rare call. The epoch hint runs only on a refusal, and a design holds one project record |
+| K5 | A link to a record in another design (`add_decision` and `review_relations`, with `other_design`) | read the far design to check the record exists (reflow2 when it runs on one machine); write the reference record unchecked (reflow2 as it runs on flo2.io, which skips the check when served from its registry) | **Write the reference unchecked, as reflow2 does on flo2.io** | `kinds` may not reach another design, and `hub`, which can, uses `kinds` and not the other way. flo2.io's users already get the unchecked behaviour, so nothing they rely on changes |
+| K6 | A registered file's checksum (`link_artifact`, `set_artifact_checksums`, `add_change_event` with checksums) | measure the file on disk, for the stdio way of running, as reflow2 does on one machine (and compares a given checksum with it); take the checksum from the caller only | **Take it from the caller only, to start**, on both ways of running, recorded as asserted. With none given, reflow2's own answers for a file it could not measure are kept: `link_artifact` registers the file with no baseline and says why; `set_artifact_checksums` refuses ("was not measured … pass `checksum` to assert one") | A hosted call never opens a file by a path (interface 12), and `kinds` may not reach the disk. The owner decided on 2026-12-03 that reflow2's other local-file code goes the same way, to start. A coding agent on its own machine can measure the file itself. Measuring can be added in `tools` later for the stdio way |
+| K7 | A `search_round` finding, whose number reflow2 works out from the proof-search map | refuse it, saying the proof-search map is not carried; record it with no number | **Refuse it**, in words that say the proof-search map is not carried, to start | The map is not carried (decided 2026-12-03). A round recorded with no number would be wrong if the map is added later, and nothing in flo2-core reads it |
+| K8 | reflow2 words or behaviour that say something false | keep every word as it is; correct the two found | **Correct the two**: `record_finding`'s "cause not found" says "the finding WAS written" when the call is discarded and nothing was; `set_artifact_checksums` promises that every item is tried so that every failure is named at once, and stops at the first bad item | A refusal that says something was written when nothing was misleads the caller about the design's state. Both are listed as differences from reflow2, and the tests that hold reflow2's words are changed for them only |
+
+## 5. Failures
+
+| Failure | When | What it carries |
+|---|---|---|
+| Refused by a kind's rule | any constructor, status move or link tool, or a registered rule | the kind's refusal, in reflow2's words, unchanged (interface 13, rule 2); nothing is written |
+| A record named does not exist | a status move, a link, an answer, a claim | reflow2's words for it |
+| The near-match check could not run | `search` failed, or the new record does not score on its own text | none to the caller as a refusal: `search_first` says the check was unavailable and claims nothing, as in reflow2 |
+| Storage failed, or stopped | any read or write | the failure, unchanged |
+| The credit failed | `callpath` asks for the writer's credit | the failure; the batch fails with it |
+| Registered too late | a rule offered after the design was put together | which rule; a fault in the build |
+
+## 6. Threads, memory and disk
+
+- **Threads:** none of its own. Everything runs on the caller's thread, inside the caller's batch or view.
+- **Memory:** the registered rules and the definitions, the same for every design. A unit keeps nothing between
+  calls.
+- **Disk:** none. `kinds` opens no file (K6).
+- **Reads:** each constructor of a checked type makes one near-match search. The whole-type reads reflow2 makes in
+  these tools are replaced as follows:
+
+| reflow2 reads | Here |
+|---|---|
+| every record of every type, to find an id's type (`node_type_index`) | the key `graph` keeps for it (decided 2026-12-02) |
+| every decision and its withdrawing links (`discontinued_ids`) | the withdrawn set from `views` (decided 2026-12-05, choice V6) |
+| every snapshot, twice per revise | the snapshots by `target_id` (K3) |
+| every question, for a question's place in its batch | the questions by `batch`, an indexed property |
+| every contributor, for a hint when a name is given in place of an id | the contributors by `name`, an indexed property |
+| every artifact, component, release and status-bearing record, in `release_includes_all` | kept, counted (K4) |
+| every epoch, when `add_epoch` is refused for want of a sequence | kept, counted (K4) |
+| every project record | kept (K4); a design holds one |
+
+- **Set by measurement:** the read limits for the K4 list, and the time of `release_includes_all` on flo2.io's
+  largest design.
+
+## 7. What comes from reflow2 0.105.0
+
+| From | What happens to it |
+|---|---|
+| The handlers' bodies in `reflow2-mcp/src/tools/` for the 33 tools | the kind's work moves into its unit; reading the JSON, the cue blocks and the reply's envelope stay in `tools` (K1) |
+| `service.rs` `RequiredFields`, `nulls.rs`, the optional-field setters | `common/fields.rs` |
+| `settles.rs`, the approver helpers, `intent.rs` | `common/owners_word.rs`, and the registered rules of interface 4, section 7 |
+| `capture.rs` near-match helpers, `supersede.rs` | `common/near_match.rs`, scored before the write (K2) |
+| `temporal.rs` keeping earlier content, `capture.rs` `revision_of` | `common/keep_prior.rs`, reading by `target_id` (K3) |
+| `prose_currency.rs`, `drawn_edges.rs` | `common/prose.rs`, `common/drawn.rs` |
+| `attribution.rs` (the writer's credit, drawn when the call lets go of the design) | `common/credit.rs`, asked by `callpath` before the commit (interface 4, section 8) |
+| `relate.rs`, `bulk_edges.rs` and the 30 link helpers | the typed links unit |
+| `artifact.rs`, `budget.rs`, `balance.rs`, `operate.rs`, `claims.rs`, `genesis.rs`, `alternatives.rs`, `verify.rs`, the `temporal.rs` change-event and epoch parts | their units |
+| `measure.rs` (a file's checksum from disk) | not carried, to start (K6) |
+| the far design's export, read for a link to another design | not carried (K5) |
+| the refutation watch and `now_refuted`; `add_verification`'s `hypothesis_block`; the search-round number | not carried (decided 2026-12-03; K7) |
+| the usage file read for the cue blocks | not here: the hints table is `callpath`'s (decided 2026-12-03) |
+| `mint_seat`'s seat (machine, process and a short hash) and its liveness | kept in the claims unit; the machine name and process are handed in by the handler, and liveness is read from what the caller's facts say this way of running allows, as reflow2 reads a seat minted on a shared server |
+
+## 8. Tests
+
+The planned checks of interfaces 4 and 13 run against `kinds` on `graph`, `views` and `search` with the
+in-memory store. Its own tests:
+
+- reflow2 0.105.0's server tests that call only the 33 tools, restated against the units, with reflow2's
+  refusal words (except the two of K8);
+- the near-match check on a replay of real captures from flo2.io's exported designs names the same records as
+  reflow2 did, scored before the write (K2);
+- a revise keeps the same snapshots as reflow2, found by `target_id` (K3);
+- a refused call leaves the commit number as it was; `draw_edges` with one bad item writes nothing and names
+  every failure;
+- each unit's read count, held to the limits of section 6;
+- the sources of `kinds` name no file, session, connection or gateway (read from the crate).
+
+## 9. Changes this asks of interface documents
+
+All six were made on the owner's word of 2026-12-05.
+
+1. **Interface 13, section 7: whether every unit is asked in one shape.** Settled by K1. Made: listed as decided
+   (section 6), and the open point removed from section 7.
+2. **Interface 13, section 2: the definitions for `views` and `search`.** `kinds` writes them (decided 2026-12-05,
+   choices V1 and T6), and interface 13 has no row for it. Made: an ask by `tools`, "the definitions", given
+   nothing, answered with the definitions as data.
+3. **Interface 13, rule 8: a unit does not scan.** Made: "except the reads listed in detailed design 6, each
+   of one type and counted" (K4). Interface 4, rule 7, for registered rules, is not changed.
+4. **Interface 15, section 2: the near-match ask.** It is given "the record type" today. Made: it searches
+   records of every type, as many as the asker says (K2); the type is the asker's to filter by.
+5. **Interface 4, section 8: the near-match check's order.** It says "the same order, with a mark in the batch in
+   place of the delete". Made: "scored before the write, so a refused record is never written" (K2); the same
+   row's partner on the discontinued mark and earlier content now says how each is read (K3).
+6. **Interface 14, section 6, and interface 4, section 9: the snapshot map.** Both say a derived result for "which
+   snapshot holds which earlier content" is added when its rule is brought over. Made: not needed, because
+   the snapshots are read by `target_id` (K3). The agreed views design carries a dated note saying so.
+
+None changes what an interface already promised to a caller.
+
+## 10. Left for the owner
+
+Nothing. The owner ruled on 2026-12-05 and took each recommendation:
+
+1. **K1:** a typed function for each tool, with one `register` and one `definitions` for all units.
+2. **K2:** the near-match check scored before the write, over records of every type, as reflow2 searches.
+3. **K3:** a revised record's earlier snapshots read by `target_id`, with no snapshot map.
+4. **K4:** a short named list of whole-type reads, counted; every other becomes a key, link or indexed read.
+5. **K5:** a link to another design's record written unchecked, as reflow2 does on flo2.io.
+6. **K6:** a file's checksum taken from the caller only, to start.
+7. **K7:** a `search_round` finding refused, the proof-search map not being carried.
+8. **K8:** the two false statements in reflow2's replies corrected.
+9. **Section 9:** the six changes to interfaces 13, 15, 4 and 14, made.

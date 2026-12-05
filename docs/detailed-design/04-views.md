@@ -181,7 +181,8 @@ The planned checks of interfaces 5 and 14 run against `views` on `graph` with th
 2. **Section 2, the asks:** Made: "the design network" (V3) and "the withdrawn set" added, and the counts named
    (records per type, links per type).
 3. **Section 7, "the whole list of derived results":** settled to start by V6. Made: listed as decided, with the
-   snapshot map still added when its rule is brought over.
+   snapshot map still added when its rule is brought over. (Later the same day, with detailed design 6, choice K3,
+   the owner agreed that the snapshot map is not needed: a record's snapshots are read by an indexed property.)
 
 None changes what interface 14 already promised. All three were made on the owner's word of 2026-12-05.
 

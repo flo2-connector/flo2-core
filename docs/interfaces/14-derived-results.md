@@ -121,8 +121,9 @@ Decided on 2026-12-05, with [detailed design 4](../detailed-design/04-views.md):
   property and link names), and `tools` hands it to `views` when it attaches the derived results. `views` still
   runs no kind's code and reads no schema (rule 7).
 - **The list of derived results, to start** (choice V6): counts, the withdrawn set, the design network (choice V3)
-  and the centrality measure; a record's neighbours is an ask that keeps no state (choice V2). The snapshot map is
-  added when its rule is brought over.
+  and the centrality measure; a record's neighbours is an ask that keeps no state (choice V2). The snapshot map
+  this line once said would be added later is not needed: decided with detailed design 6 (choice K3), a record's
+  snapshots are read by their `target_id`, an indexed property.
 
 Decided on 2026-12-05, with [detailed design 5](../detailed-design/05-search.md):
 

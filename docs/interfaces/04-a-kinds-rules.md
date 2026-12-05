@@ -152,9 +152,9 @@ commit does not happen: they are moved forward by the list of changes (interface
 | Rules for one kind sit inside the general create, link and read functions | each rule is a unit's own, in its constructor or registered at a point | section 5 |
 | A plain read of one record reaches the reasoning code, whatever its type | only the read rules of that record's type run, and the reasoning evaluator is not carried, to start (decided on 2026-12-03). One small rule gives a record that takes part in a line of reasoning a note that the line is stored and not evaluated; it looks at that record's own links and properties only (section 9) | section 5, the first coupling |
 | Making any link starts the watch for refutations | no link starts it: the watch is not carried, to start (decided on 2026-12-03). If the evaluator is added, the watch is a rule registered for the link types that can refute, and reads a derived result | section 5, the second coupling |
-| The near-match check writes the new record first, searches, and deletes the record again if the caller has not chosen | the same order, with a mark in the batch in place of the delete | none; it removes a delete that could itself fail |
+| The near-match check writes the new record first, searches, and deletes the record again if the caller has not chosen | the check is scored before the write, the new record given to `search` as one of the batch's own, so a refused record is never written (decided 2026-12-05, detailed design 6, choice K2) | none; it removes a write and a delete that could itself fail |
 | The text index is committed before the near-match search, so the search sees the batch | the check searches the index as of the last commit and also compares against the records the batch has made | section 8; interface 5 |
-| The discontinued mark scans every decision; keeping earlier content scans every snapshot | both read a derived result | section 5; section 8 |
+| The discontinued mark scans every decision; keeping earlier content scans every snapshot | the discontinued mark reads the withdrawn set from `views`; earlier content is found by the snapshots' `target_id`, an indexed property (decided 2026-12-05, detailed design 6, choice K3) | section 5; section 8 |
 | The writer's credit is drawn when the call lets go of the design, and a failure there is only printed | it is drawn inside the batch and fails the batch | none; a record and its author link no longer part company |
 
 ## 9. Decided by the owner, and not decided
@@ -203,9 +203,12 @@ Decided on 2026-12-05, with [detailed design 5](../detailed-design/05-search.md)
   back with the new record's own score, so reflow2's comparison is kept without writing the record into the
   index ([interface 15](15-text-search.md), section 2).
 
-Not decided:
-- **Which derived results the rules need.** At least: the discontinued set, and which snapshot holds which earlier
-  content. Each one is added to `views` when the rule that needs it is brought over.
+Decided on 2026-12-05, with [detailed design 6](../detailed-design/06-kinds.md):
+
+- **Which derived results the rules need.** The withdrawn set (decided with detailed design 4, choice V6). Which
+  snapshot holds which earlier content needs none: a record's snapshots are read by their `target_id`, an indexed
+  property (choice K3). Any other is added to `views` when the rule that needs it is brought over.
+- **The near-match check is scored before the write** (choice K2), as section 8 says.
 
 ## 10. What a check of this interface would show
 
