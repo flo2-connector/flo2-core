@@ -68,7 +68,7 @@ One entry in the tool list per tool. `callpath` reads the entry; it never reads 
 | Its arguments, decoded and already checked | always |
 | A read view of one design | the tool reads |
 | A write batch of one design | the tool writes; the batch was opened by `callpath` with the writer's facts (interface 4) |
-| The caller's facts: who the call is for and how that was established, the acting agent, the seat, the client's name, the counts of this session's reads and writes, and what this way of running allows | always; a part of the session (interface 9), not the whole |
+| The caller's facts: who the call is for and how that was established, the acting agent, the seat, the client's name, the counts of this session's reads and writes, and what this way of running allows; the end-of-batch hints held back on this call; the design's owners as the host names them; the running program's version and whether a newer one is installed (the last three added on 2026-12-05, [detailed design 11](../detailed-design/11-tools.md)) | always; a part of the session (interface 9), not the whole |
 | The size allowed for the reply | always |
 | When the call arrived, and the stop signal | always; already put around the view |
 | The finder | only for the four tools of `hub` (interface 8) |
@@ -198,11 +198,20 @@ Decided on 2026-12-04:
   connection and may not use `skills`; it already takes the tool list from `tools`, and takes this text the
   same way (section 3; [interface 16](16-the-skill-texts.md), section 6). No "may use" list is changed.
 
+Decided on 2026-12-05, with [detailed design 11](../detailed-design/11-tools.md):
+
+- **What `find_tools` searches**: the 66, with reflow2's scoring, its index built once when the program starts
+  (choice L5). Its reply keeps reflow2's fields (interface 10). Weighing words over 66 descriptions instead of
+  about 200 changes some scores; for each question reflow2's own tests ask, the tool reflow2 put first among the
+  66 is checked to be first here, and any that is not is listed for the owner.
+- **The caller's facts hold three more things** (section 3): the end-of-batch hints held back on this call, so
+  a handler words its hint as reflow2 does (choice L3); the design's owners as the host names them, for
+  reflow2's wording of an owner's hint; and the running program's version, which `checks` relies on (detailed
+  design 7, choice C4).
+
 Not decided:
 
 - **Whether `callpath` tries again on "busy"**, and for how long (also open in interface 3).
-- **What `find_tools` searches.** In reflow2 it searches every served tool, and names relations and arguments. Here
-  the list is 66. Its reply keeps reflow2's fields (interface 10).
 
 ## 9. What a check of this interface would show
 

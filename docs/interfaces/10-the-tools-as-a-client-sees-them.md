@@ -48,7 +48,7 @@ tool, in step 4.
 | `echo` | every tool that writes | `receipt`: the reply says what was written. `node`: the reply carries the record back | `receipt` |
 | `budget_chars` | tools whose reply can be long | the size the reply may be before it is cut, in a stated order | 30,000 |
 | `check_only` | `import_graph`, `create_nodes`, `create_edges`, `acknowledge_gaps`, `set_artifact_checksums`, `draw_edges` | reports what the call would write, and writes nothing | off |
-| `member` | every tool that runs across a hub | which member of the hub the call is for (interface 8) | the hub, or all members for a read |
+| `member` | every tool, in the list served for a hub (decided on 2026-12-05, [detailed design 11](../detailed-design/11-tools.md), choice L2) | which member of the hub the call is for (interface 8) | the hub, or all members for a read |
 | `time_budget_ms` | `loop_status` | how long the report may take before it names what it did not work out | 20,000 |
 
 ## 3. The reply
@@ -63,15 +63,21 @@ A refusal comes in one of two shapes, as in reflow2, and a client can tell them 
 
 | Shape | When | What it carries |
 |---|---|---|
-| A protocol error | the tool is not known; the arguments do not fit; something failed inside | a kind (bad arguments, bad request, internal failure) and a message |
-| A tool reply marked as an error | the tool understood the call and will not do it | the refusal in the tool's own words |
+| A protocol error | the tool is not known; a handler refuses, or finds its arguments make no sense together; something failed inside; a write sent to a server that serves for reading only | a kind (bad arguments, bad request, internal failure) and a message; a handler's refusal is in the tool's own words |
+| A tool reply marked as an error | the arguments do not fit their published description | every fault, listed in one answer, in reflow2's words |
+
+Corrected on 2026-12-05, with [detailed design 11](../detailed-design/11-tools.md): this table first said the opposite for arguments that do not fit and for a
+tool's own refusal. reflow2 0.105.0 does as it is written now, read from its source: 126 places in its handler
+files refuse as "bad arguments" and 12 report an internal failure, and the one reply marked as an error there
+belongs to the tool that calls another, which is not kept.
 
 Which refusals take which shape is reflow2 0.105.0's, tool by tool. The words of a refusal are part of a tool's
 behaviour: agents read them to decide what to do next.
 
 ## 4. The tool list
 
-What a client is given for each tool when it lists them:
+What a client is given for each tool when it lists them. There are two lists, both fixed when the program is
+built: the plain one, and the one served for a hub, which also gives every tool `member` (rule 3):
 
 | Given | What it is |
 |---|---|
@@ -120,8 +126,10 @@ Section 9 says which the owner has settled so far.
    owner agreed it and it is written in section 8 or in a later decision.
 2. **What the list says of a tool is what is enforced.** The arguments are checked against the published
    description and against nothing else (interface 7, rule 8).
-3. **The tool list is the same for every design and every caller of one build.** It is fixed when the program is
-   built, and listing it reads no design.
+3. **The tool list is one of two, both fixed when the program is built**: the plain list, and the list served for
+   a hub, which adds `member` to every tool, as reflow2 does. Which one a caller is given depends only on whether
+   the design called is a hub whose members the caller may read, and listing reads no design (decided on
+   2026-12-05, [detailed design 11](../detailed-design/11-tools.md), choice L2; it said one list for every design until then).
 4. **A tool that is not among the 66 is answered as not known**, with its name, as any unknown name is.
 5. **Data is never cut silently.** A reply held to a size says what was withheld and how to get it; counts and ids
    are kept whole.
@@ -190,6 +198,11 @@ Decided on 2026-12-03:
   which has signed the person in ([interface 12](12-what-the-gateway-sends.md)). A requirement added the same
   day says that, hosted, nothing but the gateway can reach flo2-core's port.
 
+Decided on 2026-12-05, with [detailed design 11](../detailed-design/11-tools.md):
+
+- **Which refusals take which shape** is reflow2 0.105.0's, and section 3's table now says it as reflow2 does it.
+- **Two fixed lists**, the hub's with `member` on every tool (rule 3; choice L2).
+
 Not decided: nothing on this interface's own list. The point interface 7 held about that memory was decided on
 2026-12-03 (interface 7, section 8).
 
@@ -206,3 +219,4 @@ For step 4.
   flo2-core without a change to the gateway.
 - No description, hint or skill text served names a tool that is not listed.
 - Listing the tools reads no record (read counter), and its size is measured and recorded.
+- The hub's list differs from the plain list only by `member` on every tool.

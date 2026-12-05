@@ -49,6 +49,7 @@ flowchart TB
 | What that way allows | whether a tool may open a file by a path; whether a tool may reach out to another server; whether the design is served for reading only |
 | The protocol version agreed | as the client and the server settled it |
 | The client's name and version | as the client stated them; a statement, not a proof |
+| The running program's version | and whether a newer one has been installed since it started; for `loop_status` and `graph_report` (detailed design 7, choice C4). Added on 2026-12-05, with [detailed design 11](../detailed-design/11-tools.md) |
 
 ### Said with every call
 
@@ -135,6 +136,11 @@ Decided on 2026-12-02:
   can sit behind a trusted gateway or check a signed token on its own.
 - **Which protocol versions are answered.** The ones reflow2 0.105.0 answers, so a client that works with it works
   here.
+
+Decided on 2026-12-05, with [detailed design 11](../detailed-design/11-tools.md):
+
+- **The session says the running program's version** (section 2). The checks design relied on it (choice C4)
+  and no interface had listed it.
 
 Not decided:
 

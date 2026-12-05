@@ -205,7 +205,9 @@ keeps the times it brings and marks them as imported. There is no seal (decided 
    unchanged writes left out, a record created and deleted in the batch left out, a deleted record's links listed
    before it.
 3. One `store` batch: every key written, the list of changes under the next commit number in `changes`, and for a
-   new design its identity in `meta`. `store` commits it and answers the commit number.
+   new design its identity in `meta`. `store` commits it and answers the commit number. (Added on 2026-12-05,
+   with [detailed design 11](11-tools.md), choice L6: a batch may also set the design's name, which this step
+   writes into `meta` beside the id.)
 4. Each in-step consumer (`views`) that has a state is called with the list, the view before, the view after and
    its state; it answers its new state (interface 5, section 4). A consumer that fails has its state dropped and
    the failure is reported; the commit stands (interface 5, rule 2).

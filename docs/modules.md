@@ -205,7 +205,8 @@ list is in each entry below.
 ### tools
 
 - **Job:** one handler per tool: the tool's name, its published arguments, and the reply it builds. Handlers are
-  short and grouped by family (read, write, link, report, across designs). It also holds the tool list.
+  short and grouped by the module that does their work (decided on 2026-12-05,
+  [detailed design 11](detailed-design/11-tools.md)). It also holds the tool list.
 - **May use:** every module above except `host` and `callpath`.
 - **Also offers:** the one "put a design together" function: take the store `host` has opened (interface 7,
   section 3), make the open design, register each kind's rules, attach the derived results and the text index. It

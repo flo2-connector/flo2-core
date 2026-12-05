@@ -98,6 +98,7 @@ Two things can be put around a view by whoever holds it:
 | Commit | nothing | a receipt: the new commit number, the list of changes (interface 5), the undeclared properties met |
 | Discard | nothing | nothing is written |
 | The records this batch named | nothing | every record a put, change or delete named so far, changed or not, for the writer's credit (added 2026-12-05, detailed design 3, choice G3) |
+| Set the design's name | the name | done; written into `meta` with the commit, beside the design's id (added 2026-12-05, [detailed design 11](../detailed-design/11-tools.md), choice L6, for `design_identity` with `label`) |
 
 A batch that is let go of without a commit is discarded.
 
@@ -209,6 +210,11 @@ Decided on 2026-12-05, with [detailed design 5](../detailed-design/05-search.md)
 Decided on 2026-12-05, with [detailed design 8](../detailed-design/08-exchange.md):
 
 - **Which rules run in an import batch** (choice X2): only those registered to run on an import too (rule 6).
+
+Decided on 2026-12-05, with [detailed design 11](../detailed-design/11-tools.md):
+
+- **A batch may set the design's name** (choice L6), so that `design_identity` with `label` keeps reflow2's
+  behaviour now that the name is kept in `meta` and not in a file beside the store.
 
 Not decided:
 
