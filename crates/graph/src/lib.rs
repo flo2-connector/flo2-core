@@ -70,6 +70,11 @@ pub use view::{ById, ReadCounter, ReadKind, Reader, Reading, StopSignal, Stream,
 /// may use `graph` and not `schema` still reads them (interface 2, section 3).
 pub use schema::{Properties, Value, dates, props};
 
+/// Where a design's store is kept and how it is opened, the two arguments of [`Design::open`], handed on from
+/// `store` so that a module that may use `graph` and not `store` can name them (`views`' checks run on both store
+/// backends, and may not use `store`).
+pub use store::{OpenMode, Place};
+
 /// A whole number that goes up by one with each commit of the design. A new store is at zero.
 // DESIGN-QUESTION: interface 3 hands out "the commit number"; `store::CommitNumber` has no public constructor, so a
 // consumer could not name a number it holds (to ask for the lists after it, interface 5). `graph` has its own,
