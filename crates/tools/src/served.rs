@@ -1,6 +1,6 @@
 //! The tools that are served, each its entry and its handler (detailed design 11, choice L2; interface
 //! 7, section 2). A tool is served, and listed, only once its handler is built: build 1 of 8 serves
-//! `add_requirement` and `get_node`; build 2 adds `export_graph` and `import_graph`.
+//! `add_requirement` and `get_node`; build 2 adds `export_graph`, `import_graph` and `create_edge`.
 
 use std::sync::OnceLock;
 
@@ -71,11 +71,12 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 4] = [
+        let handlers: [(&str, Handler); 5] = [
             (
                 "add_requirement",
                 Handler::Writes(crate::on_kinds::requirement::add_requirement),
             ),
+            ("create_edge", Handler::Writes(crate::on_links::create_edge)),
             (
                 "export_graph",
                 Handler::Reads(crate::on_exchange::export_graph),
@@ -113,13 +114,14 @@ mod tests {
         let names: Vec<&str> = served().iter().map(|t| t.entry.name.as_str()).collect();
         for name in [
             "add_requirement",
+            "create_edge",
             "export_graph",
             "get_node",
             "import_graph",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 4);
+        assert_eq!(names.len(), 5);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) => Access::Reads,

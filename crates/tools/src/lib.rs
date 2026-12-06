@@ -10,5 +10,6 @@ pub mod assemble;
 pub mod on_exchange;
 pub mod on_graph;
 pub mod on_kinds;
+pub mod on_links;
 pub mod record;
 pub mod served;
