@@ -1,0 +1,16 @@
+[package]
+name = "callpath"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+description = "flo2-core: The steps around every call, as an ordered list of separate stages"
+
+[dependencies]
+tools = { path = "../tools" }
+graph = { path = "../graph" }
+rmcp = { version = "3.12.1", default-features = false, features = ["server"] }
+serde_json = "1"
+
+[lints]
+workspace = true

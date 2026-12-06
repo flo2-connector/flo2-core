@@ -1,0 +1,213 @@
+# functional.yaml — P1 Function layer (WHAT).
+#
+# WHAT the thing does, and HOW its functions interact — independent of WHERE
+# they live. Framework- and domain-neutral: always a DAG of Capabilities.
+
+schema:
+  name: functional
+  version: 1
+
+  node_types:
+
+    Capability:
+      properties:
+        name: { type: string, required: true, indexed: true, fulltext: true }
+        distinct_from: { type: "list:string", description: "Ids the writer READ at the near-match check and judged to be a DIFFERENT thing from this one — kept on the node the capture created, so a later reader can tell a judgement from a node nobody compared (was the older one seen?). Written by the capture tool when it is passed `distinct_from`; ADDITIVE, because a judgement is history, and an id naming nothing is reported and not kept. ABSENT MEANS NO JUDGEMENT WAS RECORDED — never \"judged the same\": the guard only asks when something close exists, and every node written before 2026-09-30 carries none. The other two answers to the same check leave their own record: sharpening revises the existing node, and `replaces` draws OBSOLETES from this node to the one it takes the place of (fact:root-cause-a-status-that-falls-behind-reality-is-silent-and-a-superseding-capability-leaves-no-trace-2026-09-30)." }
+        aliases: { type: "list:string", description: "WHAT THE USER CALLS THIS, in their own words — the domain nouns that mean this node. reflow2's vocabulary is deliberately abstract so it spans a house, a spacecraft and a service, which leaves every user translating their field's words into it; one wrote a private translator skill to do that, and the mapping then lived outside the design where nothing could read or check it (dec:idea-a-users-domain-vocabulary-has-no-route-into-se-vocabulary). This is where that mapping goes. Recorded ONLY when a user actually used the word — never guessed, because a fabricated alias is a false neighbour every later search repeats. ADDITIVE: record_alias merges, so learning a second word for a thing never costs the first. It renames nothing and gates nothing: `name` stays the design's word and every computation reads the node type, so an alias can be wrong without making anything else wrong (req:framework-is-chosen-not-defaulted was dropped for gating capability on a self-declared label, and this must not become that)." }
+        description: { type: string, required: true, fulltext: true }
+        capability_type: { type: string, indexed: true, description: "validation / transform / query / persistence / decision / actuation / io / compute — free text; domain-neutral." }
+        tier: { type: enum, values: [strategic, operational, tactical], indexed: true }
+        inputs: { type: string, description: "JSON array of input names/types the capability consumes." }
+        outputs: { type: string, description: "JSON array of outputs it produces." }
+        status: { type: enum, values: [planned, in_progress, realized, verified], default: planned, indexed: true, description: "How far this capability has got, and NOTHING ELSE. It records what was BUILT, so it only ever moves forward. THERE IS DELIBERATELY NO `cancelled` OR `dropped` VALUE, and the absence is the thing to read: abandonment is NOT a status here, it is recorded by an ACCEPTED Decision drawing OBSOLETES at the capability (dec:idea-discontinued-is-a-first-class-state) — the decision that withdrew it is the honest source, and a discontinuation always has one even when it has no replacement. That computes `discontinued: true`, which get_node returns beside this field and which three gap detectors and delivery arithmetic already read; this field goes on saying `realized` on purpose, because the thing WAS built. Recording abandonment by writing DROPPED into `description` instead is the failure this note exists to prevent — it puts the fact somewhere no detector, report or rollup can compute on. The retire-from-design skill (/retire-from-design) walks it, and asks the question that decides it: was this ever true? A capability nobody ever agreed to is a different case with no decision to hang the edge from — see dec:exploratory-staging." }
+        provenance: { type: enum, values: [authored, planned, inferred, healed, reconciled, imported], default: authored, indexed: true, description: "How this node entered the graph. Same vocabulary as Fragment.provenance." }
+        delivery: { type: enum, values: [artifact, model], indexed: true, description: "ABSENT MEANS NOBODY SAID, and absence READS AS `artifact` in the computation — deliberately NOT a schema default, because a default would be materialised onto every existing capability when the export is read back, and a design whose export does not restore to itself is a backup that would not restore (`epoch:a-default-is-not-a-difference`). Found by the round-trip check the moment this property was added with a default. WHAT KIND of thing delivers this capability — and deliberately NOT whether it was delivered, which stays COMPUTED from the golden thread and is never asserted (req:completion-computed, dec:arrival-delta). Declaring the KIND is not declaring SUCCESS, which is the whole reason this is safe to let an author state. `artifact` (the default) means a file realizes it, and delivery needs BOTH an artifact and a passing check, exactly as before. `model` means the deliverable IS a change to the design — a re-decomposition, a retirement, a governance ruling, a correction to a model that was wrong about the world — so there is no file to point at and a passing check is the whole of the evidence. WHY IT EXISTS: measured 2026-08-20, `arrival_delta` reported an epoch's BOTH delivered capabilities as `outstanding`, because delivery required a file on disk and model work produces none. `outstanding` means \"nobody has said whether this was deferred or discontinued\" — a false statement about finished work, asked again every time. The natural response is to stop scheduling model work, which is most of what systems engineering is. THE REJECTED FIX, recorded so it is not retried: inferring `model` from the ABSENCE of an artifact. The commonest reason a capability has no file is that NOBODY HAS BUILT IT YET, so that rule would report unbuilt work as delivered the moment a check was attached — a false green in the dangerous direction. Same shape as `Interface.designation` and `Artifact.volatility`: the author declares what only they can know, and the computation earns the rest." }
+      embedding_field: description
+      resolution: { strategy: fuzzy_then_vector, fuzzy_threshold: 82 }
+      discrimination:
+        cues:
+          - "it does…"
+          - "it handles…"
+          - "it can…"
+        confused_with:
+          - type: Requirement
+            why: >
+              A Capability is the FUNCTION the system performs; a Requirement is the
+              NEED it serves. The Capability SATISFIES the Requirement — if you cannot
+              name a need it serves, it may be a function nobody asked for, which
+              `unmotivated_capability` reports.
+          - type: Component
+            why: >
+              A Capability is WHAT is done; a Component is WHAT PART does it. The
+              Capability is ALLOCATED_TO the Component. "reads the sensors" is the
+              capability, "the outdoor unit" is the component.
+        counter_example: >
+          "the outdoor unit" is NOT a Capability — it is the part that hosts one. If the
+          phrase names a box rather than an action, it is a Component.
+      extraction_hint: >
+        A discrete unit of capability the design must provide — a software
+        function, a product feature, a mechanical action, a process step.
+        Extract the WHAT, never the WHERE. Link capabilities with DEPENDS_ON to
+        form the functional DAG; attach to a Flow with PART_OF_FLOW.
+
+    Flow:
+      properties:
+        name: { type: string, required: true, indexed: true, fulltext: true }
+        aliases: { type: "list:string", description: "WHAT THE USER CALLS THIS, in their own words — the domain nouns that mean this node. reflow2's vocabulary is deliberately abstract so it spans a house, a spacecraft and a service, which leaves every user translating their field's words into it; one wrote a private translator skill to do that, and the mapping then lived outside the design where nothing could read or check it (dec:idea-a-users-domain-vocabulary-has-no-route-into-se-vocabulary). This is where that mapping goes. Recorded ONLY when a user actually used the word — never guessed, because a fabricated alias is a false neighbour every later search repeats. ADDITIVE: record_alias merges, so learning a second word for a thing never costs the first. It renames nothing and gates nothing: `name` stays the design's word and every computation reads the node type, so an alias can be wrong without making anything else wrong (req:framework-is-chosen-not-defaulted was dropped for gating capability on a self-declared label, and this must not become that)." }
+        description: { type: string, fulltext: true }
+        # `assembly` added 2026-11-12 (req:a-step-of-a-process-names-the-parts-it-puts-together,
+        # settled by the owner): the hint below has named "assembly sequence" since the
+        # schema was written, and nothing could say which parts each step puts together.
+        # An enum value moves the stamp's `enum_values`; the upgrade note is owed at the cut.
+        flow_type: { type: enum, values: [process, data_flow, control_flow, decision_flow, capture, retrieval, generation, assembly], default: process, indexed: true, description: "What kind of sequence this is. `assembly` is how a thing is MADE AND PUT TOGETHER: each step names the parts it puts together (PUTS_TOGETHER, to a Component) and the joins it makes (CLOSES, to an Interface), and flow_report reads the flow back as instructions — each step's parts, joins, who performs it (an Actor INTERACTS_WITH it, `interaction: performs`), its checks (VERIFIES) and its limits (CONSTRAINS), and what is missing from them: a step that names no part and no join, one nobody performs, one nothing checks, and a join between two of the flow's parts that no step closes. Every other type reads as it always did." }
+        tier: { type: enum, values: [strategic, operational, tactical, cross_cutting], default: operational, indexed: true }
+      embedding_field: description
+      resolution: { strategy: fuzzy_then_vector, fuzzy_threshold: 82 }
+      discrimination:
+        cues:
+          - "first this, then that — an ordered process"
+          - "the steps are…"
+        confused_with:
+          - type: Capability
+            why: >
+              A Flow is an ORDERED SEQUENCE of steps; a Capability is one function. If
+              the order matters and removing a step breaks the rest, it is a Flow, and
+              each step is PART_OF_FLOW.
+        counter_example: >
+          "it validates the payload" is one function, not a flow — there is no sequence.
+          A Flow needs at least two steps whose order is load-bearing.
+      extraction_hint: >
+        An ordered process that links Capabilities end to end (e.g. "user
+        authentication flow", "assembly sequence"). Capabilities join a flow
+        via PART_OF_FLOW. For an assembly sequence, `flow_type: assembly`, and
+        each step names the parts it puts together (PUTS_TOGETHER) and the
+        joins it makes (CLOSES).
+
+    Actor:
+      properties:
+        name: { type: string, required: true, indexed: true, fulltext: true }
+        description: { type: string, fulltext: true }
+        actor_type: { type: enum, values: [user, operator, external_system, service, device, stakeholder], default: user, indexed: true }
+      embedding_field: description
+      resolution: { strategy: fuzzy_then_vector, fuzzy_threshold: 82 }
+      extraction_hint: >
+        An external party, user, system, or device that interacts with the
+        design. Actors sit at the boundary; they INTERACT_WITH Capabilities or
+        Flows and often originate Requirements.
+
+  edge_types:
+
+    DEPENDS_ON:
+      # IRREFLEXIVE: this relation cannot hold from a node to itself, so the graph's one
+      # edge write refuses an edge from a node to itself on every door (a restore keeps
+      # what its document holds and says so). Declared once here rather than per door
+      # (fact:defect-two-alternatives-in-the-aa-attempts-reflow2-design-carry-a-contradicts-edge-to-themselves-2026-11-07).
+      irreflexive: true
+      deliberately_open:
+        from: [Component, Capability]
+        to: [Component, Capability]
+      from: "*"
+      to: "*"
+      reading:
+        form: "primitive"
+        primitive: "causes"
+        polarity: "+"
+        modality: "necessary"
+        inverse: true
+        modifiers: { argued_by: "evidence", checksum_used: "provenance", data_volume: "quantity", dependency_type: "subtype", frequency: "quantity", input: "other", optional: "modality", unit_used: "quantity", used_basis: "provenance", value_used: "quantity", weight: "strength", weight_basis: "provenance" }
+        splits:
+          - property: "dependency_type"
+            note: "Unset keeps the reading above: the source needs the target to function. `optional` is a modality modifier, not a split — a split REPLACES the reading, so it could not soften a data flow without erasing it."
+            values:
+              function_call: { form: "primitive", primitive: "causes", polarity: "+", modality: "initiating", note: "The dependent invokes what it depends on." }
+              control_flow: { form: "primitive", primitive: "causes", polarity: "+", modality: "initiating", note: "The dependent hands control to what it depends on." }
+              data_flow: { form: "primitive", primitive: "flows-to", inverse: true, note: "Data passes from what is depended on to the dependent." }
+              error_flow: { form: "primitive", primitive: "flows-to", inverse: true, note: "Errors pass across. The classification gave no direction; read as data_flow's, from what is depended on." }
+              physical: { form: "primitive", primitive: "causes", polarity: "+", modality: "necessary", inverse: true, note: "Physically: a load path, a mount." }
+        basis: "classified"
+      extraction_hint: >
+        Source needs target to function. Between Capabilities this forms the
+        functional DAG (must stay acyclic); also valid Component→Component.
+      properties:
+        dependency_type: { type: enum, values: [function_call, data_flow, control_flow, error_flow, physical] }
+        optional: { type: bool, default: false }
+        # Coupling-weight facet (graph-analysis.md). weight is a STRENGTH
+        # (higher = tighter); invert to a cost for shortest-path/closeness.
+        weight: { type: float, range: [0.0, 1.0], description: "Coupling strength (higher = tighter)." }
+        frequency: { type: float, description: "Interactions per unit time, if known (raw signal behind weight)." }
+        data_volume: { type: float, description: "Bytes/records per interaction, if known (raw signal behind weight)." }
+        weight_basis: { type: enum, values: [estimated, evidence, measured], default: estimated, description: "How the weight was set: an LLM estimate, grounded in evidence, or measured from telemetry." }
+        # A KEPT OUTPUT'S INPUTS (req:a-changed-quantity-names-every-kept-computation-that-used-it,
+        # 2026-10-24, option (c) of dec:idea-reflow2-becomes-the-web-of-rules-for-a-buildings-ifc-model).
+        # An Artifact registered with `inputs` (add_artifact) DEPENDS_ON each design quantity
+        # and each other kept output it took, `dependency_type: data_flow`, and the edge keeps
+        # what the record USED, so a later change can be compared with it. reflow2 never reads
+        # the record: whoever registers it says. Computed values stay in the record
+        # (the 2026-10-13 dividing line); the design holds which numbers depend on which.
+        used_basis: { type: enum, values: [stated, current], indexed: true, description: "MARKS THIS EDGE AS A KEPT OUTPUT'S INPUT, and says how what it used is known: `stated` — the registrant said what the record used; `current` — nobody said, so the design's value (or the input's checksum) when the record was registered was taken. Written by add_artifact `inputs`, which replaces an output's whole input set. ABSENT: an ordinary dependency, not an input." }
+        input: { type: string, description: "The record's own name for this input (`persons`), when the registrant gave one." }
+        value_used: { type: float, description: "For an input that is a design quantity (a Constraint with a `limit`): the value the record used, in `unit_used`. When the quantity's `limit` no longer equals it, the output is OWED a re-run (loop_status `owed_computations`)." }
+        unit_used: { type: string, description: "The unit of `value_used`: the unit the design holds the quantity in." }
+        checksum_used: { type: string, description: "For an input that is another kept output (a calc record, the model a drawing was drawn from): the checksum of the version the record used. When that output's `checksum` moves (it was re-run), this output is OWED." }
+        argued_by: { type: string, node_ref: true, description: "THE CLAIM THAT ARGUES FOR THIS EDGE, by id (req:an-edge-names-the-claim-that-argues-for-it-and-a-governed-requirement-reads-its-reason-to-exist, Anthony 2026-10-18): a statement of its own (\"X satisfies Y\", usually a Requirement with `statement_kind`) that an Inference concludes. A typed link, not prose: it must name a node of this design when written, and the claim's computed truth is read BESIDE the edge (get_node's edges listing, `argument`; reasoning_report's `argues_for`), so breaking the claim in a change walk names this edge (propagate_from `arguments_lost`). It changes nothing the edge itself counts for: delivery along a SATISFIES is computed as it always was. A claim whose premise is the target's delivery computed along this same edge reads `circular`. Written by `satisfies` / `depends_on` `argued_by`, or create_edge. ABSENT MEANS NO ARGUMENT IS RECORDED for the edge." }
+
+    PART_OF_FLOW:
+      from: Capability
+      to: Flow
+      reading: { form: "composite", composition: "PART_OF_FLOW(c,f) := part-of(c,f) ∧ ∀c' part-of(c',f): step_order(c) < step_order(c') → before(c,c')", components: ["part-of", "before"], modifiers: { data_volume: "quantity", frequency: "quantity", step_order: "other", weight: "strength", weight_basis: "provenance" }, basis: "classified" }
+      extraction_hint: A Capability participates in a Flow.
+      properties:
+        step_order: { type: int, description: "Position of this capability within the flow." }
+        weight: { type: float, range: [0.0, 1.0], description: "Coupling strength (higher = tighter)." }
+        frequency: { type: float, description: "Interactions per unit time, if known." }
+        data_volume: { type: float, description: "Bytes/records per interaction, if known." }
+        weight_basis: { type: enum, values: [estimated, evidence, measured], default: estimated, description: "How the weight was set." }
+
+    # A STEP NAMES THE PARTS IT PUTS TOGETHER AND THE JOINS IT CLOSES
+    # (req:a-step-of-a-process-names-the-parts-it-puts-together, settled by the owner
+    # 2026-11-12; cap:a-step-names-the-parts-it-puts-together-and-the-joins-it-closes).
+    # A Flow could say a ring is printed, cast, polished, plated and set, and nothing
+    # could say WHICH PARTS each step puts together or WHICH JOINS it makes: how a
+    # thing is made and put together could not be recorded. Two edges, both from the
+    # step: one to each part (a Component), one to each join (an Interface that one
+    # part PROVIDES and another CONSUMES). An `assembly` Flow reads back as
+    # instructions (flow_report). Both carry impact like REALIZES and VERIFIES: a
+    # changed part or join reaches the steps that put it together or close it.
+    # Two new edge types move the stamp; the upgrade note is owed at the cut.
+    PUTS_TOGETHER:
+      from: Capability
+      to: Component
+      reading: { form: "primitive", primitive: "causes", sub: "puts together", polarity: "+", note: "The step brings the part into the whole it makes: it places, joins or assembles it with the other parts it names. Not ALLOCATED_TO, which says which part HOSTS a function: a step that puts a part together does not live in it. The join the step makes between two parts is CLOSES.", basis: "classified" }
+      extraction_hint: >
+        Puts this part together with the others it names: places, fits or
+        assembles it ("print the pattern" puts together the band, cup, petals
+        and stamen).
+
+    CLOSES:
+      from: Capability
+      to: Interface
+      reading: { form: "primitive", primitive: "causes", sub: "closes", polarity: "+", note: "The step makes the join — an Interface one part PROVIDES and another CONSUMES: after it, what the Interface says must hold there holds, which the step's own checks (VERIFIES) are there to confirm. A part the step places is PUTS_TOGETHER.", basis: "classified" }
+      extraction_hint: >
+        Makes this join: after it, what the Interface says must hold there
+        holds ("cast it" closes cup-to-band, fused in the casting).
+
+    INTERACTS_WITH:
+      from: Actor
+      to: "*"
+      reading:
+        form: "leftover"
+        modifiers: { interaction: "subtype" }
+        note: "An umbrella: with `interaction` unset, or outside the five values, the edge says only that SOME relation exists."
+        splits:
+          - property: "interaction"
+            note: "Free text, not an enum; these five are the values its description names."
+            values:
+              reads: { form: "primitive", primitive: "flows-to", sub: "reads", inverse: true }
+              writes: { form: "primitive", primitive: "flows-to", sub: "writes" }
+              receives: { form: "primitive", primitive: "flows-to", sub: "receives", inverse: true }
+              triggers: { form: "primitive", primitive: "causes", polarity: "+", modality: "initiating" }
+              performs: { form: "primitive", primitive: "causes", sub: "performs", polarity: "+", note: "The actor carries the step out: it happens by their work. flow_report reads it as who performs a step of an assembly flow (added 2026-11-12)." }
+        basis: "classified"
+      extraction_hint: An Actor interacts with a Capability, Flow, or Interface.
+      properties:
+        interaction: { type: string, description: "reads / writes / triggers / receives / performs. `performs`: the actor carries out a step (a Capability that is part of a Flow) — flow_report names them as who performs each step of an assembly flow." }

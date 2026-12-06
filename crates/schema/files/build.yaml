@@ -1,0 +1,304 @@
+# build.yaml — P3 Realization layer (BUILD).
+#
+# The concrete things produced when the design is built, and the unit of work
+# by which change enters the graph.
+
+schema:
+  name: build
+  version: 1
+
+  node_types:
+
+    Artifact:
+      properties:
+        name: { type: string, required: true, indexed: true, fulltext: true }
+        description: { type: string, fulltext: true }
+        artifact_type: { type: enum, values: [code, config, document, spec, diagram, model, drawing, test, test_result, binary, data, asset], default: code, indexed: true, description: "code=source; test=the SOURCE of a check (a test file, a bench, a contract test) — added 2026-09-07 after two field reports filed a test as generic code because only the run (test_result) had a value; spec=machine-readable contract (OpenAPI/protobuf); diagram=dataflow/sequence/arch chart; document=design doc/ADR/readme; test_result=report/coverage, the OUTPUT of a run; model/drawing=CAD." }
+        location: { type: string, indexed: true, description: "File path, URI, content-hash, or physical identifier of the realized thing (the artifact lives outside the graph; this points to it)." }
+        signature: { type: string, description: "Function/class signature, part number, or spec identifier." }
+        checksum: { type: string, description: "Content hash of the artifact as last reconciled with the design. The baseline drift detection compares against; a differing hash is a checksum_change DriftEvent. Since 2026-09-18 reflow2 MEASURES it when the location is a file under the project root (sha256, streamed; bytes in, a digest out, never content) and `checksum_basis` says so; a caller may still supply one, recorded as asserted. Any algorithm is accepted when supplied." }
+        checksum_basis: { type: string, description: "HOW the checksum came to be on the record: `measured` — the server hashed the file itself under the project root — or `asserted` — a caller pasted it. The measured/asserted line every quantity carries (req:every-quantity-says-whether-it-was-measured-or-asserted), applied to the design's own as-built evidence: before this existed every checksum in reflow2's own graph was a pasted sha256sum and nothing could tell a pasted hash from a made-up one. ABSENT means registered before 2026-09-18, or by a door that did not say. Never an enum: the two values are written only by the server, and a caller has no parameter to set it." }
+        status: { type: enum, values: [planned, in_progress, realized, verified], indexed: true, description: "DELIBERATELY UNDEFAULTED since 2026-09-16 (xrt-demo F1): it defaulted to `realized`, the store materialised it on write, and add_artifact had no parameter for it — so six deliverables that did not exist were recorded as produced, 'an affirmative claim that work is done'. Absent means nobody said, exactly as `audience`, `granularity` and `volatility` on this same type already do. `link_artifact` sets `realized` on first registration because it read the file's checksum off disk, which is evidence the file exists; `add_artifact` writes only what it is told. Nothing in the core reads this field for delivery — the thread is REALIZES edges and checks — so the default asserted and informed nothing." }
+        audience: { type: enum, values: [consumer, internal], indexed: true, description: "WHO THIS DELIVERABLE IS FOR: `consumer` = a user of the product reaches it; `internal` = it exists to serve the project's own machinery (CI, a release script, a coordination board). DELIBERATELY UNDEFAULTED and never inferred \u2014 unknown is a true answer, and a stored default would make every artifact assert an audience nobody chose (req:defaults-do-not-assert). NEVER DERIVED FROM A PATH: a first sketch classified by directory (.github/ internal, crates/ shipped), which encodes ONE project's layout and is exactly the failure req:work-says-whether-it-reaches-a-consumer exists to prevent. The distinction is universal \u2014 every project that ships anything has internal machinery and a delivered product, and confuses them under pressure \u2014 but only the project can say which is which. Read by the internal_only_delivery finding, which reports NOTHING TO RUN ON when no artifact declares one, because a detector answering zero over an empty population reads exactly like one that ran clean."}
+        created_at: { type: string }
+        last_confirmed_at: { type: string, description: "When this artifact was last OBSERVED to still match its recorded checksum (BL-158). Written by a recording reconcile_artifacts pass on a clean match, and by nothing else. Deliberately a property rather than an event: a confirmation is high-frequency and says nothing changed, so recording each one as a node would flood axis Z with non-events — the same shape as Verification.last_run_at, which answers the same question about a check." }
+        granularity: { type: enum, values: [atomic, opaque, pending_expansion], indexed: true, description: "Whether this node stands for ONE thing or many, and if many, whether that is deliberate (BL-188). `atomic` = one addressable deliverable, the ordinary case, and what `coverage.rs` reads when nobody said — DELIBERATELY UNDEFAULTED (2026-08-15, music_graph F23): a stored default made every restored Artifact assert an intent nobody expressed, and the reader already supplies this reading via `unwrap_or`, so declaring it here bought nothing and cost the round trip. `opaque` = a directory or vendored mass claimed as a unit ON PURPOSE — a settled archive, a third-party tree — do not descend. `pending_expansion` = a PLACEHOLDER standing in for items that should each become their own node, nobody has got to it yet. The distinction exists because those two states are opposite and read identically today: the adopt skill's rule is that a directory artifact claims its whole subtree, so a registration check reports GREEN over files that are individually unreferenceable, and coverage_report counts the directory path as covering everything beneath it. Deliberately carries NO count of what it stands for: reflow2 measures a registered file (hash, size, presence) and never walks or reads a tree for meaning, so a stored number would be a caller-supplied figure nothing recomputes — the very staleness BL-187 exists to name. The count belongs to whoever is holding the disk at the time of asking." }
+        not_read: { type: bool, description: "NAMED, NOT READ (dec:idea-a-source-says-what-kind-of-support-it-gives, settled 2026-10-23): a source named in a packet or a text that nobody read — a paper announced, a formalization never opened. It NEVER COUNTS AS CITING: a DOCUMENTS edge from it takes no claim off uncited_premises, what rests on that claim reads uncited, and a checksum on it pins nothing. The Navier–Stokes map's two NOT READ artifacts took claims off uncited_premises until this existed. ABSENT MEANS NOBODY SAID, and reads as read." }
+        source_reliability: { type: enum, values: [A, B, C, D, E, F], indexed: true, description: "HOW RELIABLE THIS SOURCE IS, on the Admiralty scale evidence already uses (req:evidence-carries-its-source-grade-and-confidence-and-is-not-intent), reused for a source (dec:idea-a-source-says-what-kind-of-support-it-gives, option (c)): A completely reliable, B usually reliable, C fairly reliable, D not usually reliable, E unreliable, F cannot be judged. A citation it documents reads no stronger than its grade allows: graded D, E or F, a pinned source checks nothing, and what it documents reads unverified. ABSENT MEANS NOBODY SAID, and reads as before." }
+        information_credibility: { type: enum, values: ["1", "2", "3", "4", "5", "6"], indexed: true, description: "HOW CREDIBLE WHAT THIS SOURCE SAYS IS, on the Admiralty scale evidence already uses, reused for a source (option (c) of dec:idea-a-source-says-what-kind-of-support-it-gives): 1 confirmed, 2 probably true, 3 possibly true, 4 doubtful, 5 improbable, 6 cannot be judged. Graded 4, 5 or 6, a pinned source checks nothing, and what it documents reads unverified. ABSENT MEANS NOBODY SAID." }
+        volatility: { type: enum, values: [stable, append_only, living], indexed: true, description: "How this artifact's CONTENT is expected to behave over time, so drift detection can tell an expected change from a real one (BL-191). `stable` = a source file; any content change is drift worth reporting, and is what `drift.rs` reads when nobody said, because it is the safe reading — DELIBERATELY UNDEFAULTED (2026-08-15, music_graph F23), for the same reason as `granularity` above: the safe reading belongs in the reader, which already has it, not in the store, where it becomes an assertion nobody made. `append_only` = a log, a coordination bus, a changelog: it grows by design. `living` = a continuously-edited document. For the latter two a checksum change is EXPECTED and is reported as `expected_change` — still surfaced, never silently dropped, but not written to the drift ledger and not demanding a disposition on every reconcile forever. Measured before this existed: five coordination buses modelled per the adopt skill's own instruction produced five checksum_change divergences within minutes, all correct and all meaningless, and that ritual was owed again on every pass — the signal-trained-to-be-ignored failure, arrived at by following the skill correctly. ABSENCE still fires at full severity for every volatility, because a missing bus is a real finding. NOT here, and deliberately: shrink detection. A shrink is the genuinely alarming event for an append-only file, and a checksum cannot express it — it needs a size baseline nothing records, and the reporter's own caveat is that deliberate compaction shrinks these files, so the heuristic needs the design's consent rather than a bare rule." }
+        # A ROUTE REGISTERED UNDER A PROOF HOLE says what would refute it,
+        # whether it is still an untried branch, and its stated promise
+        # (req:a-proof-round-starts-from-a-one-page-map-of-its-search,
+        # req:a-proof-search-checks-convergence-and-goes-back-to-the-highest-fork-with-an-untried-branch,
+        # req:a-proof-search-charts-every-idea-at-each-fork-and-works-the-most-promising-path-by-stated-rank;
+        # encoded as dec:a-proof-routes-state-is-read-from-its-records-and-its-rank-is-stated-on-it,
+        # proposed). FAILED is read from the record (a failed route
+        # `req:route-<slug>` for `alt:route-<slug>`), never stored; WAITING is
+        # the agent's word that a branch is charted and not yet worked; OPEN is
+        # what is neither.
+        refuter: { type: string, fulltext: true, description: "ON A ROUTE REGISTERED UNDER A PROOF HOLE (register_alternative): WHAT RESULT WOULD SHOW THIS ROUTE CANNOT CLOSE THE HOLE, in words, written BEFORE the route is worked — a counterexample to its key lemma, a barrier to its method, its step reading circular, a small case where its bound fails (work-a-proof-hole). The search map shows it beside the open route in one line. Searched. Written by register_alternative's or add_artifact's `refuter`. ABSENT MEANS NOBODY SAID, and the map reads the open route's refuter as unsaid." }
+        waiting: { type: bool, indexed: true, description: "ON A ROUTE REGISTERED UNDER A PROOF HOLE: TRUE WHILE IT IS AN UNTRIED BRANCH — charted at its fork and not yet worked (req:a-proof-search-charts-every-idea-at-each-fork-and-works-the-most-promising-path-by-stated-rank). Every candidate a round can think of at a fork is charted this way, one line each and unfiltered; a reason is needed only before it is worked. The search map lists it as waiting, ranks it by its promise, and lists its hole among the forks with an untried branch. To work it, unset it (add_artifact with `waiting: null`) and write its `refuter`. Written by register_alternative's or add_artifact's `waiting`. ABSENT MEANS THE ROUTE IS NOT WAITING: it is open, unless a failed route is recorded for it." }
+        promise: { type: string, fulltext: true, description: "ON A ROUTE REGISTERED UNDER A PROOF HOLE: ITS STATED PROMISE, in a short line — why it is on the chart and how promising it looks: the bone it comes from, a source, a near result (req:a-proof-search-charts-every-idea-at-each-fork-and-works-the-most-promising-path-by-stated-rank). Optional while the branch waits, written before it is worked. Read by the search map beside the branch. Searched. Written by register_alternative's or add_artifact's `promise`. ABSENT MEANS NOBODY SAID." }
+        promise_rank: { type: int, indexed: true, description: "ON A ROUTE REGISTERED UNDER A PROOF HOLE: ITS ROUGH RANK, a whole number from 1, the most promising (req:a-proof-search-charts-every-idea-at-each-fork-and-works-the-most-promising-path-by-stated-rank). STATED BY THE WRITER, NEVER COMPUTED. The search map orders the untried branches anywhere on the chart by what closing them could do to the target first (closes, then restates, then unsaid, then narrows), then by this rank, then by the higher fork, and shows the top branches of each fork with their rank. Written by register_alternative's or add_artifact's `promise_rank`; below 1 is refused. ABSENT MEANS UNRANKED, listed after the ranked branches of its class." }
+      embedding_field: description
+      resolution: { strategy: fuzzy_then_vector, fuzzy_threshold: 85 }
+      discrimination:
+        cues:
+          - "here's the drawing / the spec / the doc"
+          - "here is our schema / data model / API contract — a JSON-schema, OpenAPI, protobuf, GraphQL or IDL file"
+        confused_with:
+          - type: Interface
+            why: >
+              An Artifact is the FILE; an Interface is the contract it describes. Draw
+              SPECIFIES from the file to the Interface, Capability or Component it
+              defines. ⚠️ SPECIFIES has no typed tool — `create_edge` is the only way to
+              draw it today.
+          - type: Capability
+            why: >
+              An Artifact REALIZES a Capability rather than being one. The file is
+              as-built; the capability is as-designed, and keeping them apart is what
+              lets a checksum say the build drifted from the design.
+        counter_example: >
+          A dated FIELD REPORT about the system's behaviour is an Artifact, but it
+          DOCUMENTS nothing and REALIZES nothing — its unattached state is correct and
+          deliberate (dec:a-dated-field-report-is-registered-and-parked). Giving it a
+          DOCUMENTS edge would assert it must track the design, and a field report is
+          correct precisely by NOT tracking it.
+      # WHAT MATHEMATICS CALLS THIS (req:the-vocabulary-is-served-in-a-fields-own-terms).
+      # Served in describe_schema and find_tools, never in tools/list. One term,
+      # one home per field; tests/a_fields_own_terms_have_one_home.rs holds the table.
+      also_called:
+        mathematics:
+          - term: cited result
+            means: >-
+              A result this design uses on the authority of a published source instead
+              of showing it here, held as the Artifact that records the source:
+              `location` is its citation (a DOI, an arXiv id, a URL, or a book and page)
+              and `description` states the result. It comes from a cited source, never
+              from a model's memory. Registering it shows nothing: it is as sound as its
+              source.
+          - term: reference
+            means: >-
+              A cited work (a paper, a book, a standard), held as an Artifact whose
+              `location` says where to find it: a DOI, an arXiv id, a URL, or a book and
+              page. The reference is the source; what the design takes from it is a
+              cited result. Never written from a model's memory. Not reflow2's
+              cross-design reference, which names a node another design holds.
+      extraction_hint: >
+        A concrete, addressable deliverable that lives OUTSIDE the graph and is
+        pointed to by `location` — a source file, an OpenAPI spec, a dataflow
+        chart, a design doc, a CAD model, a test report. Links to the entity it
+        serves via REALIZES (code implements a Capability/Component), SPECIFIES
+        (a spec defines an Interface), DOCUMENTS (a doc/diagram describes any
+        node), or PRODUCES (a Verification emits a test_result). Large/binary
+        artifacts are referenced, never inlined — an indexed `description`
+        carries the searchable summary.
+
+    Fragment:
+      properties:
+        title: { type: string, required: true, indexed: true, fulltext: true }
+        summary: { type: string, fulltext: true }
+        intent: { type: string, fulltext: true, description: "What this unit of work was meant to accomplish (the fragment's own inline author-intent)." }
+        fragment_type: { type: enum, values: [implementation, test, design, spec, config, review, bug_fix, refactor, documentation, note, pseudocode, feedback], indexed: true, description: "Purpose of the fragment. Primary content (implementation/test/spec/config) vs. the parallel NOTE layer (note=author intent, pseudocode=pre-implementation sketch, review/feedback=reviewer commentary) that ANNOTATES it." }
+        note_kind: { type: enum, values: [author, reviewer, director], description: "For note/review/feedback/pseudocode fragments: whose voice it is. author=the implementer's intent/pseudocode; reviewer=feedback; director=guidance on how to build. Mirrors storyflow SceneDirection.note_kind. Null for primary content." }
+        phase: { type: enum, values: [P0, P1, P2, P3, P4, P5, PM], indexed: true }
+        provenance: { type: enum, values: [authored, planned, inferred, healed, reconciled, imported], default: authored, indexed: true, description: "How this content entered the graph." }
+        content_ref: { type: string, indexed: true, description: "Pointer to the source content (path/hash) rather than inlining it." }
+        status: { type: enum, values: [ingested, integrated, superseded], default: ingested, indexed: true }
+        created_by: { type: string, indexed: true }
+        created_at: { type: string }
+      embedding_field: summary
+      resolution: { strategy: fuzzy_then_vector, fuzzy_threshold: 88 }
+      discrimination:
+        cues:
+          - "a sentence you could NOT place"
+          - "the clause an extraction could not match"
+          - "something they said that the design does not yet understand"
+        confused_with:
+          - type: Requirement
+            why: >
+              A Requirement is intent that has been PLACED — somebody decided what it
+              is and what it asks for. A Fragment is raw material that has NOT been
+              placed: the sentence nobody could route yet. Filing an unplaced sentence
+              as a Requirement asserts a classification nobody made, which is the
+              failure the rest of this table exists to prevent.
+          - type: Decision
+            why: >
+              A Decision at `proposed` is a question somebody is TURNING OVER, with
+              options. A Fragment is the raw utterance before anyone has framed a
+              question from it — no options, no judgement, just what was said.
+        counter_example: >
+          "the water can never drop below 68 degrees" is NOT a Fragment — it places
+          cleanly as a numeric prohibition, so it is a Constraint. A Fragment is for
+          the sentence that places NOWHERE, which is precisely why it is the best
+          material for the next question to the person (flo2 F25).
+      extraction_hint: >
+        The unit of work by which content enters the graph: a chunk of design
+        prose, a code change, a review note. Fragments are what the extraction
+        pipeline ingests; the entities/edges they yield are linked back with
+        YIELDED. A revised fragment SUPERSEDES its prior version. A NOTE-layer
+        fragment (note / pseudocode / review / feedback) ANNOTATES the primary
+        fragment or Artifact it comments on — running side-by-side with the code,
+        not producing graph entities itself.
+
+  edge_types:
+
+    REALIZES:
+      from: Artifact
+      # ENUMERATED 2026-09-23 on Anthony's word
+      # (dec:realizes-is-restricted-to-capability-component-and-interface).
+      # It was `"*"`, and MEASURED before narrowing it: 412 Capability, 115
+      # Component, 1 Interface — and 44 edges onto other types, every one the
+      # wrong edge: 29 ChangeEvent (the change records its files with CHANGED),
+      # 7 Requirement (a test IMPLEMENTS a Verification that VERIFIES it), 6
+      # Verification (IMPLEMENTS), 2 TemporalFact (DOCUMENTS). All 44 were
+      # repaired to those edges before this line changed.
+      #
+      # ⚠️ THE VERIFIES LESSON, APPLIED IN ADVANCE: narrowing `to` makes every
+      # existing edge onto a dropped type unimportable, and an import is
+      # all-or-nothing. The one class with a single right answer — REALIZES
+      # onto a Verification, the only class found in the other designs on the
+      # maintainer's machine — is rewritten to IMPLEMENTS on open
+      # (migrate_edge_rewrites) and on import (reported in `migrated_edges`),
+      # both reading narrowing::EDGE_REWRITES. Any other dropped target is
+      # refused BY NAME, naming the edge that fits
+      # (artifact::realizes_target_hint), and detect_defects reports it as
+      # `refused_by_schema` on a store that still holds it. Re-derive from live
+      # edges before ever trimming this list further — and since 2026-10-03 a
+      # trim fails tests/a_schema_narrowing_ships_its_migration.rs until
+      # narrowing::NARROWINGS names its migration.
+      to: ["Capability", "Component", "Interface"]
+      reading: { form: "primitive", primitive: "instance-of", sub: "realizes", modifiers: { completeness: "strength", conformance: "lifecycle" }, basis: "classified" }
+      extraction_hint: An Artifact implements/realizes a Capability, a Component, or the Interface it serves. A file that IS a check IMPLEMENTS the Verification; one that describes something DOCUMENTS it; a change records its files with CHANGED.
+      properties:
+        completeness: { type: enum, values: [stub, partial, complete] }
+        # Added 2026-08-16 for `dec:should-a-realizes-edge-say-that-nobody-checked-the-file-still-obeys-the-rule`.
+        conformance: { type: enum, values: [unchecked, reviewed, verified], default: unchecked, indexed: true, description: "Whether anyone confirmed this artifact still does what the target REQUIRES — a different question from `completeness`, which says how much of it exists, and from the Artifact's `checksum`, which says only that the file has not MOVED since we last looked. `unchecked` (the default) means nobody has confirmed it, `reviewed` means a person read it against the requirement, `verified` means a check exercises the specific property. WHY THIS EXISTS, and it came from outside: a Requirement said the calendar day is the person's CIVIL date; the code used UTC; the Capability said `realized`; the checksum matched so `reconcile_artifacts` was silent — EVERY SIGNAL IN THE GRAPH WAS GREEN AND A USER FOUND THE BUG IN THE PRODUCT. Nothing distinguished a file CHECKED AGAINST THE RULE from a file MERELY HASHED, and the two produced identical reports. THE DEFAULT IS A RECORD, NOT A CLAIM (req:defaults-do-not-assert): no edge written before this had been checked in any way the graph could see, so `unchecked` states what the record has always meant rather than inventing a judgement about it — the same argument DesignEpoch.status made for `arrived`. REFLOW2 NEVER COMPUTES THIS. It reads a design, never a running system, and deciding whether code implements a civil-date rule is program analysis it deliberately stays out of (`dec:agent-navigates-content`); this RECORDS what a person knows. Its reader, the evidence report that counted how many realizing edges nobody has checked (the silence became a number), was retired on 2026-10-30 and is restored if a session asks for it; the record stands. (Deliberately NOT `coverage_report`, which needs a caller-supplied file sweep, and NOT `loop_status`, where a large figure that never moves would be the signal-trained-to-be-ignored failure all over again.)" }
+
+    SPECIFIES:
+      from: Artifact
+      to: ["Interface", "Capability", "Component"]
+      reading: { form: "composite", composition: "SPECIFIES(a,x) := about(a,x) ∧ norm.binds(a,x)", components: ["about", "norm"], modifiers: { format: "other" }, basis: "classified" }
+      extraction_hint: >
+        A machine-readable contract artifact defines an entity — an OpenAPI /
+        protobuf / JSON-schema / IDL file SPECIFIES an Interface (its
+        authoritative contract). Distinct from DOCUMENTS (human explanation) and
+        REALIZES (executable implementation).
+      properties:
+        format: { type: string, description: "openapi / protobuf / json_schema / graphql / asyncapi / idl." }
+
+    DOCUMENTS:
+      from: Artifact
+      to: "*"
+      reading: { form: "primitive", primitive: "about", sub: "describes", modifiers: { doc_kind: "other" }, basis: "classified" }
+      extraction_hint: >
+        A descriptive artifact explains an entity without implementing it — a
+        design doc, ADR, README, or a dataflow/sequence/architecture diagram
+        DOCUMENTS a Component, Flow, Decision, Interface, or the Project.
+      properties:
+        doc_kind: { type: string, description: "design_doc / adr / readme / dataflow / sequence_diagram / arch_diagram / runbook." }
+
+    PRODUCES:
+      from: Verification
+      to: Artifact
+      reading: { form: "primitive", primitive: "source-of", sub: "made", modifiers: { outcome: "polarity" }, basis: "classified" }
+      extraction_hint: >
+        A Verification run emits a result artifact — a test report, coverage
+        file, simulation output, or inspection record (artifact_type=test_result
+        / data). The pass/fail summary stays on the Verification; this links the
+        durable evidence.
+      properties:
+        outcome: { type: enum, values: [pass, fail, partial, error] }
+
+    YIELDED:
+      from: Fragment
+      to: "*"
+      reading:
+        form: "primitive"
+        primitive: "source-of"
+        sub: "recorded"
+        modifiers: { action: "subtype" }
+        splits:
+          - property: "action"
+            note: "Unset keeps the reading above: the node was recorded from the fragment."
+            values:
+              created: { form: "primitive", primitive: "source-of", sub: "made", note: "The fragment brought the node into the graph." }
+              updated: { form: "primitive", primitive: "causes", sub: "alters", polarity: "+", note: "The fragment changed a node that already existed." }
+              merged: { form: "composite", composition: "YIELDED(f,n) := source-of(f,m) ∧ same-as(m,n)", components: ["source-of", "same-as"], note: "What the fragment extracted was resolved into an existing node. The fragment is not the node; its mention is." }
+        basis: "classified"
+      extraction_hint: >
+        A Fragment produced (created or updated) this node during extraction.
+        Provides provenance from any node back to the work that introduced it.
+      properties:
+        action: { type: enum, values: [created, updated, merged] }
+
+    SUPERSEDES:
+      # WIDENED 2026-08-23 to accept Verification -> Verification. A check
+      # consolidated into a broader one had no way to say so: this edge was
+      # refused for the pair whose NAME describes it exactly, and the honest
+      # fallback (`EVOLVES_INTO`, a double wildcard) cannot be told apart from
+      # "these two happen to be linked". Filed by dragon Boss 2026-08-22 after
+      # folding two one-off probes into one table-driven check.
+      #
+      # ⚠️ ENUMERATED `from`/`to` IS A CROSS PRODUCT, NOT A PAIR LIST — so this
+      # also admits Fragment -> Verification and Verification -> Fragment, which
+      # are meaningless. The schema has no way to express "these pairs only",
+      # and stating that here is cheaper than pretending it does. Both nonsense
+      # combinations are writable and neither is read by anything.
+      #
+      # 🛑 THIS WIDENING IS INVISIBLE TO THE SCHEMA STAMP, which counts edge
+      # TYPE NAMES and SUPERSEDES already existed. An older binary opens such a
+      # graph without complaint and then faults on the specific edge at import.
+      # It ships alongside two NEW edge types deliberately, so the stamp move
+      # they force is what protects this change too.
+      from: [Fragment, Verification]
+      to: [Fragment, Verification]
+      reading: { form: "primitive", primitive: "becomes", sub: "replaces", inverse: true, modifiers: { diff_summary: "other" }, basis: "classified" }
+      extraction_hint: >
+        A revised Fragment replaces an earlier version; a Verification replaces
+        a narrower check it absorbed. Pair the target's status with
+        `superseded` so a retired check stops reporting live coverage.
+      properties:
+        diff_summary: { type: string }
+
+    ANNOTATES:
+      from: Fragment
+      to: "*"
+      reading:
+        form: "primitive"
+        primitive: "about"
+        sub: "comments"
+        modifiers: { note_kind: "perspective", resolved: "lifecycle" }
+        splits:
+          - property: "note_kind"
+            note: "Unset keeps the reading above: a comment on the thing."
+            values:
+              author: { form: "primitive", primitive: "about", sub: "states-intent", note: "The implementer's stated intent." }
+              reviewer: { form: "composite", composition: "ANNOTATES(n,x) := about(n,x) ∧ stance(reviewer,x)", components: ["about", "stance"], note: "An evaluation of the thing." }
+              director: { form: "composite", composition: "ANNOTATES(n,x) := about(n,x) ∧ norm.binds(n,x)", components: ["about", "norm"], note: "Guidance on how the thing is to be built." }
+        basis: "classified"
+      extraction_hint: >
+        A NOTE-layer fragment (note=intent, pseudocode, review, feedback)
+        attaches side-by-side to the thing it comments on — the primary code
+        Fragment, an Artifact, or any design entity (Capability, Component,
+        Decision). The reflow2 analog of storyflow's DIRECTS (author/director
+        notes beside a narrative fragment). Human commentary; does NOT produce
+        graph entities (that's YIELDED) and is NOT machine SME output (that's
+        SUPPLEMENTS).
+      properties:
+        note_kind: { type: enum, values: [author, reviewer, director], description: "Whose voice: author intent/pseudocode, reviewer feedback, or director guidance." }
+        resolved: { type: bool, default: false, description: "For review/feedback: whether the comment has been addressed." }
+
+    SUPPLEMENTS:
+      from: Fragment
+      to: Fragment
+      reading: { form: "primitive", primitive: "about", sub: "analyses", modifiers: { domain: "other", grounding: "provenance" }, basis: "classified" }
+      extraction_hint: >
+        Links an LLM-as-SME supplementary-analysis Fragment (provenance=inferred)
+        to the source Fragment it augments — the design-world analogue of
+        storyflow's SUPPLEMENTS. Carries the grounding label so speculative vs.
+        established SME input stays visible.
+      properties:
+        grounding: { type: enum, values: [verified, extrapolated, speculative, contradicts_known], default: extrapolated, description: "How grounded the SME input is (storyflow's grounding spectrum)." }
+        domain: { type: string, description: "SME knowledge domain — logistics, structural, thermal, regulatory, propulsion, etc." }

@@ -1,0 +1,12 @@
+[package]
+name = "checks"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+description = "flo2-core: The reports that read a whole design, one check per unit"
+
+[dependencies]
+
+[lints]
+workspace = true

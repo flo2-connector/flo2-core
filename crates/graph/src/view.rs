@@ -1,0 +1,1187 @@
+// Draws from reflow2 0.105.0 crates/reflow2-core/src/graph_read.rs (the read asks, absence is not an error, an unknown
+// type is) and graph.rs (`StoreReads`, the read counter), rewritten for a view of one commit (detailed design 3).
+//! A read view: every read ask of interface 3, the read counter and the stop signal.
+//!
+//! Every ask is a few gets or one prefix scan (detailed design 3, section 3, "Reading"). Absence is not a failure:
+//! a record that is not there is `Ok(None)`, a type with no records an empty stream. A type the schema does not
+//! know is a failure, never an empty answer.
+
+use std::cmp::Ordering as Order;
+use std::collections::{BTreeMap, VecDeque};
+use std::fmt;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, OnceLock};
+
+use store::{Direction, KeyRange};
+
+use crate::changes::{ConsumerId, DerivedState};
+use crate::layout::{self, CODE_LEN, Kind, Layout, Space};
+use crate::rules::{Fields, RuleSet};
+use crate::stamps::{self, Stamps};
+use crate::{CommitNumber, GraphError, Link, Properties, Record, Value};
+
+/// A stream of records or links, read as it is pulled: it holds one at a time, plus a small chunk of keys, however
+/// many it covers (interface 3, rule 11). It ends with `Err(GraphError::Stopped)` once its view's stop signal is
+/// raised.
+pub type Stream<'a, T> = Box<dyn Iterator<Item = Result<T, GraphError>> + 'a>;
+
+/// How many links or records a stream reads by one "get many" (`store`'s choice C7).
+const CHUNK: usize = 256;
+
+/// One record by its id alone.
+#[derive(Debug, Clone, PartialEq)]
+pub enum ById {
+    /// No record has this id.
+    Absent,
+    /// The one record with this id.
+    One(Record),
+    /// More than one type holds a record with this id: their names, sorted. Which is meant is the caller's to say.
+    Several(Vec<String>),
+}
+
+impl ById {
+    /// The record, when exactly one has the id.
+    pub fn one(self) -> Option<Record> {
+        match self {
+            ById::One(record) => Some(record),
+            _ => None,
+        }
+    }
+}
+
+/// A record read in full: the record, the fields each read rule of its type added, and the rules that failed (a
+/// failed read rule does not fail the read, and the reply says so: interface 4, section 9).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Reading {
+    /// The record.
+    pub record: Record,
+    /// The fields the read rules added, in the order the rules gave them.
+    pub fields: Fields,
+    /// The rules that failed, whose fields are missing.
+    pub failed_rules: Vec<String>,
+}
+
+/// Each kind of read ask, as the read counter counts it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum ReadKind {
+    Record,
+    RecordById,
+    RecordsOfType,
+    CountRecords,
+    LinksOut,
+    LinksIn,
+    Link,
+    LinksOfType,
+    RecordsByProperty,
+    Stamps,
+    ContentHash,
+    FulltextProperties,
+    Derived,
+    Reading,
+}
+
+impl ReadKind {
+    const COUNT: usize = 14;
+
+    fn index(self) -> usize {
+        self as usize
+    }
+}
+
+/// A count of the read asks made through a view or a batch it is put around, by kind. It counts asks, which do not
+/// change from one machine to the next the way a duration does (interface 3, section 3). Cloned, it is the same
+/// counter.
+#[derive(Clone, Default)]
+pub struct ReadCounter {
+    counts: Arc<[AtomicU64; ReadKind::COUNT]>,
+}
+
+impl ReadCounter {
+    /// A counter at zero.
+    pub fn new() -> Self {
+        ReadCounter::default()
+    }
+
+    /// The asks of one kind counted so far.
+    pub fn get(&self, kind: ReadKind) -> u64 {
+        self.counts[kind.index()].load(Ordering::Relaxed)
+    }
+
+    /// Every ask counted so far.
+    pub fn total(&self) -> u64 {
+        self.counts.iter().map(|c| c.load(Ordering::Relaxed)).sum()
+    }
+
+    fn count(&self, kind: ReadKind) {
+        self.counts[kind.index()].fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+impl fmt::Debug for ReadCounter {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ReadCounter")
+            .field("total", &self.total())
+            .finish()
+    }
+}
+
+/// A stop signal: once raised, the next pull on any stream of a view it is put around ends with "stopped". This is
+/// how a call that ran past its time is ended without holding anything. Cloned, it is the same signal.
+#[derive(Clone, Default)]
+pub struct StopSignal {
+    raised: Arc<AtomicBool>,
+}
+
+impl StopSignal {
+    /// A signal not raised.
+    pub fn new() -> Self {
+        StopSignal::default()
+    }
+
+    /// Raise it.
+    pub fn raise(&self) {
+        self.raised.store(true, Ordering::Relaxed);
+    }
+
+    /// Whether it is raised.
+    pub fn is_raised(&self) -> bool {
+        self.raised.load(Ordering::Relaxed)
+    }
+}
+
+impl fmt::Debug for StopSignal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("StopSignal")
+            .field("raised", &self.is_raised())
+            .finish()
+    }
+}
+
+/// Every read ask of interface 3, answered alike by a [`View`] and by a [`crate::Batch`] (which reads its own
+/// writes). A kind's read rule is handed one.
+pub trait Reader {
+    /// The commit number this reader is as of (for a batch: the commit it was opened on).
+    fn commit_number(&self) -> CommitNumber;
+
+    /// One record by its type and id, or `None`.
+    fn record(&self, record_type: &str, id: &str) -> Result<Option<Record>, GraphError>;
+
+    /// One record by its id alone.
+    fn record_by_id(&self, id: &str) -> Result<ById, GraphError>;
+
+    /// The records of one type, as a stream, in id order.
+    fn records_of_type(&self, record_type: &str) -> Result<Stream<'_, Record>, GraphError>;
+
+    /// How many records of a type, or of every type; no record is read.
+    fn count_records(&self, record_type: Option<&str>) -> Result<u64, GraphError>;
+
+    /// The links out of a record, narrowed to one link type by the key when one is given.
+    fn links_out(&self, id: &str, link_type: Option<&str>) -> Result<Stream<'_, Link>, GraphError>;
+
+    /// The links into a record, narrowed to one link type by the key when one is given.
+    fn links_in(&self, id: &str, link_type: Option<&str>) -> Result<Stream<'_, Link>, GraphError>;
+
+    /// One link by its type and both ends, or `None`.
+    fn link(&self, link_type: &str, from: &str, to: &str) -> Result<Option<Link>, GraphError>;
+
+    /// Every link of one type, as a stream.
+    fn links_of_type(&self, link_type: &str) -> Result<Stream<'_, Link>, GraphError>;
+
+    /// The records of a type whose indexed property holds this value (text, a whole number, or true or false).
+    fn records_by_property(
+        &self,
+        record_type: &str,
+        property: &str,
+        value: &Value,
+    ) -> Result<Stream<'_, Record>, GraphError>;
+
+    /// A record's stamps, or `None` when there is no such record.
+    fn stamps(&self, record_type: &str, id: &str) -> Result<Option<Stamps>, GraphError>;
+
+    /// A record's content hash (reflow2's, stamps left out: choice G8), or `None` when there is no such record.
+    fn content_hash(&self, record_type: &str, id: &str) -> Result<Option<String>, GraphError>;
+
+    /// The names of a type's full-text properties, handed on from `schema`.
+    fn fulltext_properties(&self, record_type: &str) -> Result<&'static [String], GraphError>;
+
+    /// The short text that changes whenever any full-text property is added or dropped, handed on from `schema`.
+    fn fulltext_mark(&self) -> &'static str;
+
+    /// What an in-step consumer attached to this view (for a batch: to the view it was opened on), or `None`.
+    fn derived(&self, consumer: ConsumerId) -> Option<DerivedState>;
+
+    /// One record read in full: the record, with the fields its type's read rules add (interface 4).
+    fn reading(&self, record_type: &str, id: &str) -> Result<Option<Reading>, GraphError>;
+}
+
+// =================================================================================================================
+// Where the bytes come from: a view of the store, or a batch's writes over one
+// =================================================================================================================
+
+/// Keys and values from a scan; the value is `None` when the scan asked for keys only.
+pub(crate) type KvStream<'a> =
+    Box<dyn Iterator<Item = Result<(Vec<u8>, Option<Vec<u8>>), GraphError>> + 'a>;
+
+/// What the logical reads are made from: a store view, or a batch's writes over one.
+pub(crate) trait Source {
+    fn fetch(&self, space: Space, key: &[u8]) -> Result<Option<Vec<u8>>, GraphError>;
+    fn fetch_many(
+        &self,
+        space: Space,
+        keys: &[Vec<u8>],
+    ) -> Result<Vec<Option<Vec<u8>>>, GraphError>;
+    fn scan_under(
+        &self,
+        space: Space,
+        prefix: Vec<u8>,
+        values: bool,
+    ) -> Result<KvStream<'_>, GraphError>;
+    fn count_under(&self, space: Space, prefix: &[u8]) -> Result<u64, GraphError>;
+    /// Whether this exact key is there, reading no value.
+    fn holds(&self, space: Space, key: &[u8]) -> Result<bool, GraphError>;
+}
+
+impl Source for store::View {
+    fn fetch(&self, space: Space, key: &[u8]) -> Result<Option<Vec<u8>>, GraphError> {
+        self.get(space.name(), key).map_err(GraphError::storage)
+    }
+
+    fn fetch_many(
+        &self,
+        space: Space,
+        keys: &[Vec<u8>],
+    ) -> Result<Vec<Option<Vec<u8>>>, GraphError> {
+        if keys.is_empty() {
+            return Ok(Vec::new());
+        }
+        self.get_many(space.name(), keys)
+            .map_err(GraphError::storage)
+    }
+
+    fn scan_under(
+        &self,
+        space: Space,
+        prefix: Vec<u8>,
+        values: bool,
+    ) -> Result<KvStream<'_>, GraphError> {
+        let range = KeyRange::prefix(prefix);
+        if values {
+            let scan = self
+                .scan(space.name(), range, Direction::Forwards)
+                .map_err(GraphError::storage)?;
+            Ok(Box::new(scan.map(|item| {
+                item.map(|(k, v)| (k, Some(v))).map_err(GraphError::storage)
+            })))
+        } else {
+            let scan = self
+                .scan_keys(space.name(), range, Direction::Forwards)
+                .map_err(GraphError::storage)?;
+            Ok(Box::new(scan.map(|item| {
+                item.map(|k| (k, None)).map_err(GraphError::storage)
+            })))
+        }
+    }
+
+    fn count_under(&self, space: Space, prefix: &[u8]) -> Result<u64, GraphError> {
+        self.count(space.name(), prefix)
+            .map_err(GraphError::storage)
+    }
+
+    fn holds(&self, space: Space, key: &[u8]) -> Result<bool, GraphError> {
+        let mut scan = self
+            .scan_keys(
+                space.name(),
+                KeyRange::between(key.to_vec(), key.to_vec()),
+                Direction::Forwards,
+            )
+            .map_err(GraphError::storage)?;
+        match scan.next() {
+            Some(Ok(found)) => Ok(found == key),
+            Some(Err(e)) => Err(GraphError::storage(e)),
+            None => Ok(false),
+        }
+    }
+}
+
+/// A batch's writes so far: for each key written, its new value or "deleted".
+pub(crate) type Overlay = BTreeMap<(Space, Vec<u8>), Option<Vec<u8>>>;
+
+/// A batch's writes over the view it was opened on: a read looks in the writes first, then in the view (interface
+/// 3, rule 2).
+pub(crate) struct Overlaid {
+    pub(crate) base: store::View,
+    pub(crate) overlay: Overlay,
+}
+
+impl Overlaid {
+    /// The writes under a prefix of one key space, in key order.
+    fn written_under(&self, space: Space, prefix: &[u8]) -> Vec<(Vec<u8>, Option<Vec<u8>>)> {
+        self.overlay
+            .range((space, prefix.to_vec())..)
+            .take_while(|((s, k), _)| *s == space && k.starts_with(prefix))
+            .map(|((_, k), v)| (k.clone(), v.clone()))
+            .collect()
+    }
+}
+
+impl Source for Overlaid {
+    fn fetch(&self, space: Space, key: &[u8]) -> Result<Option<Vec<u8>>, GraphError> {
+        match self.overlay.get(&(space, key.to_vec())) {
+            Some(written) => Ok(written.clone()),
+            None => self.base.fetch(space, key),
+        }
+    }
+
+    fn fetch_many(
+        &self,
+        space: Space,
+        keys: &[Vec<u8>],
+    ) -> Result<Vec<Option<Vec<u8>>>, GraphError> {
+        let mut out: Vec<Option<Option<Vec<u8>>>> = keys
+            .iter()
+            .map(|k| self.overlay.get(&(space, k.clone())).cloned())
+            .collect();
+        let unknown: Vec<Vec<u8>> = keys
+            .iter()
+            .zip(&out)
+            .filter(|(_, known)| known.is_none())
+            .map(|(k, _)| k.clone())
+            .collect();
+        let mut from_base = self.base.fetch_many(space, &unknown)?.into_iter();
+        for slot in &mut out {
+            if slot.is_none() {
+                *slot = Some(from_base.next().flatten());
+            }
+        }
+        Ok(out.into_iter().map(Option::flatten).collect())
+    }
+
+    fn scan_under(
+        &self,
+        space: Space,
+        prefix: Vec<u8>,
+        values: bool,
+    ) -> Result<KvStream<'_>, GraphError> {
+        let written = self.written_under(space, &prefix);
+        let base = self.base.scan_under(space, prefix, values)?;
+        if written.is_empty() {
+            return Ok(base);
+        }
+        Ok(Box::new(Merge {
+            base,
+            pending: None,
+            base_done: false,
+            written,
+            at: 0,
+            values,
+        }))
+    }
+
+    fn count_under(&self, space: Space, prefix: &[u8]) -> Result<u64, GraphError> {
+        let mut count = self.base.count_under(space, prefix)? as i64;
+        for (key, written) in self.written_under(space, prefix) {
+            let in_base = self.base.holds(space, &key)?;
+            match (written.is_some(), in_base) {
+                (true, false) => count += 1,
+                (false, true) => count -= 1,
+                _ => {}
+            }
+        }
+        Ok(count.max(0) as u64)
+    }
+
+    fn holds(&self, space: Space, key: &[u8]) -> Result<bool, GraphError> {
+        match self.overlay.get(&(space, key.to_vec())) {
+            Some(written) => Ok(written.is_some()),
+            None => self.base.holds(space, key),
+        }
+    }
+}
+
+/// A view's scan merged with a batch's writes under the same prefix: a write wins over the view, and "deleted"
+/// hides the key.
+struct Merge<'a> {
+    base: KvStream<'a>,
+    pending: Option<(Vec<u8>, Option<Vec<u8>>)>,
+    base_done: bool,
+    written: Vec<(Vec<u8>, Option<Vec<u8>>)>,
+    at: usize,
+    values: bool,
+}
+
+impl Iterator for Merge<'_> {
+    type Item = Result<(Vec<u8>, Option<Vec<u8>>), GraphError>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        loop {
+            if self.pending.is_none() && !self.base_done {
+                match self.base.next() {
+                    Some(Ok(kv)) => self.pending = Some(kv),
+                    Some(Err(e)) => {
+                        self.base_done = true;
+                        return Some(Err(e));
+                    }
+                    None => self.base_done = true,
+                }
+            }
+            let written_key = self.written.get(self.at).map(|(k, _)| k.as_slice());
+            let order = match (&self.pending, written_key) {
+                (None, None) => return None,
+                (Some(_), None) => Order::Less,
+                (None, Some(_)) => Order::Greater,
+                (Some((base_key, _)), Some(written_key)) => base_key.as_slice().cmp(written_key),
+            };
+            if order == Order::Less {
+                return self.pending.take().map(Ok);
+            }
+            if order == Order::Equal {
+                self.pending = None;
+            }
+            let (key, value) = std::mem::take(&mut self.written[self.at]);
+            self.at += 1;
+            if let Some(value) = value {
+                return Some(Ok((key, self.values.then_some(value))));
+            }
+        }
+    }
+}
+
+// =================================================================================================================
+// The logical reads, over either source
+// =================================================================================================================
+
+/// One reader's means: where the bytes come from, the key layout, and what is put around it.
+pub(crate) struct Ctx<'a> {
+    pub(crate) src: &'a dyn Source,
+    pub(crate) layout: Layout,
+    pub(crate) counter: Option<&'a ReadCounter>,
+    pub(crate) stop: Option<&'a StopSignal>,
+    pub(crate) rules: Option<&'a RuleSet>,
+}
+
+fn check_id(id: &str) -> Result<(), GraphError> {
+    if id.as_bytes().contains(&0) {
+        return Err(GraphError::BadId { id: id.to_string() });
+    }
+    Ok(())
+}
+
+impl<'a> Ctx<'a> {
+    fn count(&self, kind: ReadKind) {
+        if let Some(counter) = self.counter {
+            counter.count(kind);
+        }
+    }
+
+    fn guarded<T: 'a>(&self, inner: Stream<'a, T>) -> Stream<'a, T> {
+        match self.stop {
+            None => inner,
+            Some(stop) => Box::new(Guarded {
+                inner,
+                stop: stop.clone(),
+                ended: false,
+            }),
+        }
+    }
+
+    // ---- reads `graph` makes for itself, not counted --------------------------------------------------------
+
+    /// A record's stamps and properties, by its type code.
+    pub(crate) fn raw_record(
+        &self,
+        code: [u8; CODE_LEN],
+        id: &str,
+    ) -> Result<Option<(Stamps, Properties)>, GraphError> {
+        self.src
+            .fetch(Space::Records, &self.layout.record_key(code, id))?
+            .map(|bytes| stamps::decode_record(&bytes))
+            .transpose()
+    }
+
+    /// The names of every record type holding a record with this id, sorted.
+    pub(crate) fn types_of(&self, id: &str) -> Result<Vec<&'static str>, GraphError> {
+        let mut types = Vec::new();
+        for item in self
+            .src
+            .scan_under(Space::IdTypes, self.layout.id_types_prefix(id), false)?
+        {
+            let (key, _) = item?;
+            if let Some(code) = self.layout.parse_id_types_key(&key, id) {
+                types.push(layout::type_name(&code, Kind::Record)?);
+            }
+        }
+        types.sort_unstable();
+        Ok(types)
+    }
+
+    /// A link's properties, by its type code.
+    pub(crate) fn raw_link(
+        &self,
+        code: [u8; CODE_LEN],
+        from: &str,
+        to: &str,
+    ) -> Result<Option<Properties>, GraphError> {
+        self.src
+            .fetch(Space::Links, &self.layout.link_key(code, from, to))?
+            .map(|bytes| stamps::decode_properties(&bytes))
+            .transpose()
+    }
+
+    /// Every link at one end of a record, as `(link type, other end)`, in key order. For a record's delete.
+    pub(crate) fn ends_at(
+        &self,
+        id: &str,
+        outgoing: bool,
+    ) -> Result<Vec<(&'static str, String)>, GraphError> {
+        let space = if outgoing {
+            Space::LinksOut
+        } else {
+            Space::LinksIn
+        };
+        let mut out = Vec::new();
+        for item in self
+            .src
+            .scan_under(space, self.layout.end_prefix(id, None), false)?
+        {
+            let (key, _) = item?;
+            let (code, other) = self.layout.parse_end_key(&key, id)?;
+            out.push((layout::type_name(&code, Kind::Link)?, other.to_string()));
+        }
+        Ok(out)
+    }
+
+    // ---- the asks of interface 3 ----------------------------------------------------------------------------
+
+    pub(crate) fn record(&self, record_type: &str, id: &str) -> Result<Option<Record>, GraphError> {
+        self.count(ReadKind::Record);
+        let code = layout::record_code(record_type)?;
+        check_id(id)?;
+        Ok(self.raw_record(code, id)?.map(|(_, properties)| Record {
+            record_type: record_type.to_string(),
+            id: id.to_string(),
+            properties,
+        }))
+    }
+
+    pub(crate) fn record_by_id(&self, id: &str) -> Result<ById, GraphError> {
+        self.count(ReadKind::RecordById);
+        check_id(id)?;
+        let types = self.types_of(id)?;
+        match types.as_slice() {
+            [] => Ok(ById::Absent),
+            [one] => {
+                let code = layout::record_code(one)?;
+                Ok(match self.raw_record(code, id)? {
+                    Some((_, properties)) => ById::One(Record {
+                        record_type: one.to_string(),
+                        id: id.to_string(),
+                        properties,
+                    }),
+                    None => ById::Absent,
+                })
+            }
+            several => Ok(ById::Several(
+                several.iter().map(|t| t.to_string()).collect(),
+            )),
+        }
+    }
+
+    pub(crate) fn records_of_type(
+        &self,
+        record_type: &str,
+    ) -> Result<Stream<'a, Record>, GraphError> {
+        self.count(ReadKind::RecordsOfType);
+        let code = layout::record_code(record_type)?;
+        let name = layout::type_name(&code, Kind::Record)?;
+        let layout = self.layout;
+        let scan = self
+            .src
+            .scan_under(Space::Records, layout.records_prefix(code), true)?;
+        let records = scan.map(move |item| {
+            let (key, value) = item?;
+            let (_, id) = layout.parse_record_key(&key)?;
+            let (_, properties) = stamps::decode_record(&value.unwrap_or_default())?;
+            Ok(Record {
+                record_type: name.to_string(),
+                id: id.to_string(),
+                properties,
+            })
+        });
+        Ok(self.guarded(Box::new(records)))
+    }
+
+    pub(crate) fn count_records(&self, record_type: Option<&str>) -> Result<u64, GraphError> {
+        self.count(ReadKind::CountRecords);
+        match record_type {
+            Some(t) => {
+                let code = layout::record_code(t)?;
+                self.src
+                    .count_under(Space::Records, &self.layout.records_prefix(code))
+            }
+            // One count under each type's code: no scan across prefixes, which a key space read by a fixed-length
+            // prefix does not promise.
+            None => {
+                let mut total = 0;
+                for t in schema::the_schema().record_types() {
+                    let code = layout::record_code(t)?;
+                    total += self
+                        .src
+                        .count_under(Space::Records, &self.layout.records_prefix(code))?;
+                }
+                Ok(total)
+            }
+        }
+    }
+
+    pub(crate) fn links_at(
+        &self,
+        id: &str,
+        link_type: Option<&str>,
+        outgoing: bool,
+    ) -> Result<Stream<'a, Link>, GraphError> {
+        self.count(if outgoing {
+            ReadKind::LinksOut
+        } else {
+            ReadKind::LinksIn
+        });
+        check_id(id)?;
+        let code = link_type.map(layout::link_code).transpose()?;
+        let space = if outgoing {
+            Space::LinksOut
+        } else {
+            Space::LinksIn
+        };
+        let keys = self
+            .src
+            .scan_under(space, self.layout.end_prefix(id, code), false)?;
+        Ok(self.guarded(Box::new(EndLinks {
+            keys,
+            src: self.src,
+            layout: self.layout,
+            end: id.to_string(),
+            outgoing,
+            ready: VecDeque::new(),
+            done: false,
+        })))
+    }
+
+    pub(crate) fn link(
+        &self,
+        link_type: &str,
+        from: &str,
+        to: &str,
+    ) -> Result<Option<Link>, GraphError> {
+        self.count(ReadKind::Link);
+        let code = layout::link_code(link_type)?;
+        check_id(from)?;
+        check_id(to)?;
+        Ok(self.raw_link(code, from, to)?.map(|properties| Link {
+            link_type: link_type.to_string(),
+            from: from.to_string(),
+            to: to.to_string(),
+            properties,
+        }))
+    }
+
+    pub(crate) fn links_of_type(&self, link_type: &str) -> Result<Stream<'a, Link>, GraphError> {
+        self.count(ReadKind::LinksOfType);
+        let code = layout::link_code(link_type)?;
+        let name = layout::type_name(&code, Kind::Link)?;
+        let layout = self.layout;
+        let scan = self
+            .src
+            .scan_under(Space::Links, layout.links_prefix(code), true)?;
+        let links = scan.map(move |item| {
+            let (key, value) = item?;
+            let (_, from, to) = layout.parse_link_key(&key)?;
+            Ok(Link {
+                link_type: name.to_string(),
+                from: from.to_string(),
+                to: to.to_string(),
+                properties: stamps::decode_properties(&value.unwrap_or_default())?,
+            })
+        });
+        Ok(self.guarded(Box::new(links)))
+    }
+
+    // DESIGN-QUESTION: interface 3 offers "records of a type by an indexed property's value" and does not say what a
+    // property not indexed, or a value G1's index does not order (a decimal number, a list, a map, null), answers.
+    // Here both are refused (`NotIndexed`) rather than scanned.
+    pub(crate) fn records_by_property(
+        &self,
+        record_type: &str,
+        property: &str,
+        value: &Value,
+    ) -> Result<Stream<'a, Record>, GraphError> {
+        self.count(ReadKind::RecordsByProperty);
+        let code = layout::record_code(record_type)?;
+        let name = layout::type_name(&code, Kind::Record)?;
+        let indexed = schema::the_schema()
+            .indexed_properties(record_type)
+            .is_some_and(|names| names.iter().any(|n| n == property));
+        let not_indexed = |why: &str| GraphError::NotIndexed {
+            record_type: record_type.to_string(),
+            property: property.to_string(),
+            why: why.to_string(),
+        };
+        if !indexed {
+            return Err(not_indexed("the schema does not declare it indexed"));
+        }
+        let prefix = self
+            .layout
+            .index_prefix(code, property, value)
+            .ok_or_else(|| {
+                not_indexed("only text, whole-number and true-or-false values are indexed")
+            })?;
+        let prefix_len = prefix.len();
+        let keys = self.src.scan_under(Space::Index, prefix, false)?;
+        Ok(self.guarded(Box::new(IndexedRecords {
+            keys,
+            prefix_len,
+            src: self.src,
+            layout: self.layout,
+            code,
+            record_type: name,
+            ready: VecDeque::new(),
+            done: false,
+        })))
+    }
+
+    pub(crate) fn stamps(&self, record_type: &str, id: &str) -> Result<Option<Stamps>, GraphError> {
+        self.count(ReadKind::Stamps);
+        let code = layout::record_code(record_type)?;
+        check_id(id)?;
+        // The stamps are at the front of the value: one get serves both (choice G2).
+        self.src
+            .fetch(Space::Records, &self.layout.record_key(code, id))?
+            .map(|bytes| stamps::decode_stamps(&bytes).map(|(stamps, _)| stamps))
+            .transpose()
+    }
+
+    pub(crate) fn content_hash(
+        &self,
+        record_type: &str,
+        id: &str,
+    ) -> Result<Option<String>, GraphError> {
+        self.count(ReadKind::ContentHash);
+        let code = layout::record_code(record_type)?;
+        check_id(id)?;
+        Ok(self
+            .raw_record(code, id)?
+            .map(|(_, properties)| crate::hash::content_hash(&properties)))
+    }
+
+    pub(crate) fn fulltext_properties(
+        &self,
+        record_type: &str,
+    ) -> Result<&'static [String], GraphError> {
+        self.count(ReadKind::FulltextProperties);
+        schema::the_schema()
+            .fulltext_properties(record_type)
+            .ok_or_else(|| GraphError::RecordTypeNotKnown(record_type.to_string()))
+    }
+
+    pub(crate) fn reading(
+        &self,
+        reader: &dyn Reader,
+        record_type: &str,
+        id: &str,
+    ) -> Result<Option<Reading>, GraphError> {
+        self.count(ReadKind::Reading);
+        let code = layout::record_code(record_type)?;
+        check_id(id)?;
+        let Some((_, properties)) = self.raw_record(code, id)? else {
+            return Ok(None);
+        };
+        let record = Record {
+            record_type: record_type.to_string(),
+            id: id.to_string(),
+            properties,
+        };
+        let (fields, failed_rules) = match self.rules {
+            Some(rules) => rules.read_fields(reader, &record),
+            None => (Fields::new(), Vec::new()),
+        };
+        Ok(Some(Reading {
+            record,
+            fields,
+            failed_rules,
+        }))
+    }
+}
+
+/// A stream that ends with "stopped" once its signal is raised.
+struct Guarded<'a, T> {
+    inner: Stream<'a, T>,
+    stop: StopSignal,
+    ended: bool,
+}
+
+impl<T> Iterator for Guarded<'_, T> {
+    type Item = Result<T, GraphError>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.ended {
+            return None;
+        }
+        if self.stop.is_raised() {
+            self.ended = true;
+            return Some(Err(GraphError::Stopped));
+        }
+        let item = self.inner.next();
+        if matches!(item, Some(Err(_)) | None) {
+            self.ended = true;
+        }
+        item
+    }
+}
+
+/// The links at one end of a record: keys from `links_out` or `links_in`, their properties from `links` by one
+/// "get many" per chunk (choice G1).
+struct EndLinks<'a> {
+    keys: KvStream<'a>,
+    src: &'a dyn Source,
+    layout: Layout,
+    end: String,
+    outgoing: bool,
+    ready: VecDeque<Link>,
+    done: bool,
+}
+
+impl EndLinks<'_> {
+    fn fill(&mut self) -> Result<(), GraphError> {
+        let mut found: Vec<(&'static str, String, String)> = Vec::new();
+        while found.len() < CHUNK {
+            let Some(item) = self.keys.next() else {
+                self.done = true;
+                break;
+            };
+            let (key, _) = item?;
+            let (code, other) = self.layout.parse_end_key(&key, &self.end)?;
+            let name = layout::type_name(&code, Kind::Link)?;
+            let (from, to) = if self.outgoing {
+                (self.end.clone(), other.to_string())
+            } else {
+                (other.to_string(), self.end.clone())
+            };
+            found.push((name, from, to));
+        }
+        let keys: Vec<Vec<u8>> = found
+            .iter()
+            .map(|(name, from, to)| {
+                layout::link_code(name).map(|code| self.layout.link_key(code, from, to))
+            })
+            .collect::<Result<_, _>>()?;
+        let values = self.src.fetch_many(Space::Links, &keys)?;
+        for ((name, from, to), value) in found.into_iter().zip(values) {
+            // A link's three keys are written and deleted together, so a missing value is a link the batch has
+            // deleted and the scan has not; it is not there.
+            if let Some(bytes) = value {
+                self.ready.push_back(Link {
+                    link_type: name.to_string(),
+                    from,
+                    to,
+                    properties: stamps::decode_properties(&bytes)?,
+                });
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Iterator for EndLinks<'_> {
+    type Item = Result<Link, GraphError>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        loop {
+            if let Some(link) = self.ready.pop_front() {
+                return Some(Ok(link));
+            }
+            if self.done {
+                return None;
+            }
+            if let Err(e) = self.fill() {
+                self.done = true;
+                return Some(Err(e));
+            }
+        }
+    }
+}
+
+/// The records an index scan names, read by one "get many" per chunk.
+struct IndexedRecords<'a> {
+    keys: KvStream<'a>,
+    prefix_len: usize,
+    src: &'a dyn Source,
+    layout: Layout,
+    code: [u8; CODE_LEN],
+    record_type: &'static str,
+    ready: VecDeque<Record>,
+    done: bool,
+}
+
+impl IndexedRecords<'_> {
+    fn fill(&mut self) -> Result<(), GraphError> {
+        let mut ids = Vec::new();
+        while ids.len() < CHUNK {
+            let Some(item) = self.keys.next() else {
+                self.done = true;
+                break;
+            };
+            let (key, _) = item?;
+            ids.push(
+                self.layout
+                    .parse_index_id(&key, self.prefix_len)?
+                    .to_string(),
+            );
+        }
+        let keys: Vec<Vec<u8>> = ids
+            .iter()
+            .map(|id| self.layout.record_key(self.code, id))
+            .collect();
+        for (id, value) in ids
+            .into_iter()
+            .zip(self.src.fetch_many(Space::Records, &keys)?)
+        {
+            if let Some(bytes) = value {
+                let (_, properties) = stamps::decode_record(&bytes)?;
+                self.ready.push_back(Record {
+                    record_type: self.record_type.to_string(),
+                    id,
+                    properties,
+                });
+            }
+        }
+        Ok(())
+    }
+}
+
+impl Iterator for IndexedRecords<'_> {
+    type Item = Result<Record, GraphError>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        loop {
+            if let Some(record) = self.ready.pop_front() {
+                return Some(Ok(record));
+            }
+            if self.done {
+                return None;
+            }
+            if let Err(e) = self.fill() {
+                self.done = true;
+                return Some(Err(e));
+            }
+        }
+    }
+}
+
+// =================================================================================================================
+// The view
+// =================================================================================================================
+
+/// What every copy of one view shares.
+pub(crate) struct ViewInner {
+    pub(crate) store: store::View,
+    pub(crate) commit: CommitNumber,
+    /// One place per in-step consumer for the state it attached to this view.
+    pub(crate) slots: Vec<OnceLock<DerivedState>>,
+    pub(crate) rules: Arc<OnceLock<RuleSet>>,
+    pub(crate) layout: Layout,
+}
+
+impl ViewInner {
+    pub(crate) fn new(
+        store: store::View,
+        consumers: usize,
+        rules: Arc<OnceLock<RuleSet>>,
+        layout: Layout,
+    ) -> Self {
+        let commit = CommitNumber::from(store.commit_number());
+        ViewInner {
+            store,
+            commit,
+            slots: (0..consumers).map(|_| OnceLock::new()).collect(),
+            rules,
+            layout,
+        }
+    }
+}
+
+/// The design as it stood at one commit number, with every in-step consumer's state attached. It never changes,
+/// never makes a writer wait, can be sent to any thread, and is cheap to clone.
+#[derive(Clone)]
+pub struct View {
+    pub(crate) inner: Arc<ViewInner>,
+    counter: Option<ReadCounter>,
+    stop: Option<StopSignal>,
+}
+
+impl fmt::Debug for View {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("View")
+            .field("commit_number", &self.inner.commit)
+            .field("counter", &self.counter)
+            .field("stop", &self.stop)
+            .finish()
+    }
+}
+
+impl View {
+    pub(crate) fn new(inner: Arc<ViewInner>) -> Self {
+        View {
+            inner,
+            counter: None,
+            stop: None,
+        }
+    }
+
+    /// This view, with a read counter put around it: every ask through the copy answered is counted.
+    pub fn with_counter(&self, counter: ReadCounter) -> View {
+        View {
+            counter: Some(counter),
+            ..self.clone()
+        }
+    }
+
+    /// This view, with a stop signal put around it: once raised, the next pull on any of its streams is "stopped".
+    pub fn with_stop(&self, stop: StopSignal) -> View {
+        View {
+            stop: Some(stop),
+            ..self.clone()
+        }
+    }
+
+    /// Attach an in-step consumer's state to this view, built from it, when none is attached yet (interface 5,
+    /// rule 3: a consumer builds its state from a view the first time it is needed). Every copy of this view sees
+    /// it, and so does the next commit, which moves it forward. Answers the state now attached: this one, or one
+    /// attached first by another thread.
+    pub fn attach_derived(&self, consumer: ConsumerId, state: DerivedState) -> DerivedState {
+        match self.inner.slots.get(consumer.0) {
+            Some(slot) => Arc::clone(slot.get_or_init(|| state)),
+            None => state,
+        }
+    }
+
+    /// The lists of changes after commit number `after`, through this view's commit, in order; or "everything may
+    /// have changed" when one of them is no longer kept (interface 5, section 5). A follow-behind consumer asked a
+    /// question on this view catches up with these first (interface 5, rule 5). Read from this view, a list deleted
+    /// by a later commit is still read.
+    pub fn lists_after(&self, after: CommitNumber) -> Result<crate::ListsAfter, GraphError> {
+        let last = self.inner.commit.get();
+        if after.get() >= last {
+            return Ok(crate::ListsAfter::Lists(Vec::new()));
+        }
+        let layout = self.inner.layout;
+        let first = after.get() + 1;
+        let scan = self
+            .inner
+            .store
+            .scan(
+                Space::Changes.name(),
+                KeyRange::between(layout.change_key(first), layout.change_key(last)),
+                Direction::Forwards,
+            )
+            .map_err(GraphError::storage)?;
+        let mut lists = Vec::new();
+        let mut expected = first;
+        for item in scan {
+            let (key, value) = item.map_err(GraphError::storage)?;
+            if layout.parse_change_key(&key)? != expected {
+                return Ok(crate::ListsAfter::EverythingMayHaveChanged);
+            }
+            lists.push(crate::Changes::decode(&value)?);
+            expected += 1;
+        }
+        if expected != last + 1 {
+            return Ok(crate::ListsAfter::EverythingMayHaveChanged);
+        }
+        Ok(crate::ListsAfter::Lists(lists))
+    }
+
+    pub(crate) fn ctx(&self) -> Ctx<'_> {
+        Ctx {
+            src: &self.inner.store,
+            layout: self.inner.layout,
+            counter: self.counter.as_ref(),
+            stop: self.stop.as_ref(),
+            rules: self.inner.rules.get(),
+        }
+    }
+}
+
+impl Reader for View {
+    fn commit_number(&self) -> CommitNumber {
+        self.inner.commit
+    }
+
+    fn record(&self, record_type: &str, id: &str) -> Result<Option<Record>, GraphError> {
+        self.ctx().record(record_type, id)
+    }
+
+    fn record_by_id(&self, id: &str) -> Result<ById, GraphError> {
+        self.ctx().record_by_id(id)
+    }
+
+    fn records_of_type(&self, record_type: &str) -> Result<Stream<'_, Record>, GraphError> {
+        self.ctx().records_of_type(record_type)
+    }
+
+    fn count_records(&self, record_type: Option<&str>) -> Result<u64, GraphError> {
+        self.ctx().count_records(record_type)
+    }
+
+    fn links_out(&self, id: &str, link_type: Option<&str>) -> Result<Stream<'_, Link>, GraphError> {
+        self.ctx().links_at(id, link_type, true)
+    }
+
+    fn links_in(&self, id: &str, link_type: Option<&str>) -> Result<Stream<'_, Link>, GraphError> {
+        self.ctx().links_at(id, link_type, false)
+    }
+
+    fn link(&self, link_type: &str, from: &str, to: &str) -> Result<Option<Link>, GraphError> {
+        self.ctx().link(link_type, from, to)
+    }
+
+    fn links_of_type(&self, link_type: &str) -> Result<Stream<'_, Link>, GraphError> {
+        self.ctx().links_of_type(link_type)
+    }
+
+    fn records_by_property(
+        &self,
+        record_type: &str,
+        property: &str,
+        value: &Value,
+    ) -> Result<Stream<'_, Record>, GraphError> {
+        self.ctx().records_by_property(record_type, property, value)
+    }
+
+    fn stamps(&self, record_type: &str, id: &str) -> Result<Option<Stamps>, GraphError> {
+        self.ctx().stamps(record_type, id)
+    }
+
+    fn content_hash(&self, record_type: &str, id: &str) -> Result<Option<String>, GraphError> {
+        self.ctx().content_hash(record_type, id)
+    }
+
+    fn fulltext_properties(&self, record_type: &str) -> Result<&'static [String], GraphError> {
+        self.ctx().fulltext_properties(record_type)
+    }
+
+    fn fulltext_mark(&self) -> &'static str {
+        schema::the_schema().fulltext_mark()
+    }
+
+    fn derived(&self, consumer: ConsumerId) -> Option<DerivedState> {
+        if let Some(counter) = &self.counter {
+            counter.count(ReadKind::Derived);
+        }
+        self.inner
+            .slots
+            .get(consumer.0)
+            .and_then(|slot| slot.get().cloned())
+    }
+
+    fn reading(&self, record_type: &str, id: &str) -> Result<Option<Reading>, GraphError> {
+        self.ctx().reading(self, record_type, id)
+    }
+}

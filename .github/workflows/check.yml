@@ -1,0 +1,85 @@
+# The repository's own check, run on each pull request and on each push to main. It carries build 1's
+# checks as the design writes them: the formatter and the linter with no warnings, every test (the module
+# rule and the restart over stdio among them), the module rule's deliberate trial, and the two promises
+# the interface documents make by structure. Actions are pinned by commit, with their release beside.
+
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The Rust the repository names
+        run: |
+          channel=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal --component rustfmt --component clippy
+          rustc --version
+          cargo --version
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-
+
+      - name: The formatter reports no difference
+        run: cargo fmt --all --check
+
+      - name: The linter reports no warning, for every crate
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Every test, both store backends
+        run: cargo test --workspace
+
+      - name: The module rule's trial, a use the list does not allow breaks the build
+        run: |
+          printf '\n// The trial: the hub module may not use the store.\nuse store as _;\n' >> crates/hub/src/lib.rs
+          if cargo check -p hub --message-format short > trial.log 2>&1; then
+            echo "::error::the hub module used the store and the build did not refuse it"
+            exit 1
+          fi
+          if ! grep -F 'unresolved import `store`' trial.log; then
+            cat trial.log
+            echo "::error::the build failed, but not on the use the trial added"
+            exit 1
+          fi
+          git checkout -- crates/hub/src/lib.rs
+          rm trial.log
+
+      - name: Only exchange opens an import batch; the hub names no store, folder or network library
+        run: |
+          status=0
+          if grep -rn --include='*.rs' -E '\bimport_batch\b' crates | grep -v -E '^crates/(graph|exchange)/'; then
+            echo "::error::a crate other than exchange opens an import batch"
+            status=1
+          fi
+          if grep -rn --include='*.rs' -E '(^|[^A-Za-z0-9_])(store|rocksdb|reqwest|hyper|ureq)::|std::(fs|net|path)\b|tokio::(fs|net)\b|\buse (store|rocksdb)\b' crates/hub/src; then
+            echo "::error::the hub module names a store, a folder or a network library"
+            status=1
+          fi
+          exit $status

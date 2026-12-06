@@ -1,0 +1,18 @@
+# flo2-core: one crate per module (docs/modules.md, rule 1). A module uses only the
+# modules its entry lists; crates/host/tests/module_uses.rs fails when a crate's
+# dependencies name one its entry does not.
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_debug_implementations = "warn"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }

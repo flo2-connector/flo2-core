@@ -15,7 +15,15 @@ flo2-core is a new codebase built around the small set of design tools that
 [reflow2](https://github.com/flo2-connector/reflow2) is actually used for. It does a few things well and is small
 enough to explain. reflow2 carries on beside it; reflow2 0.105.0 is the baseline flo2-core is derived from.
 
-There is no code here yet, on purpose. See "The order of work".
+Building is under way, in eight slices the design plans (its build epochs). Build 1 of 8, "a first write and read
+on a person's own machine", runs thinly through every module on one path: a coding agent adds a requirement over
+stdio, reads it back, and finds it again after the program restarts. The thirteen crates under `crates/` are the
+modules of [docs/modules.md](docs/modules.md); a use between them that the module list does not allow fails the
+build (`crates/host/tests/module_uses.rs`). What a build does not carry yet is refused in plain words, naming the
+build that brings it, never dropped.
+
+Building the program compiles RocksDB, which is slow. `cargo check -p host --no-default-features` checks the code
+without it.
 
 ## The order of work
 

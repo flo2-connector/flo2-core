@@ -1,0 +1,683 @@
+# core.yaml — P0 Intent layer.
+#
+# The "why we're building this" foundation: the project itself, the needs it
+# must satisfy, the limits it must respect, and the standards it adopts.
+# Domain-neutral: a Project can be software, a physical product, a document,
+# or a process.
+
+schema:
+  name: core
+  version: 1
+
+  node_types:
+
+    Project:
+      properties:
+        name: { type: string, required: true, indexed: true, fulltext: true }
+        domain: { type: string, indexed: true, description: "software / hardware / document / process / other — free text; scopes vocabulary examples, not validation." }
+        description: { type: string, fulltext: true }
+        objective: { type: string, fulltext: true, description: "One-line statement of what success looks like." }
+        decomposition_levels: { type: "list:string", description: "THIS DESIGN'S DECOMPOSITION LADDER, ordered BOTTOM-FIRST — index 0 is the finest rung. Absent means the built-in default [component, subsystem, system, system_of_systems, enterprise], so a design that never says anything behaves exactly as before. Set it when your domain bottoms out somewhere else: an airframer stops at a bought engine, a software design at a code module, and a fixed ladder asserts every domain bottoms out at the same conceptual depth (dec:the-decomposition-ladder-is-open-not-a-fixed-enum). Component.level names a rung from this list; hierarchy_issues ranks by POSITION here rather than by a compiled-in order, and reports a level that is not on the list as `unknown_level`. HOW DEEP IS DEEP ENOUGH is not answered here and reflow2 does not judge it — the four standard stopping rules (procurement black box, LRU/maintenance, single discipline or owner, verification cost) are recorded on fact:the-level-ladder-has-a-hard-floor-at-component-and-no-assembly-rung." }
+        mode: { type: enum, values: [flexible, rigid], default: flexible, description: "Governance: how much a machine may change the design on its own. flexible = apply_heal applies structural repairs; rigid = it proposes them and stops, so a human decides. That one gate is ALL this currently changes — deliberately narrower prose than the older 'design is the source of truth', which promised a breadth the code does not implement. Set it with set_project_mode; the default records that nobody has chosen yet, not that flexible was chosen." }
+        status: { type: enum, values: [active, paused, archived], default: active, indexed: true }
+        created_at: { type: string }
+        closure_legs: { type: "list:string", description: "WHAT CLOSURE MEANS FOR THIS DESIGN — which of the five legs count: traceability (every live requirement traced to a built, passing capability), budgets (every limit met with its declared margin), seams (every coupling specified on both sides), decisions (no scheduled work governed by an open decision), provenance (no number without a source). Declared by the owner with set_closure_criterion, in the owner's order — the first named leg that fails is the first hole closure_report names. NO DEFAULT: absent means no closure criterion is stated, and the report says so rather than closing on silence. 'traceability and budgets only' is a legal declaration (req:a-design-closes-against-a-declared-threshold-and-the-report-names-the-first-hole)." }
+        closure_threshold: { type: float, description: "The share of each counted leg that must close, 0 to 100, declared beside closure_legs. 100 is a legal declaration and so is 50; the report computes each leg's share and compares. Closure is a report, never a gate: a release may be cut while the design does not close, and the release report says so." }
+        # ---- Federation (dec:nested-graphs option (c), 2026-07-25) ----------
+        # A design is its own graph when something is separately owned, released
+        # or shared. Designs then link by MIRRORING each other's published
+        # surface: the other side's nodes land here as local nodes, and this
+        # Project node is the mirror's identity — which design, which version,
+        # when. Edges cannot cross stores (the schema validates both endpoints),
+        # so foreignness is a property of the NODE, never of the link, and your
+        # own components PROVIDE/CONSUME a mirrored Interface with ordinary local
+        # edges. Absent on your own project; present only on a mirror.
+        mirror_of: { type: string, indexed: true, description: "The `graph_id` of the design this Project is a MIRROR of. Present only on a mirrored (foreign) project: this node is somebody else's design as we received it, not ours to edit. Its absence means the project is our own." }
+        mirror_content_hash: { type: string, description: "The `content_hash` of the published-surface document this mirror was made from — the coordinate, in dec:fork-point-address's sense: a version resolved against a document rather than a live reference. A newer surface with a different hash means this mirror is stale, which is what makes staleness computable instead of assumed." }
+        mirror_nodes: { type: string, description: "Comma-joined ids this mirror brought in, recorded on the mirrored Project so a later REFRESH can replace exactly this set. It cannot be recovered afterwards: `provenance: imported` is also set by corpus ingest, and the project's CONTAINS edges do not span the mirrored set. Present only on a mirrored (foreign) project." }
+        mirrored_at: { type: string, description: "When the mirror was taken. A mirror is a dated CLAIM about a version of another design, never a live truth (the cap:freshness discipline), so the date is part of the record rather than metadata." }
+      embedding_field: description
+      resolution: { strategy: fuzzy_then_vector, fuzzy_threshold: 85 }
+      extraction_hint: >
+        The top-level thing being designed and built. There is normally one
+        Project per graph. Extracted from a brief, charter, or the opening
+        framing of a design conversation.
+
+    Requirement:
+      properties:
+        name: { type: string, required: true, indexed: true, fulltext: true }
+        distinct_from: { type: "list:string", description: "Ids the writer READ at the near-match check and judged to be a DIFFERENT thing from this one — kept on the node the capture created, so a later reader can tell a judgement from a node nobody compared (was the older one seen?). Written by the capture tool when it is passed `distinct_from`; ADDITIVE, because a judgement is history, and an id naming nothing is reported and not kept. ABSENT MEANS NO JUDGEMENT WAS RECORDED — never \"judged the same\": the guard only asks when something close exists, and every node written before 2026-09-30 carries none. The other two answers to the same check leave their own record: sharpening revises the existing node, and `replaces` draws OBSOLETES from this node to the one it takes the place of (fact:root-cause-a-status-that-falls-behind-reality-is-silent-and-a-superseding-capability-leaves-no-trace-2026-09-30)." }
+        aliases: { type: "list:string", description: "WHAT THE USER CALLS THIS, in their own words — the domain nouns that mean this node. reflow2's vocabulary is deliberately abstract so it spans a house, a spacecraft and a service, which leaves every user translating their field's words into it; one wrote a private translator skill to do that, and the mapping then lived outside the design where nothing could read or check it (dec:idea-a-users-domain-vocabulary-has-no-route-into-se-vocabulary). This is where that mapping goes. Recorded ONLY when a user actually used the word — never guessed, because a fabricated alias is a false neighbour every later search repeats. ADDITIVE: record_alias merges, so learning a second word for a thing never costs the first. It renames nothing and gates nothing: `name` stays the design's word and every computation reads the node type, so an alias can be wrong without making anything else wrong (req:framework-is-chosen-not-defaulted was dropped for gating capability on a self-declared label, and this must not become that)." }
+        statement: { type: string, required: true, fulltext: true, description: "The need in the stakeholder's own terms." }
+        kind: { type: enum, values: [functional, nonfunctional, quality, business], indexed: true }
+        concern: { type: enum, values: [core, logistics, sustainment, safety, security, cost, schedule, manufacturability, usability, environmental, other], indexed: true, description: "Cross-cutting concern this need belongs to. 'logistics'/'sustainment' cover the ILS considerations an SME surfaces (supply, transport, build method, maintenance)." }
+        priority: { type: enum, values: [low, medium, high, critical], default: medium, indexed: true }
+        source: { type: string, description: "Who/what stated it — a user, a regulation, a stakeholder." }
+        rationale: { type: string, fulltext: true }
+        taken_as_given: { type: bool, description: "TAKEN AS GIVEN: a definition or axiom the reasoning starts from and does not argue for. A premise marked so reads as a STATED FOUNDATION, never as an uncited premise, in reasoning_report, loop_status and detect_gaps (req:the-loop-sees-unconfirmed-steps-and-uncited-premises, Anthony 2026-10-17, after the primes trial). It changes nothing about whether the node holds: its truth is computed exactly as before. ABSENT MEANS NOBODY SAID, and reads as not given: no default, so nothing is written onto an existing node." }
+        claimed_by: { type: string, indexed: true, fulltext: true, description: "THE NAMED PARTY WHO CLAIMS THIS, when one does and nobody here has verified it (req:a-claim-made-by-a-named-party-and-not-yet-verified-reads-claimed, Anthony 2026-10-23): \"OpenAI\", \"Kempe\". On a statement, or on the premise or step that is the claimant's argument (\"their proof is correct\"). While nothing in the design establishes it and nothing refutes it, it — and what rests on it — reads `claimed` (\"claimed by OpenAI, unverified\"), never `unproven` or `open`; a what-if that drops the claimant's argument reads it `open` again. It changes no truth: a claim is never read as shown. ABSENT MEANS NOBODY SAID; no default." }
+        statement_kind: { type: enum, values: [theorem, lemma, corollary, proposition, definition, axiom, conjecture, hypothesis, falsum, objection, reply, unstated_premise, method_rule, evidence, judgement, bridge, failed_route], indexed: true, description: "WHAT THIS STATEMENT IS, IN MATHEMATICS (req:a-proof-is-designed-with-a-skill-and-the-tools-fit-mathematics, Anthony 2026-10-17): `theorem` (a result the reasoning sets out to show), `lemma` (a result shown on the way), `corollary` (a result that follows from one already shown), `proposition` (a result of lesser weight than a theorem), each of the four reading `stated` until a step concludes it, `definition` and `axiom` (what the reasoning starts from: each reads TAKEN AS GIVEN, a stated foundation), `conjecture` (claimed, not shown: it reads `open` until a step shows it, and `refuted` once an objection that holds refutes it), `hypothesis` (a supposition or hypothesis taken up for the sake of argument — a reductio's \"suppose not\", an induction hypothesis, a case of a case split: a step takes it up as an `assumed` premise; it reads `assumed` while open and `discharged` once a step discharges it, never `stated, not shown`, and it is never taken as given), or `falsum` (a CONTRADICTION derived inside a reductio, ⊥: it reads FALSE, never `holds` — what its derivation shows is that the assumptions under it cannot all hold, so a step resting on it is read by whether it is DERIVED, and the reductio that discharges a supposition under it holds; one derived under no open assumption reads `inconsistent`, since the foundations it rests on contradict each other) (req:a-proof-can-state-a-contradiction-cases-suppositions-and-cited-theorems, Anthony 2026-10-18). A theorem, lemma or corollary marked `taken_as_given` is a result CITED FROM ELSEWHERE, never a foundation (a proposition taken as given stays a stated position an argument starts from, as before): it reads `cited` (not proved here) when an Artifact pinned by a checksum DOCUMENTS it — its source, read and pinned — and `cited_unverified` otherwise (recalled, or named only in `source` text): what rests on an unverified citation reads `conditional` on it, never plain `holds`. A field of its own rather than a value of `kind`, whose values describe software (functional, quality, business) and keep their meaning. Read in reasoning_report and as `statement_reading` on get_node; it changes no truth by itself except that a definition or axiom is taken as given, a cited result holds as cited, and a falsum is false. AND IN A LINE OF REASONING THAT IS NOT A PROOF (req:statement-kinds-cover-an-objection-a-reply-an-unstated-premise-and-a-method-rule, Anthony 2026-10-18): `objection` (a statement drawn as an opposing CONTRADICTS against a claim, a premise or a step: it reads by how it stands — `refutes`, `stands`, `answered`, or `conceded` when a reply grants it), `reply` (an objection to an objection: it reads `answers` while it holds, `stands`, `answered`, or `concedes` when it grants the objection and moves the argument on), `unstated_premise` (a premise the argument relies on without saying it, made explicit: it reads by its own truth, and is not taken as given unless it says so) or `method_rule` (a rule of method the reasoning follows, such as \"accept only what is clear and distinct\": taken as given by choice, like a definition or axiom, unless it says `taken_as_given: false`). AND FROM UNCERTAIN EVIDENCE (req:evidence-carries-its-source-grade-and-confidence-and-is-not-intent, Anthony 2026-10-19, extended 2026-10-20): `evidence` (a report, study, survey or measurement: \"the report says X\" — it reads `cited_as_evidence` when an Artifact pinned by a checksum DOCUMENTS it, its source read and pinned, and `evidence_unverified` otherwise; it holds AS EVIDENCE, so what rests on it reads `supported` by evidence, never `shown` or `proven`, and conditional on it while it is unverified — distinct from a cited theorem, which is a result proved elsewhere) or `judgement` (an analytic judgement drawn from evidence, with its `confidence`: it reads by the steps that conclude it, and never as intent awaiting the owner's word). AND ACROSS FIELDS (dec:idea-a-bridge-premise-says-a-formal-statement-models-a-claim, option b, Anthony 2026-10-22 after the Lucas–Penrose trial): `bridge` (a TRANSLATION PREMISE: \"the formal statement F models the claim P\" — \"F expresses (C)\", \"the Coq statement models the theorem\". It reads `bridge`: it holds as the step a cross-domain argument takes, and what rests on it reads CONDITIONAL on it (`rests_on_bridges`), never plain `holds`; it is an ordinary premise, never an assumed one, so an objection aimed at it contests every claim resting on it; reasoning_report lists it under `bridges`, apart from cited theorems, definitions and uncited premises; and a what-if that drops it leaves the formal statement standing while the claim it carried goes unsupported (`bridges_lost`)). AND IN A SEARCH (req:a-failed-route-is-a-record-of-its-own-read-back-with-the-reasoning, Anthony 2026-10-30, option (a) of dec:idea-the-preserved-search-is-a-deliverable-of-working-a-proof-hole): `failed_route` (a ROUTE THAT WAS TRIED AND FAILS, a record of its own rather than prose: `statement` says what was tried, `route_to` names the claim it was a route to, `fails_at` says the step at which it fails (and `fails_at_step` names that step or statement when the design holds it), `fails_because` why it fails there, and `route_rests_on` what it rests on. On a Requirement only. It reads `failed_route`: a record of the space ruled out, which SUPPORTS NOTHING AND REFUTES NOTHING — it is never a premise, an assumption or a conclusion of a step (add_inference refuses it), its truth is never `holds`, and no claim reads proven, refuted, contested or open because of it, so it is never a gap, a debt or a hole. Its references are properties, never edges, so no walk crosses them: a what-if on what it rests on never reaches it. reasoning_report reads it in full under the claim it was a route to (`failed_routes`) and counts it in the report's `failed_routes`; search_design finds it by its words and names its `route_to`). Written by add_requirement / add_constraint `statement_kind`. ABSENT MEANS NOBODY SAID; no default." }
+        source_reliability: { type: enum, values: [A, B, C, D, E, F], indexed: true, description: "HOW RELIABLE THE SOURCE OF A PIECE OF EVIDENCE IS, on the Admiralty scale (STANAG 2511): A completely reliable, B usually reliable, C fairly reliable, D not usually reliable, E unreliable, F reliability cannot be judged (req:evidence-carries-its-source-grade-and-confidence-and-is-not-intent). A grade the owner gives; reflow2 reads it back and never changes a truth by it. Written by add_requirement / add_constraint `source_reliability`. ABSENT MEANS NOBODY SAID." }
+        information_credibility: { type: enum, values: ["1", "2", "3", "4", "5", "6"], indexed: true, description: "HOW CREDIBLE THE INFORMATION ITSELF IS, on the Admiralty scale: 1 confirmed by other sources, 2 probably true, 3 possibly true, 4 doubtful, 5 improbable, 6 truth cannot be judged (req:evidence-carries-its-source-grade-and-confidence-and-is-not-intent). Read back beside `source_reliability` (\"B2\"); it changes no truth. ABSENT MEANS NOBODY SAID." }
+        reported_at: { type: string, indexed: true, description: "WHEN THE EVIDENCE WAS REPORTED, observed or published, as a plain date — the report's own date, not when it was recorded here (req:evidence-carries-its-source-grade-and-confidence-and-is-not-intent). ABSENT MEANS NOBODY SAID." }
+        confidence: { type: enum, values: [low, moderate, high], indexed: true, description: "THE CONFIDENCE OF AN ANALYTIC JUDGEMENT, in the ICD 203 style: low, moderate or high (req:evidence-carries-its-source-grade-and-confidence-and-is-not-intent). The analyst's own grade, read back in reasoning_report and on get_node; it changes no truth, which stays what the judgement's steps compute. ABSENT MEANS NOBODY SAID." }
+        silent_on: { type: "list:string", description: "THE CASES THIS PRINCIPLE GIVES NO VERDICT ON, by id (item 8 of req:small-read-back-faults-from-the-cogito-trial-are-fixed: the trolley trial could record a principle silent on a case only in text). Silent is neither for nor against: no step applies the principle to the case, and none should. Read back on the claim (reasoning_report `silent_on`). Written by add_requirement / add_constraint `silent_on`. ABSENT MEANS NOBODY SAID." }
+        same_formula_as: { type: string, node_ref: true, description: "THE FORMULA THIS STATEMENT IS AN OCCURRENCE OF, by id (dec:idea-one-formula-under-several-suppositions-is-one-node-or-one-per-occurrence, option b, accepted 2026-10-20; item 3 of req:natural-deduction-gaps-from-the-logic-rung-are-closed). One formula derived under several suppositions — the contradiction ⊥ in each of twenty reductios — is one record per occurrence, because one shared record would close a circle through the reductios that the design refuses; each occurrence names the first, and the read-back groups them as one formula (reasoning_report `formulas`). It changes no truth: each occurrence reads by its own derivation. Written by add_requirement / add_constraint `same_formula_as`. ABSENT MEANS IT IS ITS OWN FORMULA." }
+        variables: { type: "list:string", description: "THE VARIABLES THIS STATEMENT MENTIONS, by name (`n`, `L`), free in it: \"every n ≥ 2 has a prime divisor\" mentions n. Read by the generalization check beside `fixes` and shown on a step that generalizes over one. Written by the capture tool's `variables`. ABSENT MEANS NOBODY SAID." }
+        fixes: { type: "list:string", description: "THE VARIABLES THIS RECORD BINDS TO A SPECIFIC VALUE, each as `name=value` (`n=40`, `L=all the primes`) or a bare name: it is about that one value, not an arbitrary one. A step that GENERALIZES OVER a variable (`Inference.generalizes_over`) does not hold when anything it rests on, at any depth, fixes that variable — a computation at n = 40 proves nothing for every n. Written by the capture tool's `fixes`. ABSENT MEANS IT FIXES NOTHING." }
+        route_to: { type: string, node_ref: true, indexed: true, description: "ON A FAILED ROUTE (`statement_kind: failed_route`): THE CLAIM IT WAS A ROUTE TO, by id — the hole the route tried to close: a conjecture, a lemma, a theorem, or a step (read then under the claim that step concludes) (req:a-failed-route-is-a-record-of-its-own-read-back-with-the-reasoning). A typed link, not prose: it must name a node of this design when written. reasoning_report reads the route in full under that claim (`failed_routes`), and nothing about the claim's own reading moves: a failed route rules out a way to it, never the claim. A PROPERTY, NEVER AN EDGE, so no walk crosses it. Written by add_requirement's `route_to`, refused on any other statement. ABSENT MEANS THE ROUTE NAMES NO CLAIM, and the read-back says so." }
+        fails_at: { type: string, fulltext: true, description: "ON A FAILED ROUTE: THE STEP AT WHICH IT FAILS, in words — \"the passage from the L² bound to the L∞ bound\", \"the third case of the induction\" (req:a-failed-route-is-a-record-of-its-own-read-back-with-the-reasoning). Searched. Name the record of that step in `fails_at_step` when the design holds it. Written by add_requirement's `fails_at`, refused on any other statement. ABSENT MEANS NOBODY SAID, and the route is counted as not naming its step." }
+        fails_at_step: { type: string, node_ref: true, description: "ON A FAILED ROUTE: THE STEP OR STATEMENT OF THIS DESIGN AT WHICH IT FAILS, by id, when the design holds it — an Inference whose rule does not hold for the route, or the lemma the route needed (req:a-failed-route-is-a-record-of-its-own-read-back-with-the-reasoning; the heat rung of 2026-10-22 had no way to say \"this is the step that fails\" and drew DEPENDS_ON edges that inflated a what-if to 40 nodes). A typed link, not an edge: no walk crosses it, and the step's own reading never moves because of it. Written by add_requirement's `fails_at_step`, refused on any other statement. ABSENT MEANS THE STEP IS SAID ONLY IN WORDS, if at all." }
+        fails_because: { type: string, fulltext: true, description: "ON A FAILED ROUTE: WHY IT FAILS THERE, in words — the obstruction: a counterexample, a bound too weak, a hypothesis the step needs and the route cannot supply (req:a-failed-route-is-a-record-of-its-own-read-back-with-the-reasoning). Searched, so a later reader finds the route by its obstacle. Written by add_requirement's `fails_because`, refused on any other statement. ABSENT MEANS NOBODY SAID, and the route is counted as not naming its reason." }
+        would_hold_if: { type: string, fulltext: true, description: "ON A FAILED ROUTE: THE NATURAL CONDITION UNDER WHICH IT WOULD GO THROUGH, in words, with its connective — \"if f is Boolean-valued\", \"with exp(d) in place of poly(d)\" (req:a-failed-route-records-the-natural-condition-under-which-it-would-hold). Written only when the condition is natural, never a trivial one (a constant function, d = 1), so a dead end for one claim is kept as a possible result for another. Read back with the route, under its claim. IT CHANGES NO READING: the route still fails for its claim, and the condition is neither a hypothesis of that claim nor a result shown. Searched. Written by add_requirement's `would_hold_if`, refused on any other statement. ABSENT MEANS NOBODY SAID, and the route is never counted as missing it." }
+        route_rests_on: { type: "list:string", description: "ON A FAILED ROUTE: WHAT IT RESTS ON, by id — the records of this design the route built on: the lemmas, definitions, cited results or steps it used (req:a-failed-route-is-a-record-of-its-own-read-back-with-the-reasoning). Read back with each one's name, so a reader sees what a changed foundation might reopen. NEVER PREMISES: the route supports nothing, so these are not what any claim rests on, they are never in a step's premises, and a what-if on one of them never reaches the route. Each must name a node of this design when written. Written by add_requirement's `route_rests_on` (overwrites), refused on any other statement. ABSENT MEANS NOBODY SAID." }
+        status: { type: enum, values: [proposed, accepted, deferred, dropped, met], default: proposed, indexed: true }
+        lineage: { type: enum, values: [original, decomposed, derived], default: original, indexed: true, description: "Where this requirement came from, which is distinct from `provenance` (how it entered the graph). `original` is the stakeholder's own word (see below for one chosen through a Decision). `decomposed` is a 1:1 split of a parent adding no new information — it DECOMPOSES that parent, and satisfying every child satisfies it. `derived` is a requirement a DECISION brought into existence — it is GOVERNED_BY that Decision, whose support is its reason to exist (reasoning about it is recorded on the Decision, never as a chain concluding the requirement), and if the decision loses its support or is re-opened the requirement may lose its reason to exist. Two kinds are both `derived`: technical necessity nobody asked for, forced by a design decision; and the owner's own words chosen THROUGH a Decision (the option they picked, stated as intent). Since 2026-10-18 (req:an-edge-names-the-claim-that-argues-for-it-and-a-governed-requirement-reads-its-reason-to-exist, item 5) the second is named here: until then `derived` read as the first alone, and a requirement stating an owner's choice was left `original` for want of a word. `original` is the owner's word stated directly, with no Decision standing behind it. The classes behave differently under delivery roll-up and under re-forking, which is why the distinction is stored rather than inferred." }
+        provenance: { type: enum, values: [authored, planned, inferred, healed, reconciled, imported], default: authored, indexed: true, description: "How this node entered the graph. Same vocabulary as Fragment.provenance. `inferred` is the load-bearing one: a requirement read back out of the code that implements it is satisfied by construction and can never contradict anything, so it must be distinguishable from one a stakeholder actually stated." }
+        # Added 2026-07-28 by req:publishable-promise, found by a real cross-repo
+        # trial: dynograph-foundation published its surface to reflow2 and could
+        # not express the one commitment its consumer most needed — that
+        # `open_rocksdb` fails loud rather than silently falling back to memory.
+        # export_surface withholds every Requirement as internal, and behavioural
+        # commitments LIVE in Requirements, so the published surface carried
+        # structure and no promises. The consumer's build file ended up asserting
+        # the provider's promise in a code comment, on the wrong side of the seam,
+        # where the provider would never see it change.
+        #
+        # Same enum, same default and the same reason for the default as
+        # Interface.designation: publishing is a commitment, and defaulting to it
+        # would assert one nobody made. Most requirements are internal intent and
+        # must stay withheld — this is opt-in, per requirement.
+        designation: { type: enum, values: [internal, published], indexed: true, description: "Whether this requirement is a PROMISE THIS DESIGN PUBLISHES — a behavioural commitment a consumer is entitled to rely on — or internal intent nobody outside gets to see. `published` is what an ICD states in prose and what no structural export can carry: 'fails loud rather than falling back', 'ordering is preserved', 'an empty result means no match, not an error'. Read by `export_surface`, which withholds every `internal` requirement and carries every `published` one, so a promise travels with the boundary it constrains and every existing drift and reconcile check applies to it unchanged. Default `internal` on purpose (req:publishable-promise): most requirements are the design's own reasoning, and publishing one is a commitment that must be made deliberately — the same rule as Interface.designation. NOT a claim the promise is kept: whether it held is its verification and drift history, which is evidence rather than a property anyone sets." }
+      embedding_field: statement
+      resolution: { strategy: fuzzy_then_vector, fuzzy_threshold: 80 }
+      discrimination:
+        cues:
+          - "it has to…"
+          - "it needs to…"
+          - "it should deliver…"
+          - "the system must provide…"
+        confused_with:
+          - type: Constraint
+            why: >
+              A Requirement states what must be DELIVERED; a Constraint BOUNDS what is
+              allowed. The subject of the sentence is irrelevant — a prohibition or a
+              number with a unit is a Constraint even when it is phrased about the
+              thing rather than the team. Conflating them leaves prohibitions
+              reporting unsatisfied forever, because nothing can ever deliver a
+              prohibition.
+          - type: Capability
+            why: >
+              A Requirement is the NEED; a Capability is the FUNCTION that serves it.
+              "it must keep working offline" is the need, "polls the sensors from local
+              storage" is the function. One SATISFIES the other; they are not two
+              names for the same statement.
+        counter_example: >
+          "the water can never drop below 68 degrees" is NOT a Requirement. It is a
+          numeric prohibition, so it is a Constraint. Filed as a Requirement on a live
+          site on 2026-09-19 (flo2 F24), which is the misclassification this block
+          exists to prevent.
+      # WHAT MATHEMATICS CALLS THIS (req:the-vocabulary-is-served-in-a-fields-own-terms).
+      # Served in describe_schema and find_tools, never in tools/list. One term,
+      # one home per field; tests/a_fields_own_terms_have_one_home.rs holds the table.
+      also_called:
+        mathematics:
+          - term: theorem
+            means: >-
+              A statement the work sets out to show, held as a Requirement. It is SHOWN
+              when its status is `met` or it reads as delivered. It is PROVEN only when
+              every step it rests on is confirmed (`confirmed_how` is `person` or
+              `checker`), computed by `proof_status` on the conclusion
+              (req:a-design-can-be-a-proof). The Requirement is the statement, never
+              its proof.
+          - term: proposition
+            means: >-
+              A statement to be shown, usually of less weight than a theorem: a
+              Requirement, read exactly as a theorem is. SHOWN when its status is `met`
+              or it reads as delivered; PROVEN only when every step it rests on is
+              confirmed (req:a-design-can-be-a-proof).
+          - term: lemma
+            means: >-
+              An intermediate statement, shown so that another can rest on it: a
+              Requirement like any other. What it supports is recorded by the steps it
+              is a premise of (PREMISE_OF into an Inference), never by a different type.
+              SHOWN when its status is `met` or it reads as delivered; PROVEN only when
+              every step it rests on is confirmed (req:a-design-can-be-a-proof).
+          - term: corollary
+            means: >-
+              A statement that follows readily from one already shown: a Requirement.
+              Following readily is not following automatically: it is SHOWN only by its
+              own status or delivery, never because the statement it follows from is
+              shown.
+          - term: conjecture
+            means: >-
+              A statement put forward and not yet shown: a Requirement whose status is
+              not `met` and that does not read as delivered. `proposed` says nobody has
+              taken it on, `accepted` that its owner has; neither says it holds. It is
+              not a hypothesis: a hypothesis is assumed, a conjecture is still to be
+              shown.
+      extraction_hint: >
+        A stated need or goal the design must satisfy — the bridge between raw
+        intent and concrete Capabilities. Extract one per distinct need. A
+        Capability later SATISFIES one or more Requirements.
+
+    Constraint:
+      properties:
+        name: { type: string, required: true, indexed: true, fulltext: true }
+        distinct_from: { type: "list:string", description: "Ids the writer READ at the near-match check and judged to be a DIFFERENT thing from this one — kept on the node the capture created, so a later reader can tell a judgement from a node nobody compared (was the older one seen?). Written by the capture tool when it is passed `distinct_from`; ADDITIVE, because a judgement is history, and an id naming nothing is reported and not kept. ABSENT MEANS NO JUDGEMENT WAS RECORDED — never \"judged the same\": the guard only asks when something close exists, and every node written before 2026-09-30 carries none. The other two answers to the same check leave their own record: sharpening revises the existing node, and `replaces` draws OBSOLETES from this node to the one it takes the place of (fact:root-cause-a-status-that-falls-behind-reality-is-silent-and-a-superseding-capability-leaves-no-trace-2026-09-30)." }
+        statement: { type: string, required: true, fulltext: true }
+        category: { type: enum, values: [technical, business, operational, physical, regulatory, budget, schedule, kpp], default: technical, indexed: true, description: "`kpp` marks a KEY PERFORMANCE PARAMETER: inviolable intent, in the acquisition sense — a threshold that, if missed, fails the effort regardless of how well everything else went. Distinct from an ordinary Constraint (a limit imposed on the design, tradeable against other limits) and from a Requirement (a goal to achieve). Modelled as a Constraint subtype rather than its own node type on the user's call (2026-07-25) because the quantity/limit/direction triple and the budget rollup are exactly what a KPP needs and already exist. Its violations are computed, never remembered, and are ranked above ordinary gaps." }
+        source: { type: string, description: "Who or what stated it — a test plan, a standard, a person, a report (item 12 of req:small-read-back-faults-from-the-cogito-trial-are-fixed: add_constraint had no `source`). Text only: a source counts as CITED only through an Artifact that DOCUMENTS the constraint. Written by add_constraint `source`." }
+        concern: { type: enum, values: [core, logistics, sustainment, safety, security, cost, schedule, manufacturability, usability, environmental, other], default: core, indexed: true, description: "Cross-cutting concern (ILS facet). Lets logistics/sustainment limits be filtered without a separate node type." }
+        priority: { type: enum, values: [low, medium, high, critical], default: medium, indexed: true }
+        rationale: { type: string, fulltext: true }
+        taken_as_given: { type: bool, description: "TAKEN AS GIVEN: a definition or axiom the reasoning starts from and does not argue for. A premise marked so reads as a STATED FOUNDATION, never as an uncited premise, in reasoning_report, loop_status and detect_gaps (req:the-loop-sees-unconfirmed-steps-and-uncited-premises, Anthony 2026-10-17, after the primes trial). It changes nothing about whether the node holds: its truth is computed exactly as before. ABSENT MEANS NOBODY SAID, and reads as not given: no default, so nothing is written onto an existing node." }
+        claimed_by: { type: string, indexed: true, fulltext: true, description: "THE NAMED PARTY WHO CLAIMS THIS, when one does and nobody here has verified it (req:a-claim-made-by-a-named-party-and-not-yet-verified-reads-claimed, Anthony 2026-10-23): \"OpenAI\", \"Kempe\". On a statement, or on the premise or step that is the claimant's argument (\"their proof is correct\"). While nothing in the design establishes it and nothing refutes it, it — and what rests on it — reads `claimed` (\"claimed by OpenAI, unverified\"), never `unproven` or `open`; a what-if that drops the claimant's argument reads it `open` again. It changes no truth: a claim is never read as shown. ABSENT MEANS NOBODY SAID; no default." }
+        statement_kind: { type: enum, values: [theorem, lemma, corollary, proposition, definition, axiom, conjecture, hypothesis, falsum, objection, reply, unstated_premise, method_rule, evidence, judgement, bridge], indexed: true, description: "WHAT THIS STATEMENT IS, IN MATHEMATICS (req:a-proof-is-designed-with-a-skill-and-the-tools-fit-mathematics, Anthony 2026-10-17): `theorem` (a result the reasoning sets out to show), `lemma` (a result shown on the way), `corollary` (a result that follows from one already shown), `proposition` (a result of lesser weight than a theorem), each of the four reading `stated` until a step concludes it, `definition` and `axiom` (what the reasoning starts from: each reads TAKEN AS GIVEN, a stated foundation), `conjecture` (claimed, not shown: it reads `open` until a step shows it, and `refuted` once an objection that holds refutes it), `hypothesis` (a supposition or hypothesis taken up for the sake of argument — a reductio's \"suppose not\", an induction hypothesis, a case of a case split: a step takes it up as an `assumed` premise; it reads `assumed` while open and `discharged` once a step discharges it, never `stated, not shown`, and it is never taken as given), or `falsum` (a CONTRADICTION derived inside a reductio, ⊥: it reads FALSE, never `holds` — what its derivation shows is that the assumptions under it cannot all hold, so a step resting on it is read by whether it is DERIVED, and the reductio that discharges a supposition under it holds; one derived under no open assumption reads `inconsistent`, since the foundations it rests on contradict each other) (req:a-proof-can-state-a-contradiction-cases-suppositions-and-cited-theorems, Anthony 2026-10-18). A theorem, lemma or corollary marked `taken_as_given` is a result CITED FROM ELSEWHERE, never a foundation (a proposition taken as given stays a stated position an argument starts from, as before): it reads `cited` (not proved here) when an Artifact pinned by a checksum DOCUMENTS it — its source, read and pinned — and `cited_unverified` otherwise (recalled, or named only in `source` text): what rests on an unverified citation reads `conditional` on it, never plain `holds`. A field of its own rather than a value of `kind`, whose values describe software (functional, quality, business) and keep their meaning. Read in reasoning_report and as `statement_reading` on get_node; it changes no truth by itself except that a definition or axiom is taken as given, a cited result holds as cited, and a falsum is false. AND IN A LINE OF REASONING THAT IS NOT A PROOF (req:statement-kinds-cover-an-objection-a-reply-an-unstated-premise-and-a-method-rule, Anthony 2026-10-18): `objection` (a statement drawn as an opposing CONTRADICTS against a claim, a premise or a step: it reads by how it stands — `refutes`, `stands`, `answered`, or `conceded` when a reply grants it), `reply` (an objection to an objection: it reads `answers` while it holds, `stands`, `answered`, or `concedes` when it grants the objection and moves the argument on), `unstated_premise` (a premise the argument relies on without saying it, made explicit: it reads by its own truth, and is not taken as given unless it says so) or `method_rule` (a rule of method the reasoning follows, such as \"accept only what is clear and distinct\": taken as given by choice, like a definition or axiom, unless it says `taken_as_given: false`). AND FROM UNCERTAIN EVIDENCE (req:evidence-carries-its-source-grade-and-confidence-and-is-not-intent, Anthony 2026-10-19, extended 2026-10-20): `evidence` (a report, study, survey or measurement: \"the report says X\" — it reads `cited_as_evidence` when an Artifact pinned by a checksum DOCUMENTS it, its source read and pinned, and `evidence_unverified` otherwise; it holds AS EVIDENCE, so what rests on it reads `supported` by evidence, never `shown` or `proven`, and conditional on it while it is unverified — distinct from a cited theorem, which is a result proved elsewhere) or `judgement` (an analytic judgement drawn from evidence, with its `confidence`: it reads by the steps that conclude it, and never as intent awaiting the owner's word). AND ACROSS FIELDS (dec:idea-a-bridge-premise-says-a-formal-statement-models-a-claim, option b, Anthony 2026-10-22 after the Lucas–Penrose trial): `bridge` (a TRANSLATION PREMISE: \"the formal statement F models the claim P\" — \"F expresses (C)\", \"the Coq statement models the theorem\". It reads `bridge`: it holds as the step a cross-domain argument takes, and what rests on it reads CONDITIONAL on it (`rests_on_bridges`), never plain `holds`; it is an ordinary premise, never an assumed one, so an objection aimed at it contests every claim resting on it; reasoning_report lists it under `bridges`, apart from cited theorems, definitions and uncited premises; and a what-if that drops it leaves the formal statement standing while the claim it carried goes unsupported (`bridges_lost`)). Written by add_requirement / add_constraint `statement_kind`. ABSENT MEANS NOBODY SAID; no default." }
+        source_reliability: { type: enum, values: [A, B, C, D, E, F], indexed: true, description: "HOW RELIABLE THE SOURCE OF A PIECE OF EVIDENCE IS, on the Admiralty scale (STANAG 2511): A completely reliable, B usually reliable, C fairly reliable, D not usually reliable, E unreliable, F reliability cannot be judged (req:evidence-carries-its-source-grade-and-confidence-and-is-not-intent). A grade the owner gives; reflow2 reads it back and never changes a truth by it. Written by add_requirement / add_constraint `source_reliability`. ABSENT MEANS NOBODY SAID." }
+        information_credibility: { type: enum, values: ["1", "2", "3", "4", "5", "6"], indexed: true, description: "HOW CREDIBLE THE INFORMATION ITSELF IS, on the Admiralty scale: 1 confirmed by other sources, 2 probably true, 3 possibly true, 4 doubtful, 5 improbable, 6 truth cannot be judged (req:evidence-carries-its-source-grade-and-confidence-and-is-not-intent). Read back beside `source_reliability` (\"B2\"); it changes no truth. ABSENT MEANS NOBODY SAID." }
+        reported_at: { type: string, indexed: true, description: "WHEN THE EVIDENCE WAS REPORTED, observed or published, as a plain date — the report's own date, not when it was recorded here (req:evidence-carries-its-source-grade-and-confidence-and-is-not-intent). ABSENT MEANS NOBODY SAID." }
+        confidence: { type: enum, values: [low, moderate, high], indexed: true, description: "THE CONFIDENCE OF AN ANALYTIC JUDGEMENT, in the ICD 203 style: low, moderate or high (req:evidence-carries-its-source-grade-and-confidence-and-is-not-intent). The analyst's own grade, read back in reasoning_report and on get_node; it changes no truth, which stays what the judgement's steps compute. ABSENT MEANS NOBODY SAID." }
+        silent_on: { type: "list:string", description: "THE CASES THIS PRINCIPLE GIVES NO VERDICT ON, by id (item 8 of req:small-read-back-faults-from-the-cogito-trial-are-fixed: the trolley trial could record a principle silent on a case only in text). Silent is neither for nor against: no step applies the principle to the case, and none should. Read back on the claim (reasoning_report `silent_on`). Written by add_requirement / add_constraint `silent_on`. ABSENT MEANS NOBODY SAID." }
+        same_formula_as: { type: string, node_ref: true, description: "THE FORMULA THIS STATEMENT IS AN OCCURRENCE OF, by id (dec:idea-one-formula-under-several-suppositions-is-one-node-or-one-per-occurrence, option b, accepted 2026-10-20; item 3 of req:natural-deduction-gaps-from-the-logic-rung-are-closed). One formula derived under several suppositions — the contradiction ⊥ in each of twenty reductios — is one record per occurrence, because one shared record would close a circle through the reductios that the design refuses; each occurrence names the first, and the read-back groups them as one formula (reasoning_report `formulas`). It changes no truth: each occurrence reads by its own derivation. Written by add_requirement / add_constraint `same_formula_as`. ABSENT MEANS IT IS ITS OWN FORMULA." }
+        variables: { type: "list:string", description: "THE VARIABLES THIS STATEMENT MENTIONS, by name (`n`, `L`), free in it: \"every n ≥ 2 has a prime divisor\" mentions n. Read by the generalization check beside `fixes` and shown on a step that generalizes over one. Written by the capture tool's `variables`. ABSENT MEANS NOBODY SAID." }
+        fixes: { type: "list:string", description: "THE VARIABLES THIS RECORD BINDS TO A SPECIFIC VALUE, each as `name=value` (`n=40`, `L=all the primes`) or a bare name: it is about that one value, not an arbitrary one. A step that GENERALIZES OVER a variable (`Inference.generalizes_over`) does not hold when anything it rests on, at any depth, fixes that variable — a computation at n = 40 proves nothing for every n. Written by the capture tool's `fixes`. ABSENT MEANS IT FIXES NOTHING." }
+        # BL-11: a numeric budget. `quantity` names what is budgeted with its
+        # unit ("mass_kg", "latency_ms", "cost_usd"); `limit` is the number;
+        # `direction` says which side violates. Contributions live on the
+        # CONSTRAINS edges to the parts that spend the budget.
+        quantity: { type: string, indexed: true, description: "Unit-bearing name of the budgeted quantity — e.g. mass_kg, latency_ms, power_w, cost_usd." }
+        unit: { type: string, indexed: true, description: "THE UNIT `limit` IS IN, stated explicitly — `kg`, `ms`, `N·s`, `USD` — rather than read off a suffix of `quantity`. Added 2026-09-16 (req:a-project-declares-its-unit-system-as-a-governed-rule-and-undeclared-or-off-system-units-are-reported): budget_report adds a CONSTRAINS `contribution` to the total only when its `unit` matches this one, reports a mismatch or a silent side, and the unit sweep reports a budget with a `limit` and no unit. Absent means nobody said; the sweep says so." }
+        limit: { type: float, description: "The budget number, in the quantity's unit." }
+        direction: { type: enum, values: [maximum, minimum, setpoint], description: "maximum = total must stay at or under the limit; minimum = at or over; setpoint = a value the thing is HELD AT, not a budget — a test parameter such as \"carrier 9.4 GHz\" (item 12 of req:small-read-back-faults-from-the-cogito-trial-are-fixed): its `limit` is the value, budget_report reads it ungated and never exceeded, and its truth is never a budget verdict. Read as `maximum` when absent. NO SCHEMA DEFAULT since 2026-10-17: add_constraint writes `maximum` itself when it is given a `limit` and no direction, so a budget reads exactly as before, while a definition or an axiom recorded as a Constraint carries no budget words at all (the primes trial: every definition read `direction: maximum`). A Constraint stored with it keeps it." }
+        composition: { type: enum, values: [sum, path, each], indexed: true, description: "HOW THE BUDGETED QUANTITY COMPOSES, which is the rollup budget_report's verdict reads (req:a-budget-says-whether-its-parts-add-up-or-run-along-a-path, Anthony 2026-09-29): `sum` — every contribution adds (mass, cost, area); `each` — every part meets the limit ON ITS OWN, nothing adds (a setback, a clearance, a separation distance, each unit against its own area): the verdict reads the worst stated part and names it, and a limit with no stated part reads incomplete (dec:a-limit-each-part-meets-on-its-own-is-composition-each, Anthony 2026-10-24); `path` — the quantity accumulates along a DEPENDS_ON chain among the contributors and parallel branches overlap (end-to-end latency), so the verdict reads the heaviest dependency path. DECLARED, NEVER INFERRED: the same unit composes both ways (CPU-milliseconds across a batch add up; latency along a request does not), so reading it off the unit would silently change verdicts. NO DEFAULT: absent means nobody said, the verdict reads the sum as it always has, and the report names any path total it did not read. A `path` budget with no dependency drawn among its contributors, a cycle, or a `minimum` direction reaches no numeric verdict — it reports `incomplete` and says why." }
+        margin: { type: float, description: "HEADROOM THE OWNER WANTS KEPT inside the limit, in the limit's unit: with `direction: maximum` the budget closes only when total <= limit - margin, with `minimum` when total >= limit + margin. Read by closure_report's budgets leg; budget_report's verdict is against the bare limit. Absent means no margin was declared, and the closure leg says how many budgets declared one." }
+        objective: { type: float, description: "For a `kpp`: the OBJECTIVE value, the desired performance, where `limit` carries the THRESHOLD — the minimum acceptable. The acquisition pair: missing the threshold fails the effort, reaching the objective is what success looks like. Optional, because many KPPs state only a threshold, and inventing an objective nobody set would be a number the graph asserts on its own." }
+        limit_basis: { type: enum, values: [measured, computed, asserted], indexed: true, description: "HOW `limit` WAS OBTAINED (req:a-quantity-carries-how-it-was-obtained-and-an-unsourced-one-is-reported, Anthony 2026-09-16): `measured` — read off an instrument, a model or a tool run; `computed` — derived from other quantities by a check with an executable form; `asserted` — somebody's word. NO DEFAULT: absent means nobody said, and a number nobody said the source of is what the finding `quantity_without_source` reports. `asserted` is an allowed, visible state — a proposed number reads as a proposal, never as a measurement." }
+        limit_source: { type: string, indexed: true, description: "WHO OR WHAT THE NUMBER CAME FROM — the id where one exists: the Artifact or tool that measured it (`art:<slug>`, or the tool's name), the Verification that computed it, or the Contributor who asserted it (`who:<slug>`, `who:claude-code`). A limit with a number and no source is reported; a source that is the agent is allowed and visible. This is the whole of what a design tool can do about a made-up number: make it look different from a sourced one." }
+        limit_measured_at: { type: string, description: "When a `measured` limit was taken, where the caller said — the same reason CONSTRAINS.measured_at exists: a measurement is a statement about a system at a moment and is the one basis that goes stale." }
+      embedding_field: statement
+      resolution: { strategy: fuzzy_then_vector, fuzzy_threshold: 80 }
+      discrimination:
+        cues:
+          - "must never…"
+          - "can never…"
+          - "cannot…"
+          - "may not…"
+          - "shall not…"
+          - "is not allowed to…"
+          - "it may only be A, B or C — a closed set of permitted values, an enum, a status list"
+          - "a number with a unit — under 200ms, no more than 40kg, £3k"
+        confused_with:
+          - type: Requirement
+            why: >
+              A Constraint BOUNDS what is allowed; a Requirement states what must be
+              DELIVERED. ⚠️ THE SUBJECT IS IRRELEVANT. Until 2026-09-22 this rule was
+              scoped to "we must never…" while Requirement claimed "it must never…",
+              so the routing turned on the pronoun — and a prohibition about the
+              THING went to the wrong type.
+        counter_example: >
+          "the outdoor unit must send a reading every five minutes" is NOT a
+          Constraint — nothing is bounded, a behaviour is required, so it is a
+          Requirement. The test is whether the sentence forbids or limits (Constraint)
+          or obliges (Requirement).
+      # WHAT MATHEMATICS CALLS THIS (req:the-vocabulary-is-served-in-a-fields-own-terms).
+      # Served in describe_schema and find_tools, never in tools/list. One term,
+      # one home per field; tests/a_fields_own_terms_have_one_home.rs holds the table.
+      also_called:
+        mathematics:
+          - term: hypothesis
+            means: >-
+              What a statement assumes, held as a Constraint: it bounds the cases the
+              statement covers, and every step must respect it. It is TAKEN, never
+              shown: nothing in the design shows a hypothesis true, and a statement
+              resting on one holds only where the hypothesis does. A belief about the
+              world that can stop being true is a different thing, and whether that is
+              its own type is still open (req:assumptions-are-first-class).
+          - term: axiom
+            means: >-
+              A statement taken as true without proof, held as a Constraint that the
+              whole design must respect. Like a hypothesis it is TAKEN, never shown;
+              unlike one, it is not the assumption of a single statement. A rule about
+              how the people doing the work go about it is a DesignRule, not an axiom.
+          - term: definition
+            means: >-
+              A statement that fixes what a word or symbol means in this design, held as
+              a Constraint: every later statement must use it as defined. It asserts
+              nothing, so it is never SHOWN or PROVEN; whether anything meets the
+              definition is for the work to show.
+      extraction_hint: >
+        A limit or rule the design MUST respect (vs. a Requirement, which is a
+        goal to achieve). "Must run offline", "budget under $5k", "no PII
+        leaves the device", "fits in a 2U rack". Nodes CONSTRAINS-linked to
+        what they bind, or SATISFIES-linked from what honors them.
+
+    DesignRule:
+      properties:
+        name: { type: string, required: true, indexed: true, fulltext: true }
+        distinct_from: { type: "list:string", description: "Ids the writer READ at the near-match check and judged to be a DIFFERENT thing from this one — kept on the node the capture created, so a later reader can tell a judgement from a node nobody compared (was the older one seen?). Written by the capture tool when it is passed `distinct_from`; ADDITIVE, because a judgement is history, and an id naming nothing is reported and not kept. ABSENT MEANS NO JUDGEMENT WAS RECORDED — never \"judged the same\": the guard only asks when something close exists, and every node written before 2026-09-30 carries none. The other two answers to the same check leave their own record: sharpening revises the existing node, and `replaces` draws OBSOLETES from this node to the one it takes the place of (fact:root-cause-a-status-that-falls-behind-reality-is-silent-and-a-superseding-capability-leaves-no-trace-2026-09-30)." }
+        statement: { type: string, required: true, fulltext: true }
+        category: { type: string, indexed: true, description: "tech_stack / convention / material / methodology / standard / style." }
+        # Added 2026-09-12 for req:a-lesson-is-served-at-the-step-it-concerns —
+        # see TemporalFact.steps in temporal.yaml for the reasoning; same shape.
+        steps: { type: "list:string", description: "The served SKILL names and/or served TOOL names this rule concerns — where it is delivered: get_skill carries the rules naming that skill beside its body, and the tool list carries them on that tool's description. Validated at write against what this server serves. Optional: absent means the rule is findable but not delivered at a step." }
+        units: { type: "list:string", description: "FOR A RULE OF category `unit_system`: the unit each quantity KIND is done in, one entry per kind as `kind=unit` — `mass=kg`, `length=mm`, `energy=eV`, `time=s`. Per kind, not one blanket system, because real designs are legitimately mixed (Anthony, 2026-09-13, after the Mars Climate Orbiter account). The unit sweep reads every unit-bearing field — Constraint.unit, CONSTRAINS.unit, Interface.units — and reports a unit that is not among these as outside the declared system. Whether breaking it stops the build is `enforced`, asked like any other rule." }
+        # NO DEFAULT, DELIBERATELY (Anthony, 2026-08-08,
+        # dec:does-enforced-default-to-gate-blocking). Three states: true =
+        # violations are gate-blocking; false = advisory; ABSENT = nobody has
+        # said, which is REPORTED as unstated and never read as either.
+        #
+        # It defaulted to `true` until now, so a convention recorded in passing
+        # asserted it could fail somebody's build and then owed a detector
+        # nobody agreed to — which is how all four of this project's own
+        # enforced rules got that way, none of them chosen.
+        #
+        # Flipping the default to `false` was considered and REFUSED as unsafe:
+        # the value is materialized into the store at write time (confirmed by
+        # its presence in a 0.24.0 export, which omits unset properties), so an
+        # inherited `true` is indistinguishable from a chosen one and any
+        # migration would either silently downgrade rules somebody meant or
+        # preserve rules nobody chose, undetectably.
+        #
+        # Absence-is-reported-as-absence is this schema's own most consistent
+        # rule — VERIFIES.pinned ("unset means the scope was never stated"),
+        # Constraint.objective ("unset is a true answer"), weight_basis,
+        # DUPLICATES.basis — and `enforced` was the one place it was broken, in
+        # the dangerous direction.
+        enforced: { type: bool, description: "Whether violations are gate-blocking. THREE STATES: true = gate-blocking (and owes a detector); false = advisory; ABSENT = nobody has stated it, reported as unstated and never read as enforced. Never defaulted: whether breaking a rule should stop somebody's build is a policy about consequence, and it is the user's to state (the GATED_ON.min_level argument, one layer along)." }
+      embedding_field: statement
+      resolution: { strategy: fuzzy_then_vector, fuzzy_threshold: 80 }
+      discrimination:
+        cues:
+          - "we always…"
+          - "we never…"
+          - "how the team works, not what the thing does"
+          - "this is how we do X here — operational know-how attached to a part or a place"
+        confused_with:
+          - type: Constraint
+            why: >
+              A DesignRule governs how PEOPLE work — a review step, a house style, a
+              branching practice. A Constraint bounds what the DESIGNED THING may do.
+              "we always branch before pushing" is a rule; "the beam may not exceed
+              3 mrad" is a constraint.
+          - type: EnvironmentRule
+            why: >
+              A DesignRule is negotiable — the project chose it and can unchoose it. An
+              EnvironmentRule is what CANNOT be negotiated: a building code, a law, a
+              physical law. A flag default is a DesignRule; a fire regulation is not.
+        counter_example: >
+          "the backup command that actually works on this droplet" is a DesignRule with
+          category "runbook", NOT a Decision. Until 2026-09-18 the routing table had no
+          row for operational know-how and a droplet's whole run configuration went
+          into a Decision's prose because of it (flo2 F5).
+      extraction_hint: >
+        A chosen standard or convention the build adopts — a tech-stack choice,
+        a coding/style convention, a preferred material, a methodology. Broader
+        than a Constraint: a rule you picked, not a limit imposed on you.
+
+    Question:
+      properties:
+        question: { type: string, required: true, fulltext: true, description: "The question as it was actually put to the user, in their language. IMMUTABLE BY DESIGN AND NOT BY OVERSIGHT: no tool edits this field, because the `answer` stored beside it was given to these exact words, and rewriting them would make the record a claim about what somebody wishes they had asked. Two projects looked for an edit tool on 2026-09-02 and the absence cost them more than the wording did, so it is stated here rather than left to be discovered (dec:idea-a-recorded-questions-wording-can-be-corrected). A question asked BADLY and one overtaken by events are different facts \u2014 `withdraw_question` is for the second." }
+        gap_id: { type: string, indexed: true, description: "The gap this was asked about, when a gap raised it. ABSENT ON A QUESTION AN AGENT PUT OF ITS OWN (ask_question, req:an-agent-asks-the-owner-its-own-question-about-a-node, Anthony 2026-10-17): no detected gap stands behind it, so there is nothing to name, and readers say `origin: asker`. Required until 2026-10-17, when every question came from a gap. Deterministic, so a later session finds the question without an index. DELIBERATELY NOT `node_ref`, and the omission is a decision rather than an oversight: a gap is COMPUTED by detect_gaps and is never stored as a node, so this id resolves to nothing BY CONSTRUCTION. Measured 2026-08-29: 57 values, 0 resolve — and that is the correct reading, not rot. Declaring `node_ref` would refuse every Question this design has ever written. It is not a node reference at all; it names a finding." }
+        prompt_id: { type: string, indexed: true, description: "Id of the LLM request that phrased it, so identical phrasings are recognisable across sessions." }
+        context_setter: { type: string, fulltext: true, description: "The 1-2 sentences that placed the user back in their own design." }
+        rephrase_degraded: { type: bool, default: false, description: "True when phrasing fell back to the raw gap text — the question was still asked, and the record says how well." }
+        asked_at: { type: string, description: "When it was put to the user." }
+        answer: { type: string, fulltext: true, description: "What was said in reply, in the answerer's own words. WHO said it is `answered_by`; absent, nobody said, and it is not read as the chat user's. The design record it became is linked by ANSWERS, which answer_question's `record` draws in the same call." }
+        status: { type: enum, values: [asked, answered, withdrawn], default: asked, indexed: true }
+        asked_of: { type: string, indexed: true, node_ref: true, description: "The Contributor this question was PUT TO, when it was put to someone by name: an owner outside the chat, a delegated owner, a manager answering from elsewhere. ABSENT MEANS NOBODY WAS NAMED, and readers say so rather than guess: before 2026-09-29 every question went to whoever was in the chat, so absence is the ordinary state of every older design and never reads as a person. Written by gap_to_prompt / gaps_to_prompts (`asked_of`), refused unless it names a Contributor. `open_questions(asked_of)` and `loop_status(contributor_id)` read it (req:a-question-is-addressed-to-a-person-and-records-who-answered)." }
+        answered_by: { type: string, indexed: true, node_ref: true, description: "The Contributor who gave `answer`, when the answer named one (answer_question's `answered_by`). May differ from `asked_of`: a question put to one person can be answered by their delegate, and both are facts. ABSENT MEANS NOBODY SAID WHO ANSWERED, never the chat user by default. A later answer that names nobody CLEARS it rather than inheriting the last answerer's name." }
+        answered_via: { type: string, indexed: true, node_ref: true, description: "The AGENT (a Contributor of kind automated_agent) the answer was recorded THROUGH, when the write named one (the ACTS_FOR rung, `crate::acting`) \u2014 beside `answered_by`, the way an approval records `approved_via`, never in its place. Absent when no agent was named or the agent answered in its own name. Cleared with `answered_by` by a later answer." }
+        answered_at: { type: string, description: "When the answer was given, as the caller supplies it (the core takes no clock). Rides `answered_by`, and is cleared with it." }
+        batch: { type: string, indexed: true, description: "The name of the batch this question was put in, as the asker named it (`batch` on gaps_to_prompts / gap_to_prompt), e.g. `round-2`. Questions put together travel together: `open_questions(asked_of)` returns them grouped and in order. Never invented: absent when no batch was named." }
+        batch_position: { type: int, description: "This question's number within `batch`, from 1, in the order the questions were put, so a relay quoting \"Q4 of round-2\" resolves to a node without a scratch-file map. Kept when the question is asked again." }
+      embedding_field: question
+      resolution: { strategy: fuzzy_then_vector, fuzzy_threshold: 85 }
+      extraction_hint: >
+        A question already put to the user about a gap, and whether they have
+        answered it. Not extracted from prose — authored by the DETECT→PROMPT
+        loop so that a later session can tell what has already been asked
+        instead of re-deriving and re-asking it. ASKS_ABOUT points at the nodes
+        the gap concerned, and at any evidence the asker attached. A question
+        may be put to a named Contributor (`asked_of`), in a numbered batch,
+        and records who answered it (`answered_by`).
+
+    Contributor:
+      properties:
+        name: { type: string, required: true, indexed: true, fulltext: true }
+        description: { type: string, fulltext: true }
+        kind: { type: enum, values: [person, automated_agent, organization], default: person, indexed: true, description: "What the contributor IS — a human, an automated coding agent (Claude Code, grok build), or an organization. An agent that acts on a person's behalf ACTS_FOR them: built 2026-09-29 (req:a-write-and-an-approval-record-the-agent-and-the-person-it-acts-for). A session or request names the agent it writes THROUGH beside the person it writes FOR, and every authorship and approval it records carries the agent in `authored_via` / `reviewed_via` / `approved_via` — attribution only, never authority." }
+        handle: { type: string, indexed: true, description: "Short stable handle used to coordinate — e.g. the COORD.md board handle (@<handle>) or an agent's name. Lets the same contributor be recognised across sessions without matching on the display name." }
+      embedding_field: description
+      resolution: { strategy: fuzzy_then_vector, fuzzy_threshold: 82 }
+      extraction_hint: >
+        Who authors and decides the DESIGN itself — a person, an automated
+        coding agent, or an organization. Distinct from an Actor, which is who
+        the designed system SERVES: a Contributor sits on the *making* side, an
+        Actor on the *use* side, and conflating them blurs two different
+        lifecycles. A design node AUTHORED_BY a Contributor records whose word
+        it is — the structured "who" behind provenance's "how" — and is the one
+        identity the certainty doctrine, claims, and alternative-authorship all
+        attach to. Not extracted from design prose; recorded from who is
+        actually driving the session.
+
+  edge_types:
+
+    CONTAINS:
+      from: ["Project", "Component"]
+      to: "*"
+      reading: { form: "primitive", primitive: "part-of", frame: "structure", inverse: true, modifiers: { note: "other" }, basis: "classified" }
+      extraction_hint: >
+        Ownership/containment: from the Project down to any node, and between
+        Components to express the axis-Y decomposition spine (a system CONTAINS
+        its subsystems CONTAINS its parts — see Component.level / matryoshka).
+      properties:
+        note: { type: string }
+
+    CLAIMS:
+      from: Contributor
+      to: "*"
+      reading: { form: "composite", composition: "CLAIMS(p, seed) := causes[intended](p, Δ region(seed, depth)) ∧ during(claim, p's live session)", components: ["causes", "during"], modifiers: { claimed_at: "time", depth: "other", note: "other", seat: "provenance" }, basis: "classified" }
+      extraction_hint: >
+        A Contributor has taken a region of the design in hand, so others can see
+        what is already held before starting. ADVISORY, never a lock: the design
+        lives as a file in each person's checkout with no shared server to hold a
+        lock, so a claim cannot block anyone and must never be read as if it
+        could. The claim names a SEED and a depth; the region itself is computed
+        from them, so it follows the design as the design changes instead of
+        going stale. Deliberately NOT a traceability edge (absent from
+        structural_rule, like AUTHORED_BY) — who is working on something is
+        coordination, not design structure, and letting it propagate would put
+        people into blast radii.
+      properties:
+        depth: { type: int, default: 2, description: "How far from the seed the claimed region reaches, in hops." }
+        claimed_at: { type: string }
+        note: { type: string, description: "Why it is held / what is being done — the thing a colleague actually wants to know." }
+        seat: { type: string, description: "The SESSION that made the claim, as <machine>:<pid>:<mint> — assigned with zero coordination, never negotiated (dec:identity-out-of-band). It is what makes liveness COMPUTABLE: a claim whose session has exited is a ghost, and a ghost that reads as live makes the overlap report lie. A claim with no seat is from before this existed, and is reported as unknown rather than assumed live." }
+
+    DECOMPOSES:
+      # IRREFLEXIVE: this relation cannot hold from a node to itself, so the graph's one
+      # edge write refuses an edge from a node to itself on every door (a restore keeps
+      # what its document holds and says so). Declared once here rather than per door
+      # (fact:defect-two-alternatives-in-the-aa-attempts-reflow2-design-carry-a-contradicts-edge-to-themselves-2026-11-07).
+      irreflexive: true
+      # Resource on either end is a cross-design REFERENCE (a node another design
+      # holds, crate::crosslink): a part's piece decomposes its parent's
+      # requirement across designs. Widened 2026-10-08 on Anthony's pick (slice 3).
+      from: [Requirement, Resource]
+      to: [Requirement, Resource]
+      reading: { form: "primitive", primitive: "part-of", sub: "partition of intent", frame: "structure", modifiers: { note: "other" }, basis: "classified" }
+      extraction_hint: >
+        Child DECOMPOSES parent: a 1:1 split of one requirement into smaller
+        testable pieces that adds no new information ("the app must have a
+        checkout system" becomes enter-a-card, apply-a-discount, receive-a-
+        receipt). Distinct from a DERIVED requirement, which adds new technical
+        necessity nobody asked for and hangs off the Decision that forced it,
+        not off a parent goal. The direction is child→parent so a leaf can find
+        its ancestry without the parent enumerating its children, and because
+        satisfying every child is what satisfies the parent — delivery rolls
+        UP this edge.
+      properties:
+        note: { type: string }
+
+    SATISFIES:
+      deliberately_open:
+        from: [Capability, Component, Artifact]
+        to: [Requirement, Constraint]
+      from: "*"
+      to: "*"
+      reading:
+        form: "primitive"
+        primitive: "norm"
+        sub: "meets"
+        polarity: "+"
+        modifiers: { argued_by: "evidence", coverage: "strength", evidence: "evidence" }
+        splits:
+          - property: "coverage"
+            note: "Unset reads as `full`: the reading above, which counts toward delivery."
+            values:
+              partial: { form: "primitive", primitive: "norm", sub: "meets", polarity: "+", note: "Met to a degree; not counted as delivery." }
+              planned: { form: "primitive", primitive: "norm", sub: "meets", polarity: "+", modality: "intended", note: "A promise, not a fact; not counted as delivery." }
+        basis: "classified"
+      extraction_hint: >
+        Source node (Capability, Component, Artifact...) fulfills a target
+        Requirement or Constraint. The backbone of design traceability.
+      properties:
+        coverage: { type: enum, values: [full, partial, planned] }
+        evidence: { type: string, description: "Why this satisfier meets the requirement, in words: what was observed, or where. Free text, never read as a link; name the claim that argues for the edge in `argued_by`." }
+        argued_by: { type: string, node_ref: true, description: "THE CLAIM THAT ARGUES FOR THIS EDGE, by id (req:an-edge-names-the-claim-that-argues-for-it-and-a-governed-requirement-reads-its-reason-to-exist, Anthony 2026-10-18): a statement of its own (\"X satisfies Y\", usually a Requirement with `statement_kind`) that an Inference concludes. A typed link, not prose: it must name a node of this design when written, and the claim's computed truth is read BESIDE the edge (get_node's edges listing, `argument`; reasoning_report's `argues_for`), so breaking the claim in a change walk names this edge (propagate_from `arguments_lost`). It changes nothing the edge itself counts for: delivery along a SATISFIES is computed as it always was. A claim whose premise is the target's delivery computed along this same edge reads `circular`. Written by `satisfies` / `depends_on` `argued_by`, or create_edge. ABSENT MEANS NO ARGUMENT IS RECORDED for the edge." }
+
+    AUTHORED_BY:
+      from: "*"
+      to: Contributor
+      reading:
+        form: "primitive"
+        primitive: "source-of"
+        sub: "made"
+        inverse: true
+        modifiers: { approved_at: "time", approved_via: "provenance", authored_at: "time", authored_via: "provenance", reviewed_at: "time", reviewed_via: "provenance", roles: "subtype" }
+        splits:
+          - property: "roles"
+            note: "A set: an edge with two roles is two relations. A legacy edge with no `roles` keeps the reading above."
+            values:
+              author: { form: "primitive", primitive: "source-of", sub: "made", inverse: true }
+              reviewer: { form: "primitive", primitive: "stance", sub: "reviews", inverse: true, note: "Held a view on it; the edge does not say which." }
+              approver: { form: "primitive", primitive: "stance", sub: "settles", inverse: true, note: "Whose word settles it. Given on an accepted node; on a `proposed` Decision, asked and not yet given (report.rs's assigned-open-decision count). The sign is the node's status, not the edge's." }
+        basis: "classified"
+      extraction_hint: >
+        A design node was authored, reviewed, or approved by a Contributor —
+        the structured "who" behind provenance's "how". Deliberately NOT a
+        traceability edge: it is absent from the impact table (nodes.rs
+        structural_rule) on purpose, so authorship never propagates a blast
+        radius and never makes a Contributor a hub in the design network. It is
+        design metadata on axis Z, the seed the claims and certainty threads
+        build on.
+      properties:
+        roles: { type: "list:string", description: "EVERY way this contributor stood to the node — a SET, because one person can write a thing in August and sign it off in September and both are facts. Values: author, reviewer, approver. One edge per (node, contributor) is the store's identity for this relation, so a single-valued `role` meant the settling call silently REPLACED the authorship it found there — flo2 caught it twice in one day (2026-09-14) from a compare_designs-built PR body, and reflow2's own design had 389 approver-only edges it could no longer say anything about. authored_by MERGES into this set; nothing displaces. The per-role date lives beside it: authored_at / reviewed_at / approved_at. A legacy edge carrying single `role` (+ `acted_at`) is read as the one-element set and rewritten on import and on open." }
+        authored_at: { type: string, description: "ISO-8601 timestamp of the authoring act, if recorded." }
+        reviewed_at: { type: string, description: "ISO-8601 timestamp of the review, if recorded." }
+        approved_at: { type: string, description: "ISO-8601 timestamp of the sign-off, if recorded — the date the owner's word was given, which is what the intent-authority gate and loop_status read." }
+        authored_via: { type: "list:string", description: "The AGENT(S) this authorship was recorded THROUGH — Contributor ids of kind automated_agent, a SET like `roles`. git's author/committer split: the contributor this edge points at is the author, and each id here is an agent that wrote the record on their behalf. Stamped by the server from the session's or request's declared acting agent (never supplied by a caller as data, never invented); ABSENT means no agent was known for that act, and a read says so rather than guessing. Attribution only — it never widens what an approval may settle. Built 2026-09-29 (req:a-write-and-an-approval-record-the-agent-and-the-person-it-acts-for)." }
+        reviewed_via: { type: "list:string", description: "The agent(s) this review was recorded through — as `authored_via`, for the `reviewer` role." }
+        approved_via: { type: "list:string", description: "The agent(s) this APPROVAL was recorded through — as `authored_via`, for the `approver` role. The authority stays the contributor's alone: an agent listed here carried the owner's word; it never gave it." }
+
+    ACTS_FOR:
+      from: Contributor
+      to: Contributor
+      reading: { form: "primitive", primitive: "controls", sub: "acts for", inverse: true, modifiers: { route: "provenance" }, basis: "classified" }
+      extraction_hint: >
+        An automated agent Contributor ACTS_FOR the person (or organization)
+        Contributor it records writes and approvals on behalf of — git's
+        author/committer split on the design's "who" axis, the rung
+        dec:design-authorship-identity named on 2026-07-22 and deferred, built
+        2026-09-29 (req:a-write-and-an-approval-record-the-agent-and-the-person-it-acts-for).
+        Drawn by the SERVER, not extracted from prose: the first time an agent a
+        session or request declared records authorship or an approval for a
+        contributor, the edge is drawn from the agent to them, and each such
+        record carries the agent in its `*_via` property. ATTRIBUTION, NEVER
+        AUTHORITY — the agent's identity is self-declared by the caller, so this
+        records who carried a person's word, never that the agent may give it.
+        Deliberately NOT a traceability edge (absent from structural_rule, like
+        AUTHORED_BY and CLAIMS), so it never enlarges a blast radius.
+      properties:
+        route: { type: string, description: "How the agent was named when this was first drawn: `session` (the session's writes_for declaration), `request` (a request's `_meta` key reflow2/acting_agent — the route a hosting gateway uses), or `client` (a Contributor whose `handle` equals the client's self-declared MCP clientInfo name)." }
+
+    OWNED_BY:
+      from: "*"
+      to: Contributor
+      reading: { form: "primitive", primitive: "controls", sub: "owns", inverse: true, modifiers: { note: "other", since: "time" }, basis: "classified" }
+      extraction_hint: >
+        Whose AREA this is — durable, standing, and never released. THE THIRD
+        "WHO" AXIS, and the one that was missing: AUTHORED_BY says who WROTE
+        this (past tense, historical, never changes); CLAIMS says who is IN it
+        RIGHT NOW (transient, advisory, released at checkout); this says whose
+        ground it is, which survives every session. Anthony's case, 2026-08-09:
+        "there are areas of the design that are his and areas that are mine...
+        it is probably durable, survives every session, and should never be
+        released." That is two people splitting a design — the ordinary case of
+        collaborative work, not a multi-agent one.
+
+        WHY IT IS NOT CLAIMS, which was the cheap answer and is wrong on every
+        property: claim_region is advisory and session-scoped by its own
+        description, the parallel-work skill says release at checkout, and on a
+        shared server a claim reads `unknown` rather than `live` and never
+        expires on its own. Standing ownership claims would permanently drown
+        the tool's actual job — showing who is ACTIVELY in your ground.
+
+        Deliberately NOT a traceability edge — absent from structural_rule, the
+        THIRD of a kind after AUTHORED_BY and CLAIMS — so ownership never
+        propagates a blast radius and never makes a Contributor a hub. Owning
+        something says who answers for it, not that a change to it changes them.
+
+        NOT A CLAIM THAT EVERYTHING SHOULD HAVE ONE. Most nodes in a mature
+        design legitimately have no owner, so absence here is ordinary and is
+        deliberately NOT reported as a gap: whether unowned ground should be
+        detected, and which types are even ownable, is open in
+        dec:idea-detect-ownership-orphans and turns on a per-project answer.
+      properties:
+        note: { type: string, description: "What is actually owned, and any bound on it — the sentence a colleague needs when they find your name on something. An owner with no note is still an owner; this is where 'the ingest half, not the export half' goes." }
+        since: { type: string, description: "ISO-8601 date ownership was taken, if recorded. The core takes no clock, so the caller supplies it." }
+
+    ANSWERS:
+      # TARGET ENUMERATED, SOURCE DELIBERATELY OPEN.
+      #
+      # THE SCHEMA ALREADY DESCRIBED THIS EDGE BEFORE IT EXISTED. Question.answer
+      # reads "The design nodes it produced are linked separately" — and nothing
+      # linked them. Measured 2026-09-02: describe_schema{Decision, Question}
+      # returned ZERO exact and ZERO half-exact matches, so the only way to say
+      # "this decision is what the user's answer became" was a `*`/`*` edge that
+      # validates and means nothing.
+      #
+      # THREE INDEPENDENT REPORTS WANTED THIS ONE EDGE: proj:chama read loop debt
+      # on a correctly-deferred answer (2026-09-02); api-boss found a Question
+      # created outside gap_to_prompt permanently unanswerable and proposed
+      # exactly this as fix (3) (2026-08-15); and the question of whether a
+      # Question's wording can be amended needs somewhere to hang the amendment.
+      #
+      # `to` IS PINNED so describe_schema ranks it half_exact rather than burying
+      # it among the both-sides wildcards — applying the lesson of
+      # fact:governed-by-is-the-governance-edge-and-describe-schema-can-never-rank-it,
+      # where the RIGHT edge existed and the ranking hid it.
+      #
+      # `from` STAYS OPEN because an answer is not always a Decision: it can land
+      # as a Requirement, a Capability, or a status move. Enumerating it would
+      # refuse the honest cases, and narrowing a wildcard later is a
+      # consumer-facing break.
+      from: "*"
+      to: Question
+      reading: { form: "composite", composition: "ANSWERS(r,q) := norm.meets(+)(r,q) ∧ causes(q, r)", components: ["norm", "causes"], modifiers: { note: "evidence" }, basis: "classified" }
+      extraction_hint: >
+        The design record that ANSWERED a question — the Decision, Requirement
+        or Capability the user's reply actually became. Reads as a sentence:
+        the RECORD answers the QUESTION. Draw it when you write the answer in,
+        so a later session can tell an answer that reached the design from one
+        that only reached the chat.
+
+        ⚠️ ITS ABSENCE MEANS "NOBODY SAID", NOT "NOT WRITTEN IN". Every design
+        written before 2026-09-02 has answered Questions and no ANSWERS edges,
+        so treating a missing edge as evidence of missing work would invent
+        debt on every existing graph. Reports read the edge as POSITIVE
+        evidence only.
+      properties:
+        note: { type: string, description: "HOW this record answers the question — the sentence a later reader needs when the answer is not obvious from the record alone." }
+
+    ASKS_ABOUT:
+      from: Question
+      to: "*"
+      reading: { form: "primitive", primitive: "about", sub: "concerns", modifiers: { note: "other" }, basis: "classified" }
+      extraction_hint: >
+        The design nodes a question was raised about — the gap's affected set at
+        the moment it was asked, plus any evidence the asker attached
+        (`evidence` on gap_to_prompt / gaps_to_prompts: a finding, a file, a
+        check the recommendation rests on). Lets a node say "someone has
+        already been asked about this", lets an answered question stay
+        reachable from the part of the design it settled, and is what
+        `open_questions` hands an addressee as the question's evidence LINKS,
+        to read for themselves rather than a summary to trust.
+      properties:
+        note: { type: string }
+
+    COMPLEMENTS:
+      irreflexive: true
+      from: DesignRule
+      to: DesignRule
+      reading: { form: "composite", composition: "COMPLEMENTS(a,b) := compares(+)(a,b) ∧ ¬same-as(a,b)", components: ["compares", "same-as"], modifiers: { evidence: "evidence" }, basis: "classified" }
+      extraction_hint: >
+        Two rules that deliberately stand BESIDE each other and must never be
+        merged — they cover adjacent ground for different reasons. Not
+        DUPLICATES (which invites exactly the merge this forbids), not
+        SUPERSEDES (neither replaces the other), not DEPENDS_ON (each stands
+        alone without the other).
+      # WHY THIS EXISTS. dragon Boss, 2026-08-22, added a governance rule that
+      # sits deliberately beside an existing one — one binds what you may CLAIM,
+      # the other what must be TRUE whether or not anyone claims anything. That
+      # relationship is the single most important thing for a future reader, and
+      # the schema had nowhere to put it. What was available: DUPLICATES
+      # (actively wrong), SUPERSEDES (wrong), DEPENDS_ON (wrong), or
+      # CONTRADICTS with alignment=supporting — documented as corroboration of
+      # the SAME assertion, which is not what complementary means. They took the
+      # last and wrote a long note begging future readers not to merge the two.
+      #
+      # ⭐ THE POINT IS THAT IT PREVENTS A DESTRUCTIVE ACT, not that it is more
+      # expressive. `possible_duplicate` looks at same-category DesignRules with
+      # overlapping vocabulary and is reasonably likely to propose merging two
+      # complementary rules. Nothing structural stops it today — only a human
+      # reading a paragraph. This is what a detector can read and REFRAIN on.
+      #
+      # ⚠️ NARROW ON PURPOSE, and narrow is the reversible direction. Requirements
+      # and Constraints plausibly want this too, but widening an enumeration later
+      # is safe while NARROWING one strands every edge already written under the
+      # broader form — the trap VERIFIES's own comment records. Start where the
+      # evidence is.
+      properties:
+        # Why they must not be merged, in a sentence. Required in spirit: an
+        # edge asserting "do not merge" with no reason is one a later reader
+        # cannot check, and this edge exists precisely to be obeyed by a
+        # heuristic that would otherwise act.
+        evidence: { type: string }
+
+    CONSTRAINS:
+      # SOURCE ENUMERATED, TARGET DELIBERATELY LEFT WILDCARD.
+      #
+      # Found 2026-08-08 while writing the governance-proposal skill:
+      # `describe_schema(from: DesignRule, to: Component)` reported ZERO exact
+      # and zero half-exact matches, and its own note said the seventeen
+      # candidates "accept the pair only because an endpoint is the `*`
+      # wildcard: they will validate, but validating is not the same as meaning
+      # what you intended." A rule binding a component is the most ordinary
+      # thing governance does, and no edge modelled it.
+      #
+      # Same defect as the VERIFIES wildcard closed in #112, one edge along.
+      #
+      # THE SOURCE LIST IS NOT A GUESS: the hint below has always asserted
+      # exactly these two, and every CONSTRAINS edge in this design agrees —
+      # 3 from Constraint, 3 from DesignRule, nothing else. Semantically nothing
+      # else can be a constraint source, so enumerating it forecloses nothing.
+      #
+      # THE TARGET STAYS `*` ON PURPOSE, and that restraint is the point.
+      # Narrowing a wildcard is a CONSUMER-FACING BREAK: another project's graph
+      # may legitimately constrain a node type this one happens not to, and this
+      # repo is the test rig, not the target
+      # (rule:fixes-are-judged-by-the-third-party). "What a rule limits" is
+      # genuinely open — capability, requirement, component, interface, flow —
+      # so the honest declaration is open too. Enumerating the source alone is
+      # already enough for describe_schema to rank the pair as modelled rather
+      # than merely tolerated, which was the whole complaint.
+      from: [Constraint, DesignRule]
+      to: "*"
+      reading: { form: "primitive", primitive: "norm", sub: "binds", modality: "obligatory", modifiers: { basis: "provenance", contribution: "quantity", measured_at: "time", note: "other", source: "provenance", unit: "other" }, basis: "classified" }
+      extraction_hint: >
+        A Constraint or DesignRule binds a target node. Source = the
+        Constraint/DesignRule, target = what it limits — a Component, a
+        Capability, a Requirement, an Interface: whatever the rule actually
+        governs.
+      properties:
+        note: { type: string }
+        # BL-11: this target's share of the source Constraint's budget, in the
+        # Constraint's quantity unit. An edge without one is REPORTED by
+        # budget_report, never silently treated as zero.
+        contribution: { type: float, description: "This target's spend against the budget, in the Constraint's quantity unit." }
+        unit: { type: string, description: "The unit `contribution` is in, stated on the edge so it can be COMPARED with the Constraint's `unit` instead of trusted. A contribution whose unit differs from the Constraint's is reported by budget_report and left out of the total — 6.9 lb against a 100 kg limit rolled up silently before this existed (2026-09-16)." }
+        basis: { type: enum, values: [estimated, evidence, measured], description: "How the contribution was set — mirrors the coupling weight_basis rigor. UNDEFAULTED since 2026-09-16 (xrt-demo F6): it defaulted to `estimated` and was materialised even on an edge with NO contribution, asserting the basis of a number that is not there — the exact shape req:edge-defaults-do-not-assert measured on weight_basis in July. `constrains` now stores a basis only beside a contribution; budget_report still reads an absent basis on a stated number as `estimated`, so older edges roll up as before." }
+        measured_at: { type: string, description: "When the contribution was OBSERVED, for a `basis` that decays. An estimate stays an estimate; a MEASUREMENT is a statement about a system at a moment, and `measured` is the strongest claim this schema offers and the only one that goes stale. Added 2026-08-16 after music_graph F22: a contribution recorded as 6.9 fps with basis=measured, against a 40 fps minimum, while the true measured value was 55.06 — right when taken and wrong for days, with nothing able to say so. Deliberately a free string, matching Artifact.last_confirmed_at and Question.asked_at, because the core takes no clock and a date the caller did not give is a claim nobody made. UNSTATED IS REPORTED, NEVER GUESSED: budget_report counts a `measured` contribution with no date as undated rather than treating it as fresh, which is ver:evidence-quality's TIME axis applied to the one number a KPP verdict rests on." }
+        source: { type: string, description: "WHO OR WHAT THIS CONTRIBUTION CAME FROM — an id where one exists: the tool or Artifact that measured it (an IFC take-off, a ray trace, a datasheet), the check that computed it, or the Contributor who estimated it. With `basis` this is the provenance the quantity requirement asks for: `measured` + a tool is a measurement; `estimated` + a person is that person's guess; `estimated` + nothing is a number nobody owns, and budget_report names it in `unsourced`. Every measurement a partner tool feeds back should name the tool here (bhome 2026-09-16: the IfcMCP take-off)." }
