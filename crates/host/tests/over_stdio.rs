@@ -28,7 +28,12 @@ impl Session {
             .expect("the program starts");
         let input = child.stdin.take().unwrap();
         let output = BufReader::new(child.stdout.take().unwrap());
-        let mut session = Session { child, input, output, next: 1 };
+        let mut session = Session {
+            child,
+            input,
+            output,
+            next: 1,
+        };
         let opened = session.ask(
             "initialize",
             json!({
@@ -56,7 +61,10 @@ impl Session {
         self.input.flush().unwrap();
         loop {
             let mut reply = String::new();
-            assert!(self.output.read_line(&mut reply).unwrap() > 0, "the program ended before it answered");
+            assert!(
+                self.output.read_line(&mut reply).unwrap() > 0,
+                "the program ended before it answered"
+            );
             let reply: Value = serde_json::from_str(&reply).expect("one JSON message per line");
             if reply["id"] == json!(id) {
                 return reply;
@@ -70,7 +78,9 @@ impl Session {
 
     /// Close the input, as a client does when it ends, and wait for the program to close the design and end.
     fn stop(self) {
-        let Session { mut child, input, .. } = self;
+        let Session {
+            mut child, input, ..
+        } = self;
         drop(input);
         let status = child.wait().unwrap();
         assert!(status.success(), "the program ended with {status}");
@@ -86,12 +96,19 @@ fn a_client_adds_a_requirement_reads_it_back_and_finds_it_after_a_restart() {
 
     let mut session = Session::start(&folder);
     let listed = session.ask("tools/list", json!({}));
-    let names: Vec<&str> =
-        listed["result"]["tools"].as_array().unwrap().iter().map(|t| t["name"].as_str().unwrap()).collect();
+    let names: Vec<&str> = listed["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t["name"].as_str().unwrap())
+        .collect();
     assert_eq!(names, ["add_requirement", "get_node"]);
 
     let before = session.call("get_node", json!({"id": "req:found-after-a-restart"}));
-    assert_eq!(before["result"]["isError"], true, "a read before the first write: {before}");
+    assert_eq!(
+        before["result"]["isError"], true,
+        "a read before the first write: {before}"
+    );
     assert!(!place.exists(), "a read made nothing");
 
     let added = session.call(
@@ -124,8 +141,10 @@ fn a_client_adds_a_requirement_reads_it_back_and_finds_it_after_a_restart() {
     assert_eq!(node["graph_id"], graph_id, "the same design, by its id");
     session.stop();
 
-    let identity: Value =
-        serde_json::from_str(&std::fs::read_to_string(folder.join(".flo2").join("graph.id.json")).unwrap()).unwrap();
+    let identity: Value = serde_json::from_str(
+        &std::fs::read_to_string(folder.join(".flo2").join("graph.id.json")).unwrap(),
+    )
+    .unwrap();
     assert_eq!(identity["graph_id"], graph_id);
     assert_eq!(identity["origin"], "minted");
     std::fs::remove_dir_all(&folder).unwrap();
