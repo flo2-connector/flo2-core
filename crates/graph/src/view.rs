@@ -1185,3 +1185,167 @@ impl Reader for View {
         self.ctx().reading(self, record_type, id)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::time::Duration;
+
+    use super::*;
+    use crate::{Design, Expect, WriterFacts, props};
+
+    /// A source that counts what the store hands over: each key a scan, a get or a "get many" reads, and each value
+    /// among them. It shows what `store`'s own counter cannot: how many keys a key-only scan passed over.
+    struct Counting<'a> {
+        inner: &'a dyn Source,
+        keys: AtomicU64,
+        values: AtomicU64,
+    }
+
+    impl<'a> Counting<'a> {
+        fn new(inner: &'a dyn Source) -> Self {
+            Counting {
+                inner,
+                keys: AtomicU64::new(0),
+                values: AtomicU64::new(0),
+            }
+        }
+
+        fn taken(&self) -> (u64, u64) {
+            (
+                self.keys.swap(0, Ordering::Relaxed),
+                self.values.swap(0, Ordering::Relaxed),
+            )
+        }
+
+        fn saw(&self, keys: usize, values: usize) {
+            self.keys.fetch_add(keys as u64, Ordering::Relaxed);
+            self.values.fetch_add(values as u64, Ordering::Relaxed);
+        }
+    }
+
+    impl Source for Counting<'_> {
+        fn fetch(&self, space: Space, key: &[u8]) -> Result<Option<Vec<u8>>, GraphError> {
+            let value = self.inner.fetch(space, key)?;
+            self.saw(1, usize::from(value.is_some()));
+            Ok(value)
+        }
+
+        fn fetch_many(
+            &self,
+            space: Space,
+            keys: &[Vec<u8>],
+        ) -> Result<Vec<Option<Vec<u8>>>, GraphError> {
+            let values = self.inner.fetch_many(space, keys)?;
+            self.saw(keys.len(), values.iter().flatten().count());
+            Ok(values)
+        }
+
+        fn scan_under(
+            &self,
+            space: Space,
+            prefix: Vec<u8>,
+            values: bool,
+        ) -> Result<KvStream<'_>, GraphError> {
+            let scan = self.inner.scan_under(space, prefix, values)?;
+            Ok(Box::new(scan.inspect(|item| {
+                if let Ok((_, value)) = item {
+                    self.saw(1, usize::from(value.is_some()));
+                }
+            })))
+        }
+
+        fn count_under(&self, space: Space, prefix: &[u8]) -> Result<u64, GraphError> {
+            self.inner.count_under(space, prefix)
+        }
+
+        fn holds(&self, space: Space, key: &[u8]) -> Result<bool, GraphError> {
+            self.saw(1, 0);
+            self.inner.holds(space, key)
+        }
+    }
+
+    /// A record with 200 links of one type and 3 of another, each way.
+    fn hub(design: &Design) {
+        let mut b = design
+            .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))
+            .unwrap();
+        let req = |name: &str| props! {"name" => name, "statement" => "S."};
+        b.put_record("Requirement", "req:hub", req("Hub"), Expect::New)
+            .unwrap();
+        for i in 0..200 {
+            let id = format!("req:dep{i:03}");
+            b.put_record("Requirement", &id, req("Dep"), Expect::New)
+                .unwrap();
+            b.put_link("DEPENDS_ON", "req:hub", &id, props! {}).unwrap();
+            b.put_link("DEPENDS_ON", &id, "req:hub", props! {}).unwrap();
+        }
+        for i in 0..3 {
+            let id = format!("cap:sat{i}");
+            b.put_record(
+                "Capability",
+                &id,
+                props! {"name" => "Sat", "description" => "D."},
+                Expect::New,
+            )
+            .unwrap();
+            b.put_link("SATISFIES", "req:hub", &id, props! {}).unwrap();
+            b.put_link("SATISFIES", &id, "req:hub", props! {}).unwrap();
+        }
+        b.commit().unwrap();
+    }
+
+    /// Interface 3, section 8: narrowing links by type reads only links of that type. The type is narrowed by the
+    /// key: the scan passes over the keys of that type alone, not over every link of the record and then filters.
+    fn narrowing_links_by_type_passes_over_only_the_keys_of_that_type(design: &Design) {
+        hub(design);
+        let view = design.view();
+        let counting = Counting::new(&view.inner.store);
+        let ctx = Ctx {
+            src: &counting,
+            layout: view.inner.layout,
+            counter: None,
+            stop: None,
+            rules: None,
+        };
+        for outgoing in [true, false] {
+            let links = |t: Option<&str>| -> Vec<Link> {
+                ctx.links_at("req:hub", t, outgoing)
+                    .unwrap()
+                    .collect::<Result<_, _>>()
+                    .unwrap()
+            };
+            assert_eq!(links(Some("SATISFIES")).len(), 3);
+            // Three keys scanned at the end, then three link keys asked for by one "get many": six keys, three
+            // values.
+            assert_eq!(counting.taken(), (6, 3));
+            assert!(links(Some("BLOCKS")).is_empty());
+            assert_eq!(counting.taken(), (0, 0));
+            assert_eq!(links(None).len(), 203);
+            assert_eq!(counting.taken(), (406, 203));
+        }
+    }
+
+    #[test]
+    fn narrowing_links_by_type_passes_over_only_the_keys_of_that_type_in_memory() {
+        let design = Design::in_memory("0123456789abcdef", "test").unwrap();
+        narrowing_links_by_type_passes_over_only_the_keys_of_that_type(&design);
+    }
+
+    #[cfg(feature = "rocksdb")]
+    #[test]
+    fn narrowing_links_by_type_passes_over_only_the_keys_of_that_type_on_rocksdb() {
+        let folder =
+            std::env::temp_dir().join(format!("graph-unit-narrowing-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        let design = Design::open(
+            &store::Place::Folder(folder.clone()),
+            store::OpenMode::MakeNew,
+            Some(crate::Identity::new("0123456789abcdef", "test")),
+        )
+        .unwrap();
+        narrowing_links_by_type_passes_over_only_the_keys_of_that_type(&design);
+        drop(design);
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+}
