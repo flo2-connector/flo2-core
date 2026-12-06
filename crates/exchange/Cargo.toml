@@ -1,0 +1,12 @@
+[package]
+name = "exchange"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+description = "flo2-core: Bringing a design in and writing one out, without losing anything"
+
+[dependencies]
+
+[lints]
+workspace = true

@@ -1,0 +1,19 @@
+[package]
+name = "tools"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+description = "flo2-core: One handler per tool, and the tool list"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+store = { path = "../store" }
+schema = { path = "../schema" }
+graph = { path = "../graph" }
+views = { path = "../views" }
+kinds = { path = "../kinds" }
+
+[lints]
+workspace = true

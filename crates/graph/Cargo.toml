@@ -1,0 +1,27 @@
+[package]
+name = "graph"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+description = "flo2-core: The records and links of one design: read, list, write, link, delete, and the design's identity"
+
+[dependencies]
+store = { path = "../store" }
+schema = { path = "../schema" }
+# A record's properties, a link's properties, the design's `meta` value and each list of changes are stored as
+# MessagePack, as reflow2 stores its properties (schema's choice S4).
+serde = { version = "1.0.229", features = ["derive"] }
+rmp-serde = "1.3.1"
+# A record's content hash is reflow2's: SHA-256 over the properties as JSON (choice G8). The id's 8-byte hash is
+# the first 8 bytes of its SHA-256 (choice G1), the function `schema` uses for a type's code.
+serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
+sha2 = "0.11.3"
+
+[features]
+# The checks counted at the store run against RocksDB as well as the in-memory store (detailed design 3, section
+# 8): `cargo test -p graph --features rocksdb`. Off by default, as it is in `store`.
+rocksdb = ["store/rocksdb"]
+
+[lints]
+workspace = true

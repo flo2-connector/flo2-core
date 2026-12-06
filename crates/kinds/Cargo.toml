@@ -1,0 +1,16 @@
+[package]
+name = "kinds"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+description = "flo2-core: Everything particular to one kind of record or link, one unit per kind"
+
+[dependencies]
+graph = { path = "../graph" }
+views = { path = "../views" }
+schema = { path = "../schema" }
+serde = { version = "1", features = ["derive"] }
+
+[lints]
+workspace = true

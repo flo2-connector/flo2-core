@@ -1,0 +1,12 @@
+[package]
+name = "hub"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+description = "flo2-core: Working across designs"
+
+[dependencies]
+
+[lints]
+workspace = true

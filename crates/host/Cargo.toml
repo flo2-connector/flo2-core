@@ -1,0 +1,29 @@
+[package]
+name = "host"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+description = "flo2-core: The protocol, the ways the program runs, and many designs in one process"
+
+[[bin]]
+name = "flo2-core"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
+callpath = { path = "../callpath" }
+store = { path = "../store" }
+rmcp = { version = "3.12.1", default-features = false, features = ["server", "transport-io"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std", "signal"] }
+
+[features]
+# The store on disk. On by default: the program always keeps a design on disk. Off only to check that the code
+# compiles without building RocksDB (detailed design 1: the memory backend is for tests).
+default = ["rocksdb"]
+rocksdb = ["store/rocksdb"]
+
+[lints]
+workspace = true

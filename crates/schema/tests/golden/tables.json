@@ -1,0 +1,2752 @@
+{
+  "edge_types": [
+    "ABOUT_ENTITY",
+    "ACTS_FOR",
+    "ALLOCATED_TO",
+    "ANNOTATES",
+    "ANSWERS",
+    "ANTICIPATES",
+    "ASKS_ABOUT",
+    "ASSESSED_ON",
+    "AT_EPOCH",
+    "AUTHORED_BY",
+    "BLOCKS",
+    "CALIBRATED_AGAINST",
+    "CAUSES",
+    "CHANGED",
+    "CLAIMS",
+    "CLOSES",
+    "COMPLEMENTS",
+    "COMPLIES_WITH",
+    "CONCLUDES",
+    "CONSTRAINS",
+    "CONSUMES",
+    "CONTAINS",
+    "CONTAINS_EPOCH",
+    "CONTRADICTS",
+    "DECOMPOSES",
+    "DEPENDS_ON",
+    "DEPLOYED_TO",
+    "DOCUMENTS",
+    "DUPLICATES",
+    "EQUIVALENT_TO",
+    "EVOLVES_INTO",
+    "GATED_ON",
+    "GOVERNED_BY",
+    "HAS_OBSERVATION",
+    "HAS_READINESS",
+    "HAS_SNAPSHOT",
+    "HAS_TEMPORAL_FACT",
+    "IMPLEMENTS",
+    "IMPOSES",
+    "INCLUDES",
+    "INTERACTS_WITH",
+    "INVALIDATES",
+    "MASKS",
+    "MITIGATES",
+    "OBSERVED_IN",
+    "OBSOLETES",
+    "OCCURS_DURING",
+    "OPERATES_IN",
+    "OWNED_BY",
+    "PART_OF_FLOW",
+    "PERFORMED_IN",
+    "PRECEDES",
+    "PREMISE_OF",
+    "PRODUCES",
+    "PROVIDES",
+    "PUTS_TOGETHER",
+    "REALIZES",
+    "REQUIRES_RESOURCE",
+    "RISKS",
+    "SATISFIES",
+    "SCHEDULED_FOR",
+    "SPECIFIES",
+    "SUPERSEDES",
+    "SUPPLEMENTS",
+    "TRIGGERS",
+    "VALID_FROM",
+    "VALID_TO",
+    "VERIFIES",
+    "VIOLATES",
+    "VIOLATES_RULE",
+    "YIELDED"
+  ],
+  "ends": {
+    "ABOUT_ENTITY": {
+      "from": [
+        "TemporalFact"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "ACTS_FOR": {
+      "from": [
+        "Contributor"
+      ],
+      "to": [
+        "Contributor"
+      ]
+    },
+    "ALLOCATED_TO": {
+      "from": [
+        "Capability"
+      ],
+      "to": [
+        "Component"
+      ]
+    },
+    "ANNOTATES": {
+      "from": [
+        "Fragment"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "ANSWERS": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Question"
+      ]
+    },
+    "ANTICIPATES": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "ASKS_ABOUT": {
+      "from": [
+        "Question"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "ASSESSED_ON": {
+      "from": [
+        "DimensionAssessment"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "AT_EPOCH": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "DesignEpoch"
+      ]
+    },
+    "AUTHORED_BY": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Contributor"
+      ]
+    },
+    "BLOCKS": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "CALIBRATED_AGAINST": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Artifact",
+        "Verification"
+      ]
+    },
+    "CAUSES": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "CHANGED": {
+      "from": [
+        "ChangeEvent"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "CLAIMS": {
+      "from": [
+        "Contributor"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "CLOSES": {
+      "from": [
+        "Capability"
+      ],
+      "to": [
+        "Interface"
+      ]
+    },
+    "COMPLEMENTS": {
+      "from": [
+        "DesignRule"
+      ],
+      "to": [
+        "DesignRule"
+      ]
+    },
+    "COMPLIES_WITH": {
+      "from": [
+        "Artifact",
+        "Capability",
+        "Component",
+        "Interface",
+        "Project",
+        "Release"
+      ],
+      "to": [
+        "EnvironmentRule"
+      ]
+    },
+    "CONCLUDES": {
+      "from": [
+        "Inference"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "CONSTRAINS": {
+      "from": [
+        "Constraint",
+        "DesignRule"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "CONSUMES": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Interface"
+      ]
+    },
+    "CONTAINS": {
+      "from": [
+        "Component",
+        "Project"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "CONTAINS_EPOCH": {
+      "from": [
+        "DesignEpoch"
+      ],
+      "to": [
+        "DesignEpoch"
+      ]
+    },
+    "CONTRADICTS": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "DECOMPOSES": {
+      "from": [
+        "Requirement",
+        "Resource"
+      ],
+      "to": [
+        "Requirement",
+        "Resource"
+      ]
+    },
+    "DEPENDS_ON": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "DEPLOYED_TO": {
+      "from": [
+        "Release"
+      ],
+      "to": [
+        "Environment"
+      ]
+    },
+    "DOCUMENTS": {
+      "from": [
+        "Artifact"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "DUPLICATES": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "EQUIVALENT_TO": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "EVOLVES_INTO": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "GATED_ON": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "GOVERNED_BY": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "HAS_OBSERVATION": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "DimensionObservation"
+      ]
+    },
+    "HAS_READINESS": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "ReadinessAssessment"
+      ]
+    },
+    "HAS_SNAPSHOT": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Snapshot"
+      ]
+    },
+    "HAS_TEMPORAL_FACT": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "TemporalFact"
+      ]
+    },
+    "IMPLEMENTS": {
+      "from": [
+        "Artifact"
+      ],
+      "to": [
+        "Verification"
+      ]
+    },
+    "IMPOSES": {
+      "from": [
+        "Environment"
+      ],
+      "to": [
+        "EnvironmentRule"
+      ]
+    },
+    "INCLUDES": {
+      "from": [
+        "Release"
+      ],
+      "to": [
+        "Artifact",
+        "Component"
+      ]
+    },
+    "INTERACTS_WITH": {
+      "from": [
+        "Actor"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "INVALIDATES": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "MASKS": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "MITIGATES": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "OBSERVED_IN": {
+      "from": [
+        "DimensionObservation"
+      ],
+      "to": [
+        "Fragment"
+      ]
+    },
+    "OBSOLETES": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "OCCURS_DURING": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "DesignEpoch"
+      ]
+    },
+    "OPERATES_IN": {
+      "from": [
+        "Project"
+      ],
+      "to": [
+        "Environment"
+      ]
+    },
+    "OWNED_BY": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Contributor"
+      ]
+    },
+    "PART_OF_FLOW": {
+      "from": [
+        "Capability"
+      ],
+      "to": [
+        "Flow"
+      ]
+    },
+    "PERFORMED_IN": {
+      "from": [
+        "Verification"
+      ],
+      "to": [
+        "Environment"
+      ]
+    },
+    "PRECEDES": {
+      "from": [
+        "DesignEpoch"
+      ],
+      "to": [
+        "DesignEpoch"
+      ]
+    },
+    "PREMISE_OF": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Inference"
+      ]
+    },
+    "PRODUCES": {
+      "from": [
+        "Verification"
+      ],
+      "to": [
+        "Artifact"
+      ]
+    },
+    "PROVIDES": {
+      "from": [
+        "Component"
+      ],
+      "to": [
+        "Interface"
+      ]
+    },
+    "PUTS_TOGETHER": {
+      "from": [
+        "Capability"
+      ],
+      "to": [
+        "Component"
+      ]
+    },
+    "REALIZES": {
+      "from": [
+        "Artifact"
+      ],
+      "to": [
+        "Capability",
+        "Component",
+        "Interface"
+      ]
+    },
+    "REQUIRES_RESOURCE": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Resource"
+      ]
+    },
+    "RISKS": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "SATISFIES": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "SCHEDULED_FOR": {
+      "from": [
+        "Capability",
+        "Decision",
+        "Question",
+        "Requirement",
+        "Verification"
+      ],
+      "to": [
+        "DesignEpoch",
+        "Release"
+      ]
+    },
+    "SPECIFIES": {
+      "from": [
+        "Artifact"
+      ],
+      "to": [
+        "Capability",
+        "Component",
+        "Interface"
+      ]
+    },
+    "SUPERSEDES": {
+      "from": [
+        "Fragment",
+        "Verification"
+      ],
+      "to": [
+        "Fragment",
+        "Verification"
+      ]
+    },
+    "SUPPLEMENTS": {
+      "from": [
+        "Fragment"
+      ],
+      "to": [
+        "Fragment"
+      ]
+    },
+    "TRIGGERS": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "VALID_FROM": {
+      "from": [
+        "TemporalFact"
+      ],
+      "to": [
+        "DesignEpoch"
+      ]
+    },
+    "VALID_TO": {
+      "from": [
+        "TemporalFact"
+      ],
+      "to": [
+        "DesignEpoch"
+      ]
+    },
+    "VERIFIES": {
+      "from": [
+        "Verification"
+      ],
+      "to": [
+        "Artifact",
+        "Capability",
+        "Component",
+        "Constraint",
+        "DesignRule",
+        "Interface",
+        "Requirement"
+      ]
+    },
+    "VIOLATES": {
+      "from": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    },
+    "VIOLATES_RULE": {
+      "from": [
+        "Artifact",
+        "Capability",
+        "Component",
+        "Fragment",
+        "Interface",
+        "Release"
+      ],
+      "to": [
+        "EnvironmentRule"
+      ]
+    },
+    "YIELDED": {
+      "from": [
+        "Fragment"
+      ],
+      "to": [
+        "Actor",
+        "Artifact",
+        "Capability",
+        "ChangeEvent",
+        "Component",
+        "Constraint",
+        "Contributor",
+        "Decision",
+        "DesignEpoch",
+        "DesignRule",
+        "DimensionAssessment",
+        "DimensionObservation",
+        "DriftEvent",
+        "Environment",
+        "EnvironmentRule",
+        "Flow",
+        "Fragment",
+        "Inference",
+        "Interface",
+        "Project",
+        "Question",
+        "ReadinessAssessment",
+        "Release",
+        "Requirement",
+        "Resource",
+        "Snapshot",
+        "TemporalFact",
+        "Verification"
+      ]
+    }
+  },
+  "fulltext": {
+    "Actor": [
+      "description",
+      "name"
+    ],
+    "Artifact": [
+      "description",
+      "name",
+      "promise",
+      "refuter"
+    ],
+    "Capability": [
+      "description",
+      "name"
+    ],
+    "ChangeEvent": [
+      "name",
+      "rationale",
+      "stands_in_for",
+      "summary"
+    ],
+    "Component": [
+      "name",
+      "purpose"
+    ],
+    "Constraint": [
+      "claimed_by",
+      "name",
+      "rationale",
+      "statement"
+    ],
+    "Contributor": [
+      "description",
+      "name"
+    ],
+    "Decision": [
+      "alternatives",
+      "chose",
+      "decision",
+      "name",
+      "no_relation_note",
+      "rationale"
+    ],
+    "DesignEpoch": [
+      "close_reason",
+      "description",
+      "name"
+    ],
+    "DesignRule": [
+      "name",
+      "statement"
+    ],
+    "DimensionAssessment": [
+      "description",
+      "evidence"
+    ],
+    "DimensionObservation": [],
+    "DriftEvent": [
+      "name",
+      "summary"
+    ],
+    "Environment": [
+      "description",
+      "name"
+    ],
+    "EnvironmentRule": [
+      "effects",
+      "name",
+      "statement"
+    ],
+    "Flow": [
+      "description",
+      "name"
+    ],
+    "Fragment": [
+      "intent",
+      "summary",
+      "title"
+    ],
+    "Inference": [
+      "claimed_by",
+      "name",
+      "rule_name",
+      "warrant"
+    ],
+    "Interface": [
+      "description",
+      "endpoint",
+      "error_model",
+      "name",
+      "operations",
+      "payload_schema",
+      "spec"
+    ],
+    "Project": [
+      "description",
+      "name",
+      "objective"
+    ],
+    "Question": [
+      "answer",
+      "context_setter",
+      "question"
+    ],
+    "ReadinessAssessment": [
+      "evidence"
+    ],
+    "Release": [
+      "description",
+      "name"
+    ],
+    "Requirement": [
+      "claimed_by",
+      "fails_at",
+      "fails_because",
+      "name",
+      "rationale",
+      "statement",
+      "would_hold_if"
+    ],
+    "Resource": [
+      "description",
+      "name"
+    ],
+    "Snapshot": [],
+    "TemporalFact": [
+      "name",
+      "statement"
+    ],
+    "Verification": [
+      "description",
+      "findings",
+      "name"
+    ]
+  },
+  "fulltext_stamp": "sha256:3841a7673e7967583be28c59ee805feb0fbd16256a023dae18a7b639440c131b",
+  "indexed": {
+    "Actor": [
+      "actor_type",
+      "name"
+    ],
+    "Artifact": [
+      "artifact_type",
+      "audience",
+      "granularity",
+      "information_credibility",
+      "location",
+      "name",
+      "promise_rank",
+      "source_reliability",
+      "status",
+      "volatility",
+      "waiting"
+    ],
+    "Capability": [
+      "capability_type",
+      "delivery",
+      "name",
+      "provenance",
+      "status",
+      "tier"
+    ],
+    "ChangeEvent": [
+      "change_type",
+      "name",
+      "rationale_basis",
+      "repair",
+      "subject"
+    ],
+    "Component": [
+      "kind",
+      "level",
+      "name",
+      "provenance",
+      "status",
+      "tier"
+    ],
+    "Constraint": [
+      "category",
+      "claimed_by",
+      "composition",
+      "concern",
+      "confidence",
+      "information_credibility",
+      "limit_basis",
+      "limit_source",
+      "name",
+      "priority",
+      "quantity",
+      "reported_at",
+      "source_reliability",
+      "statement_kind",
+      "unit"
+    ],
+    "Contributor": [
+      "handle",
+      "kind",
+      "name"
+    ],
+    "Decision": [
+      "closing_it",
+      "hole",
+      "kind",
+      "name",
+      "quality_target",
+      "serves",
+      "status"
+    ],
+    "DesignEpoch": [
+      "epoch_type",
+      "name",
+      "sequence",
+      "status",
+      "superseded_by"
+    ],
+    "DesignRule": [
+      "category",
+      "name"
+    ],
+    "DimensionAssessment": [
+      "dimension",
+      "target_id",
+      "target_type"
+    ],
+    "DimensionObservation": [
+      "dimension",
+      "source_fragment_id",
+      "target_id",
+      "target_type"
+    ],
+    "DriftEvent": [
+      "drift_type",
+      "name",
+      "resolved",
+      "severity"
+    ],
+    "Environment": [
+      "env_type",
+      "name"
+    ],
+    "EnvironmentRule": [
+      "authority",
+      "jurisdiction",
+      "name",
+      "rule_type"
+    ],
+    "Flow": [
+      "flow_type",
+      "name",
+      "tier"
+    ],
+    "Fragment": [
+      "content_ref",
+      "created_by",
+      "fragment_type",
+      "phase",
+      "provenance",
+      "status",
+      "title"
+    ],
+    "Inference": [
+      "claimed_by",
+      "conclusion_form",
+      "confirmed_by",
+      "confirmed_how",
+      "establishes",
+      "name",
+      "rule",
+      "rule_name"
+    ],
+    "Interface": [
+      "auth",
+      "designation",
+      "medium",
+      "name",
+      "paradigm",
+      "payload_format",
+      "provenance",
+      "transport_security"
+    ],
+    "Project": [
+      "domain",
+      "mirror_of",
+      "name",
+      "status"
+    ],
+    "Question": [
+      "answered_by",
+      "answered_via",
+      "asked_of",
+      "batch",
+      "gap_id",
+      "prompt_id",
+      "status"
+    ],
+    "ReadinessAssessment": [
+      "kind",
+      "level",
+      "target_id",
+      "target_type"
+    ],
+    "Release": [
+      "name",
+      "status",
+      "unit_type",
+      "version"
+    ],
+    "Requirement": [
+      "claimed_by",
+      "concern",
+      "confidence",
+      "designation",
+      "information_credibility",
+      "kind",
+      "lineage",
+      "name",
+      "priority",
+      "provenance",
+      "reported_at",
+      "route_to",
+      "source_reliability",
+      "statement_kind",
+      "status"
+    ],
+    "Resource": [
+      "name",
+      "provider",
+      "resource_type",
+      "version"
+    ],
+    "Snapshot": [
+      "target_id",
+      "target_type"
+    ],
+    "TemporalFact": [
+      "basis",
+      "fact_type",
+      "name",
+      "source",
+      "subject_id",
+      "valid_from",
+      "valid_to"
+    ],
+    "Verification": [
+      "kind",
+      "level",
+      "method",
+      "name",
+      "status"
+    ]
+  },
+  "name": "core",
+  "node_types": [
+    "Actor",
+    "Artifact",
+    "Capability",
+    "ChangeEvent",
+    "Component",
+    "Constraint",
+    "Contributor",
+    "Decision",
+    "DesignEpoch",
+    "DesignRule",
+    "DimensionAssessment",
+    "DimensionObservation",
+    "DriftEvent",
+    "Environment",
+    "EnvironmentRule",
+    "Flow",
+    "Fragment",
+    "Inference",
+    "Interface",
+    "Project",
+    "Question",
+    "ReadinessAssessment",
+    "Release",
+    "Requirement",
+    "Resource",
+    "Snapshot",
+    "TemporalFact",
+    "Verification"
+  ],
+  "paired": [
+    {
+      "edge": "ASSESSED_ON",
+      "names": "target",
+      "node_type": "DimensionAssessment",
+      "property": "target_id",
+      "type_property": "target_type"
+    },
+    {
+      "edge": "OBSERVED_IN",
+      "names": "target",
+      "node_type": "DimensionObservation",
+      "property": "source_fragment_id"
+    },
+    {
+      "edge": "HAS_OBSERVATION",
+      "names": "source",
+      "node_type": "DimensionObservation",
+      "property": "target_id",
+      "type_property": "target_type"
+    },
+    {
+      "edge": "HAS_READINESS",
+      "names": "source",
+      "node_type": "ReadinessAssessment",
+      "property": "target_id",
+      "type_property": "target_type"
+    },
+    {
+      "edge": "HAS_SNAPSHOT",
+      "names": "source",
+      "node_type": "Snapshot",
+      "outlives_target": true,
+      "property": "target_id",
+      "type_property": "target_type"
+    },
+    {
+      "edge": "HAS_TEMPORAL_FACT",
+      "names": "source",
+      "node_type": "TemporalFact",
+      "property": "subject_id",
+      "strays_become": "ABOUT_ENTITY"
+    }
+  ],
+  "version": 1
+}

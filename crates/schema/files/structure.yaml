@@ -1,0 +1,376 @@
+# structure.yaml — P2 Structure layer (WHERE).
+#
+# WHERE functions live and how the thing is organized: buildable units, the
+# contracts between them, the decisions that shaped them, and the baseline
+# snapshot taken when design freezes for a build round.
+
+schema:
+  name: structure
+  version: 1
+
+  node_types:
+
+    Component:
+      properties:
+        name: { type: string, required: true, indexed: true, fulltext: true }
+        distinct_from: { type: "list:string", description: "Ids the writer READ at the near-match check and judged to be a DIFFERENT thing from this one — kept on the node the capture created, so a later reader can tell a judgement from a node nobody compared (was the older one seen?). Written by the capture tool when it is passed `distinct_from`; ADDITIVE, because a judgement is history, and an id naming nothing is reported and not kept. ABSENT MEANS NO JUDGEMENT WAS RECORDED — never \"judged the same\": the guard only asks when something close exists, and every node written before 2026-09-30 carries none. The other two answers to the same check leave their own record: sharpening revises the existing node, and `replaces` draws OBSOLETES from this node to the one it takes the place of (fact:root-cause-a-status-that-falls-behind-reality-is-silent-and-a-superseding-capability-leaves-no-trace-2026-09-30)." }
+        aliases: { type: "list:string", description: "WHAT THE USER CALLS THIS, in their own words — the domain nouns that mean this node. reflow2's vocabulary is deliberately abstract so it spans a house, a spacecraft and a service, which leaves every user translating their field's words into it; one wrote a private translator skill to do that, and the mapping then lived outside the design where nothing could read or check it (dec:idea-a-users-domain-vocabulary-has-no-route-into-se-vocabulary). This is where that mapping goes. Recorded ONLY when a user actually used the word — never guessed, because a fabricated alias is a false neighbour every later search repeats. ADDITIVE: record_alias merges, so learning a second word for a thing never costs the first. It renames nothing and gates nothing: `name` stays the design's word and every computation reads the node type, so an alias can be wrong without making anything else wrong (req:framework-is-chosen-not-defaulted was dropped for gating capability on a self-declared label, and this must not become that)." }
+        purpose: { type: string, required: true, fulltext: true }
+        kind: { type: enum, values: [service, module, subsystem, assembly, part, section, layer], indexed: true, description: "The organizational/buildable shape. Domain-neutral." }
+        level: { type: string, default: component, indexed: true, description: "Axis-Y decomposition level (matryoshka) — a rung on THIS design's ladder, which the design defines via Project.decomposition_levels. Used to detect missing-intermediate / level-mismatch gaps: never link across >1 rung directly. WAS A CLOSED ENUM [component, subsystem, system, system_of_systems, enterprise] until 2026-08-25 (dec:the-decomposition-ladder-is-open-not-a-fixed-enum): `component` was a hard FLOOR, so a part of a component could not be expressed at all, which made req:recursive-black-box-decomposition (\"nested as deep as the design needs\") unsatisfiable rather than merely unfinished. Those five names remain the DEFAULT ladder, so nothing that predates the change moves. It is a plain string rather than an enum because the permitted values are now per-design and the schema cannot know them; a level that is not on the design ladder is REPORTED by hierarchy_issues as `unknown_level` rather than silently accepted or silently defaulted."}
+        tier: { type: enum, values: [strategic, operational, tactical], indexed: true }
+        location: { type: string, description: "Where it lives — a source dir, a physical location, a document path." }
+        status: { type: enum, values: [planned, in_progress, realized, verified], default: planned, indexed: true }
+        provenance: { type: enum, values: [authored, planned, inferred, healed, reconciled, imported], default: authored, indexed: true, description: "How this node entered the graph. Same vocabulary as Fragment.provenance." }
+      embedding_field: purpose
+      resolution: { strategy: fuzzy_then_vector, fuzzy_threshold: 82 }
+      discrimination:
+        cues:
+          - "the X part"
+          - "the bit that does the…"
+        confused_with:
+          - type: Capability
+            why: >
+              A Component is the PART; a Capability is what it DOES. Capabilities are
+              ALLOCATED_TO Components. If the phrase names an action rather than a box,
+              it is a Capability.
+        counter_example: >
+          "reads the sensors" is NOT a Component — it is the function a component
+          provides. A Component is something you could point at, draw a box around, or
+          hand to somebody to build.
+      extraction_hint: >
+        A buildable or organizational unit that hosts Capabilities — a
+        microservice, a code module, a mechanical assembly, a document section.
+        Capabilities are ALLOCATED_TO Components; Components CONTAINS
+        sub-Components.
+
+    Interface:
+      properties:
+        name: { type: string, required: true, indexed: true, fulltext: true }
+        aliases: { type: "list:string", description: "WHAT THE USER CALLS THIS, in their own words — the domain nouns that mean this node. reflow2's vocabulary is deliberately abstract so it spans a house, a spacecraft and a service, which leaves every user translating their field's words into it; one wrote a private translator skill to do that, and the mapping then lived outside the design where nothing could read or check it (dec:idea-a-users-domain-vocabulary-has-no-route-into-se-vocabulary). This is where that mapping goes. Recorded ONLY when a user actually used the word — never guessed, because a fabricated alias is a false neighbour every later search repeats. ADDITIVE: record_alias merges, so learning a second word for a thing never costs the first. It renames nothing and gates nothing: `name` stays the design's word and every computation reads the node type, so an alias can be wrong without making anything else wrong (req:framework-is-chosen-not-defaulted was dropped for gating capability on a self-declared label, and this must not become that)." }
+        description: { type: string, fulltext: true }
+        # `unspecified` added and made the default on 2026-07-28
+        # (req:seam-incompatibility). `REST` was the default, so EVERY Interface
+        # created without a stated medium claimed to be REST — and this project's
+        # own three said so while being a Rust library API, a document format and
+        # an MCP tool surface. A default that asserts a technology nobody chose is
+        # the same defect `designation` already avoids by defaulting to
+        # `internal`: publishing is a commitment, and so is naming a protocol.
+        #
+        # It is not cosmetic. `medium` is a pairing-key axis
+        # (req:complementary-pairing), so a library boundary silently reading as
+        # REST would pair against a REST provider and the rule would confidently
+        # produce a wrong answer. And seam checking treats `unspecified` as
+        # "nobody has said" rather than as agreement, which a defaulted `REST` on
+        # both sides would have falsely satisfied.
+        #
+        # `json_rpc` added 2026-08-23 on Anthony's word. The enum named no
+        # value for MCP over streamable HTTP, so `ifc:mcp-tools-http` sat at
+        # `unspecified` — honestly, but at a cost: `medium` is a pairing-key
+        # axis, so that boundary could not pair with ANYTHING, including flo2's
+        # `ifc:reflow2-design-api`. `REST` was the wrong escape hatch: this is a
+        # SINGLE endpoint carrying JSON-RPC 2.0 where every operation is a named
+        # tool, not verbs on a resource tree.
+        #
+        # Adding it had been declined once on the ground that enum values are
+        # invisible to the version stamp. That reasoning is recorded two ways in
+        # this project and they disagree: the note below says the stamp's
+        # blindness LOCKS NOBODY OUT (a reason it is safe), while the interface
+        # node cited the same fact as a reason to decline. Settled by treating
+        # them as two questions — the missing WORD is fixed here; the stamp not
+        # counting vocabulary is a separate defect with its own history and is
+        # not fixed by leaving a boundary unnameable.
+        #
+        # Enum VALUES are not counted by the version stamp, so this locks nobody
+        # out. Note that defaults apply ON CREATE, never retroactively: every
+        # Interface written before today keeps whatever it already has, so an
+        # existing design may still claim a medium nobody chose. Those have to be
+        # corrected by hand — which is what makes this worth reporting rather
+        # than silently changing.
+        medium: { type: enum, values: [REST, gRPC, json_rpc, event, graphql, cli, library, data, mechanical, electrical, human, procedural, unspecified], default: unspecified, indexed: true, description: "How the contract is carried. `procedural` is a rule-governed exchange between institutions or roles — a constitutional check, a legal or contractual obligation, an approval chain — where the contract is a procedure rather than a protocol or a human-factors touchpoint; added 2026-09-15 after a governance design filed seventeen such boundaries under `human` for want of a word (fact:the-medium-enum-has-no-word-for-an-institutional-or-legal-contract). `unspecified` is the honest default — silence is not a claim that a boundary is REST. Read by seam checking and by boundary pairing, where a wrong value is worse than an absent one: two boundaries can only be wired together if their media match, so an unstated medium must read as UNKNOWN and never as agreement." }
+        spec: { type: string, fulltext: true, description: "Free-text detail that the structured fields below do not carry — a prose note, a link to an OpenAPI document, a connector drawing. Kept because no field set covers every domain, but it is NOT where the things two systems must agree on belong: those are structured, because prose cannot be compared." }
+        # req:interface-spec-complete (Anthony, 2026-07-27). A published contract
+        # has to carry what two systems must AGREE on, in terms a computation can
+        # compare — otherwise two designs can be linked and reflow2 still cannot
+        # say they disagree. Additive properties, so the version stamp (which
+        # counts node/edge TYPES) does not move and older graphs stay readable.
+        #
+        # NOT here on purpose: rate limits, timeouts, max concurrency. Those are
+        # numeric limits with a unit and a direction, which is exactly what
+        # `Constraint` already carries (quantity/limit/direction) and what
+        # `budget_report` already rolls up — and CONSTRAINS is `*`→`*`, so a
+        # Constraint can bind an Interface today. Adding parallel properties
+        # would be a second place to say the same thing, and the two would drift.
+        paradigm: { type: enum, values: [synchronous, asynchronous, streaming, batch, unspecified], default: unspecified, indexed: true, description: "Request-response, event-driven, a continuous stream, or scheduled batches. A hard incompatibility when two sides differ: a consumer written against request-response cannot simply be pointed at an event feed. `unspecified` is the honest default — silence is not a claim that it is synchronous." }
+        payload_format: { type: enum, values: [json, xml, protobuf, avro, msgpack, binary, text, csv, form, none, unspecified], default: unspecified, indexed: true, description: "How the payload is serialized on the wire. The other hard incompatibility: one side speaking protobuf where the other expects JSON fails immediately and totally." }
+        payload_schema: { type: string, fulltext: true, description: "Where the field-level contract lives, or the contract itself — mandatory versus optional fields, types, formatting rules (ISO 8601 dates and the like). A pointer is fine and usually better than an inline copy that will drift from the source." }
+        endpoint: { type: string, fulltext: true, description: "Where a request goes: a URL or path, a port, a queue or topic name, a memory address, a function symbol. What a consumer needs to actually reach this." }
+        operations: { type: string, fulltext: true, description: "The actions this contract permits — HTTP verbs, RPC method names, read/write commands. A consumer calling an operation the provider does not offer is a mismatch, which is why this is recorded rather than left implicit in `spec`." }
+        auth: { type: enum, values: [none, api_key, oauth2, jwt, mtls, basic, signature, kerberos, physical, unspecified], default: unspecified, indexed: true, description: "AUTHENTICATION: how the caller proves who it is — a mechanism, not a role. A mismatch here is a mismatch that shows up at the worst time: the consumer that assumed `none` gets 401s in production. `physical` covers the hardware case, where access IS the credential. NOT AUTHORIZATION: which role or actor MAY use the interface has no field yet (req:vocabulary-covers-personnel, deferred) — model that as an Actor INTERACTS_WITH the Interface and name the role in `description`. A role name written here is refused as an unknown mechanism (a field user, 2026-09-05)." }
+        transport_security: { type: enum, values: [none, tls, mtls, ipsec, vpn, air_gapped, physical, unspecified], default: unspecified, indexed: true, description: "How the data is protected in motion. Distinct from `auth`: one is who you are, the other is who can read it. A provider offering `none` against a consumer requiring `tls` is a refusal to connect, not a degradation." }
+        units: { type: "list:string", description: "THE TENTH AGREEMENT AXIS (req:a-quantity-that-crosses-a-published-boundary-declares-its-unit-and-the-seam-check-compares-them, Anthony 2026-09-13 after the Mars Climate Orbiter account): the unit of EACH QUANTITY this boundary carries, one entry per quantity as `quantity=unit` — `impulse=N·s`, `mass=kg`, `energy=eV`. The provider's published side says what it emits; the consumer's required side says what it expects; the seam check compares them quantity by quantity and reports a disagreement or a side that is silent. A boundary that carries no quantities says so with the single entry `none`, which is an answer; absence is not. Compared by exact spelling: `N·s` and `N s` differ, on purpose, in this first cut. Set with set_interface_spec." }
+        error_model: { type: string, fulltext: true, description: "How failures are signalled and structured — the status vocabulary (HTTP codes, custom bitmasks, error enums) and the shape of a failure response, so a consumer can parse the reason automatically rather than string-matching prose." }
+        designation: { type: enum, values: [internal, published, required, both], default: internal, indexed: true, description: "This boundary's ROLE, which is what makes composition computable rather than hand-wired (req:complementary-pairing, dec:pairing-role-placement). `published` = this design OFFERS the contract and others are entitled to rely on it — MOSA's modular/major system interface (10 U.S.C. 4401), what an ICD publishes, and the surface a composed design links through instead of reaching into another system's internals (req:key-interfaces, req:design-composes). `required` = this design NEEDS one of these FROM OUTSIDE; it is the half that was missing until 2026-07-30, and without it a design could say what it offered but not what it needed in any form another design could be matched against. `both` = it offers and needs one, which stays rare and therefore stays meaningful. `internal` = plumbing the owner may change freely. THE ROLE IS ON THE INTERFACE, NOT THE NODE: a Component both publishes and subscribes, so a per-node role collapses to `both` and pairs with everything — that collapse was the tell that the attribute was on the wrong noun. Pairing is COMPLEMENTARY, never like-with-like: `published`/`both` matches `required`/`both`, the way a base pairs with its complement and not with a copy of itself. Default `internal` on purpose: publishing is a commitment, and defaulting to it would assert one nobody made — the same reasoning that makes a new Decision `proposed`. But BECAUSE it is the default, `internal` cannot distinguish 'deliberately internal' from 'nobody classified this', so pair_designs counts and names every internal boundary rather than letting an unlabelled design report a clean seam. Read by impact analysis (which published boundaries a change crosses, so severability is computed rather than asserted — req:modularity-computed) and by pairing. NOT a claim the boundary has held: whether it stayed stable is its drift history, which is evidence, not a property anyone sets." }
+        provenance: { type: enum, values: [authored, planned, inferred, healed, reconciled, imported], default: authored, indexed: true, description: "How this node entered the graph. Same vocabulary as Fragment.provenance." }
+      embedding_field: description
+      resolution: { strategy: fuzzy_then_vector, fuzzy_threshold: 82 }
+      discrimination:
+        cues:
+          - "where X meets Y"
+          - "what we hand over"
+          - "the format between us"
+        confused_with:
+          - type: Component
+            why: >
+              An Interface is the CONTRACT at a boundary; a Component is a thing on one
+              side of it. Record BOTH sides — `provides` on one, `consumes` on the
+              other — or the contract is invisible and a change to one side will not
+              tell you the other just broke.
+          - type: Artifact
+            why: >
+              An Interface is the AGREEMENT; an Artifact is the FILE that specifies it.
+              A JSON-schema or OpenAPI document is an Artifact with a SPECIFIES edge to
+              the Interface it defines; it is not the interface itself.
+        counter_example: >
+          "openapi.yaml" is NOT an Interface — it is an Artifact that SPECIFIES one. The
+          interface is the agreement the file describes, which survives the file being
+          renamed.
+      extraction_hint: >
+        A contract or connection point between Components (or between a
+        Component and an Actor). One Component PROVIDES it; others CONSUME it.
+        Folds in what a software design would call an API endpoint.
+
+    Decision:
+      properties:
+        name: { type: string, required: true, indexed: true, fulltext: true }
+        distinct_from: { type: "list:string", description: "Ids the writer READ at the near-match check and judged to be a DIFFERENT thing from this one — kept on the node the capture created, so a later reader can tell a judgement from a node nobody compared (was the older one seen?). Written by the capture tool when it is passed `distinct_from`; ADDITIVE, because a judgement is history, and an id naming nothing is reported and not kept. ABSENT MEANS NO JUDGEMENT WAS RECORDED — never \"judged the same\": the guard only asks when something close exists, and every node written before 2026-09-30 carries none. The other two answers to the same check leave their own record: sharpening revises the existing node, and `replaces` draws OBSOLETES from this node to the one it takes the place of (fact:root-cause-a-status-that-falls-behind-reality-is-silent-and-a-superseding-capability-leaves-no-trace-2026-09-30)." }
+        decision: { type: string, required: true, fulltext: true, description: "What was decided." }
+        rationale: { type: string, fulltext: true }
+        alternatives: { type: string, fulltext: true, description: "JSON array of options considered and why they lost." }
+        # WHAT THE SETTLEMENT CHOSE, added 2026-09-20 from flo2's F12.
+        #
+        # Settling two decisions correctly left both still NAMED "OPEN — is …?"
+        # with bodies ending "Options, none chosen", because the only way to say
+        # which option won was to re-send the whole node — the operation
+        # measured the same week to silently drop paragraphs. An accepted
+        # Decision that still reads as an open question is worse than an
+        # unsettled one, because a later reader trusts the prose over the status.
+        #
+        # DISTINCT FROM `alternatives`, which holds registered forks and why
+        # they lost: this holds the settler's own sentence for a decision whose
+        # options live in its prose, which is exactly the case collapse_decision
+        # cannot reach.
+        chose: { type: string, fulltext: true, description: "WHAT THE SETTLEMENT CHOSE, in the settler's own words — which option won, and why the others did not. Written by set_decision_status at the moment the status moves, so the act that settles a question can say what it settled WITHOUT rewriting the deliberation that produced it." }
+        # BL: `proposed` is the default on purpose (2026-07-25, req:decision-status-not-asserted).
+        # It used to be `accepted`, so recording an open question asserted that it
+        # had been settled and reasoned — the same forgery dec:certainty-derived
+        # forbids for requirement status, with more consequence, because an accepted
+        # Decision is what where-am-i reads back as "what you decided", what the
+        # fork layer treats as binding, and what the KPP contradiction check reads
+        # as a trade already made. Reaching `accepted` is now a separate act
+        # (`set_decision_status`, or `collapse_decision` choosing a fork).
+        status: { type: enum, values: [proposed, accepted, deferred, contested, superseded, rejected], default: proposed, indexed: true, description: "`deferred` is a decision SET ASIDE — the idea is sound and the moment is wrong — and it is NOT debt: loop_status and what_next stop counting it as work somebody owes, while `proposed` stays the live question. Neither rejected (the design said no) nor superseded (something replaced it). Measured 2026-09-11: ten decisions said DEFERRED in prose against a field that could not hold it, one literally in its name. Scoped to deferred and not withdrawn on the test that decides any new state — what would READ it: for deferral the loop changes behaviour; for withdrawn nothing would. Moving a decision here is the owner's word and carries an approver, like accepted (req:an-idea-that-stopped-is-not-counted-as-debt-somebody-owes). `contested` is a question KEPT OPEN ON PURPOSE: both sides stay on the record and no verdict is owed, as in an argument for and against that is meant to stay one (req:a-design-holds-a-line-of-reasoning). Govern the dispute's nodes by it (governed_by). Like deferred it is the owner's word and NOT debt; a contradiction between two nodes it governs is not a defect, and its own truth reads unknown, never guessed." }
+        # WHAT KIND OF THING THIS DECISION IS — a choice somebody faced, or an
+        # idea somebody was turning over. Accepted 2026-08-30 on Anthony's word
+        # (`dec:a-brainstormed-idea-is-a-first-class-kind`).
+        #
+        # It exists because a COMPUTATION reads it, which is the bar
+        # `req:a-vocabulary-distinction-proves-it-is-read` sets and the reason
+        # this was twice judged too small to build. The brainstorm skill's
+        # linking discipline needs to fire on ideas and NOT on the
+        # Requirement/Capability/ChangeEvent capture path, and measured
+        # 2026-08-30 there was nothing to fire on: 207 idea-Decisions and 363
+        # others differ by nothing readable. `status` does not separate them —
+        # 32 non-idea Decisions are also `proposed` — and the only remaining
+        # signal was the `dec:idea-` ID PREFIX, which is the defect closed that
+        # same morning in #390 (an id's spelling read as its type).
+        #
+        # ABSENT MEANS NOBODY SAID, never `choice`. There is deliberately no
+        # default, for the reason `quality_target` states: a default would make
+        # an unasked question indistinguishable from an answered one, and the
+        # 207 ideas already in the graph carry no honest evidence of their kind
+        # — the only signal for them is the prefix being retired, so backfilling
+        # would launder it into a property. They stay unmarked until somebody
+        # says otherwise.
+        kind: { type: enum, values: [exploratory, choice], indexed: true, description: "`exploratory` — an idea being turned over, recorded so it is not lost and explicitly NOT claimed as intent. `choice` — a decision somebody actually faced. ABSENT means nobody said, which is a third state and not a synonym for `choice`." }
+        # The structural home for "somebody looked and there was nothing to draw"
+        # (2026-08-21, dec:idea-what-notices-an-idea-that-connects-to-nothing).
+        #
+        # Without it, an idea nobody has opened and an idea somebody judged and
+        # found genuinely new are INDISTINGUISHABLE — both carry no relation —
+        # and any detector over the first would keep reporting the second. The
+        # brainstorm skill asks for the judgement in prose; prose cannot be told
+        # apart from silence, so the judgement gets a place of its own. Written
+        # by `review_relations`, which is also the door the edges go through, so
+        # the two possible outcomes of one act are recorded the same way.
+        #
+        # Deliberately a NOTE and not a boolean: what was searched and what was
+        # nearest is the part a later reader can overturn. A bare `true` would
+        # say the review happened and nothing about whether it was any good.
+        # WHAT THE DESIGN IS FOR, on the quality axis — decided 2026-08-25
+        # (dec:the-ility-target-is-a-governing-decision-asked-at-genesis).
+        #
+        # THE DISTINCTION THAT EARNS IT A PROPERTY: DimensionAssessment records
+        # a SCORE on an axis — what the system IS. This records what it is FOR.
+        # Nothing held the second, and giving DimensionAssessment a second
+        # meaning is the overload that made `Interface.designation` ambiguous.
+        # Measured the day this was added: 0 DimensionAssessment and 0
+        # DimensionObservation nodes exist, so the axis vocabulary was fully
+        # defined and had never once been used.
+        #
+        # ⚠️ NO DEFAULT, AND THAT IS THE WHOLE POINT. Absence must read as
+        # "nobody was asked", because a detector over the absence is the only
+        # thing that notices genesis skipping the question. A default would also
+        # be materialised onto every existing Decision when an export is read
+        # back — the failure `Capability.delivery` records, where a design whose
+        # export does not restore to itself is a backup that would not restore.
+        # Additive and unbackfilled on purpose: old graphs simply carry none.
+        #
+        # Same nine values as DimensionAssessment deliberately, so a later
+        # quality reading can compare what was TARGETED against what it COMPUTES,
+        # rather than two vocabularies that never meet.
+        quality_target: { type: enum, values: [reliability, performance, maintainability, security, scalability, observability, testability, coupling, maturity], indexed: true, description: "Set when this Decision states the quality attribute the design is BUILT FOR — the answer to \"what is this system for?\". It is a TARGET, not a score: DimensionAssessment records what the system IS on an axis, this records what it is aiming at. It matters because the attribute decides WHICH GRAPH an allocation is computed on and the four disagree — performance wants least chatter across boundaries, reliability wants no articulation point and may deliberately DUPLICATE a function, maintainability wants what-changes-together-to-live-together, security wants boundaries following trust rather than coupling. Allocating without this answer silently picks performance (dec:idea-the-ility-chooses-the-allocation-graph, whose co-change experiment measured 71% of reflow2's own strongest maintainability signal crossing its functional boundaries). ABSENT MEANS NOBODY WAS ASKED, never `none` — there is no default, so `quality_target_unstated` can tell an unanswered design from an answered one. Asked at GENESIS rather than at allocation: asking is cheap and shapes everything downstream, allocating is expensive and still waits for the last responsible moment (dec:idea-allocation-waits-for-the-last-responsible-moment), and the two are different questions." }
+        no_relation_note: { type: string, fulltext: true, description: "Set when the relations of this node were reviewed and none was honest — what was searched, what was nearest, why nothing was drawn. Its PRESENCE is what separates a considered idea from an unopened one." }
+        # A PROOF HOLE'S DECISION POINT SAYS WHAT IT SERVES
+        # (req:a-proof-hole-records-the-claim-it-serves-and-whether-closing-it-closes-that-claim,
+        # Anthony 2026-11-07; encoded as dec:a-proof-hole-records-what-it-serves-on-its-decision-point,
+        # proposed). work-a-proof-hole gives each hole a decision point, a
+        # Decision of kind `choice` its routes are registered under; these three
+        # fields say which claim it is the hole for, which claim it serves, and
+        # what closing it does to that claim. PROPERTIES, NEVER EDGES, as a
+        # failed route's `route_to`: a hole serving a claim is neither support
+        # nor a dependency, so no truth, no what-if and no structural detector
+        # crosses them. reasoning_report with `map: true` reads them.
+        hole: { type: string, node_ref: true, indexed: true, description: "ON A PROOF HOLE'S DECISION POINT: THE STATEMENT THAT MUST BE SHOWN, by id — the lemma, conjecture or theorem this decision point is the hole for (req:a-proof-hole-records-the-claim-it-serves-and-whether-closing-it-closes-that-claim). A typed reference: it must name a node of this design when written, and never the decision itself. Read by reasoning_report's search map, which places the hole's routes and failed routes under it. A PROPERTY, NEVER AN EDGE, so no walk crosses it. Written by add_decision's `hole`. ABSENT MEANS NOBODY SAID; the map then reads the claim from the hole's own failed routes (`route_to`), and says so." }
+        serves: { type: string, node_ref: true, indexed: true, description: "ON A PROOF HOLE'S DECISION POINT: THE CLAIM THIS HOLE SERVES, by id — the claim above it whose route needs it, or another hole's decision point (req:a-proof-hole-records-the-claim-it-serves-and-whether-closing-it-closes-that-claim). The search map nests the hole under that claim's own hole, so the holes form a tree whose root is the target. Absent on the target's own hole. A typed reference: it must name a node of this design, and never the decision itself or its `hole`. A PROPERTY, NEVER AN EDGE: serving a claim is not supporting it, so no truth, what-if or detector crosses it. Written by add_decision's `serves`. ABSENT MEANS IT SERVES NOTHING SAID." }
+        closing_it: { type: enum, values: [closes, narrows, restates], indexed: true, description: "ON A PROOF HOLE'S DECISION POINT: WHAT CLOSING THIS HOLE DOES TO THE CLAIM IT SERVES (`serves`) (req:a-proof-hole-records-the-claim-it-serves-and-whether-closing-it-closes-that-claim): `closes` — the hole is a premise that finishes a route to that claim; `narrows` — it settles a special case, or rules out a class (counterexample pruning), and cannot close the claim; `restates` — it is an equivalent form of the claim, so closing it closes the claim and it is no smaller a step. reasoning_report's search map reads it along the path from the hole to the target and says whether closing the hole could close the target: `yes` only when every link closes or restates, `no` when any narrows, `unsaid` otherwise. A special case is never hidden: it can seed the general proof. Refused without `serves`. NO DEFAULT: ABSENT MEANS UNSAID, AND UNSAID IS NEVER READ AS `closes`." }
+      embedding_field: decision
+      resolution: { strategy: fuzzy_then_vector, fuzzy_threshold: 80 }
+      # WHAT MATHEMATICS CALLS THIS (req:the-vocabulary-is-served-in-a-fields-own-terms).
+      # Served in describe_schema and find_tools, never in tools/list. One term,
+      # one home per field; tests/a_fields_own_terms_have_one_home.rs holds the table.
+      also_called:
+        mathematics:
+          - term: proof strategy
+            means: >-
+              The choice of how a statement will be shown (directly, by induction, by
+              contradiction, by cases), held as a Decision of kind `choice`, with the
+              options weighed and why this one won. Choosing a strategy shows nothing:
+              the steps that carry it out do. A strategy that failed is kept, with why
+              it failed, rather than deleted.
+          - term: approach
+            means: >-
+              A choice among methods for attacking a problem, held as a Decision of kind
+              `choice`: the same record as a proof strategy, for a method that is not a
+              proof (a construction, an estimate, a computation). It is chosen,
+              revisited or set aside, never SHOWN.
+      extraction_hint: >
+        A design decision with its rationale and the alternatives weighed (an
+        ADR, in software terms). Other nodes are GOVERNED_BY a Decision.
+
+  edge_types:
+
+    ALLOCATED_TO:
+      from: Capability
+      to: Component
+      reading: { form: "primitive", primitive: "located-at", modality: "intended", frame: "structure", modifiers: { data_volume: "quantity", frequency: "quantity", note: "other", weight: "strength", weight_basis: "provenance" }, basis: "classified" }
+      extraction_hint: A Capability is assigned to the Component that will provide it. The WHAT→WHERE binding.
+      properties:
+        note: { type: string }
+        # Coupling-weight facet (graph-analysis.md) — see functional.yaml DEPENDS_ON.
+        weight: { type: float, range: [0.0, 1.0], description: "Coupling strength (higher = tighter)." }
+        frequency: { type: float, description: "Interactions per unit time, if known." }
+        data_volume: { type: float, description: "Bytes/records per interaction, if known." }
+        weight_basis: { type: enum, values: [estimated, evidence, measured], default: estimated, description: "How the weight was set." }
+
+    PROVIDES:
+      from: Component
+      to: Interface
+      reading: { form: "primitive", primitive: "source-of", sub: "offers", modifiers: { data_volume: "quantity", frequency: "quantity", weight: "strength", weight_basis: "provenance" }, basis: "classified" }
+      extraction_hint: A Component exposes/provides an Interface.
+      properties:
+        weight: { type: float, range: [0.0, 1.0], description: "Coupling strength (higher = tighter)." }
+        frequency: { type: float, description: "Interactions per unit time, if known." }
+        data_volume: { type: float, description: "Bytes/records per interaction, if known." }
+        weight_basis: { type: enum, values: [estimated, evidence, measured], default: estimated, description: "How the weight was set." }
+
+    CONSUMES:
+      from: "*"
+      to: Interface
+      reading: { form: "primitive", primitive: "causes", polarity: "+", modality: "necessary", inverse: true, modifiers: { data_volume: "quantity", frequency: "quantity", weight: "strength", weight_basis: "provenance" }, basis: "classified" }
+      extraction_hint: A Component or Actor depends on/consumes an Interface.
+      properties:
+        weight: { type: float, range: [0.0, 1.0], description: "Coupling strength (higher = tighter)." }
+        frequency: { type: float, description: "Interactions per unit time, if known." }
+        data_volume: { type: float, description: "Bytes/records per interaction, if known." }
+        weight_basis: { type: enum, values: [estimated, evidence, measured], default: estimated, description: "How the weight was set." }
+
+    GOVERNED_BY:
+      deliberately_open:
+        from: []
+        to: [Decision, DesignRule, Requirement]
+      from: "*"
+      to: "*"
+      reading:
+        form: "primitive"
+        primitive: "norm"
+        sub: "binds"
+        inverse: true
+        modifiers: { note: "other", ruling: "subtype" }
+        splits:
+          - property: "ruling"
+            note: "Unset keeps the reading above: the target shapes the source."
+            values:
+              parks: { form: "primitive", primitive: "norm", sub: "parks", modality: "permitted", inverse: true, note: "The ruling declares the source's unattached or unsatisfied state deliberate, so detectors report it as parked." }
+              held: { form: "primitive", primitive: "norm", sub: "binds", inverse: true, note: "The governing Decision holds the source as its reading among the rival readings it governs." }
+        basis: "classified"
+      # BOTH ENDS STAY WILDCARD, and the hint is what was wrong.
+      #
+      # Considered for enumeration 2026-08-08 alongside CONSTRAINS and REFUSED
+      # on the consumer argument. This edge carries 829 of the design's links
+      # from ten different source types; narrowing either end would refuse pairs
+      # another project may legitimately use and that this one merely happens
+      # not to. A wildcard that is genuinely open should say so.
+      #
+      # What WAS wrong is the sentence below: it named Decision and DesignRule
+      # while four live edges already pointed at a Requirement. Exactly the
+      # VERIFIES failure — a hint that had stopped describing and started
+      # guessing — and the cheap half of the fix.
+      extraction_hint: >
+        Source node is shaped or constrained by a target Decision, DesignRule
+        or Requirement. Anything in the design may be governed, which is why
+        the source stays open.
+      properties:
+        note: { type: string }
+        # Added 2026-08-17 for req:a-deliberate-state-is-not-a-defect.
+        #
+        # ⭐ WHY THE EDGE AND NOT THE NODE OR THE DECISION (Anthony's call).
+        # On the NODE it would need declaring on every type that can be parked
+        # and a bare flag would be an unevidenced claim. On the DECISION it
+        # would park everything that ruling governs — blunt, and a later
+        # GOVERNED_BY would silently inherit the parking. On the EDGE it is
+        # per-node and precise: one ruling parks the thirty-one documents it
+        # actually covers and nothing else, and it is TWO-SIDED BY
+        # CONSTRUCTION — you cannot claim a deliberate state without a real
+        # Decision to hang it on, because the claim IS the edge to the ruling.
+        #
+        # THE FAILURE IT ANSWERS, measured by dev_storyflow's fleet: defects
+        # moved 88 -> 97 across ten artifact writes, EIGHT OF THEM DELIBERATE
+        # no-claim registrations prescribed by a standing ruling, with 31 more
+        # documents owed in the same genre. The direction is the bad one — THE
+        # CORRECT ACTION DEGRADED THE INSTRUMENT — and it is self-reinforcing,
+        # because a later seat watching the count climb has an incentive to stop
+        # registering documents at all, which is the worse state.
+        #
+        # ⚠️ AND SILENCE WAS ALREADY AVAILABLE, WHICH IS WHY THIS IS NOT ABOUT
+        # SUPPRESSION. Reproduced live before this was designed: an Artifact
+        # carrying ANY GOVERNED_BY edge already escapes orphan_node, because the
+        # detector sees an edge rather than a ruling. So the deliberate ones
+        # could be hidden and could not be COUNTED — "deliberately parked" and
+        # "never looked at" gave the identical answer, a vacuous zero in
+        # different clothes. `ruling: parks` is what lets a report say
+        # "34 defects, 8 parked" instead of "97" or of nothing at all.
+        #
+        # UNSET IS THE ORDINARY CASE and means plain governance: this shapes
+        # that. No default asserts parking, per req:defaults-do-not-assert.
+        ruling: { type: enum, values: [parks, held], indexed: true, description: "What KIND of governance this edge records. Unset — the ordinary case — means the target simply shapes the source. `held` marks the source as THE READING THE GOVERNING DECISION HOLDS among the rival readings it governs — the owner's chosen route of a dispute kept open (req:the-read-back-under-a-claim-shows-a-dispute-kept-open-and-the-owners-chosen-reading): reasoning_report reads it as the held reading and the other governed routes as rivals. `parks` means the ruling declares the source's UNATTACHED or UNSATISFIED state to be CORRECT AND DELIBERATE, so a structural detector reports it as parked rather than as a defect, and COUNTS it separately rather than going quiet. Two-sided by construction: the claim is the edge to the ruling, so a deliberate state can never be asserted without a Decision that says why. NOT A JUDGEMENT AND NOT A SILENCER (dec:report-dont-judge): reflow2 reads a ruling the design already made and reports the node accordingly; the parked nodes stay visible and counted, because a marker that made them disappear would be the silent truncation this increment exists to end." }

@@ -1,0 +1,731 @@
+//! The check of interface 3 (`docs/interfaces/03-read-view-and-write-batch.md`), section 8, one test per point,
+//! against the in-memory store; and the path build 1 needs first: make a design, write a record, read it back.
+
+mod common;
+
+use std::any::Any;
+use std::sync::Arc;
+use std::thread;
+use std::time::{Duration, Instant};
+
+use common::{all, batch, batch_for, cap, design, ids, req, shown};
+use graph::{
+    ById, Change, Changes, Design, Expect, GraphError, Identity, ImportWrite, ImportedTimes,
+    InStepConsumer, Reader, Rule, Scope, StampOrigin, View, WriterFacts, props,
+};
+
+// ---- the path build 1 needs first ---------------------------------------------------------------------------
+
+#[test]
+fn a_new_design_holds_its_id_and_name_from_its_first_commit() {
+    let design = Design::in_memory("0123456789abcdef", "my-project").unwrap();
+    assert_eq!(
+        design.identity(),
+        Identity::new("0123456789abcdef", "my-project")
+    );
+    // The identity is the store's first commit; no record exists yet.
+    let view = design.view();
+    assert_eq!(view.commit_number().get(), 1);
+    assert_eq!(view.count_records(None).unwrap(), 0);
+}
+
+#[test]
+fn an_agent_adds_a_requirement_and_reads_it_back() {
+    let design = design();
+    let mut b = batch(&design);
+    let outcome = b
+        .put_record("Requirement", "req:sign-in", req("Sign in"), Expect::New)
+        .unwrap();
+    assert!(outcome.undeclared.is_empty());
+    b.put_record("Capability", "cap:login", cap("Log in"), Expect::New)
+        .unwrap();
+    b.put_link("SATISFIES", "cap:login", "req:sign-in", props! {})
+        .unwrap();
+    let receipt = b.commit().unwrap();
+    assert!(receipt.committed);
+    assert_eq!(receipt.commit.get(), 2);
+    assert_eq!(
+        receipt.changes.entries,
+        vec![
+            Change::RecordCreated {
+                record_type: "Requirement".into(),
+                id: "req:sign-in".into()
+            },
+            Change::RecordCreated {
+                record_type: "Capability".into(),
+                id: "cap:login".into()
+            },
+            Change::LinkCreated {
+                link_type: "SATISFIES".into(),
+                from: "cap:login".into(),
+                to: "req:sign-in".into()
+            },
+        ]
+    );
+
+    let view = design.view();
+    assert_eq!(view.commit_number(), receipt.commit);
+    // By type and id: the schema's defaults were filled in.
+    let record = view.record("Requirement", "req:sign-in").unwrap().unwrap();
+    assert_eq!(record.properties["name"], "Sign in".into());
+    assert_eq!(record.properties["status"], "proposed".into());
+    // By id alone.
+    let ById::One(by_id) = view.record_by_id("req:sign-in").unwrap() else {
+        panic!("one record has the id")
+    };
+    assert_eq!(by_id, record);
+    assert_eq!(view.record_by_id("req:nothing").unwrap(), ById::Absent);
+    // Links out of and into it.
+    assert_eq!(
+        shown(&all(view.links_in("req:sign-in", None))),
+        ["SATISFIES cap:login -> req:sign-in"]
+    );
+    assert_eq!(
+        shown(&all(view.links_out("cap:login", Some("SATISFIES")))),
+        ["SATISFIES cap:login -> req:sign-in"]
+    );
+    assert!(all(view.links_out("req:sign-in", None)).is_empty());
+    // Its stamps, written here.
+    let stamps = view.stamps("Requirement", "req:sign-in").unwrap().unwrap();
+    assert_eq!(stamps.origin, StampOrigin::Written);
+    assert!(stamps.created.is_some() && stamps.created == stamps.changed);
+
+    // Change one property; the created time stays and the changed time moves.
+    let mut b = batch(&design);
+    b.change_record(
+        "Requirement",
+        "req:sign-in",
+        props! {"priority" => "high"},
+        &[],
+    )
+    .unwrap();
+    let receipt = b.commit().unwrap();
+    assert_eq!(
+        receipt.changes.entries,
+        vec![Change::RecordChanged {
+            record_type: "Requirement".into(),
+            id: "req:sign-in".into(),
+            properties: vec!["priority".into()]
+        }]
+    );
+    let after = design
+        .view()
+        .stamps("Requirement", "req:sign-in")
+        .unwrap()
+        .unwrap();
+    assert_eq!(after.created, stamps.created);
+    assert_ne!(after.changed, stamps.changed);
+}
+
+#[test]
+fn a_discarded_batch_writes_nothing_and_lets_the_next_one_open() {
+    let design = design();
+    let mut b = batch(&design);
+    b.put_record("Requirement", "req:a", req("A"), Expect::New)
+        .unwrap();
+    b.discard();
+    let b = batch(&design);
+    assert!(b.record("Requirement", "req:a").unwrap().is_none());
+    let receipt = b.commit().unwrap();
+    assert!(!receipt.committed);
+    assert_eq!(receipt.commit.get(), 1);
+    assert!(
+        design
+            .view()
+            .record("Requirement", "req:a")
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[test]
+fn a_batch_sets_the_designs_name_with_its_commit() {
+    let design = design();
+    let mut b = batch(&design);
+    b.set_name("renamed");
+    let receipt = b.commit().unwrap();
+    assert!(receipt.committed);
+    assert_eq!(design.identity().name, "renamed");
+    assert_eq!(design.identity().id, "0123456789abcdef");
+}
+
+// ---- section 8, point by point ------------------------------------------------------------------------------
+
+/// A toy in-step consumer: the number of requirements, moved forward by each list.
+struct RequirementCount;
+
+fn count_of(view: &View) -> u64 {
+    view.count_records(Some("Requirement")).unwrap()
+}
+
+impl InStepConsumer for RequirementCount {
+    fn name(&self) -> &str {
+        "requirement count"
+    }
+
+    fn move_forward(
+        &self,
+        changes: &Changes,
+        _before: &View,
+        after: &View,
+        state: &graph::DerivedState,
+    ) -> Result<graph::DerivedState, String> {
+        let mut n = *state.downcast_ref::<u64>().ok_or("not a count")? as i64;
+        match changes {
+            Changes::EverythingMayHaveChanged { .. } => return Ok(Arc::new(count_of(after))),
+            Changes::List(list) => {
+                for entry in &list.entries {
+                    match entry {
+                        Change::RecordCreated { record_type, .. }
+                            if record_type == "Requirement" =>
+                        {
+                            n += 1
+                        }
+                        Change::RecordDeleted { record_type, .. }
+                            if record_type == "Requirement" =>
+                        {
+                            n -= 1
+                        }
+                        _ => {}
+                    }
+                }
+            }
+        }
+        Ok(Arc::new(n as u64))
+    }
+}
+
+fn derived_count(view: &View, id: graph::ConsumerId) -> Option<u64> {
+    view.derived(id).and_then(|s| {
+        (s as Arc<dyn Any + Send + Sync>)
+            .downcast_ref::<u64>()
+            .copied()
+    })
+}
+
+#[test]
+fn a_view_taken_before_a_commit_reads_the_same_records_links_counts_and_derived_results_after_it() {
+    let design = design();
+    let counter = design.register_in_step(Arc::new(RequirementCount)).unwrap();
+    let mut b = batch(&design);
+    b.put_record("Requirement", "req:a", req("A"), Expect::New)
+        .unwrap();
+    b.put_record("Requirement", "req:b", req("B"), Expect::New)
+        .unwrap();
+    b.put_link("DEPENDS_ON", "req:a", "req:b", props! {})
+        .unwrap();
+    b.commit().unwrap();
+
+    let held = design.view();
+    held.attach_derived(counter, Arc::new(count_of(&held)));
+    let records = ids(&all(held.records_of_type("Requirement")));
+    let links = shown(&all(held.links_out("req:a", None)));
+    let a = held.record("Requirement", "req:a").unwrap();
+
+    let mut b = batch(&design);
+    b.put_record("Requirement", "req:c", req("C"), Expect::New)
+        .unwrap();
+    b.delete_link("DEPENDS_ON", "req:a", "req:b").unwrap();
+    b.change_record("Requirement", "req:a", props! {"priority" => "low"}, &[])
+        .unwrap();
+    b.commit().unwrap();
+
+    // The new view sees the commit, and its derived count was moved forward.
+    let now = design.view();
+    assert_eq!(count_of(&now), 3);
+    assert_eq!(derived_count(&now, counter), Some(3));
+    // The view held across it is unchanged in every respect.
+    assert_eq!(ids(&all(held.records_of_type("Requirement"))), records);
+    assert_eq!(shown(&all(held.links_out("req:a", None))), links);
+    assert_eq!(held.record("Requirement", "req:a").unwrap(), a);
+    assert_eq!(count_of(&held), 2);
+    assert_eq!(derived_count(&held, counter), Some(2));
+}
+
+#[test]
+fn a_read_inside_a_batch_sees_its_writes_and_a_view_taken_at_the_same_moment_does_not() {
+    let design = design();
+    let mut b = batch(&design);
+    b.put_record("Requirement", "req:old", req("Old"), Expect::New)
+        .unwrap();
+    b.commit().unwrap();
+
+    let mut b = batch(&design);
+    b.put_record("Requirement", "req:new", req("New"), Expect::New)
+        .unwrap();
+    b.put_link("DEPENDS_ON", "req:new", "req:old", props! {})
+        .unwrap();
+    b.delete_record("Requirement", "req:old").unwrap();
+    b.put_record("Requirement", "req:old", req("Old again"), Expect::New)
+        .unwrap();
+    let view = design.view();
+
+    assert!(b.record("Requirement", "req:new").unwrap().is_some());
+    assert!(view.record("Requirement", "req:new").unwrap().is_none());
+    assert!(matches!(b.record_by_id("req:new").unwrap(), ById::One(_)));
+    assert_eq!(view.record_by_id("req:new").unwrap(), ById::Absent);
+    assert_eq!(
+        ids(&all(b.records_of_type("Requirement"))),
+        ["req:new", "req:old"]
+    );
+    assert_eq!(ids(&all(view.records_of_type("Requirement"))), ["req:old"]);
+    assert_eq!(b.count_records(Some("Requirement")).unwrap(), 2);
+    assert_eq!(view.count_records(None).unwrap(), 1);
+    // The link went with the record it entered, and the record came back new.
+    assert!(all(b.links_in("req:old", None)).is_empty());
+    assert_eq!(
+        b.record("Requirement", "req:old")
+            .unwrap()
+            .unwrap()
+            .properties["name"],
+        "Old again".into()
+    );
+    assert_eq!(
+        ids(&all(b.records_by_property(
+            "Requirement",
+            "name",
+            &"New".into()
+        ))),
+        ["req:new"]
+    );
+    assert!(all(view.records_by_property("Requirement", "name", &"New".into())).is_empty());
+}
+
+#[test]
+fn going_back_to_a_mark_undoes_exactly_the_writes_since_it() {
+    let design = design();
+    let mut b = batch(&design);
+    b.put_record("Requirement", "req:a", req("A"), Expect::New)
+        .unwrap();
+    let mark = b.mark();
+    b.put_record("Requirement", "req:b", req("B"), Expect::New)
+        .unwrap();
+    b.change_record("Requirement", "req:a", props! {"priority" => "high"}, &[])
+        .unwrap();
+    b.put_link("DEPENDS_ON", "req:a", "req:b", props! {})
+        .unwrap();
+    b.set_name("not kept");
+    assert_eq!(b.records_named().len(), 3);
+    b.go_back(&mark);
+
+    assert!(b.record("Requirement", "req:b").unwrap().is_none());
+    assert_eq!(
+        b.record("Requirement", "req:a")
+            .unwrap()
+            .unwrap()
+            .properties["priority"],
+        "medium".into()
+    );
+    assert!(all(b.links_out("req:a", None)).is_empty());
+    assert_eq!(
+        b.records_named(),
+        [("Requirement".to_string(), "req:a".to_string())]
+    );
+    let receipt = b.commit().unwrap();
+    assert_eq!(
+        receipt.changes.entries,
+        vec![Change::RecordCreated {
+            record_type: "Requirement".into(),
+            id: "req:a".into()
+        }]
+    );
+    assert_eq!(design.identity().name, "test-design");
+}
+
+#[test]
+fn a_second_batch_answers_busy_after_its_wait_and_a_view_answers_at_once() {
+    let design = design();
+    let held = batch(&design);
+    let other = design.clone();
+    let (busy, waited, view_took) = thread::spawn(move || {
+        let started = Instant::now();
+        let busy = other.batch(Duration::from_millis(100), WriterFacts::nobody("a test"));
+        let waited = started.elapsed();
+        let started = Instant::now();
+        let _view = other.view();
+        (busy, waited, started.elapsed())
+    })
+    .join()
+    .unwrap();
+    assert!(
+        matches!(busy, Err(GraphError::Busy { waited }) if waited == Duration::from_millis(100))
+    );
+    assert!(waited >= Duration::from_millis(100));
+    assert!(
+        view_took < Duration::from_millis(50),
+        "a view never waits: {view_took:?}"
+    );
+    drop(held);
+    // Once let go, the next batch opens at once.
+    assert!(
+        design
+            .batch(Duration::ZERO, WriterFacts::nobody("a test"))
+            .is_ok()
+    );
+}
+
+#[test]
+fn a_waiting_batch_opens_when_the_one_before_it_is_let_go() {
+    let design = design();
+    let held = batch(&design);
+    let other = design.clone();
+    let waiter = thread::spawn(move || {
+        other
+            .batch(Duration::from_secs(5), WriterFacts::nobody("a test"))
+            .map(|_| ())
+    });
+    thread::sleep(Duration::from_millis(50));
+    held.commit().unwrap();
+    assert!(waiter.join().unwrap().is_ok());
+}
+
+/// The values a design's open copies out of the store, counted at the store.
+fn values_read_opening(design: Design) -> u64 {
+    let store = design.into_store().expect("no other handle");
+    let before = store.stats().values_copied_out;
+    let reopened = Design::from_store(store, None).unwrap();
+    reopened.store_stats().values_copied_out - before
+}
+
+#[test]
+fn opening_a_design_of_10000_records_reads_a_fixed_small_number_of_keys() {
+    let empty = design();
+    let full = design();
+    let mut b = batch(&full);
+    for i in 0..10_000 {
+        b.put_record("Requirement", &format!("req:{i:05}"), req("R"), Expect::New)
+            .unwrap();
+    }
+    b.commit().unwrap();
+    assert_eq!(full.view().count_records(None).unwrap(), 10_000);
+    let read_empty = values_read_opening(empty);
+    let read_full = values_read_opening(full);
+    // One key: `meta`. The store's own two are below this count.
+    assert_eq!(read_empty, 1);
+    assert_eq!(read_full, 1);
+}
+
+#[test]
+fn narrowing_links_by_type_reads_only_links_of_that_type() {
+    let design = design();
+    let mut b = batch(&design);
+    b.put_record("Requirement", "req:hub", req("Hub"), Expect::New)
+        .unwrap();
+    for i in 0..5 {
+        let id = format!("req:dep{i}");
+        b.put_record("Requirement", &id, req("Dep"), Expect::New)
+            .unwrap();
+        b.put_link("DEPENDS_ON", "req:hub", &id, props! {}).unwrap();
+    }
+    for i in 0..3 {
+        let id = format!("cap:sat{i}");
+        b.put_record("Capability", &id, cap("Sat"), Expect::New)
+            .unwrap();
+        b.put_link("SATISFIES", "req:hub", &id, props! {}).unwrap();
+    }
+    b.commit().unwrap();
+    let view = design.view();
+
+    let before = design.store_stats().values_copied_out;
+    let narrowed = all(view.links_out("req:hub", Some("SATISFIES")));
+    let read = design.store_stats().values_copied_out - before;
+    assert_eq!(narrowed.len(), 3);
+    assert_eq!(read, 3, "only the three SATISFIES links' values were read");
+
+    let before = design.store_stats().values_copied_out;
+    assert_eq!(all(view.links_out("req:hub", None)).len(), 8);
+    assert_eq!(design.store_stats().values_copied_out - before, 8);
+}
+
+/// Two rules: one any ordinary write must pass and an import need not; and one an import runs too, refusing a
+/// signature in someone else's name.
+fn register_two_rules(design: &Design) {
+    design
+        .register_rule(Rule::before_record_put(
+            "no forbidden names",
+            Scope::of("Requirement"),
+            |_, put| match put.record.properties.get("name") {
+                Some(name) if *name == "Forbidden".into() => Err(GraphError::refused(
+                    "a requirement may not be called Forbidden",
+                )),
+                _ => Ok(()),
+            },
+        ))
+        .unwrap();
+    design
+        .register_rule(
+            Rule::before_link_put(
+                "a signature is the caller's own",
+                Scope::of("AUTHORED_BY"),
+                |_, put| {
+                    if put.facts.writes_for.as_deref() == Some(put.link.to.as_str()) {
+                        Ok(())
+                    } else {
+                        Err(GraphError::refused(format!(
+                            "a signature names only the caller, not '{}'",
+                            put.link.to
+                        )))
+                    }
+                },
+            )
+            .on_import_too(),
+        )
+        .unwrap();
+}
+
+#[test]
+fn an_import_batch_runs_only_the_rules_registered_to_run_on_an_import() {
+    let design = design();
+    register_two_rules(&design);
+    let me = || WriterFacts {
+        writes_for: Some("con:me".into()),
+        established: graph::Established::Gateway,
+        acting_agent: None,
+    };
+
+    // An ordinary batch refuses the record.
+    let mut b = batch_for(&design, "con:me");
+    let refused = b.put_record("Requirement", "req:x", req("Forbidden"), Expect::New);
+    assert_eq!(
+        refused.unwrap_err().to_string(),
+        "a requirement may not be called Forbidden"
+    );
+    b.discard();
+
+    // An import batch stores it, with the times it came with, and refuses a signature in someone else's name.
+    let mut b = design
+        .import_batch(Duration::from_secs(1), me(), false)
+        .unwrap();
+    let times = ImportedTimes {
+        created: Some("2025-01-01T00:00:00.000000Z".into()),
+        changed: Some("2025-02-01T00:00:00.000000Z".into()),
+    };
+    let written = b
+        .put_imported_record(
+            "Requirement",
+            "req:x",
+            req("Forbidden"),
+            Some(times.clone()),
+        )
+        .unwrap();
+    assert!(matches!(written, ImportWrite::Written(_)));
+    for id in ["con:me", "con:other"] {
+        b.put_imported_record("Contributor", id, props! {"name" => id}, None)
+            .unwrap();
+    }
+    let forged = b.put_imported_link("AUTHORED_BY", "req:x", "con:other", props! {});
+    assert_eq!(
+        forged.unwrap_err().to_string(),
+        "a signature names only the caller, not 'con:other'"
+    );
+    assert!(matches!(
+        b.put_imported_link("AUTHORED_BY", "req:x", "con:me", props! {}),
+        Ok(ImportWrite::Written(_))
+    ));
+    b.commit().unwrap();
+
+    let view = design.view();
+    assert!(view.record("Requirement", "req:x").unwrap().is_some());
+    let stamps = view.stamps("Requirement", "req:x").unwrap().unwrap();
+    assert_eq!(stamps.origin, StampOrigin::Imported);
+    assert_eq!(stamps.created, times.created);
+    assert_eq!(stamps.changed, times.changed);
+}
+
+#[test]
+fn an_import_with_one_record_the_schema_faults_writes_nothing_and_lists_that_record() {
+    let design = design();
+    let mut b = design
+        .import_batch(
+            Duration::from_secs(1),
+            WriterFacts::nobody("an import"),
+            false,
+        )
+        .unwrap();
+    assert!(matches!(
+        b.put_imported_record("Requirement", "req:good", req("Good"), None),
+        Ok(ImportWrite::Written(_))
+    ));
+    let faulted = b
+        .put_imported_record(
+            "Requirement",
+            "req:bad",
+            props! {"name" => "Bad", "priority" => "urgent"},
+            None,
+        )
+        .unwrap();
+    assert_eq!(faulted, ImportWrite::Faulted);
+    let report = b.import_report().clone();
+    assert_eq!(report.faults.len(), 1);
+    assert_eq!(report.faults[0].what, "Requirement req:bad");
+    // Every fault, in reflow2's words.
+    assert_eq!(
+        report.faults[0].refusals,
+        [
+            "Validation error on Requirement.statement: required property is missing",
+            "Validation error on Requirement.priority: invalid enum value 'urgent', expected one of [\"low\", \"medium\", \"high\", \"critical\"]",
+        ]
+    );
+    assert!(b.record("Requirement", "req:bad").unwrap().is_none());
+    // `import_graph` does not keep what is faulted: one fault refuses the whole import (interface 11).
+    b.discard();
+    assert_eq!(design.view().count_records(None).unwrap(), 0);
+
+    // Asked to keep what is faulted, the import keeps it and still lists it.
+    let mut b = design
+        .import_batch(
+            Duration::from_secs(1),
+            WriterFacts::nobody("an import"),
+            true,
+        )
+        .unwrap();
+    b.put_imported_record("Requirement", "req:bad", props! {"name" => "Bad"}, None)
+        .unwrap();
+    assert_eq!(b.import_report().faults.len(), 1);
+    b.commit().unwrap();
+    assert!(
+        design
+            .view()
+            .record("Requirement", "req:bad")
+            .unwrap()
+            .is_some()
+    );
+}
+
+#[test]
+fn only_exchange_opens_an_import_batch() {
+    // Read from the crates' sources: no crate but `exchange` (and `graph`, which offers it) names the ask.
+    let crates = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..");
+    let mut found = Vec::new();
+    let mut folders = vec![crates.clone()];
+    while let Some(folder) = folders.pop() {
+        for entry in std::fs::read_dir(&folder).unwrap() {
+            let path = entry.unwrap().path();
+            let relative = path.strip_prefix(&crates).unwrap().to_path_buf();
+            let first = relative.components().next().unwrap().as_os_str().to_owned();
+            if first == "graph" || first == "exchange" || relative.ends_with("target") {
+                continue;
+            }
+            if path.is_dir() {
+                folders.push(path);
+            } else if path.extension().is_some_and(|e| e == "rs") {
+                let text = std::fs::read_to_string(&path).unwrap();
+                if text.contains("import_batch(") {
+                    found.push(relative.display().to_string());
+                }
+            }
+        }
+    }
+    assert!(found.is_empty(), "these open an import batch: {found:?}");
+}
+
+#[test]
+fn writing_a_record_with_a_paired_property_writes_its_link_and_putting_that_link_directly_is_refused()
+ {
+    let design = design();
+    let mut b = batch(&design);
+    b.put_record("Requirement", "req:a", req("A"), Expect::New)
+        .unwrap();
+    b.put_record("Requirement", "req:b", req("B"), Expect::New)
+        .unwrap();
+    b.put_record(
+        "TemporalFact",
+        "fact:1",
+        props! {"subject_id" => "req:a"},
+        Expect::New,
+    )
+    .unwrap();
+    // The property rules; the link is its copy, drawn from the record it names to the fact.
+    assert_eq!(
+        shown(&all(b.links_out("req:a", Some("HAS_TEMPORAL_FACT")))),
+        ["HAS_TEMPORAL_FACT req:a -> fact:1"]
+    );
+    let direct = b.put_link("HAS_TEMPORAL_FACT", "req:a", "fact:1", props! {});
+    assert!(matches!(
+        direct,
+        Err(GraphError::PairedLinkWrittenDirectly { ref property, .. }) if property == "subject_id"
+    ));
+    let stray = b
+        .put_link("HAS_TEMPORAL_FACT", "req:b", "fact:1", props! {})
+        .unwrap_err();
+    assert_eq!(
+        stray.to_string(),
+        "HAS_TEMPORAL_FACT req:b -> fact:1 would disagree with TemporalFact.subject_id on 'fact:1', which \
+         names 'req:a'. HAS_TEMPORAL_FACT here is the COPY of that property, so the store draws it: set \
+         subject_id and the edge follows. To say this TemporalFact ALSO concerns 'req:b', draw ABOUT_ENTITY \
+         from 'fact:1' to 'req:b' — that is the edge for it \
+         (dec:has-temporal-fact-means-only-the-subject-and-also-concerns-is-about-entity)."
+    );
+    assert!(matches!(
+        b.delete_link("HAS_TEMPORAL_FACT", "req:a", "fact:1"),
+        Err(GraphError::PairedLinkWrittenDirectly { .. })
+    ));
+    // Moving the property moves the link.
+    b.change_record(
+        "TemporalFact",
+        "fact:1",
+        props! {"subject_id" => "req:b"},
+        &[],
+    )
+    .unwrap();
+    b.commit().unwrap();
+    let view = design.view();
+    assert_eq!(
+        shown(&all(view.links_in("fact:1", None))),
+        ["HAS_TEMPORAL_FACT req:b -> fact:1"]
+    );
+}
+
+// ---- the checks counted at the store, against RocksDB as well (detailed design 3, section 8) --------------
+
+/// A folder for one RocksDB test under cargo's own place for integration tests' files, emptied first.
+#[cfg(feature = "rocksdb")]
+fn folder(name: &str) -> std::path::PathBuf {
+    let folder = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("graph-{name}"));
+    if folder.exists() {
+        std::fs::remove_dir_all(&folder).unwrap();
+    }
+    folder
+}
+
+#[cfg(feature = "rocksdb")]
+#[test]
+fn on_rocksdb_opening_reads_one_key_and_narrowing_by_type_reads_only_that_type() {
+    let place = store::Place::Folder(folder("rocksdb-counts"));
+    let design = Design::open(
+        &place,
+        store::OpenMode::MakeNew,
+        Some(Identity::new("0123456789abcdef", "on disk")),
+    )
+    .unwrap();
+    let mut b = batch(&design);
+    b.put_record("Requirement", "req:hub", req("Hub"), Expect::New)
+        .unwrap();
+    for i in 0..10_000 {
+        b.put_record("Requirement", &format!("req:{i:05}"), req("R"), Expect::New)
+            .unwrap();
+    }
+    for i in 0..5 {
+        b.put_link("DEPENDS_ON", "req:hub", &format!("req:{i:05}"), props! {})
+            .unwrap();
+    }
+    b.put_record("Capability", "cap:sat", cap("Sat"), Expect::New)
+        .unwrap();
+    b.put_link("SATISFIES", "req:hub", "cap:sat", props! {})
+        .unwrap();
+    b.commit().unwrap();
+    design.into_store().unwrap().close().unwrap();
+
+    let reopened = Design::open(&place, store::OpenMode::OpenExisting, None).unwrap();
+    assert_eq!(reopened.store_stats().values_copied_out, 1);
+    assert_eq!(reopened.identity().name, "on disk");
+    let view = reopened.view();
+    let before = reopened.store_stats().values_copied_out;
+    assert_eq!(all(view.links_out("req:hub", Some("SATISFIES"))).len(), 1);
+    assert_eq!(reopened.store_stats().values_copied_out - before, 1);
+    drop(view);
+    reopened.into_store().unwrap().close().unwrap();
+    if let store::Place::Folder(path) = place {
+        std::fs::remove_dir_all(path).unwrap();
+    }
+}

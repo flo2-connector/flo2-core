@@ -1,0 +1,401 @@
+# verify.yaml — P4 Verification layer.
+#
+# How we know the built thing meets its intent, the gates it must clear, and
+# the record of where reality diverged from design.
+
+schema:
+  name: verify
+  version: 1
+
+  node_types:
+
+    Verification:
+      properties:
+        name: { type: string, required: true, indexed: true, fulltext: true }
+        description: { type: string, fulltext: true }
+        # Additive enum growth, the same call as drift_type below and
+        # PROVEN rather than assumed on 2026-07-26: a binary built with the
+        # previous value set reads a graph containing `demonstration` and
+        # reports it faithfully. Validation runs on write, and the version
+        # stamp counts node/edge TYPES (unchanged at 28/55), so an older
+        # reflow2 stays able to read; it simply cannot write the new values.
+        method: { type: enum, values: [test, review, simulation, inspection, measurement, analysis, demonstration, observation], indexed: true, description: "HOW the check was made. NO DEFAULT since 2026-09-06 (Anthony): a default here was WRITTEN into the store by the validator, so an inspection recorded without a method read `test` forever (a field user, v0.47.0) — the same injector class fixed for Artifact.granularity/volatility on 2026-08-12. Absence now means nobody said. Test, analysis, inspection and demonstration are the four canonical verification methods in DoD/INCOSE practice; `demonstration` (showing the feature working on a live example) was missing until 2026-07-26 and had to be miscoded as `test`, which is how a great deal of acceptance actually gets closed. `observation` is the as-fielded method — watching a system run without changing it — distinct from `inspection` (examining the artifact for flaws) and from `demonstration` (running a contrived example). `review` and `simulation` are kept as the document and modelled sub-cases people already use. A distinct axis from `kind`: these say how you looked, `kind` says whether you were checking the spec or the intent." }
+        kind: { type: enum, values: [verification, validation], default: verification, indexed: true, description: "Verification = built right (meets the spec); validation = right thing (meets the operational intent/need). A distinct axis from method/level. Was the VALIDATES edge (retired, dec:edge-orthogonality); read by the unvalidated_capability gap." }
+        level: { type: enum, values: [unit, integration, system, acceptance], indexed: true, description: "The level the check exercises. NO DEFAULT since 2026-09-06 (Anthony) — see `method`: a default was stored as if chosen and could not be corrected afterwards. Absence means nobody said." }
+        location: { type: string, description: "Path to the test/inspection artifact." }
+        computed: { type: bool, description: "MADE BY COMPUTATION: a calculator, a script or a solver produced the result, so the check counts only through its KEPT RECORD (req:a-computed-fact-counts-only-through-its-kept-record, Anthony 2026-10-17). As a premise of an Inference, a `passing` computed check reads `holds` only while it names a record: an Artifact with a checksum that DOCUMENTS it, that it PRODUCES, or that its `location` names, with no open drift on it, and that states the result (`outcome` on the PRODUCES edge, else the check's `findings`). With no such record it reads `asserted`, so the premise is `unknown`. A check whose `location` or record names a `.calc.json` file is computed whether or not this is set. ABSENT MEANS NOBODY SAID: every other check reads exactly as it did in 0.85.0." }
+        # Added 2026-10-19 for phase 5, reflow2's half
+        # (epoch:planned-p5-hypothesis-tests). Two properties and no new type.
+        hypothesis_test: { type: string, description: "A STATISTICAL HYPOTHESIS TEST'S RESULT, as flo2-calc's kept record states it: the `hypothesis_test` block of the record's tested value (record schema 10 — test, title, h0, h1, alternative, sidedness, alpha {node, value, source}, n, statistic, dof, p_value, p_value_method, assumptions, decision, reject_h0, variance), kept as JSON text as the record wrote it. Written by add_verification's `hypothesis_block`, which checks the block's shape and refuses one it cannot read. Read, never re-computed (req:a-hypothesis-tests-verdict-reads-as-supported-at-alpha-never-as-shown, Anthony 2026-10-19): a check carrying it is computed, so as a premise it counts only through its kept record, and then a test that rejects H0 reads SUPPORTED AT α (its α, p-value, test and n named), evidence and never `holds`, `shown` or `proven`, and one that does not reads NOT REJECTED AT α, never \"H0 true\". The test's assumptions are Constraints it DEPENDS_ON, so an objection can attack each. ABSENT MEANS THE CHECK IS NOT A HYPOTHESIS TEST: it reads exactly as before." }
+        criteria_at_data: { type: string, description: "THE CRITERIA LOCK: what the test's criteria said at the write that FIRST attached its data (add_verification with `hypothesis_block`), as JSON: the date that write gave (`last_run_at`), the record's own test, alternative, α, H0 and H1, and each criterion node's deciding fields — the α Constraint the record names (`limit`, `statement`), what the check VERIFIES (the hypothesis: `statement`), and the Decisions it is GOVERNED_BY (the chosen test: `decision`, `chose`). Written by add_verification itself, never passed by a caller; a later attachment keeps the first lock. A criterion that no longer says what it said here changed AFTER THE DATA, and is reported by name with both values (`criteria_changed_after_data`, req:a-change-to-a-tests-criteria-after-its-data-arrived-is-reported). The record carries no time and reflow2's core takes no clock, so this lock is the one ordering reflow2 can vouch for: its own write order. A change made outside the design is invisible to it." }
+        variables: { type: "list:string", description: "THE VARIABLES THIS CHECK MENTIONS, by name, free in what it checks. Read by the generalization check beside `fixes`. Written by add_verification's `variables`. ABSENT MEANS NOBODY SAID." }
+        fixes: { type: "list:string", description: "THE VARIABLES THIS CHECK BINDS TO A SPECIFIC VALUE, each as `name=value` (`n=40`, `n=0..39`) or a bare name: a computation at given values is about those values only. A step that GENERALIZES OVER a variable (`Inference.generalizes_over`) does not hold when anything it rests on fixes that variable. Written by add_verification's `fixes`. ABSENT MEANS IT FIXES NOTHING." }
+        # `superseded` added 2026-08-23: a check REPLACED by a broader one is not
+        # `skipped` (which means a run was deliberately not made) and must not go
+        # on reporting `passing`. Read by `loop_status.verifications.by_status`
+        # and by graph_report, so a retired check stops counting as live coverage.
+        # `blocked` described 2026-10-03: a check that COULD NOT RUN (a collection
+        # error, a test file that did not compile, a setup that failed before the
+        # body ran). It was in the enum and meant nothing anywhere, so a check
+        # that never executed was fed back as `failing` and read "did not work as
+        # designed" (fact:root-cause-a-check-that-did-not-run-reads-did-not-work-as-designed-because-only-failing-is-loud-2026-10-02).
+        # Now reconcile_verification takes the outcome `blocked` and detect_gaps
+        # raises `blocked_verification`, which never claims the part failed.
+        status: { type: enum, values: [planned, passing, failing, skipped, blocked, superseded], default: planned, indexed: true, description: "The last result the design records. `passing` and `failing` say the check RAN and what it found; `skipped` that a run deliberately left it out; `blocked` that the check COULD NOT RUN (a collection or import error, a test file that did not compile, a setup that failed before the body ran, an environment it needs that was missing), which says nothing either way about whether the thing it checks works; `superseded` that a broader check replaced it; `planned` that it has not run yet." }
+        last_run_at: { type: string }
+        # Added 2026-09-22 on Anthony's word (step 3 of his approved ordering).
+        #
+        # ⭐ WHY THE STAMP EXISTS: until it, a real run fed in by
+        # reconcile_verification that AGREED with the recorded status left no
+        # trace at all — only a disagreement minted a DriftEvent — so "no test
+        # result has ever come back into this design" and "results came back and
+        # every one matched" were the same graph. The loop-closure reading on
+        # loop_status cannot tell a design that closed its loop from one that
+        # never tried without it.
+        #
+        # SEPARATE FROM `status` ON PURPOSE: `status` is the design's CLAIM and
+        # the reconcile still never edits it. These say only that a real run was
+        # compared against the claim, when, and what the run said.
+        last_reconciled_at: { type: string, description: "When a real run was last compared against this check by reconcile_verification with recording on — its `detected_at`. Absent when the run was fed in undated, or never." }
+        last_reconciled_outcome: { type: enum, values: [passed, failed, skipped, blocked], description: "What the last real run compared against this check REPORTED (`blocked`: the run could not run it). Never the design's claim — that stays in `status`, which a reconcile does not edit. Present means a result has come back into the design at least once." }
+        last_failed_run_at: { type: string, description: "When a real run last reported this check FAILED — kept when later runs pass, so a failure that was fed back and then fixed is still visible as the loop having fired. Written only when the run was dated." }
+        # Added 2026-08-17 for req:a-finding-has-somewhere-to-put-its-evidence.
+        #
+        # ⭐ THE THIRD THING. `name` is what a list renders, `description` is what
+        # the check IS, and this is what the check FOUND. The corpus had two of
+        # the three and authors put all three in `name`.
+        #
+        # MEASURED ON REFLOW2'S OWN GRAPH BEFORE ADDING IT, because the
+        # requirement itself asked whether a new field would change anything:
+        # 164 Verifications, MEDIAN `name` 76 WORDS, 72 over 100, 17 over 300,
+        # longest 654. A `name` is what a list renders; these are reports.
+        #
+        # ⚠️ AND THE ANSWER TO "WOULD A FIELD ALONE CHANGE ANYTHING?" WAS NO,
+        # WHICH IS WHY THIS ARRIVES WITH A CONSTRUCTOR CHANGE BESIDE IT.
+        # `description` above has been declared, fulltext and the embedding
+        # field since the beginning — and is used ONCE IN 164 NODES. Not
+        # ignored: UNREACHABLE. `add_verification(id, name, method, level)` had
+        # no parameter for it, so the only route was raw `create_node`, and
+        # essentially nobody took it. Everyone wrote into `name` because `name`
+        # was the only string the constructor accepted. Adding `findings`
+        # without making both writable would have produced a SECOND field
+        # nobody writes to — the exact trap
+        # dec:how-should-a-temporal-fact-carry-its-date-when-there-is-no-epoch
+        # documented, where 112 nodes wrote an UNDECLARED property because the
+        # declared route did not fit.
+        #
+        # WHERE IT IS WRITTEN IS THE DESIGN, not a convenience: `description`
+        # goes on the CONSTRUCTOR (what the check is, stated once) and
+        # `findings` on `set_verification_status` (what a RUN found, restated
+        # every time an outcome changes). Evidence belongs to a run, so it is
+        # recorded at the moment the run produces it.
+        #
+        # It also gives mutation evidence a home — "mutation-checked three ways,
+        # discarding the guard fails exactly two" is a FINDING, and reflow2 has
+        # been writing that into names too.
+        findings: { type: string, fulltext: true, description: "What this check FOUND when it last ran — the evidence, as distinct from `description`'s account of what the check IS and `name`'s label. Written by set_verification_status, because a finding belongs to a RUN rather than to the definition. Keep `name` short enough for a list: before this field existed the median Verification name on reflow2's own graph was 76 words and the longest 654, because there was nowhere else to put a report. NOT VALIDATED AND NOT PARSED — reflow2 records what the author says a run found and never judges it (dec:non-goal-reflow2-does-not-judge-whether-a-check-is-meaningful); a status of `passing` beside findings that describe a failure is a contradiction only a reader can catch." }
+      embedding_field: description
+      resolution: { strategy: fuzzy_then_vector, fuzzy_threshold: 85 }
+      extraction_hint: >
+        A check that a Capability or Artifact is sound — a test, an analysis, an
+        inspection, a demonstration (the four canonical methods), a measurement,
+        an observation of the fielded system, a review, a simulation. It VERIFIES
+        its target; `kind` says whether it checks the spec (verification) or the
+        intent (validation); folds in both individual cases and suites (`level`).
+
+    DriftEvent:
+      properties:
+        name: { type: string, fulltext: true, required: true, indexed: true }
+        summary: { type: string, fulltext: true }
+        severity: { type: enum, values: [low, medium, high, critical], default: medium, indexed: true }
+        # The deployment_* values are the P5 kinds (BL-9): the as-fielded
+        # divergence between what DEPLOYED_TO declares and what is observed
+        # actually running. Additive enum growth — validation runs on write,
+        # so older graphs stay readable and the stamp is unchanged.
+        drift_type: { type: enum, values: [missing_artifact, spec_mismatch, undocumented_addition, status_mismatch, checksum_change, deployment_missing, deployment_undeclared, deployment_contradicted], indexed: true }
+        detected_at: { type: string }
+        resolved: { type: bool, default: false, indexed: true }
+      embedding_field: summary
+      # The hint said "between the design (graph/Anchor)" and "References the
+      # Anchor it diverged from via DEPENDS_ON" until 2026-10-14. No DriftEvent
+      # ever did: on reflow2's own design all 40 carry exactly one edge,
+      # DEPENDS_ON to an Artifact (drift.rs `write_drift_event`; fielded.rs
+      # draws it to the Environment and Release), and the Anchor type was
+      # deprecated in 0.85.0 and removed in 0.86.0 (dec:anchor-retire-or-implement).
+      extraction_hint: >
+        A recorded divergence between the design and reality — a file that no
+        longer matches what the design registered for it (or that the design
+        never registered), or a deployment that differs from what DEPLOYED_TO
+        declares. Produced by drift detection (reconcile_artifacts,
+        reconcile_deployment), not extracted from prose. It DEPENDS_ON what it
+        is about: the Artifact whose file drifted (none for an undocumented
+        addition, which has no Artifact yet), or the Environment and Release of
+        a deployment drift.
+
+  edge_types:
+
+    PERFORMED_IN:
+      from: Verification
+      to: Environment
+      reading: { form: "primitive", primitive: "located-at", frame: "environment", basis: "classified" }
+      extraction_hint: >
+        WHERE a check was actually carried out. Without this a check run on a
+        simulation rig and the same check run in the field are indistinguishable,
+        so a capability proven only against a model reads exactly like one proven
+        against reality — which is the risk req:design-the-simulator exists to
+        make visible. Absent means unstated, never assumed real.
+
+    VERIFIES:
+      from: Verification
+      # ENUMERATED RATHER THAN `*`, and the DesignRule entry is the point.
+      #
+      # The wildcard ACCEPTED a DesignRule target — nothing was broken — but it
+      # did not MODEL one, so `describe_schema` ranked it as merely tolerated and
+      # no detector treated a rule as a verifiable thing. The cost was not a
+      # wrong edge; it was an unaskable question: "which of my rules have no
+      # detector?" reflow2's own answer was FOUR OUT OF FOUR — five DesignRules,
+      # four carrying `enforced: true` (which this schema defines as
+      # gate-blocking), and not one of the five with an incoming VERIFIES.
+      #
+      # Proposed by dev_storyflow's api-boss 2026-08-08 from Anthony's own
+      # governance-as-design framing, after they found five rules-without-checks
+      # in a single session — a routing rule naming a file that names no worker
+      # entry point, a comms rule whose quoted example is a forgeable handshake,
+      # a claim protocol with no detector for its own bypass. Their words: "no
+      # report could have listed them, because the graph cannot currently be
+      # asked."
+      #
+      # THE LIST MUST KEEP ALL SIX. The first four were DERIVED from live edges,
+      # not copied from the report that proposed this: narrowing to fewer would
+      # invalidate edges that exist today. Re-derive before ever trimming it.
+      #
+      # ⚠️ AND THE GUARD ABOVE WAS NOT ENOUGH, WHICH IS WHY Constraint IS HERE.
+      # It protects against TRIMMING the list and says nothing about the
+      # enumeration being INCOMPLETE WHEN FIRST DERIVED. The 2026-08-08 census
+      # found five types at 95/27/13/2/1 edges and missed two carrying ONE edge
+      # each — a long tail invisible to a count. The moment `to` stopped being
+      # `*`, every unlisted-but-existing edge became unimportable, and
+      # dev_storyflow's committed export — the design that PROPOSED this change —
+      # could not be re-imported by the binary that wrote it for at least four
+      # days, across thirty export commits, while loop_status, sync_status and
+      # the content_hash chain all read green. A SCHEMA TIGHTENING THAT SILENTLY
+      # ORPHANS EXISTING DATA IS A BREAKING CHANGE WEARING A VALIDATION ERROR'S
+      # CLOTHES.
+      #
+      # ⭐ NOTE THE SHAPE, because this edge has now made the same mistake twice
+      # at two levels: the extraction_hint below records that it once named only
+      # three types while four were true. The hint under-enumerated, was caught,
+      # was fixed, and the lesson was written down — and then the LIST did it.
+      #
+      # Constraint added on Anthony's word, 2026-08-15
+      # (dec:should-a-verification-be-able-to-verify-a-constraint). A Constraint
+      # is a limit the design must respect, and asking whether a limit HOLDS is
+      # the most natural thing anyone would want to check about it — it is what
+      # budget_report already answers arithmetically for the numeric case.
+      # DesignRule was already here, and a Constraint is its sibling: the imposed
+      # limit beside the chosen rule. Nothing ever explained why they were split.
+      #
+      # 📌 Project remains UNLISTED and is deliberately a separate question. It
+      # is the other type the census missed, and a Verification that verifies a
+      # whole Project reads as a modelling slip rather than a need — but it has
+      # not been ruled on, and dev_storyflow's export still carries one, so that
+      # export still will not import until somebody decides.
+      #
+      # ⭐ Interface added 2026-08-22, Anthony's call, and it is the THIRD time
+      # this list has been found short — the two above are recorded as the
+      # extraction hint under-enumerating, then the census missing a long tail.
+      # This one could not appear in either, because no edge existed to count:
+      # AN ABSENCE CANNOT SHOW UP IN A SURVEY OF WHAT IS PRESENT.
+      #
+      # THE COST OF IT BEING ABSENT, measured on reflow2's own design: ALL 18
+      # Interfaces carry ZERO incoming VERIFIES — not a low number, the total
+      # absence a banned edge produces — which reads as "nobody wrote one" when
+      # the truth was "nobody could". Three of those are PUBLISHED contracts.
+      # `ifc:mcp-tools` is specified 9 of 9 axes, is the surface every user's
+      # agent binds to, and could not carry a single piece of evidence that it
+      # still offers what it says.
+      #
+      # AND THE CHECK ALREADY EXISTED. `tools/toolsnap.py` freezes every served
+      # tool schema as a committed golden and fails CI when the live binary
+      # disagrees — conformance of an implementation against a published
+      # contract, which is exactly what a check on an Interface asserts. It had
+      # to hang off a Capability instead, so "which of my contracts have no
+      # check?" was unaskable. That is the same argument DesignRule was admitted
+      # on, one node type over.
+      #
+      # WHAT A CHECK ON A CONTRACT MEANS, stated so it is not confused with a
+      # unit test: it asserts the boundary STILL OFFERS WHAT IT SAYS — the
+      # operations, the payload shape, the error model. A Capability's check
+      # asks whether the behaviour works; a contract's asks whether the promise
+      # is still kept. Different evidence, different failure, both worth having.
+      #
+      # WIDENING IS THE SAFE DIRECTION, which the two incidents above were not.
+      # This list going NARROWER orphaned real data and made a committed export
+      # unimportable for four days; going wider refuses less than before and can
+      # orphan nothing. The stamp carries node and edge TYPE NAMES, not target
+      # lists, so this owes no upgrade note.
+      to:
+        [Capability, Requirement, Artifact, Component, DesignRule, Constraint, Interface]
+      reading: { form: "primitive", primitive: "norm", sub: "evaluates", modifiers: { coverage: "strength", pinned: "other", swept: "other" }, basis: "classified" }
+      extraction_hint: >
+        A Verification checks a Capability, Artifact, Component, Requirement,
+        DesignRule, Constraint, or Interface. Requirement was already true and unlisted here
+        — three such edges existed while this hint named only three types, which
+        is how a hint stops being a description and becomes a guess. Constraint
+        was added later for the same reason one level down: it was true in a real
+        design before the list admitted it.
+      properties:
+        coverage: { type: enum, values: [full, partial, smoke] }
+        # BL-126, dec:evidence-scope-on-the-verifies-edge. WHAT PART of the
+        # input space the check actually covered, recorded on the EDGE and not
+        # on the Verification: scope is a fact about the claim, so one suite can
+        # cover capability A across the whole space and touch capability B at a
+        # single point. A per-node property would have to average that away.
+        #
+        # These are deliberately not the `coverage` enum above. That is a
+        # self-assessed adjective set by whoever wrote the check, and BL-126's
+        # founding case was a guard written by an author to protect a belief
+        # formed an hour earlier — they would have said `full`. A named
+        # parameter is checkable against what the design claims the capability
+        # is independent of; an adjective is not.
+        #
+        # Comma-separated because the schema has no list type. (The older
+        # precedent for this was QualityGate.criteria, a JSON array inside a
+        # string; that type was retired 2026-09-07 —
+        # dec:qualitygate-is-retired-the-phase-gate-dissolved-into-the-detectors
+        # — and its unreadable criteria field was one of the reasons.) The MCP
+        # surface takes and returns proper lists; only the storage is flat, so
+        # parameter names must not themselves contain commas.
+        pinned: { type: string, description: "Comma-separated parameter names this check HELD FIXED — the seeds, orderings, locales and hostnames every check pins by the same instinct that made them nuisance parameters, which is why defects live there. Unset means the scope was never stated, which is reported as unscoped and never read as full coverage." }
+        swept: { type: string, description: "Comma-separated parameter names this check VARIED. A parameter swept by any passing check is no longer reported as pinned-everywhere for that claim, because something did move it." }
+
+    # BL-136, dec:calibration-is-an-edge. What a value was FITTED to, so that
+    # the same evidence cannot silently count as its validation.
+    #
+    # Structural on purpose, and this is the whole point: the project that hit
+    # this built four independent internal diagnostics — a back-solve, a
+    # coefficient locus, a space-time frontier and a physical-floor proof — and
+    # every one narrowed the question correctly while none could have found the
+    # defect. Only the outside source could. No check internal to a design can
+    # establish its own independence, so reflow2 records the relation rather
+    # than trying to detect circularity analytically.
+    IMPLEMENTS:
+      from: Artifact
+      to: Verification
+      reading: { form: "primitive", primitive: "instance-of", sub: "realizes", modifiers: { covers: "strength", note: "other" }, basis: "classified" }
+      extraction_hint: >
+        This file IS the executable form of that check — the script, test or
+        harness a Verification is actually run BY. Not REALIZES (that says a
+        file implements a CAPABILITY; a check interrogates one rather than
+        providing it), not DOCUMENTS (this is executable, not prose), and not
+        CALIBRATED_AGAINST (nothing here was fitted to the check's output).
+      # WHY THIS EXISTS, and it was filed by somebody who did the right thing.
+      #
+      # dragon Boss, 2026-08-19, had written a Verification and then written the
+      # script that re-runs the repeatable half of it. `describe_schema
+      # {from: Artifact, to: Verification}` answered honestly — no edge type
+      # names both sides — and listed three that name one side exactly plus
+      # sixteen reachable only through a double wildcard. THEY FOLLOWED THE
+      # GUIDANCE AND LEFT THE EDGE OUT rather than assert one that is wrong.
+      # The check stayed an orphan Artifact, and the question the design most
+      # wants to ask later — "which of our checks are wired to something
+      # runnable?" — was the one thing no edge could express.
+      #
+      # ⭐ WHAT IT BUYS, which is the `dec:edge-orthogonality` test this had to
+      # pass: `loop_status.verifications.never_run` is ONE number today covering
+      # two very different debts — a check nobody has run, and a check with no
+      # executable form at all. With this edge those separate.
+      #
+      # ⚠️ ENUMERATED, NOT `*`, for the reason spelled out on VERIFIES above: a
+      # wildcard would ACCEPT this pair and never MODEL it, so describe_schema
+      # would go on ranking it merely tolerated. And the honest wildcard answer
+      # is what stopped the reporter asserting a wrong edge in the first place —
+      # that distinction is worth keeping, so this is a modelled fit rather than
+      # a widened loophole.
+      properties:
+        # How much of the check this file actually runs. A Verification often has
+        # a repeatable half and a judgement half; saying which is which stops a
+        # green script being read as the whole check having passed.
+        covers: { type: enum, values: [whole, partial], default: whole }
+        note: { type: string }
+
+    CALIBRATED_AGAINST:
+      from: "*"
+      to: [Artifact, Verification]
+      reading: { form: "primitive", primitive: "source-of", sub: "derived", inverse: true, modifiers: { calibrated_at: "time", note: "evidence" }, basis: "classified" }
+      extraction_hint: >
+        The evidence a value in the design was DERIVED from — a published
+        anchor, a dataset, a measurement, or the check whose output it was fitted
+        to. Agreement with that evidence afterwards is a fit, not a test. A
+        traceability edge (dec:calibration-propagates): when the anchor is
+        corrected or superseded, every value fitted to it is in the blast radius.
+      properties:
+        note: { type: string, description: "What was fitted, and how — the part a later reader needs to judge whether the fit still stands." }
+        calibrated_at: { type: string, description: "When the fit was made, if recorded. The core takes no clock and never asks the system the time." }
+
+    INVALIDATES:
+      deliberately_open:
+        from: [Constraint, ChangeEvent, Decision]
+        to: [Verification, TemporalFact]
+      # ⭐ WHY THIS EXISTS: a finding survives the work that answered it, and
+      # goes on proposing work already done.
+      #
+      # dev_storyflow, 2026-08-23, and it cost a real user a real instruction:
+      # `where-am-i` read a Verification with status `failing` and `last_run_at`
+      # of that same day, and reported its two defects to the user as the live
+      # state of the system. BOTH HAD BEEN FIXED HOURS EARLIER by the previous
+      # session, recorded properly on two Constraint nodes with commit shas. The
+      # graph was right and every node was right; the COMPOSITION was wrong,
+      # because nothing joined the repair to the check that found it. The user
+      # acted on the report, and the first thing the session did was discover
+      # the work was already done.
+      #
+      # `describe_schema(from: Constraint, to: Verification)` returned ZERO
+      # exact matches. The nearest honest assertion available was CONTRADICTS
+      # with `alignment: opposing`, which the reporter drew and called "obviously
+      # a stand-in" — "these two claims conflict" is not "this repair invalidates
+      # that run", and a defect detector reads it as a design inconsistency
+      # rather than as a re-run owed.
+      #
+      # ⭐⭐ WHY `INVALIDATES` AND NOT `RESOLVES`, WHICH WAS THE FIRST NAME
+      # TRIED. A repair does NOT make a check pass. It makes the last RESULT
+      # untrustworthy, and only a re-run can say what is true now. `RESOLVES`
+      # would have reflow2 asserting an outcome nobody measured, which is
+      # `dec:non-goal-reflow2-does-not-judge-whether-a-check-is-meaningful` one
+      # step along. This edge claims exactly one thing: the result below is
+      # stale. What replaces it is a run's business.
+      #
+      # ⭐ AND IT IS DELIBERATELY GENERAL, `* -> *`. The reporter proposed
+      # `INVALIDATES_RUN` for Constraint -> Verification. The same missing
+      # relation was measured independently on this project six days earlier and
+      # on Anthony's other machine, both times on a TemporalFact rather than a
+      # Verification: `dec:idea-how-does-the-graph-learn-what-a-session-invalidated`
+      # option C asked for "an edge from a ChangeEvent to the finding it
+      # ANSWERS". Two projects, three sightings, two node types, one relation —
+      # so the `_RUN` suffix comes off and the endpoints stay open. A design's
+      # findings live wherever that design put them.
+      #
+      # 🛑 IT IS A CLAIM, NEVER AN INFERENCE, and that is what made it the
+      # answer rather than a computed staleness bucket. Inferring staleness
+      # needs to order a change against `last_run_at`, and MEASURED 2026-08-24:
+      # of 439 hand-written ChangeEvents only 37 (8%) carry `detected_at`,
+      # because `add_change_event` had no parameter for it. The inference was
+      # unbuildable honestly; the claim needs no clock at all.
+      from: "*"
+      to: "*"
+      reading: { form: "composite", composition: "INVALIDATES(r,f) := ∃y: about(f,y) ∧ causes(r, Δy) ∧ before(run(f), r)", components: ["about", "causes", "before"], modifiers: { at: "time", note: "evidence" }, basis: "classified" }
+      extraction_hint: >
+        Source RECORD makes a target FINDING stale — a repair against the check
+        that found it, a change against the observation that measured it. It
+        says the finding's result can no longer be read as current; it does NOT
+        say what is true instead, which only a re-run or a re-measurement can.
+        Draw it from whatever recorded the work (a Constraint, a ChangeEvent, a
+        Decision) to whatever recorded the finding (a Verification, a
+        TemporalFact).
+      properties:
+        note:
+          type: string
+          description: "WHY this record invalidates that finding — the sentence a later reader needs in order to judge whether the claim still stands. This is the half that makes the edge auditable rather than merely present."
+        at:
+          type: string
+          description: "WHEN the invalidating work landed, as a plain date. Compared against the target's own `last_run_at` so a re-run owed can be told from one already taken — the ONLY ordering this edge needs, and both sides are caller-supplied. The core takes no clock and never asks the system the time; an undated claim is REPORTED as undated, never assumed fresh."

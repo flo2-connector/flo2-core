@@ -1,0 +1,820 @@
+//! The RocksDB backend (detailed design 1, sections 3 and 6), built only with the crate's `rocksdb` feature.
+//!
+//! One column family per key space, plus RocksDB's own default column family, which `store` keeps for itself: the
+//! format number and the commit number live there, out of every user's reach. A user's key space named `N` is the
+//! column family `ks/N`, so no name a user gives can reach the reserved one.
+
+// Provenance: carries code from reflow2 0.105.0 `crates/reflow2-core/src/foundation/store/backend.rs`: the shared
+// memory budget, the per-key-space options, the open and read-only open, the batch with range deletes and the
+// checkpoint. Changed as detailed design 1 says: key spaces named by the user, a commit number of the store's own,
+// views on snapshots, scans as streams.
+
+use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+
+use rocksdb::checkpoint::Checkpoint;
+use rocksdb::{
+    BlockBasedOptions, Cache, ColumnFamily, ColumnFamilyDescriptor, DB,
+    DBRawIteratorWithThreadMode, Options, ReadOptions, SliceTransform, SnapshotWithThreadMode,
+    WriteBatch, WriteBufferManager, WriteOptions,
+};
+
+use crate::{
+    Batch, CommitNumber, Counters, DEFAULT_MEMORY_LIMIT, Direction, Durability, Entry,
+    FORMAT_NUMBER, Found, KeyRange, KeySpace, MAX_OPEN_FILES_PER_STORE, MemoryUse, OpenMode,
+    ReadBy, Spaces, Step, StoreError, ViewTicket, commit_durability, lock, next_prefix,
+};
+
+/// Each key space's write buffer (choice C6). RocksDB's default is 64 MiB; a design's key spaces are small and
+/// many stores share one budget, so a buffer that size would let one busy design take the whole budget.
+const WRITE_BUFFER_PER_KEY_SPACE: usize = 4 * 1024 * 1024;
+
+/// RocksDB's default column family: the store's reserved key space.
+const RESERVED: &str = "default";
+
+/// What a user's key space name is prefixed with to make its column family's name.
+const USER_PREFIX: &str = "ks/";
+
+const FORMAT_KEY: &[u8] = b"format";
+const COMMIT_KEY: &[u8] = b"commit";
+
+// ---------------------------------------------------------------------------------------------------------------
+// One memory budget for every store the process opens
+// ---------------------------------------------------------------------------------------------------------------
+
+/// ONE MEMORY BUDGET FOR EVERY STORE THIS PROCESS OPENS (reflow2, 2026-09-27). Every store shares one LRU cache,
+/// and the write buffers are charged to that same cache through one write-buffer manager, so a single number
+/// bounds block cache plus write buffers across all stores. Index and filter blocks live in the cache too.
+struct Budget {
+    cache: Cache,
+    write_buffers: WriteBufferManager,
+    bytes: usize,
+}
+
+impl Budget {
+    fn new(bytes: usize) -> Self {
+        let cache = Cache::new_lru_cache(bytes);
+        // Write buffers may use up to half the budget before flushes are forced; their memory is charged to the
+        // cache, so the whole stays one number.
+        let write_buffers = WriteBufferManager::new_write_buffer_manager_with_cache(
+            bytes / 2,
+            false,
+            cache.clone(),
+        );
+        Budget {
+            cache,
+            write_buffers,
+            bytes,
+        }
+    }
+}
+
+static BUDGET: OnceLock<Budget> = OnceLock::new();
+
+fn budget() -> &'static Budget {
+    BUDGET.get_or_init(|| Budget::new(DEFAULT_MEMORY_LIMIT))
+}
+
+pub(crate) fn set_memory_limit(bytes: usize) -> Result<(), StoreError> {
+    let mut set_now = false;
+    let budget = BUDGET.get_or_init(|| {
+        set_now = true;
+        Budget::new(bytes)
+    });
+    if set_now {
+        Ok(())
+    } else {
+        Err(StoreError::MemoryLimitFixed {
+            limit: budget.bytes,
+        })
+    }
+}
+
+pub(crate) fn memory_in_use() -> MemoryUse {
+    // Asking fixes nothing: before the first open the limit can still be set.
+    match BUDGET.get() {
+        Some(budget) => MemoryUse {
+            in_use: budget.cache.get_usage(),
+            limit: budget.bytes,
+        },
+        None => MemoryUse {
+            in_use: 0,
+            limit: DEFAULT_MEMORY_LIMIT,
+        },
+    }
+}
+
+/// A key space's options, all drawing on the one budget, tuned by how it is read (choice C5). `None` is the
+/// reserved key space, read by whole key.
+fn options_for(read_by: Option<ReadBy>) -> Options {
+    let budget = budget();
+    let mut options = Options::default();
+    options.set_write_buffer_size(WRITE_BUFFER_PER_KEY_SPACE);
+    let mut table = BlockBasedOptions::default();
+    table.set_block_cache(&budget.cache);
+    table.set_cache_index_and_filter_blocks(true);
+    match read_by.unwrap_or(ReadBy::WholeKey) {
+        ReadBy::WholeKey => table.set_bloom_filter(10.0, false),
+        ReadBy::FixedPrefix(length) => {
+            // The filter holds each key's prefix and, since it is also read by whole key, the whole key.
+            options.set_prefix_extractor(SliceTransform::create_fixed_prefix(length));
+            table.set_bloom_filter(10.0, false);
+            table.set_whole_key_filtering(true);
+        }
+        ReadBy::KeyOrder => {}
+    }
+    options.set_block_based_table_factory(&table);
+    options
+}
+
+fn column_family(space: &KeySpace) -> String {
+    format!("{USER_PREFIX}{}", space.name())
+}
+
+fn storage(error: impl std::fmt::Display) -> StoreError {
+    StoreError::Storage {
+        message: error.to_string(),
+    }
+}
+
+/// An open's failure: RocksDB's lock file refusing it is "held by another process"; anything else is RocksDB's own
+/// message.
+fn open_failure(error: rocksdb::Error, place: &str) -> StoreError {
+    let message = error.into_string();
+    // Another process: "While lock file: <folder>/LOCK: Resource temporarily unavailable". This process: "lock
+    // hold by current process ... <folder>/LOCK: No locks available".
+    if message.contains("/LOCK:") || message.contains("lock hold by current process") {
+        StoreError::HeldByAnotherProcess {
+            place: place.to_string(),
+        }
+    } else {
+        StoreError::Storage { message }
+    }
+}
+
+fn decode_number(bytes: &[u8], what: &str) -> Result<u64, StoreError> {
+    <[u8; 8]>::try_from(bytes)
+        .map(u64::from_be_bytes)
+        .map_err(|_| StoreError::Storage {
+            message: format!("the store's {what} is {} bytes long, not 8", bytes.len()),
+        })
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// The store
+// ---------------------------------------------------------------------------------------------------------------
+
+pub(crate) struct RocksStore {
+    db: Arc<DB>,
+    read_only: bool,
+    /// Each key space's column family, by the key space's index.
+    column_families: Arc<[String]>,
+    last: AtomicU64,
+    /// One commit at a time (rule 3), held from the new number to the write (section 3, "Commit").
+    commit_lock: Mutex<()>,
+}
+
+impl RocksStore {
+    pub(crate) fn open(folder: &Path, spaces: &Spaces, mode: OpenMode) -> Result<Self, StoreError> {
+        let place = folder.display().to_string();
+        let mismatch = |found: Found| StoreError::PlaceMismatch {
+            place: place.clone(),
+            asked: mode.words(),
+            found,
+        };
+        let holds_store = folder.join("CURRENT").is_file();
+        match (mode, holds_store) {
+            (OpenMode::MakeNew, true) => return Err(mismatch(Found::AStore)),
+            (OpenMode::OpenExisting | OpenMode::ReadOnly, false) => {
+                return Err(mismatch(Found::NoStore));
+            }
+            _ => {}
+        }
+
+        let wanted: Vec<String> = spaces.list().iter().map(column_family).collect();
+        let existing = if holds_store {
+            DB::list_cf(&Options::default(), folder).map_err(|e| open_failure(e, &place))?
+        } else {
+            Vec::new()
+        };
+        if mode == OpenMode::ReadOnly {
+            // DESIGN-QUESTION: a read-only open cannot add a key space the store lacks (one a later `graph` names,
+            // say). Read here as a place that is not what the open asked for, rather than as an empty key space.
+            if let Some((space, _)) = spaces
+                .list()
+                .iter()
+                .zip(&wanted)
+                .find(|(_, cf)| !existing.contains(cf))
+            {
+                return Err(mismatch(Found::NoSuchKeySpace(space.name().to_string())));
+            }
+        }
+
+        // RocksDB opens every column family a store has or refuses: one this open does not name is opened too, and
+        // left alone.
+        let mut descriptors = vec![ColumnFamilyDescriptor::new(RESERVED, options_for(None))];
+        for (space, cf) in spaces.list().iter().zip(&wanted) {
+            descriptors.push(ColumnFamilyDescriptor::new(
+                cf,
+                options_for(Some(space.read_by())),
+            ));
+        }
+        for cf in existing
+            .iter()
+            .filter(|cf| cf.as_str() != RESERVED && !wanted.contains(cf))
+        {
+            descriptors.push(ColumnFamilyDescriptor::new(
+                cf,
+                options_for(Some(ReadBy::KeyOrder)),
+            ));
+        }
+
+        let budget = budget();
+        let mut options = Options::default();
+        options.set_write_buffer_manager(&budget.write_buffers);
+        options.set_max_open_files(MAX_OPEN_FILES_PER_STORE);
+        let opened = match mode {
+            OpenMode::MakeNew => {
+                std::fs::create_dir_all(folder).map_err(storage)?;
+                options.create_if_missing(true);
+                options.set_error_if_exists(true);
+                options.create_missing_column_families(true);
+                DB::open_cf_descriptors(&options, folder, descriptors)
+            }
+            OpenMode::OpenExisting => {
+                options.create_missing_column_families(true);
+                DB::open_cf_descriptors(&options, folder, descriptors)
+            }
+            OpenMode::ReadOnly => {
+                DB::open_cf_descriptors_read_only(&options, folder, descriptors, false)
+            }
+        };
+        let db = opened.map_err(|e| open_failure(e, &place))?;
+
+        // The format number first: a store made by a later format is refused before anything else is read.
+        let last = match db.get(FORMAT_KEY).map_err(storage)? {
+            None if mode == OpenMode::MakeNew => {
+                let mut first = WriteBatch::default();
+                first.put(FORMAT_KEY, FORMAT_NUMBER.to_be_bytes());
+                first.put(COMMIT_KEY, CommitNumber::ZERO.get().to_be_bytes());
+                let mut synced = WriteOptions::default();
+                synced.set_sync(true);
+                db.write_opt(first, &synced).map_err(storage)?;
+                CommitNumber::ZERO.get()
+            }
+            None => return Err(mismatch(Found::NotAStore)),
+            Some(bytes) => {
+                let format = decode_number(&bytes, "format number")?;
+                if format > FORMAT_NUMBER {
+                    return Err(StoreError::FormatTooNew {
+                        found: format,
+                        known: FORMAT_NUMBER,
+                    });
+                }
+                let commit =
+                    db.get(COMMIT_KEY)
+                        .map_err(storage)?
+                        .ok_or_else(|| StoreError::Storage {
+                            message: "the store has a format number and no commit number"
+                                .to_string(),
+                        })?;
+                decode_number(&commit, "commit number")?
+            }
+        };
+
+        Ok(RocksStore {
+            db: Arc::new(db),
+            read_only: mode == OpenMode::ReadOnly,
+            column_families: wanted.into(),
+            last: AtomicU64::new(last),
+            commit_lock: Mutex::new(()),
+        })
+    }
+
+    pub(crate) fn is_read_only(&self) -> bool {
+        self.read_only
+    }
+
+    pub(crate) fn last_commit_number(&self) -> CommitNumber {
+        CommitNumber::from_u64(self.last.load(Ordering::Acquire))
+    }
+
+    fn handle(&self, space: usize) -> Result<&ColumnFamily, StoreError> {
+        handle(&self.db, &self.column_families[space])
+    }
+
+    /// A view: a snapshot, held together with the database it reads, and the commit number read through it.
+    pub(crate) fn view(
+        &self,
+        spaces: Arc<Spaces>,
+        counters: Arc<Counters>,
+        ticket: ViewTicket,
+    ) -> Result<RocksView, StoreError> {
+        let snapshot = SnapshotCell::new(Arc::clone(&self.db), |db| db.snapshot());
+        let commit = match snapshot
+            .borrow_dependent()
+            .get(COMMIT_KEY)
+            .map_err(storage)?
+        {
+            Some(bytes) => CommitNumber::from_u64(decode_number(&bytes, "commit number")?),
+            None => {
+                return Err(StoreError::Storage {
+                    message: "the store has no commit number".to_string(),
+                });
+            }
+        };
+        Ok(RocksView {
+            snapshot,
+            commit,
+            spaces,
+            column_families: Arc::clone(&self.column_families),
+            counters,
+            _ticket: ticket,
+        })
+    }
+
+    /// Steps 1 to 5 of section 3, "Commit": one RocksDB write batch, in the order given, with the new commit number
+    /// in the same batch, written with the write-ahead log on.
+    pub(crate) fn commit(
+        &self,
+        batch: &Batch,
+        spaces: &[usize],
+    ) -> Result<CommitNumber, StoreError> {
+        let _one_at_a_time = lock(&self.commit_lock);
+        let next = self.last_commit_number().next();
+        let mut write = WriteBatch::default();
+        for (at, (step, &space)) in batch.steps.iter().zip(spaces).enumerate() {
+            let cf = self.handle(space)?;
+            match step {
+                Step::Put { key, value, .. } => write.put_cf(cf, key, value),
+                Step::Delete { key, .. } => write.delete_cf(cf, key),
+                // One range delete (choice C4). Its tombstone takes a later sequence number than every earlier
+                // step of the write batch, so it also removes what the batch put there before it, and nothing put
+                // after it.
+                Step::DeletePrefix { prefix, .. } => match next_prefix(prefix) {
+                    Some(end) => write.delete_range_cf(cf, prefix, &end),
+                    None => self.delete_from(
+                        &mut write,
+                        cf,
+                        prefix,
+                        &batch.steps[..at],
+                        &spaces[..at],
+                        space,
+                    )?,
+                },
+            }
+        }
+        write.put(COMMIT_KEY, next.get().to_be_bytes());
+        let mut options = WriteOptions::default();
+        options.set_sync(commit_durability() == Durability::ForcedOntoDisk);
+        self.db.write_opt(write, &options).map_err(storage)?;
+        self.last.store(next.get(), Ordering::Release);
+        Ok(next)
+    }
+
+    /// "Delete every key under this prefix" for a prefix with no key past it (empty, or all `0xFF` bytes). Every
+    /// key at or after such a prefix starts with it, so the step deletes every key from the prefix on: one range
+    /// delete up to the prefix followed by one more `0xFF`, then each key at or after that bound one by one, both
+    /// those in the store now (read under the commit lock, so they are the keys the batch applies to) and those an
+    /// earlier step of this batch put.
+    fn delete_from(
+        &self,
+        write: &mut WriteBatch,
+        cf: &ColumnFamily,
+        prefix: &[u8],
+        earlier: &[Step],
+        earlier_spaces: &[usize],
+        space: usize,
+    ) -> Result<(), StoreError> {
+        let mut bound = prefix.to_vec();
+        bound.push(0xFF);
+        write.delete_range_cf(cf, prefix, bound.as_slice());
+        let mut options = ReadOptions::default();
+        options.set_total_order_seek(true);
+        options.set_iterate_lower_bound(bound.clone());
+        let mut keys = self.db.raw_iterator_cf_opt(cf, options);
+        keys.seek(&bound);
+        while let Some(key) = keys.key() {
+            write.delete_cf(cf, key);
+            keys.next();
+        }
+        keys.status().map_err(storage)?;
+        for (step, &at) in earlier.iter().zip(earlier_spaces) {
+            if let Step::Put { key, .. } = step
+                && at == space
+                && key.as_slice() >= bound.as_slice()
+            {
+                write.delete_cf(cf, key);
+            }
+        }
+        Ok(())
+    }
+
+    /// Flush and let go: everything committed is on disk, and nothing is owed at the next open. A view still held
+    /// keeps the database open until it is let go.
+    pub(crate) fn close(self) -> Result<(), StoreError> {
+        if !self.read_only {
+            let _one_at_a_time = lock(&self.commit_lock);
+            self.db.flush_wal(true).map_err(storage)?;
+            for name in
+                std::iter::once(RESERVED).chain(self.column_families.iter().map(String::as_str))
+            {
+                self.db.flush_cf(handle(&self.db, name)?).map_err(storage)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// A RocksDB checkpoint into an empty or absent folder, taken under the commit lock so the number answered is
+    /// the one the copy holds.
+    pub(crate) fn copy_while_open(&self, into: &Path) -> Result<CommitNumber, StoreError> {
+        if into.exists() {
+            let empty = std::fs::read_dir(into).map_err(storage)?.next().is_none();
+            if !empty {
+                return Err(StoreError::PlaceMismatch {
+                    place: into.display().to_string(),
+                    asked: "copy while open into an empty place",
+                    found: Found::NotEmpty,
+                });
+            }
+            // RocksDB makes the folder itself, and refuses one that is there.
+            std::fs::remove_dir(into).map_err(storage)?;
+        }
+        let _one_at_a_time = lock(&self.commit_lock);
+        Checkpoint::new(&*self.db)
+            .and_then(|checkpoint| checkpoint.create_checkpoint(into))
+            .map_err(storage)?;
+        Ok(self.last_commit_number())
+    }
+
+    /// Push every key space to table files and compact it, so a test reads through compacted files.
+    #[cfg(test)]
+    fn flush_and_compact(&self) {
+        for name in std::iter::once(RESERVED).chain(self.column_families.iter().map(String::as_str))
+        {
+            let cf = handle(&self.db, name).expect("an opened column family");
+            self.db.flush_cf(cf).expect("flush");
+            self.db.compact_range_cf(cf, None::<&[u8]>, None::<&[u8]>);
+        }
+    }
+}
+
+fn handle<'d>(db: &'d DB, column_family: &str) -> Result<&'d ColumnFamily, StoreError> {
+    db.cf_handle(column_family)
+        .ok_or_else(|| StoreError::Storage {
+            message: format!("the store has no column family `{column_family}`"),
+        })
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Views and scans
+// ---------------------------------------------------------------------------------------------------------------
+
+type Snapshot<'db> = SnapshotWithThreadMode<'db, DB>;
+
+// The crate ties a snapshot's lifetime to the database it came from. A view that can go to any thread and be
+// held as long as wanted keeps the two together in one owned value.
+//
+// DESIGN-QUESTION: detailed design 1 (section 3, "Take a view") says this takes one small `unsafe` block, and the
+// workspace forbids unsafe code. The block is replaced by `self_cell`, a small, widely used crate whose own
+// `unsafe` code keeps an owner and a value borrowing from it together; no `unsafe` is written here. The test the
+// design asks for (a view outlives every handle the caller had) is in `tests/check_interface.rs`.
+self_cell::self_cell!(
+    struct SnapshotCell {
+        owner: Arc<DB>,
+        #[covariant]
+        dependent: Snapshot,
+    }
+);
+
+pub(crate) struct RocksView {
+    // Declared first, so the snapshot is let go before anything else the view holds.
+    snapshot: SnapshotCell,
+    commit: CommitNumber,
+    spaces: Arc<Spaces>,
+    column_families: Arc<[String]>,
+    counters: Arc<Counters>,
+    _ticket: ViewTicket,
+}
+
+impl RocksView {
+    pub(crate) fn commit_number(&self) -> CommitNumber {
+        self.commit
+    }
+
+    fn handle(&self, space: usize) -> Result<&ColumnFamily, StoreError> {
+        handle(self.snapshot.borrow_owner(), &self.column_families[space])
+    }
+
+    pub(crate) fn get(&self, key_space: &str, key: &[u8]) -> Result<Option<Vec<u8>>, StoreError> {
+        let cf = self.handle(self.spaces.index(key_space)?)?;
+        let value = self
+            .snapshot
+            .borrow_dependent()
+            .get_pinned_cf_opt(cf, key, ReadOptions::default())
+            .map_err(storage)?
+            .map(|pinned| pinned.to_vec());
+        self.counters.copied(u64::from(value.is_some()));
+        Ok(value)
+    }
+
+    /// Many keys in one call: RocksDB's batched multi-get, through the view's snapshot (choice C7).
+    pub(crate) fn get_many<K: AsRef<[u8]>>(
+        &self,
+        key_space: &str,
+        keys: &[K],
+    ) -> Result<Vec<Option<Vec<u8>>>, StoreError> {
+        let cf = self.handle(self.spaces.index(key_space)?)?;
+        let mut options = ReadOptions::default();
+        options.set_snapshot(self.snapshot.borrow_dependent());
+        let answers =
+            self.snapshot
+                .borrow_owner()
+                .batched_multi_get_cf_opt(cf, keys.iter(), false, &options);
+        let mut values = Vec::with_capacity(keys.len());
+        for answer in answers {
+            values.push(answer.map_err(storage)?.map(|pinned| pinned.to_vec()));
+        }
+        self.counters
+            .copied(values.iter().filter(|value| value.is_some()).count() as u64);
+        Ok(values)
+    }
+
+    /// Keys only: the iterator's values are never touched, so none is copied out.
+    pub(crate) fn count(&self, key_space: &str, prefix: &[u8]) -> Result<u64, StoreError> {
+        let space = self.spaces.index(key_space)?;
+        let options = read_options(
+            &self.spaces.list()[space],
+            &KeyRange::prefix(prefix),
+            Direction::Forwards,
+        );
+        let mut keys = self
+            .snapshot
+            .borrow_dependent()
+            .raw_iterator_cf_opt(self.handle(space)?, options);
+        keys.seek_to_first();
+        let mut count = 0;
+        while keys.valid() {
+            count += 1;
+            keys.next();
+        }
+        keys.status().map_err(storage)?;
+        Ok(count)
+    }
+}
+
+/// The read options of a scan: bounded by the range, read through RocksDB's prefix filter when the key space is
+/// read by a fixed prefix that the scan's prefix covers and the scan goes forwards; in total order otherwise.
+fn read_options(space: &KeySpace, range: &KeyRange, direction: Direction) -> ReadOptions {
+    let (low, past) = range.bounds();
+    let mut options = ReadOptions::default();
+    let by_prefix = matches!(
+        (space.read_by(), range, direction),
+        (ReadBy::FixedPrefix(length), KeyRange::Prefix(prefix), Direction::Forwards) if prefix.len() >= length
+    );
+    if by_prefix {
+        options.set_prefix_same_as_start(true);
+    } else {
+        options.set_total_order_seek(true);
+    }
+    options.set_iterate_lower_bound(low);
+    if let Some(past) = past {
+        options.set_iterate_upper_bound(past);
+    }
+    options
+}
+
+type RawIterator<'view> = DBRawIteratorWithThreadMode<'view, DB>;
+
+// A scan holds its view and one RocksDB iterator reading through the view's snapshot, pulled as the user asks.
+self_cell::self_cell!(
+    struct IteratorCell {
+        owner: Arc<RocksView>,
+        #[covariant]
+        dependent: RawIterator,
+    }
+);
+
+pub(crate) struct RocksCursor {
+    iterator: IteratorCell,
+    direction: Direction,
+    with_values: bool,
+    done: bool,
+}
+
+impl RocksCursor {
+    pub(crate) fn new(
+        view: Arc<RocksView>,
+        key_space: &str,
+        range: &KeyRange,
+        direction: Direction,
+        with_values: bool,
+    ) -> Result<Self, StoreError> {
+        let space = view.spaces.index(key_space)?;
+        let options = read_options(&view.spaces.list()[space], range, direction);
+        let iterator = IteratorCell::try_new::<StoreError>(view, |view| {
+            let mut iterator = view
+                .snapshot
+                .borrow_dependent()
+                .raw_iterator_cf_opt(view.handle(space)?, options);
+            match direction {
+                Direction::Forwards => iterator.seek_to_first(),
+                Direction::Backwards => iterator.seek_to_last(),
+            }
+            Ok(iterator)
+        })?;
+        Ok(RocksCursor {
+            iterator,
+            direction,
+            with_values,
+            done: false,
+        })
+    }
+
+    pub(crate) fn next_entry(&mut self) -> Option<Result<Entry, StoreError>> {
+        if self.done {
+            return None;
+        }
+        let (direction, with_values) = (self.direction, self.with_values);
+        let found = self.iterator.with_dependent_mut(|_, iterator| {
+            let Some(key) = iterator.key().map(<[u8]>::to_vec) else {
+                // Not valid: the end of the range, or a failure.
+                return iterator.status().err().map(|e| Err(storage(e)));
+            };
+            let value = if with_values {
+                iterator.value().map(<[u8]>::to_vec)
+            } else {
+                None
+            };
+            match direction {
+                Direction::Forwards => iterator.next(),
+                Direction::Backwards => iterator.prev(),
+            }
+            Some(Ok((key, value)))
+        });
+        match &found {
+            Some(Ok((_, value))) => {
+                if value.is_some() {
+                    self.iterator.borrow_owner().counters.copied(1);
+                }
+            }
+            None | Some(Err(_)) => self.done = true,
+        }
+        found
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Backend, Place, Store};
+
+    fn rocks(store: &Store) -> &RocksStore {
+        match &store.backend {
+            Backend::Rocks(rocks) => rocks,
+            Backend::Memory(_) => panic!("a RocksDB store"),
+        }
+    }
+
+    fn key(prefix: &str, i: usize) -> Vec<u8> {
+        format!("{prefix}{i:05}").into_bytes()
+    }
+
+    /// Choice C4: one range delete is kept only if a view held across it still reads the old values, under the
+    /// RocksDB version used. Run through table files and a compaction, which is where a range tombstone and an
+    /// older snapshot meet, for each way a key space is read.
+    #[test]
+    fn a_view_held_across_a_range_delete_still_reads_the_old_values() {
+        for read_by in [ReadBy::KeyOrder, ReadBy::FixedPrefix(4), ReadBy::WholeKey] {
+            let folder = tempfile::tempdir().expect("a temporary folder");
+            let spaces = [KeySpace::new("s", read_by)];
+            let store = Store::open(
+                &Place::Folder(folder.path().join("store")),
+                &spaces,
+                OpenMode::MakeNew,
+            )
+            .expect("a new store");
+            let mut first = Batch::new();
+            for i in 0..1000 {
+                first.put("s", key("aaaa", i), format!("old {i}"));
+                first.put("s", key("bbbb", i), format!("keep {i}"));
+            }
+            store.commit(first).expect("the first commit");
+            rocks(&store).flush_and_compact();
+
+            let before = store.view().expect("a view");
+            let mut delete = Batch::new();
+            delete.delete_prefix("s", "aaaa");
+            store.commit(delete).expect("the range delete");
+            rocks(&store).flush_and_compact();
+            let mut again = Batch::new();
+            again.put("s", key("aaaa", 7), "new 7");
+            store.commit(again).expect("a put after it");
+            rocks(&store).flush_and_compact();
+
+            assert_eq!(before.count("s", b"aaaa").unwrap(), 1000, "{read_by:?}");
+            assert_eq!(
+                before.get("s", &key("aaaa", 7)).unwrap(),
+                Some(b"old 7".to_vec()),
+                "{read_by:?}"
+            );
+            assert_eq!(
+                before.get("s", &key("aaaa", 999)).unwrap(),
+                Some(b"old 999".to_vec()),
+                "{read_by:?}"
+            );
+            let many = before
+                .get_many("s", &[key("aaaa", 0), key("aaaa", 500)])
+                .unwrap();
+            assert_eq!(
+                many,
+                vec![Some(b"old 0".to_vec()), Some(b"old 500".to_vec())],
+                "{read_by:?}"
+            );
+            for direction in [Direction::Forwards, Direction::Backwards] {
+                let pairs: Vec<_> = before
+                    .scan("s", KeyRange::prefix("aaaa"), direction)
+                    .unwrap()
+                    .collect::<Result<_, _>>()
+                    .unwrap();
+                assert_eq!(pairs.len(), 1000, "{read_by:?} {direction:?}");
+                assert!(
+                    pairs.iter().all(|(_, value)| value.starts_with(b"old ")),
+                    "{read_by:?} {direction:?}"
+                );
+            }
+
+            let after = store.view().expect("a view");
+            assert_eq!(after.count("s", b"aaaa").unwrap(), 1, "{read_by:?}");
+            assert_eq!(
+                after.get("s", &key("aaaa", 7)).unwrap(),
+                Some(b"new 7".to_vec()),
+                "{read_by:?}"
+            );
+            assert_eq!(
+                after.get("s", &key("aaaa", 8)).unwrap(),
+                None,
+                "{read_by:?}"
+            );
+            assert_eq!(after.count("s", b"bbbb").unwrap(), 1000, "{read_by:?}");
+        }
+    }
+
+    /// A store made by a later format is refused before anything else is read: here its commit number cannot be
+    /// read at all, and the refusal still names the format.
+    #[test]
+    fn a_store_made_by_a_later_format_is_refused_before_anything_is_read() {
+        let folder = tempfile::tempdir().expect("a temporary folder");
+        let place = folder.path().join("store");
+        let spaces = [KeySpace::new("s", ReadBy::KeyOrder)];
+        Store::open(&Place::Folder(place.clone()), &spaces, OpenMode::MakeNew)
+            .expect("a new store")
+            .close()
+            .expect("closed");
+        {
+            let families = DB::list_cf(&Options::default(), &place).expect("its column families");
+            let db = DB::open_cf(&Options::default(), &place, families).expect("opened by hand");
+            db.put(FORMAT_KEY, (FORMAT_NUMBER + 1).to_be_bytes())
+                .expect("a later format");
+            db.put(COMMIT_KEY, b"bad")
+                .expect("an unreadable commit number");
+        }
+        for mode in [OpenMode::OpenExisting, OpenMode::ReadOnly] {
+            let refused =
+                Store::open(&Place::Folder(place.clone()), &spaces, mode).expect_err("refused");
+            assert_eq!(
+                refused,
+                StoreError::FormatTooNew {
+                    found: FORMAT_NUMBER + 1,
+                    known: FORMAT_NUMBER
+                },
+                "{mode:?}"
+            );
+        }
+    }
+
+    /// A folder RocksDB made but this program did not (it has no format number) is not a store to open.
+    #[test]
+    fn a_rocksdb_folder_with_no_format_number_is_not_a_store() {
+        let folder = tempfile::tempdir().expect("a temporary folder");
+        let place = folder.path().join("other");
+        {
+            let mut options = Options::default();
+            options.create_if_missing(true);
+            DB::open(&options, &place).expect("a plain RocksDB");
+        }
+        let refused =
+            Store::open(&Place::Folder(place), &[], OpenMode::OpenExisting).expect_err("refused");
+        assert!(
+            matches!(
+                refused,
+                StoreError::PlaceMismatch {
+                    found: Found::NotAStore,
+                    ..
+                }
+            ),
+            "{refused:?}"
+        );
+    }
+}

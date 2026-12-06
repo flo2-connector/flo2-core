@@ -1,0 +1,13 @@
+//! `tools`: One handler per tool, and the tool list.
+//!
+//! See `docs/modules.md` and `docs/detailed-design/` for what this module does and may use.
+
+pub mod list;
+
+pub mod answer;
+pub mod arguments;
+pub mod assemble;
+pub mod on_graph;
+pub mod on_kinds;
+pub mod record;
+pub mod served;

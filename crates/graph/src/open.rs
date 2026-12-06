@@ -1,0 +1,633 @@
+// Draws from reflow2 0.105.0 crates/reflow2-core/src/identity.rs (a design's id and name) and src/provenance.rs (a
+// design written by a newer schema is refused): kept in meaning, with both kept in `meta` instead of files beside the
+// store (detailed design 3, section 7).
+//! An open design: opening, the design's identity, the schema version check (choice G4), the current view, the one
+//! writer, and the registration of rules and consumers.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError, RwLock};
+use std::time::Duration;
+
+use serde::{Deserialize, Serialize};
+use store::{OpenMode, Place, Store, StoreStats};
+
+use crate::batch::Batch;
+use crate::changes::{Bell, ConsumerId, FollowerId, InStepConsumer, ListsAfter};
+use crate::layout::{self, Layout, META_KEY, Space};
+use crate::rules::{Rule, RuleSet};
+use crate::stamps::{Clock, system_clock};
+use crate::view::{View, ViewInner};
+use crate::{CommitNumber, GraphError, WriterFacts};
+
+/// A design's identity: its id, which never changes, and its name, which `design_identity` may set.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Identity {
+    /// The design's id: 16 lower-case hexadecimal characters when `host` mints it.
+    pub id: String,
+    /// The design's name.
+    pub name: String,
+}
+
+impl Identity {
+    /// An identity of this id and name.
+    pub fn new(id: impl Into<String>, name: impl Into<String>) -> Self {
+        Identity {
+            id: id.into(),
+            name: name.into(),
+        }
+    }
+}
+
+/// What `meta`'s one key holds: the design's id and name, the schema version that last wrote it, each follow-behind
+/// consumer's confirmed commit number, and the commit number through which lists of changes have been deleted.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub(crate) struct Meta {
+    pub(crate) id: String,
+    pub(crate) name: String,
+    pub(crate) schema_version: u32,
+    #[serde(default)]
+    pub(crate) followers: BTreeMap<String, u64>,
+    #[serde(default)]
+    pub(crate) lists_kept_after: u64,
+}
+
+impl Meta {
+    pub(crate) fn encode(&self) -> Result<Vec<u8>, GraphError> {
+        rmp_serde::to_vec_named(self)
+            .map_err(|e| GraphError::Storage(format!("the design's meta does not write: {e}")))
+    }
+
+    fn decode(bytes: &[u8]) -> Result<Meta, GraphError> {
+        rmp_serde::from_slice(bytes)
+            .map_err(|e| GraphError::Storage(format!("the design's meta does not read: {e}")))
+    }
+}
+
+/// Take a lock. Every value guarded here is replaced whole, so a panic on another thread cannot leave one half
+/// changed, and a poisoned lock is still sound to use.
+pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// What is registered while the design is put together, before it is sealed.
+#[derive(Default)]
+struct Setup {
+    rules: Vec<Rule>,
+    in_step: Vec<Arc<dyn InStepConsumer>>,
+    bells: Vec<Bell>,
+}
+
+/// What the design was put together with, fixed at the seal.
+pub(crate) struct Sealed {
+    pub(crate) in_step: Vec<Arc<dyn InStepConsumer>>,
+    pub(crate) bells: Vec<Bell>,
+}
+
+/// What every handle on one open design shares.
+pub(crate) struct Shared {
+    pub(crate) store: Store,
+    pub(crate) layout: Layout,
+    /// The current view. Locked only to copy the pointer out or swap a new one in (choice G5).
+    pub(crate) current: Mutex<View>,
+    /// The one writer: whether a batch is open, and the signal that it closed.
+    writer_open: Mutex<bool>,
+    writer_closed: Condvar,
+    pub(crate) meta: Mutex<Meta>,
+    pub(crate) rules: Arc<OnceLock<RuleSet>>,
+    setup: Mutex<Option<Setup>>,
+    pub(crate) sealed: OnceLock<Sealed>,
+    pub(crate) clock: RwLock<Clock>,
+    /// Each follow-behind consumer's name, by its id.
+    pub(crate) follower_names: Mutex<Vec<String>>,
+    /// Confirmations not yet written into `meta`: written with the next commit.
+    pub(crate) confirmed: Mutex<BTreeMap<String, u64>>,
+}
+
+impl Shared {
+    /// How many in-step consumers a new view has places for.
+    pub(crate) fn consumers(&self) -> usize {
+        self.sealed.get().map_or(0, |s| s.in_step.len())
+    }
+
+    /// A view of the store as it is now, with no consumer state attached.
+    pub(crate) fn fresh_view(&self) -> Result<View, GraphError> {
+        let store_view = self.store.view().map_err(GraphError::storage)?;
+        Ok(View::new(Arc::new(ViewInner::new(
+            store_view,
+            self.consumers(),
+            Arc::clone(&self.rules),
+            self.layout,
+        ))))
+    }
+
+    /// The names of every follow-behind consumer known: registered now, or confirmed in `meta` before.
+    pub(crate) fn known_followers(&self, meta: &Meta) -> BTreeSet<String> {
+        let mut known: BTreeSet<String> = lock(&self.follower_names).iter().cloned().collect();
+        known.extend(meta.followers.keys().cloned());
+        known
+    }
+}
+
+/// The writer lock, held by an open batch and let go when the batch is.
+pub(crate) struct WriterGuard {
+    shared: Arc<Shared>,
+}
+
+impl fmt::Debug for WriterGuard {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("WriterGuard")
+    }
+}
+
+impl Drop for WriterGuard {
+    fn drop(&mut self) {
+        *lock(&self.shared.writer_open) = false;
+        self.shared.writer_closed.notify_one();
+    }
+}
+
+/// An open design: the store, the schema, the registered rules, the consumers and the current view. Cloned, it is
+/// the same design.
+#[derive(Clone)]
+pub struct Design {
+    pub(crate) shared: Arc<Shared>,
+}
+
+impl fmt::Debug for Design {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let meta = lock(&self.shared.meta);
+        f.debug_struct("Design")
+            .field("id", &meta.id)
+            .field("name", &meta.name)
+            .field("commit_number", &lock(&self.shared.current).inner.commit)
+            .finish()
+    }
+}
+
+impl Design {
+    /// Open a design's store at `place` with the eight key spaces, as `mode` asks, and open the design on it. For a
+    /// store just made, `new` is the design's id and name, written in its first commit (detailed design 13, R2).
+    pub fn open(
+        place: &Place,
+        mode: OpenMode,
+        new: Option<Identity>,
+    ) -> Result<Design, GraphError> {
+        let store = Store::open(place, &layout::key_spaces(), mode).map_err(GraphError::storage)?;
+        Design::from_store(store, new)
+    }
+
+    /// A new design in memory, for tests: its id and name written in its first commit.
+    pub fn in_memory(id: impl Into<String>, name: impl Into<String>) -> Result<Design, GraphError> {
+        Design::open(
+            &Place::Memory,
+            OpenMode::MakeNew,
+            Some(Identity::new(id, name)),
+        )
+    }
+
+    /// Open a design on a store that is already open with [`crate::key_spaces`] (interface 7: `host` opens the
+    /// store, `tools` hands it here). Reads `meta` by its one key and scans nothing (interface 3, rule 10).
+    ///
+    /// - A store with no identity is given `new` in a first commit of its own; with no `new`, it is refused.
+    /// - A store whose identity names another id than `new` is refused.
+    /// - A store written by a newer schema version than this program's is refused; an older one opens (G4).
+    // DESIGN-QUESTION: detailed design 3 has `graph` open the store with its eight key spaces ("host gives the place");
+    // interfaces 1 and 7 have `host` open the store and `tools` pass it to `graph`, though `host` may not use `graph`
+    // and so cannot name the key spaces. Both are offered: `Design::open` takes a place, `Design::from_store` a store
+    // opened with `graph::key_spaces()`, which `tools` can hand to `host` through `callpath`.
+    pub fn from_store(store: Store, new: Option<Identity>) -> Result<Design, GraphError> {
+        let held = store.key_spaces();
+        for space in layout::key_spaces() {
+            if !held.contains(&space) {
+                return Err(GraphError::Storage(format!(
+                    "the store was not opened with the design's key spaces: `{}` is missing or read another way",
+                    space.name()
+                )));
+            }
+        }
+        let known = schema::the_schema().version();
+        let view = store.view().map_err(GraphError::storage)?;
+        let stored = view
+            .get(Space::Meta.name(), META_KEY)
+            .map_err(GraphError::storage)?;
+        drop(view);
+        let meta = match stored {
+            Some(bytes) => {
+                let meta = Meta::decode(&bytes)?;
+                if meta.schema_version > known {
+                    return Err(GraphError::WrittenByNewerSchema {
+                        found: meta.schema_version,
+                        known,
+                    });
+                }
+                if let Some(new) = &new
+                    && new.id != meta.id
+                {
+                    return Err(GraphError::IdentityMismatch {
+                        stored: meta.id,
+                        given: new.id.clone(),
+                    });
+                }
+                meta
+            }
+            None => {
+                let Some(new) = new else {
+                    return Err(GraphError::NoIdentity);
+                };
+                let meta = Meta {
+                    id: new.id,
+                    name: new.name,
+                    schema_version: known,
+                    followers: BTreeMap::new(),
+                    lists_kept_after: 0,
+                };
+                let mut first = store::Batch::new();
+                first.put(Space::Meta.name(), META_KEY, meta.encode()?);
+                store.commit(first).map_err(GraphError::storage)?;
+                meta
+            }
+        };
+        Design::assemble(store, meta, Layout::standard())
+    }
+
+    fn assemble(store: Store, meta: Meta, layout: Layout) -> Result<Design, GraphError> {
+        let rules = Arc::new(OnceLock::new());
+        let store_view = store.view().map_err(GraphError::storage)?;
+        let current = View::new(Arc::new(ViewInner::new(
+            store_view,
+            0,
+            Arc::clone(&rules),
+            layout,
+        )));
+        Ok(Design {
+            shared: Arc::new(Shared {
+                store,
+                layout,
+                current: Mutex::new(current),
+                writer_open: Mutex::new(false),
+                writer_closed: Condvar::new(),
+                meta: Mutex::new(meta),
+                rules,
+                setup: Mutex::new(Some(Setup::default())),
+                sealed: OnceLock::new(),
+                clock: RwLock::new(system_clock()),
+                follower_names: Mutex::new(Vec::new()),
+                confirmed: Mutex::new(BTreeMap::new()),
+            }),
+        })
+    }
+
+    /// A design in memory whose ids are hashed by `hash`: for tests that force two ids onto one hash.
+    #[cfg(test)]
+    pub(crate) fn in_memory_with_hasher(hash: crate::layout::IdHasher) -> Design {
+        let design = Design::in_memory("0123456789abcdef", "test").expect("an in-memory design");
+        let shared = Arc::into_inner(design.shared).expect("one handle");
+        let meta = shared
+            .meta
+            .into_inner()
+            .unwrap_or_else(PoisonError::into_inner);
+        Design::assemble(shared.store, meta, crate::layout::Layout::with_hasher(hash))
+            .expect("assembled")
+    }
+
+    /// The design's id and name.
+    pub fn identity(&self) -> Identity {
+        let meta = lock(&self.shared.meta);
+        Identity::new(meta.id.clone(), meta.name.clone())
+    }
+
+    /// The schema version that last wrote this design (choice G4).
+    pub fn written_by_schema(&self) -> u32 {
+        lock(&self.shared.meta).schema_version
+    }
+
+    /// A view of the last commit, with every in-step consumer's state attached. Never waits on a writer. Asking for
+    /// the first view seals the rules and consumers registered, as asking for the first batch does: a view handed
+    /// out has a place for each in-step consumer's state.
+    pub fn view(&self) -> View {
+        self.seal();
+        let current = lock(&self.shared.current).clone();
+        let behind =
+            current.inner.commit < CommitNumber::from(self.shared.store.last_commit_number());
+        // Behind the store with no batch open: a commit failed after the store took it. Otherwise a commit is
+        // under way, and its view, with the consumers' states moved forward, is not handed out before it is ready.
+        if behind && !*lock(&self.shared.writer_open) {
+            return self.catch_up();
+        }
+        current
+    }
+
+    /// The current view, taken again from the store when it is behind it.
+    fn catch_up(&self) -> View {
+        let mut current = lock(&self.shared.current);
+        if current.inner.commit < CommitNumber::from(self.shared.store.last_commit_number())
+            && let Ok(fresh) = self.shared.fresh_view()
+        {
+            *current = fresh;
+        }
+        current.clone()
+    }
+
+    /// The one write batch of this design, for an ordinary write, with the writer's facts, which `graph` keeps with
+    /// the batch and reads none of. Waits up to `wait` for another batch to close, then answers "busy". Asking for
+    /// the first batch, or the first view, seals the rules and consumers registered (interface 4, rule 1).
+    pub fn batch(&self, wait: Duration, facts: WriterFacts) -> Result<Batch, GraphError> {
+        self.open_batch(wait, facts, None)
+    }
+
+    /// An import batch: for `exchange` alone (interface 3, rule 6). Only the rules registered to run on an import
+    /// run in it; the times an import brings are kept and marked imported; every schema fault is listed in its
+    /// report, and a faulted record or link is kept only when `keep_faulted` is true.
+    pub fn import_batch(
+        &self,
+        wait: Duration,
+        facts: WriterFacts,
+        keep_faulted: bool,
+    ) -> Result<Batch, GraphError> {
+        self.open_batch(wait, facts, Some(keep_faulted))
+    }
+
+    fn open_batch(
+        &self,
+        wait: Duration,
+        facts: WriterFacts,
+        import: Option<bool>,
+    ) -> Result<Batch, GraphError> {
+        self.seal();
+        let guard = self.take_writer(wait)?;
+        // The writer is held: no commit is under way, so a view behind the store is taken again from it.
+        let base = self.catch_up();
+        Ok(Batch::new(
+            Arc::clone(&self.shared),
+            base,
+            facts,
+            import,
+            guard,
+        ))
+    }
+
+    fn take_writer(&self, wait: Duration) -> Result<WriterGuard, GraphError> {
+        let open = lock(&self.shared.writer_open);
+        let (mut open, _) = self
+            .shared
+            .writer_closed
+            .wait_timeout_while(open, wait, |open| *open)
+            .unwrap_or_else(PoisonError::into_inner);
+        if *open {
+            return Err(GraphError::Busy { waited: wait });
+        }
+        *open = true;
+        Ok(WriterGuard {
+            shared: Arc::clone(&self.shared),
+        })
+    }
+
+    // ---- putting the design together ------------------------------------------------------------------------
+
+    fn registering<T>(
+        &self,
+        what: impl FnOnce() -> String,
+        add: impl FnOnce(&mut Setup) -> T,
+    ) -> Result<T, GraphError> {
+        match lock(&self.shared.setup).as_mut() {
+            Some(setup) => Ok(add(setup)),
+            None => Err(GraphError::RegisteredTooLate { what: what() }),
+        }
+    }
+
+    /// Register a kind's rule, while the design is put together (interface 4). Refused after the seal.
+    pub fn register_rule(&self, rule: Rule) -> Result<(), GraphError> {
+        rule.check_scope()?;
+        let name = rule.name.clone();
+        self.registering(
+            || format!("the rule `{name}`"),
+            |setup| setup.rules.push(rule),
+        )
+    }
+
+    /// Register an in-step consumer (`views`): told of every commit before the new view is handed out (interface
+    /// 5). Answers the id its state is attached under.
+    pub fn register_in_step(
+        &self,
+        consumer: Arc<dyn InStepConsumer>,
+    ) -> Result<ConsumerId, GraphError> {
+        let name = consumer.name().to_string();
+        self.registering(
+            || format!("the consumer `{name}`"),
+            |setup| {
+                setup.in_step.push(consumer);
+                ConsumerId(setup.in_step.len() - 1)
+            },
+        )
+    }
+
+    /// Register a follow-behind consumer (`search`) by its name, with the bell rung after each commit (choice G6).
+    /// The lists of changes are kept until it confirms them, across opens: its confirmations are kept in `meta`.
+    pub fn register_follower(&self, name: &str, bell: Bell) -> Result<FollowerId, GraphError> {
+        self.registering(
+            || format!("the follower `{name}`"),
+            |setup| {
+                setup.bells.push(bell);
+                let mut names = lock(&self.shared.follower_names);
+                names.push(name.to_string());
+                FollowerId(names.len() - 1)
+            },
+        )
+    }
+
+    /// Seal what was registered: the rule set and the consumers are fixed from now on. Asking for a view or a batch
+    /// seals them too. Sealing again does nothing.
+    // DESIGN-QUESTION: interface 4 fixes the rule set "once the design is put together" and does not say when that
+    // is. Here: at `seal`, or the first view or batch asked for, whichever comes first, since a view handed out must
+    // have a place for each in-step consumer's state.
+    pub fn seal(&self) {
+        let Some(setup) = lock(&self.shared.setup).take() else {
+            return;
+        };
+        let _ = self.shared.rules.set(RuleSet::new(setup.rules));
+        let _ = self.shared.sealed.set(Sealed {
+            in_step: setup.in_step,
+            bells: setup.bells,
+        });
+        // The current view gets a place for each in-step consumer's state.
+        let mut current = lock(&self.shared.current);
+        let store_view = current.inner.store.clone();
+        *current = View::new(Arc::new(ViewInner::new(
+            store_view,
+            self.shared.consumers(),
+            Arc::clone(&self.shared.rules),
+            self.shared.layout,
+        )));
+    }
+
+    /// The registered rules, once sealed, with how many times each has run.
+    pub fn rules(&self) -> Option<&RuleSet> {
+        self.shared.rules.get()
+    }
+
+    /// Set the clock stamps are read from. For tests: a reading cannot hold the wall clock.
+    pub fn set_clock(&self, clock: Clock) {
+        *self
+            .shared
+            .clock
+            .write()
+            .unwrap_or_else(PoisonError::into_inner) = clock;
+    }
+
+    // ---- lists of changes, for a follow-behind consumer -----------------------------------------------------
+
+    /// The lists of changes after commit number `after`, through the last commit: [`View::lists_after`] on a view
+    /// of the last commit.
+    pub fn lists_after(&self, after: CommitNumber) -> Result<ListsAfter, GraphError> {
+        self.view().lists_after(after)
+    }
+
+    /// A follow-behind consumer has taken in every list through `through`. Written into `meta` with the next
+    /// commit; the lists every known consumer has confirmed are deleted then.
+    pub fn confirm(&self, follower: FollowerId, through: CommitNumber) {
+        let Some(name) = lock(&self.shared.follower_names).get(follower.0).cloned() else {
+            return;
+        };
+        let mut confirmed = lock(&self.shared.confirmed);
+        let entry = confirmed.entry(name).or_insert(0);
+        *entry = (*entry).max(through.get());
+    }
+
+    // ---- measurement and closing ----------------------------------------------------------------------------
+
+    /// What the store reports of itself: views held, and values copied out (for the checks counted at the store).
+    pub fn store_stats(&self) -> StoreStats {
+        self.shared.store.stats()
+    }
+
+    /// Close the design and hand its store back, to close it or open it again. Refused (the design is handed back)
+    /// while another handle on it or an open batch holds it.
+    pub fn into_store(self) -> Result<Store, Design> {
+        match Arc::try_unwrap(self.shared) {
+            Ok(shared) => Ok(shared.store),
+            Err(shared) => Err(Design { shared }),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Expect, Reader, props};
+
+    fn store_with_meta(schema_version: u32) -> Store {
+        let store = Store::open(&Place::Memory, &layout::key_spaces(), OpenMode::MakeNew).unwrap();
+        let meta = Meta {
+            id: "00000000000000ee".into(),
+            name: "written elsewhere".into(),
+            schema_version,
+            followers: BTreeMap::new(),
+            lists_kept_after: 0,
+        };
+        let mut first = store::Batch::new();
+        first.put(Space::Meta.name(), META_KEY, meta.encode().unwrap());
+        store.commit(first).unwrap();
+        store
+    }
+
+    #[test]
+    fn a_design_written_by_a_newer_schema_is_refused_and_by_an_older_one_is_not() {
+        let known = schema::the_schema().version();
+        let newer = Design::from_store(store_with_meta(known + 1), None);
+        assert!(matches!(
+            newer,
+            Err(GraphError::WrittenByNewerSchema { found, known: k }) if found == known + 1 && k == known
+        ));
+        let older = Design::from_store(store_with_meta(known - 1), None).unwrap();
+        assert_eq!(older.written_by_schema(), known - 1);
+        // The next commit is this program's: the version moves up with it.
+        let mut b = older
+            .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))
+            .unwrap();
+        b.put_record(
+            "Requirement",
+            "req:a",
+            props! {"name" => "A", "statement" => "A."},
+            Expect::New,
+        )
+        .unwrap();
+        b.commit().unwrap();
+        assert_eq!(older.written_by_schema(), known);
+    }
+
+    #[test]
+    fn ids_whose_hashes_collide_are_kept_apart_through_every_ask() {
+        let design = Design::in_memory_with_hasher(|_| [7; 8]);
+        let mut b = design
+            .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))
+            .unwrap();
+        for id in ["x", "xy", "y", "x\u{1}"] {
+            b.put_record(
+                "Requirement",
+                id,
+                props! {"name" => id, "statement" => "S."},
+                Expect::New,
+            )
+            .unwrap();
+        }
+        b.put_record(
+            "Capability",
+            "x",
+            props! {"name" => "cap x", "description" => "D."},
+            Expect::New,
+        )
+        .unwrap();
+        b.put_link("DEPENDS_ON", "x", "xy", props! {}).unwrap();
+        b.put_link("DEPENDS_ON", "xy", "y", props! {}).unwrap();
+        b.put_link("DEPENDS_ON", "y", "x", props! {}).unwrap();
+        b.commit().unwrap();
+
+        let view = design.view();
+        let links = |id: &str, out: bool| -> Vec<String> {
+            let stream = if out {
+                view.links_out(id, None)
+            } else {
+                view.links_in(id, None)
+            };
+            stream
+                .unwrap()
+                .map(|l| {
+                    let l = l.unwrap();
+                    format!("{}>{}", l.from, l.to)
+                })
+                .collect()
+        };
+        assert_eq!(links("x", true), ["x>xy"]);
+        assert_eq!(links("x", false), ["y>x"]);
+        assert_eq!(links("xy", true), ["xy>y"]);
+        assert!(links("x\u{1}", true).is_empty());
+        assert_eq!(view.count_records(Some("Requirement")).unwrap(), 4);
+        let crate::ById::Several(types) = view.record_by_id("x").unwrap() else {
+            panic!("two records have the id x")
+        };
+        assert_eq!(types, ["Capability", "Requirement"]);
+        assert_eq!(
+            view.record("Requirement", "xy")
+                .unwrap()
+                .unwrap()
+                .properties["name"],
+            "xy".into()
+        );
+        assert!(matches!(
+            view.record_by_id("x\u{1}").unwrap(),
+            crate::ById::One(r) if r.id == "x\u{1}"
+        ));
+
+        let mut b = design
+            .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))
+            .unwrap();
+        assert!(b.delete_record("Requirement", "xy").unwrap());
+        b.commit().unwrap();
+        let view = design.view();
+        assert!(view.record("Requirement", "xy").unwrap().is_none());
+        assert!(view.record("Requirement", "x").unwrap().is_some());
+        assert!(view.links_out("x", None).unwrap().next().is_none());
+        assert_eq!(view.links_in("x", None).unwrap().count(), 1, "y -> x stays");
+    }
+}

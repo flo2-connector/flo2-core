@@ -1,0 +1,12 @@
+[package]
+name = "skills"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish = false
+description = "flo2-core: The fourteen kept skill texts and the opening instructions, as data"
+
+[dependencies]
+
+[lints]
+workspace = true

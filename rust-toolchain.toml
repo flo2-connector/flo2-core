@@ -1,0 +1,5 @@
+# The Rust every build of this repository is measured against. A compiler
+# upgrade is a commit that changes this line (the monthly dependency review).
+[toolchain]
+channel = "1.100.0"
+components = ["rustfmt", "clippy"]
