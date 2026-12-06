@@ -1,6 +1,6 @@
 //! The tools that are served, each its entry and its handler (detailed design 11, choice L2; interface
 //! 7, section 2). A tool is served, and listed, only once its handler is built: build 1 of 8 serves
-//! `add_requirement` and `get_node`.
+//! `add_requirement` and `get_node`; build 2 adds `export_graph` and `import_graph`.
 
 use std::sync::OnceLock;
 
@@ -21,15 +21,34 @@ pub struct Given<'a> {
     pub views: &'a views::Views,
     /// The size allowed for the reply, in characters, when the caller named one.
     pub budget_chars: Option<u64>,
+    /// Whether a tool may open a file a path names (interface 9, section 2; detailed design 8, choice X3).
+    pub files: Files,
 }
 
-/// A handler: a read is handed a view, a write a batch.
+/// Whether a tool may open a file a path names, as the way of running allows (interface 9, section 2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Files {
+    /// On a person's own machine: a file may be read and written.
+    Served,
+    /// On a person's own machine, serving the design for reading only: a file may be read, and none is written.
+    ReadOnly,
+    /// Hosted: no file is opened by a path.
+    NotServed,
+}
+
+/// A handler: a read is handed a view, a write a batch, and an import the design itself.
 #[derive(Debug, Clone, Copy)]
 pub enum Handler {
     /// A tool that reads.
     Reads(fn(&Given<'_>, &graph::View) -> Answer),
     /// A tool that writes.
     Writes(fn(&Given<'_>, &mut graph::Batch) -> Answer),
+    /// `import_graph`: handed the design and the writer's facts, because only `exchange` opens an import batch
+    /// (interface 7, rule 4). `Err` is the design being busy or failing before the import began, which `callpath`
+    /// answers as it answers a write whose batch could not be opened.
+    Imports(
+        fn(&Given<'_>, &graph::Design, graph::WriterFacts) -> Result<Answer, graph::GraphError>,
+    ),
 }
 
 /// One served tool.
@@ -52,12 +71,20 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 2] = [
+        let handlers: [(&str, Handler); 4] = [
             (
                 "add_requirement",
                 Handler::Writes(crate::on_kinds::requirement::add_requirement),
             ),
+            (
+                "export_graph",
+                Handler::Reads(crate::on_exchange::export_graph),
+            ),
             ("get_node", Handler::Reads(crate::on_graph::get_node)),
+            (
+                "import_graph",
+                Handler::Imports(crate::on_exchange::import_graph),
+            ),
         ];
         let mut tools: Vec<Tool> = handlers
             .into_iter()
@@ -82,14 +109,21 @@ mod tests {
     use super::*;
 
     #[test]
-    fn build_1_serves_two_tools_and_each_handler_reads_or_writes_as_its_entry_says() {
+    fn the_served_tools_are_named_and_each_handler_reads_or_writes_as_its_entry_says() {
         let names: Vec<&str> = served().iter().map(|t| t.entry.name.as_str()).collect();
-        assert_eq!(names.len(), 2);
-        assert!(names.contains(&"add_requirement") && names.contains(&"get_node"));
+        for name in [
+            "add_requirement",
+            "export_graph",
+            "get_node",
+            "import_graph",
+        ] {
+            assert!(names.contains(&name), "{name} is served");
+        }
+        assert_eq!(names.len(), 4);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) => Access::Reads,
-                Handler::Writes(_) => Access::Writes,
+                Handler::Writes(_) | Handler::Imports(_) => Access::Writes,
             };
             assert_eq!(handler_access, tool.access(), "{}", tool.entry.name);
         }

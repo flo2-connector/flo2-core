@@ -1,0 +1,526 @@
+// From reflow2 0.105.0 crates/reflow2-core/src/export.rs (`GraphExport`, `ExportedNode`, `ExportedEdge`, `TakenAt`,
+// `compute_content_hash`, `chain_after`, `note_what_the_records_leave_out`, `current_acceptances`) and
+// provenance.rs (`GraphStamp`, `is_newer`, `version_key`).
+//! The export document: its fields, reading it, writing it in reflow2's order, and its content hash (detailed
+//! design 8, file `document.rs`; interface 11, section 2).
+//!
+//! reflow2 writes the file through `serde_json::Value`, whose map keeps its names sorted, so every object in the
+//! file has its names in sorted order. Here each object's fields are declared in that sorted order and written
+//! directly, which gives the same bytes without building the whole document a second time as a `Value`.
+
+use std::collections::BTreeMap;
+use std::io;
+
+use graph::{Properties, STAMP_NAMES, Value};
+use serde::ser::SerializeMap;
+use serde::{Deserialize, Serialize, Serializer};
+use sha2::{Digest, Sha256};
+
+/// The reflow2 version whose file and schema flo2-core keeps: the version a stamp names, and the one a file's
+/// stamp is compared with on import.
+// DESIGN-QUESTION: the stamp names reflow2 0.105.0, the version whose file and schema flo2-core keeps, and not
+// flo2-core's own 0.1.0. With 0.1.0 every file reflow2 writes would read as written by a later version and be
+// refused without `accept_newer`; with 0.105.0 the two programs' files of one design stay byte-equal.
+pub const READS_AND_WRITES_AS: &str = "0.105.0";
+
+/// The record type of an artifact, whose checksum an export may leave out.
+pub const ARTIFACT: &str = "Artifact";
+/// The link type that carries an accepted checksum.
+pub const CHANGED: &str = "CHANGED";
+
+/// The key of [`ARTIFACT_CHECKSUMS_NOTE`] in `reading_notes`.
+pub const ARTIFACT_CHECKSUMS_NOTE_KEY: &str = "artifact_checksums";
+
+/// What a reader of the file is told when the export left an artifact's checksum off its record (reflow2's
+/// words).
+pub const ARTIFACT_CHECKSUMS_NOTE: &str = "An Artifact whose record here has no `checksum` may still have one. \
+     An accepted checksum is written once, on the CHANGED edge from the change that accepted it \
+     (`checksum_after`, with its `checksum_basis`), and left off the Artifact's record while the \
+     two are equal. The current one is on the CHANGED edge into the Artifact with the highest \
+     `accepted_seq` (ties go to the smaller change id). reflow2's import puts it back on the \
+     record, and the reflow2 kit's tools/design_io.py `current_acceptances` applies the same rule \
+     to this file. A checksum still on a record is one that differs from its acceptance, or that \
+     no change accepted.";
+
+/// Where an export was taken: a branch and a commit. flo2-core writes none (git is not carried, detailed design 8,
+/// choice X3) and keeps one a file holds.
+// DESIGN-QUESTION: interface 11 calls `taken_at` "when the export was made"; in reflow2 0.105.0 it is the working
+// tree's branch, commit and whether it was dirty, written only by the layer that reads git. It is kept as reflow2's
+// shape, read and written back, and never made here.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct TakenAt {
+    /// The branch checked out, or none on a detached head.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub branch: Option<String>,
+    /// The commit the tree was at.
+    pub commit: String,
+    /// Whether the tree held other uncommitted work.
+    #[serde(default)]
+    pub dirty: bool,
+}
+
+/// Which program and version wrote a file, and the schema it knew. Fields in sorted order, as the file has them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Stamp {
+    /// The link types' names, sorted.
+    #[serde(default)]
+    pub edge_type_names: Option<Vec<String>>,
+    /// How many link types.
+    pub edge_types: usize,
+    /// Each record property's allowed values, as `Type.property`, sorted; a property with none is left out.
+    #[serde(default)]
+    pub enum_values: Option<BTreeMap<String, Vec<String>>>,
+    /// The record types' names, sorted.
+    #[serde(default)]
+    pub node_type_names: Option<Vec<String>>,
+    /// How many record types.
+    pub node_types: usize,
+    /// The version that wrote it.
+    pub reflow2_version: String,
+    /// The schema version.
+    pub schema_version: u32,
+}
+
+impl Stamp {
+    /// The stamp this program writes: reflow2 0.105.0's file, with the schema it keeps.
+    pub fn current() -> Stamp {
+        let schema = schema::the_schema();
+        let node_type_names: Vec<String> = schema.record_types().map(str::to_string).collect();
+        let edge_type_names: Vec<String> = schema.link_types().map(str::to_string).collect();
+        let mut enum_values = BTreeMap::new();
+        for type_name in &node_type_names {
+            let Some(def) = schema.record_type(type_name) else {
+                continue;
+            };
+            for (property, d) in &def.properties {
+                if let Some(values) = &d.values {
+                    if values.is_empty() {
+                        continue;
+                    }
+                    let mut sorted = values.clone();
+                    sorted.sort();
+                    enum_values.insert(format!("{type_name}.{property}"), sorted);
+                }
+            }
+        }
+        Stamp {
+            edge_types: edge_type_names.len(),
+            node_types: node_type_names.len(),
+            edge_type_names: Some(edge_type_names),
+            enum_values: Some(enum_values),
+            node_type_names: Some(node_type_names),
+            reflow2_version: READS_AND_WRITES_AS.to_string(),
+            schema_version: schema.version(),
+        }
+    }
+}
+
+/// A version as a comparable key (`"0.61.1"` is `[0, 61, 1]`); a segment's leading digits only, none read as 0.
+pub fn version_key(v: &str) -> Vec<u64> {
+    v.trim()
+        .split('.')
+        .map(|seg| {
+            seg.chars()
+                .take_while(char::is_ascii_digit)
+                .collect::<String>()
+                .parse::<u64>()
+                .unwrap_or(0)
+        })
+        .collect()
+}
+
+/// Whether `candidate` is a strictly later version than `than`.
+pub fn is_newer(candidate: &str, than: &str) -> bool {
+    version_key(candidate) > version_key(than)
+}
+
+/// A record, as a file holds it. On disk the times (`server_created_at`, `server_changed_at`, `server_seal`) sit in
+/// its properties; here they are held apart, in `stamps`, so nothing that reads a record's properties sees a time as
+/// content.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ExportedNode {
+    /// Its type.
+    pub node_type: String,
+    /// Its id.
+    pub node_id: String,
+    /// Its properties, without the times.
+    pub properties: Properties,
+    /// The times it carried, as the file stated them.
+    pub stamps: Properties,
+}
+
+#[derive(Deserialize)]
+struct NodeOnDisk {
+    node_type: String,
+    node_id: String,
+    #[serde(default)]
+    properties: Properties,
+}
+
+impl ExportedNode {
+    /// A record from properties as a file holds them: any time among them is moved into `stamps`.
+    pub fn from_disk(node_type: String, node_id: String, mut properties: Properties) -> Self {
+        let mut stamps = Properties::new();
+        for k in STAMP_NAMES {
+            if let Some(v) = properties.remove(k) {
+                stamps.insert(k.to_string(), v);
+            }
+        }
+        ExportedNode {
+            node_type,
+            node_id,
+            properties,
+            stamps,
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for ExportedNode {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let n = NodeOnDisk::deserialize(d)?;
+        Ok(ExportedNode::from_disk(
+            n.node_type,
+            n.node_id,
+            n.properties,
+        ))
+    }
+}
+
+/// A record's properties with its times put back among them, names sorted.
+struct OnDiskProperties<'a> {
+    properties: &'a Properties,
+    stamps: &'a Properties,
+}
+
+impl Serialize for OnDiskProperties<'_> {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        if self.stamps.is_empty() {
+            return self.properties.serialize(s);
+        }
+        let merged: BTreeMap<&str, &Value> = self
+            .properties
+            .iter()
+            .chain(self.stamps.iter())
+            .map(|(k, v)| (k.as_str(), v))
+            .collect();
+        let mut map = s.serialize_map(Some(merged.len()))?;
+        for (k, v) in merged {
+            map.serialize_entry(k, v)?;
+        }
+        map.end()
+    }
+}
+
+impl Serialize for ExportedNode {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        #[derive(Serialize)]
+        struct NodeOut<'a> {
+            node_id: &'a str,
+            node_type: &'a str,
+            properties: OnDiskProperties<'a>,
+        }
+        NodeOut {
+            node_id: &self.node_id,
+            node_type: &self.node_type,
+            properties: OnDiskProperties {
+                properties: &self.properties,
+                stamps: &self.stamps,
+            },
+        }
+        .serialize(s)
+    }
+}
+
+/// A link, as a file holds it. Fields in sorted order, as the file has them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ExportedEdge {
+    /// Its type.
+    pub edge_type: String,
+    /// The id of the record it leaves.
+    pub from_id: String,
+    /// Its properties.
+    #[serde(default)]
+    pub properties: Properties,
+    /// The id of the record it enters.
+    pub to_id: String,
+}
+
+/// A whole design, as one document (interface 11, section 2). Fields in sorted order, as the file has them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ExportDocument {
+    /// The SHA-256 of the design's content: its id, records and links. Absent in a file written before hashing.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content_hash: Option<String>,
+    /// Every link, by type and ends.
+    #[serde(default)]
+    pub edges: Vec<ExportedEdge>,
+    /// The design's id; empty in a hand-written document.
+    #[serde(default)]
+    pub graph_id: String,
+    /// Every record, types by name, records by id.
+    #[serde(default)]
+    pub nodes: Vec<ExportedNode>,
+    /// The content hash of the file this one replaced, when it replaced one with other content.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prev_content_hash: Option<String>,
+    /// Notes for a reader of the file, by topic. Not part of the content hash.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub reading_notes: BTreeMap<String, String>,
+    /// Which program and version wrote it. May be absent in a file to be read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stamp: Option<Stamp>,
+    /// Where it was taken, when a program that reads git wrote it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub taken_at: Option<TakenAt>,
+}
+
+/// A writer that feeds a hash.
+struct HashWriter(Sha256);
+
+impl io::Write for HashWriter {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.0.update(buf);
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+impl ExportDocument {
+    /// Read a document from JSON text.
+    pub fn from_text(text: &str) -> Result<ExportDocument, serde_json::Error> {
+        serde_json::from_str(text)
+    }
+
+    /// Read a document from a JSON object.
+    pub fn from_object(
+        object: serde_json::Map<String, serde_json::Value>,
+    ) -> Result<ExportDocument, serde_json::Error> {
+        serde_json::from_value(serde_json::Value::Object(object))
+    }
+
+    /// The document as a file holds it: pretty-printed, names sorted, with a closing newline.
+    pub fn to_file_text(&self) -> Result<String, serde_json::Error> {
+        let mut text = serde_json::to_string_pretty(self)?;
+        text.push('\n');
+        Ok(text)
+    }
+
+    /// The document as one JSON value, for a reply.
+    pub fn to_value(&self) -> Result<serde_json::Value, serde_json::Error> {
+        serde_json::to_value(self)
+    }
+
+    /// The content hash: `sha256:` and the SHA-256, in lower-case hex, of the compact JSON of the design's id,
+    /// records and links, every name in sorted order. The stamp, the chain, the notes and `taken_at` are not in
+    /// it; a record's times are, when the document carries them.
+    pub fn compute_content_hash(&self) -> String {
+        #[derive(Serialize)]
+        struct Content<'a> {
+            edges: &'a [ExportedEdge],
+            graph_id: &'a str,
+            nodes: &'a [ExportedNode],
+        }
+        let mut writer = HashWriter(Sha256::new());
+        serde_json::to_writer(
+            &mut writer,
+            &Content {
+                edges: &self.edges,
+                graph_id: &self.graph_id,
+                nodes: &self.nodes,
+            },
+        )
+        .expect("a document's content writes as JSON");
+        let digest = writer.0.finalize();
+        let mut hex = String::with_capacity(7 + 64);
+        hex.push_str("sha256:");
+        for b in digest {
+            use std::fmt::Write as _;
+            let _ = write!(hex, "{b:02x}");
+        }
+        hex
+    }
+
+    /// The hash for the chain: the one the document holds, or worked out when it holds none.
+    pub fn effective_content_hash(&self) -> String {
+        self.content_hash
+            .clone()
+            .unwrap_or_else(|| self.compute_content_hash())
+    }
+
+    /// Whether the hash the document holds matches its content; `None` when it holds none.
+    pub fn verify_content_hash(&self) -> Option<bool> {
+        self.content_hash
+            .as_ref()
+            .map(|h| *h == self.compute_content_hash())
+    }
+
+    /// Whether the document has no stamp: written by hand or by another program.
+    pub fn is_unstamped(&self) -> bool {
+        self.stamp.is_none()
+    }
+
+    /// Link this document to the one it is about to replace: content changed, the chain advances to that one's
+    /// hash; content unchanged, that one's own chain is kept, so an unchanged design writes the same bytes.
+    pub fn chain_after(&mut self, predecessor: &ExportDocument) {
+        let prev_hash = predecessor.effective_content_hash();
+        let own = self.effective_content_hash();
+        self.prev_content_hash = if own == prev_hash {
+            predecessor.prev_content_hash.clone()
+        } else {
+            Some(prev_hash)
+        };
+    }
+
+    /// Write `reading_notes` from what the document holds: the note on left-out checksums, present exactly when an
+    /// artifact's record has no `checksum` and a link holds its current acceptance.
+    pub fn note_what_the_records_leave_out(&mut self) {
+        let current = current_acceptances(&self.edges);
+        let left_off = self.nodes.iter().any(|n| {
+            n.node_type == ARTIFACT
+                && current.contains_key(&n.node_id)
+                && !n.properties.contains_key("checksum")
+        });
+        if left_off {
+            self.reading_notes.insert(
+                ARTIFACT_CHECKSUMS_NOTE_KEY.to_string(),
+                ARTIFACT_CHECKSUMS_NOTE.to_string(),
+            );
+        } else {
+            self.reading_notes.remove(ARTIFACT_CHECKSUMS_NOTE_KEY);
+        }
+    }
+}
+
+/// For each artifact, the checksum its current acceptance carries and that acceptance's basis: among the `CHANGED`
+/// links into it with `checksum_after`, the highest `accepted_seq` (none reads as 0), ties to the smaller change id.
+pub fn current_acceptances(edges: &[ExportedEdge]) -> BTreeMap<String, (String, Option<String>)> {
+    let mut best: BTreeMap<String, (i64, &str, String, Option<String>)> = BTreeMap::new();
+    for e in edges.iter().filter(|e| e.edge_type == CHANGED) {
+        let Some(checksum) = e.properties.get("checksum_after").and_then(Value::as_str) else {
+            continue;
+        };
+        let seq = e
+            .properties
+            .get("accepted_seq")
+            .and_then(Value::as_i64)
+            .unwrap_or(0);
+        let basis = e
+            .properties
+            .get("checksum_basis")
+            .and_then(Value::as_str)
+            .map(str::to_string);
+        let better = match best.get(&e.to_id) {
+            None => true,
+            Some((s, from, _, _)) => seq > *s || (seq == *s && e.from_id.as_str() < *from),
+        };
+        if better {
+            best.insert(
+                e.to_id.clone(),
+                (seq, e.from_id.as_str(), checksum.to_string(), basis),
+            );
+        }
+    }
+    best.into_iter()
+        .map(|(id, (_, _, checksum, basis))| (id, (checksum, basis)))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use graph::props;
+
+    fn a_document() -> ExportDocument {
+        ExportDocument {
+            content_hash: None,
+            edges: vec![ExportedEdge {
+                edge_type: "SATISFIES".into(),
+                from_id: "cap:a".into(),
+                properties: Properties::new(),
+                to_id: "req:a".into(),
+            }],
+            graph_id: "g".into(),
+            nodes: vec![ExportedNode::from_disk(
+                "Requirement".into(),
+                "req:a".into(),
+                props! {"name" => "A", "server_created_at" => "2026-01-01T00:00:00.000000Z", "statement" => "S"},
+            )],
+            prev_content_hash: None,
+            reading_notes: BTreeMap::new(),
+            stamp: None,
+            taken_at: None,
+        }
+    }
+
+    #[test]
+    fn a_record_s_times_are_held_apart_and_written_back_among_its_properties_in_order() {
+        let doc = a_document();
+        assert!(doc.nodes[0].stamps.contains_key("server_created_at"));
+        assert!(!doc.nodes[0].properties.contains_key("server_created_at"));
+        let text = serde_json::to_string(&doc.nodes[0]).unwrap();
+        assert_eq!(
+            text,
+            r#"{"node_id":"req:a","node_type":"Requirement","properties":{"name":"A","server_created_at":"2026-01-01T00:00:00.000000Z","statement":"S"}}"#
+        );
+    }
+
+    #[test]
+    fn the_hash_is_of_the_compact_sorted_content_as_reflow2_works_it_out() {
+        let doc = a_document();
+        let text = serde_json::to_string(&serde_json::json!({
+            "edges": doc.edges,
+            "graph_id": doc.graph_id,
+            "nodes": doc.nodes,
+        }))
+        .unwrap();
+        let digest = Sha256::digest(text.as_bytes());
+        let hex: String = digest.iter().map(|b| format!("{b:02x}")).collect();
+        assert_eq!(doc.compute_content_hash(), format!("sha256:{hex}"));
+    }
+
+    #[test]
+    fn the_file_is_the_sorted_pretty_json_with_a_closing_newline() {
+        let mut doc = a_document();
+        doc.stamp = Some(Stamp::current());
+        doc.content_hash = Some(doc.compute_content_hash());
+        let text = doc.to_file_text().unwrap();
+        assert!(text.ends_with("}\n"));
+        let through_value = format!(
+            "{}\n",
+            serde_json::to_string_pretty(&serde_json::to_value(&doc).unwrap()).unwrap()
+        );
+        assert_eq!(text, through_value, "the same bytes as reflow2's way");
+        let back = ExportDocument::from_text(&text).unwrap();
+        assert_eq!(back, doc);
+    }
+
+    #[test]
+    fn versions_compare_by_their_numbers() {
+        assert!(is_newer("0.106.0", "0.105.0"));
+        assert!(is_newer("1.0.0", "0.105.0"));
+        assert!(!is_newer("0.105.0", "0.105.0"));
+        assert!(!is_newer("0.78.0", "0.105.0"));
+        assert!(!is_newer("unstamped", "0.105.0"));
+        assert_eq!(version_key("0.105.0-rc1"), vec![0, 105, 0]);
+    }
+
+    #[test]
+    fn the_current_acceptance_is_the_highest_sequence_ties_to_the_smaller_change() {
+        let changed = |from: &str, seq: i64, sum: &str| ExportedEdge {
+            edge_type: CHANGED.into(),
+            from_id: from.into(),
+            properties: props! {"accepted_seq" => seq, "checksum_after" => sum},
+            to_id: "art:a".into(),
+        };
+        let edges = vec![
+            changed("chg:b", 2, "sha256:b"),
+            changed("chg:a", 2, "sha256:a"),
+            changed("chg:c", 1, "sha256:c"),
+        ];
+        let current = current_acceptances(&edges);
+        assert_eq!(current["art:a"], ("sha256:a".to_string(), None));
+    }
+}

@@ -102,7 +102,15 @@ fn a_client_adds_a_requirement_reads_it_back_and_finds_it_after_a_restart() {
         .iter()
         .map(|t| t["name"].as_str().unwrap())
         .collect();
-    assert_eq!(names, ["add_requirement", "get_node"]);
+    assert_eq!(
+        names,
+        [
+            "add_requirement",
+            "export_graph",
+            "get_node",
+            "import_graph"
+        ]
+    );
 
     let before = session.call("get_node", json!({"id": "req:found-after-a-restart"}));
     assert_eq!(

@@ -14,7 +14,7 @@ use serde_json::{Map, Value};
 use tools::answer::{Answer, Reply};
 use tools::arguments::{Transport, check, refusal};
 use tools::list::Access;
-use tools::served::{Given, Handler, Tool, find, served};
+use tools::served::{Files, Given, Handler, Tool, find, served};
 
 use crate::listing::Listing;
 use crate::receipt::{Echo, receipt, take_echo};
@@ -128,8 +128,9 @@ impl Program {
         };
         let budget_chars = general_number(tool, &mut args, "budget_chars");
 
-        // Stage 3: clean a write's text; an id holding a hidden character is refused.
-        let sanitized = if writes {
+        // Stage 3: clean a write's text; an id holding a hidden character is refused. A tool that stores what
+        // it is sent as given (`import_graph`) is not cleaned: its reply says what it found.
+        let sanitized = if writes && !crate::clean::NOT_CLEANED.contains(&name) {
             match crate::clean::clean_arguments(&mut args) {
                 Ok(block) => block,
                 Err(words) => return Stage::Answered(Ok(refused_before_running(words))),
@@ -142,12 +143,20 @@ impl Program {
         if writes && connection.allows.read_only {
             return Stage::Answered(Err(ErrorData::invalid_request(READ_ONLY, None)));
         }
+        let files = if !connection.allows.open_files {
+            Files::NotServed
+        } else if connection.allows.read_only {
+            Files::ReadOnly
+        } else {
+            Files::Served
+        };
         Stage::Ready(Ready {
             tool,
             args,
             echo,
             budget_chars,
             sanitized,
+            files,
         })
     }
 
@@ -164,6 +173,7 @@ impl Program {
             echo,
             budget_chars,
             sanitized,
+            files,
         } = ready;
         let name = tool.entry.name.as_str();
         let writes = tool.access() == Access::Writes;
@@ -175,6 +185,7 @@ impl Program {
             design: &identity,
             views: design.views(),
             budget_chars,
+            files,
         };
         let answer = match tool.handler {
             Handler::Reads(handler) => handler(&given, &design.design().view()),
@@ -197,6 +208,18 @@ impl Program {
                     batch.discard();
                 }
                 answer
+            }
+            // An import opens its own batch, in `exchange`, and commits or lets it go there.
+            Handler::Imports(handler) => {
+                match handler(&given, design.design(), writer_facts(facts)) {
+                    Ok(answer) => answer,
+                    Err(e @ graph::GraphError::Busy { .. }) => {
+                        return Ok(refused_before_running(format!(
+                            "`{name}` was not run: {e}. Send the call again."
+                        )));
+                    }
+                    Err(e) => return Err(ErrorData::internal_error(e.to_string(), None)),
+                }
             }
         };
 
@@ -240,6 +263,7 @@ pub struct Ready {
     echo: Echo,
     budget_chars: Option<u64>,
     sanitized: Option<Value>,
+    files: Files,
 }
 
 impl Ready {

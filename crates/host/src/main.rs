@@ -1,5 +1,5 @@
 //! `flo2-core`: one design on a person's own machine, over the program's input and output, or one tool from the
-//! shell (detailed design 13, file `main.rs`). Build 1 of 8.
+//! shell (detailed design 13, file `main.rs`). Build 2 of 8.
 
 mod command;
 mod local;
@@ -16,6 +16,9 @@ use local::{Making, OwnDesign};
 
 fn main() -> ExitCode {
     let command = command::Command::parse();
+    if let Some(why) = command.refused() {
+        return failed(&why);
+    }
     let (place, named) = command.place();
     let program = match callpath::Program::new(callpath::VERSION) {
         Ok(program) => Arc::new(program),
@@ -26,10 +29,15 @@ fn main() -> ExitCode {
         (false, None, true) => Making::AtStart,
         (false, _, _) => Making::AtFirstWrite,
     };
-    let own = match OwnDesign::at_start(place, making, command.read_only) {
+    let own = match OwnDesign::at_start(place.clone(), making, command.read_only) {
         Ok(own) => Arc::new(own),
         Err(why) => return failed(&why),
     };
+    if let Some(source) = &command.import {
+        return ExitCode::from(
+            shell::import(&program, &own, &place, source, command.accept_newer).code(),
+        );
+    }
     if let Some(tool) = &command.call {
         return ExitCode::from(
             shell::run(

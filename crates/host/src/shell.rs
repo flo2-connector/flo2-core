@@ -1,4 +1,5 @@
-//! One tool from the shell (detailed design 13, choice R8): `--call TOOL --args JSON|-|@PATH`.
+//! One tool from the shell (detailed design 13, choice R8): `--call TOOL --args JSON|-|@PATH`; and `--import
+//! FILE|-`, which runs the `import_graph` tool, so the shell's import checks and refuses what the tool does.
 //!
 //! The call goes through `callpath`, as on a person's own machine. The reply's structured content is
 //! printed as one line of JSON. The exit codes are reflow2 0.105.0's, measured from its shell on
@@ -135,6 +136,219 @@ pub fn run(
         return Ending::Refused;
     }
     ending
+}
+
+/// `--import FILE` (or `-`, the input): the `import_graph` tool through `callpath`, with the path, or with the
+/// document read from the input; what it did said on the error stream in reflow2's lines, with this program's
+/// name. Nothing is printed on the output.
+pub fn import(
+    program: &Program,
+    own: &OwnDesign,
+    place: &Path,
+    source: &str,
+    accept_newer: bool,
+) -> Ending {
+    let mut args = Map::new();
+    if source == "-" {
+        let mut raw = String::new();
+        if let Err(e) = std::io::stdin().read_to_string(&mut raw) {
+            return refused(&format!(
+                "failed to read the design from stdin\n\nCaused by:\n    {e}"
+            ));
+        }
+        match serde_json::from_str::<Value>(&raw) {
+            Ok(Value::Object(document)) => {
+                args.insert("document".into(), Value::Object(document));
+            }
+            Ok(_) => {
+                return refused(
+                    "stdin is not a reflow2 export document\n\nCaused by:\n    not one JSON object",
+                );
+            }
+            Err(e) => {
+                return refused(&format!(
+                    "stdin is not a reflow2 export document\n\nCaused by:\n    {e}"
+                ));
+            }
+        }
+    } else {
+        args.insert("path".into(), Value::String(source.to_string()));
+    }
+    if accept_newer {
+        args.insert("accept_newer".into(), Value::Bool(true));
+    }
+    let connection = crate::session::own_machine(false, true);
+    let facts = crate::session::facts_on_own_machine(None);
+    let ending = match call(
+        program,
+        own,
+        "import_graph",
+        Some(args),
+        &connection,
+        &facts,
+        &Counts::default(),
+    ) {
+        Ok(result) => match serde_json::to_value(&result) {
+            Ok(value) if result.is_error != Some(true) => {
+                let report = value.get("structuredContent").cloned().unwrap_or_default();
+                say_what_landed(&report, place);
+                Ending::Reply
+            }
+            Ok(value) => refused(printed(&value).trim_matches('"')),
+            Err(e) => refused(&format!("the reply could not be printed: {e}")),
+        },
+        // An import the document's faults refuse reads as reflow2's did: the import failed, caused by them.
+        Err(e) if e.message.starts_with("Validation error on GraphExport") => refused(&format!(
+            "failed to import the design\n\nCaused by:\n    {}",
+            e.message.replace('\n', "\n    ")
+        )),
+        Err(e) => refused(&e.message),
+    };
+    if let Err(why) = own.close() {
+        eprintln!("Error: {why}");
+        return Ending::Refused;
+    }
+    ending
+}
+
+fn strings(report: &Value, key: &str) -> Vec<String> {
+    report
+        .get(key)
+        .and_then(Value::as_array)
+        .map(|items| {
+            items
+                .iter()
+                .filter_map(|i| i.as_str().map(str::to_string))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn counts(report: &Value, key: &str) -> Vec<(String, u64)> {
+    report
+        .get(key)
+        .and_then(Value::as_object)
+        .map(|m| {
+            m.iter()
+                .map(|(k, n)| (k.clone(), n.as_u64().unwrap_or(0)))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// reflow2's lines for what an import from the shell did, including what did not land.
+fn say_what_landed(report: &Value, place: &Path) {
+    let name = "flo2-core";
+    if let Some(adopted) = report.get("adopted_identity").and_then(Value::as_str) {
+        eprintln!(
+            "{name}: this store was empty, so it takes the imported design's name ({adopted})"
+        );
+    }
+    eprintln!(
+        "{name}: imported {} node(s) and {} edge(s) into {}",
+        report["nodes_written"].as_u64().unwrap_or(0),
+        report["edges_written"].as_u64().unwrap_or(0),
+        place.display()
+    );
+    if let Some(note) = report.get("integrity_note").and_then(Value::as_str) {
+        eprintln!("{name}: WARNING — {note}");
+    }
+    let materialized = counts(report, "materialized");
+    if !materialized.is_empty() {
+        let total: u64 = materialized.iter().map(|(_, n)| n).sum();
+        eprintln!(
+            "{name}: this import materialised {total} value(s) the document did not state — reflow2 0.105.0's \
+             schema defaults and migrations, by Type.property:"
+        );
+        for (key, n) in &materialized {
+            eprintln!("  {n}x {key}");
+        }
+    }
+    if let Some(note) = report.get("removed_note").and_then(Value::as_str) {
+        eprintln!("{name}: {note}");
+        for (key, n) in counts(report, "properties_removed") {
+            eprintln!("  {n}x {key} removed");
+        }
+    }
+    let changed = counts(report, "properties_changed");
+    if !changed.is_empty() {
+        eprintln!("{name}: values that changed on nodes the store already held, by Type.property:");
+        for (key, n) in &changed {
+            eprintln!("  {n}x {key}");
+        }
+    }
+    let skipped = strings(report, "skipped_edges");
+    if !skipped.is_empty() {
+        eprintln!(
+            "{name}: {} edge(s) had endpoints not in the document and not already in the graph, so they were \
+             not written:",
+            skipped.len()
+        );
+        for edge in &skipped {
+            eprintln!("  {edge}");
+        }
+    }
+    let dangling = strings(report, "dangling_node_refs");
+    if !dangling.is_empty() {
+        eprintln!(
+            "{name}: {} node reference(s) in this document resolve to nothing. The node(s) were written — an \
+             import restores what a design already held — but the reference cannot be walked:",
+            dangling.len()
+        );
+        for r in &dangling {
+            eprintln!("  {r}");
+        }
+    }
+    let loops = strings(report, "self_loops_kept");
+    if !loops.is_empty() {
+        eprintln!(
+            "{name}: {} edge(s) from a node to itself on a relation that cannot hold to itself were kept as the \
+             document holds them; nothing rests on them, and delete_edge removes each:",
+            loops.len()
+        );
+        for k in &loops {
+            eprintln!("  {k}");
+        }
+    }
+    let migrated = strings(report, "migrated_edges");
+    if !migrated.is_empty() {
+        eprintln!(
+            "{name}: {} edge(s) were written as the edge they meant:",
+            migrated.len()
+        );
+        for m in &migrated {
+            eprintln!("  {m}");
+        }
+    }
+    if let Some(repairs) = report.get("twin_repairs") {
+        let [moved, removed, retired, added] =
+            ["moved", "removed", "retired_properties", "added"].map(|k| strings(repairs, k));
+        let total = moved.len() + removed.len() + retired.len() + added.len();
+        eprintln!(
+            "{name}: repaired {total} relation(s) stored twice so the copy matches its authority: {} derived \
+             edge(s) added, {} moved to the edge that means it, {} removed, {} retired stored value(s) removed:",
+            added.len(),
+            moved.len(),
+            removed.len(),
+            retired.len()
+        );
+        let lines: Vec<&String> = moved
+            .iter()
+            .chain(&removed)
+            .chain(&retired)
+            .chain(&added)
+            .collect();
+        const SHOWN: usize = 20;
+        for line in lines.iter().take(SHOWN) {
+            eprintln!("  {line}");
+        }
+        if lines.len() > SHOWN {
+            eprintln!(
+                "  … and {} more (the import_graph tool's `twin_repairs` lists them all)",
+                lines.len() - SHOWN
+            );
+        }
+    }
 }
 
 fn refused(words: &str) -> Ending {
