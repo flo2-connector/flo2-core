@@ -57,6 +57,7 @@ pub struct Mark {
     named: usize,
     undeclared: usize,
     name: Option<String>,
+    id: Option<String>,
     report: [usize; 4],
 }
 
@@ -149,6 +150,7 @@ pub struct Batch {
     named: Vec<(String, String)>,
     undeclared: Vec<String>,
     name: Option<String>,
+    id: Option<String>,
     report: ImportReport,
     after_depth: u32,
     counter: Option<ReadCounter>,
@@ -198,6 +200,7 @@ impl Batch {
             named: Vec::new(),
             undeclared: Vec::new(),
             name: None,
+            id: None,
             report: ImportReport::default(),
             after_depth: 0,
             counter: None,
@@ -249,6 +252,7 @@ impl Batch {
             named: self.named.len(),
             undeclared: self.undeclared.len(),
             name: self.name.clone(),
+            id: self.id.clone(),
             report: self.report.lens(),
         }
     }
@@ -272,6 +276,7 @@ impl Batch {
         self.named.truncate(mark.named);
         self.undeclared.truncate(mark.undeclared);
         self.name.clone_from(&mark.name);
+        self.id.clone_from(&mark.id);
         self.report.truncate(mark.report);
     }
 
@@ -1145,6 +1150,19 @@ impl Batch {
         self.name = Some(name.into());
     }
 
+    /// Set the design's id (import batch only): an empty design takes the id of the file it imports, written into
+    /// `meta` with the commit, so a batch that is let go of leaves the id as it was (detailed design 8, section 3,
+    /// step 2).
+    pub fn set_id(&mut self, id: impl Into<String>) -> Result<(), GraphError> {
+        if !self.is_import() {
+            return Err(GraphError::WrongBatch {
+                ask: "setting the design's id",
+            });
+        }
+        self.id = Some(id.into());
+        Ok(())
+    }
+
     // ---- commit and discard ---------------------------------------------------------------------------------
 
     /// Nothing is written; the writer lock is let go. Letting the batch go does the same.
@@ -1161,6 +1179,7 @@ impl Batch {
             touched,
             undeclared,
             name,
+            id,
             _guard: guard,
             ..
         } = self;
@@ -1186,7 +1205,8 @@ impl Batch {
         }
         let mut meta = lock(&shared.meta).clone();
         let renamed = name.filter(|n| *n != meta.name);
-        if sent.is_empty() && renamed.is_none() {
+        let re_id = id.filter(|i| *i != meta.id);
+        if sent.is_empty() && renamed.is_none() && re_id.is_none() {
             return Ok(Receipt {
                 commit: before,
                 committed: false,
@@ -1216,6 +1236,10 @@ impl Batch {
         let mut meta_changed = false;
         if let Some(name) = renamed {
             meta.name = name;
+            meta_changed = true;
+        }
+        if let Some(id) = re_id {
+            meta.id = id;
             meta_changed = true;
         }
         let known = schema::the_schema().version();
