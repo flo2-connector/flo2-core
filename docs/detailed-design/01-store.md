@@ -86,7 +86,11 @@ Opening reads two keys. It scans nothing, as rule 6 of the module list asks.
   checked by a test that a view outlives every handle the caller had (section 8).
 - **In memory:** every key space is a map behind a shared pointer. A view takes a copy of the pointers, not of the
   maps. A commit makes new maps for the key spaces it changed and swaps them in; a view taken before keeps the old
-  ones.
+  ones. **The cost:** while any view holds the old maps (and `graph` always holds its current view), each changed
+  key space is copied whole, so a write here takes time in proportion to the design's size. Measured in build 2:
+  the same small batch took 6.1 ms at 1,000 records and 19.4 ms at 10,000 in memory, against 6.8 and 7.0 ms on
+  RocksDB. The in-memory store is for tests and for scratch, so interface 5's write-time clause is held on RocksDB
+  only (owner's word, 2026-12-06).
 
 Taking a view never waits on a commit, and a commit never waits on a view (rule 1).
 
@@ -204,7 +208,7 @@ Both made on the owner's word of 2026-12-04.
 
 | Interface 1 says | Proposed | Why |
 |---|---|---|
-| "Scan keys … no value is read"; "Count … no value is read"; the check "a count and a key scan read no values" | **no value is copied out**; a count that must be fast is kept by `views` | RocksDB keeps a key and its value in the same block on disk, so reading the keys reads the blocks the values are in |
+| "Scan keys … no value is read"; "Count … no value is read"; the check "a count and a key scan read no values" | **no value is copied out**, and every key passed over is counted beside the values (owner's word, 2026-12-06); a count that must be fast is kept by `views` | RocksDB keeps a key and its value in the same block on disk, so reading the keys reads the blocks the values are in |
 | Open is given "the key spaces" | open is given **each key space's name and how it is read** (choice C5) | So RocksDB can be tuned per key space without `store` learning what a key means |
 
 ## 10. Left for the owner

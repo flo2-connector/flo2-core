@@ -303,13 +303,98 @@ impl Source for store::View {
     }
 }
 
+/// A store view, and for each key space whether the view holds no key there: found on the first read of that space
+/// and kept, since a store view never changes. A read of a space the view holds nothing in does not reach the store,
+/// so a new design, above all one a first import fills, reads almost nothing from it. Clones share what was found.
+/// Found 2026-12-06: a 10,000-record import onto a new design looked at the store for every end of every link and
+/// every record it wrote, each look finding nothing (see the test of what a batch on a new design reads).
+#[derive(Clone)]
+pub(crate) struct Based {
+    view: store::View,
+    empty: Arc<[OnceLock<bool>; Space::ALL.len()]>,
+}
+
+impl Based {
+    pub(crate) fn new(view: store::View) -> Self {
+        Based {
+            view,
+            empty: Arc::new(Default::default()),
+        }
+    }
+
+    pub(crate) fn store(&self) -> &store::View {
+        &self.view
+    }
+
+    /// Whether the view holds no key in this key space: at most one key read, once for each space.
+    fn holds_nothing_in(&self, space: Space) -> Result<bool, GraphError> {
+        let slot = &self.empty[space as usize];
+        if let Some(empty) = slot.get() {
+            return Ok(*empty);
+        }
+        let empty = self
+            .view
+            .scan_under(space, Vec::new(), false)?
+            .next()
+            .transpose()?
+            .is_none();
+        Ok(*slot.get_or_init(|| empty))
+    }
+}
+
+impl Source for Based {
+    fn fetch(&self, space: Space, key: &[u8]) -> Result<Option<Vec<u8>>, GraphError> {
+        if self.holds_nothing_in(space)? {
+            return Ok(None);
+        }
+        self.view.fetch(space, key)
+    }
+
+    fn fetch_many(
+        &self,
+        space: Space,
+        keys: &[Vec<u8>],
+    ) -> Result<Vec<Option<Vec<u8>>>, GraphError> {
+        if keys.is_empty() || self.holds_nothing_in(space)? {
+            return Ok(vec![None; keys.len()]);
+        }
+        self.view.fetch_many(space, keys)
+    }
+
+    fn scan_under(
+        &self,
+        space: Space,
+        prefix: Vec<u8>,
+        values: bool,
+    ) -> Result<KvStream<'_>, GraphError> {
+        if self.holds_nothing_in(space)? {
+            return Ok(Box::new(std::iter::empty()));
+        }
+        self.view.scan_under(space, prefix, values)
+    }
+
+    fn count_under(&self, space: Space, prefix: &[u8]) -> Result<u64, GraphError> {
+        if self.holds_nothing_in(space)? {
+            return Ok(0);
+        }
+        self.view.count_under(space, prefix)
+    }
+
+    fn holds(&self, space: Space, key: &[u8]) -> Result<bool, GraphError> {
+        if self.holds_nothing_in(space)? {
+            return Ok(false);
+        }
+        self.view.holds(space, key)
+    }
+}
+
 /// A batch's writes so far: for each key written, its new value or "deleted".
 pub(crate) type Overlay = BTreeMap<(Space, Vec<u8>), Option<Vec<u8>>>;
 
 /// A batch's writes over the view it was opened on: a read looks in the writes first, then in the view (interface
 /// 3, rule 2).
 pub(crate) struct Overlaid {
-    pub(crate) base: store::View,
+    pub(crate) base: Based,
     pub(crate) overlay: Overlay,
 }
 
@@ -981,7 +1066,7 @@ impl Iterator for IndexedRecords<'_> {
 
 /// What every copy of one view shares.
 pub(crate) struct ViewInner {
-    pub(crate) store: store::View,
+    pub(crate) store: Based,
     pub(crate) commit: CommitNumber,
     /// One place per in-step consumer for the state it attached to this view.
     pub(crate) slots: Vec<OnceLock<DerivedState>>,
@@ -991,12 +1076,12 @@ pub(crate) struct ViewInner {
 
 impl ViewInner {
     pub(crate) fn new(
-        store: store::View,
+        store: Based,
         consumers: usize,
         rules: Arc<OnceLock<RuleSet>>,
         layout: Layout,
     ) -> Self {
-        let commit = CommitNumber::from(store.commit_number());
+        let commit = CommitNumber::from(store.store().commit_number());
         ViewInner {
             store,
             commit,
@@ -1076,6 +1161,7 @@ impl View {
         let scan = self
             .inner
             .store
+            .store()
             .scan(
                 Space::Changes.name(),
                 KeyRange::between(layout.change_key(first), layout.change_key(last)),
@@ -1324,6 +1410,38 @@ mod tests {
             assert_eq!(links(None).len(), 203);
             assert_eq!(counting.taken(), (406, 203));
         }
+    }
+
+    /// A view learns once, at one key's read at most, that it holds nothing in a key space, and answers every read
+    /// of that space after from what it learned: the store's own counter cannot see a look that finds nothing, so
+    /// what the view learned is looked at here. A view after a commit learns again.
+    #[test]
+    fn a_view_learns_once_which_key_spaces_hold_nothing_and_answers_them_without_the_store() {
+        let design = Design::in_memory("0123456789abcdef", "test").unwrap();
+        let view = design.view();
+        let records = Space::Records as usize;
+        let key = view
+            .inner
+            .layout
+            .record_key(layout::record_code("Requirement").unwrap(), "req:a");
+        assert_eq!(view.inner.store.empty[records].get(), None);
+        assert_eq!(view.inner.store.fetch(Space::Records, &key).unwrap(), None);
+        assert_eq!(view.inner.store.empty[records].get(), Some(&true));
+
+        let mut b = design
+            .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))
+            .unwrap();
+        let a = props! {"name" => "A", "statement" => "S."};
+        b.put_record("Requirement", "req:a", a, Expect::New)
+            .unwrap();
+        assert!(b.record("Requirement", "req:a").unwrap().is_some());
+        b.commit().unwrap();
+
+        let after = design.view();
+        assert_eq!(after.inner.store.empty[records].get(), None);
+        assert!(after.record("Requirement", "req:a").unwrap().is_some());
+        assert_eq!(after.inner.store.empty[records].get(), Some(&false));
+        assert_eq!(view.record("Requirement", "req:a").unwrap(), None);
     }
 
     #[test]

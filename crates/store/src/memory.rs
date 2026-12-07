@@ -171,8 +171,9 @@ impl MemoryView {
         let map = self.map(key_space)?;
         let past = next_prefix(prefix);
         let keys = entries(map, Bound::Included(prefix), high_bound(past.as_deref()))
-            .map_or(0, |range| range.count());
-        Ok(keys as u64)
+            .map_or(0, |range| range.count()) as u64;
+        self.counters.passed(keys);
+        Ok(keys)
     }
 }
 
@@ -243,6 +244,7 @@ impl MemoryCursor {
                 None
             }
             Some((key, value)) => {
+                self.view.counters.passed(1);
                 if value.is_some() {
                     self.view.counters.copied(1);
                 }

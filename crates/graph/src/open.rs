@@ -17,7 +17,7 @@ use crate::changes::{Bell, ConsumerId, FollowerId, InStepConsumer, ListsAfter};
 use crate::layout::{self, Layout, META_KEY, Space};
 use crate::rules::{Rule, RuleSet};
 use crate::stamps::{Clock, system_clock};
-use crate::view::{View, ViewInner};
+use crate::view::{Based, View, ViewInner};
 use crate::{CommitNumber, GraphError, WriterFacts};
 
 /// A design's identity: its id, which never changes, and its name, which `design_identity` may set.
@@ -112,7 +112,7 @@ impl Shared {
 
     /// A view of the store as it is now, with no consumer state attached.
     pub(crate) fn fresh_view(&self) -> Result<View, GraphError> {
-        let store_view = self.store.view().map_err(GraphError::storage)?;
+        let store_view = Based::new(self.store.view().map_err(GraphError::storage)?);
         Ok(View::new(Arc::new(ViewInner::new(
             store_view,
             self.consumers(),
@@ -253,7 +253,7 @@ impl Design {
 
     fn assemble(store: Store, meta: Meta, layout: Layout) -> Result<Design, GraphError> {
         let rules = Arc::new(OnceLock::new());
-        let store_view = store.view().map_err(GraphError::storage)?;
+        let store_view = Based::new(store.view().map_err(GraphError::storage)?);
         let current = View::new(Arc::new(ViewInner::new(
             store_view,
             0,

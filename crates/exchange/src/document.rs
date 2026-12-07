@@ -75,14 +75,38 @@ pub struct Stamp {
     pub node_type_names: Option<Vec<String>>,
     /// How many record types.
     pub node_types: usize,
-    /// The version that wrote it.
+    /// The file format's version: the reflow2 version whose file this is, which reflow2 compares with its own when
+    /// it reads one. flo2-core writes reflow2 0.105.0's file, so it writes 0.105.0 here.
     pub reflow2_version: String,
     /// The schema version.
     pub schema_version: u32,
+    /// The program and version that wrote the file, when it says. flo2-core always says; reflow2 0.105.0 does not,
+    /// and reads a file that does (tested 2026-12-06). Outside the content hash, as the whole stamp is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub written_by: Option<WrittenBy>,
+}
+
+/// The program that wrote a file, and its version. Fields in sorted order, as the file has them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WrittenBy {
+    /// The program's name.
+    pub program: String,
+    /// Its version.
+    pub version: String,
+}
+
+impl WrittenBy {
+    /// This program: flo2-core, at the version it was built as.
+    pub fn this_program() -> WrittenBy {
+        WrittenBy {
+            program: "flo2-core".to_string(),
+            version: env!("CARGO_PKG_VERSION").to_string(),
+        }
+    }
 }
 
 impl Stamp {
-    /// The stamp this program writes: reflow2 0.105.0's file, with the schema it keeps.
+    /// The stamp this program writes: reflow2 0.105.0's file, with the schema it keeps, naming flo2-core as its writer.
     pub fn current() -> Stamp {
         let schema = schema::the_schema();
         let node_type_names: Vec<String> = schema.record_types().map(str::to_string).collect();
@@ -111,6 +135,7 @@ impl Stamp {
             node_type_names: Some(node_type_names),
             reflow2_version: READS_AND_WRITES_AS.to_string(),
             schema_version: schema.version(),
+            written_by: Some(WrittenBy::this_program()),
         }
     }
 }

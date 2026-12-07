@@ -149,11 +149,10 @@ pub fn write_once(graph_path: &Path, identity: &IdentityFile) -> std::io::Result
 /// The identity file once an import into an empty design has given the design the file's id: the id, and
 /// `adopted`, as reflow2's `adopt_on_import` writes them; the name and the writer kept. Written whole beside the old
 /// one and moved over it, so a stop leaves one or the other.
-// DESIGN-QUESTION: detailed design 13 says the identity file "is written once and never rewritten", and detailed
-// design 8 keeps reflow2's rule that an empty design takes an imported file's id. Both cannot hold: the design's
-// own record (the truth, choice R1) changes with the import, and the next start would refuse a file naming the old
-// id. reflow2 rewrites the file then (origin `adopted`), and so does this: only when the design's own id changed
-// under a write, which only that import does.
+// The one rewrite detailed design 13 allows (owner's word, 2026-12-06): the design's own record (the truth, choice
+// R1) changes with the import, and the next start would refuse a file naming the old id. reflow2 rewrites the file
+// then (origin `adopted`), and so does this: only when the design's own id changed under a write, which only that
+// import does.
 pub fn adopted(graph_path: &Path, graph_id: &str, label: &str) -> std::io::Result<()> {
     let mut identity = read(graph_path)?.unwrap_or_else(|| from_record(graph_id, label));
     identity.graph_id = graph_id.to_string();

@@ -48,6 +48,7 @@ fn fresh(view: &View) -> Contents {
 struct Mirror {
     calls: AtomicU64,
     fail_next: Mutex<bool>,
+    panic_next: Mutex<bool>,
 }
 
 impl InStepConsumer for Mirror {
@@ -65,6 +66,9 @@ impl InStepConsumer for Mirror {
         self.calls.fetch_add(1, Ordering::Relaxed);
         if std::mem::take(&mut *self.fail_next.lock().unwrap()) {
             return Err("made to fail".into());
+        }
+        if std::mem::take(&mut *self.panic_next.lock().unwrap()) {
+            panic!("made to panic");
         }
         let mut set = state.downcast_ref::<Contents>().ok_or("not a set")?.clone();
         let Changes::List(list) = changes else {
@@ -278,6 +282,42 @@ fn a_consumer_made_to_fail_does_not_fail_the_write_and_its_result_built_again_eq
     assert_eq!(state_of(&now, id), Some(fresh(&now)));
 }
 
+/// A consumer that panics is a consumer that failed (owner's word, 2026-12-06): the write stands and its commit is
+/// answered, the failure is reported with the panic's words, and the state is built again when next asked for.
+fn a_consumer_that_panics_is_reported_as_failed_and_the_write_stands(backend: Backend) {
+    let design = backend.design();
+    let mirror = Arc::new(Mirror::default());
+    let id = design.register_in_step(mirror.clone()).unwrap();
+    let view = design.view();
+    view.attach_derived(id, Arc::new(fresh(&view)));
+    *mirror.panic_next.lock().unwrap() = true;
+
+    let mut b = batch(&design);
+    b.put_record("Requirement", "req:a", req("A"), Expect::New)
+        .unwrap();
+    let receipt = b.commit().unwrap();
+    assert!(receipt.committed);
+    assert_eq!(receipt.consumer_failures.len(), 1);
+    assert_eq!(receipt.consumer_failures[0].consumer, "mirror");
+    assert_eq!(
+        receipt.consumer_failures[0].failure,
+        "panicked: made to panic"
+    );
+
+    let now = design.view();
+    assert_eq!(now.commit_number(), receipt.commit);
+    assert!(now.record("Requirement", "req:a").unwrap().is_some());
+    assert!(now.derived(id).is_none());
+    // The next batch opens: the writer was let go of.
+    now.attach_derived(id, Arc::new(fresh(&now)));
+    let mut b = batch(&design);
+    b.put_record("Requirement", "req:b", req("B"), Expect::New)
+        .unwrap();
+    assert!(b.commit().unwrap().consumer_failures.is_empty());
+    let now = design.view();
+    assert_eq!(state_of(&now, id), Some(fresh(&now)));
+}
+
 /// A follow-behind consumer's bell: the commit numbers it was rung with.
 fn bell(rung: &Arc<Mutex<Vec<u64>>>) -> graph::Bell {
     let rung = Arc::clone(rung);
@@ -449,6 +489,7 @@ on_both_backends!(
     a_view_taken_before_a_commit_reads_the_derived_results_as_they_were,
     a_consumer_with_no_state_is_not_called,
     a_consumer_made_to_fail_does_not_fail_the_write_and_its_result_built_again_equals_the_fresh_one,
+    a_consumer_that_panics_is_reported_as_failed_and_the_write_stands,
     lists_arrive_in_commit_order_with_none_left_out_and_the_bell_rings_after_each_commit,
     a_list_is_kept_until_every_follower_confirms_it_and_a_view_held_across_its_deletion_still_reads_it,
     after_a_stop_without_warning_a_follower_replays_the_lists_after_its_last_confirmed_number,

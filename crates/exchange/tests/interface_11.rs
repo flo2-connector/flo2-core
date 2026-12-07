@@ -45,6 +45,27 @@ fn stamped_and_unstamped_exports_have_different_hashes_each_worked_out_again() {
     assert!(plain.nodes.iter().all(|n| n.stamps.is_empty()));
 }
 
+/// The stamp says which file format it is (reflow2 0.105.0's, the version reflow2 compares when it reads one) and
+/// which program wrote it (flo2-core, at its own version), and the writer is outside the content hash. Decided on the
+/// owner's word of 2026-12-06, after reflow2 0.105.0 was seen to read a file whose stamp names its writer.
+#[test]
+fn the_stamp_names_the_format_version_and_flo2_core_as_the_writer_outside_the_hash() {
+    let doc = export(&a_design());
+    let stamp = doc.stamp.as_ref().expect("an export is stamped");
+    assert_eq!(stamp.reflow2_version, exchange::READS_AND_WRITES_AS);
+    let writer = stamp.written_by.as_ref().expect("the writer is named");
+    assert_eq!(writer.program, "flo2-core");
+    assert_eq!(writer.version, env!("CARGO_PKG_VERSION"));
+
+    let text = doc.to_file_text().unwrap();
+    let read = ExportDocument::from_text(&text).unwrap();
+    assert_eq!(read.stamp, doc.stamp, "the writer reads back");
+    let mut without = read.clone();
+    without.stamp.as_mut().unwrap().written_by = None;
+    assert_eq!(without.compute_content_hash(), read.compute_content_hash());
+    assert_eq!(read.verify_content_hash(), Some(true));
+}
+
 #[test]
 fn an_import_with_one_faulty_record_writes_nothing_and_lists_that_record() {
     let g = a_design();

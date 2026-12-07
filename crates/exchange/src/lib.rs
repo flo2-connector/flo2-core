@@ -13,7 +13,7 @@ pub mod import;
 use std::fmt;
 
 pub use document::{
-    ExportDocument, ExportedEdge, ExportedNode, READS_AND_WRITES_AS, Stamp, TakenAt,
+    ExportDocument, ExportedEdge, ExportedNode, READS_AND_WRITES_AS, Stamp, TakenAt, WrittenBy,
 };
 pub use export::export;
 pub use import::{ImportOptions, ImportReport, WouldWrite, import, scan_hidden_characters};

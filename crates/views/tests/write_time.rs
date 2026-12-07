@@ -11,7 +11,9 @@
 //!
 //! The pass rule: the median of 31 timed writes on the design of 10,000 records is at most 1.5 times the median on
 //! the design of 1,000, after 5 untimed writes on each. The two designs are written in turn, so a slow spell of
-//! the machine falls on both.
+//! the machine falls on both. The rule is held on RocksDB only (owner's word, 2026-12-06): the in-memory store
+//! copies each changed key space whole at a commit while a view holds it, so a write there grows with the design
+//! (detailed design 1, "In memory"). In memory the times are printed and not held.
 
 mod common;
 
@@ -115,7 +117,7 @@ fn median(mut times: Vec<Duration>) -> Duration {
     times[times.len() / 2]
 }
 
-fn a_writes_time_does_not_grow_with_the_size_of_the_design(backend: Backend) {
+fn a_writes_time_does_not_grow_with_the_size_of_the_design(backend: Backend, held: bool) {
     let (small, small_views) = grown(backend, SMALL);
     let (large, large_views) = grown(backend, LARGE);
     assert_eq!(
@@ -158,7 +160,7 @@ fn a_writes_time_does_not_grow_with_the_size_of_the_design(backend: Backend) {
          ratio {ratio:.2}, at most {MOST}"
     );
     assert!(
-        ratio <= MOST,
+        !held || ratio <= MOST,
         "{backend:?}: a write on {LARGE} records took {ratio:.2} times one on {SMALL} (median {large_median:?} \
          against {small_median:?}); at most {MOST} is allowed"
     );
@@ -166,13 +168,13 @@ fn a_writes_time_does_not_grow_with_the_size_of_the_design(backend: Backend) {
 
 #[test]
 #[ignore = "a time: run alone, in release, on a quiet machine (see the file's head)"]
-fn a_writes_time_does_not_grow_with_the_size_of_the_design_in_memory() {
-    a_writes_time_does_not_grow_with_the_size_of_the_design(Backend::Memory);
+fn a_writes_time_in_memory_is_printed_and_not_held() {
+    a_writes_time_does_not_grow_with_the_size_of_the_design(Backend::Memory, false);
 }
 
 #[cfg(feature = "rocksdb")]
 #[test]
 #[ignore = "a time: run alone, in release, on a quiet machine (see the file's head)"]
 fn a_writes_time_does_not_grow_with_the_size_of_the_design_on_rocksdb() {
-    a_writes_time_does_not_grow_with_the_size_of_the_design(Backend::RocksDb);
+    a_writes_time_does_not_grow_with_the_size_of_the_design(Backend::RocksDb, true);
 }

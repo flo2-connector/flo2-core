@@ -111,7 +111,8 @@ sequenceDiagram
 1. **Lists arrive in commit order with none left out.** A consumer never sees commit 12's list before commit 11's.
 2. **A derived result never fails a write.** By the time a consumer is called the commit is on disk. If a
    consumer fails, its state is dropped, the failure is reported, and the state is built again from a view the
-   next time it is asked for.
+   next time it is asked for. A consumer that panics has failed in the same way: `graph` catches the panic and
+   reports it with the panic's words (owner's word, 2026-12-06).
 3. **A consumer with no state is not called.** It builds its state from a view the first time it is needed. So a
    design that is opened and never asked for a derived result pays for none, and opening scans nothing.
 4. **An in-step consumer does not write to the design** and does not ask for a batch. It reads the two views and
@@ -174,8 +175,10 @@ For step 4.
   many random sequences).
 - A view taken before a commit still reads the derived results as they were before it.
 - A consumer made to fail does not fail the write; its result is built again and equals the fresh one.
+- A consumer that panics is reported as failed, and the write stands.
 - With the program killed between the store's commit and the index taking the list in, the next search is correct
   and no scan was made (counted at the store).
 - A search asked on a view at commit N finds a record written in commit N.
 - A write's time does not grow with the size of the design for a fixed-size batch (measured at 1,000 and at 10,000
-  records).
+  records), on the RocksDB store. The in-memory store, for tests and scratch, copies each changed key space at a
+  commit and is not held to it (owner's word, 2026-12-06; detailed design 1).

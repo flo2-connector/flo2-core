@@ -801,7 +801,7 @@ fn only_exchange_opens_an_import_batch() {
     assert!(found.is_empty(), "these open an import batch: {found:?}");
 }
 
-fn writing_a_record_with_a_paired_property_writes_its_link_and_putting_that_link_directly_is_refused(
+fn writing_a_record_with_a_paired_property_writes_its_link_and_a_direct_put_of_it_is_refused_unless_it_agrees(
     backend: Backend,
 ) {
     let design = backend.design();
@@ -822,11 +822,11 @@ fn writing_a_record_with_a_paired_property_writes_its_link_and_putting_that_link
     .unwrap();
     // The property rules; the link is its copy, drawn from the record it names to the fact.
     assert_eq!(paired_out_of_a(&b), ["HAS_TEMPORAL_FACT req:a -> fact:1"]);
-    let direct = b.put_link("HAS_TEMPORAL_FACT", "req:a", "fact:1", props! {});
-    assert!(matches!(
-        direct,
-        Err(GraphError::PairedLinkWrittenDirectly { ref property, .. }) if property == "subject_id"
-    ));
+    // Put directly where it agrees with the property, it is an ordinary put of a link already there, as in reflow2
+    // 0.105.0 (interface 3 rule 8, reworded on the owner's word of 2026-12-06).
+    b.put_link("HAS_TEMPORAL_FACT", "req:a", "fact:1", props! {})
+        .unwrap();
+    assert_eq!(paired_out_of_a(&b), ["HAS_TEMPORAL_FACT req:a -> fact:1"]);
     let stray = b
         .put_link("HAS_TEMPORAL_FACT", "req:b", "fact:1", props! {})
         .unwrap_err();
@@ -852,6 +852,11 @@ fn writing_a_record_with_a_paired_property_writes_its_link_and_putting_that_link
         shown(&all(design.view().links_in("fact:1", None))),
         ["HAS_TEMPORAL_FACT req:a -> fact:1"]
     );
+    // After the commit, the agreeing put writes nothing at all.
+    let mut b = batch(&design);
+    b.put_link("HAS_TEMPORAL_FACT", "req:a", "fact:1", props! {})
+        .unwrap();
+    assert!(!b.commit().unwrap().committed);
 
     // Moving the property moves the link, in the same commit.
     let mut b = batch(&design);
@@ -890,8 +895,86 @@ fn writing_a_record_with_a_paired_property_writes_its_link_and_putting_that_link
     );
 }
 
+/// An imported link reads at the store no more than one key for each end's type, and no end record when no rule
+/// asks for the records: the import of a design pays the ordinary write's checks once for every link, so a read
+/// the import does not need is paid tens of thousands of times. Found 2026-12-06, when a 10,000-record import took
+/// 1.64 s against reflow2 0.105.0's 1.09 s on ajs77; each link's ends were looked up four times and both end
+/// records were read and decoded for rules that, on an import, ran on almost none of them. Counted at the store, so
+/// the ends are records the design already holds. The batch may also read one key of each of the eight key spaces,
+/// once, to learn whether the design holds anything there.
+fn an_imported_link_reads_each_ends_type_once_and_no_end_record_when_no_rule_asks(
+    backend: Backend,
+) {
+    let design = backend.design();
+    let mut b = batch(&design);
+    for i in 0..100 {
+        b.put_record("Requirement", &format!("req:{i:03}"), req("R"), Expect::New)
+            .unwrap();
+    }
+    b.commit().unwrap();
+    let mut b = design
+        .import_batch(Duration::from_secs(1), WriterFacts::nobody("a test"), false)
+        .unwrap();
+    let before = common::read_at_the_store(design.store_stats());
+    for i in 0..99 {
+        let (from, to) = (format!("req:{i:03}"), format!("req:{:03}", i + 1));
+        assert!(matches!(
+            b.put_imported_link("DEPENDS_ON", &from, &to, props! {}),
+            Ok(ImportWrite::Written(_))
+        ));
+    }
+    let read = common::read_at_the_store(design.store_stats()) - before;
+    assert!(
+        read <= 2 * 99 + 8,
+        "99 imported links read {read} keys and values at the store; at most two each (one key per end) is allowed, \
+         and one key for each of the eight key spaces"
+    );
+    b.commit().unwrap();
+    assert_eq!(all(design.view().links_of_type("DEPENDS_ON")).len(), 99);
+}
+
+/// A batch on a new design reads almost nothing at the store: one key at most for each of the eight key spaces,
+/// to learn that the design holds nothing there, and after that only its own writes, whether it reads a record, a
+/// link, a count or a scan, and when it commits. A first import of a design is all writes over an empty design, and
+/// before 2026-12-06 each of its reads looked at the store as well (see the test of what an imported link reads).
+fn a_batch_on_a_new_design_reads_only_its_own_writes(backend: Backend) {
+    let design = backend.design();
+    let before = common::read_at_the_store(design.store_stats());
+    let mut b = design
+        .import_batch(Duration::from_secs(1), WriterFacts::nobody("a test"), false)
+        .unwrap();
+    for i in 0..100 {
+        assert!(matches!(
+            b.put_imported_record("Requirement", &format!("req:{i:03}"), req("R"), None),
+            Ok(ImportWrite::Written(_))
+        ));
+    }
+    for i in 0..99 {
+        let (from, to) = (format!("req:{i:03}"), format!("req:{:03}", i + 1));
+        assert!(matches!(
+            b.put_imported_link("DEPENDS_ON", &from, &to, props! {}),
+            Ok(ImportWrite::Written(_))
+        ));
+    }
+    assert_eq!(b.count_records(Some("Requirement")).unwrap(), 100);
+    assert_eq!(all(b.links_out("req:000", None)).len(), 1);
+    b.commit().unwrap();
+    let read = common::read_at_the_store(design.store_stats()) - before;
+    assert!(
+        read <= 8,
+        "a batch on a new design read {read} keys and values at the store; at most one for each key space"
+    );
+    assert_eq!(all(design.view().links_of_type("DEPENDS_ON")).len(), 99);
+    assert_eq!(
+        design.view().count_records(Some("Requirement")).unwrap(),
+        100
+    );
+}
+
 on_both_backends!(
+    a_batch_on_a_new_design_reads_only_its_own_writes,
     a_view_taken_before_a_commit_reads_the_same_records_links_counts_and_derived_results_after_it,
+    an_imported_link_reads_each_ends_type_once_and_no_end_record_when_no_rule_asks,
     a_read_inside_a_batch_sees_its_writes_and_a_view_taken_at_the_same_moment_does_not,
     going_back_to_a_mark_undoes_exactly_the_writes_made_since_it,
     a_second_batch_answers_busy_after_its_wait_and_a_view_answers_at_once,
@@ -900,5 +983,5 @@ on_both_backends!(
     narrowing_links_by_type_reads_only_links_of_that_type,
     an_import_batch_runs_only_the_rules_registered_to_run_on_an_import_and_keeps_the_stamps_it_came_with,
     an_import_batch_lists_a_record_the_schema_faults_and_discarded_writes_nothing,
-    writing_a_record_with_a_paired_property_writes_its_link_and_putting_that_link_directly_is_refused,
+    writing_a_record_with_a_paired_property_writes_its_link_and_a_direct_put_of_it_is_refused_unless_it_agrees,
 );

@@ -17,10 +17,13 @@ enough to explain. reflow2 carries on beside it; reflow2 0.105.0 is the baseline
 
 Building is under way, in eight slices the design plans (its build epochs). Build 1 of 8, "a first write and read
 on a person's own machine", runs thinly through every module on one path: a coding agent adds a requirement over
-stdio, reads it back, and finds it again after the program restarts. The thirteen crates under `crates/` are the
-modules of [docs/modules.md](docs/modules.md); a use between them that the module list does not allow fails the
-build (`crates/host/tests/module_uses.rs`). What a build does not carry yet is refused in plain words, naming the
-build that brings it, never dropped.
+stdio, reads it back, and finds it again after the program restarts. Build 2 of 8, "every flo2.io design goes in
+and comes out unchanged", adds `import_graph`, `export_graph` and `create_edge`: a file reflow2 0.105.0 exported is
+read in and written out with reflow2's own content hash (a 10,000-record file measured no slower, and in less
+memory, than reflow2 0.105.0), and `flo2-core --import FILE` and `--call export_graph` do the same from a shell.
+The thirteen crates under `crates/` are the modules of [docs/modules.md](docs/modules.md); a use between them that
+the module list does not allow fails the build (`crates/host/tests/module_uses.rs`). What a build does not carry yet
+is refused in plain words, naming the build that brings it, never dropped.
 
 Building the program compiles RocksDB, which is slow. `cargo check -p host --no-default-features` checks the code
 without it.

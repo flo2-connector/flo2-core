@@ -113,8 +113,8 @@ impl Backend {
 impl TestDesign {
     /// Close the design and open it again from where it is kept, as the next run of the program would: a RocksDB
     /// store is closed and opened again from its folder; an in-memory store, which cannot outlive its program, is
-    /// handed back and the design opened on it again. Answers the design and the values its opening copied out of
-    /// the store. Every other handle on the design (a view, a clone) must be let go first.
+    /// handed back and the design opened on it again. Answers the design and what its opening read at the store:
+    /// the values it copied out and the keys a scan or a count passed over. Every other handle on the design (a view, a clone) must be let go first.
     pub fn reopen(mut self) -> (TestDesign, u64) {
         let design = self.design.take().expect("the design is held");
         let store = design
@@ -122,9 +122,9 @@ impl TestDesign {
             .unwrap_or_else(|_| panic!("another handle still holds the design"));
         let (reopened, read) = match &self.folder {
             None => {
-                let before = store.stats().values_copied_out;
+                let before = read_at_the_store(store.stats());
                 let reopened = Design::from_store(store, None).expect("opened again");
-                let read = reopened.store_stats().values_copied_out - before;
+                let read = read_at_the_store(reopened.store_stats()) - before;
                 (reopened, read)
             }
             Some(folder) => {
@@ -132,7 +132,7 @@ impl TestDesign {
                 let reopened =
                     Design::open(&Place::Folder(folder.clone()), OpenMode::OpenExisting, None)
                         .expect("opened again");
-                let read = reopened.store_stats().values_copied_out;
+                let read = read_at_the_store(reopened.store_stats());
                 (reopened, read)
             }
         };
@@ -223,4 +223,9 @@ pub fn shown(links: &[Link]) -> Vec<String> {
 /// A list's entries, one line each.
 pub fn entries(list: &ChangeList) -> Vec<String> {
     list.entries.iter().map(|e| format!("{e:?}")).collect()
+}
+
+/// What a step read, counted at the store: the values it copied out and the keys a scan or a count passed over.
+pub fn read_at_the_store(stats: store::StoreStats) -> u64 {
+    stats.values_copied_out + stats.keys_passed_over
 }

@@ -1,6 +1,7 @@
 # The repository's own check, run on each pull request and on each push to main. It carries build 1's
-# checks as the design writes them: the formatter and the linter with no warnings, every test (the module
-# rule and the restart over stdio among them), the module rule's deliberate trial, and the two promises
+# checks as the design writes them: the formatter and the linter with no warnings, every test on both store
+# backends (the module rule and the restart over stdio among them) and again in the build without RocksDB,
+# the module rule's deliberate trial, and the two promises
 # the interface documents make by structure. Actions are pinned by commit, with their release beside.
 
 name: check
@@ -20,6 +21,9 @@ concurrency:
 env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: 0
+  # Every crate's features on, so each crate's checks run on both store backends. Read by the guard step and
+  # used by the lint and test steps, so the three cannot disagree.
+  ALL_BACKENDS: --all-features
 
 jobs:
   check:
@@ -50,13 +54,36 @@ jobs:
       - name: The formatter reports no difference
         run: cargo fmt --all --check
 
-      # `graph` and `views` run their checks of interfaces 3 and 5 on RocksDB only with their own `rocksdb`
-      # feature, which no crate turns on; without it, `--workspace` runs them on the in-memory store alone.
-      - name: The linter reports no warning, for every crate
-        run: cargo clippy --workspace --all-targets --features graph/rocksdb,views/rocksdb -- -D warnings
+      # A crate runs its checks on RocksDB only with its own `rocksdb` feature, and `--workspace` turns on only
+      # the features some crate asks for: until build 2, graph's RocksDB test never ran here though this step
+      # said both backends. So every feature is on (they are all `rocksdb` on or off), and the next step fails
+      # if any crate's `rocksdb` feature is still off. The build without RocksDB, the one used on a person's
+      # machine to work on a crate above the store, is linted and tested on its own after.
+      - name: Every crate that has a RocksDB feature is built with it on
+        run: |
+          status=0
+          for manifest in crates/*/Cargo.toml; do
+            crate=$(basename "$(dirname "$manifest")")
+            grep -q '^rocksdb *=' "$manifest" || continue
+            if cargo tree --workspace $ALL_BACKENDS -e features -i "$crate" | grep -qE "(^|[^a-z_])$crate feature \"rocksdb\""; then
+              echo "$crate: on"
+            else
+              echo "::error::$crate has a rocksdb feature the test step leaves off, so its RocksDB checks would not run"
+              status=1
+            fi
+          done
+          exit $status
+
+      - name: The linter reports no warning, for every crate, both store backends
+        run: cargo clippy --workspace --all-targets $ALL_BACKENDS -- -D warnings
 
       - name: Every test, both store backends
-        run: cargo test --workspace --features graph/rocksdb,views/rocksdb
+        run: cargo test --workspace $ALL_BACKENDS
+
+      - name: The build without RocksDB, linted and tested
+        run: |
+          cargo clippy --workspace --all-targets --no-default-features -- -D warnings
+          cargo test --workspace --no-default-features
 
       - name: The module rule's trial, a use the list does not allow breaks the build
         run: |

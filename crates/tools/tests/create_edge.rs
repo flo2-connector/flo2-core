@@ -246,6 +246,23 @@ fn the_copy_of_a_records_property_is_refused_naming_what_to_do() {
     );
 }
 
+/// The copy put again where it agrees with the property is answered as reflow2 0.105.0 answers it, with the
+/// link's receipt, and writes nothing (interface 3 rule 8, reworded on the owner's word of 2026-12-06).
+#[test]
+fn the_copy_of_a_records_property_put_again_where_it_agrees_is_answered_and_writes_nothing() {
+    let f = fixture();
+    let before = f.commit();
+    let reply = data(f.create_edge(
+        json!({"edge_type": "HAS_TEMPORAL_FACT", "from_id": "req:a", "to_id": "fact:a"}),
+    ));
+    assert_eq!(
+        Value::Object(reply),
+        json!({"edge_type": "HAS_TEMPORAL_FACT", "from_id": "req:a", "graph_id": "5555555555555555",
+               "properties": {}, "to_id": "fact:a"})
+    );
+    assert_eq!(f.commit(), before, "nothing was written");
+}
+
 #[test]
 fn a_link_to_itself_its_type_does_not_allow_and_a_bad_value_are_refused() {
     let f = fixture();
