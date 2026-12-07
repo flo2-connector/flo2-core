@@ -1,6 +1,7 @@
-//! Build 1 of 8, shown working: over the program's input and output, a client adds one requirement to a new design,
-//! reads it back, and finds it still there after the program restarts. The program is started as a coding agent's
-//! client starts it, on the default place in an empty folder, so the first write makes the design (choice R2).
+//! The check "a coding agent uses it on a person's own machine", run by a program over the program's input and
+//! output. The program is started as a coding agent's client starts it, on the default place in an empty folder, so
+//! the first write makes the design (choice R2). A client writes records and a link, reads them back, and exports the
+//! design to a file; after the program restarts, the design is as it was left and exports with the same content hash.
 
 #![cfg(feature = "rocksdb")]
 
@@ -87,8 +88,21 @@ impl Session {
     }
 }
 
+/// The export document's links, as (type, from, to).
+fn links(document: &Value) -> Vec<(String, String, String)> {
+    document["edges"]
+        .as_array()
+        .expect("an export document lists its links")
+        .iter()
+        .map(|e| {
+            let field = |name: &str| e[name].as_str().unwrap().to_string();
+            (field("edge_type"), field("from_id"), field("to_id"))
+        })
+        .collect()
+}
+
 #[test]
-fn a_client_adds_a_requirement_reads_it_back_and_finds_it_after_a_restart() {
+fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_restart() {
     let folder = std::env::temp_dir().join(format!("flo2-core-over-stdio-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&folder);
     std::fs::create_dir_all(&folder).unwrap();
@@ -138,8 +152,66 @@ fn a_client_adds_a_requirement_reads_it_back_and_finds_it_after_a_restart() {
     assert_eq!(node["node_type"], "Requirement");
     assert_eq!(node["discontinued"], false);
     let graph_id = node["graph_id"].clone();
+
+    // A second record, and a link between the two.
+    let added = session.call(
+        "add_requirement",
+        json!({
+            "id": "req:its-link-is-found-after-a-restart",
+            "name": "Its link is found after a restart",
+            "statement": "A link a coding agent draws is read back after the program restarts."
+        }),
+    );
+    assert_eq!(
+        added["result"]["structuredContent"]["node_id"], "req:its-link-is-found-after-a-restart",
+        "{added}"
+    );
+    let drawn = session.call(
+        "create_edge",
+        json!({
+            "edge_type": "DEPENDS_ON",
+            "from_id": "req:its-link-is-found-after-a-restart",
+            "to_id": "req:found-after-a-restart"
+        }),
+    );
+    let receipt = &drawn["result"]["structuredContent"];
+    assert_eq!(receipt["edge_type"], "DEPENDS_ON", "{drawn}");
+    assert_eq!(receipt["graph_id"], graph_id);
+    let read = session.call(
+        "get_node",
+        json!({"id": "req:its-link-is-found-after-a-restart"}),
+    );
+    assert_eq!(
+        read["result"]["structuredContent"]["node"]["properties"]["name"],
+        "Its link is found after a restart"
+    );
+
+    // The link read back (get_node gives a record's links from build 3), then the design exported to a file.
+    let document = session.call("export_graph", json!({}));
+    let document = &document["result"]["structuredContent"];
+    assert_eq!(document["graph_id"], graph_id);
+    let written_links = [(
+        "DEPENDS_ON".to_string(),
+        "req:its-link-is-found-after-a-restart".to_string(),
+        "req:found-after-a-restart".to_string(),
+    )];
+    assert_eq!(links(document), written_links);
+    let exported = session.call("export_graph", json!({"path": "before-the-restart.json"}));
+    let before_restart = &exported["result"]["structuredContent"];
+    assert_eq!(before_restart["wrote"], "created", "{exported}");
+    assert_eq!(
+        (
+            before_restart["nodes"].as_u64(),
+            before_restart["edges"].as_u64()
+        ),
+        (Some(2), Some(1))
+    );
+    let hash_before = before_restart["content_hash"].clone();
+    assert!(hash_before.is_string(), "{exported}");
+    assert_eq!(document["content_hash"], hash_before);
     session.stop();
 
+    // A new program process: the design is as it was left.
     let mut session = Session::start(&folder);
     let read = session.call("get_node", json!({"id": "req:found-after-a-restart"}));
     let node = &read["result"]["structuredContent"]["node"];
@@ -148,7 +220,35 @@ fn a_client_adds_a_requirement_reads_it_back_and_finds_it_after_a_restart() {
         "A requirement a coding agent writes is read back after the program restarts."
     );
     assert_eq!(node["graph_id"], graph_id, "the same design, by its id");
+    let read = session.call(
+        "get_node",
+        json!({"id": "req:its-link-is-found-after-a-restart"}),
+    );
+    let node = &read["result"]["structuredContent"]["node"];
+    assert_eq!(
+        node["properties"]["statement"],
+        "A link a coding agent draws is read back after the program restarts."
+    );
+    let exported = session.call("export_graph", json!({"path": "after-the-restart.json"}));
+    let after_restart = &exported["result"]["structuredContent"];
+    assert_eq!(after_restart["wrote"], "created", "{exported}");
+    assert_eq!(
+        after_restart["content_hash"], hash_before,
+        "the export after the restart has the same content hash"
+    );
     session.stop();
+
+    // The two files say so too, and hold the link.
+    let file = |name: &str| -> Value {
+        serde_json::from_str(&std::fs::read_to_string(folder.join(name)).unwrap()).unwrap()
+    };
+    let (before_file, after_file) = (
+        file("before-the-restart.json"),
+        file("after-the-restart.json"),
+    );
+    assert_eq!(before_file["content_hash"], hash_before);
+    assert_eq!(after_file["content_hash"], hash_before);
+    assert_eq!(links(&after_file), written_links);
 
     let identity: Value = serde_json::from_str(
         &std::fs::read_to_string(folder.join(".flo2").join("graph.id.json")).unwrap(),
