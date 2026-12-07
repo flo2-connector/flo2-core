@@ -50,11 +50,13 @@ jobs:
       - name: The formatter reports no difference
         run: cargo fmt --all --check
 
+      # `graph` and `views` run their checks of interfaces 3 and 5 on RocksDB only with their own `rocksdb`
+      # feature, which no crate turns on; without it, `--workspace` runs them on the in-memory store alone.
       - name: The linter reports no warning, for every crate
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets --features graph/rocksdb,views/rocksdb -- -D warnings
 
       - name: Every test, both store backends
-        run: cargo test --workspace
+        run: cargo test --workspace --features graph/rocksdb,views/rocksdb
 
       - name: The module rule's trial, a use the list does not allow breaks the build
         run: |
