@@ -262,6 +262,7 @@ fn an_imported_record_carries_no_author_link_the_document_did_not_hold() {
         &g,
         &export(&a_design()),
         ImportOptions::default(),
+        common::NO_SETTLING,
         someone,
         WAIT,
     )
@@ -296,7 +297,9 @@ fn reflow2_imports_a_flo2_core_export_with_no_fault() {
     .unwrap();
     b.put_link(
         "AUTHORED_BY",
+        "Requirement",
         "req:offline",
+        "Contributor",
         "who:someone",
         props! {"roles" => graph::Value::List(vec!["author".into()])},
     )

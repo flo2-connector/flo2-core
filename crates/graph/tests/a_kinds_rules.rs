@@ -33,8 +33,15 @@ fn putting_a_record_of_one_kind_runs_no_rule_of_another_kind() {
         .unwrap();
     b.put_record("Requirement", "req:b", req("B"), Expect::New)
         .unwrap();
-    b.put_link("DEPENDS_ON", "req:a", "req:b", props! {})
-        .unwrap();
+    b.put_link(
+        "DEPENDS_ON",
+        "Requirement",
+        "req:a",
+        "Requirement",
+        "req:b",
+        props! {},
+    )
+    .unwrap();
     b.commit().unwrap();
     let rules = design.rules().unwrap();
     assert_eq!(rules.runs("requirement rule"), 2);
@@ -53,7 +60,14 @@ fn a_refused_write_leaves_the_batch_as_it_was_and_the_batch_can_go_on() {
             Scope::of("Capability"),
             |batch, written, _| {
                 if let Written::RecordPut { record, .. } = written {
-                    batch.put_link("SATISFIES", &record.id, "req:missing", props! {})?;
+                    batch.put_link(
+                        "SATISFIES",
+                        "Capability",
+                        &record.id,
+                        "Requirement",
+                        "req:missing",
+                        props! {},
+                    )?;
                 }
                 Ok(Fields::new())
             },
@@ -72,7 +86,7 @@ fn a_refused_write_leaves_the_batch_as_it_was_and_the_batch_can_go_on() {
     assert!(matches!(
         &refused,
         GraphError::AddedWriteRefused { rule, refusal }
-            if rule == "link to a missing record" && refusal.to_string() == "Node not found: req:missing"
+            if rule == "link to a missing record" && refusal.to_string() == "Node not found: Requirement req:missing"
     ));
     assert!(b.record("Capability", "cap:x").unwrap().is_none());
     assert_eq!(b.records_named().len(), 1);
@@ -104,7 +118,9 @@ fn sign_requirements(design: &Design) {
                 };
                 batch.put_link(
                     "AUTHORED_BY",
+                    "Requirement",
                     &record.id,
+                    "Contributor",
                     who,
                     props! {"roles" => Value::List(vec!["author".into()])},
                 )?;
@@ -227,10 +243,24 @@ fn the_rules_before_a_delete_run_for_the_record_and_for_each_of_its_links() {
         Expect::New,
     )
     .unwrap();
-    b.put_link("DEPENDS_ON", "req:a", "req:b", props! {})
-        .unwrap();
-    b.put_link("DEPENDS_ON", "req:kept", "req:a", props! {})
-        .unwrap();
+    b.put_link(
+        "DEPENDS_ON",
+        "Requirement",
+        "req:a",
+        "Requirement",
+        "req:b",
+        props! {},
+    )
+    .unwrap();
+    b.put_link(
+        "DEPENDS_ON",
+        "Requirement",
+        "req:kept",
+        "Requirement",
+        "req:a",
+        props! {},
+    )
+    .unwrap();
     assert!(b.delete_record("Requirement", "req:a").unwrap());
     assert_eq!(
         *seen.lock().unwrap(),
@@ -272,8 +302,15 @@ fn a_reading_gives_the_extra_fields_of_the_read_rules_and_a_failing_one_does_not
         .unwrap();
     b.put_record("Requirement", "req:b", req("B"), Expect::New)
         .unwrap();
-    b.put_link("DEPENDS_ON", "req:b", "req:a", props! {})
-        .unwrap();
+    b.put_link(
+        "DEPENDS_ON",
+        "Requirement",
+        "req:b",
+        "Requirement",
+        "req:a",
+        props! {},
+    )
+    .unwrap();
     // Through the batch, its own writes are read.
     let in_batch = b.reading("Requirement", "req:a").unwrap().unwrap();
     assert_eq!(in_batch.fields, [("links_in".to_string(), Value::Int(1))]);

@@ -12,6 +12,14 @@ use tools::links::{
     NodeEdges, node_edges,
 };
 
+/// The type of the one record holding `id`: a link is put with each end's type (owner's word of 2026-12-08).
+fn type_of<R: graph::Reader + ?Sized>(reader: &R, id: &str) -> String {
+    match reader.record_by_id(id).unwrap() {
+        graph::ById::One(record) => record.record_type,
+        other => panic!("{id} is not held by one record: {other:?}"),
+    }
+}
+
 const BUDGET: usize = tools::answer::budget::DEFAULT_REPLY_BUDGET_CHARS;
 
 type Row = (&'static str, String, Properties);
@@ -24,7 +32,8 @@ fn write(design: &Design, records: Vec<Row>, links: Vec<(&str, String, String, P
         batch.put_record(t, &id, p, Expect::New).unwrap();
     }
     for (t, from, to, p) in links {
-        batch.put_link(t, &from, &to, p).unwrap();
+        let (ft, tt) = (type_of(&batch, &from), type_of(&batch, &to));
+        batch.put_link(t, &ft, &from, &tt, &to, p).unwrap();
     }
     batch.commit().unwrap();
 }
@@ -556,6 +565,7 @@ fn a_link_from_a_record_to_itself_is_one_link() {
         &d,
         &doc,
         exchange::ImportOptions::default(),
+        &tools::on_exchange::settling(),
         WriterFacts::nobody("a test"),
         Duration::from_secs(10),
     )
@@ -713,8 +723,24 @@ fn an_other_end_held_under_two_types_names_its_holders_and_is_never_guessed() {
                 props! {"name" => "T2", "description" => "D"},
             ),
         ],
-        vec![link("DEPENDS_ON", "req:r", "twice", Properties::new())],
+        vec![],
     );
+    // The caller names the end's type, as reflow2's core is told it; the link is stored under the two ids alone
+    // (owner's word of 2026-12-08).
+    let mut batch = d
+        .batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
+        .unwrap();
+    batch
+        .put_link(
+            "DEPENDS_ON",
+            "Requirement",
+            "req:r",
+            "Requirement",
+            "twice",
+            Properties::new(),
+        )
+        .unwrap();
+    batch.commit().unwrap();
     let e = read(
         &d,
         "req:r",

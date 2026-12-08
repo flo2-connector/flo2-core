@@ -15,6 +15,14 @@ use common::{
 use graph::{Design, Expect, GraphError, Properties, Reader as _, StopSignal, View};
 use views::{Count, Definitions, Derived, Views, ViewsError, Withdrawn};
 
+/// The type of the one record holding `id`: a link is put with each end's type (owner's word of 2026-12-08).
+fn type_of<R: graph::Reader + ?Sized>(reader: &R, id: &str) -> String {
+    match reader.record_by_id(id).unwrap() {
+        graph::ById::One(record) => record.record_type,
+        other => panic!("{id} is not held by one record: {other:?}"),
+    }
+}
+
 fn cap(name: &str) -> Properties {
     props(&[("name", name), ("description", "Does it.")])
 }
@@ -60,10 +68,24 @@ fn two_views_held_at_once_each_answer_the_counts_the_network_and_the_centrality_
         b.put_record("Requirement", id, req(id), Expect::New)
             .unwrap();
     }
-    b.put_link("DEPENDS_ON", "req:a", "req:b", Properties::new())
-        .unwrap();
-    b.put_link("DEPENDS_ON", "req:b", "req:c", Properties::new())
-        .unwrap();
+    b.put_link(
+        "DEPENDS_ON",
+        "Requirement",
+        "req:a",
+        "Requirement",
+        "req:b",
+        Properties::new(),
+    )
+    .unwrap();
+    b.put_link(
+        "DEPENDS_ON",
+        "Requirement",
+        "req:b",
+        "Requirement",
+        "req:c",
+        Properties::new(),
+    )
+    .unwrap();
     b.commit().unwrap();
     let never_asked = design.view();
 
@@ -71,8 +93,15 @@ fn two_views_held_at_once_each_answer_the_counts_the_network_and_the_centrality_
     let mut b = batch(&design);
     b.put_record("Capability", "cap:x", cap("X"), Expect::New)
         .unwrap();
-    b.put_link("SATISFIES", "cap:x", "req:c", Properties::new())
-        .unwrap();
+    b.put_link(
+        "SATISFIES",
+        "Capability",
+        "cap:x",
+        "Requirement",
+        "req:c",
+        Properties::new(),
+    )
+    .unwrap();
     b.commit().unwrap();
     let before = design.view();
     each_answers_as_of_its_own_commit(&views, &before);
@@ -90,8 +119,15 @@ fn two_views_held_at_once_each_answer_the_counts_the_network_and_the_centrality_
     b.delete_record("Requirement", "req:b").unwrap();
     b.put_record("Requirement", "req:d", req("D"), Expect::New)
         .unwrap();
-    b.put_link("DEPENDS_ON", "req:d", "req:a", Properties::new())
-        .unwrap();
+    b.put_link(
+        "DEPENDS_ON",
+        "Requirement",
+        "req:d",
+        "Requirement",
+        "req:a",
+        Properties::new(),
+    )
+    .unwrap();
     b.commit().unwrap();
     let after = design.view();
     each_answers_as_of_its_own_commit(&views, &after);
@@ -155,11 +191,21 @@ fn fill(design: &Design) {
             .unwrap();
         b.put_record("Capability", &c, cap("C"), Expect::New)
             .unwrap();
-        b.put_link("SATISFIES", &c, &r, Properties::new()).unwrap();
+        b.put_link(
+            "SATISFIES",
+            "Capability",
+            &c,
+            "Requirement",
+            &r,
+            Properties::new(),
+        )
+        .unwrap();
         if i > 0 {
             b.put_link(
                 "DEPENDS_ON",
+                "Requirement",
                 &r,
+                "Requirement",
                 &format!("req:{:03}", i - 1),
                 Properties::new(),
             )
@@ -174,8 +220,15 @@ fn the_same_writes(design: &Design) {
     let mut b = batch(design);
     b.put_record("Requirement", "req:new", req("New"), Expect::New)
         .unwrap();
-    b.put_link("DEPENDS_ON", "req:new", "req:050", Properties::new())
-        .unwrap();
+    b.put_link(
+        "DEPENDS_ON",
+        "Requirement",
+        "req:new",
+        "Requirement",
+        "req:050",
+        Properties::new(),
+    )
+    .unwrap();
     b.change_record(
         "Requirement",
         "req:010",
@@ -262,8 +315,15 @@ fn a_design_opened_and_never_asked_scans_nothing_and_one_asked_twice_scans_at_mo
     b.put_record("Decision", "dec:a", decision("proposed"), Expect::New)
         .unwrap();
     b.delete_record("Decision", "dec:a").unwrap();
-    b.put_link("OBSOLETES", "req:030", "req:031", Properties::new())
-        .unwrap();
+    b.put_link(
+        "OBSOLETES",
+        "Requirement",
+        "req:030",
+        "Requirement",
+        "req:031",
+        Properties::new(),
+    )
+    .unwrap();
     b.commit().unwrap();
     let next = with.view();
     let committed = read_at_the_store(&with);
@@ -355,8 +415,15 @@ fn a_result_made_to_fail_fails_the_ask_by_name_fails_no_write_and_is_right_on_th
     let mut b = batch(&design);
     b.put_record("Requirement", "req:new", req("New"), Expect::New)
         .unwrap();
-    b.put_link("DEPENDS_ON", "req:new", "req:000", Properties::new())
-        .unwrap();
+    b.put_link(
+        "DEPENDS_ON",
+        "Requirement",
+        "req:new",
+        "Requirement",
+        "req:000",
+        Properties::new(),
+    )
+    .unwrap();
     let receipt = b.commit().unwrap();
     assert!(receipt.committed && receipt.consumer_failures.is_empty());
 
@@ -429,8 +496,15 @@ fn when_moving_a_result_forward_fails_the_write_stands_and_every_result_is_built
     let mut b = batch(&design);
     b.put_record("Decision", "dec:1", decision("proposed"), Expect::New)
         .unwrap();
-    b.put_link("GOVERNED_BY", "req:000", "dec:1", Properties::new())
-        .unwrap();
+    b.put_link(
+        "GOVERNED_BY",
+        "Requirement",
+        "req:000",
+        "Decision",
+        "dec:1",
+        Properties::new(),
+    )
+    .unwrap();
     let receipt = b.commit().unwrap();
     assert!(receipt.committed);
     assert_eq!(receipt.consumer_failures.len(), 1);
@@ -510,7 +584,9 @@ fn the_hand_made_design(design: &Design, reversed: bool) {
         ordered.reverse();
     }
     for (t, from, to) in ordered {
-        b.put_link(t, from, to, Properties::new()).unwrap();
+        let (ft, tt) = (type_of(&b, from), type_of(&b, to));
+        b.put_link(t, &ft, from, &tt, to, Properties::new())
+            .unwrap();
     }
     b.commit().unwrap();
 }

@@ -145,6 +145,15 @@ enum Origin {
     WithRecord,
 }
 
+/// Whether a link's ends are yet to be checked, or are known to be held under the types named: an imported link's
+/// ends were looked up by `put_imported_link`, and a paired copy's ends are the record being written and the one
+/// its property names, found there. `list_faults`: an import lists a schema fault and goes on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Ends {
+    ToCheck,
+    Held { list_faults: bool },
+}
+
 /// The one write batch of a design: the writes made so far over a view of the last commit. It reads its own
 /// writes; nothing outside it sees them before the commit. Let go of without a commit, it is discarded.
 pub struct Batch {
@@ -513,8 +522,9 @@ impl Batch {
 
     /// Change some properties of a record that exists: set these, remove those. A required property cannot be
     /// removed.
-    // DESIGN-QUESTION: interface 3 names "change properties" of a record; reflow2's update created the node when it was
-    // missing. Here the record must exist ("Node not found: T id", reflow2's words for its unset ask).
+    // The record must exist ("Node not found: T id", reflow2's words for its unset ask): a change never creates one.
+    // reflow2's `upsert_node` merged or created; that write is kinds' revise-or-create, a read and a put in one batch
+    // (owner's word of 2026-12-08, interface 3 and detailed designs 3 and 6).
     pub fn change_record(
         &mut self,
         record_type: &str,
@@ -811,8 +821,8 @@ impl Batch {
                 to,
                 Properties::new(),
                 Origin::Paired,
-                (Some(from_type), Some(to_type)),
-                false,
+                (from_type, to_type),
+                Ends::Held { list_faults: false },
             )?;
         }
         Ok(())
@@ -868,11 +878,16 @@ impl Batch {
 
     // ---- links ----------------------------------------------------------------------------------------------
 
-    /// Put a link between two records that exist (read through the batch: a record put earlier in it counts).
+    /// Put a link between two records that exist under the types named (read through the batch: a record put
+    /// earlier in it counts). Each end is given with its record type, in the order reflow2's core `create_edge`
+    /// takes them: `graph` never works out the type of an end a caller names (owner's word of 2026-12-08;
+    /// interface 3).
     pub fn put_link(
         &mut self,
         link_type: &str,
+        from_type: &str,
         from: &str,
+        to_type: &str,
         to: &str,
         properties: Properties,
     ) -> Result<WriteOutcome, GraphError> {
@@ -883,20 +898,23 @@ impl Batch {
                 to,
                 properties,
                 Origin::Direct,
-                (None, None),
-                false,
+                (from_type, to_type),
+                Ends::ToCheck,
             )
             .map(|written| written.unwrap_or_default())
         })
     }
 
-    /// Put an imported link (import batch only): a link whose end is in neither the file nor the design is skipped
-    /// and named; every schema fault is listed; a link to itself and a record-naming property naming nothing are
-    /// kept and named.
+    /// Put an imported link (import batch only). Each end is given with its record type, found by `exchange` as
+    /// reflow2's import finds it (detailed design 8). A link whose end is not held under that type is skipped and
+    /// named; every schema fault is listed; a link to itself and a record-naming property naming nothing are kept
+    /// and named.
     pub fn put_imported_link(
         &mut self,
         link_type: &str,
+        from_type: &str,
         from: &str,
+        to_type: &str,
         to: &str,
         properties: Properties,
     ) -> Result<ImportWrite, GraphError> {
@@ -906,22 +924,18 @@ impl Batch {
             });
         }
         self.whole(|b| {
-            // Each end's type is looked up once, here, and handed on: the end check and the rules need no second
-            // look (the import pays every read once per link; see the test of what an imported link reads).
-            let mut types: [Option<&'static str>; 2] = [None, None];
-            for (slot, end) in types.iter_mut().zip([from, to]) {
-                let first = if end.as_bytes().contains(&0) {
-                    None
-                } else {
-                    b.inner().types_of(end)?.first().copied()
-                };
-                let Some(first) = first else {
+            // Each end is looked up once, here, by one key: the end check and the rules need no second look (the
+            // import pays every read once per link; see the test of what an imported link reads).
+            for (record_type, end) in [(from_type, from), (to_type, to)] {
+                let held = !end.as_bytes().contains(&0)
+                    && schema::the_schema().record_type(record_type).is_some()
+                    && b.holds_end(record_type, end)?;
+                if !held {
                     b.report.links_skipped.push(format!(
                         "{link_type} {from} -> {to}: '{end}' is in neither the file nor the design"
                     ));
                     return Ok(ImportWrite::Skipped);
-                };
-                *slot = Some(first);
+                }
             }
             b.put_link_inner(
                 link_type,
@@ -929,24 +943,21 @@ impl Batch {
                 to,
                 properties,
                 Origin::Direct,
-                (types[0], types[1]),
-                true,
+                (from_type, to_type),
+                Ends::Held { list_faults: true },
             )
             .map(|written| written.map_or(ImportWrite::Faulted, ImportWrite::Written))
         })
     }
 
-    /// The type of the record at one end of a link: the hint when given, else the first type holding the id. A hint is
-    /// given only by a caller that has found the record there (a paired copy's two ends, an imported link's ends),
-    /// so a hinted end is known to exist.
-    // DESIGN-QUESTION: a link is put by its type and two ids (interface 3); an id may be held by records of several
-    // types (G1). The first type by name is taken for the schema's end check. A missing end is refused as "Node not
-    // found: <id>", without a type, where reflow2 named the type it looked under.
-    fn end_type(&self, id: &str, hint: Option<&str>) -> Result<Option<String>, GraphError> {
-        if let Some(hint) = hint {
-            return Ok(Some(hint.to_string()));
-        }
-        Ok(self.inner().types_of(id)?.first().map(|t| t.to_string()))
+    /// Whether a record of this type holds this id, read through the batch by one key and no value. A type the
+    /// schema does not declare is refused, as reading a record of it is.
+    fn holds_end(&self, record_type: &str, id: &str) -> Result<bool, GraphError> {
+        let code = layout::record_code(record_type)?;
+        let inner = self.inner();
+        inner
+            .src
+            .holds(Space::IdTypes, &inner.layout.id_types_key(id, code))
     }
 
     /// The steps of a link's write (detailed design 3, section 3). `None` when an import listed a fault and did
@@ -959,9 +970,10 @@ impl Batch {
         to: &str,
         mut properties: Properties,
         origin: Origin,
-        hints: (Option<&str>, Option<&str>),
-        list_faults: bool,
+        types: (&str, &str),
+        ends: Ends,
     ) -> Result<Option<WriteOutcome>, GraphError> {
+        let list_faults = matches!(ends, Ends::Held { list_faults: true });
         let schema = schema::the_schema();
         let what = format!("{link_type} {from} -> {to}");
         // The type must be known first: a vocabulary error before an instance error, as reflow2 orders them.
@@ -977,19 +989,19 @@ impl Batch {
         let name = layout::type_name(&code, Kind::Link)?;
         check_id(from)?;
         check_id(to)?;
-        // Both ends must exist, read through the batch.
-        let Some(from_type) = self.end_type(from, hints.0)? else {
-            return Err(GraphError::DoesNotExist {
-                record_type: None,
-                id: from.to_string(),
-            });
-        };
-        let Some(to_type) = self.end_type(to, hints.1)? else {
-            return Err(GraphError::DoesNotExist {
-                record_type: None,
-                id: to.to_string(),
-            });
-        };
+        // Both ends must exist under the types named, read through the batch; a missing one is refused naming the
+        // type it was looked for under, in reflow2's words ("Node not found: T id").
+        let (from_type, to_type) = (types.0.to_string(), types.1.to_string());
+        if ends == Ends::ToCheck {
+            for (record_type, id) in [(&from_type, from), (&to_type, to)] {
+                if !self.holds_end(record_type, id)? {
+                    return Err(GraphError::DoesNotExist {
+                        record_type: Some(record_type.clone()),
+                        id: id.to_string(),
+                    });
+                }
+            }
+        }
         checks::widen(&def.properties, &mut properties);
         let existing = self.inner().raw_link(code, from, to)?;
         // The schema's check with both end types. A link already stored and written again is never refused for
@@ -1062,7 +1074,7 @@ impl Batch {
             return Err(e);
         }
         // The "before a link is put" rules, with both end records, read only when a rule will be handed them: both
-        // ends are known to exist by now (`end_type`), and an import pays this once for every link.
+        // ends are known to exist by now (`holds_end`), and an import pays this once for every link.
         let link = Link {
             link_type: link_type.to_string(),
             from: from.to_string(),

@@ -11,11 +11,30 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use exchange::{ExportDocument, ImportOptions, ImportReport};
+use exchange::{ExportDocument, ImportOptions, ImportReport, SettleRule, SettleWhen};
+use kinds::common::owners_word;
 use serde_json::{Map, Value, json};
 
 use crate::answer::Answer;
 use crate::served::{Files, Given};
+
+/// `kinds`' table of which stored values settle intent, as `exchange` is handed it for each import: one copy, in
+/// `kinds` (owner's word of 2026-12-08; detailed designs 6 and 8).
+pub fn settling() -> Vec<SettleRule> {
+    let words = |values: &[&str]| values.iter().map(ToString::to_string).collect();
+    kinds::settle_definitions()
+        .iter()
+        .map(|s| SettleRule {
+            record_type: s.record_type.to_string(),
+            property: s.property.to_string(),
+            when: match s.when {
+                owners_word::SettleWhen::NotIn(values) => SettleWhen::NotIn(words(values)),
+                owners_word::SettleWhen::In(values) => SettleWhen::In(words(values)),
+                owners_word::SettleWhen::Present => SettleWhen::Present,
+            },
+        })
+        .collect()
+}
 
 /// How long an import waits for the design before it answers "busy" (`callpath`'s choice P1).
 const IMPORT_WAIT: std::time::Duration = std::time::Duration::from_secs(10);
@@ -411,7 +430,7 @@ pub fn import_graph(
         add_only: flag(given, "add_only"),
         proposals_only: flag(given, "proposals_only"),
     };
-    let report = match exchange::import(design, &doc, options, facts, IMPORT_WAIT) {
+    let report = match exchange::import(design, &doc, options, &settling(), facts, IMPORT_WAIT) {
         Ok(report) => report,
         Err(exchange::ExchangeError::Graph(e)) => return Err(e),
         Err(e) => return Ok(Answer::BadArguments(e.to_string())),

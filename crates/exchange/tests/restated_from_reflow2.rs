@@ -428,7 +428,9 @@ fn an_accepted_checksum_is_left_out_and_put_back() {
     batch
         .put_link(
             "CHANGED",
+            "ChangeEvent",
             "chg:accept",
+            "Artifact",
             "art:read",
             props! {"accepted_baseline" => true, "checksum_after" => "sha256:abc", "accepted_seq" => 1},
         )

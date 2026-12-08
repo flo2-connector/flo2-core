@@ -17,6 +17,17 @@ use common::{
 use graph::{Change, Changes, DerivedState, Expect, InStepConsumer, Properties, Reader, View};
 use views::{Count, Definitions, Derived, Views, Withdrawn};
 
+/// The record type an id of these tests names, by its prefix: each generator below makes ids of one type.
+fn type_of(id: &str) -> &'static str {
+    match id.split(':').next() {
+        Some("req") => "Requirement",
+        Some("dec" | "decision") => "Decision",
+        Some("cap") => "Capability",
+        Some("epoch") => "DesignEpoch",
+        _ => panic!("no record type for the id {id}"),
+    }
+}
+
 /// A small generator of numbers, seeded, so each run writes the same sequences.
 struct Numbers(u64);
 
@@ -67,8 +78,15 @@ fn random_write(b: &mut graph::Batch, n: &mut Numbers) {
         6 => b.delete_record("Decision", &d(n)).map(|_| ()),
         7 | 8 => {
             let (from, to) = (d(n), r(n));
-            b.put_link("OBSOLETES", &from, &to, Properties::new())
-                .map(|_| ())
+            b.put_link(
+                "OBSOLETES",
+                type_of(&from),
+                &from,
+                type_of(&to),
+                &to,
+                Properties::new(),
+            )
+            .map(|_| ())
         }
         9 => {
             let (from, to) = (d(n), r(n));
@@ -81,13 +99,27 @@ fn random_write(b: &mut graph::Batch, n: &mut Numbers) {
             } else {
                 (r(n), r(n))
             };
-            b.put_link("OBSOLETES", &from, &to, Properties::new())
-                .map(|_| ())
+            b.put_link(
+                "OBSOLETES",
+                type_of(&from),
+                &from,
+                type_of(&to),
+                &to,
+                Properties::new(),
+            )
+            .map(|_| ())
         }
         _ => {
             let (from, to) = (r(n), r(n));
-            b.put_link("DEPENDS_ON", &from, &to, Properties::new())
-                .map(|_| ())
+            b.put_link(
+                "DEPENDS_ON",
+                type_of(&from),
+                &from,
+                type_of(&to),
+                &to,
+                Properties::new(),
+            )
+            .map(|_| ())
         }
     };
 }
@@ -149,8 +181,15 @@ fn a_view_taken_before_a_commit_reads_the_withdrawn_set_as_it_was(backend: Backe
         .unwrap();
     b.put_record("Decision", "dec:1", decision("proposed"), Expect::New)
         .unwrap();
-    b.put_link("OBSOLETES", "dec:1", "req:1", Properties::new())
-        .unwrap();
+    b.put_link(
+        "OBSOLETES",
+        "Decision",
+        "dec:1",
+        "Requirement",
+        "req:1",
+        Properties::new(),
+    )
+    .unwrap();
     b.commit().unwrap();
     let held = design.view();
     assert_eq!(
@@ -243,8 +282,15 @@ fn a_consumer_that_fails_does_not_fail_the_write_and_its_result_built_again_equa
         .unwrap();
     b.put_record("Decision", "dec:1", decision("proposed"), Expect::New)
         .unwrap();
-    b.put_link("OBSOLETES", "dec:1", "req:1", Properties::new())
-        .unwrap();
+    b.put_link(
+        "OBSOLETES",
+        "Decision",
+        "dec:1",
+        "Requirement",
+        "req:1",
+        Properties::new(),
+    )
+    .unwrap();
     b.commit().unwrap();
     let view = design.view();
     view.attach_derived(toy_id, Arc::new(decisions(&view)));
@@ -388,30 +434,65 @@ fn random_structural_write(b: &mut graph::Batch, n: &mut Numbers) {
         9..=12 => {
             let (from, to) = (c(n), r(n));
             let coverage = ["full", "partial"][n.below(2) as usize];
-            b.put_link("SATISFIES", &from, &to, props(&[("coverage", coverage)]))
-                .map(|_| ())
+            b.put_link(
+                "SATISFIES",
+                type_of(&from),
+                &from,
+                type_of(&to),
+                &to,
+                props(&[("coverage", coverage)]),
+            )
+            .map(|_| ())
         }
         13 | 14 => {
             let (from, to) = (r(n), r(n));
-            b.put_link("DEPENDS_ON", &from, &to, Properties::new())
-                .map(|_| ())
+            b.put_link(
+                "DEPENDS_ON",
+                type_of(&from),
+                &from,
+                type_of(&to),
+                &to,
+                Properties::new(),
+            )
+            .map(|_| ())
         }
         15 | 16 => {
             let (from, to) = (r(n), d(n));
-            b.put_link("GOVERNED_BY", &from, &to, Properties::new())
-                .map(|_| ())
+            b.put_link(
+                "GOVERNED_BY",
+                type_of(&from),
+                &from,
+                type_of(&to),
+                &to,
+                Properties::new(),
+            )
+            .map(|_| ())
         }
         17 => {
             // A coupling link from a record of a type left out.
             let (from, to) = (e(n), r(n));
-            b.put_link("DEPENDS_ON", &from, &to, Properties::new())
-                .map(|_| ())
+            b.put_link(
+                "DEPENDS_ON",
+                type_of(&from),
+                &from,
+                type_of(&to),
+                &to,
+                Properties::new(),
+            )
+            .map(|_| ())
         }
         18 => {
             // A link that does not couple.
             let (from, to) = (d(n), r(n));
-            b.put_link("OBSOLETES", &from, &to, Properties::new())
-                .map(|_| ())
+            b.put_link(
+                "OBSOLETES",
+                type_of(&from),
+                &from,
+                type_of(&to),
+                &to,
+                Properties::new(),
+            )
+            .map(|_| ())
         }
         19 => b
             .change_record(
@@ -463,8 +544,15 @@ fn random_quiet_write(b: &mut graph::Batch, n: &mut Numbers) {
             .map(|_| ()),
         4 => {
             let (from, to) = (format!("dec:{}", 1 + n.below(3)), r(n));
-            b.put_link("OBSOLETES", &from, &to, Properties::new())
-                .map(|_| ())
+            b.put_link(
+                "OBSOLETES",
+                type_of(&from),
+                &from,
+                type_of(&to),
+                &to,
+                Properties::new(),
+            )
+            .map(|_| ())
         }
         5 => b
             .delete_link("OBSOLETES", &format!("dec:{}", 1 + n.below(3)), &r(n))
@@ -474,7 +562,14 @@ fn random_quiet_write(b: &mut graph::Batch, n: &mut Numbers) {
             let coverage = ["full", "partial", "planned"][n.below(3) as usize];
             match b.link("SATISFIES", &from, &to) {
                 Ok(Some(_)) => b
-                    .put_link("SATISFIES", &from, &to, props(&[("coverage", coverage)]))
+                    .put_link(
+                        "SATISFIES",
+                        type_of(&from),
+                        &from,
+                        type_of(&to),
+                        &to,
+                        props(&[("coverage", coverage)]),
+                    )
                     .map(|_| ()),
                 _ => Ok(()),
             }

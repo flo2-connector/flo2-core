@@ -161,8 +161,15 @@ mod tests {
             .unwrap();
             b.put_record("Decision", "dec:drop", decision("proposed"), Expect::New)
                 .unwrap();
-            b.put_link("OBSOLETES", "dec:drop", "req:old", Properties::new())
-                .unwrap();
+            b.put_link(
+                "OBSOLETES",
+                "Decision",
+                "dec:drop",
+                "Requirement",
+                "req:old",
+                Properties::new(),
+            )
+            .unwrap();
         });
         // Asked once, so the slot is held and moved forward from here on.
         assert!(!views.is_withdrawn(&design.view(), "req:old").unwrap());

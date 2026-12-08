@@ -91,9 +91,9 @@ Two things can be put around a view by whoever holds it:
 | Ask | Given | Answer |
 |---|---|---|
 | Put a record | type, id, properties; one of: must be new, must exist, either | done, with the names of any undeclared properties; or a refusal |
-| Change some properties of a record | type, id, the properties to set, the properties to remove | done; or a refusal |
+| Change some properties of a record | type, id, the properties to set, the properties to remove | done; or a refusal: "does not exist" when there is no such record. A change never creates a record; a kind that revises or creates does that itself ([detailed design 6](../detailed-design/06-kinds.md), decided 2026-12-08) |
 | Delete a record | type, id | done; its links are deleted with it |
-| Put a link | type, both ends, properties | done; or a refusal |
+| Put a link | type; both ends, each an id and its record type; properties | done; or a refusal: "does not exist", naming the type, when no record of that type holds an end's id. `graph` never works a type out from an id; the caller says it, as reflow2's core is told it (decided 2026-12-08) |
 | Delete a link | type, both ends | done; or "absent" |
 | Mark a point | nothing | a mark |
 | Go back to a mark | a mark | every write since the mark is undone |

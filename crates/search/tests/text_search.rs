@@ -37,13 +37,34 @@ fn a_hit_reads_its_linked_records_from_views_with_no_link_read_of_its_own(backen
         let id = format!("req:part-{i}");
         b.put_record("Requirement", &id, req("Part", "A part."), Expect::New)
             .unwrap();
-        b.put_link("DEPENDS_ON", "req:pump", &id, Properties::new())
-            .unwrap();
+        b.put_link(
+            "DEPENDS_ON",
+            "Requirement",
+            "req:pump",
+            "Requirement",
+            &id,
+            Properties::new(),
+        )
+        .unwrap();
     }
-    b.put_link("CONTRADICTS", "req:pipe", "req:pump", Properties::new())
-        .unwrap();
-    b.put_link("SATISFIES", "req:pipe", "req:pump", Properties::new())
-        .unwrap();
+    b.put_link(
+        "CONTRADICTS",
+        "Requirement",
+        "req:pipe",
+        "Requirement",
+        "req:pump",
+        Properties::new(),
+    )
+    .unwrap();
+    b.put_link(
+        "SATISFIES",
+        "Requirement",
+        "req:pipe",
+        "Requirement",
+        "req:pump",
+        Properties::new(),
+    )
+    .unwrap();
     b.commit().unwrap();
     open.search
         .search(&open.design.view(), "pump", None, 10, None)

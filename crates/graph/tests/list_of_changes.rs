@@ -131,7 +131,16 @@ fn random_write(b: &mut graph::Batch, numbers: &mut Numbers) {
             .put_record("Requirement", &x, req(&x), Expect::Either)
             .map(|_| ()),
         2 => b.delete_record("Requirement", &x).map(|_| ()),
-        3 => b.put_link("DEPENDS_ON", &x, &y, props! {}).map(|_| ()),
+        3 => b
+            .put_link(
+                "DEPENDS_ON",
+                "Requirement",
+                &x,
+                "Requirement",
+                &y,
+                props! {},
+            )
+            .map(|_| ()),
         4 => b.delete_link("DEPENDS_ON", &x, &y).map(|_| ()),
         5 => b
             .put_record(
@@ -207,8 +216,15 @@ fn a_view_taken_before_a_commit_reads_the_derived_results_as_they_were(backend: 
         .unwrap();
     b.put_record("Requirement", "req:b", req("B"), Expect::New)
         .unwrap();
-    b.put_link("DEPENDS_ON", "req:a", "req:b", props! {})
-        .unwrap();
+    b.put_link(
+        "DEPENDS_ON",
+        "Requirement",
+        "req:a",
+        "Requirement",
+        "req:b",
+        props! {},
+    )
+    .unwrap();
     b.commit().unwrap();
 
     let held = design.view();
@@ -275,8 +291,15 @@ fn a_consumer_made_to_fail_does_not_fail_the_write_and_its_result_built_again_eq
     let mut b = batch(&design);
     b.put_record("Requirement", "req:b", req("B"), Expect::New)
         .unwrap();
-    b.put_link("DEPENDS_ON", "req:b", "req:a", props! {})
-        .unwrap();
+    b.put_link(
+        "DEPENDS_ON",
+        "Requirement",
+        "req:b",
+        "Requirement",
+        "req:a",
+        props! {},
+    )
+    .unwrap();
     assert!(b.commit().unwrap().consumer_failures.is_empty());
     let now = design.view();
     assert_eq!(state_of(&now, id), Some(fresh(&now)));

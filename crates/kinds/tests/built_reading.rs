@@ -10,6 +10,14 @@ use std::time::Duration;
 use graph::{Design, Expect, Properties, Reader as _, Value, WriterFacts, props};
 use kinds::artifact::{BuildState, built_reading, component_build};
 
+/// The type of the one record holding `id`: a link is put with each end's type (owner's word of 2026-12-08).
+fn type_of<R: graph::Reader + ?Sized>(reader: &R, id: &str) -> String {
+    match reader.record_by_id(id).unwrap() {
+        graph::ById::One(record) => record.record_type,
+        other => panic!("{id} is not held by one record: {other:?}"),
+    }
+}
+
 struct Fixture {
     design: Design,
     views: views::Views,
@@ -34,7 +42,10 @@ impl Fixture {
             batch.put_record(t, &id, p, Expect::New).unwrap();
         }
         for (t, from, to) in links {
-            batch.put_link(t, from, to, Properties::new()).unwrap();
+            let (ft, tt) = (type_of(&batch, from), type_of(&batch, to));
+            batch
+                .put_link(t, &ft, from, &tt, to, Properties::new())
+                .unwrap();
         }
         batch.commit().unwrap();
     }

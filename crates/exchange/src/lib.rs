@@ -16,7 +16,9 @@ pub use document::{
     ExportDocument, ExportedEdge, ExportedNode, READS_AND_WRITES_AS, Stamp, TakenAt, WrittenBy,
 };
 pub use export::export;
-pub use import::{ImportOptions, ImportReport, WouldWrite, import, scan_hidden_characters};
+pub use import::{
+    ImportOptions, ImportReport, SettleRule, SettleWhen, WouldWrite, import, scan_hidden_characters,
+};
 
 /// Why an import or an export did not happen (detailed design 8, section 5). Each says it in reflow2's words.
 #[derive(Debug, Clone, PartialEq)]

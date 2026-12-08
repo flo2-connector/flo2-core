@@ -8,6 +8,14 @@ use std::time::Duration;
 use exchange::{ExchangeError, ExportDocument, ImportOptions, ImportReport};
 use graph::{Design, Expect, Properties, Reader as _, WriterFacts, props};
 
+/// The type of the one record holding `id`: a link is put with each end's type (owner's word of 2026-12-08).
+fn type_of<R: graph::Reader + ?Sized>(reader: &R, id: &str) -> String {
+    match reader.record_by_id(id).unwrap() {
+        graph::ById::One(record) => record.record_type,
+        other => panic!("{id} is not held by one record: {other:?}"),
+    }
+}
+
 pub const WAIT: Duration = Duration::from_secs(10);
 
 pub fn empty() -> Design {
@@ -20,7 +28,10 @@ pub fn put(design: &Design, records: &[(&str, &str, Properties)], links: &[(&str
         batch.put_record(t, id, p.clone(), Expect::Either).unwrap();
     }
     for (t, from, to) in links {
-        batch.put_link(t, from, to, Properties::new()).unwrap();
+        let (ft, tt) = (type_of(&batch, from), type_of(&batch, to));
+        batch
+            .put_link(t, &ft, from, &tt, to, Properties::new())
+            .unwrap();
     }
     batch.commit().unwrap();
 }
@@ -68,6 +79,10 @@ pub fn export(design: &Design) -> ExportDocument {
     exchange::export(&design.view(), &design.identity().id, false).unwrap()
 }
 
+/// The table of which stored values settle intent these tests hand an import: none. The table is `kinds`', which
+/// `exchange` may not use (owner's word of 2026-12-08); `tools`' tests import with it, where it is handed in.
+pub const NO_SETTLING: &[exchange::SettleRule] = &[];
+
 pub fn import(design: &Design, doc: &ExportDocument) -> Result<ImportReport, ExchangeError> {
     import_with(design, doc, ImportOptions::default())
 }
@@ -77,7 +92,14 @@ pub fn import_with(
     doc: &ExportDocument,
     options: ImportOptions,
 ) -> Result<ImportReport, ExchangeError> {
-    exchange::import(design, doc, options, WriterFacts::nobody("a test"), WAIT)
+    exchange::import(
+        design,
+        doc,
+        options,
+        NO_SETTLING,
+        WriterFacts::nobody("a test"),
+        WAIT,
+    )
 }
 
 pub fn doc(text: &str) -> ExportDocument {

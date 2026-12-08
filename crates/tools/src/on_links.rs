@@ -2,14 +2,16 @@
 //! design 11).
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/tools/query.rs` (`create_edge`), `service.rs`
-//! (`resolve_node_type`, `parse_props`, `edge_error`), `writers.rs` (`invalid_pair_detail`; which tool draws which
-//! link is read from [`crate::writers`]) and reflow2-core `graph.rs` (`create_edge_unstamped_with`: the ends must
-//! exist under the types named). The link's own checks are `graph`'s: an unknown link type, ends of the wrong type,
-//! a link from a record to itself its type does not allow, a property naming nothing, and the copy of a record's
-//! property written directly. Each is refused in reflow2's words and nothing is written. No kind's rules run here:
+//! (`resolve_node_type`, kept once in `kinds`' `common/resolve.rs`; `parse_props`, `edge_error`), `writers.rs`
+//! (`invalid_pair_detail`; which tool draws which link is read from [`crate::writers`]) and reflow2-core `graph.rs`
+//! (`create_edge_unstamped_with`: the ends must exist under the types named). The link's own checks are `graph`'s:
+//! an unknown link type, an end missing under the type named, ends of the wrong type, a link from a record to
+//! itself its type does not allow, a property naming nothing, and the copy of a record's property written
+//! directly. Each is refused in reflow2's words and nothing is written. No kind's rules run here:
 //! those `kinds` registers with `graph` run on every link a batch puts, this one included.
 
-use graph::{ById, GraphError, Properties, Reader as _};
+use graph::{GraphError, Properties, Reader as _};
+use kinds::common::resolve::Unresolved;
 use schema::EndMatch;
 use serde_json::{Value, json};
 
@@ -92,30 +94,20 @@ pub fn invalid_pair_detail(from_type: &str, to_type: &str) -> String {
     s
 }
 
-/// The type of the record an id names, when the caller did not name it (reflow2's `resolve_node_type`).
+/// The type of the record an id names, when the caller did not name it: `kinds`' one copy of reflow2's
+/// `resolve_node_type` (owner's word of 2026-12-08).
 fn resolve(
     batch: &graph::Batch,
     given: Option<&str>,
     id: &str,
     field: &str,
 ) -> Result<String, Answer> {
-    if let Some(t) = given {
-        return Ok(t.to_string());
-    }
-    match batch.record_by_id(id) {
-        Ok(ById::One(record)) => Ok(record.record_type),
-        Ok(ById::Absent) => Err(Answer::BadArguments(format!(
-            "no node with id {id:?} exists under any type, so `{field}` cannot be resolved \
-             from it. Check the id; if you meant to CREATE this node, use its constructor."
-        ))),
-        Ok(ById::Several(types)) => Err(Answer::BadArguments(format!(
-            "id {id:?} is held by MORE THAN ONE node type ({}). Refusing to guess — pass \
-             `{field}` to say which you mean. (Ids are meant to be unique across types by \
-             the typed-prefix convention; this one is not.)",
-            types.join(", ")
-        ))),
-        Err(e) => Err(Answer::Failure(e.to_string())),
-    }
+    kinds::common::resolve::resolve(batch, given, id, field).map_err(
+        |unresolved| match unresolved {
+            Unresolved::Refusal(words) => Answer::BadArguments(words),
+            Unresolved::Failure(words) => Answer::Failure(words),
+        },
+    )
 }
 
 fn text<'a>(given: &'a Given<'_>, name: &str) -> Option<&'a str> {
@@ -168,23 +160,9 @@ pub fn create_edge(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
             Answer::BadArguments(format!("{e}{}", invalid_pair_detail(&from_type, &to_type)))
         }
     };
-    // Both ends must exist under the types named: the link's type is checked first (vocabulary before instance),
-    // as reflow2 does.
-    if schema::the_schema().link_type(edge_type).is_some() {
-        for (record_type, id) in [(&from_type, from_id), (&to_type, to_id)] {
-            match batch.record(record_type, id) {
-                Ok(Some(_)) => {}
-                Ok(None) => {
-                    return refused(GraphError::DoesNotExist {
-                        record_type: Some(record_type.clone()),
-                        id: id.to_string(),
-                    });
-                }
-                Err(e) => return refused(e),
-            }
-        }
-    }
-    match batch.put_link(edge_type, from_id, to_id, props) {
+    // Both ends must exist under the types named, after the link's type is known (vocabulary before instance), as
+    // reflow2 does: `graph`'s link step checks both, in that order.
+    match batch.put_link(edge_type, &from_type, from_id, &to_type, to_id, props) {
         Ok(_) => {}
         // The copy of a record's property is refused on its own, naming what to do instead.
         Err(e @ GraphError::PairedLinkWrittenDirectly { .. }) => {

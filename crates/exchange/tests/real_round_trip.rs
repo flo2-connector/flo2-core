@@ -35,6 +35,8 @@ fn import_then_export(path: &Path) -> (String, usize, usize, Duration, Duration,
         &design,
         &doc,
         ImportOptions::default(),
+        // No settle table: this round trip reads no settle (the table is `kinds`', handed in by `tools`).
+        &[],
         WriterFacts::nobody("the round trip"),
         Duration::from_secs(10),
     )

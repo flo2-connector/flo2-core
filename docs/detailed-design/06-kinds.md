@@ -50,14 +50,15 @@ The shared part, `common`:
 
 | File | Holds | Drawn from |
 |---|---|---|
-| `fields.rs` | a field required to create and optional to revise; a null that unsets a field, and the fields that cannot be unset; the optional-field setters | `service.rs` `RequiredFields`, `nulls.rs`, `capture.rs` setters |
+| `fields.rs` | a field required to create and optional to revise; a null that unsets a field, and the fields that cannot be unset; the optional-field setters; the revise-or-create write (decided 2026-12-08): in one batch, read the record, and if it is there keep its stored fields and lay the call's over them, else put it as new | `service.rs` `RequiredFields`, `nulls.rs`, `capture.rs` setters; `graph.rs` `upsert_node` |
 | `owners_word.rs` | the table of which statuses settle intent; an approver who must exist; signing as approver; the note when a status move carries nobody's name | `settles.rs`, `capture.rs` approver helpers, `intent.rs` |
 | `near_match.rs` | the near-match check: the four numbers, which hits may refuse, the three ways on (sharpen, `distinct_from`, `replaces`), and the refusal in reflow2's words (choice K2) | `capture.rs` `search_first`, `refuse_unless_deliberate`, `check_replaces`, `keep_the_choice`; `supersede.rs` |
 | `keep_prior.rs` | keeping a revised record's earlier content as a snapshot, when no snapshot already holds it (choice K3) | `temporal.rs` `preserve_prior_state`, `prior_state_coverage`; `capture.rs` `revision_of` |
 | `prose.rs` | a status that has moved past its prose; a settled question whose prose still reads open; a name that still reads open | `prose_currency.rs` |
 | `drawn.rs` | the reply's sentences for links drawn and already present | `drawn_edges.rs` |
+| `resolve.rs` | the type of the record an id names, when a call leaves it out: given, it is used; held by one type, that type; held by several, refused in reflow2's words, naming the argument to pass; held by none, refused in reflow2's words, except for a link tool that names a usual type for that end, which takes it, so the missing record is refused by the link's own check as in reflow2 (`resolve_node_type_or`). Used by `kinds`' link tools and by `tools`' handlers, so there is one copy (added 2026-12-08, when `graph`'s link was given its end types) | `service.rs` `resolve_node_type`, `resolve_node_type_or` |
 | `credit.rs` | the writer's credit, asked for by `callpath` once per batch; and the check of the writer, asked before a write's batch is opened (added 2026-12-05) | `attribution.rs`; `acting.rs` |
-| `definitions.rs` | the definitions `views` and `search` are handed (decided 2026-12-05, choices V1 and T6) | `detect.rs`, `structure.rs`, `search.rs` constants |
+| `definitions.rs` | the definitions `views` and `search` are handed (decided 2026-12-05, choices V1 and T6); and the table of which stored values settle intent, from `owners_word.rs`, handed to `exchange` for an import (decided 2026-12-08: one copy, so the import's `proposals_only` fault and its count of records arriving settled without a signature read the same table as the rule that refuses intent settled with nobody established) | `detect.rs`, `structure.rs`, `search.rs` constants; `intent.rs` `SETTLING` |
 
 The public types:
 
@@ -101,7 +102,8 @@ flowchart TB
 
 While a design is put together, `tools` asks `Units::register`. Each unit registers its rules, in a fixed order
 (interface 4, rule 6), and `tools` asks `Units::definitions` and hands them to `views` and `search` when it
-attaches them. After that the set never changes (interface 4, rule 1).
+attaches them. It hands the table of which stored values settle intent to `exchange` for each import (added
+2026-12-08). After that the set never changes (interface 4, rule 1).
 
 ### A constructor (`add_requirement`, `add_capability`, `add_decision`, `add_constraint`, and the other `add_` tools)
 
@@ -125,8 +127,15 @@ reflow2's order of steps is kept, with three changes:
    these are its name and statement; `claimed_by` and a failed route's fields were written after the check, so
    they are searched once written but not scored for the new record. Each other kind's fields are read from
    reflow2 when its constructor is built.
-3. **Write through the batch**, then the side writes: the approver's signature link, the links the call names,
-   what `replaces` moves (the older record's ending as a change event with a snapshot, the satisfying link of a
+   *Corrected on 2026-12-08, from reflow2 0.105.0's handlers:* "a type that is checked" is not every `add_`
+   tool. Of the kept constructors, `add_requirement`, `add_capability` and `add_decision` run the check and may
+   refuse; `add_constraint` runs it and only reports `search_first`, never refusing; `add_artifact`,
+   `add_change_event`, `add_epoch`, `add_release` and `add_verification` run no near-match check. Steps 1 and 3
+   apply to all of them.
+3. **Write through the batch**, then the side writes. An existing id is revised and a new one created by
+   `common/fields.rs`' revise-or-create write, as reflow2's `upsert_node` does; `graph`'s change of a record
+   never creates one (decided 2026-12-08). The side writes: the approver's signature link, the links the call
+   names, what `replaces` moves (the older record's ending as a change event with a snapshot, the satisfying link of a
    capability or the allocation of a component moved over, and the new record withdrawing the old), the
    record's earlier content when a revise loses it (choice K3), and the fields a null unsets.
 
@@ -218,6 +227,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | every artifact, component, release and status-bearing record, in `release_includes_all` | kept, counted (K4) |
 | every epoch, when `add_epoch` is refused for want of a sequence | kept, counted (K4) |
 | every project record | kept (K4); a design holds one |
+| every resource, to find the pin of the design a link into another design names (`declared_dependencies`, in `ensure_design_reference`: `add_decision` and `review_relations` with `other_design`, `send_to_design`, `receive_from_design`), whose address or export hash is stamped on the reference as `design_fingerprint_at_link` | the pins, by `resource_type` `design-dependency`, an indexed property (K4; added 2026-12-08, when this read was found missing from this list) |
 
 - **Set by measurement:** the read limits for the K4 list, and the time of `release_includes_all` on flo2.io's
   largest design.

@@ -22,6 +22,14 @@ use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::list::captured_entry;
 use tools::served::{Files, Given, Handler};
 
+/// The type of the one record holding `id`: a link is put with each end's type (owner's word of 2026-12-08).
+fn type_of<R: graph::Reader + ?Sized>(reader: &R, id: &str) -> String {
+    match reader.record_by_id(id).unwrap() {
+        graph::ById::One(record) => record.record_type,
+        other => panic!("{id} is not held by one record: {other:?}"),
+    }
+}
+
 const TODAY: &str = "2026-12-07";
 
 struct Fixture {
@@ -64,7 +72,8 @@ impl Fixture {
             batch.put_record(t, id, p.clone(), Expect::Either).unwrap();
         }
         for (t, from, to, p) in links {
-            batch.put_link(t, from, to, p.clone()).unwrap();
+            let (ft, tt) = (type_of(&batch, from), type_of(&batch, to));
+            batch.put_link(t, &ft, from, &tt, to, p.clone()).unwrap();
         }
         batch.commit().unwrap();
     }
