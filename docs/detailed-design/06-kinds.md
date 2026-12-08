@@ -120,6 +120,11 @@ reflow2's order of steps is kept, with three changes:
    refuse (a record of the same type, not named in `distinct_from` or `replaces`, not a link target the call
    names, and not an exploratory decision when a decision is made). Nothing has been written, so a refusal
    needs no undo.
+   *Changed on the owner's word of 2026-12-07:* the record handed to `search` holds only the fields reflow2
+   0.105.0's constructor had written when it checked, not every field "as it would be stored". For a requirement
+   these are its name and statement; `claimed_by` and a failed route's fields were written after the check, so
+   they are searched once written but not scored for the new record. Each other kind's fields are read from
+   reflow2 when its constructor is built.
 3. **Write through the batch**, then the side writes: the approver's signature link, the links the call names,
    what `replaces` moves (the older record's ending as a change event with a snapshot, the satisfying link of a
    capability or the allocation of a component moved over, and the new record withdrawing the old), the
@@ -286,3 +291,9 @@ Nothing. The owner ruled on 2026-12-05 and took each recommendation:
 7. **K7:** a `search_round` finding refused, the proof-search map not being carried.
 8. **K8:** the two false statements in reflow2's replies corrected.
 9. **Section 9:** the six changes to interfaces 13, 15, 4 and 14, made.
+
+On 2026-12-07 the owner took one more recommendation: the near-match check scores only the fields reflow2's
+constructor had written before its check (section 3, step 2), for a requirement its name and statement.
+The same day he ruled that the near-match refusal keeps reflow2's words, which name three ways on, while only
+`distinct_from` is carried: a revise and `replaces` answer, until build 4 of 8 keeps a record's earlier content,
+with a refusal saying so in plain words.

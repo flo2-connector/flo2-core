@@ -4,14 +4,17 @@
 //! `host` opens the store with the key spaces `graph` names, and hands it here; for a store it has
 //! just made, also the new design's id and name, which `graph` writes in the store's first commit
 //! (detailed design 13, choice R2). `views` is registered with the definitions `kinds` hands it
-//! (choice V1). Build 1 of 8 registers no kind's rules yet and attaches no text index: those come with
-//! the builds that use them.
+//! (choice V1). The text index is attached as the consumer that follows behind, with its definitions
+//! and the place of the index (detailed design 11, step 4), and taking the design apart waits until it
+//! has confirmed the last commit. Build 1 of 8 registers no kind's rules yet: those come with the
+//! builds that use them.
 
 /// An open design. `host` holds it without looking inside it.
 #[derive(Debug)]
 pub struct Assembled {
     design: graph::Design,
     views: views::Views,
+    search: search::Search,
 }
 
 /// The key spaces `graph` names, for `host` to open a store with (interface 1: "named by `graph`").
@@ -19,17 +22,45 @@ pub fn key_spaces() -> Vec<store::KeySpace> {
     graph::key_spaces()
 }
 
-/// Put a design together from an open store.
+/// Put a design together from the store `host` opened at `place` (interface 7, section 3): its text index kept in a
+/// directory of its own beside the store (choice T2), so an open takes in only the lists the index has not confirmed
+/// and rebuilds nothing. `host` hands over the place with the store, on the owner's word of 2026-12-07: a store does
+/// not say where it is, and with the index kept in memory every open read every record to build it again (2,002
+/// stored items at 1,000 records, 20,002 at 10,000; one beside the store).
+///
+/// The index stays in memory for the in-memory store, and for a store opened read-only: such an open may be a second
+/// program reading a design another one holds (flo2.io times `loop_status` that way), and it may not write an index
+/// beside a store it may not change, nor take the lock of the index the holder writes.
 pub fn put_together(
+    place: &store::Place,
     store: store::Store,
+    new: Option<(String, String)>,
+) -> Result<Assembled, String> {
+    let index = if store.is_read_only() {
+        search::IndexPlace::Memory
+    } else {
+        search::IndexPlace::beside(place)
+    };
+    assemble(store, &index, new)
+}
+
+fn assemble(
+    store: store::Store,
+    index: &search::IndexPlace,
     new: Option<(String, String)>,
 ) -> Result<Assembled, String> {
     let identity = new.map(|(id, name)| graph::Identity::new(id, name));
     let design = graph::Design::from_store(store, identity).map_err(|e| e.to_string())?;
     let views =
         views::Views::register(&design, kinds::view_definitions()).map_err(|e| e.to_string())?;
+    let search = search::Search::attach(&design, kinds::search_definitions(), index, views.clone())
+        .map_err(|e| e.to_string())?;
     design.seal();
-    Ok(Assembled { design, views })
+    Ok(Assembled {
+        design,
+        views,
+        search,
+    })
 }
 
 impl Assembled {
@@ -43,6 +74,11 @@ impl Assembled {
         &self.views
     }
 
+    /// The text index, following behind.
+    pub fn search(&self) -> &search::Search {
+        &self.search
+    }
+
     /// The design's id.
     pub fn id(&self) -> String {
         self.design.identity().id
@@ -53,10 +89,79 @@ impl Assembled {
         self.design.identity().name
     }
 
-    /// Take the design apart: the store, ready to close.
+    /// Take the design apart: once the text index has confirmed the last commit, the store, ready to
+    /// close (interface 7, section 3).
     pub fn take_apart(self) -> Result<store::Store, String> {
-        self.design
+        let Assembled {
+            design,
+            views,
+            search,
+        } = self;
+        search.wait_confirmed().map_err(|e| e.to_string())?;
+        search.let_go();
+        drop((views, search));
+        design
             .into_store()
             .map_err(|_| "the design is still in use".to_string())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_design_put_together_finds_what_was_written_and_comes_apart_with_its_index_confirmed() {
+        let store = store::Store::open(
+            &store::Place::Memory,
+            &key_spaces(),
+            store::OpenMode::MakeNew,
+        )
+        .unwrap();
+        let assembled = put_together(
+            &store::Place::Memory,
+            store,
+            Some(("0123456789abcdef".into(), "test".into())),
+        )
+        .unwrap();
+        let design = assembled.design();
+        let mut b = design
+            .batch(
+                std::time::Duration::from_secs(5),
+                graph::WriterFacts::nobody("a test"),
+            )
+            .unwrap();
+        b.put_record(
+            "Requirement",
+            "req:pump",
+            graph::props! {"name" => "Pump start", "statement" => "The pump starts within two seconds."},
+            graph::Expect::New,
+        )
+        .unwrap();
+        b.commit().unwrap();
+        let found = assembled
+            .search()
+            .search(&design.view(), "pump", None, 10, None)
+            .unwrap();
+        assert_eq!(found.hits.len(), 1);
+        let last = graph::Reader::commit_number(&design.view());
+        let store = assembled.take_apart().unwrap();
+        assert_eq!(graph::CommitNumber::from(store.last_commit_number()), last);
+    }
+
+    #[test]
+    fn a_store_in_a_folder_has_its_index_beside_it() {
+        assert_eq!(
+            search::IndexPlace::beside(&store::Place::Folder("/projects/a/.flo2/graph".into())),
+            search::IndexPlace::Folder("/projects/a/.flo2/graph.search".into())
+        );
+        assert_eq!(
+            search::IndexPlace::beside(&store::Place::Folder("/projects/a/.flo2/graph/".into())),
+            search::IndexPlace::Folder("/projects/a/.flo2/graph.search".into())
+        );
+        assert_eq!(
+            search::IndexPlace::beside(&store::Place::Memory),
+            search::IndexPlace::Memory
+        );
     }
 }

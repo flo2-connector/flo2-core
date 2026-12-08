@@ -5,6 +5,12 @@
 resolver = "3"
 members = ["crates/*"]
 
+# Dependencies more than one crate names, at one version for the workspace.
+[workspace.dependencies]
+# Choice T1 of detailed design 5: the Tantivy release reflow2 0.105.0 builds with (its Cargo.lock holds 0.27.0),
+# with its default features as reflow2 takes them. A newer release is a later step of its own.
+tantivy = "=0.27.0"
+
 [workspace.package]
 version = "0.1.0"
 edition = "2024"

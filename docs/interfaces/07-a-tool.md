@@ -88,7 +88,7 @@ How each answer is shown to a client is interface 10's.
 
 | Ask | Given | Answer |
 |---|---|---|
-| Put a design together | a store that `host` has opened (interface 1); for a store `host` has just made, also the new design's id and name, which `graph` writes in the store's first commit (added 2026-12-05, [detailed design 13](../detailed-design/13-host.md), choice R2) | an open design, with each kind's rules registered, the derived results attached and the text index following; or the failure met |
+| Put a design together | a store that `host` has opened (interface 1), and the place it opened it at (added 2026-12-07, on the owner's word: the text index is kept beside the store, [detailed design 5](../detailed-design/05-search.md), choice T2; a store opened for reading only keeps its index in memory); for a store `host` has just made, also the new design's id and name, which `graph` writes in the store's first commit (added 2026-12-05, [detailed design 13](../detailed-design/13-host.md), choice R2) | an open design, with each kind's rules registered, the derived results attached and the text index following; or the failure met |
 | Take a design apart | an open design | the store, ready for `host` to close, once the text index has confirmed the last commit |
 
 `host` holds the open design without being able to look inside it, and hands it back with each call.
@@ -227,6 +227,21 @@ Decided on 2026-12-05, with [detailed design 13](../detailed-design/13-host.md):
 
 - **A new design's id and name are `host`'s** (choice R2). `host` mints the id, 16 hexadecimal characters as
   reflow2 does, and hands both with "put a design together" (section 3).
+
+Decided on 2026-12-07, on the owner's word ("Yes to your recommendations for the 4 questions"):
+
+- **`host` hands the store's place with the store** to "put a design together" (section 3), so the text index is
+  kept beside the store, as detailed design 5 (choice T2) and detailed design 11 (step 4, "the place of the
+  index") already said. A store does not say where it is, and the function was given the store alone, so the index
+  was kept in memory and built again from every record at each open: measured on 2026-12-07, 2,002 stored items
+  read to open a design of 1,000 records and 20,002 for 10,000; with the index beside the store, 1 at both sizes.
+  It is still the one function (decided 2026-12-02); `put_together_at`, a second one added while this was open,
+  is gone.
+
+Not put to the owner, and taken from interface 1 (a store opened read-only refuses every write; section 2 and
+its failures): a store opened for reading only keeps its index in memory, as before. Such an open may be a second program reading a design another one holds (flo2.io
+times `loop_status` that way, [detailed design 13](../detailed-design/13-host.md), the shell), and it may not
+write an index beside a store it may not change, nor take the lock of the index the holder writes.
 
 Not decided: nothing on this interface's own list.
 

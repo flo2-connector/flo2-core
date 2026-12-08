@@ -1136,6 +1136,13 @@ impl View {
         }
     }
 
+    /// Whether a stop signal put around this view has been raised; false when none was put around it (interface 3,
+    /// section 3, added on the owner's word of 2026-12-07). It reads nothing: work that reads nothing for a while,
+    /// such as the centrality measure's count of pairs, asks it between steps and ends as "stopped".
+    pub fn is_stopped(&self) -> bool {
+        self.stop.as_ref().is_some_and(StopSignal::is_raised)
+    }
+
     /// Attach an in-step consumer's state to this view, built from it, when none is attached yet (interface 5,
     /// rule 3: a consumer builds its state from a view the first time it is needed). Every copy of this view sees
     /// it, and so does the next commit, which moves it forward. Answers the state now attached: this one, or one

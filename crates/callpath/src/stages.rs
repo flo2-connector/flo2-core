@@ -3,8 +3,8 @@
 //! Build 1 of 8 runs stages 1 to 8 on one design. Stage 1 asks no hub where a call is aimed (a hub
 //! comes with build 8); stage 4 refuses a write on a design served for reading only, and names nobody
 //! as the writer, as reflow2 does on a person's own machine when nobody is named; stage 9 attaches no
-//! hints (they come with build 6, with the skills); stage 10 has nothing to hold, since no handler of
-//! build 1 answers near the size allowed.
+//! hints (they come with build 6, with the skills); stage 10 has nothing to hold: a handler holds its own
+//! reply to its size (detailed design 12, row 10), and with no hints there is nothing to push it over.
 
 use std::time::Duration;
 
@@ -94,6 +94,8 @@ impl Program {
         connection: &Connection,
         counts: &Counts,
     ) -> Stage {
+        // When the call arrived: the day, read once here, so no handler reads the clock (interface 7, rule 7).
+        let today = graph::dates::today_utc();
         // Stage 1: find the tool. An unknown tool is counted as a read, as reflow2 counts it.
         let Some(tool) = find(name) else {
             counts.count(false);
@@ -157,6 +159,7 @@ impl Program {
             budget_chars,
             sanitized,
             files,
+            today,
         })
     }
 
@@ -174,6 +177,7 @@ impl Program {
             budget_chars,
             sanitized,
             files,
+            today,
         } = ready;
         let name = tool.entry.name.as_str();
         let writes = tool.access() == Access::Writes;
@@ -184,8 +188,10 @@ impl Program {
             args,
             design: &identity,
             views: design.views(),
+            search: design.search(),
             budget_chars,
             files,
+            today,
         };
         let answer = match tool.handler {
             Handler::Reads(handler) => handler(&given, &design.design().view()),
@@ -264,6 +270,7 @@ pub struct Ready {
     budget_chars: Option<u64>,
     sanitized: Option<Value>,
     files: Files,
+    today: String,
 }
 
 impl Ready {

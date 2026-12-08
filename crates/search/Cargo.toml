@@ -7,6 +7,19 @@ publish = false
 description = "flo2-core: Full-text search over the prose of records, kept in step with each batch's list of changes"
 
 [dependencies]
+graph = { path = "../graph" }
+views = { path = "../views" }
+# Choice T1: the index is Tantivy's, with reflow2 0.105.0's document shape and analyzer.
+tantivy = { workspace = true }
+# What each index commit carries (choice T2) is written as JSON in the commit's payload, as reflow2 wrote its
+# voucher there.
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+
+[features]
+# The checks of interfaces 5 and 15 with `search` run on RocksDB as well as the in-memory store:
+# `cargo test -p search --features rocksdb`. Off by default, as it is in `graph` and `views`.
+rocksdb = ["graph/rocksdb"]
 
 [lints]
 workspace = true

@@ -101,7 +101,7 @@ mod tests {
 
     use graph::{Design, Expect, Properties, WriterFacts};
 
-    use crate::{Definitions, Views};
+    use crate::{Definitions, NetworkDefinition, Views};
 
     use super::*;
 
@@ -112,6 +112,11 @@ mod tests {
                 property: "status".into(),
                 value: "accepted".into(),
                 link_type: "OBSOLETES".into(),
+            },
+            network: NetworkDefinition {
+                member_types: vec!["Decision".into(), "Requirement".into()],
+                coupling_types: vec!["DEPENDS_ON".into(), "GOVERNED_BY".into()],
+                review_prefix: "decision:ack:".into(),
             },
         }
     }

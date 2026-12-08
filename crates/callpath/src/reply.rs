@@ -91,7 +91,7 @@ mod tests {
         assert_eq!(e.code.0, -32602);
         assert_eq!(
             e.message,
-            "tool not found: no tool named `no_such_tool` is served. The tools served here: `add_requirement`, `create_edge`, `export_graph`, `get_node`, `import_graph`."
+            "tool not found: no tool named `no_such_tool` is served. The tools served here: `add_requirement`, `create_edge`, `describe_schema`, `export_graph`, `get_node`, `import_graph`, `scan_nodes`, `search_design`."
         );
     }
 

@@ -2,12 +2,12 @@
 //! design 11).
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/tools/query.rs` (`create_edge`), `service.rs`
-//! (`resolve_node_type`, `parse_props`, `edge_error`), `writers.rs` (`invalid_pair_detail`) and reflow2-core
-//! `graph.rs` (`create_edge_unstamped_with`: the ends must exist under the types named). The link's own checks are
-//! `graph`'s: an unknown link type, ends of the wrong type, a link from a record to itself its type does not allow,
-//! a property naming nothing, and the copy of a record's property written directly. Each is refused in reflow2's
-//! words and nothing is written. No kind's rules run here: those `kinds` registers with `graph` run on every link a
-//! batch puts, this one included.
+//! (`resolve_node_type`, `parse_props`, `edge_error`), `writers.rs` (`invalid_pair_detail`; which tool draws which
+//! link is read from [`crate::writers`]) and reflow2-core `graph.rs` (`create_edge_unstamped_with`: the ends must
+//! exist under the types named). The link's own checks are `graph`'s: an unknown link type, ends of the wrong type,
+//! a link from a record to itself its type does not allow, a property naming nothing, and the copy of a record's
+//! property written directly. Each is refused in reflow2's words and nothing is written. No kind's rules run here:
+//! those `kinds` registers with `graph` run on every link a batch puts, this one included.
 
 use graph::{ById, GraphError, Properties, Reader as _};
 use schema::EndMatch;
@@ -19,48 +19,10 @@ use crate::served::Given;
 /// How many alternatives a refusal lists before it gives the count only (reflow2's `MAX_ALTERNATIVES`).
 const MAX_ALTERNATIVES: usize = 12;
 
-/// Which kept tool draws which link type, from reflow2 0.105.0's `writers.json` (`draws_edge_type`), for the tools
-/// flo2-core keeps. A refusal names one only while it is served; otherwise `create_edge` draws the link.
-const DRAWN_BY: &[(&str, &[&str])] = &[
-    ("authored_by", &["AUTHORED_BY"]),
-    ("governed_by", &["GOVERNED_BY"]),
-    ("realizes", &["REALIZES"]),
-    ("release_includes_all", &["INCLUDES"]),
-    (
-        "review_relations",
-        &[
-            "ANTICIPATES",
-            "BLOCKS",
-            "CAUSES",
-            "CONTRADICTS",
-            "DEPENDS_ON",
-            "DUPLICATES",
-            "EVOLVES_INTO",
-            "MASKS",
-            "MITIGATES",
-            "OBSOLETES",
-            "RISKS",
-            "TRIGGERS",
-            "VIOLATES",
-        ],
-    ),
-];
-
-/// The served tools that draw `link_type`, sorted; empty when only `create_edge` does.
-fn drawn_by(link_type: &str) -> Vec<&'static str> {
-    let mut tools: Vec<&str> = DRAWN_BY
-        .iter()
-        .filter(|(tool, types)| types.contains(&link_type) && crate::served::find(tool).is_some())
-        .map(|(tool, _)| *tool)
-        .collect();
-    tools.sort_unstable();
-    tools
-}
-
 /// reflow2's pointer to `describe_schema`, said only while that tool is served: a refusal never points to a tool
 /// that is not there.
 fn describe_schema_served() -> bool {
-    crate::served::find("describe_schema").is_some()
+    crate::writers::is_served("describe_schema")
 }
 
 /// What DOES accept `from_type` → `to_type`, and the tool that draws each: the tail every refusal of a link's
@@ -91,7 +53,7 @@ pub fn invalid_pair_detail(from_type: &str, to_type: &str) -> String {
             } else {
                 "via * on both ends — tolerated, not modelled"
             };
-            let tools = drawn_by(&m.spec.link_type);
+            let tools = crate::writers::edge_type_writers(&m.spec.link_type);
             let how = if tools.is_empty() {
                 "draw it with `create_edge`".to_string()
             } else {
