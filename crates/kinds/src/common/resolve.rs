@@ -55,6 +55,20 @@ pub fn resolve_or<R: Reader + ?Sized>(
     }
 }
 
+/// The type reflow2's id-to-type index gave an id, where a write reads the other end of a link it keeps (a
+/// snapshot's links, a replaced record's links): the one type holding it, the first by name when several do, and
+/// `None` when none does (reflow2's `node_type_index`, read by key: detailed design 6, section 6).
+pub fn first_type_holding<R: Reader + ?Sized>(
+    reader: &R,
+    id: &str,
+) -> Result<Option<String>, GraphError> {
+    Ok(match reader.record_by_id(id)? {
+        ById::Absent => None,
+        ById::One(record) => Some(record.record_type),
+        ById::Several(types) => types.into_iter().next(),
+    })
+}
+
 fn one_of(found: Result<ById, GraphError>, id: &str, field: &str) -> Result<String, Unresolved> {
     match found {
         Ok(ById::One(record)) => Ok(record.record_type),

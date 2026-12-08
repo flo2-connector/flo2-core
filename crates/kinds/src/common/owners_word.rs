@@ -1,12 +1,24 @@
 //! The owner's word (detailed design 6, section 2, `common/owners_word.rs`): the table of which stored values
-//! settle intent. Build 4 of 8 starts it with the table, which `kinds`' rule on intent settled with nobody
-//! established reads, and which `tools` hands to `exchange` for each import, so the two never disagree (owner's
-//! word of 2026-12-08: one copy, here). The approver checks and the signature come with the units that use them.
+//! settle intent, which `kinds`' rule on intent settled with nobody established reads and which `tools` hands to
+//! `exchange` for each import, so the two never disagree (owner's word of 2026-12-08: one copy, here); a tool's
+//! gate on a settle that carries nobody's name; an approver who must exist; and the signature, an author link
+//! with its roles.
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-core/src/intent.rs` (`SettleWhen`, `SETTLING`, `settling_property`,
-//! `settles_intent`).
+//! `settles_intent`), `crates/reflow2-mcp/src/settles.rs` (`gate`, `Unsigned`, `NOBODYS_NAME`),
+//! `crates/reflow2-mcp/src/tools/capture.rs` (`status_must_be_known`, `approver_has_a_status_to_sign`,
+//! `approver_must_exist`, `sign_as_approver`) and `crates/reflow2-core/src/graph.rs` (`authored_by`,
+//! `AUTHORED_ROLES`, `role_date_key`, `role_via_key`, `stamp_via`, `roles_value`, `normalize_authored_by_props`,
+//! `contributors_named`, `contributor_name_hint`, `require_contributor`).
+//!
+//! Two things are not here yet. reflow2's `may_sign` and its checks at every signature and settle refuse a
+//! signature in someone else's name, and a settle with nobody established, only where a server establishes who
+//! is calling; flo2-core serves no such caller until build 7 of 8, and the rules that check them are registered
+//! with the import rules of choice X2, later in build 4. Recording the acting agent beside the person it acted for
+//! (`ACTS_FOR`) is one of those registered rules (interface 4, section 7); the signature here names the agent in
+//! its `_via` list, as reflow2's does.
 
-use graph::{Properties, Value};
+use graph::{Batch, GraphError, Properties, Reader, Value, WriterFacts};
 
 /// When a stored value settles intent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -78,6 +90,331 @@ pub fn settling_property(record_type: &str) -> Option<&'static Settling> {
 /// Whether a record of this type holding these properties states settled intent.
 pub fn settles_intent(record_type: &str, properties: &Properties) -> bool {
     settling_property(record_type).is_some_and(|s| s.when.settles(properties.get(s.property)))
+}
+
+/// What a tool does with a settle that carries nobody's name (reflow2's `settles::Unsigned`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Unsigned {
+    /// It refuses the call.
+    Refused,
+    /// It writes, and the reply says so.
+    RecordedWithNote,
+}
+
+/// The key a tool's settle declaration is served under on the tool list (reflow2's `settles::META_KEY`).
+pub const SETTLES_META_KEY: &str = "reflow2/settles";
+
+/// The note on a status settled with nobody's name (reflow2's `NOBODYS_NAME`), the reply's `carries_nobodys_name`.
+pub const NOBODYS_NAME: &str = "This status is settled intent and carries NOBODY'S NAME: no `approver` was passed, \
+     so no AUTHORED_BY role=approver edge was drawn. Where rule:design-intent-moves-only-on-the-owners-word is \
+     enforced that is a red build. Re-issue with `approver` (the Contributor whose word this is), or draw \
+     authored_by(role='approver') yourself.";
+
+/// A tool's gate on a settle (reflow2's `settles::gate`): nothing to say when the call settles nothing or names an
+/// approver; otherwise refused in reflow2's words, or let through with [`NOBODYS_NAME`], as the tool declares.
+/// `what` is what the call would record, as in "a Requirement past `proposed`".
+pub fn gate(
+    tool: &str,
+    settles: bool,
+    approver: Option<&str>,
+    what: &str,
+    unsigned: Unsigned,
+) -> Result<Option<&'static str>, String> {
+    if !settles || approver.is_some() {
+        return Ok(None);
+    }
+    match unsigned {
+        Unsigned::Refused => Err(format!(
+            "`{tool}` will not record {what} with nobody's name on it: pass `approver` — the Contributor whose \
+             word this is — in the same call, and the signature is drawn as AUTHORED_BY role=approver. Or omit \
+             the status and let it land at the default; an agent may draft and recommend without limit, but \
+             moving intent past its landing status is the owner's act \
+             (rule:design-intent-moves-only-on-the-owners-word). Which arguments settle this tool is declared \
+             on it, under _meta[\"{SETTLES_META_KEY}\"]. Nothing was written."
+        )),
+        Unsigned::RecordedWithNote => Ok(Some(NOBODYS_NAME)),
+    }
+}
+
+/// A status the record type does not declare is refused in reflow2's words (`status_must_be_known`). The
+/// arguments' check against the tool's description refuses it first, so this is reached only by a caller that
+/// skips that check.
+pub fn status_must_be_known(
+    tool: &str,
+    record_type: &str,
+    status: Option<&str>,
+) -> Result<(), String> {
+    let legal = schema::the_schema()
+        .record_type(record_type)
+        .and_then(|d| d.properties.get("status"))
+        .and_then(|p| p.values.clone());
+    if let (Some(st), Some(legal)) = (status, legal)
+        && !legal.iter().any(|l| l == st)
+    {
+        return Err(format!(
+            "`{tool}`: `{st}` is not a {record_type} status — one of {}. Nothing was written.",
+            legal.join(", ")
+        ));
+    }
+    Ok(())
+}
+
+/// When an approver is named and the call stores no status past `landing`, the approver is not drawn and the
+/// reply's `approver_not_drawn` says why (reflow2's `approver_has_a_status_to_sign`).
+pub fn approver_has_a_status_to_sign(
+    status: Option<&str>,
+    approver: Option<&str>,
+    landing: &str,
+) -> Option<String> {
+    approver?;
+    let sets = match status {
+        None => "sets no `status`".to_string(),
+        Some(s) if s == landing => {
+            format!("sets `status: {landing}`, where a node lands with nobody's word")
+        }
+        Some(_) => return None,
+    };
+    Some(format!(
+        "`approver` was NOT drawn: it is the owner's signature on the status a call stores past `{landing}`, and \
+         this call {sets}, so there was nothing for it to sign. Pass the `status` the owner chose with it to \
+         record their word."
+    ))
+}
+
+/// The contributors whose display name is `text` (reflow2's `contributors_named`), read by `name`, an indexed
+/// property (detailed design 6, section 6), where reflow2 read every contributor. reflow2 compared names trimmed
+/// and without regard to case; a read by key finds the name as given, trimmed.
+fn contributors_named<R: Reader + ?Sized>(
+    reader: &R,
+    text: &str,
+) -> Result<Vec<String>, GraphError> {
+    let want = text.trim();
+    if want.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut ids = Vec::new();
+    for c in reader.records_by_property("Contributor", "name", &Value::String(want.to_string()))? {
+        ids.push(c?.id);
+    }
+    ids.sort();
+    Ok(ids)
+}
+
+/// reflow2's hint when a display name is given where a contributor's id belongs (`contributor_name_hint`).
+pub fn contributor_name_hint<R: Reader + ?Sized>(
+    reader: &R,
+    text: &str,
+) -> Result<Option<String>, GraphError> {
+    let ids = contributors_named(reader, text)?;
+    let why = "A Contributor is named by its id, never by its display name, so that the record names one person \
+               for certain.";
+    Ok(match ids.as_slice() {
+        [] => None,
+        [one] => Some(format!(
+            "`{text}` is the display name of Contributor `{one}`: pass its id, `{one}`. {why}"
+        )),
+        many => Some(format!(
+            "`{text}` is the display name of {} Contributors ({}): pass the id of the one you mean. {why}",
+            many.len(),
+            many.iter()
+                .map(|id| format!("`{id}`"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        )),
+    })
+}
+
+/// A contributor must exist under `id` for `tool` to name them (reflow2's `require_contributor`); the refusal is
+/// reflow2's, as its validation error reads: an actor by that id is the wrong kind; a display name gets the hint.
+pub fn require_contributor<R: Reader + ?Sized>(
+    reader: &R,
+    id: &str,
+    tool: &str,
+    verb: &str,
+) -> Result<Result<(), String>, GraphError> {
+    if reader.record("Contributor", id)?.is_some() {
+        return Ok(Ok(()));
+    }
+    let message = if reader.record("Actor", id)?.is_some() {
+        format!(
+            "'{id}' EXISTS BUT IS AN Actor, and `{tool}` needs a Contributor — so this is a wrong TYPE, not a wrong \
+             id, and looking for a better id will not find one. The two are different on purpose: an Actor is a \
+             role the DESIGNED SYSTEM interacts with, a Contributor is a person who works on the design. To \
+             {verb}, call `add_contributor` for the human (its id may differ from '{id}'), then call `{tool}` \
+             again with that id."
+        )
+    } else if let Some(hint) = contributor_name_hint(reader, id)? {
+        format!("no Contributor has the id '{id}', so there is nobody to {verb}. {hint}")
+    } else {
+        format!(
+            "no Contributor '{id}' exists yet, so there is nobody to {verb}. CALL `add_contributor` FIRST with id \
+             '{id}', then call `{tool}` again. (reflow2 will not invent the person: authorship nobody declared is \
+             a name no colleague can ask about.)"
+        )
+    };
+    Ok(Err(format!(
+        "Validation error on Contributor.contributor_id: {message}"
+    )))
+}
+
+/// An approver named must be a contributor of this design (reflow2's `approver_must_exist`), in its words.
+pub fn approver_must_exist<R: Reader + ?Sized>(
+    reader: &R,
+    approver: Option<&str>,
+    tool: &str,
+) -> Result<Result<(), String>, GraphError> {
+    let Some(who) = approver else {
+        return Ok(Ok(()));
+    };
+    if reader.record("Contributor", who)?.is_some() {
+        return Ok(Ok(()));
+    }
+    Ok(Err(match contributor_name_hint(reader, who)? {
+        Some(hint) => format!(
+            "`{tool}`: no Contributor has the id `{who}` in this design, so nothing was written. {hint}"
+        ),
+        None => format!(
+            "`{tool}`: no Contributor `{who}` in this design, so nothing was written. An approver who does not \
+             exist would attach the owner's authority to a name nobody can check. Create them with \
+             add_contributor first, or check the id."
+        ),
+    }))
+}
+
+/// The roles an author link may carry, in their order (reflow2's `AUTHORED_ROLES`).
+pub const AUTHORED_ROLES: [&str; 3] = ["author", "reviewer", "approver"];
+
+/// The property holding when a role acted (reflow2's `role_date_key`).
+pub fn role_date_key(role: &str) -> &'static str {
+    match role {
+        "reviewer" => "reviewed_at",
+        "approver" => "approved_at",
+        _ => "authored_at",
+    }
+}
+
+/// The property listing the agents a role acted through (reflow2's `role_via_key`).
+pub fn role_via_key(role: &str) -> &'static str {
+    match role {
+        "reviewer" => "reviewed_via",
+        "approver" => "approved_via",
+        _ => "authored_via",
+    }
+}
+
+fn list_of_strings(v: Option<&Value>) -> Vec<String> {
+    match v {
+        Some(Value::List(items)) => items
+            .iter()
+            .filter_map(|x| x.as_str().map(str::to_string))
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+fn roles_value(mut roles: Vec<String>) -> Value {
+    roles.sort_by_key(|r| {
+        AUTHORED_ROLES
+            .iter()
+            .position(|k| k == r)
+            .unwrap_or(usize::MAX)
+    });
+    roles.dedup();
+    Value::List(roles.into_iter().map(Value::String).collect())
+}
+
+/// An author link written before roles were a set, its `role` and `acted_at` folded into `roles` and the role's
+/// date (reflow2's `normalize_authored_by_props`). `exchange` folds the same on import, with its own copy, as it
+/// may not use `kinds`.
+fn normalize(props: &mut Properties) {
+    let legacy_role = props
+        .remove("role")
+        .and_then(|v| v.as_str().map(str::to_string));
+    let legacy_at = props
+        .remove("acted_at")
+        .and_then(|v| v.as_str().map(str::to_string));
+    if matches!(props.get("roles"), Some(Value::List(_))) {
+        return;
+    }
+    let mut roles = list_of_strings(props.get("roles"));
+    let role = legacy_role.unwrap_or_else(|| "author".to_string());
+    if !roles.contains(&role) {
+        roles.push(role.clone());
+    }
+    if let Some(at) = legacy_at {
+        let key = role_date_key(&role);
+        if !props.contains_key(key) {
+            props.insert(key.to_string(), Value::String(at));
+        }
+    }
+    props.insert("roles".into(), roles_value(roles));
+}
+
+/// Draw or add to the author link from the record `from_type`/`from_id` to the contributor `who`, with `role`
+/// (reflow2's core `authored_by`): one link per record and contributor, its roles a set; the role's date when
+/// `acted_at` is given; the acting agent, when one is named and is not `who`, in the role's `_via` list. A role
+/// outside [`AUTHORED_ROLES`] and a contributor who does not exist are refused in reflow2's words.
+pub fn authored_by(
+    batch: &mut Batch,
+    from_type: &str,
+    from_id: &str,
+    who: &str,
+    role: &str,
+    acted_at: Option<&str>,
+) -> Result<Result<(), String>, GraphError> {
+    if !AUTHORED_ROLES.contains(&role) {
+        return Ok(Err(format!(
+            "Validation error on AUTHORED_BY.role: '{role}' is not an AUTHORED_BY role (one of {})",
+            AUTHORED_ROLES.join(", ")
+        )));
+    }
+    if let Err(words) = require_contributor(&*batch, who, "authored_by", "author this")? {
+        return Ok(Err(words));
+    }
+    let mut props = match batch.link("AUTHORED_BY", from_id, who)? {
+        Some(existing) => {
+            let mut p = existing.properties;
+            normalize(&mut p);
+            p
+        }
+        None => Properties::new(),
+    };
+    let mut roles = list_of_strings(props.get("roles"));
+    if !roles.iter().any(|r| r == role) {
+        roles.push(role.to_string());
+    }
+    props.insert("roles".into(), roles_value(roles));
+    if let Some(at) = acted_at {
+        props.insert(role_date_key(role).into(), Value::String(at.to_string()));
+    }
+    let facts: WriterFacts = batch.writer_facts().clone();
+    if let Some(agent) = facts.acting_agent.as_deref().filter(|a| *a != who) {
+        let key = role_via_key(role);
+        let mut via = list_of_strings(props.get(key));
+        via.push(agent.to_string());
+        via.sort();
+        via.dedup();
+        props.insert(
+            key.into(),
+            Value::List(via.into_iter().map(Value::String).collect()),
+        );
+    }
+    batch.put_link("AUTHORED_BY", from_type, from_id, "Contributor", who, props)?;
+    Ok(Ok(()))
+}
+
+/// The owner's signature on a record: the author link with the role `approver` (reflow2's `sign_as_approver`).
+pub fn sign_as_approver(
+    batch: &mut Batch,
+    record_type: &str,
+    id: &str,
+    approver: Option<&str>,
+    acted_at: Option<&str>,
+) -> Result<Result<(), String>, GraphError> {
+    match approver {
+        Some(who) => authored_by(batch, record_type, id, who, "approver", acted_at),
+        None => Ok(Ok(())),
+    }
 }
 
 #[cfg(test)]

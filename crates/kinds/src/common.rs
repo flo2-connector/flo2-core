@@ -1,10 +1,16 @@
 //! The shared part of `kinds` (detailed design 6, section 2): what more than one unit reads. Build 3 of 8 carries
 //! the definitions `views` and `search` are handed, the near-match check a constructor makes before it writes, and
-//! how old a record's claim is; build 4 adds the type of the record an id names and the table of which stored values
-//! settle intent; the rest of it comes with the units that need it.
+//! how old a record's claim is; build 4 adds the type of the record an id names, the owner's word (the table of
+//! which stored values settle intent, the gate on a settle, the signature), a record's fields and the
+//! revise-or-create write, keeping a revised record's earlier content, the links drawn, and the writer's credit
+//! and check. Prose currency comes with the status moves that use it.
 
 pub mod claim_age;
+pub mod credit;
 pub mod definitions;
+pub mod drawn;
+pub mod fields;
+pub mod keep_prior;
 pub mod near_match;
 pub mod owners_word;
 pub mod resolve;

@@ -191,6 +191,7 @@ name = "callpath"
 version = "0.1.0"
 dependencies = [
  "graph",
+ "kinds",
  "rmcp",
  "serde_json",
  "tools",
@@ -822,6 +823,7 @@ dependencies = [
  "schema",
  "search",
  "serde",
+ "serde_json",
  "views",
 ]
 

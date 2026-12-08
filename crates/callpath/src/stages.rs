@@ -193,6 +193,19 @@ impl Program {
             files,
             today,
         };
+        // Stage 4, its part on the design: a write's writer and acting agent must be contributors the design
+        // holds, checked by `kinds` on a read view before any batch is opened, and refused in reflow2's words in a
+        // reply marked as an error (detailed design 12, "Checking and crediting the writer"). reflow2's refusal of
+        // a caller the gateway names and the design does not know (`unknown_caller_refusal`) comes with the
+        // gateway, in build 7 of 8.
+        if writes {
+            match kinds::common::credit::check_writer(&design.design().view(), &writer_facts(facts))
+            {
+                Ok(Ok(())) => {}
+                Ok(Err(words)) => return Ok(refused_before_running(words)),
+                Err(e) => return Err(ErrorData::internal_error(e.to_string(), None)),
+            }
+        }
         let answer = match tool.handler {
             Handler::Reads(handler) => handler(&given, &design.design().view()),
             Handler::Writes(handler) => {
@@ -207,6 +220,12 @@ impl Program {
                 };
                 let answer = handler(&given, &mut batch);
                 if answer.commits() {
+                    // Stage 7: the writer's credit, then the commit. A failed credit fails the batch, and nothing
+                    // is written (decided on 2026-12-05; interface 13).
+                    if let Err(e) = kinds::common::credit::credit(&mut batch) {
+                        batch.discard();
+                        return Err(ErrorData::internal_error(e.to_string(), None));
+                    }
                     if let Err(e) = batch.commit() {
                         return Err(ErrorData::internal_error(e.to_string(), None));
                     }
@@ -215,7 +234,8 @@ impl Program {
                 }
                 answer
             }
-            // An import opens its own batch, in `exchange`, and commits or lets it go there.
+            // An import opens its own batch, in `exchange`, and commits or lets it go there. It credits nobody
+            // (detailed design 8, choice X1).
             Handler::Imports(handler) => {
                 match handler(&given, design.design(), writer_facts(facts)) {
                     Ok(answer) => answer,

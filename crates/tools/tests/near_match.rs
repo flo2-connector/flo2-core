@@ -247,8 +247,7 @@ fn naming_what_was_rejected_lets_the_new_node_through_and_keeps_the_judgement() 
 }
 
 /// reflow2's `sharpening_the_existing_node_is_never_refused`. A call with an existing id is a revision, which the
-/// near-match check never refuses; revising a requirement comes with build 4 of 8, so here the call meets that
-/// refusal, and never the near-match one.
+/// near-match check never refuses: the record is revised, and the reply says what moved.
 #[test]
 fn sharpening_the_existing_node_is_never_refused_as_a_near_duplicate() {
     let f = seeded_with_idea_a();
@@ -259,18 +258,21 @@ fn sharpening_the_existing_node_is_never_refused_as_a_near_duplicate() {
     );
     neighbour["distinct_from"] = json!(["req:offline-sync"]);
     f.add(neighbour).unwrap();
-    let words = f
+    let revised = f
         .add(req(
             "req:offline-sync",
             "The reading store heals a lost reading",
             &format!("{IDEA_A} Sharpened: the window is 24 hours."),
         ))
-        .unwrap_err();
-    assert!(!words.contains("was NOT created"), "{words}");
-    assert!(
-        words.contains("revising one is not carried by this build"),
-        "{words}"
-    );
+        .unwrap();
+    assert!(revised.get("search_first").is_none(), "{revised:#}");
+    let fields: Vec<&str> = revised["revision"]["replaced"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["field"].as_str().unwrap())
+        .collect();
+    assert_eq!(fields, ["statement"], "{revised:#}");
 }
 
 #[test]
@@ -569,10 +571,10 @@ fn a_check_that_could_not_search_says_so_and_claims_nothing() {
     );
 }
 
-/// The refusal is the check's alone: `replaces`, which comes with build 4 of 8, is still refused in plain words
-/// before anything is searched or written.
+/// The third way past the check: `replaces` names the near match, so nothing is refused; the old record's
+/// ending is recorded and the new one OBSOLETES it.
 #[test]
-fn replaces_is_refused_in_plain_words_until_it_is_carried() {
+fn replaces_takes_the_near_matchs_place_and_records_its_ending() {
     let f = seeded_with_idea_a();
     let mut args = req(
         "req:cumulative-totals",
@@ -580,10 +582,20 @@ fn replaces_is_refused_in_plain_words_until_it_is_carried() {
         IDEA_B,
     );
     args["replaces"] = json!(["req:offline-sync"]);
-    let words = f.add(args).unwrap_err();
-    assert!(
-        words.starts_with("`add_requirement` was given `replaces`, which this build of flo2-core does not carry yet"),
-        "{words}"
+    let made = f.add(args).unwrap();
+    assert_eq!(
+        made["edges_drawn"],
+        json!(["req:cumulative-totals OBSOLETES req:offline-sync"]),
+        "{made:#}"
     );
-    assert!(!f.holds("Requirement", "req:cumulative-totals"));
+    assert_eq!(made["replaced"][0]["replaced"], "req:offline-sync");
+    assert_eq!(
+        made["replaced"][0]["change_event"],
+        "chg:replaced:req:offline-sync:by:req:cumulative-totals"
+    );
+    assert!(f.holds("Requirement", "req:cumulative-totals"));
+    assert!(
+        f.holds("Requirement", "req:offline-sync"),
+        "a replaced record stays"
+    );
 }
