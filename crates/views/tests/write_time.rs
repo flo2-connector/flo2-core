@@ -49,7 +49,9 @@ fn grown(backend: Backend, size: usize) -> (common::TestDesign, Views) {
     for i in 0..size / 2 {
         b.put_link(
             "DEPENDS_ON",
+            "Requirement",
             &record_id(i),
+            "Requirement",
             &record_id(i + 1),
             Properties::new(),
         )
@@ -59,8 +61,15 @@ fn grown(backend: Backend, size: usize) -> (common::TestDesign, Views) {
         let id = format!("dec:{k}");
         b.put_record("Decision", &id, decision("accepted"), Expect::New)
             .unwrap();
-        b.put_link("OBSOLETES", &id, &record_id(k * 100), Properties::new())
-            .unwrap();
+        b.put_link(
+            "OBSOLETES",
+            "Decision",
+            &id,
+            "Requirement",
+            &record_id(k * 100),
+            Properties::new(),
+        )
+        .unwrap();
     }
     b.commit().unwrap();
     // Asked once, so the withdrawn set is held and moved forward at every commit from here on.
@@ -81,7 +90,9 @@ fn timed_write(design: &Design, size: usize, run: usize) -> Duration {
             .unwrap();
         b.put_link(
             "DEPENDS_ON",
+            "Requirement",
             &id,
+            "Requirement",
             &record_id(j * size / MADE),
             Properties::new(),
         )
@@ -96,8 +107,15 @@ fn timed_write(design: &Design, size: usize, run: usize) -> Duration {
     }
     b.put_record("Decision", "dec:new", decision("accepted"), Expect::New)
         .unwrap();
-    b.put_link("OBSOLETES", "dec:new", "new:00", Properties::new())
-        .unwrap();
+    b.put_link(
+        "OBSOLETES",
+        "Decision",
+        "dec:new",
+        "Requirement",
+        "new:00",
+        Properties::new(),
+    )
+    .unwrap();
     let receipt = b.commit().unwrap();
     let took = started.elapsed();
     assert!(receipt.committed && receipt.consumer_failures.is_empty());

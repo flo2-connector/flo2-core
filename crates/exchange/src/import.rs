@@ -1,7 +1,8 @@
 // From reflow2 0.105.0 crates/reflow2-core/src/export.rs (`import_graph_with`, `import_document`, `ImportReport`,
 // `ImportOptions`, `integrity_note`, `provenance_note`, `removed_note`), identity.rs (`adopt_on_import`,
-// `would_adopt_on_import`), graph.rs (`holds_a_design`), intent.rs (`SETTLING`, `newly_settles`,
-// `more_than_a_proposal`, `approval_more_than_a_proposal`, `has_approver`) and reflow2-mcp settles.rs
+// `would_adopt_on_import`), graph.rs (`holds_a_design`), intent.rs (`SettleWhen`, `newly_settles`,
+// `more_than_a_proposal`, `approval_more_than_a_proposal`, `has_approver`; its `SETTLING` table is `kinds`',
+// handed in) and reflow2-mcp settles.rs
 // (`SettleWatch`). Written into one import batch, which only this module opens (interface 7, rule 4).
 //! Reading a document into one import batch (detailed design 8, file `import.rs`; interface 11, section 4).
 //!
@@ -152,13 +153,14 @@ pub const BEHIND_HAZARD: &str = "Everything in it still reads, but every write T
 
 // ---- which stored values settle intent (reflow2's `intent::SETTLING`) ----------------------------------------
 
-// DESIGN-QUESTION: `proposals_only` and the count of records settled without a signature need reflow2's table of
-// which stored values settle intent. `exchange` may use only `graph` and `schema`, so the table is copied here from
-// reflow2 0.105.0's `intent.rs`, the one place `exchange` reads it; when `kinds` carries the same table it can be
-// handed in instead.
-enum SettleWhen {
-    NotIn(&'static [&'static str]),
-    In(&'static [&'static str]),
+/// When a stored value settles intent: one row's rule of reflow2's `intent::SETTLING`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SettleWhen {
+    /// Any stated value but these, the values a record lands at.
+    NotIn(Vec<String>),
+    /// One of these.
+    In(Vec<String>),
+    /// Any stated value.
     Present,
 }
 
@@ -168,36 +170,38 @@ impl SettleWhen {
         match self {
             SettleWhen::Present => value.is_some(),
             SettleWhen::NotIn(landing) => value.is_some_and(|v| match v.as_str() {
-                Some(s) => !landing.contains(&s),
+                Some(s) => !landing.iter().any(|l| l == s),
                 None => true,
             }),
             SettleWhen::In(set) => value
                 .and_then(Value::as_str)
-                .is_some_and(|s| set.contains(&s)),
+                .is_some_and(|s| set.iter().any(|x| x == s)),
         }
     }
 }
 
-const SETTLING: &[(&str, &str, SettleWhen)] = &[
-    ("Requirement", "status", SettleWhen::NotIn(&["proposed"])),
-    (
-        "Decision",
-        "status",
-        SettleWhen::In(&["accepted", "deferred", "contested"]),
-    ),
-    ("DesignRule", "enforced", SettleWhen::Present),
-    (
-        "DesignEpoch",
-        "status",
-        SettleWhen::In(&["deferred", "dropped", "superseded"]),
-    ),
-];
+/// One row of the table of which stored values settle intent: a record type, the property read, and when its
+/// value settles. `proposals_only` and the report's count of records arriving settled without a signature read it.
+/// The table is `kinds`', handed in by `tools` for each import and never copied here: `exchange` may use only
+/// `graph` and `schema` (owner's word of 2026-12-08; detailed design 8).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SettleRule {
+    /// The record type the row is for.
+    pub record_type: String,
+    /// The property whose value settles.
+    pub property: String,
+    /// When it settles.
+    pub when: SettleWhen,
+}
 
-fn settling_property(node_type: &str) -> Option<(&'static str, &'static SettleWhen)> {
-    SETTLING
+fn settling_property<'t>(
+    settling: &'t [SettleRule],
+    node_type: &str,
+) -> Option<(&'t str, &'t SettleWhen)> {
+    settling
         .iter()
-        .find(|(t, _, _)| *t == node_type)
-        .map(|(_, p, w)| (*p, w))
+        .find(|r| r.record_type == node_type)
+        .map(|r| (r.property.as_str(), &r.when))
 }
 
 fn shown(v: &Value) -> String {
@@ -210,12 +214,13 @@ fn shown(v: &Value) -> String {
 
 /// `Decision dec:x status=accepted` when writing `after` over `stored` settles intent anew.
 fn newly_settles(
+    settling: &[SettleRule],
     node_type: &str,
     id: &str,
     stored: Option<&Properties>,
     after: &Properties,
 ) -> Option<String> {
-    let (property, when) = settling_property(node_type)?;
+    let (property, when) = settling_property(settling, node_type)?;
     let new = after.get(property).filter(|v| !v.is_null());
     if !when.settles(new) {
         return None;
@@ -234,14 +239,15 @@ fn newly_settles(
 
 /// Why writing `after` over `stored` is more than a proposal, in reflow2's words; `None` when it only proposes.
 fn more_than_a_proposal(
+    settling: &[SettleRule],
     node_type: &str,
     id: &str,
     stored: Option<&Properties>,
     after: &Properties,
 ) -> Option<String> {
-    let (property, _) = settling_property(node_type)?;
+    let (property, _) = settling_property(settling, node_type)?;
     let Some(stored) = stored else {
-        return newly_settles(node_type, id, None, after).map(|settle| {
+        return newly_settles(settling, node_type, id, None, after).map(|settle| {
             format!(
                 "this import takes proposals only, and this record arrives settled ({settle}): \
                  settling a record is its owner's act on the design, never a file's"
@@ -436,11 +442,13 @@ fn later_version_refusal(written_by: &str) -> String {
 
 /// Import `doc` into `design`, in one import batch opened here, waiting up to `wait` for the design. Faults are
 /// collected; on any, nothing is written: a check reports them and an import is refused with all of them. A check
-/// always lets its batch go.
+/// always lets its batch go. `settling` is the table of which stored values settle intent, handed in from `kinds`
+/// (see [`SettleRule`]).
 pub fn import(
     design: &Design,
     doc: &ExportDocument,
     options: ImportOptions,
+    settling: &[SettleRule],
     facts: WriterFacts,
     wait: Duration,
 ) -> Result<ImportReport, ExchangeError> {
@@ -464,7 +472,7 @@ pub fn import(
     let mut batch = design.import_batch(wait, facts, false)?;
     // The writer is held, so the last commit is the batch's own base: the design before the import.
     let base = design.view();
-    let outcome = walk(design, &base, &mut batch, doc, options);
+    let outcome = walk(design, &base, &mut batch, doc, options, settling);
     match outcome {
         Ok(report) if !options.check_only && report.faults.is_empty() => {
             batch.commit()?;
@@ -484,6 +492,7 @@ fn walk(
     batch: &mut Batch,
     doc: &ExportDocument,
     options: ImportOptions,
+    settling: &[SettleRule],
 ) -> Result<ImportReport, ExchangeError> {
     let schema = schema::the_schema();
 
@@ -533,7 +542,7 @@ fn walk(
     let mut watched: Vec<(String, String, Option<Properties>)> = Vec::new();
     if !options.check_only {
         for n in &doc.nodes {
-            if settling_property(&n.node_type).is_some() {
+            if settling_property(settling, &n.node_type).is_some() {
                 let stored = if schema.record_type(&n.node_type).is_some() {
                     base.record(&n.node_type, &n.node_id)?.map(|r| r.properties)
                 } else {
@@ -624,8 +633,13 @@ fn walk(
                     .map(|r| r.properties)
                     .unwrap_or_default();
                 if options.proposals_only
-                    && let Some(why) =
-                        more_than_a_proposal(&n.node_type, &n.node_id, before.as_ref(), &stored)
+                    && let Some(why) = more_than_a_proposal(
+                        settling,
+                        &n.node_type,
+                        &n.node_id,
+                        before.as_ref(),
+                        &stored,
+                    )
                 {
                     faults.push(format!("nodes[{index}] {}: {why}", n.node_id));
                 }
@@ -753,7 +767,7 @@ fn walk(
                 .map(|h| format!(" — {h}"))
                 .unwrap_or_default()
         };
-        match batch.put_imported_link(edge_type, &e.from_id, &e.to_id, props) {
+        match batch.put_imported_link(edge_type, &ft, &e.from_id, &tt, &e.to_id, props) {
             Ok(ImportWrite::Written(_)) => {
                 edges_written += 1;
                 let stored = batch
@@ -858,7 +872,8 @@ fn walk(
         let Some(after) = batch.record(node_type, id)? else {
             continue;
         };
-        if let Some(settle) = newly_settles(node_type, id, stored.as_ref(), &after.properties)
+        if let Some(settle) =
+            newly_settles(settling, node_type, id, stored.as_ref(), &after.properties)
             && !has_approver(batch, id)?
         {
             settled_without_approver.push(settle);

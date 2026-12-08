@@ -578,9 +578,33 @@ mod tests {
             Expect::New,
         )
         .unwrap();
-        b.put_link("DEPENDS_ON", "x", "xy", props! {}).unwrap();
-        b.put_link("DEPENDS_ON", "xy", "y", props! {}).unwrap();
-        b.put_link("DEPENDS_ON", "y", "x", props! {}).unwrap();
+        b.put_link(
+            "DEPENDS_ON",
+            "Capability",
+            "x",
+            "Requirement",
+            "xy",
+            props! {},
+        )
+        .unwrap();
+        b.put_link(
+            "DEPENDS_ON",
+            "Requirement",
+            "xy",
+            "Requirement",
+            "y",
+            props! {},
+        )
+        .unwrap();
+        b.put_link(
+            "DEPENDS_ON",
+            "Requirement",
+            "y",
+            "Capability",
+            "x",
+            props! {},
+        )
+        .unwrap();
         b.commit().unwrap();
 
         let view = design.view();

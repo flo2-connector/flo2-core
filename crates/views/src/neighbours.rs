@@ -134,17 +134,40 @@ mod tests {
         }
         b.put_link(
             "DEPENDS_ON",
+            "Requirement",
             "req:a",
+            "Requirement",
             "req:c",
             props! {"input" => "c first"},
         )
         .unwrap();
-        b.put_link("DEPENDS_ON", "req:a", "req:b", props! {})
-            .unwrap();
-        b.put_link("CONTRADICTS", "req:a", "req:d", props! {})
-            .unwrap();
-        b.put_link("DEPENDS_ON", "req:d", "req:a", props! {})
-            .unwrap();
+        b.put_link(
+            "DEPENDS_ON",
+            "Requirement",
+            "req:a",
+            "Requirement",
+            "req:b",
+            props! {},
+        )
+        .unwrap();
+        b.put_link(
+            "CONTRADICTS",
+            "Requirement",
+            "req:a",
+            "Requirement",
+            "req:d",
+            props! {},
+        )
+        .unwrap();
+        b.put_link(
+            "DEPENDS_ON",
+            "Requirement",
+            "req:d",
+            "Requirement",
+            "req:a",
+            props! {},
+        )
+        .unwrap();
         b.commit().unwrap();
         design
     }
@@ -213,8 +236,15 @@ mod tests {
         let mut b = design
             .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))
             .unwrap();
-        b.put_link("CONTRADICTS", "req:b", "req:a", props! {})
-            .unwrap();
+        b.put_link(
+            "CONTRADICTS",
+            "Requirement",
+            "req:b",
+            "Requirement",
+            "req:a",
+            props! {},
+        )
+        .unwrap();
         let found = neighbours(&b, "req:a", Some(&["CONTRADICTS".to_string()])).unwrap();
         assert_eq!(
             lines(&found),

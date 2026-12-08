@@ -8,4 +8,4 @@ pub mod decision;
 pub mod requirement;
 pub mod typed_links;
 
-pub use common::definitions::{search_definitions, view_definitions};
+pub use common::definitions::{search_definitions, settle_definitions, view_definitions};

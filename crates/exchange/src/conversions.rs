@@ -508,10 +508,17 @@ pub fn repair_pairs(
                 match twin.strays_become.as_deref() {
                     Some(other) => {
                         if batch.link(other, owner, &far)?.is_none()
-                            && let Some(_far_type) =
+                            && let Some(far_type) =
                                 resolve_named(batch, &Properties::new(), pair, &far)?
                         {
-                            batch.put_link(other, owner, &far, Properties::new())?;
+                            batch.put_link(
+                                other,
+                                &owner_record.record_type,
+                                owner,
+                                &far_type,
+                                &far,
+                                Properties::new(),
+                            )?;
                         }
                         r.moved.push(format!(
                             "{} {from} -> {to} became {other} {owner} -> {far} ({}.{} names {names})",
@@ -533,9 +540,19 @@ pub fn repair_pairs(
             }
             let (f, t) = ends(twin.names, owner, &v);
             let there = batch.link(&twin.edge, &f, &t)?.is_some();
-            if there || resolve_named(batch, &owner_record.properties, pair, &v)?.is_some() {
-                if !there {
-                    batch.put_link(&twin.edge, &f, &t, Properties::new())?;
+            let named_type = if there {
+                None
+            } else {
+                resolve_named(batch, &owner_record.properties, pair, &v)?
+            };
+            if there || named_type.is_some() {
+                if let Some(named_type) = named_type.as_deref() {
+                    let owner_type = owner_record.record_type.as_str();
+                    let (from_type, to_type) = match twin.names {
+                        TwinEnd::Source => (named_type, owner_type),
+                        TwinEnd::Target => (owner_type, named_type),
+                    };
+                    batch.put_link(&twin.edge, from_type, &f, to_type, &t, Properties::new())?;
                 }
                 r.added.push(format!(
                     "{} {f} -> {t} (the copy of {}.{})",

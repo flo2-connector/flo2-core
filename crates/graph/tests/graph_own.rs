@@ -167,7 +167,14 @@ fn each_refusal_comes_back_in_reflow2s_words() {
         "Unknown node type: Nothing"
     );
     assert_eq!(
-        refused(b.put_link("NOTHING", "req:a", "req:a", props! {})),
+        refused(b.put_link(
+            "NOTHING",
+            "Requirement",
+            "req:a",
+            "Requirement",
+            "req:a",
+            props! {}
+        )),
         "Unknown edge type: NOTHING"
     );
     assert_eq!(
@@ -175,8 +182,15 @@ fn each_refusal_comes_back_in_reflow2s_words() {
         "Node not found: Requirement req:none"
     );
     assert_eq!(
-        refused(b.put_link("DEPENDS_ON", "req:a", "req:none", props! {})),
-        "Node not found: req:none"
+        refused(b.put_link(
+            "DEPENDS_ON",
+            "Requirement",
+            "req:a",
+            "Requirement",
+            "req:none",
+            props! {}
+        )),
+        "Node not found: Requirement req:none"
     );
     assert_eq!(
         refused(b.put_record("Requirement", "req:a", req("A"), Expect::New)),
@@ -222,7 +236,14 @@ fn each_refusal_comes_back_in_reflow2s_words() {
         "{dangling}"
     );
     let itself = b
-        .put_link("DEPENDS_ON", "req:a", "req:a", props! {})
+        .put_link(
+            "DEPENDS_ON",
+            "Requirement",
+            "req:a",
+            "Requirement",
+            "req:a",
+            props! {},
+        )
         .unwrap_err();
     assert!(matches!(itself, GraphError::LinksToItself { .. }));
     assert!(

@@ -43,8 +43,15 @@ fn an_agent_adds_a_requirement_and_reads_it_back() {
     assert!(outcome.undeclared.is_empty());
     b.put_record("Capability", "cap:login", cap("Log in"), Expect::New)
         .unwrap();
-    b.put_link("SATISFIES", "cap:login", "req:sign-in", props! {})
-        .unwrap();
+    b.put_link(
+        "SATISFIES",
+        "Capability",
+        "cap:login",
+        "Requirement",
+        "req:sign-in",
+        props! {},
+    )
+    .unwrap();
     let receipt = b.commit().unwrap();
     assert!(receipt.committed);
     assert_eq!(receipt.commit.get(), 2);
@@ -247,10 +254,24 @@ fn a_view_taken_before_a_commit_reads_the_same_records_links_counts_and_derived_
         .unwrap();
     b.put_record("Capability", "cap:x", cap("X"), Expect::New)
         .unwrap();
-    b.put_link("DEPENDS_ON", "req:a", "req:b", props! {})
-        .unwrap();
-    b.put_link("SATISFIES", "cap:x", "req:b", props! {})
-        .unwrap();
+    b.put_link(
+        "DEPENDS_ON",
+        "Requirement",
+        "req:a",
+        "Requirement",
+        "req:b",
+        props! {},
+    )
+    .unwrap();
+    b.put_link(
+        "SATISFIES",
+        "Capability",
+        "cap:x",
+        "Requirement",
+        "req:b",
+        props! {},
+    )
+    .unwrap();
     b.commit().unwrap();
 
     let held = design.view();
@@ -265,8 +286,15 @@ fn a_view_taken_before_a_commit_reads_the_same_records_links_counts_and_derived_
     b.delete_link("DEPENDS_ON", "req:a", "req:b").unwrap();
     b.change_record("Requirement", "req:a", props! {"priority" => "low"}, &[])
         .unwrap();
-    b.put_link("DEPENDS_ON", "req:c", "req:b", props! {})
-        .unwrap();
+    b.put_link(
+        "DEPENDS_ON",
+        "Requirement",
+        "req:c",
+        "Requirement",
+        "req:b",
+        props! {},
+    )
+    .unwrap();
     b.delete_record("Capability", "cap:x").unwrap();
     let receipt = b.commit().unwrap();
     assert!(receipt.consumer_failures.is_empty());
@@ -295,8 +323,15 @@ fn a_read_inside_a_batch_sees_its_writes_and_a_view_taken_at_the_same_moment_doe
     let mut b = batch(&design);
     b.put_record("Requirement", "req:new", req("New"), Expect::New)
         .unwrap();
-    b.put_link("DEPENDS_ON", "req:new", "req:old", props! {})
-        .unwrap();
+    b.put_link(
+        "DEPENDS_ON",
+        "Requirement",
+        "req:new",
+        "Requirement",
+        "req:old",
+        props! {},
+    )
+    .unwrap();
     b.delete_record("Requirement", "req:old").unwrap();
     b.put_record("Requirement", "req:old", req("Old again"), Expect::New)
         .unwrap();
@@ -342,8 +377,15 @@ fn a_read_inside_a_batch_sees_its_writes_and_a_view_taken_at_the_same_moment_doe
     assert!(all(view.records_by_property("Requirement", "name", &"New".into())).is_empty());
 
     // A link the batch put is read through the batch and not through the view.
-    b.put_link("DEPENDS_ON", "req:new", "req:old", props! {})
-        .unwrap();
+    b.put_link(
+        "DEPENDS_ON",
+        "Requirement",
+        "req:new",
+        "Requirement",
+        "req:old",
+        props! {},
+    )
+    .unwrap();
     assert!(
         b.link("DEPENDS_ON", "req:new", "req:old")
             .unwrap()
@@ -372,8 +414,15 @@ fn going_back_to_a_mark_undoes_exactly_the_writes_made_since_it(backend: Backend
         .unwrap();
     b.put_record("Requirement", "req:d", req("D"), Expect::New)
         .unwrap();
-    b.put_link("DEPENDS_ON", "req:c", "req:d", props! {})
-        .unwrap();
+    b.put_link(
+        "DEPENDS_ON",
+        "Requirement",
+        "req:c",
+        "Requirement",
+        "req:d",
+        props! {},
+    )
+    .unwrap();
     b.commit().unwrap();
 
     let mut b = batch(&design);
@@ -389,8 +438,15 @@ fn going_back_to_a_mark_undoes_exactly_the_writes_made_since_it(backend: Backend
         .unwrap();
     b.change_record("Requirement", "req:a", props! {"priority" => "low"}, &[])
         .unwrap();
-    b.put_link("DEPENDS_ON", "req:a", "req:b", props! {})
-        .unwrap();
+    b.put_link(
+        "DEPENDS_ON",
+        "Requirement",
+        "req:a",
+        "Requirement",
+        "req:b",
+        props! {},
+    )
+    .unwrap();
     b.delete_record("Requirement", "req:c").unwrap();
     b.set_name("not kept");
     // A later mark: going back to it undoes only what came after it.
@@ -507,7 +563,15 @@ fn opening_a_design_of_10000_records_reads_a_fixed_small_number_of_keys(backend:
     }
     for i in 0..2_000 {
         let (from, to) = (format!("req:{i:05}"), format!("req:{:05}", i + 1));
-        b.put_link("DEPENDS_ON", &from, &to, props! {}).unwrap();
+        b.put_link(
+            "DEPENDS_ON",
+            "Requirement",
+            &from,
+            "Requirement",
+            &to,
+            props! {},
+        )
+        .unwrap();
     }
     b.commit().unwrap();
     assert_eq!(full.view().count_records(None).unwrap(), 10_000);
@@ -535,15 +599,47 @@ fn narrowing_links_by_type_reads_only_links_of_that_type(backend: Backend) {
         let id = format!("req:dep{i:03}");
         b.put_record("Requirement", &id, req("Dep"), Expect::New)
             .unwrap();
-        b.put_link("DEPENDS_ON", "req:hub", &id, props! {}).unwrap();
-        b.put_link("DEPENDS_ON", &id, "req:hub", props! {}).unwrap();
+        b.put_link(
+            "DEPENDS_ON",
+            "Requirement",
+            "req:hub",
+            "Requirement",
+            &id,
+            props! {},
+        )
+        .unwrap();
+        b.put_link(
+            "DEPENDS_ON",
+            "Requirement",
+            &id,
+            "Requirement",
+            "req:hub",
+            props! {},
+        )
+        .unwrap();
     }
     for i in 0..3 {
         let id = format!("cap:sat{i}");
         b.put_record("Capability", &id, cap("Sat"), Expect::New)
             .unwrap();
-        b.put_link("SATISFIES", "req:hub", &id, props! {}).unwrap();
-        b.put_link("SATISFIES", &id, "req:hub", props! {}).unwrap();
+        b.put_link(
+            "SATISFIES",
+            "Requirement",
+            "req:hub",
+            "Capability",
+            &id,
+            props! {},
+        )
+        .unwrap();
+        b.put_link(
+            "SATISFIES",
+            "Capability",
+            &id,
+            "Requirement",
+            "req:hub",
+            props! {},
+        )
+        .unwrap();
     }
     b.commit().unwrap();
     let view = design.view();
@@ -675,13 +771,27 @@ fn an_import_batch_runs_only_the_rules_registered_to_run_on_an_import_and_keeps_
         b.put_imported_record("Contributor", id, props! {"name" => id}, None)
             .unwrap();
     }
-    let forged = b.put_imported_link("AUTHORED_BY", "req:x", "con:other", props! {});
+    let forged = b.put_imported_link(
+        "AUTHORED_BY",
+        "Requirement",
+        "req:x",
+        "Contributor",
+        "con:other",
+        props! {},
+    );
     assert_eq!(
         forged.unwrap_err().to_string(),
         "a signature names only the caller, not 'con:other'"
     );
     assert!(matches!(
-        b.put_imported_link("AUTHORED_BY", "req:x", "con:me", props! {}),
+        b.put_imported_link(
+            "AUTHORED_BY",
+            "Requirement",
+            "req:x",
+            "Contributor",
+            "con:me",
+            props! {}
+        ),
         Ok(ImportWrite::Written(_))
     ));
     b.commit().unwrap();
@@ -824,11 +934,25 @@ fn writing_a_record_with_a_paired_property_writes_its_link_and_a_direct_put_of_i
     assert_eq!(paired_out_of_a(&b), ["HAS_TEMPORAL_FACT req:a -> fact:1"]);
     // Put directly where it agrees with the property, it is an ordinary put of a link already there, as in reflow2
     // 0.105.0 (interface 3 rule 8, reworded on the owner's word of 2026-12-06).
-    b.put_link("HAS_TEMPORAL_FACT", "req:a", "fact:1", props! {})
-        .unwrap();
+    b.put_link(
+        "HAS_TEMPORAL_FACT",
+        "Requirement",
+        "req:a",
+        "TemporalFact",
+        "fact:1",
+        props! {},
+    )
+    .unwrap();
     assert_eq!(paired_out_of_a(&b), ["HAS_TEMPORAL_FACT req:a -> fact:1"]);
     let stray = b
-        .put_link("HAS_TEMPORAL_FACT", "req:b", "fact:1", props! {})
+        .put_link(
+            "HAS_TEMPORAL_FACT",
+            "Requirement",
+            "req:b",
+            "TemporalFact",
+            "fact:1",
+            props! {},
+        )
         .unwrap_err();
     assert_eq!(
         stray.to_string(),
@@ -854,8 +978,15 @@ fn writing_a_record_with_a_paired_property_writes_its_link_and_a_direct_put_of_i
     );
     // After the commit, the agreeing put writes nothing at all.
     let mut b = batch(&design);
-    b.put_link("HAS_TEMPORAL_FACT", "req:a", "fact:1", props! {})
-        .unwrap();
+    b.put_link(
+        "HAS_TEMPORAL_FACT",
+        "Requirement",
+        "req:a",
+        "TemporalFact",
+        "fact:1",
+        props! {},
+    )
+    .unwrap();
     assert!(!b.commit().unwrap().committed);
 
     // Moving the property moves the link, in the same commit.
@@ -919,7 +1050,14 @@ fn an_imported_link_reads_each_ends_type_once_and_no_end_record_when_no_rule_ask
     for i in 0..99 {
         let (from, to) = (format!("req:{i:03}"), format!("req:{:03}", i + 1));
         assert!(matches!(
-            b.put_imported_link("DEPENDS_ON", &from, &to, props! {}),
+            b.put_imported_link(
+                "DEPENDS_ON",
+                "Requirement",
+                &from,
+                "Requirement",
+                &to,
+                props! {}
+            ),
             Ok(ImportWrite::Written(_))
         ));
     }
@@ -952,7 +1090,14 @@ fn a_batch_on_a_new_design_reads_only_its_own_writes(backend: Backend) {
     for i in 0..99 {
         let (from, to) = (format!("req:{i:03}"), format!("req:{:03}", i + 1));
         assert!(matches!(
-            b.put_imported_link("DEPENDS_ON", &from, &to, props! {}),
+            b.put_imported_link(
+                "DEPENDS_ON",
+                "Requirement",
+                &from,
+                "Requirement",
+                &to,
+                props! {}
+            ),
             Ok(ImportWrite::Written(_))
         ));
     }

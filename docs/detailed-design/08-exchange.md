@@ -28,7 +28,7 @@ One crate, `exchange`.
 |---|---|---|
 | `document.rs` | the export document: its fields, reading it, writing it in reflow2's order (types by name, records by id, links by type and ends, every name sorted), pretty-printed with a closing newline, and its content hash (SHA-256 of the compact sorted JSON of the design's id, records and links) | `export.rs` types, `content_hash` |
 | `export.rs` | writing the document from one view; leaving out an artifact's checksum when it equals its current acceptance, and saying so | `export.rs` `export_graph_carrying`, `current_acceptances` |
-| `import.rs` | reading a document into one import batch: every fault collected; `merge`, `add_only`, `proposals_only`, `check_only`, `accept_newer`; links with a missing end skipped and named; the report | `export.rs` `import_document` |
+| `import.rs` | reading a document into one import batch: every fault collected; `merge`, `add_only`, `proposals_only`, `check_only`, `accept_newer`; links with a missing end skipped and named; the report. The table of which stored values settle intent, which `proposals_only` and the report's count of records arriving settled without a signature need, is handed in by `tools` from `kinds`' definitions and never copied here (decided 2026-12-08) | `export.rs` `import_document`; `intent.rs` `SETTLING`, `newly_settles` |
 | `conversions.rs` | the one-time conversions: the older author link, the older link from an artifact to a verification, a whole number in a property declared as a fraction, an artifact's left-out checksum put back, and the paired property and link brought into step | `narrowing.rs` `EDGE_REWRITES`, `graph.rs` `normalize_authored_by_props`, `widen_ints_for_float_props`, `export.rs` `fill_accepted_checksum`, `twins.rs` `repair_stored_twins` |
 
 The public types: `ExportDocument`, `ImportOptions` (reflow2's arguments), `ImportReport` (what was written,
@@ -83,7 +83,10 @@ reflow2's order of steps, in one import batch:
    `proposals_only`; the registered rules of choice X2. Every fault is collected; none stops the run.
 4. Properties that name a record that is in neither the document nor the design are named in the report, not
    refused.
-5. Each link: skipped and named if an end is in neither the document nor the design; the older author link and
+5. Each link: each end's type taken from the document's own record with that id (the last, in the document's
+   order), else from the design (the first type by name holding it), as reflow2's import takes them, and handed
+   to `graph` with the link (decided 2026-12-08); skipped and named if an end is in neither the document nor the
+   design; the older author link and
    the older artifact link converted; the fault for `add_only`; checked against the schema; the registered rules
    of choice X2. A link from a record to itself that its type does not allow is kept, as the document holds it,
    and named.

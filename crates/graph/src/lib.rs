@@ -20,7 +20,7 @@
 //! let mut batch = design.batch(Duration::from_secs(1), WriterFacts::nobody("a test")).unwrap();
 //! batch.put_record("Requirement", "req:one", props! {"name" => "One", "statement" => "It works."}, Expect::New).unwrap();
 //! batch.put_record("Capability", "cap:one", props! {"name" => "Do it", "description" => "Does it."}, Expect::New).unwrap();
-//! batch.put_link("SATISFIES", "cap:one", "req:one", props! {}).unwrap();
+//! batch.put_link("SATISFIES", "Capability", "cap:one", "Requirement", "req:one", props! {}).unwrap();
 //! let receipt = batch.commit().unwrap();
 //! assert_eq!(receipt.changes.entries.len(), 3);
 //!

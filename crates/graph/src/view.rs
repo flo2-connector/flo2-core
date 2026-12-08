@@ -1370,8 +1370,24 @@ mod tests {
             let id = format!("req:dep{i:03}");
             b.put_record("Requirement", &id, req("Dep"), Expect::New)
                 .unwrap();
-            b.put_link("DEPENDS_ON", "req:hub", &id, props! {}).unwrap();
-            b.put_link("DEPENDS_ON", &id, "req:hub", props! {}).unwrap();
+            b.put_link(
+                "DEPENDS_ON",
+                "Requirement",
+                "req:hub",
+                "Requirement",
+                &id,
+                props! {},
+            )
+            .unwrap();
+            b.put_link(
+                "DEPENDS_ON",
+                "Requirement",
+                &id,
+                "Requirement",
+                "req:hub",
+                props! {},
+            )
+            .unwrap();
         }
         for i in 0..3 {
             let id = format!("cap:sat{i}");
@@ -1382,8 +1398,24 @@ mod tests {
                 Expect::New,
             )
             .unwrap();
-            b.put_link("SATISFIES", "req:hub", &id, props! {}).unwrap();
-            b.put_link("SATISFIES", &id, "req:hub", props! {}).unwrap();
+            b.put_link(
+                "SATISFIES",
+                "Requirement",
+                "req:hub",
+                "Capability",
+                &id,
+                props! {},
+            )
+            .unwrap();
+            b.put_link(
+                "SATISFIES",
+                "Capability",
+                &id,
+                "Requirement",
+                "req:hub",
+                props! {},
+            )
+            .unwrap();
         }
         b.commit().unwrap();
     }

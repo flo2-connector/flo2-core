@@ -335,3 +335,37 @@ fn import_graph_takes_a_document_or_a_path_and_a_check_says_what_it_is() {
 }
 
 use graph::Reader as _;
+
+/// The import reads `kinds`' table of which stored values settle intent, handed in by `tools`, and keeps no copy
+/// of its own (owner's word of 2026-12-08; detailed designs 6 and 8): a decision arriving accepted with nobody's
+/// signature is named, one arriving proposed is not, and an import of proposals only refuses the accepted one.
+#[test]
+fn an_import_reads_the_settle_table_kinds_hands_it() {
+    let decision = |id: &str, status: &str| {
+        json!({"node_type": "Decision", "node_id": id,
+            "properties": {"name": "D", "decision": "Do D.", "status": status}})
+    };
+    let (d, v) = design();
+    let written = data(import(
+        &d,
+        &v,
+        Files::NotServed,
+        json!({"document": {"nodes": [decision("dec:settled", "accepted"), decision("dec:open", "proposed")]}}),
+    ));
+    assert_eq!(written["settled_without_approver"]["count"], 1);
+    assert_eq!(
+        written["settled_without_approver"]["nodes"],
+        json!(["Decision dec:settled status=accepted"])
+    );
+    let (d, v) = design();
+    let refused = words(import(
+        &d,
+        &v,
+        Files::NotServed,
+        json!({"document": {"nodes": [decision("dec:new", "accepted")]}, "proposals_only": true}),
+    ));
+    let said = "this import takes proposals only, and this record arrives settled \
+                (Decision dec:new status=accepted)";
+    assert!(refused.contains(said), "{refused}");
+    assert!(d.view().record("Decision", "dec:new").unwrap().is_none());
+}

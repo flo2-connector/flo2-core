@@ -1,5 +1,6 @@
 //! The definitions `views` and `search` are handed, as data, when a design is put together (detailed design 6,
-//! section 2; choices V1 and T6). Every one is written here, on the owner's word of 2026-12-07: the withdrawn set,
+//! section 2; choices V1 and T6), and the table of which stored values settle intent, handed to `exchange` for
+//! each import (added 2026-12-08). Every one is written here, on the owner's word of 2026-12-07: the withdrawn set,
 //! the design network and what a search hit carries. The units that keep the same lists for their own work (the
 //! decision unit, and "typed links and their review" for a change's spread and the review relations) read them
 //! from here.
@@ -13,6 +14,7 @@
 
 use views::{NetworkDefinition, Withdrawn};
 
+use crate::common::owners_word::{SETTLING, Settling};
 use crate::decision::{DECISION, OBSOLETES};
 
 /// The definitions handed to `views` when a design is put together (choice V1).
@@ -21,6 +23,13 @@ pub fn view_definitions() -> views::Definitions {
         withdrawn: withdrawn_definition(),
         network: network_definition(),
     }
+}
+
+/// The table of which stored values settle intent, which `tools` hands `exchange` for each import (owner's word of
+/// 2026-12-08: one copy, `common/owners_word.rs`'s, so an import's `proposals_only` and its count of records arriving
+/// settled without a signature read the table `kinds`' own rule reads).
+pub fn settle_definitions() -> &'static [Settling] {
+    SETTLING
 }
 
 /// The definitions handed to `search` when a design is put together (detailed design 5, section 3, "Attaching,
@@ -185,9 +194,24 @@ mod tests {
         .unwrap();
         b.put_record("Project", "prj:p", props! {"name" => "P"}, Expect::New)
             .unwrap();
-        b.put_link("SATISFIES", "cap:a", "req:a", props! {})
-            .unwrap();
-        b.put_link("CONTAINS", "prj:p", "req:a", props! {}).unwrap();
+        b.put_link(
+            "SATISFIES",
+            "Capability",
+            "cap:a",
+            "Requirement",
+            "req:a",
+            props! {},
+        )
+        .unwrap();
+        b.put_link(
+            "CONTAINS",
+            "Project",
+            "prj:p",
+            "Requirement",
+            "req:a",
+            props! {},
+        )
+        .unwrap();
         b.commit().unwrap();
         let network = views.network(&design.view()).unwrap();
         assert_eq!(network.ids(), ["cap:a", "req:a"]);

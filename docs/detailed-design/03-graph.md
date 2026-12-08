@@ -175,8 +175,14 @@ stops the write, and the batch is as it was before it:
 9. The "after a write" rules registered for this type. What they write passes steps 1 to 8 and starts no "after"
    rule of its own (interface 4, rule 5).
 
-**Putting a link in an ordinary batch:** the link type must be known; both ends must exist (read through the
-batch); the schema's check of the link with both end types; a property naming a record must name one the design
+A change names a record that must exist: one that does not is refused as "does not exist", in reflow2's words
+for its unset ask ("Node not found: T id"). A change never creates a record. reflow2's `upsert_node` merged or
+created; that write is `kinds`' (detailed design 6, `common/fields.rs`), built on a read and a put in one batch,
+so each ask of `graph` means one thing (decided 2026-12-08).
+
+**Putting a link in an ordinary batch:** the link type must be known; both ends must exist under the record types
+the caller names (read through the batch), and one that does not is refused in reflow2's words, "Node not found:
+T id"; the schema's check of the link with both end types; a property naming a record must name one the design
 holds; a link the schema says may not join a record to itself is refused when both ends are one record; a link
 that is the paired copy of a property is refused where it disagrees with the property, and goes on where it agrees
 (interface 3, rule 8, as reworded on 2026-12-06); then the "before a link is put" rules, handed both end records,
@@ -184,6 +190,14 @@ which are read only when a rule of that point covers the link type; then the thr
 An imported link's ends are each looked up once, and the type found is handed on to the end check. (The last two
 added on 2026-12-06: an import paid four end lookups and two end-record reads for every link, for rules that ran
 on almost none of them.)
+
+Each end of a link is put with its record type, as reflow2's core `create_edge` takes it. `graph` never works
+out the type of an end a caller names: an id may be held by records of several types (choice G1), and taking the
+first by name could check the link against a type the caller did not mean. A stored link is keyed by its two ids
+alone, in reflow2 and here, so the type is used for the checks only. A caller that has only an id works its type
+out with `kinds`' `common/resolve.rs` before asking. An imported link's end types are handed in by `exchange`, found
+as reflow2's import finds them (detailed design 8). A paired copy's named end keeps reflow2's way: the sibling
+property that names its type, else the first type holding the id (decided 2026-12-08).
 
 **Deleting a record** runs the "before a record is deleted" rules, then deletes each of its links out and in
 (each through "before a link is deleted"), its `index` entries, its `id_types` key and its record key. Finding its

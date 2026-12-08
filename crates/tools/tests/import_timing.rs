@@ -43,6 +43,7 @@ fn exchange_import(place: &Place, doc: &ExportDocument, with_views: bool) {
             assembled.design(),
             doc,
             ImportOptions::default(),
+            &tools::on_exchange::settling(),
             facts(),
             WAIT,
         );
@@ -54,7 +55,14 @@ fn exchange_import(place: &Place, doc: &ExportDocument, with_views: bool) {
     } else {
         let design = Design::in_memory("0000000000000000", "timing").unwrap();
         let started = Instant::now();
-        let report = exchange::import(&design, doc, ImportOptions::default(), facts(), WAIT);
+        let report = exchange::import(
+            &design,
+            doc,
+            ImportOptions::default(),
+            &tools::on_exchange::settling(),
+            facts(),
+            WAIT,
+        );
         println!("  exchange::import, no views: {:?}", started.elapsed());
         report
     };
