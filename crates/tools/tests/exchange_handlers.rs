@@ -10,9 +10,22 @@ use serde_json::{Map, Value, json};
 use tools::answer::{Answer, Reply};
 use tools::served::{Files, Given};
 
-fn design() -> (Design, views::Views) {
+/// What a handler is handed beside the design: its derived results and its text index.
+struct Beside {
+    views: views::Views,
+    index: search::Search,
+}
+
+fn design() -> (Design, Beside) {
     let design = Design::in_memory("4444444444444444", "exchange handlers").unwrap();
     let views = views::Views::register(&design, kinds::view_definitions()).unwrap();
+    let index = search::Search::attach(
+        &design,
+        kinds::search_definitions(),
+        &search::IndexPlace::Memory,
+        views.clone(),
+    )
+    .unwrap();
     let mut batch = design
         .batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
         .unwrap();
@@ -25,7 +38,7 @@ fn design() -> (Design, views::Views) {
         )
         .unwrap();
     batch.commit().unwrap();
-    (design, views)
+    (design, Beside { views, index })
 }
 
 fn folder(name: &str) -> PathBuf {
@@ -35,26 +48,30 @@ fn folder(name: &str) -> PathBuf {
     f
 }
 
-fn export(design: &Design, views: &views::Views, files: Files, args: Value) -> Answer {
+fn export(design: &Design, beside: &Beside, files: Files, args: Value) -> Answer {
     let identity = design.identity();
     let given = Given {
         args: args.as_object().cloned().unwrap_or_default(),
         design: &identity,
-        views,
+        views: &beside.views,
+        search: &beside.index,
         budget_chars: None,
         files,
+        today: "2026-12-07".into(),
     };
     tools::on_exchange::export_graph(&given, &design.view())
 }
 
-fn import(design: &Design, views: &views::Views, files: Files, args: Value) -> Answer {
+fn import(design: &Design, beside: &Beside, files: Files, args: Value) -> Answer {
     let identity = design.identity();
     let given = Given {
         args: args.as_object().cloned().unwrap_or_default(),
         design: &identity,
-        views,
+        views: &beside.views,
+        search: &beside.index,
         budget_chars: None,
         files,
+        today: "2026-12-07".into(),
     };
     tools::on_exchange::import_graph(&given, design, WriterFacts::nobody("a test")).unwrap()
 }

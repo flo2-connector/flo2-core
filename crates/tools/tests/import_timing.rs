@@ -24,8 +24,12 @@ fn facts() -> WriterFacts {
 /// A new design as `host` puts one together: the store, `graph`, and `views` registered.
 fn new_design(place: &Place) -> tools::assemble::Assembled {
     let store = Store::open(place, &tools::assemble::key_spaces(), OpenMode::MakeNew).unwrap();
-    tools::assemble::put_together(store, Some(("0000000000000000".into(), "timing".into())))
-        .unwrap()
+    tools::assemble::put_together(
+        place,
+        store,
+        Some(("0000000000000000".into(), "timing".into())),
+    )
+    .unwrap()
 }
 
 /// The whole import, as the `import_graph` handler runs it.
@@ -90,13 +94,14 @@ fn an_import_by_step() {
         let folder = Path::new(&folder);
         exchange_import(&Place::Folder(folder.join("exchange")), &doc, true);
         let started = Instant::now();
+        let place = Place::Folder(folder.join("exchange"));
         let store = Store::open(
-            &Place::Folder(folder.join("exchange")),
+            &place,
             &tools::assemble::key_spaces(),
             OpenMode::OpenExisting,
         )
         .unwrap();
-        let assembled = tools::assemble::put_together(store, None).unwrap();
+        let assembled = tools::assemble::put_together(&place, store, None).unwrap();
         println!(
             "  reopened in {:?}, {} records",
             started.elapsed(),

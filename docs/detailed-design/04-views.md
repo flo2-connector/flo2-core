@@ -76,8 +76,13 @@ life of the open design:
 
 | Definition | What it says | Written by |
 |---|---|---|
-| The withdrawn set | the record type whose accepted status withdraws (Decision), the property and value that mean accepted (`status`, `accepted`), and the link type that names what is withdrawn (`OBSOLETES`) | the decision unit of `kinds` |
-| The design network | the link types that couple records (reflow2's fixed list of the links a change's spread walks, in its `nodes.rs`; CONTAINS is not one), the record types left out (reflow2's list: Project, DesignEpoch, TemporalFact, Snapshot, ChangeEvent, DimensionAssessment, DimensionObservation, Fragment, DriftEvent), and the id prefix of review records left out (`decision:ack:`) | the unit "typed links and their review", which keeps the same list for a change's spread |
+| The withdrawn set | the record type whose accepted status withdraws (Decision), the property and value that mean accepted (`status`, `accepted`), and the link type that names what is withdrawn (`OBSOLETES`) | the definitions unit of `kinds` (detailed design 6) |
+| The design network | the link types that couple records (reflow2's fixed list of the links a change's spread walks, in its `nodes.rs`; CONTAINS is not one), the record types that are members (every type of the schema but reflow2's list of those left out: Project, DesignEpoch, TemporalFact, Snapshot, ChangeEvent, DimensionAssessment, DimensionObservation, Fragment, DriftEvent), and the id prefix of review records left out (`decision:ack:`) | the definitions unit of `kinds` (detailed design 6), from the same list of coupling links the unit "typed links and their review" keeps for a change's spread |
+
+Changed on the owner's word of 2026-12-07, while building build 3. The network's definition names its member
+types; it said "the record types left out", which `views` could not use, because it may use only `graph` and
+`graph` lists no record types (section 7 already said "the member types"). Both definitions are written in `kinds`'
+definitions unit, as detailed design 6 lists it; the table said the decision unit and the typed-links unit.
 
 ### The state, and building a result
 
@@ -101,7 +106,10 @@ slot that holds a result:
 | Centrality | kept or dropped with the design network | none |
 
 An empty slot stays empty. "Everything may have changed" empties every slot (interface 5, rule 7). A slot whose
-moving forward fails is emptied and the failure reported; the commit stands (interface 5, rule 2). `views` reads
+moving forward fails empties every slot, and the failure is reported naming the result; the commit stands
+(interface 5, rule 2), and each result is built again on its next ask. An in-step consumer answers `graph` with a
+state or a failure, not both (interface 5, section 5), so one slot cannot be emptied while the others are kept.
+(Changed on the owner's word of 2026-12-07; it said that only the failing slot is emptied.) `views` reads
 through the views it is handed and writes nothing (interface 14, rule 5).
 
 ### The asks
@@ -133,7 +141,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 |---|---|---|
 | A result could not be built | an ask on an empty slot | which result, and the failure met (storage failed, stopped) |
 | No such result | an ask for a result `views` does not keep | which one; a fault in the build, not in any design |
-| Moving forward failed | at a commit | which result; the slot is emptied and the commit stands |
+| Moving forward failed | at a commit | which result; every slot is emptied and the commit stands (changed 2026-12-07) |
 
 ## 6. Threads, memory and disk
 
@@ -186,6 +194,10 @@ The planned checks of interfaces 5 and 14 run against `views` on `graph` with th
 
 None changes what interface 14 already promised. All three were made on the owner's word of 2026-12-05.
 
+One change to interface 3 came from building build 3, on the owner's word of 2026-12-07: a view can be asked
+whether its stop signal is raised, so that the centrality build, whose count of pairs reads nothing, stops between
+sources (choice V5).
+
 ## 10. Left for the owner
 
 Nothing. The owner ruled on 2026-12-05 and took each recommendation:
@@ -198,3 +210,8 @@ Nothing. The owner ruled on 2026-12-05 and took each recommendation:
    in the 100-at-once run.
 6. **V6:** counts, the withdrawn set, the network and the centrality to start.
 7. **Section 9:** the three changes to interface 14, made.
+
+Building build 3 raised four more points, and on 2026-12-07 the owner took each recommendation: a view can be asked
+whether its stop signal is raised (interface 3); a failure moving one result forward empties every slot (section
+3); the network's definition names its member types; and every definition is written in `kinds`' definitions
+unit.

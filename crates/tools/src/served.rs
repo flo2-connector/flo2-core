@@ -1,6 +1,7 @@
 //! The tools that are served, each its entry and its handler (detailed design 11, choice L2; interface
 //! 7, section 2). A tool is served, and listed, only once its handler is built: build 1 of 8 serves
-//! `add_requirement` and `get_node`; build 2 adds `export_graph`, `import_graph` and `create_edge`.
+//! `add_requirement` and `get_node`; build 2 adds `export_graph`, `import_graph` and `create_edge`; build 3
+//! adds `scan_nodes`, `describe_schema` and `search_design`.
 
 use std::sync::OnceLock;
 
@@ -10,7 +11,8 @@ use crate::answer::Answer;
 use crate::list::{Access, Entry, captured_entry};
 
 /// What a handler is handed beside the design: its arguments, decoded and checked, with the general
-/// arguments `callpath` takes taken out; the design's identity; the size allowed for the reply.
+/// arguments `callpath` takes taken out; the design's identity, its derived results and its text index; the
+/// size allowed for the reply; and the day the call arrived (interface 7, section 3, "Handed to a handler").
 #[derive(Debug, Clone)]
 pub struct Given<'a> {
     /// The arguments.
@@ -19,10 +21,16 @@ pub struct Given<'a> {
     pub design: &'a graph::Identity,
     /// The results kept current from each commit.
     pub views: &'a views::Views,
+    /// The design's text index, following behind (interface 15): `search_design` asks it for hits, and the
+    /// near-match check of a constructor for records that read alike.
+    pub search: &'a search::Search,
     /// The size allowed for the reply, in characters, when the caller named one.
     pub budget_chars: Option<u64>,
     /// Whether a tool may open a file a path names (interface 9, section 2; detailed design 8, choice X3).
     pub files: Files,
+    /// The day the call arrived, in UTC, as `YYYY-MM-DD`: what a claim's age is counted to. `callpath` reads the
+    /// clock once per call; a handler never does (interface 7, rule 7).
+    pub today: String,
 }
 
 /// Whether a tool may open a file a path names, as the way of running allows (interface 9, section 2).
@@ -71,12 +79,16 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 5] = [
+        let handlers: [(&str, Handler); 8] = [
             (
                 "add_requirement",
                 Handler::Writes(crate::on_kinds::requirement::add_requirement),
             ),
             ("create_edge", Handler::Writes(crate::on_links::create_edge)),
+            (
+                "describe_schema",
+                Handler::Reads(crate::on_the_rest::describe_schema),
+            ),
             (
                 "export_graph",
                 Handler::Reads(crate::on_exchange::export_graph),
@@ -85,6 +97,11 @@ pub fn served() -> &'static [Tool] {
             (
                 "import_graph",
                 Handler::Imports(crate::on_exchange::import_graph),
+            ),
+            ("scan_nodes", Handler::Reads(crate::on_graph::scan_nodes)),
+            (
+                "search_design",
+                Handler::Reads(crate::on_the_rest::search_design::search_design),
             ),
         ];
         let mut tools: Vec<Tool> = handlers
@@ -115,13 +132,16 @@ mod tests {
         for name in [
             "add_requirement",
             "create_edge",
+            "describe_schema",
             "export_graph",
             "get_node",
             "import_graph",
+            "scan_nodes",
+            "search_design",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 5);
+        assert_eq!(names.len(), 8);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) => Access::Reads,

@@ -21,6 +21,12 @@ stdio, reads it back, and finds it again after the program restarts. Build 2 of 
 and comes out unchanged", adds `import_graph`, `export_graph` and `create_edge`: a file reflow2 0.105.0 exported is
 read in and written out with reflow2's own content hash (a 10,000-record file measured no slower, and in less
 memory, than reflow2 0.105.0), and `flo2-core --import FILE` and `--call export_graph` do the same from a shell.
+Build 3 of 8, "reading a real design as reflow2 reads it", adds `get_node` with a record's links, `scan_nodes`,
+`describe_schema` and `search_design`, and `add_requirement`'s check for a near duplicate. On the 82 designs of a
+flo2.io backup, search scores and near-duplicate refusals are reflow2 0.105.0's, the order differing only among
+equal scores; every other difference from reflow2 is listed in
+[interface 10](docs/interfaces/10-the-tools-as-a-client-sees-them.md), section 8. A read of one record reads as
+many stored items on a design of 10,000 records as on one of 1,000 (`crates/host/tests/reads_do_not_grow.rs`).
 The thirteen crates under `crates/` are the modules of [docs/modules.md](docs/modules.md); a use between them that
 the module list does not allow fails the build (`crates/host/tests/module_uses.rs`). What a build does not carry yet
 is refused in plain words, naming the build that brings it, never dropped.

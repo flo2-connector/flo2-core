@@ -82,7 +82,9 @@ Two things can be put around a view by whoever holds it:
 - **A read counter**: it counts each kind of ask. Step 4 uses it to hold a tool to a number of reads, which does
   not change from one machine to the next the way a duration does.
 - **A stop signal**: when it is raised, the next pull on any stream of this view ends with "stopped". This is how
-  a call that has run past its time is ended without holding anything.
+  a call that has run past its time is ended without holding anything. The view can also be asked whether its
+  signal is raised, which reads nothing: work that reads nothing for a while, such as the centrality measure's
+  count of pairs, asks it between steps and ends as "stopped" (added on the owner's word of 2026-12-07).
 
 ### Asked of a write batch only
 
@@ -223,6 +225,12 @@ Decided on 2026-12-05, with [detailed design 12](../detailed-design/12-callpath.
 - **How long asking for a batch waits** (choice P1): `callpath` gives up to 10 seconds, less if the call's stop
   signal is raised first, and does not try again. The caller is told that another write held the design, that
   nothing was written, and to send the call again. The number is checked by the load run.
+
+Decided on 2026-12-07, while building build 3:
+
+- **A view can be asked whether its stop signal is raised** (section 3). Choice V5 of
+  [detailed design 4](../detailed-design/04-views.md) has the stop signal end a centrality build that runs past its
+  call's time, and the count of pairs reads nothing, so it could not see the signal through a stream.
 
 Not decided: nothing on this interface's own list.
 

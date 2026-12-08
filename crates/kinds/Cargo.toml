@@ -9,6 +9,7 @@ description = "flo2-core: Everything particular to one kind of record or link, o
 [dependencies]
 graph = { path = "../graph" }
 views = { path = "../views" }
+search = { path = "../search" }
 schema = { path = "../schema" }
 serde = { version = "1", features = ["derive"] }
 

@@ -6,6 +6,8 @@
 
 use serde_json::{Map, Value, json};
 
+pub mod budget;
+
 /// The one sentence of text every reply carries beside its data, for a client that shows only text
 /// (interface 10, section 9: one shape for every client).
 ///

@@ -44,15 +44,15 @@ flowchart TB
 
 | Ask | Given | Answer |
 |---|---|---|
-| Attach the text index | the open design being put together; the definitions `kinds` wrote (the link types of a hit's linked records; added 2026-12-05) | done: `search` is registered as a consumer that follows behind (interface 5, section 3) |
+| Attach the text index | the open design being put together; the definitions `kinds` wrote (the link types of a hit's linked records; added 2026-12-05; and every record type the schema declares, added 2026-12-07); where the index is kept, beside the store or in memory (added 2026-12-07, with [interface 7](07-a-tool.md)) | done: `search` is registered as a consumer that follows behind (interface 5, section 3) |
 | Has the index confirmed the last commit | an open design being taken apart | yes, once it has (interface 7, section 3) |
-| Search | a read view; the arguments of `search_design` | hits in order of score, each with its record and its linked records |
+| Search | a read view; the arguments of `search_design` | hits in order of score, and among equal scores in order of record id, then type (added 2026-12-07), each with its record and its linked records |
 
 ### Asked by `kinds`
 
 | Ask | Given | Answer |
 |---|---|---|
-| Records that read like this text | a read view or a batch; the text; how many to ask for; when given a batch, the batch's own records (added 2026-12-05) | the records of every type that read alike, as many as asked, in order of score, each with its type and marked as committed or from the batch; the new record is one of the batch's, so its own score comes back too. Which types may refuse is the asker's to judge (changed 2026-12-05, detailed design 6, choice K2) |
+| Records that read like this text | a read view or a batch; the text; how many to ask for; when given a batch, the batch's own records (added 2026-12-05) | the records of every type that read alike, as many as asked, in order of score (among equal scores the committed before the batch's, then by record id and type; added 2026-12-07), each with its type and marked as committed or from the batch; the new record is one of the batch's, so its own score comes back too. Which types may refuse is the asker's to judge (changed 2026-12-05, detailed design 6, choice K2) |
 
 The index holds committed records only. The batch's own records are scored as if they were in it: their
 documents and words are counted in the scoring statistics, and each is scored with the same weights. `search`
@@ -68,7 +68,8 @@ gives the scores; the constructor's rule judges them ([interface 13](13-what-a-k
    committed on every write (interface 5, section 3; the module list).
 3. **Which properties are searched is handed on by `graph`.** `search` may not use `schema`; a view answers "the
    full-text properties of a type" (interface 3, section 3). A property's value and calendar arithmetic reach it
-   the same way (interface 2, section 3).
+   the same way (interface 2, section 3). Which record types there are is handed in by `kinds`, with the
+   definitions, when the index is attached (added 2026-12-07, section 6).
 4. **A hit's linked records come from `views`**, as of the same commit ([interface 14](14-derived-results.md)).
 5. **After a stop without warning the index replays the lists it has not confirmed.** Nothing is rebuilt by
    scanning, and no marker has to be written at close (interface 5, rule 6).
@@ -94,6 +95,7 @@ gives the scores; the constructor's rule judges them ([interface 13](13-what-a-k
 | The index is trusted at open only if a marker written at close matches; otherwise it is rebuilt by scanning | the lists not yet confirmed are replayed; no marker | interface 5, section 7 |
 | A hit's linked records cost about 27 link scans for each hit | read from `views` | interface 5, section 7 |
 | The near-match check commits the index so that a search sees the batch | the check searches the index as of the last commit, with the batch's own records scored as if they were in it | interface 4, section 8; section 6 below |
+| Among equal scores, hits come in the order their documents were written in the index | in order of record id, then type, so which tied hits a limit keeps is the same on every index of the design | section 6, decided 2026-12-07 |
 
 ## 6. Decided by the owner
 
@@ -109,6 +111,10 @@ Decided on 2026-12-05, with [detailed design 5](../detailed-design/05-search.md)
 
 - **Which library holds the index** (choice T1): Tantivy 0.26, the release reflow2 0.105.0 builds with, with
   reflow2's document shape and analyzer unchanged. A newer release is a later step of its own.
+  *Corrected on 2026-12-07, on the owner's word:* reflow2 0.105.0 builds with Tantivy 0.27.0 (its `Cargo.lock`; it
+  moved to 0.27 at v0.86.0), not 0.26, which was misread; 0.27.0 is also Tantivy's latest release. Choice T1, the
+  release reflow2 0.105.0 builds with, stands, and `search` is built on 0.27.0 ([detailed design
+  5](../detailed-design/05-search.md), section 4).
 - **Where the index is kept** (choice T2): one index per design, in its own directory beside the design's store
   (in memory for the in-memory store). Each index commit carries the commit number it is at, the design's id, the
   full-text mark and the document format; at open, if all four match, the lists after that number are replayed,
@@ -129,6 +135,20 @@ Decided on 2026-12-05, with [detailed design 9](../detailed-design/09-hub.md):
   by each design's own score, as reflow2 does, ties in the order the designs were asked. Scores from two indexes are not strictly comparable; making them so would change
   every merged search, which the acceptance check compares with reflow2's.
 
+Decided on 2026-12-07, on the owner's word ("Yes to your recommendations for the 4 questions"), after
+`search_design` was compared with reflow2 0.105.0 on flo2.io's 82 designs:
+
+- **The design-id clause is kept.** Each document carries the design's id and every search requires it, as in
+  reflow2. An index holds one design, so the clause narrows nothing; it adds to every score the weight of a term
+  every document holds, which was the only difference in score from reflow2 on all 82 designs. Detailed design 5,
+  choice T2, had dropped it on the reading that it changed no score.
+- **Among equal scores, hits are in order of record id, then type**, in a search and in the near-match ask (after
+  the committed before the batch's there). Tantivy keeps tied documents in the order they were written, which
+  differs between two indexes of one design, so the comparison with reflow2 reads hits of equal score as a group.
+- **The record types are handed in by `kinds`' definitions unit** (rule 3), which may use `schema`.
+- **The index is kept beside the store**, `host` handing the store's place to the function that puts a design
+  together ([interface 7](07-a-tool.md), section 3); a store opened for reading only keeps its index in memory.
+
 ## 7. Not decided
 
 Nothing. The last open point, whether a score means the same in two designs, was decided with `hub`
@@ -139,8 +159,12 @@ Nothing. The last open point, whether a score means the same in two designs, was
 For step 4. That a search on a view at commit N finds a record written in commit N, and that a stop between the
 commit and the index loses nothing, are points of interface 5 and are not repeated.
 
-- For a real exported design, `search_design` returns the same hits in the same order as reflow2 0.105.0 for a
-  set of queries.
+- For a real exported design, `search_design` returns the same hits with the same scores as reflow2 0.105.0, on an
+  index rebuilt fresh in both, for a set of queries; in the same order but among equal scores, which reflow2 leaves
+  in its index's order. *Changed on the owner's word of 2026-12-07;* it said: "returns the same hits in the same
+  order as reflow2 0.105.0 for a set of queries." Measured on flo2.io's 82 designs on 2026-12-07: on 8 of them,
+  reflow2's long-kept index scored differently from one rebuilt fresh (7 of the 8 held deleted documents), so the
+  comparison is made on fresh ones.
 - A new requirement that reads like a committed one is refused in reflow2's words, and the refusal names the same
   record.
 - A search reads a hit's linked records without a link scan of its own (read counter).

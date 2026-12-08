@@ -140,6 +140,10 @@ Section 9 says which the owner has settled so far.
 5. **Data is never cut silently.** A reply held to a size says what was withheld and how to get it; counts and ids
    are kept whole.
 6. **A write says what it wrote**, and a refusal says that nothing was written.
+7. **A reply never points to a tool that is not served.** While the 66 are brought over build by build, a kept tool
+   not served yet is left out wherever reflow2 would name it: a refusal's pointer, `describe_schema`'s
+   `written_by`, `drawn_by` and `no_typed_writer`, and the like. Once it is served it is named as reflow2 names it
+   (decided by the owner on 2026-12-08; build 2's refusals already kept to it).
 
 ## 8. Different from reflow2 0.105.0
 
@@ -151,6 +155,11 @@ Section 9 says which the owner has settled so far.
 | The reply's text is shaped by which client is calling | one shape for every client (section 9) | reflow2 as found, section 3 |
 | A read says how a record reads from the lines of reasoning it takes part in, a write's reply says what it has just refuted, and reports give reasoning figures and gaps | none of these. A record that takes part in a line of reasoning says, when read in full, that the line is stored and not evaluated (section 9) | the reasoning evaluator is not carried, to start: [the reasoning rules](../reasoning-rules.md) |
 | `add_verification` takes a `hypothesis_block` | it does not | the same |
+| `search_design` with `tracked_designs`, where reflow2 serves many designs, says the server holds many designs and that `not_searched` names the pinned designs; on a person's own machine reflow2 searches the pins' exports | the note says the server does not read the export file a pin names, that the search covered this design only, and to search the pinned designs through a hub's address. It names `not_searched` again once build 7 of 8 serves it (decided 2026-12-07) | no way of running reads a pin's export (interface 8, section 8), and a reply names nothing it does not hold |
+| The text index is rebuilt only at open, and `search_design`'s reply says nothing of it | an index rebuilt for an answer is reported beside it as `index_rebuilt`: one sentence for each rebuild, with why, present only on that answer (decided 2026-12-07) | the index is checked, and rebuilt if it cannot be trusted, during a call ([detailed design 5](../detailed-design/05-search.md), choice T7), and a rebuild is reported beside the answer (its section 5) |
+| `scan_nodes` asked for a `node_type` the schema does not declare answers an empty list (`total` 0), though its own description of `node_type` says an unknown one "is refused rather than answered empty" | refused, in `get_node`'s words for an unknown type: that it is not a node type, the nearest names, every known type, and `describe_schema`. With `level`, reflow2's refusal of the level still comes first (decided 2026-12-07) | the description is served unchanged (rule 1), so the code keeps it; "no such type" and "none of that type" are different facts |
+| Every tool reflow2 serves is there, so its replies name any of them: a refusal's pointer, the tools that write a record type (`written_by`, and `no_typed_writer` saying `create_node` does) or draw a link type (`drawn_by`) | until each kept tool is served, a reply names only the ones that are (rule 7). The writing tools, `create_node` among them, come with build 4 of 8; until then most record types answer `written_by` empty, with no `no_typed_writer` (decided 2026-12-08) | a pointer to a tool that is not there sends an agent to a call that fails |
+| `describe_schema` asked about one tool gives the lessons the design holds for it; with none, `none_because` says the design holds no lesson for the tool and how to record one | until build 6 of 8 brings the lessons, the block keeps reflow2's shape (`count` 0, `items` empty) and `none_because` says this build does not read a design's lessons yet, so none is listed whether or not the design holds one (decided 2026-12-08) | reflow2's sentence would be false on a design that holds lessons, and names tools not served yet (rule 7) |
 
 ## 9. Decided by the owner, and not decided
 

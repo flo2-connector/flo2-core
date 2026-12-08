@@ -3,8 +3,8 @@
 //!
 //! The first paragraph of each refusal below is reflow2 0.105.0's own, captured from its program on 2026-12-06 on
 //! the same records. The tail after it (what does accept the pair) is reflow2's too, except that it names a tool
-//! only while flo2-core serves it: until then every link reads "draw it with `create_edge`", and the pointer to
-//! `describe_schema` is left out.
+//! only while flo2-core serves it: until then every link reads "draw it with `create_edge`". The pointer to
+//! `describe_schema` is there since build 3 of 8 serves that tool, in reflow2's words (captured on 2026-12-07).
 
 use std::time::Duration;
 
@@ -16,11 +16,19 @@ use tools::served::{Files, Given};
 struct Fixture {
     design: Design,
     views: views::Views,
+    index: search::Search,
 }
 
 fn fixture() -> Fixture {
     let design = Design::in_memory("5555555555555555", "create_edge").unwrap();
     let views = views::Views::register(&design, kinds::view_definitions()).unwrap();
+    let index = search::Search::attach(
+        &design,
+        kinds::search_definitions(),
+        &search::IndexPlace::Memory,
+        views.clone(),
+    )
+    .unwrap();
     let mut batch = design
         .batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
         .unwrap();
@@ -54,7 +62,11 @@ fn fixture() -> Fixture {
         batch.put_record(t, id, p, Expect::New).unwrap();
     }
     batch.commit().unwrap();
-    Fixture { design, views }
+    Fixture {
+        design,
+        views,
+        index,
+    }
 }
 
 impl Fixture {
@@ -65,8 +77,10 @@ impl Fixture {
             args: args.as_object().cloned().unwrap(),
             design: &identity,
             views: &self.views,
+            search: &self.index,
             budget_chars: None,
             files: Files::Served,
+            today: "2026-12-07".into(),
         };
         let mut batch = self
             .design
@@ -87,8 +101,10 @@ impl Fixture {
             args: json!({"id": id}).as_object().cloned().unwrap(),
             design: &identity,
             views: &self.views,
+            search: &self.index,
             budget_chars: None,
             files: Files::Served,
+            today: "2026-12-07".into(),
         };
         data(tools::on_graph::get_node(&given, &self.design.view()))
     }
@@ -186,7 +202,12 @@ fn an_unknown_link_type_is_refused_with_what_does_accept_the_pair() {
         ),
         "{words}"
     );
-    assert!(words.ends_with("\n  … and 6 more."), "{words}");
+    assert!(
+        words.ends_with(
+            "\n  … and 6 more — call `describe_schema`.\n\nCall `describe_schema` for the full vocabulary."
+        ),
+        "{words}"
+    );
 }
 
 #[test]

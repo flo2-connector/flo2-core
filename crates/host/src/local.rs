@@ -99,11 +99,8 @@ impl OwnDesign {
         } else {
             OpenMode::OpenExisting
         };
-        let store = match Store::open(
-            &Place::Folder(self.place.clone()),
-            &callpath::key_spaces(),
-            mode,
-        ) {
+        let place = Place::Folder(self.place.clone());
+        let store = match Store::open(&place, &callpath::key_spaces(), mode) {
             Ok(store) => store,
             Err(StoreError::PlaceMismatch {
                 found: Found::NoStore,
@@ -116,7 +113,7 @@ impl OwnDesign {
                 ));
             }
         };
-        let design = callpath::put_together(store, None)?;
+        let design = callpath::put_together(&place, store, None)?;
         // The store's own record is the truth (choice R1): a file naming another id is refused, naming both;
         // a store with no file, left by a stop between the first commit and the file, has it written from it.
         match making::read(&self.place).map_err(|e| e.to_string())? {
@@ -149,18 +146,16 @@ impl OwnDesign {
     /// in the store's first commit, and the identity file written last.
     fn make(&self) -> Result<OpenDesign, String> {
         let identity = making::new_identity(&self.place);
-        let store = Store::open(
-            &Place::Folder(self.place.clone()),
-            &callpath::key_spaces(),
-            OpenMode::MakeNew,
-        )
-        .map_err(|e| {
-            format!(
-                "a design could not be made at {}: {e}",
-                self.place.display()
-            )
-        })?;
+        let place = Place::Folder(self.place.clone());
+        let store =
+            Store::open(&place, &callpath::key_spaces(), OpenMode::MakeNew).map_err(|e| {
+                format!(
+                    "a design could not be made at {}: {e}",
+                    self.place.display()
+                )
+            })?;
         let design = callpath::put_together(
+            &place,
             store,
             Some((identity.graph_id.clone(), identity.label.clone())),
         )?;

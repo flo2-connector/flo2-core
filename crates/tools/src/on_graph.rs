@@ -1,31 +1,67 @@
-//! The handlers whose work is `graph`'s (detailed design 11). Build 1 of 8: `get_node`.
+//! The handlers whose work is `graph`'s (detailed design 11): `get_node` and `scan_nodes`.
 //!
-//! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/tools/query.rs` (`get_node`): a record by its
-//! id, its type found from the id when not given, and every "not there" answer saying which empty it
-//! is. A record's links (`include_edges`) and a reply held to a size (`budget_chars`) come with build 3
-//! of 8, "reading a real design as reflow2 reads it"; asked for now, they are refused in plain words.
+//! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/tools/query.rs` (`get_node`, `scan_nodes`) and
+//! `service.rs` (`ok_read_bounded`, `SCAN_REPLY_RESERVE_CHARS`). `get_node` reads a record by its id, its
+//! type found from the id when not given, with every "not there" answer saying which empty it is; with
+//! `include_edges` it reads the record's links too ([`crate::links`]), and with `budget_chars` the whole
+//! reply is held to that size, the record's prose giving first. `scan_nodes` lists the records of one
+//! type, as many as fit, and says what it left out. Each record carries what is worked out when it is read
+//! ([`crate::record::decorate`]).
+//!
+//! reflow2 also gives a read a `loop_hint`. It is not carried: read from the source it now says only that
+//! an export file beside the store has moved, and no such file is kept (detailed design 11, "Hints").
 
-use graph::{ById, Reader as _};
+use graph::{ById, Reader as _, Record};
 use serde_json::{Map, Value, json};
 
 use crate::answer::Answer;
+use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply};
+use crate::links::{self, EdgesError};
 use crate::served::Given;
 
-/// The handler.
+/// What a bounded `get_node` says to read the record whole.
+const WHOLE: &str = "Read the record whole with get_node and no budget_chars, or a larger one.";
+
+/// The share of `scan_nodes`' budget kept back from the records for the paging fields (reflow2's
+/// `SCAN_REPLY_RESERVE_CHARS`).
+const SCAN_REPLY_RESERVE_CHARS: usize = 2_000;
+
+/// The rungs of the decomposition ladder, the values `scan_nodes`' `level` may take.
+const LEVELS: [&str; 5] = [
+    "component",
+    "subsystem",
+    "system",
+    "system_of_systems",
+    "enterprise",
+];
+
+fn to_usize(n: u64) -> usize {
+    usize::try_from(n).unwrap_or(usize::MAX)
+}
+
+/// `{node, ...}`, held to `budget_chars` when the caller named one (reflow2's `ok_read_bounded`, without
+/// sampling: only prose gives). Omitted, the reply is whole.
+fn bounded(reply: Value, budget_chars: Option<u64>) -> Answer {
+    match budget_chars {
+        None => Answer::data(reply),
+        Some(budget) => Answer::data(bound_reply(
+            crate::answer::envelope(reply),
+            to_usize(budget),
+            WHOLE,
+        )),
+    }
+}
+
+/// The handler of `get_node`.
 pub fn get_node(given: &Given<'_>, view: &graph::View) -> Answer {
     let id = match given.args.get("id").or_else(|| given.args.get("node_id")) {
         Some(Value::String(id)) => id.clone(),
         _ => return Answer::BadArguments("`get_node` needs `id`.".into()),
     };
-    if let Some(edges) = given.args.get("include_edges")
-        && !matches!(edges, Value::Null | Value::Bool(false))
-    {
-        return Answer::Refusal(
-            "`get_node` was asked for `include_edges`, which this build of flo2-core does not carry yet: a \
-             record's links come with build 3 of 8. Call it again without `include_edges`. Nothing was read."
-                .into(),
-        );
-    }
+    let edges_asked = match links::asked(given.args.get("include_edges")) {
+        Ok(asked) => asked,
+        Err(why) => return Answer::BadArguments(why),
+    };
     let node_type = given
         .args
         .get("node_type")
@@ -34,14 +70,20 @@ pub fn get_node(given: &Given<'_>, view: &graph::View) -> Answer {
     let found = match node_type {
         None => match view.record_by_id(&id) {
             Ok(ById::Absent) => {
-                return Answer::data(json!({
+                let mut reply = json!({
                     "node": Value::Null,
                     "empty_because": format!(
                         "no node with id {id:?} exists under ANY declared type, so this is \
                          \"not in this design\" rather than \"present and blank\". Check \
                          the id, or find it by its words with search_design."
                     ),
-                }));
+                });
+                // Asked for links: say there is no `edges` block because there is no record, rather than
+                // leave the key out and let its absence read as "no links".
+                if edges_asked.is_some() {
+                    reply["edges"] = Value::Null;
+                }
+                return Answer::data(reply);
             }
             Ok(ById::One(record)) => record,
             Ok(ById::Several(types)) => {
@@ -56,59 +98,78 @@ pub fn get_node(given: &Given<'_>, view: &graph::View) -> Answer {
             Err(e) => return Answer::Failure(e.to_string()),
         },
         Some(node_type) => {
-            let schema = schema::the_schema();
-            if schema.record_type(&node_type).is_none() {
-                let known: Vec<&str> = schema.record_types().collect();
-                let asked = node_type.to_ascii_lowercase();
-                let near: Vec<&str> = known
-                    .iter()
-                    .copied()
-                    .filter(|n| {
-                        let n = n.to_ascii_lowercase();
-                        !asked.is_empty() && (n.contains(&asked) || asked.contains(&n))
-                    })
-                    .collect();
-                let hint = if near.is_empty() {
-                    String::new()
-                } else {
-                    format!(" Did you mean {}?", near.join(" or "))
-                };
-                return Answer::Refusal(format!(
-                    "`{node_type}` is not a node type in this schema, so `null` here would mean \"no \
-                     such TYPE\" rather than \"no such node\" — and those are different facts.\
-                     {hint}\n\nKnown node types: {}.\n\nCall `describe_schema` for the full \
-                     vocabulary.",
-                    known.join(", ")
-                ));
+            if schema::the_schema().record_type(&node_type).is_none() {
+                return Answer::Refusal(not_a_type(&node_type, "`null`", "no such node"));
             }
             match view.record(&node_type, &id) {
                 Ok(Some(record)) => record,
-                Ok(None) => return Answer::data(absent_of_type(view, &node_type, &id)),
+                Ok(None) => {
+                    return Answer::data(absent_of_type(
+                        view,
+                        &node_type,
+                        &id,
+                        edges_asked.is_some(),
+                    ));
+                }
                 Err(e) => return Answer::Failure(e.to_string()),
             }
         }
     };
-    let mut node = crate::record::shape(given.design, &found);
-    match kinds::decision::discontinued(given.views, view, &found.id) {
-        Ok(withdrawn) => {
-            node.insert("discontinued".into(), Value::Bool(withdrawn));
-        }
+    let node = match crate::record::decorate(
+        given.views,
+        view,
+        crate::record::shape(given.design, &found),
+        &found.record_type,
+        &found.id,
+    ) {
+        Ok(node) => Value::Object(node),
         Err(e) => return Answer::Failure(e.to_string()),
+    };
+    let Some((query, edge_budget)) = edges_asked else {
+        return bounded(json!({ "node": node }), given.budget_chars);
+    };
+    // The record is sent whole, as it always is; the links get what is left of the budget, the smaller of
+    // their own and the whole reply's.
+    let spent_chars = node.to_string().len();
+    let edge_budget = given
+        .budget_chars
+        .map_or(edge_budget, |b| to_usize(b).min(edge_budget));
+    match links::node_edges(view, &found, &query, edge_budget, spent_chars) {
+        Ok(edges) => bounded(json!({ "node": node, "edges": edges }), given.budget_chars),
+        Err(EdgesError::Refused(why)) => Answer::Refusal(why),
+        Err(EdgesError::Read(e)) => Answer::Failure(e.to_string()),
     }
-    let reply = json!({ "node": Value::Object(node) });
-    if let Some(budget) = given.budget_chars
-        && reply.to_string().chars().count() as u64 > budget
-    {
-        return Answer::Refusal(format!(
-            "`get_node` was given `budget_chars` {budget}, and the record is larger: holding a record to a \
-             size comes with build 3 of 8. Call it again without `budget_chars`, or with a larger one. \
-             Nothing was cut."
-        ));
-    }
-    Answer::data(reply)
 }
 
-fn absent_of_type(view: &graph::View, node_type: &str, id: &str) -> Value {
+/// The answer to a typed read of an id that type does not hold, naming any other type that does hold it.
+/// The refusal of a `node_type` the schema does not declare, worded as reflow2 0.105.0's `get_node` words it:
+/// `empty` is what the reply would have been, and `meant` the other fact it would have been taken for.
+fn not_a_type(node_type: &str, empty: &str, meant: &str) -> String {
+    let schema = schema::the_schema();
+    let known: Vec<&str> = schema.record_types().collect();
+    let asked = node_type.to_ascii_lowercase();
+    let near: Vec<&str> = known
+        .iter()
+        .copied()
+        .filter(|n| {
+            let n = n.to_ascii_lowercase();
+            !asked.is_empty() && (n.contains(&asked) || asked.contains(&n))
+        })
+        .collect();
+    let hint = if near.is_empty() {
+        String::new()
+    } else {
+        format!(" Did you mean {}?", near.join(" or "))
+    };
+    format!(
+        "`{node_type}` is not a node type in this schema, so {empty} here would mean \"no such TYPE\" \
+         rather than \"{meant}\" — and those are different facts.{hint}\n\nKnown node types: {}.\n\nCall \
+         `describe_schema` for the full vocabulary.",
+        known.join(", ")
+    )
+}
+
+fn absent_of_type(view: &graph::View, node_type: &str, id: &str, edges_asked: bool) -> Value {
     let elsewhere: Vec<String> = match view.record_by_id(id) {
         Ok(ById::One(r)) => vec![r.record_type],
         Ok(ById::Several(types)) => types,
@@ -120,8 +181,13 @@ fn absent_of_type(view: &graph::View, node_type: &str, id: &str) -> Value {
     let because = if elsewhere.is_empty() {
         format!(
             "no {node_type} with id {id:?} exists, and no node of any other type holds that \
-             id, so this is \"not in this design\" rather than \"present and blank\". \
-             Check the id, or find it by its words with search_design."
+             id, so this is \"not in this design\" rather than \"present and blank\"{}. \
+             Check the id, or find it by its words with search_design.",
+            if edges_asked {
+                ", and there are no edges to read"
+            } else {
+                ""
+            }
         )
     } else {
         format!(
@@ -133,5 +199,153 @@ fn absent_of_type(view: &graph::View, node_type: &str, id: &str) -> Value {
     let mut reply = Map::new();
     reply.insert("node".into(), Value::Null);
     reply.insert("empty_because".into(), Value::String(because));
+    if edges_asked {
+        reply.insert("edges".into(), Value::Null);
+    }
     Value::Object(reply)
+}
+
+/// The handler of `scan_nodes`.
+///
+/// The records of the type are read as a stream in id order, which is the order reflow2's store scans
+/// them in. Without `level`, only the page is read, and `total` is `views`' count of the type: counted once on
+/// the first ask and moved forward at each commit (interface 14, section 2), so a page reads as much on a large
+/// design as on a small one. A count of keys at each call passed over every key of the type, which the check
+/// "reads do not grow with the size of the design" found on 2026-12-07. With `level`, the type is read through
+/// and only the page is kept (detailed design 11, choice L4: one of the two counted reads of a whole type; its
+/// limit is set by measurement, and is not set yet).
+pub fn scan_nodes(given: &Given<'_>, view: &graph::View) -> Answer {
+    let Some(node_type) = given.args.get("node_type").and_then(Value::as_str) else {
+        return Answer::BadArguments("`scan_nodes` needs `node_type`.".into());
+    };
+    let number = |field: &str| given.args.get(field).and_then(Value::as_u64).map(to_usize);
+    let limit = number("limit");
+    let brief = given
+        .args
+        .get("brief")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    // `level` narrows to one rung of the decomposition ladder. Refused on any other type and on an unknown
+    // rung, rather than answered with an empty list: "no Components at that level" and "that is not a
+    // level" are different facts.
+    let level = given.args.get("level").and_then(Value::as_str);
+    if let Some(level) = level {
+        if node_type != kinds::artifact::COMPONENT {
+            // The runs of spaces are reflow2 0.105.0's, as its server answers.
+            return Answer::Refusal(format!(
+                "`level` narrows the decomposition ladder and only `Component`                          \
+                 carries one, so it cannot filter `{node_type}`. Drop `level`, or scan                          \
+                 `Component`."
+            ));
+        }
+        if !LEVELS.contains(&level) {
+            return Answer::Refusal(format!(
+                "`{level}` is not a decomposition level. The ladder is: {}.",
+                LEVELS.join(" ▸ ")
+            ));
+        }
+    }
+    // An unknown type is refused, as reflow2 0.105.0's description of `node_type` says ("an unknown one is
+    // refused rather than answered empty"), with `get_node`'s words. Settled on the owner's word of 2026-12-07:
+    // reflow2's own code answers it empty (measured that day: `{"node_type": "Epoch"}` answered `total` 0), and
+    // the description is served unchanged, so the code is made to keep it (interface 10, section 8). Asked after
+    // `level`, so a `level` on an unknown type is refused in reflow2's words.
+    if schema::the_schema().record_type(node_type).is_none() {
+        return Answer::Refusal(not_a_type(node_type, "an empty list", "none of that type"));
+    }
+    let wanted = |r: &Record| match level {
+        None => true,
+        // The schema defaults an unset level to `component`, so a record with no level answers to it.
+        Some(level) => {
+            r.properties
+                .get("level")
+                .and_then(graph::Value::as_str)
+                .unwrap_or("component")
+                == level
+        }
+    };
+    let requested_offset = number("offset").unwrap_or(0);
+    // The records' share of the reply budget: the whole reply must fit, so the paging fields are kept back.
+    let node_budget = given
+        .budget_chars
+        .map_or(DEFAULT_REPLY_BUDGET_CHARS, to_usize)
+        .saturating_sub(SCAN_REPLY_RESERVE_CHARS);
+
+    let mut items: Vec<Value> = Vec::new();
+    let mut bytes = 0usize;
+    let mut capped_by: Option<&'static str> = None;
+    let mut matching = 0usize;
+    let records = match view.records_of_type(node_type) {
+        Ok(records) => records,
+        Err(e) => return Answer::Failure(e.to_string()),
+    };
+    for record in records {
+        let record = match record {
+            Ok(record) => record,
+            Err(e) => return Answer::Failure(e.to_string()),
+        };
+        if !wanted(&record) {
+            continue;
+        }
+        let position = matching;
+        matching += 1;
+        if position < requested_offset || capped_by.is_some() {
+            if capped_by.is_some() && level.is_none() {
+                break;
+            }
+            continue;
+        }
+        // Stop at whichever bound bites first: the caller's `limit`, or the reply budget.
+        if limit.is_some_and(|limit| items.len() >= limit) {
+            capped_by = Some("limit");
+            continue;
+        }
+        let rendered = if brief {
+            crate::record::brief(&record)
+        } else {
+            crate::record::shape(given.design, &record)
+        };
+        // Decorated before the size is measured, so the budget counts what goes out.
+        let rendered = match crate::record::decorate(
+            given.views,
+            view,
+            rendered,
+            &record.record_type,
+            &record.id,
+        ) {
+            Ok(rendered) => Value::Object(rendered),
+            Err(e) => return Answer::Failure(e.to_string()),
+        };
+        let size = rendered.to_string().len();
+        // At least one record is always returned, so a record larger than the whole budget is still
+        // readable. The comma before it counts too: the budget is the wire's.
+        if !items.is_empty() && bytes + size + 1 > node_budget {
+            capped_by = Some("size");
+            continue;
+        }
+        bytes += size + 1;
+        items.push(rendered);
+    }
+    let total = match level {
+        Some(_) => matching,
+        None => match given.views.count(view, views::Count::Records(node_type)) {
+            Ok(n) => to_usize(n),
+            Err(e) => return Answer::Failure(e.to_string()),
+        },
+    };
+    let offset = requested_offset.min(total);
+    let returned = items.len();
+    let next = offset + returned;
+    Answer::data(json!({
+        // `count` keeps its meaning, how many came back in this reply; `total` is how many there are.
+        "count": returned,
+        "items": items,
+        "total": total,
+        "offset": offset,
+        "returned": returned,
+        "omitted": total.saturating_sub(next),
+        "next_offset": (next < total).then_some(next),
+        "capped_by": capped_by,
+        "brief": brief,
+    }))
 }

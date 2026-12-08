@@ -3,16 +3,85 @@
 //! view; two callers asking at once both wait for the one build (choice V4). A build that fails fills nothing.
 
 use std::collections::BTreeSet;
-use std::sync::{Arc, Mutex, PoisonError};
+use std::fmt;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use graph::{Changes, View};
+use graph::{Changes, GraphError, View};
 
-use crate::{Definitions, ViewsError, Withdrawn};
+use crate::centrality::Centrality;
+use crate::counts::{Count, Counts};
+use crate::network::{Network, NetworkDefinition};
+use crate::{Definitions, Views, ViewsError, Withdrawn};
+
+/// The results `views` keeps (choice V6), by name: what a failure names, and what a build counter counts. A
+/// record's neighbours is an ask that keeps no state (choice V2), so it is not one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Derived {
+    /// Records of one type, and links of one type.
+    Counts,
+    /// The records an accepted decision withdraws.
+    Withdrawn,
+    /// The design network (choice V3).
+    Network,
+    /// The centrality measure over the design network (choice V5).
+    Centrality,
+}
+
+impl Derived {
+    /// The result's name, as a failure gives it.
+    pub fn name(self) -> &'static str {
+        match self {
+            Derived::Counts => "the counts",
+            Derived::Withdrawn => "the withdrawn set",
+            Derived::Network => "the design network",
+            Derived::Centrality => "the centrality measure",
+        }
+    }
+}
+
+impl fmt::Display for Derived {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.name())
+    }
+}
+
+/// One build counter per result, across every view of an open design (detailed design 4, section 7: reflow2's
+/// `betweenness_builds` and the rest, kept for tests). A count built for one more type is one more build of the
+/// counts.
+#[derive(Debug, Default)]
+pub(crate) struct Builds([AtomicU64; 4]);
+
+impl Builds {
+    fn counted(&self, result: Derived) {
+        self.0[result as usize].fetch_add(1, Ordering::Relaxed);
+    }
+
+    fn get(&self, result: Derived) -> u64 {
+        self.0[result as usize].load(Ordering::Relaxed)
+    }
+}
+
+impl Views {
+    /// How many times `result` has been built from a view since the design was put together, for tests: a result
+    /// read from a slot, or moved forward at a commit, is not built.
+    pub fn builds(&self, result: Derived) -> u64 {
+        self.builds.get(result)
+    }
+}
+
+/// Take a slot's lock. A build that panicked left the slot as it was, so a poisoned lock is still sound to use.
+fn lock<T>(slot: &Mutex<T>) -> MutexGuard<'_, T> {
+    slot.lock().unwrap_or_else(PoisonError::into_inner)
+}
 
 /// One slot per kept result.
 #[derive(Debug, Default)]
 pub(crate) struct ViewsState {
+    counts: Mutex<Counts>,
     withdrawn: Mutex<Option<Arc<BTreeSet<String>>>>,
+    network: Mutex<Option<Arc<Network>>>,
+    centrality: Mutex<Option<Arc<Centrality>>>,
 }
 
 impl ViewsState {
@@ -21,39 +90,138 @@ impl ViewsState {
         &self,
         view: &View,
         def: &Withdrawn,
+        builds: &Builds,
     ) -> Result<Arc<BTreeSet<String>>, ViewsError> {
-        let mut slot = self
-            .withdrawn
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
+        let mut slot = lock(&self.withdrawn);
         if let Some(set) = slot.as_ref() {
             return Ok(Arc::clone(set));
         }
-        let built = Arc::new(def.build(view)?);
+        let built = Arc::new(def.build(view).map_err(|failure| ViewsError::NotBuilt {
+            result: Derived::Withdrawn,
+            failure,
+        })?);
+        builds.counted(Derived::Withdrawn);
         *slot = Some(Arc::clone(&built));
         Ok(built)
     }
 
-    /// This state moved forward by one commit: each held slot moved, or emptied when everything may have changed.
+    /// One count as of `view`'s commit, counted on the first ask for its type.
+    pub(crate) fn count(
+        &self,
+        view: &View,
+        which: Count<'_>,
+        builds: &Builds,
+    ) -> Result<u64, ViewsError> {
+        let mut slot = lock(&self.counts);
+        if let Some(n) = slot.held(which) {
+            return Ok(n);
+        }
+        let n = slot
+            .build(view, which)
+            .map_err(|failure| ViewsError::NotBuilt {
+                result: Derived::Counts,
+                failure,
+            })?;
+        builds.counted(Derived::Counts);
+        Ok(n)
+    }
+
+    /// The design network as of `view`'s commit, built on the first ask.
+    pub(crate) fn network(
+        &self,
+        view: &View,
+        def: &NetworkDefinition,
+        builds: &Builds,
+    ) -> Result<Arc<Network>, ViewsError> {
+        let mut slot = lock(&self.network);
+        if let Some(network) = slot.as_ref() {
+            return Ok(Arc::clone(network));
+        }
+        let built =
+            Arc::new(
+                Network::build(view, def).map_err(|failure| ViewsError::NotBuilt {
+                    result: Derived::Network,
+                    failure,
+                })?,
+            );
+        builds.counted(Derived::Network);
+        *slot = Some(Arc::clone(&built));
+        Ok(built)
+    }
+
+    /// The centrality measure as of `view`'s commit, built from the design network on the first ask. The
+    /// measure's slot is held while the network is asked for, never the other way round.
+    pub(crate) fn centrality(
+        &self,
+        view: &View,
+        def: &NetworkDefinition,
+        builds: &Builds,
+    ) -> Result<Arc<Centrality>, ViewsError> {
+        let mut slot = lock(&self.centrality);
+        if let Some(measure) = slot.as_ref() {
+            return Ok(Arc::clone(measure));
+        }
+        let network = self.network(view, def, builds)?;
+        let Some(measure) = Centrality::over(network, &|| view.is_stopped()) else {
+            return Err(ViewsError::NotBuilt {
+                result: Derived::Centrality,
+                failure: GraphError::Stopped,
+            });
+        };
+        let built = Arc::new(measure);
+        builds.counted(Derived::Centrality);
+        *slot = Some(Arc::clone(&built));
+        Ok(built)
+    }
+
+    /// This state moved forward by one commit: each held slot moved or kept, or every slot emptied when everything
+    /// may have changed (section 3). A slot that cannot be moved forward fails the whole state, naming it; `graph`
+    /// then drops the state, every slot is built again on its next ask, and the commit stands (interface 5,
+    /// rule 2).
+    // An in-step consumer answers `graph` with a state or a failure, not both (interface 5, section 5), so one slot
+    // cannot be emptied and reported while the others are kept: the failure is reported, naming the result, and
+    // every slot is emptied (detailed design 4, section 3, as the owner settled it on 2026-12-07).
     pub(crate) fn moved_forward(
         &self,
         changes: &Changes,
         after: &View,
         defs: &Definitions,
     ) -> Result<ViewsState, ViewsError> {
-        let held = self
-            .withdrawn
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone();
-        let withdrawn = match (held, changes) {
-            (None, _) | (_, Changes::EverythingMayHaveChanged { .. }) => None,
-            (Some(set), Changes::List(list)) => {
-                Some(Arc::new(defs.withdrawn.forward(&set, list, after)?))
-            }
+        let Changes::List(list) = changes else {
+            return Ok(ViewsState::default());
         };
+
+        let counts =
+            lock(&self.counts)
+                .forward(list)
+                .map_err(|failure| ViewsError::NotMovedForward {
+                    result: Derived::Counts,
+                    failure,
+                })?;
+
+        let held = lock(&self.withdrawn).clone();
+        let withdrawn = match held {
+            None => None,
+            Some(set) => Some(Arc::new(
+                defs.withdrawn.forward(&set, list, after).map_err(|e| {
+                    ViewsError::NotMovedForward {
+                        result: Derived::Withdrawn,
+                        failure: e.to_string(),
+                    }
+                })?,
+            )),
+        };
+
+        // The network is kept or dropped whole, and the centrality with it (choices V3 and V5).
+        let kept = !defs.network.touched_by(list);
+        let network = lock(&self.network).clone().filter(|_| kept);
+        let centrality = lock(&self.centrality).clone().filter(|_| kept);
+
         Ok(ViewsState {
+            counts: Mutex::new(counts),
             withdrawn: Mutex::new(withdrawn),
+            network: Mutex::new(network),
+            centrality: Mutex::new(centrality),
         })
     }
 }

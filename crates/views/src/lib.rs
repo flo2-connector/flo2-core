@@ -4,37 +4,67 @@
 //!
 //! Build 1 of 8 carries one result, the one its path reads: **the withdrawn set**, the records an accepted
 //! decision has withdrawn, which `get_node` reports as `discontinued`. Its definition is handed in by `kinds` as
-//! data (choice V1). The counts, the design network, the centrality and a record's neighbours come with the builds
-//! that read them.
+//! data (choice V1). Build 3 of 8 adds **the counts** (records of one type, links of one type), **the design
+//! network** (choice V3), whose definition `kinds` hands in the same way, and **the centrality measure** over it
+//! (choice V5): `counts.rs`, `network.rs` and `centrality.rs`; and a record's **neighbours**, an ask with no state
+//! (choice V2): `neighbours.rs`.
 
+mod centrality;
+mod counts;
 mod discontinued;
+mod neighbours;
+mod network;
 mod state;
 
 use std::sync::Arc;
 
 use graph::{ConsumerId, Design, GraphError, View};
 
+pub use centrality::Centrality;
+pub use counts::Count;
 pub use discontinued::Withdrawn;
-use state::ViewsState;
+pub use neighbours::{Direction, Neighbour, neighbours};
+pub use network::{Network, NetworkDefinition};
+pub use state::Derived;
+use state::{Builds, ViewsState};
 
 /// The kind-specific definitions `kinds` hands in once, when a design is put together (choice V1).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Definitions {
     /// What withdraws a record.
     pub withdrawn: Withdrawn,
+    /// Which records and links make up the design network.
+    pub network: NetworkDefinition,
 }
 
-/// The failures of an ask (detailed design 4, section 5).
-#[derive(Debug, Clone, PartialEq, Eq)]
+/// The failures of an ask (detailed design 4, section 5). An ask for a result `views` does not keep cannot be
+/// written: each result is asked for by its own function.
+#[derive(Debug, Clone, PartialEq)]
 pub enum ViewsError {
-    /// Reading the view failed while a result was built.
-    Read(String),
+    /// Reading the view failed, in an ask that keeps no result (a record's neighbours): the failure, unchanged, so
+    /// that "stopped" still reads as stopped.
+    Read(GraphError),
+    /// A result could not be built from the view: which, and the failure met (storage failed, stopped). Its slot
+    /// stays empty, and the next ask builds it again.
+    NotBuilt {
+        result: Derived,
+        failure: GraphError,
+    },
+    /// A held result could not be moved forward at a commit: which, and why. The state is dropped and the commit
+    /// stands (interface 5, rule 2).
+    NotMovedForward { result: Derived, failure: String },
 }
 
 impl std::fmt::Display for ViewsError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            ViewsError::Read(why) => write!(f, "a result could not be built from the view: {why}"),
+            ViewsError::Read(failure) => write!(f, "reading the view failed: {failure}"),
+            ViewsError::NotBuilt { result, failure } => {
+                write!(f, "{result} could not be built from the view: {failure}")
+            }
+            ViewsError::NotMovedForward { result, failure } => {
+                write!(f, "{result} could not be moved forward: {failure}")
+            }
         }
     }
 }
@@ -43,15 +73,18 @@ impl std::error::Error for ViewsError {}
 
 impl From<GraphError> for ViewsError {
     fn from(e: GraphError) -> Self {
-        ViewsError::Read(e.to_string())
+        ViewsError::Read(e)
     }
 }
 
-/// The consumer registered with an open design, holding the definitions it was handed.
-#[derive(Debug)]
+/// The consumer registered with an open design, holding the definitions it was handed. Cloned, it is the same
+/// consumer: every copy reads the same results and counts the same builds (`search` holds one, for the counts its
+/// empty-search check reads: detailed design 5, choice T7).
+#[derive(Debug, Clone)]
 pub struct Views {
     definitions: Definitions,
     id: ConsumerId,
+    builds: Arc<Builds>,
 }
 
 /// The consumer as `graph` holds it: moves each held result forward at every commit.
@@ -67,14 +100,18 @@ impl Views {
             definitions: definitions.clone(),
         });
         let id = design.register_in_step(consumer)?;
-        Ok(Self { definitions, id })
+        Ok(Self {
+            definitions,
+            id,
+            builds: Arc::new(Builds::default()),
+        })
     }
 
     /// Whether an accepted decision has withdrawn the record `id`, as of `view`'s commit.
     pub fn is_withdrawn(&self, view: &View, id: &str) -> Result<bool, ViewsError> {
         Ok(self
             .state(view)
-            .withdrawn(view, &self.definitions.withdrawn)?
+            .withdrawn(view, &self.definitions.withdrawn, &self.builds)?
             .contains(id))
     }
 

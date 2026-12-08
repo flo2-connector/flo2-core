@@ -486,6 +486,10 @@ All six were made on 2026-12-05, on the owner's word.
 6. **[The code-placement document](../where-reflow2s-code-goes.md):** the rows of `shared.rs` and `proxy.rs`, now
    "flo2-core proposes no such way of starting", become the holder, in `host` (R7). This applies only if R7 is
    taken as recommended.
+7. **[Interface 7](../interfaces/07-a-tool.md), section 3, "put a design together"** (made on 2026-12-07, on the
+   owner's word): `host` also hands the place it opened the store at, so the text index is kept beside the store
+   ([detailed design 5](05-search.md), choice T2) and an open does not build it again from every record. A store
+   opened for reading only keeps its index in memory.
 
 ## 10. Left for the owner
 

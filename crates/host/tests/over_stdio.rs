@@ -121,9 +121,12 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
         [
             "add_requirement",
             "create_edge",
+            "describe_schema",
             "export_graph",
             "get_node",
-            "import_graph"
+            "import_graph",
+            "scan_nodes",
+            "search_design"
         ]
     );
 
@@ -153,13 +156,16 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
     assert_eq!(node["discontinued"], false);
     let graph_id = node["graph_id"].clone();
 
-    // A second record, and a link between the two.
+    // A second record, and a link between the two. Its words read close to the first's, so since build 3 the
+    // near-match check refuses it unless the call says the first was read and judged a different thing, as reflow2
+    // 0.105.0's check does (detailed design 6, choice K2).
     let added = session.call(
         "add_requirement",
         json!({
             "id": "req:its-link-is-found-after-a-restart",
             "name": "Its link is found after a restart",
-            "statement": "A link a coding agent draws is read back after the program restarts."
+            "statement": "A link a coding agent draws is read back after the program restarts.",
+            "distinct_from": ["req:found-after-a-restart"]
         }),
     );
     assert_eq!(
@@ -186,7 +192,26 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
         "Its link is found after a restart"
     );
 
-    // The link read back (get_node gives a record's links from build 3), then the design exported to a file.
+    // The link read back from both of its ends, then the design exported to a file.
+    for (id, direction, other) in [
+        (
+            "req:its-link-is-found-after-a-restart",
+            "out",
+            "req:found-after-a-restart",
+        ),
+        (
+            "req:found-after-a-restart",
+            "in",
+            "req:its-link-is-found-after-a-restart",
+        ),
+    ] {
+        let read = session.call("get_node", json!({"id": id, "include_edges": true}));
+        let edges = &read["result"]["structuredContent"]["edges"];
+        assert_eq!(edges["total"], 1, "{read}");
+        assert_eq!(edges["items"][0]["edge_type"], "DEPENDS_ON", "{read}");
+        assert_eq!(edges["items"][0]["direction"], direction, "{read}");
+        assert_eq!(edges["items"][0]["other"]["node_id"], other, "{read}");
+    }
     let document = session.call("export_graph", json!({}));
     let document = &document["result"]["structuredContent"];
     assert_eq!(document["graph_id"], graph_id);
@@ -340,6 +365,185 @@ fn a_client_imports_draws_a_link_and_exports_and_finds_it_after_a_restart() {
     assert_eq!(
         again["result"]["structuredContent"]["wrote"], "unchanged",
         "{again}"
+    );
+    session.stop();
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// Build 3 of 8 over the input and output: a record's links read with `get_node`, a bad `include_edges` refused
+/// before it runs, a type listed with `scan_nodes`, and the vocabulary and one tool asked of `describe_schema`.
+#[test]
+fn a_client_reads_a_records_links_lists_a_type_and_asks_the_vocabulary() {
+    let folder =
+        std::env::temp_dir().join(format!("flo2-core-over-stdio-b3-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+
+    let mut session = Session::start(&folder);
+    let imported = session.call(
+        "import_graph",
+        json!({"document": {"graph_id": "bcdebcdebcdebcde", "nodes": [
+            {"node_type": "Requirement", "node_id": "req:r", "properties": {"name": "R", "statement": "S"}},
+            {"node_type": "Capability", "node_id": "cap:c",
+             "properties": {"name": "An edge reader", "description": "Reads.", "status": "realized"}},
+            {"node_type": "Component", "node_id": "cmp:e",
+             "properties": {"name": "Engine", "purpose": "Runs.", "status": "planned"}}],
+            "edges": [
+            {"edge_type": "SATISFIES", "from_id": "cap:c", "to_id": "req:r",
+             "properties": {"evidence": "the reader returns every edge"}},
+            {"edge_type": "ALLOCATED_TO", "from_id": "cap:c", "to_id": "cmp:e", "properties": {}}]}}),
+    );
+    assert_eq!(
+        imported["result"]["structuredContent"]["nodes_written"], 3,
+        "{imported}"
+    );
+
+    let read = session.call(
+        "get_node",
+        json!({"id": "req:r", "include_edges": {"direction": "in"}}),
+    );
+    let reply = &read["result"]["structuredContent"];
+    assert_eq!(reply["node"]["node_id"], "req:r", "{read}");
+    let edge = &reply["edges"]["items"][0];
+    assert_eq!(edge["edge_type"], "SATISFIES", "{read}");
+    assert_eq!(edge["other"]["name"], "An edge reader");
+    assert_eq!(
+        edge["properties"]["evidence"],
+        "the reader returns every edge"
+    );
+
+    // A filter that does not fit the published schema is refused before the handler runs, naming the fault.
+    for (filter, words) in [
+        (json!({"direction": "up"}), "both"),
+        (json!({"edge_type": ["SATISFIES"]}), "edge_types"),
+        (json!("yes"), "include_edges"),
+    ] {
+        let refused = session.call("get_node", json!({"id": "req:r", "include_edges": filter}));
+        assert_eq!(refused["result"]["isError"], true, "{refused}");
+        let text = refused["result"]["content"][0]["text"].as_str().unwrap();
+        assert!(
+            text.contains("was refused before it ran") && text.contains(words),
+            "{text}"
+        );
+    }
+    // An edge type the schema does not declare is refused by the handler, with the nearest name.
+    let refused = session.call(
+        "get_node",
+        json!({"id": "req:r", "include_edges": {"edge_types": ["satisfies"]}}),
+    );
+    assert_eq!(refused["error"]["code"], -32602, "{refused}");
+    assert!(
+        refused["error"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("Did you mean SATISFIES?"),
+        "{refused}"
+    );
+
+    let listed = session.call(
+        "scan_nodes",
+        json!({"node_type": "Component", "brief": true}),
+    );
+    let page = &listed["result"]["structuredContent"];
+    assert_eq!(page["total"], 1, "{listed}");
+    assert_eq!(
+        page["items"][0]["built_reading"]["reads_as"], "built",
+        "{listed}"
+    );
+    assert_eq!(page["items"][0]["discontinued"], false);
+
+    let vocabulary = session.call("describe_schema", json!({}));
+    let vocabulary = &vocabulary["result"]["structuredContent"];
+    assert_eq!(vocabulary["node_types"].as_array().unwrap().len(), 28);
+    assert_eq!(vocabulary["edge_types"].as_array().unwrap().len(), 71);
+    let tool = session.call("describe_schema", json!({"tool": "scan_nodes"}));
+    assert_eq!(
+        tool["result"]["structuredContent"]["form"], "brief",
+        "{tool}"
+    );
+    let mixed = session.call(
+        "describe_schema",
+        json!({"tool": "get_node", "node_type": "Requirement"}),
+    );
+    assert_eq!(mixed["error"]["code"], -32602, "{mixed}");
+    session.stop();
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// Build 3 of 8 over the input and output, on a design set up by import: `search_design` finds a record by its
+/// words with its linked records, and `add_requirement` refuses a near duplicate of an imported requirement in
+/// reflow2's words, writes nothing, and lets it through once `distinct_from` names what was read.
+#[test]
+fn a_client_searches_the_design_and_is_refused_a_near_duplicate_until_it_names_what_it_read() {
+    let folder = std::env::temp_dir().join(format!(
+        "flo2-core-over-stdio-b3-search-{}",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+
+    let mut session = Session::start(&folder);
+    let imported = session.call(
+        "import_graph",
+        json!({"document": {"graph_id": "cdefcdefcdefcdef", "nodes": [
+            {"node_type": "Requirement", "node_id": "req:offline-sync", "properties": {
+                "name": "The reading store heals a lost reading",
+                "statement": "A lost reading heals itself because the outdoor unit sends cumulative totals \
+                              rather than deltas, so a dropped packet costs nothing."}},
+            {"node_type": "Capability", "node_id": "cap:totals", "properties": {
+                "name": "Send cumulative totals", "description": "The unit sends running totals."}}],
+            "edges": [
+            {"edge_type": "DEPENDS_ON", "from_id": "cap:totals", "to_id": "req:offline-sync",
+             "properties": {}}]}}),
+    );
+    assert_eq!(
+        imported["result"]["structuredContent"]["nodes_written"], 2,
+        "{imported}"
+    );
+
+    let found = session.call("search_design", json!({"query": "lost reading heals"}));
+    let reply = &found["result"]["structuredContent"];
+    assert_eq!(reply["hits"][0]["node_id"], "req:offline-sync", "{found}");
+    assert_eq!(reply["limit"], 10);
+    assert_eq!(reply["searched"], 2);
+    assert_eq!(
+        reply["hits"][0]["linked"],
+        json!([{"node_id": "cap:totals", "relation": "DEPENDS_ON", "direction": "in"}]),
+        "{found}"
+    );
+
+    let near = json!({
+        "id": "req:cumulative-totals",
+        "name": "Lost readings heal themselves",
+        "statement": "The outdoor unit sends cumulative totals rather than deltas so that a lost reading \
+                      heals itself and a dropped packet costs nothing."
+    });
+    let refused = session.call("add_requirement", near.clone());
+    assert_eq!(refused["error"]["code"], -32602, "{refused}");
+    let words = refused["error"]["message"].as_str().unwrap();
+    assert!(
+        words.starts_with(
+            "The design already says something close to this, so `req:cumulative-totals` was NOT created."
+        ) && words.contains("  req:offline-sync (Requirement) — The reading store heals a lost reading"),
+        "{words}"
+    );
+    let absent = session.call(
+        "scan_nodes",
+        json!({"node_type": "Requirement", "brief": true}),
+    );
+    assert_eq!(
+        absent["result"]["structuredContent"]["total"], 1,
+        "{absent}"
+    );
+
+    let mut deliberate = near;
+    deliberate["distinct_from"] = json!(["req:offline-sync"]);
+    let added = session.call("add_requirement", deliberate);
+    let receipt = &added["result"]["structuredContent"];
+    assert_eq!(receipt["node_id"], "req:cumulative-totals", "{added}");
+    assert_eq!(
+        receipt["search_first"]["near_matches"][0]["node_id"], "req:offline-sync",
+        "{added}"
     );
     session.stop();
     std::fs::remove_dir_all(&folder).unwrap();

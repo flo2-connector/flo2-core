@@ -1,0 +1,425 @@
+//! The checks of interface 15 (`docs/interfaces/15-text-search.md`), section 8, that are `search`'s own, and the
+//! ask "records that read like this text" (detailed design 5, choice T5). Each runs on both store backends
+//! (`<check>::in_memory`, and `<check>::on_rocksdb` with `search`'s `rocksdb` feature).
+
+mod common;
+
+use std::collections::BTreeSet;
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+use common::{Backend, Fixture, batch, ids, on_both_backends, req, write_req};
+use graph::{Expect, Properties, ReadCounter, ReadKind, Reader};
+use search::BatchRecord;
+
+/// Interface 15, section 8: "A search reads a hit's linked records without a link scan of its own (read counter)".
+/// Every link read a search makes is one `views`' neighbours makes for its hits, along the link types handed in;
+/// a link of another type is not read along; and a hit carries at most 8.
+fn a_hit_reads_its_linked_records_from_views_with_no_link_read_of_its_own(backend: Backend) {
+    let fixture = Fixture::new(backend, "linked");
+    let open = fixture.make();
+    let mut b = batch(&open.design);
+    b.put_record(
+        "Requirement",
+        "req:pump",
+        req("Pump", "The pump starts."),
+        Expect::New,
+    )
+    .unwrap();
+    b.put_record(
+        "Requirement",
+        "req:pipe",
+        req("Pipe", "The pipe holds water."),
+        Expect::New,
+    )
+    .unwrap();
+    for i in 0..10 {
+        let id = format!("req:part-{i}");
+        b.put_record("Requirement", &id, req("Part", "A part."), Expect::New)
+            .unwrap();
+        b.put_link("DEPENDS_ON", "req:pump", &id, Properties::new())
+            .unwrap();
+    }
+    b.put_link("CONTRADICTS", "req:pipe", "req:pump", Properties::new())
+        .unwrap();
+    b.put_link("SATISFIES", "req:pipe", "req:pump", Properties::new())
+        .unwrap();
+    b.commit().unwrap();
+    open.search
+        .search(&open.design.view(), "pump", None, 10, None)
+        .unwrap();
+
+    let counter = ReadCounter::new();
+    let view = open.design.view().with_counter(counter.clone());
+    let found = open
+        .search
+        .search(&view, "pump pipe", None, 10, None)
+        .unwrap();
+    assert_eq!(ids(&found), ["req:pump", "req:pipe"]);
+
+    let theirs = ReadCounter::new();
+    let counted = open.design.view().with_counter(theirs.clone());
+    let definitions = common::definitions();
+    for hit in &found.hits {
+        let mut expected =
+            views::neighbours(&counted, &hit.id, Some(&definitions.linked_types)).unwrap();
+        expected.truncate(8);
+        assert_eq!(hit.linked, expected);
+    }
+    for kind in [
+        ReadKind::LinksOut,
+        ReadKind::LinksIn,
+        ReadKind::Link,
+        ReadKind::LinksOfType,
+    ] {
+        assert_eq!(
+            counter.get(kind),
+            theirs.get(kind),
+            "{kind:?}: no link read of the search's own"
+        );
+    }
+    let pump = &found.hits[0].linked;
+    assert_eq!(pump.len(), 8, "at most 8");
+    assert_eq!(pump[0].link_type(), "DEPENDS_ON");
+    assert!(
+        pump.iter().all(|n| n.direction == views::Direction::Out),
+        "outgoing first"
+    );
+    let pipe: Vec<(&str, &str)> = found.hits[1]
+        .linked
+        .iter()
+        .map(|n| (n.link_type(), n.other()))
+        .collect();
+    assert_eq!(
+        pipe,
+        [("CONTRADICTS", "req:pump")],
+        "SATISFIES is not one of the link types handed in"
+    );
+}
+
+/// Interface 15, section 8: "A write's time is the same with the index made slow (measured), and the next search
+/// still finds what was written." The index takes 2 seconds longer over each list, with its writer open; the
+/// writes are timed while it does.
+fn a_write_takes_no_longer_with_the_index_made_slow_and_the_next_search_finds_it(backend: Backend) {
+    let fixture = Fixture::new(backend, "slow");
+    let open = fixture.make();
+    write_req(&open.design, "req:warm", "Warm", "Warm up.");
+    open.search
+        .search(&open.design.view(), "warm", None, 10, None)
+        .unwrap();
+    let time = |n: usize, word: &str| -> Vec<Duration> {
+        (0..n)
+            .map(|i| {
+                let started = Instant::now();
+                write_req(
+                    &open.design,
+                    &format!("req:{word}-{i}"),
+                    word,
+                    &format!("Timed {word}{i}."),
+                );
+                started.elapsed()
+            })
+            .collect()
+    };
+    let quick = time(5, "quick");
+    open.search.wait_confirmed().unwrap();
+
+    let delay = Duration::from_secs(2);
+    open.search.slow_down(delay);
+    let started = Instant::now();
+    let slowed = time(5, "slowed");
+    let writing = started.elapsed();
+    let median = |mut times: Vec<Duration>| {
+        times.sort();
+        times[times.len() / 2]
+    };
+    let (quick, slowed) = (median(quick), median(slowed));
+    println!("median write: {quick:?} with the index as it is, {slowed:?} with it made 2 s slow");
+    assert!(
+        writing < delay,
+        "five writes took {writing:?}: one waited for the index"
+    );
+    assert!(
+        slowed < quick * 4 + Duration::from_millis(100),
+        "{slowed:?} against {quick:?}"
+    );
+
+    let asked = Instant::now();
+    let found = open
+        .search
+        .search(&open.design.view(), "slowed4", None, 10, None)
+        .unwrap();
+    assert_eq!(ids(&found), ["req:slowed-4"]);
+    assert!(
+        asked.elapsed() >= delay,
+        "the search waited for the slow index, which was taking lists in"
+    );
+    open.search.slow_down(Duration::ZERO);
+}
+
+/// Interface 15, section 3: hits in order of score, each with its record as the view holds it; a hit the view
+/// does not hold is `stale`; a type given narrows the hits; how many documents were searched.
+fn a_search_answers_hits_by_score_each_with_its_record_and_says_how_many_it_searched(
+    backend: Backend,
+) {
+    let fixture = Fixture::new(backend, "hits");
+    let open = fixture.make();
+    write_req(
+        &open.design,
+        "req:one",
+        "Solar panel",
+        "The solar panel faces south.",
+    );
+    write_req(&open.design, "req:two", "Panel", "The panel is mounted.");
+    let mut b = batch(&open.design);
+    b.put_record(
+        "Decision",
+        "dec:one",
+        common::props(&[
+            ("name", "Solar"),
+            ("decision", "Solar is used."),
+            ("status", "proposed"),
+        ]),
+        Expect::New,
+    )
+    .unwrap();
+    b.commit().unwrap();
+    let before = open.design.view();
+
+    let found = open
+        .search
+        .search(&before, "solar panel", None, 10, None)
+        .unwrap();
+    assert_eq!(
+        ids(&found)[0],
+        "req:one",
+        "the one record holding both words comes first"
+    );
+    assert_eq!(ids(&found).into_iter().collect::<BTreeSet<_>>().len(), 3);
+    assert!(found.hits.windows(2).all(|w| w[0].score >= w[1].score));
+    assert_eq!(found.hits[0].record_type, "Requirement");
+    assert_eq!(
+        found.hits[0].record,
+        before.record("Requirement", "req:one").unwrap().unwrap()
+    );
+    assert_eq!((found.limit, found.searched), (10, 3));
+    let narrowed = open
+        .search
+        .search(&before, "solar panel", Some("Decision"), 10, None)
+        .unwrap();
+    assert_eq!(ids(&narrowed), ["dec:one"]);
+    let limited = open
+        .search
+        .search(&before, "solar panel", None, 1, None)
+        .unwrap();
+    assert_eq!(
+        (ids(&limited), limited.limit),
+        (vec!["req:one".to_string()], 1)
+    );
+    assert!(
+        open.search
+            .search(&before, "?!", None, 10, None)
+            .unwrap()
+            .hits
+            .is_empty()
+    );
+
+    let mut b = batch(&open.design);
+    b.delete_record("Requirement", "req:two").unwrap();
+    b.commit().unwrap();
+    open.search
+        .search(&open.design.view(), "panel", None, 10, None)
+        .unwrap();
+    let on_the_older_view = open
+        .search
+        .search(&before, "mounted", None, 10, None)
+        .unwrap();
+    assert!(on_the_older_view.hits.is_empty());
+    let after = open.design.view();
+    write_req(&open.design, "req:three", "Mounted", "Mounted later.");
+    open.search.wait_confirmed().unwrap();
+    let ahead = open
+        .search
+        .search(&after, "mounted", None, 10, None)
+        .unwrap();
+    assert_eq!(
+        (ahead.hits.len(), ahead.stale.clone()),
+        (0, vec!["req:three".to_string()]),
+        "the index is ahead of the view"
+    );
+}
+
+/// Choice T5: the batch's own records are scored as they would be once committed. reflow2 0.105.0 committed them
+/// into the index before the near-match check searched; the same records committed in a second design give the
+/// scores to match. A record the batch changes stands in for its committed document.
+fn a_batchs_own_records_score_as_they_would_once_committed(backend: Backend) {
+    let committed: [(&str, &str, &str); 4] = [
+        (
+            "req:a",
+            "Water tank",
+            "The water tank holds two days of water.",
+        ),
+        ("req:b", "Water pump", "The pump moves water from the tank."),
+        ("req:c", "Filter", "The filter cleans the water."),
+        ("req:d", "Roof", "The roof sheds rain."),
+    ];
+    let in_the_batch: [(&str, &str, &str); 3] = [
+        (
+            "req:e",
+            "Rain tank",
+            "The rain tank collects water from the roof.",
+        ),
+        (
+            "req:f",
+            "Overflow",
+            "The overflow takes water away from the tank.",
+        ),
+        (
+            "req:c",
+            "Filter",
+            "The filter cleans rain water and tank water.",
+        ),
+    ];
+    let text = "a tank that holds rain water";
+
+    // reflow2's way: the batch's records committed too.
+    let fixture = Fixture::new(backend, "near-committed");
+    let theirs = fixture.make();
+    let mut b = batch(&theirs.design);
+    for (id, name, statement) in committed {
+        b.put_record("Requirement", id, req(name, statement), Expect::Either)
+            .unwrap();
+    }
+    b.commit().unwrap();
+    theirs
+        .search
+        .search(&theirs.design.view(), "water", None, 10, None)
+        .unwrap();
+    let mut b = batch(&theirs.design);
+    for (id, name, statement) in in_the_batch {
+        b.put_record("Requirement", id, req(name, statement), Expect::Either)
+            .unwrap();
+    }
+    b.commit().unwrap();
+    let expected = theirs
+        .search
+        .read_alike(&theirs.design.view(), text, 12, &[])
+        .unwrap()
+        .alike;
+
+    // Here: the batch open, its records handed in.
+    let fixture = Fixture::new(backend, "near-batch");
+    let ours = fixture.make();
+    let mut b = batch(&ours.design);
+    for (id, name, statement) in committed {
+        b.put_record("Requirement", id, req(name, statement), Expect::Either)
+            .unwrap();
+    }
+    b.commit().unwrap();
+    ours.search
+        .search(&ours.design.view(), "water", None, 10, None)
+        .unwrap();
+    let mut b = batch(&ours.design);
+    let mut records = Vec::new();
+    for (id, name, statement) in in_the_batch {
+        b.put_record("Requirement", id, req(name, statement), Expect::Either)
+            .unwrap();
+        records.push(BatchRecord {
+            record_type: "Requirement".into(),
+            id: id.into(),
+            values: vec![name.into(), statement.into()],
+        });
+    }
+    let got = ours
+        .search
+        .read_alike(&b, text, 12, &records)
+        .unwrap()
+        .alike;
+    drop(b);
+
+    let named =
+        |alike: &[search::Alike]| -> Vec<String> { alike.iter().map(|a| a.id.clone()).collect() };
+    assert_eq!(named(&got), named(&expected));
+    for (g, e) in got.iter().zip(&expected) {
+        assert!(
+            (g.score - e.score).abs() <= 1e-4 * e.score.abs().max(1.0),
+            "{}: {} against {}",
+            g.id,
+            g.score,
+            e.score
+        );
+    }
+    let from_batch: BTreeSet<&str> = got
+        .iter()
+        .filter(|a| a.from_batch)
+        .map(|a| a.id.as_str())
+        .collect();
+    assert_eq!(from_batch, BTreeSet::from(["req:c", "req:e", "req:f"]));
+    assert_eq!(
+        got.iter().filter(|a| a.id == "req:c").count(),
+        1,
+        "the batch's req:c stands in for the committed one"
+    );
+}
+
+on_both_backends!(
+    a_hit_reads_its_linked_records_from_views_with_no_link_read_of_its_own,
+    a_write_takes_no_longer_with_the_index_made_slow_and_the_next_search_finds_it,
+    a_search_answers_hits_by_score_each_with_its_record_and_says_how_many_it_searched,
+    a_batchs_own_records_score_as_they_would_once_committed,
+);
+
+/// Interface 15, section 8, and detailed design 5, section 8: "The sources of `search` name `graph` and `views`
+/// and no other module (read from the crate)". Its manifest depends on no other module, and no source file names
+/// one as a path, or reads a link itself.
+#[test]
+fn the_sources_of_search_name_graph_and_views_and_no_other_module() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let others = [
+        "store", "schema", "kinds", "checks", "exchange", "hub", "skills", "tools", "callpath",
+        "host",
+    ];
+    let manifest = std::fs::read_to_string(root.join("Cargo.toml")).unwrap();
+    let mut in_dependencies = false;
+    let mut modules = BTreeSet::new();
+    for line in manifest.lines().map(str::trim) {
+        if line.starts_with('[') {
+            in_dependencies = line.ends_with("dependencies]");
+            continue;
+        }
+        let name = line.split(['=', '.']).next().unwrap_or("").trim();
+        if in_dependencies && (others.contains(&name) || ["graph", "views"].contains(&name)) {
+            modules.insert(name.to_string());
+        }
+    }
+    assert_eq!(
+        modules,
+        BTreeSet::from(["graph".to_string(), "views".to_string()])
+    );
+
+    let mut breaches = Vec::new();
+    let mut files = 0;
+    for entry in std::fs::read_dir(root.join("src")).unwrap() {
+        let path = entry.unwrap().path();
+        let source = std::fs::read_to_string(&path).unwrap();
+        files += 1;
+        for (n, line) in source.lines().enumerate() {
+            let code = line.split("//").next().unwrap_or("");
+            for other in others {
+                let named = code.match_indices(&format!("{other}::")).any(|(at, _)| {
+                    at == 0
+                        || !code[..at]
+                            .ends_with(|c: char| c.is_alphanumeric() || c == '_' || c == ':')
+                });
+                if named || code.trim_start().starts_with(&format!("use {other}")) {
+                    breaches.push(format!("{}:{}: names `{other}`", path.display(), n + 1));
+                }
+            }
+            if code.contains(".links_out(") || code.contains(".links_in(") {
+                breaches.push(format!("{}:{}: reads links itself", path.display(), n + 1));
+            }
+        }
+    }
+    assert!(files >= 6, "the crate's sources were read");
+    assert!(breaches.is_empty(), "{}", breaches.join("\n"));
+}

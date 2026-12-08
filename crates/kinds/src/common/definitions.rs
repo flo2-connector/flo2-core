@@ -1,0 +1,222 @@
+//! The definitions `views` and `search` are handed, as data, when a design is put together (detailed design 6,
+//! section 2; choices V1 and T6). Every one is written here, on the owner's word of 2026-12-07: the withdrawn set,
+//! the design network and what a search hit carries. The units that keep the same lists for their own work (the
+//! decision unit, and "typed links and their review" for a change's spread and the review relations) read them
+//! from here.
+//!
+//! Drawn from reflow2 0.105.0: `crates/reflow2-core/src/detect.rs` (`is_discontinued`, `discontinued_ids`: a
+//! record is discontinued when an ACCEPTED Decision OBSOLETES it); `structure.rs` (`NON_DESIGN_TYPES`,
+//! `is_review_record`) and `nodes.rs` (`structural_rule`, which `is_traceability_edge` reads): the design network
+//! is the records of every type but the ones left out, joined by the links a change's spread walks, with the review
+//! records an acknowledgement writes left out; `relate.rs` (`REVIEW_RELATIONS`) and `search.rs`
+//! (`LINKED_PER_HIT`): a hit's linked records.
+
+use views::{NetworkDefinition, Withdrawn};
+
+use crate::decision::{DECISION, OBSOLETES};
+
+/// The definitions handed to `views` when a design is put together (choice V1).
+pub fn view_definitions() -> views::Definitions {
+    views::Definitions {
+        withdrawn: withdrawn_definition(),
+        network: network_definition(),
+    }
+}
+
+/// The definitions handed to `search` when a design is put together (detailed design 5, section 3, "Attaching,
+/// once"; choice T6).
+pub fn search_definitions() -> search::Definitions {
+    search::Definitions {
+        linked_types: REVIEW_RELATIONS
+            .iter()
+            .chain(&["DECOMPOSES"])
+            .map(|t| (*t).to_string())
+            .collect(),
+        linked_at_most: LINKED_PER_HIT,
+        record_types: schema::the_schema()
+            .record_types()
+            .map(str::to_string)
+            .collect(),
+    }
+}
+
+/// What withdraws a record: an accepted decision's OBSOLETES link.
+pub fn withdrawn_definition() -> Withdrawn {
+    Withdrawn {
+        by_type: DECISION.into(),
+        property: "status".into(),
+        value: "accepted".into(),
+        link_type: OBSOLETES.into(),
+    }
+}
+
+/// The review relations: a hit's linked records are read along these and DECOMPOSES (reflow2's
+/// `REVIEW_RELATIONS`, in its order).
+pub const REVIEW_RELATIONS: [&str; 13] = [
+    "CONTRADICTS",
+    "EVOLVES_INTO",
+    "DEPENDS_ON",
+    "CAUSES",
+    "TRIGGERS",
+    "BLOCKS",
+    "DUPLICATES",
+    "ANTICIPATES",
+    "OBSOLETES",
+    "RISKS",
+    "MITIGATES",
+    "MASKS",
+    "VIOLATES",
+];
+
+/// How many linked records a search hit carries at most (reflow2's `LINKED_PER_HIT`).
+pub const LINKED_PER_HIT: usize = 8;
+
+/// The link types that couple two records in the design network: the ones reflow2's `structural_rule` table names,
+/// in its order. The same list a change's spread walks. CONTAINS is not one: it would make the project a hub that
+/// joins every record to every other in two steps.
+pub const COUPLING_LINKS: [&str; 21] = [
+    "SATISFIES",
+    "DECOMPOSES",
+    "CONSTRAINS",
+    "ALLOCATED_TO",
+    "REALIZES",
+    "VERIFIES",
+    "GOVERNED_BY",
+    "PROVIDES",
+    "CONSUMES",
+    "DEPENDS_ON",
+    "PART_OF_FLOW",
+    "DEPLOYED_TO",
+    "REQUIRES_RESOURCE",
+    "INCLUDES",
+    "SCHEDULED_FOR",
+    "CALIBRATED_AGAINST",
+    "GATED_ON",
+    "PREMISE_OF",
+    "CONCLUDES",
+    "PUTS_TOGETHER",
+    "CLOSES",
+];
+
+/// The record types left out of the design network: bookkeeping, history and observation, which say how the design
+/// came to be rather than how it is put together (reflow2's `NON_DESIGN_TYPES`).
+pub const LEFT_OUT: [&str; 9] = [
+    "Project",
+    "DesignEpoch",
+    "TemporalFact",
+    "Snapshot",
+    "ChangeEvent",
+    "DimensionAssessment",
+    "DimensionObservation",
+    "Fragment",
+    "DriftEvent",
+];
+
+/// The id prefix of a review record, the decision an acknowledgement writes, left out whatever its type: it is a
+/// judgement about the design, not a part of it (reflow2's `is_review_record`).
+pub const REVIEW_PREFIX: &str = "decision:ack:";
+
+/// The design network's definition, handed to `views`. `views` may use only `graph`, which lists no types, so the
+/// member types are named in full: every record type of the schema but the ones left out (detailed design 4,
+/// section 3, as the owner settled it on 2026-12-07).
+pub fn network_definition() -> NetworkDefinition {
+    NetworkDefinition {
+        member_types: schema::the_schema()
+            .record_types()
+            .filter(|t| !LEFT_OUT.contains(t))
+            .map(str::to_string)
+            .collect(),
+        coupling_types: COUPLING_LINKS.iter().map(|t| t.to_string()).collect(),
+        review_prefix: REVIEW_PREFIX.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use graph::{Design, Expect, WriterFacts, props};
+    use views::Views;
+
+    use super::*;
+
+    #[test]
+    fn every_type_the_network_definition_names_is_one_the_schema_knows() {
+        let schema = schema::the_schema();
+        for t in COUPLING_LINKS {
+            assert!(schema.link_type(t).is_some(), "{t} is a link type");
+        }
+        for t in LEFT_OUT {
+            assert!(schema.record_type(t).is_some(), "{t} is a record type");
+        }
+        assert!(!COUPLING_LINKS.contains(&"CONTAINS"));
+        let def = network_definition();
+        assert_eq!(
+            def.member_types.len(),
+            schema.record_types().len() - LEFT_OUT.len()
+        );
+        assert!(
+            def.member_types
+                .iter()
+                .all(|t| !LEFT_OUT.contains(&t.as_str()))
+        );
+    }
+
+    #[test]
+    fn views_builds_the_design_network_from_the_definitions_kinds_hands_it() {
+        let design = Design::in_memory("0123456789abcdef", "test").unwrap();
+        let views = Views::register(&design, view_definitions()).unwrap();
+        let mut b = design
+            .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))
+            .unwrap();
+        b.put_record(
+            "Requirement",
+            "req:a",
+            props! {"name" => "A", "statement" => "A holds."},
+            Expect::New,
+        )
+        .unwrap();
+        b.put_record(
+            "Capability",
+            "cap:a",
+            props! {"name" => "Do A", "description" => "Does A."},
+            Expect::New,
+        )
+        .unwrap();
+        b.put_record("Project", "prj:p", props! {"name" => "P"}, Expect::New)
+            .unwrap();
+        b.put_link("SATISFIES", "cap:a", "req:a", props! {})
+            .unwrap();
+        b.put_link("CONTAINS", "prj:p", "req:a", props! {}).unwrap();
+        b.commit().unwrap();
+        let network = views.network(&design.view()).unwrap();
+        assert_eq!(network.ids(), ["cap:a", "req:a"]);
+        assert_eq!(network.links().collect::<Vec<_>>(), [(0, 1)]);
+    }
+
+    #[test]
+    fn every_link_type_and_record_type_handed_to_search_is_one_the_schema_declares() {
+        let definitions = search_definitions();
+        let schema = schema::the_schema();
+        for link_type in &definitions.linked_types {
+            assert!(
+                schema.link_type(link_type).is_some(),
+                "{link_type} is not a link type"
+            );
+        }
+        assert_eq!(definitions.linked_types.len(), 14);
+        assert_eq!(definitions.linked_at_most, 8);
+        assert_eq!(definitions.record_types.len(), schema.record_types().len());
+    }
+
+    #[test]
+    fn the_withdrawn_set_is_an_accepted_decisions_obsoletes_link() {
+        let w = withdrawn_definition();
+        assert!(schema::the_schema().record_type(&w.by_type).is_some());
+        assert!(schema::the_schema().link_type(&w.link_type).is_some());
+        assert_eq!(
+            (w.property.as_str(), w.value.as_str()),
+            ("status", "accepted")
+        );
+    }
+}

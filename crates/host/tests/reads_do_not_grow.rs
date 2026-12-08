@@ -1,0 +1,414 @@
+//! The check "reads do not grow with the size of the design", its build-3 part (split on the owner's word on
+//! 2026-12-07; the kinds' rules and the checks are build 5's). A counter at the storage boundary counts what each
+//! call reads: the values the store copied out and the keys a scan or a count passed over. The same calls are made on
+//! a design of 1,000 records and one of 10,000, through `callpath`'s stages as the program runs them. It passes when
+//! the work outside a tool's own job stays the same at both sizes: opening a design, the stages around a handler, a
+//! fixed-size write and listing the tools; and a read of one record by each of build 3's read tools reads the same
+//! number of stored items at both sizes.
+//!
+//! Opening is measured where the program opens a design, a store in a folder (with RocksDB only), from before the
+//! store opens until the text index has caught up with it: whatever the index reads to be ready is the open's. The
+//! index is kept beside the store (interface 7, on the owner's word of 2026-12-07); kept in memory, it was built
+//! again from every record at each open, 2,002 stored items at 1,000 records and 20,002 at 10,000.
+//! In memory a design is reopened for the other calls too, and that open's cost is printed, not held: memory keeps
+//! no text index between opens, so it is always rebuilt there.
+//!
+//! What a first ask builds and then keeps (`views`' count of a type) is the cost of that one ask, not of every
+//! call: each is asked once before the measured calls, and its cost is printed beside them, not held to a number.
+
+use std::collections::BTreeMap;
+
+use callpath::Program;
+use callpath::session::{Allows, CallFacts, Connection, Counts, Established, Named, WayOfRunning};
+use serde_json::{Map, Value, json};
+use store::{OpenMode, Place, Store};
+
+const DESIGN_ID: &str = "0123456789abcdef";
+
+/// A design of `size` records: half requirements in a chain of DEPENDS_ON links, half capabilities each satisfying
+/// one, plus the contributor who writes and one record about a pump, the only one a search for "pump" finds.
+fn document(size: usize) -> Value {
+    let pairs = (size - 2) / 2;
+    let mut nodes = vec![
+        json!({"node_type": "Contributor", "node_id": "who:tester", "properties": {"name": "Tester"}}),
+        json!({"node_type": "Requirement", "node_id": "req:the-pump",
+               "properties": {"name": "The pump starts", "statement": "The pump starts within two seconds."}}),
+    ];
+    let mut edges = Vec::new();
+    for i in 0..pairs {
+        nodes.push(json!({"node_type": "Requirement", "node_id": format!("req:{i:05}"),
+            "properties": {"name": format!("Requirement {i}"), "statement": format!("Requirement {i} holds.")}}));
+        nodes.push(json!({"node_type": "Capability", "node_id": format!("cap:{i:05}"),
+            "properties": {"name": format!("Capability {i}"), "description": format!("Capability {i} does it.")}}));
+        edges.push(json!({"edge_type": "SATISFIES", "from_id": format!("cap:{i:05}"), "to_id": format!("req:{i:05}")}));
+        if i > 0 {
+            edges.push(
+                json!({"edge_type": "DEPENDS_ON", "from_id": format!("req:{i:05}"),
+                              "to_id": format!("req:{:05}", i - 1)}),
+            );
+        }
+    }
+    json!({"graph_id": DESIGN_ID, "nodes": nodes, "edges": edges})
+}
+
+fn connection() -> Connection {
+    Connection {
+        way: WayOfRunning::OwnMachine,
+        allows: Allows {
+            open_files: true,
+            reach_out: true,
+            read_only: false,
+        },
+        protocol_version: None,
+        client: None,
+        program_version: callpath::VERSION,
+        through_shell: false,
+    }
+}
+
+fn the_tester() -> CallFacts {
+    let tester = Named {
+        id: Some("who:tester".into()),
+        established: Established::CallerSaid,
+    };
+    CallFacts {
+        writes_for: tester.clone(),
+        acting_agent: Named {
+            id: None,
+            established: Established::Nobody("no agent was named on this call"),
+        },
+        seat: None,
+        design_owners: Vec::new(),
+    }
+}
+
+fn args(v: Value) -> Option<Map<String, Value>> {
+    match v {
+        Value::Object(m) => Some(m),
+        _ => None,
+    }
+}
+
+/// What the store has read so far: values copied out and keys passed over.
+fn read_so_far(design: &callpath::OpenDesign) -> u64 {
+    let stats = design.design().store_stats();
+    stats.values_copied_out + stats.keys_passed_over
+}
+
+struct Measured {
+    /// Calls held to the same count at both sizes, by name.
+    held: BTreeMap<&'static str, u64>,
+    /// First asks that build what later calls keep, printed only.
+    first: BTreeMap<&'static str, u64>,
+}
+
+/// Run one call, wait for the text index to take in what it wrote, and say what the store read meanwhile. A call
+/// made to be refused must be refused; any other must answer.
+fn call(
+    program: &Program,
+    design: &callpath::OpenDesign,
+    name: &str,
+    a: Value,
+    facts: &CallFacts,
+) -> u64 {
+    run(program, design, name, a, facts, false)
+}
+
+fn refused(program: &Program, design: &callpath::OpenDesign, name: &str, a: Value) -> u64 {
+    run(program, design, name, a, &CallFacts::nobody_named(), true)
+}
+
+fn run(
+    program: &Program,
+    design: &callpath::OpenDesign,
+    name: &str,
+    a: Value,
+    facts: &CallFacts,
+    to_be_refused: bool,
+) -> u64 {
+    let before = read_so_far(design);
+    let result = program.run_call(
+        design,
+        name,
+        args(a),
+        &connection(),
+        facts,
+        &Counts::default(),
+    );
+    design
+        .search()
+        .wait_confirmed()
+        .expect("the index confirmed");
+    let read = read_so_far(design) - before;
+    let was_refused = match &result {
+        Err(_) => true,
+        Ok(r) => r.is_error == Some(true),
+    };
+    // Only whether it was refused is said: the reply is never printed.
+    assert_eq!(
+        was_refused, to_be_refused,
+        "{name}: refused {was_refused}, expected {to_be_refused}"
+    );
+    read
+}
+
+fn measure(size: usize) -> Measured {
+    let program = Program::new(callpath::VERSION).expect("the call path");
+    let store =
+        Store::open(&Place::Memory, &callpath::key_spaces(), OpenMode::MakeNew).expect("a store");
+    let design = callpath::put_together(
+        &Place::Memory,
+        store,
+        Some((DESIGN_ID.into(), "size check".into())),
+    )
+    .expect("a design");
+    let nobody = CallFacts::nobody_named();
+    let imported = program
+        .run_call(
+            &design,
+            "import_graph",
+            args(json!({"document": document(size)})),
+            &connection(),
+            &nobody,
+            &Counts::default(),
+        )
+        .expect("the import ran");
+    assert_ne!(
+        imported.is_error,
+        Some(true),
+        "the import was refused: {:?}",
+        imported.content
+    );
+    design
+        .search()
+        .wait_confirmed()
+        .expect("the index confirmed");
+
+    let mut held = BTreeMap::new();
+    let mut first = BTreeMap::new();
+
+    // Opening again in memory, with the index caught up: printed only (see the module's note).
+    let store = design.take_apart().expect("taken apart");
+    let before = store.stats();
+    let design = callpath::put_together(&Place::Memory, store, None).expect("opened again");
+    design
+        .search()
+        .wait_confirmed()
+        .expect("the index confirmed");
+    let after = design.design().store_stats();
+    first.insert(
+        "opening in memory (index rebuilt)",
+        (after.values_copied_out + after.keys_passed_over)
+            - (before.values_copied_out + before.keys_passed_over),
+    );
+    #[cfg(feature = "rocksdb")]
+    held.insert("opening the design", opening_on_disk(size));
+
+    // Listing the tools and the stages around a handler that refuse before it runs.
+    let before = read_so_far(&design);
+    let _ = program.list_tools();
+    held.insert("listing the tools", read_so_far(&design) - before);
+    held.insert(
+        "an unknown tool",
+        refused(&program, &design, "no_such_tool", json!({})),
+    );
+    held.insert(
+        "an argument refused",
+        refused(&program, &design, "get_node", json!({"no_such": 1})),
+    );
+
+    // What a first ask builds and later calls keep.
+    first.insert(
+        "first search (builds the index)",
+        call(
+            &program,
+            &design,
+            "search_design",
+            json!({"query": "pump"}),
+            &nobody,
+        ),
+    );
+    first.insert(
+        "first scan of a type (views counts it)",
+        call(
+            &program,
+            &design,
+            "scan_nodes",
+            json!({"node_type": "Requirement", "limit": 1}),
+            &nobody,
+        ),
+    );
+
+    // A read of one record by each of build 3's read tools.
+    held.insert(
+        "get_node",
+        call(
+            &program,
+            &design,
+            "get_node",
+            json!({"id": "req:00010"}),
+            &nobody,
+        ),
+    );
+    held.insert(
+        "get_node with its links",
+        call(
+            &program,
+            &design,
+            "get_node",
+            json!({"id": "req:00010", "include_edges": true}),
+            &nobody,
+        ),
+    );
+    held.insert(
+        "get_node held to a size",
+        call(
+            &program,
+            &design,
+            "get_node",
+            json!({"id": "req:00010", "budget_chars": 400}),
+            &nobody,
+        ),
+    );
+    held.insert(
+        "get_node of no such record",
+        call(
+            &program,
+            &design,
+            "get_node",
+            json!({"id": "req:no-such-record"}),
+            &nobody,
+        ),
+    );
+    held.insert(
+        "scan_nodes, one record",
+        call(
+            &program,
+            &design,
+            "scan_nodes",
+            json!({"node_type": "Requirement", "limit": 1}),
+            &nobody,
+        ),
+    );
+    held.insert(
+        "search_design, one hit",
+        call(
+            &program,
+            &design,
+            "search_design",
+            json!({"query": "pump"}),
+            &nobody,
+        ),
+    );
+    held.insert(
+        "describe_schema",
+        call(&program, &design, "describe_schema", json!({}), &nobody),
+    );
+
+    // A fixed-size write, by a named writer, with its near-match check.
+    held.insert("add_requirement", call(&program, &design, "add_requirement",
+        json!({"id": "req:a-valve-closes", "name": "A valve closes",
+               "statement": "The relief valve closes within half a second of the pressure falling."}),
+        &the_tester()));
+    held.insert(
+        "get_node after the write",
+        call(
+            &program,
+            &design,
+            "get_node",
+            json!({"id": "req:a-valve-closes"}),
+            &nobody,
+        ),
+    );
+
+    Measured { held, first }
+}
+
+/// Open a design of `size` records the way the program does: the store in a folder, opened as host's
+/// `open_existing` opens it and put together by the same call, with its place. Change the two together. Counted from
+/// before the store opens until the text index has caught up.
+#[cfg(feature = "rocksdb")]
+fn opening_on_disk(size: usize) -> u64 {
+    let folder = std::env::temp_dir().join(format!(
+        "flo2-core-reads-do-not-grow-{size}-{}",
+        std::process::id()
+    ));
+    let place = Place::Folder(folder.join("graph"));
+    {
+        let store = Store::open(&place, &callpath::key_spaces(), OpenMode::MakeNew)
+            .expect("a store on disk");
+        let design =
+            callpath::put_together(&place, store, Some((DESIGN_ID.into(), "size check".into())))
+                .expect("a design on disk");
+        let imported = Program::new(callpath::VERSION)
+            .expect("the call path")
+            .run_call(
+                &design,
+                "import_graph",
+                args(json!({"document": document(size)})),
+                &connection(),
+                &CallFacts::nobody_named(),
+                &Counts::default(),
+            )
+            .expect("the import ran");
+        assert_ne!(imported.is_error, Some(true), "the import was refused");
+        design
+            .search()
+            .wait_confirmed()
+            .expect("the index confirmed");
+        design
+            .take_apart()
+            .expect("taken apart")
+            .close()
+            .expect("closed");
+    }
+    let store =
+        Store::open(&place, &callpath::key_spaces(), OpenMode::OpenExisting).expect("opened");
+    let before = store.stats();
+    let design = callpath::put_together(&place, store, None).expect("put together");
+    design
+        .search()
+        .wait_confirmed()
+        .expect("the index confirmed");
+    let after = design.design().store_stats();
+    design
+        .take_apart()
+        .expect("taken apart")
+        .close()
+        .expect("closed");
+    std::fs::remove_dir_all(&folder).expect("the folder removed");
+    (after.values_copied_out + after.keys_passed_over)
+        - (before.values_copied_out + before.keys_passed_over)
+}
+
+#[test]
+fn the_same_calls_read_the_same_number_of_stored_items_on_a_design_ten_times_larger() {
+    let small = measure(1_000);
+    let large = measure(10_000);
+    println!("{:<36} {:>10} {:>10}", "call", "1,000", "10,000");
+    for (name, n) in &small.held {
+        println!("{name:<36} {n:>10} {:>10}", large.held[name]);
+    }
+    for (name, n) in &small.first {
+        println!(
+            "{name:<36} {n:>10} {:>10}   (first ask only)",
+            large.first[name]
+        );
+    }
+    let grew: Vec<_> = small
+        .held
+        .iter()
+        .filter(|(name, n)| large.held[*name] != **n)
+        .map(|(name, n)| {
+            format!(
+                "{name}: {n} at 1,000 records, {} at 10,000",
+                large.held[name]
+            )
+        })
+        .collect();
+    assert!(
+        grew.is_empty(),
+        "reads grew with the design:\n{}",
+        grew.join("\n")
+    );
+}

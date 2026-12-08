@@ -2,12 +2,10 @@
 //!
 //! See `docs/modules.md` and `docs/detailed-design/` for what this module does and may use.
 
+pub mod artifact;
+pub mod common;
 pub mod decision;
 pub mod requirement;
+pub mod typed_links;
 
-/// The definitions `kinds` hands to `views` when a design is put together (choice V1).
-pub fn view_definitions() -> views::Definitions {
-    views::Definitions {
-        withdrawn: decision::withdrawn_definition(),
-    }
-}
+pub use common::definitions::{search_definitions, view_definitions};
