@@ -1,7 +1,8 @@
 //! The tools that are served, each its entry and its handler (detailed design 11, choice L2; interface
 //! 7, section 2). A tool is served, and listed, only once its handler is built: build 1 of 8 serves
 //! `add_requirement` and `get_node`; build 2 adds `export_graph`, `import_graph` and `create_edge`; build 3
-//! adds `scan_nodes`, `describe_schema` and `search_design`.
+//! adds `scan_nodes`, `describe_schema` and `search_design`; build 4 adds the writing tools, one unit at a time,
+//! starting with `set_requirement_status` and `set_requirement_lineage`.
 
 use std::sync::OnceLock;
 
@@ -79,7 +80,7 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 8] = [
+        let handlers: [(&str, Handler); 10] = [
             (
                 "add_requirement",
                 Handler::Writes(crate::on_kinds::requirement::add_requirement),
@@ -102,6 +103,14 @@ pub fn served() -> &'static [Tool] {
             (
                 "search_design",
                 Handler::Reads(crate::on_the_rest::search_design::search_design),
+            ),
+            (
+                "set_requirement_lineage",
+                Handler::Writes(crate::on_kinds::requirement::set_requirement_lineage),
+            ),
+            (
+                "set_requirement_status",
+                Handler::Writes(crate::on_kinds::requirement::set_requirement_status),
             ),
         ];
         let mut tools: Vec<Tool> = handlers
@@ -138,10 +147,12 @@ mod tests {
             "import_graph",
             "scan_nodes",
             "search_design",
+            "set_requirement_lineage",
+            "set_requirement_status",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 8);
+        assert_eq!(names.len(), 10);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) => Access::Reads,

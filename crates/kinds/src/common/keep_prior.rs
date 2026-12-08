@@ -1,0 +1,612 @@
+//! Keeping a revised record's earlier content (detailed design 6, section 2, `common/keep_prior.rs`; choice K3):
+//! a snapshot of what a revise would lose, when no snapshot already holds it, and the reply's `revision` block that
+//! says what moved and where the earlier value is kept.
+//!
+//! Drawn from reflow2 0.105.0 `crates/reflow2-core/src/temporal.rs` (`PRESERVE_EPOCH_ID`, `BOOKKEEPING_TYPES`,
+//! `COMMITMENT_EDGES`, `snapshot_id`, `MAX_SNAPSHOT_REVISIONS`, `preserve_prior_state`, `snapshot_state`,
+//! `snapshot_from`, `prior_state_coverage`, `pin_at_epoch`, `add_epoch`), `balance.rs` (`is_status_snapshot_id`) and
+//! `crates/reflow2-mcp/src/tools/capture.rs` (`preserve_prior`, `removed_properties`, `revision_of`, `Revision`,
+//! `edge_aware`). One change, choice K3: the snapshots of a record are read by `target_id`, an indexed property,
+//! where reflow2 read every snapshot in the design.
+
+use std::collections::BTreeMap;
+
+use graph::{Batch, Expect, GraphError, Properties, Reader, Record, Value};
+use serde::Serialize;
+
+use crate::common::resolve::first_type_holding;
+
+/// The epoch the snapshots a write takes to keep earlier content are pinned to, made when one is first needed.
+pub const PRESERVE_EPOCH: &str = "epoch:preserved-on-write";
+
+/// The record types whose links are bookkeeping about the design, not part of it: a snapshot leaves them out.
+pub const BOOKKEEPING_TYPES: &[&str] = &[
+    "DesignEpoch",
+    "Snapshot",
+    "ChangeEvent",
+    "TemporalFact",
+    "DimensionAssessment",
+    "DimensionObservation",
+    "Fragment",
+    "DriftEvent",
+    "Question",
+];
+
+/// The link types that are design content even though they reach a bookkeeping record: a snapshot keeps them.
+pub const COMMITMENT_LINKS: &[&str] = &["SCHEDULED_FOR"];
+
+/// How many distinct snapshots one record may have in one epoch.
+const MAX_SNAPSHOT_REVISIONS: usize = 64;
+
+/// The id prefix of the snapshots a release takes of statuses, which keep no earlier content.
+const STATUS_SNAPSHOT_PREFIX: &str = "snap:release-status:";
+
+/// Make the epoch [`PRESERVE_EPOCH`] if the design has none (reflow2's `add_epoch` with its name, kind and
+/// sequence; its status is the schema's default, `arrived`).
+pub fn ensure_preserve_epoch(batch: &mut Batch) -> Result<(), GraphError> {
+    if batch.record("DesignEpoch", PRESERVE_EPOCH)?.is_none() {
+        let props = Properties::from_iter([
+            (
+                "name".to_string(),
+                Value::String("Preserved on write".into()),
+            ),
+            ("epoch_type".to_string(), Value::String("revision".into())),
+            ("sequence".to_string(), Value::Int(0)),
+        ]);
+        batch.put_record("DesignEpoch", PRESERVE_EPOCH, props, Expect::New)?;
+    }
+    Ok(())
+}
+
+/// One link of a snapshotted record, as its snapshot's `edges` keeps it (reflow2's `SnapshotEdge`).
+#[derive(Debug, Serialize)]
+struct SnapshotLink {
+    direction: String,
+    edge_type: String,
+    other_type: String,
+    other_id: String,
+    properties: Properties,
+}
+
+/// Take a snapshot of `state` as the record `record_type`/`id` holds it, pinned to `epoch` (reflow2's
+/// `snapshot_state`): its properties as JSON with sorted names, and its links as they stand now, bookkeeping left
+/// out. The first snapshot of a record in an epoch is `snap:{epoch}:{id}`, later ones `:r2`, `:r3`; one the same as
+/// the last is not taken again. Answers the snapshot's id.
+pub fn snapshot_state(
+    batch: &mut Batch,
+    epoch: &str,
+    record_type: &str,
+    id: &str,
+    state: &Properties,
+) -> Result<String, GraphError> {
+    let state_json = serde_json::to_string(state)
+        .map_err(|e| GraphError::Storage(format!("snapshot state for {id}: {e}")))?;
+    let mut links: Vec<SnapshotLink> = Vec::new();
+    let out: Vec<graph::Link> = batch.links_out(id, None)?.collect::<Result<_, _>>()?;
+    let inn: Vec<graph::Link> = batch.links_in(id, None)?.collect::<Result<_, _>>()?;
+    for (link, direction) in out
+        .into_iter()
+        .map(|l| (l, "out"))
+        .chain(inn.into_iter().map(|l| (l, "in")))
+    {
+        let other_id = if direction == "out" {
+            link.to.clone()
+        } else {
+            link.from.clone()
+        };
+        let Some(other_type) = first_type_holding(&*batch, &other_id)? else {
+            continue;
+        };
+        if BOOKKEEPING_TYPES.contains(&other_type.as_str())
+            && !COMMITMENT_LINKS.contains(&link.link_type.as_str())
+        {
+            continue;
+        }
+        links.push(SnapshotLink {
+            direction: direction.to_string(),
+            edge_type: link.link_type,
+            other_type,
+            other_id,
+            properties: link.properties,
+        });
+    }
+    links.sort_by(|a, b| {
+        (&a.direction, &a.edge_type, &a.other_id).cmp(&(&b.direction, &b.edge_type, &b.other_id))
+    });
+    let links_json = serde_json::to_string(&links)
+        .map_err(|e| GraphError::Storage(format!("snapshot edges for {id}: {e}")))?;
+
+    let base = format!("snap:{epoch}:{id}");
+    let id_at = |revision: usize| {
+        if revision == 1 {
+            base.clone()
+        } else {
+            format!("{base}:r{revision}")
+        }
+    };
+    let mut revision = 1usize;
+    let mut tail = None;
+    while let Some(existing) = batch.record("Snapshot", &id_at(revision))? {
+        tail = Some(existing);
+        revision += 1;
+    }
+    if let Some(existing) = tail {
+        let same = |key: &str, want: &str| {
+            existing.properties.get(key).and_then(Value::as_str) == Some(want)
+        };
+        if same("state", &state_json) && same("edges", &links_json) {
+            return Ok(existing.id);
+        }
+    }
+    if revision > MAX_SNAPSHOT_REVISIONS {
+        return Err(GraphError::refused(format!(
+            "node '{id}' already has {MAX_SNAPSHOT_REVISIONS} distinct snapshots in epoch '{epoch}'; open a new \
+             epoch rather than revising further in this one"
+        )));
+    }
+    let snap = id_at(revision);
+    let props = Properties::from_iter([
+        ("target_id".to_string(), Value::String(id.to_string())),
+        (
+            "target_type".to_string(),
+            Value::String(record_type.to_string()),
+        ),
+        ("state".to_string(), Value::String(state_json)),
+        ("edges".to_string(), Value::String(links_json)),
+    ]);
+    batch.put_record("Snapshot", &snap, props, Expect::New)?;
+    batch.put_link(
+        "HAS_SNAPSHOT",
+        record_type,
+        id,
+        "Snapshot",
+        &snap,
+        Properties::new(),
+    )?;
+    batch.put_link(
+        "AT_EPOCH",
+        "Snapshot",
+        &snap,
+        "DesignEpoch",
+        epoch,
+        Properties::new(),
+    )?;
+    Ok(snap)
+}
+
+/// Which snapshots already hold a record's earlier content (reflow2's `PriorStateCoverage`).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Coverage {
+    /// The first snapshot, by id, holding the whole earlier content.
+    pub whole: Option<String>,
+    /// For each field, the first snapshot, by id, holding its earlier value.
+    pub by_field: BTreeMap<String, String>,
+}
+
+/// Which of the snapshots of `target_id` hold the earlier content whose hash is `hash`, or the earlier value of each
+/// of `fields` (reflow2's `prior_state_coverage`, reading the snapshots by `target_id`: choice K3). A field the
+/// earlier content did not hold is never covered, and a snapshot whose state will not read is not evidence.
+pub fn coverage<R: Reader + ?Sized>(
+    reader: &R,
+    target_id: &str,
+    hash: &str,
+    fields: &[String],
+    prior: &Properties,
+) -> Result<Coverage, GraphError> {
+    let mut out = Coverage::default();
+    for snapshot in reader.records_by_property(
+        "Snapshot",
+        "target_id",
+        &Value::String(target_id.to_string()),
+    )? {
+        let snapshot = snapshot?;
+        if snapshot.id.starts_with(STATUS_SNAPSHOT_PREFIX) {
+            continue;
+        }
+        let Some(Ok(state)) = snapshot
+            .properties
+            .get("state")
+            .and_then(Value::as_str)
+            .map(serde_json::from_str::<Properties>)
+        else {
+            continue;
+        };
+        if graph::content_hash(&state) == hash
+            && out.whole.as_ref().is_none_or(|w| snapshot.id < *w)
+        {
+            out.whole = Some(snapshot.id.clone());
+        }
+        for field in fields {
+            let Some(was) = prior.get(field) else {
+                continue;
+            };
+            if state.get(field) == Some(was) {
+                out.by_field
+                    .entry(field.clone())
+                    .and_modify(|held| {
+                        if snapshot.id < *held {
+                            held.clone_from(&snapshot.id);
+                        }
+                    })
+                    .or_insert_with(|| snapshot.id.clone());
+            }
+        }
+    }
+    Ok(out)
+}
+
+/// The names `prior` held that `now` does not, sorted.
+fn removed(prior: &Properties, now: &Properties) -> Vec<String> {
+    prior
+        .keys()
+        .filter(|k| !now.contains_key(*k))
+        .cloned()
+        .collect()
+}
+
+/// Keep what a revise would lose (reflow2's `preserve_prior`): when `now` replaced or removed a value `prior`
+/// held and no snapshot holds it, a snapshot of `prior` pinned to [`PRESERVE_EPOCH`]. As in reflow2, a refusal
+/// here leaves the write standing and the reply's `revision` names the fields at risk; a storage failure fails
+/// the write.
+pub fn preserve_prior(
+    batch: &mut Batch,
+    prior: &Record,
+    now: &Properties,
+) -> Result<(), GraphError> {
+    let replaced: Vec<String> = now
+        .iter()
+        .filter(|(k, v)| prior.properties.get(*k).is_some_and(|old| old != *v))
+        .map(|(k, _)| k.clone())
+        .chain(removed(&prior.properties, now))
+        .collect();
+    if replaced.is_empty() {
+        return Ok(());
+    }
+    let hash = graph::content_hash(&prior.properties);
+    let kept = coverage(&*batch, &prior.id, &hash, &replaced, &prior.properties)?;
+    if kept.whole.is_some() || replaced.iter().all(|f| kept.by_field.contains_key(f)) {
+        return Ok(());
+    }
+    let taken = ensure_preserve_epoch(batch).and_then(|()| {
+        snapshot_state(
+            batch,
+            PRESERVE_EPOCH,
+            &prior.record_type,
+            &prior.id,
+            &prior.properties,
+        )
+    });
+    match taken {
+        Ok(_) => Ok(()),
+        Err(e @ (GraphError::Storage(_) | GraphError::Stopped)) => Err(e),
+        Err(_) => Ok(()),
+    }
+}
+
+/// A replaced field and the value it held (reflow2's `ReplacedField`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ReplacedField {
+    pub field: String,
+    pub prior: Value,
+}
+
+/// A text field that lost characters (reflow2's `ShortenedField`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ShortenedField {
+    pub field: String,
+    pub before_chars: usize,
+    pub after_chars: usize,
+    pub removed_chars: usize,
+}
+
+/// What a revise moved, for the reply (reflow2's `Revision`, its fields in its order).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Revision {
+    pub replaced: Vec<ReplacedField>,
+    pub added: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub removed: Vec<String>,
+    pub changed: bool,
+    pub prior_content_hash: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub prior_state_preserved_in: Option<String>,
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub fields_preserved_in: BTreeMap<String, String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub fields_at_risk: Vec<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub shortened: Vec<ShortenedField>,
+    pub note: String,
+    /// How many links the call drew, said beside the properties (reflow2's `edge_aware`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub edges_changed: Option<usize>,
+}
+
+fn chars(v: &Value) -> Option<usize> {
+    v.as_str().map(|s| s.chars().count())
+}
+
+/// What a revise of `prior` into `now` moved, and where each earlier value is kept (reflow2's `revision_of`), read
+/// after [`preserve_prior`] so a snapshot it took is named.
+pub fn revision_of<R: Reader + ?Sized>(
+    reader: &R,
+    prior: &Record,
+    now: &Properties,
+) -> Result<Revision, GraphError> {
+    let mut replaced = Vec::new();
+    let mut added = Vec::new();
+    let mut shortened = Vec::new();
+    let removed = removed(&prior.properties, now);
+    for key in &removed {
+        let old = &prior.properties[key];
+        if let Some(before) = chars(old).filter(|n| *n > 0) {
+            shortened.push(ShortenedField {
+                field: key.clone(),
+                before_chars: before,
+                after_chars: 0,
+                removed_chars: before,
+            });
+        }
+        replaced.push(ReplacedField {
+            field: key.clone(),
+            prior: old.clone(),
+        });
+    }
+    for (key, new_value) in now {
+        match prior.properties.get(key) {
+            Some(old) if old != new_value => {
+                if let (Some(before), Some(after)) = (chars(old), chars(new_value))
+                    && before > after
+                {
+                    shortened.push(ShortenedField {
+                        field: key.clone(),
+                        before_chars: before,
+                        after_chars: after,
+                        removed_chars: before - after,
+                    });
+                }
+                replaced.push(ReplacedField {
+                    field: key.clone(),
+                    prior: old.clone(),
+                });
+            }
+            Some(_) => {}
+            None => added.push(key.clone()),
+        }
+    }
+    shortened.sort_by_key(|s| std::cmp::Reverse(s.removed_chars));
+    replaced.sort_by(|a, b| a.field.cmp(&b.field));
+    added.sort();
+
+    let changed = !replaced.is_empty() || !added.is_empty();
+    let prior_content_hash = graph::content_hash(&prior.properties);
+    let replaced_fields: Vec<String> = replaced.iter().map(|r| r.field.clone()).collect();
+    let kept = coverage(
+        reader,
+        &prior.id,
+        &prior_content_hash,
+        &replaced_fields,
+        &prior.properties,
+    )?;
+    let preserved = kept.whole.clone();
+    let fields_preserved_in = if preserved.is_some() {
+        BTreeMap::new()
+    } else {
+        kept.by_field.clone()
+    };
+    let fields_at_risk: Vec<String> = if preserved.is_some() {
+        Vec::new()
+    } else {
+        replaced_fields
+            .iter()
+            .filter(|f| !kept.by_field.contains_key(*f))
+            .cloned()
+            .collect()
+    };
+    let n = replaced.len();
+    let ies = if n == 1 { "y" } else { "ies" };
+    let note = if replaced.is_empty() && changed {
+        "This call added properties to an existing node and overwrote nothing.".to_string()
+    } else if !changed {
+        "This node already held exactly what this call passed; nothing moved.".to_string()
+    } else if let Some(snapshot) = &preserved {
+        format!(
+            "This call REPLACED {n} propert{ies} on a node that already existed — and the state it replaced IS \
+             PRESERVED, in `{snapshot}`. Nothing is lost and the history is right, so there is nothing to do \
+             about it."
+        )
+    } else if fields_at_risk.is_empty() {
+        format!(
+            "This call REPLACED {n} propert{ies} on a node that already existed. No single snapshot holds the \
+             whole prior state — but EVERY replaced field's prior value IS preserved, field by field, in \
+             `fields_preserved_in` above. Nothing is lost. This is the ordinary shape after a second write \
+             following one `snapshot_before_change`, and it needs no undo: read the named snapshot if you want a \
+             value back."
+        )
+    } else {
+        let one = fields_at_risk.len() == 1;
+        let tail = if fields_preserved_in.is_empty() {
+            String::new()
+        } else {
+            let one_fine = fields_preserved_in.len() == 1;
+            // reflow2's words, as they stand: "FIELDS ARE IS FINE" when several are fine.
+            format!(
+                " THE OTHER REPLACED FIELD{} IS FINE: {} — see `fields_preserved_in`, and do NOT include {} in \
+                 the undo.",
+                if one_fine { "" } else { "S ARE" },
+                fields_preserved_in
+                    .keys()
+                    .map(|f| format!("`{f}`"))
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                if one_fine { "it" } else { "them" },
+            )
+        };
+        format!(
+            "This call REPLACED {n} propert{ies} on a node that already existed, AND NO SNAPSHOT HOLDS THE PRIOR \
+             VALUE OF {} — checked, not assumed. For {}, the value in `replaced` above is the only copy in \
+             existence and this reply is the only place it appears. `snapshot_before_change` BEFORE the merge is \
+             what puts the old state in the design's own timeline; called now it would snapshot the REPLACEMENT \
+             and the history would be wrong. To undo: write {} prior value{} back, then snapshot_before_change, \
+             then re-apply.{tail}",
+            fields_at_risk
+                .iter()
+                .map(|f| format!("`{f}`"))
+                .collect::<Vec<_>>()
+                .join(", "),
+            if one { "that field" } else { "those fields" },
+            if one { "that" } else { "those" },
+            if one { "" } else { "s" },
+        )
+    };
+    let note = if shortened.is_empty() {
+        note
+    } else {
+        let total: usize = shortened.iter().map(|s| s.removed_chars).sum();
+        format!(
+            "⚠️ THIS CALL REMOVED {total} CHARACTER(S) OF TEXT: {}. That may be exactly what you meant. It is \
+             reported because a rewrite that drops a paragraph and one that does not used to produce the same \
+             reply, and two paragraphs were lost that way in one session before anybody noticed. The prior value \
+             of each field is in `replaced` above. {note}",
+            shortened
+                .iter()
+                .map(|s| format!(
+                    "`{}` {} → {} chars (−{})",
+                    s.field, s.before_chars, s.after_chars, s.removed_chars
+                ))
+                .collect::<Vec<_>>()
+                .join(", "),
+        )
+    };
+    Ok(Revision {
+        replaced,
+        added,
+        removed,
+        changed,
+        prior_content_hash,
+        prior_state_preserved_in: preserved,
+        fields_preserved_in,
+        fields_at_risk,
+        shortened,
+        note,
+        edges_changed: None,
+    })
+}
+
+impl Revision {
+    /// Say how many links the call drew beside its properties (reflow2's `edge_aware`): when no property moved and
+    /// links were drawn, the note says so.
+    pub fn edge_aware(&mut self, edges_drawn: usize) {
+        self.edges_changed = Some(edges_drawn);
+        if !self.changed && edges_drawn > 0 {
+            self.note = format!(
+                "This node's properties already held exactly what this call passed, so none moved (`changed: \
+                 false`); the call drew {edges_drawn} edge{} — see `edges_drawn`.",
+                if edges_drawn == 1 { "" } else { "s" }
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use graph::{Design, WriterFacts};
+    use std::time::Duration;
+
+    fn text(pairs: &[(&str, &str)]) -> Properties {
+        pairs
+            .iter()
+            .map(|(k, v)| ((*k).to_string(), Value::String((*v).to_string())))
+            .collect()
+    }
+
+    fn design_with_a_requirement() -> (Design, Record) {
+        let d = Design::in_memory("0123456789abcdef", "test").unwrap();
+        let mut b = d
+            .batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
+            .unwrap();
+        b.put_record(
+            "Requirement",
+            "req:a",
+            text(&[("name", "A"), ("statement", "The first wording.")]),
+            Expect::New,
+        )
+        .unwrap();
+        b.commit().unwrap();
+        let prior = d.view().record("Requirement", "req:a").unwrap().unwrap();
+        (d, prior)
+    }
+
+    #[test]
+    fn a_revise_that_loses_a_value_keeps_it_in_a_snapshot_and_says_where() {
+        let (d, prior) = design_with_a_requirement();
+        let mut b = d
+            .batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
+            .unwrap();
+        let mut now = prior.properties.clone();
+        now.insert("statement".into(), Value::String("Shorter.".into()));
+        b.put_record("Requirement", "req:a", now.clone(), Expect::Existing)
+            .unwrap();
+        preserve_prior(&mut b, &prior, &now).unwrap();
+        let snap = "snap:epoch:preserved-on-write:req:a";
+        let kept = b.record("Snapshot", snap).unwrap().expect("the snapshot");
+        assert_eq!(
+            kept.properties["state"],
+            Value::String(serde_json::to_string(&prior.properties).unwrap())
+        );
+        assert!(b.link("HAS_SNAPSHOT", "req:a", snap).unwrap().is_some());
+        assert!(b.link("AT_EPOCH", snap, PRESERVE_EPOCH).unwrap().is_some());
+        let epoch = b.record("DesignEpoch", PRESERVE_EPOCH).unwrap().unwrap();
+        assert_eq!(epoch.properties["status"], Value::String("arrived".into()));
+
+        let rev = revision_of(&b, &prior, &now).unwrap();
+        assert_eq!(rev.prior_state_preserved_in.as_deref(), Some(snap));
+        assert_eq!(rev.replaced[0].field, "statement");
+        assert_eq!(rev.shortened[0].removed_chars, 10);
+        assert!(rev.note.starts_with(
+            "⚠️ THIS CALL REMOVED 10 CHARACTER(S) OF TEXT: `statement` 18 → 8 chars (−10)."
+        ));
+        assert!(rev.note.ends_with(&format!(
+            "This call REPLACED 1 property on a node that already existed — and the state it replaced IS \
+             PRESERVED, in `{snap}`. Nothing is lost and the history is right, so there is nothing to do about it."
+        )));
+
+        // The same content again is not snapshotted twice.
+        preserve_prior(&mut b, &prior, &now).unwrap();
+        assert!(
+            b.record("Snapshot", &format!("{snap}:r2"))
+                .unwrap()
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn a_revise_that_only_adds_moves_nothing_and_keeps_no_snapshot() {
+        let (d, prior) = design_with_a_requirement();
+        let mut b = d
+            .batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
+            .unwrap();
+        let mut now = prior.properties.clone();
+        now.insert("source".into(), Value::String("a user".into()));
+        preserve_prior(&mut b, &prior, &now).unwrap();
+        assert!(b.record("DesignEpoch", PRESERVE_EPOCH).unwrap().is_none());
+        let mut rev = revision_of(&b, &prior, &now).unwrap();
+        assert_eq!(rev.added, ["source"]);
+        assert!(rev.changed);
+        assert_eq!(
+            rev.note,
+            "This call added properties to an existing node and overwrote nothing."
+        );
+        let mut same = revision_of(&b, &prior, &prior.properties).unwrap();
+        assert!(!same.changed);
+        same.edge_aware(1);
+        assert_eq!(
+            same.note,
+            "This node's properties already held exactly what this call passed, so none moved (`changed: \
+             false`); the call drew 1 edge — see `edges_drawn`."
+        );
+        rev.edge_aware(0);
+        assert_eq!(rev.edges_changed, Some(0));
+    }
+}

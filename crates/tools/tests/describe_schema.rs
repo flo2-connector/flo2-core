@@ -157,9 +157,16 @@ fn one_types_answer_says_its_links_its_properties_and_which_served_tool_writes_i
             .any(|p| p["name"] == "statement" && p["required"] == true),
         "{req:#}"
     );
-    // reflow2 names five writers of a Requirement; flo2-core names the one it serves (interface 10, rule 7:
+    // reflow2 names five writers of a Requirement; flo2-core names the three it serves (interface 10, rule 7:
     // a reply never points to a tool that is not served).
-    assert_eq!(req["written_by"], json!(["add_requirement"]));
+    assert_eq!(
+        req["written_by"],
+        json!([
+            "add_requirement",
+            "set_requirement_lineage",
+            "set_requirement_status"
+        ])
+    );
 
     // A type no served tool writes says so with an empty list. reflow2 adds that `create_node` does; that is
     // said only once `create_node` is served (interface 10, rule 7).
@@ -181,7 +188,7 @@ fn one_types_answer_says_its_links_its_properties_and_which_served_tool_writes_i
         only.get("outgoing").is_none() && only.get("incoming").is_none(),
         "{only:#}"
     );
-    assert_eq!(only["written_by"], json!(["add_requirement"]));
+    assert_eq!(only["written_by"], req["written_by"]);
     assert!(chars(&only) * 5 < chars(&req), "required_only is compact");
 }
 
@@ -422,7 +429,7 @@ fn strip_prose(v: &Value) -> Value {
 #[test]
 fn every_tools_brief_form_keeps_every_structural_fact_and_fits_the_budget() {
     let served = tools::served::served();
-    assert_eq!(served.len(), 8);
+    assert_eq!(served.len(), 10);
     let mut failures = Vec::new();
     for tool in served {
         let name = tool.entry.name.as_str();

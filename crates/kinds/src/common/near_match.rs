@@ -5,7 +5,9 @@
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/tools/capture.rs` (`NEAR_MATCH_LIMIT`, `NEAR_MATCH_RATIO`,
 //! `NEAR_MATCH_WINDOW`, `NEAR_MATCH_MIN_WORDS`, `NearMatch`, `may_refuse`, `SearchFirst`, `search_first`,
 //! `refuse_unless_deliberate`) and `crates/reflow2-core/src/supersede.rs` (`inherited_edges`, `DISTINCT_FROM`,
-//! `JudgedDistinct`, `record_judged_distinct`).
+//! `JudgedDistinct`, `record_judged_distinct`, `REPLACEABLE_TYPES`, `check_replaces`, `supersede`, `Supersession`,
+//! `standing_after_replacement`), with `temporal.rs` (`record_change`, `add_change_event_record`, `changed`) for the
+//! ending a replaced record is given, and `detect.rs` (`is_discontinued`).
 //!
 //! Two differences from reflow2, both decided. reflow2 wrote the new record, committed the index, searched, and
 //! deleted the record again when it refused; here the record is scored before it is written, as one of the batch's
@@ -14,7 +16,13 @@
 //! record the index names that the batch no longer holds is left out, as reflow2's `stale` hits never reached
 //! the check.
 
-use graph::{Batch, ById, GraphError, Reader as _, Record, Value};
+use graph::{Batch, ById, GraphError, Properties, Reader as _, Record, Value};
+
+use crate::common::drawn::{Drawn, sentence};
+use crate::common::keep_prior::{
+    BOOKKEEPING_TYPES, COMMITMENT_LINKS, PRESERVE_EPOCH, ensure_preserve_epoch, snapshot_state,
+};
+use crate::common::resolve::first_type_holding;
 use search::{BatchRecord, Search};
 use serde::Serialize;
 
@@ -359,18 +367,19 @@ pub fn refuse_unless_deliberate(
     ))
 }
 
-/// The `distinct_from` judgement a new record `id` keeps (reflow2's `record_judged_distinct`, worked out before the
-/// write, as the record is new and holds none yet): each id judged that names a record, in the order given, once;
-/// an id naming nothing is reported in `not_recorded`, never refused. `None` when nothing was judged.
+/// The `distinct_from` judgement the record `id` keeps (reflow2's `record_judged_distinct`): what it already keeps
+/// (`stored`), then each id judged that names a record, in the order given, once; an id naming nothing is reported
+/// in `not_recorded`, never refused. The list only grows. `None` when nothing was judged.
 pub fn judged_distinct(
     batch: &Batch,
     id: &str,
+    stored: &[String],
     judged: &[String],
 ) -> Result<Option<JudgedDistinct>, GraphError> {
     if judged.is_empty() {
         return Ok(None);
     }
-    let mut recorded: Vec<String> = Vec::new();
+    let mut recorded: Vec<String> = stored.to_vec();
     let mut not_recorded = Vec::new();
     for other in judged {
         if other == id || recorded.contains(other) {
@@ -400,4 +409,430 @@ pub fn judged_distinct(
         not_recorded,
         note,
     }))
+}
+
+/// The record types a record may say it replaces (reflow2's `REPLACEABLE_TYPES`).
+pub const REPLACEABLE_TYPES: &[&str] = &[
+    "Requirement",
+    "Capability",
+    "Component",
+    "Decision",
+    "DesignRule",
+];
+
+fn replaces_refusal(record_type: &str, message: String) -> String {
+    format!("Validation error on {record_type}.replaces: {message}")
+}
+
+/// The checks on `replaces` before anything is written (reflow2's `check_replaces`), refused in its words: only a
+/// type the near-match check runs for may say what it replaces; not itself; not a record also named distinct; only
+/// a record that exists, of the same type.
+pub fn check_replaces<R: graph::Reader + ?Sized>(
+    reader: &R,
+    record_type: &str,
+    new_id: &str,
+    replaces: &[String],
+    distinct_from: &[String],
+) -> Result<Result<(), String>, GraphError> {
+    if replaces.is_empty() {
+        return Ok(Ok(()));
+    }
+    if !REPLACEABLE_TYPES.contains(&record_type) {
+        return Ok(Err(replaces_refusal(
+            record_type,
+            format!(
+                "a {record_type} cannot say what it replaces here — `replaces` is the third route past the \
+                 near-match check, which runs for {}. To retire a node, follow retire-from-design.",
+                REPLACEABLE_TYPES.join(", ")
+            ),
+        )));
+    }
+    for old in replaces {
+        if old == new_id {
+            return Ok(Err(replaces_refusal(
+                record_type,
+                format!("`{new_id}` cannot replace itself; nothing was written."),
+            )));
+        }
+        if distinct_from.iter().any(|d| d == old) {
+            return Ok(Err(replaces_refusal(
+                record_type,
+                format!(
+                    "`{old}` is named in BOTH `replaces` and `distinct_from` — this node cannot take its place and \
+                     be a different thing from it. Nothing was written. Keep the one you mean."
+                ),
+            )));
+        }
+        let holders = match reader.record_by_id(old)? {
+            ById::Absent => Vec::new(),
+            ById::One(r) => vec![r.record_type],
+            ById::Several(types) => types,
+        };
+        if holders.is_empty() {
+            return Ok(Err(replaces_refusal(
+                record_type,
+                format!(
+                    "`{old}` names nothing in this design, so `{new_id}` cannot replace it and nothing was \
+                     written. Check the id — the near-match refusal lists the exact ids, and search_design finds \
+                     one by its words."
+                ),
+            )));
+        }
+        if !holders.iter().any(|t| t == record_type) {
+            return Ok(Err(replaces_refusal(
+                record_type,
+                format!(
+                    "`{old}` is a {} and a {record_type} replaces only a {record_type}, so nothing was written. \
+                     A record at another layer is not a predecessor — it is the same work recorded twice on \
+                     purpose, and the route past it is `distinct_from`.",
+                    holders.join(" / ")
+                ),
+            )));
+        }
+    }
+    Ok(Ok(()))
+}
+
+/// What a record replacing another did (reflow2's `Supersession`, its reply fields in its order).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Supersession {
+    pub replaced: String,
+    pub retired_by: String,
+    pub moved: Vec<String>,
+    pub stays_on_replaced: Vec<String>,
+    pub ending: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub change_event: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub snapshot: Option<String>,
+    pub standing: String,
+    /// The links drawn and found, for the reply's `edges_drawn`.
+    #[serde(skip)]
+    pub drawn: Drawn,
+}
+
+/// Whether an accepted decision has withdrawn `id` (reflow2's `is_discontinued`), read through the batch by the
+/// record's withdrawing links, so a decision this batch accepted counts.
+fn withdrawn<R: graph::Reader + ?Sized>(reader: &R, id: &str) -> Result<bool, GraphError> {
+    for link in reader.links_in(id, Some("OBSOLETES"))? {
+        let link = link?;
+        if let Some(src) = reader.record(DECISION, &link.from)?
+            && src.properties.get("status").and_then(Value::as_str) == Some("accepted")
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// Where the replaced record stands now (reflow2's `standing_after_replacement`).
+fn standing<R: graph::Reader + ?Sized>(
+    reader: &R,
+    record_type: &str,
+    new_id: &str,
+    old_id: &str,
+    old: &Record,
+) -> Result<String, GraphError> {
+    let status = old.properties.get("status").and_then(Value::as_str);
+    if withdrawn(reader, old_id)? {
+        return Ok(format!(
+            "{old_id} now reads `discontinued`: an ACCEPTED Decision OBSOLETES it, so the detectors and delivery \
+             stop counting it"
+        ));
+    }
+    Ok(match record_type {
+        DECISION => format!(
+            "{old_id} still counts until {new_id} is accepted — an ACCEPTED Decision that OBSOLETES a node \
+             withdraws it, and {new_id} stands `{}`; only the owner's word moves it (set_decision_status with their \
+             approver)",
+            reader
+                .record(DECISION, new_id)?
+                .and_then(|n| n
+                    .properties
+                    .get("status")
+                    .and_then(Value::as_str)
+                    .map(str::to_string))
+                .unwrap_or_else(|| "proposed".into())
+        ),
+        "Requirement" => format!(
+            "{old_id} still stands `{}` and still counts — a requirement leaves the design on the owner's word: \
+             set_requirement_status `dropped` with their approver (retire-from-design). Its satisfiers were NOT \
+             moved: whether what was built for its wording meets {new_id}'s is a delivery claim, so draw \
+             `satisfies` to {new_id} for each one that does",
+            status.unwrap_or("proposed")
+        ),
+        _ => format!(
+            "{old_id} keeps its stored status{} — it records what was BUILT, and no status means 'retired' — and \
+             it still counts in the detectors: OBSOLETES from a successor retires it on the record, and only an \
+             ACCEPTED Decision that OBSOLETES it withdraws it from the gap and delivery counts (retire-from-design)",
+            status.map(|s| format!(" `{s}`")).unwrap_or_default()
+        ),
+    })
+}
+
+/// The new record `new_id` takes the place of `old_id`, of the same type (reflow2's `supersede`): the links that
+/// say what the old record was for move to the new one; the old record's ending is recorded, once, as a change
+/// event `chg:replaced:{old}:by:{new}` of the kind `deprecation`, with a snapshot of its final state, pinned to
+/// [`crate::common::keep_prior::PRESERVE_EPOCH`]; and the new record OBSOLETES the old. The old record's status is
+/// not changed. `via` names the tool, for the words.
+pub fn supersede(
+    batch: &mut Batch,
+    record_type: &str,
+    new_id: &str,
+    old_id: &str,
+    via: &str,
+) -> Result<Supersession, GraphError> {
+    let old = batch
+        .record(record_type, old_id)?
+        .ok_or_else(|| GraphError::DoesNotExist {
+            record_type: Some(record_type.to_string()),
+            id: old_id.to_string(),
+        })?;
+    let inherited = inherited_links(record_type);
+    struct ToMove {
+        link_type: String,
+        side: Side,
+        other: String,
+        other_type: String,
+        properties: Properties,
+    }
+    let mut to_move: Vec<ToMove> = Vec::new();
+    for (lt, side) in inherited {
+        let links: Vec<graph::Link> = match side {
+            Side::Outgoing => batch
+                .links_out(old_id, Some(*lt))?
+                .collect::<Result<_, _>>()?,
+            Side::Incoming => batch
+                .links_in(old_id, Some(*lt))?
+                .collect::<Result<_, _>>()?,
+        };
+        for l in links {
+            let other = match side {
+                Side::Outgoing => l.to.clone(),
+                Side::Incoming => l.from.clone(),
+            };
+            if other == new_id {
+                continue;
+            }
+            let Some(other_type) = first_type_holding(&*batch, &other)? else {
+                continue;
+            };
+            to_move.push(ToMove {
+                link_type: (*lt).to_string(),
+                side: *side,
+                other,
+                other_type,
+                properties: l.properties,
+            });
+        }
+    }
+    let mut stays: Vec<String> = Vec::new();
+    let out: Vec<graph::Link> = batch.links_out(old_id, None)?.collect::<Result<_, _>>()?;
+    let inn: Vec<graph::Link> = batch.links_in(old_id, None)?.collect::<Result<_, _>>()?;
+    for (l, is_out) in out
+        .into_iter()
+        .map(|l| (l, true))
+        .chain(inn.into_iter().map(|l| (l, false)))
+    {
+        let other = if is_out { &l.to } else { &l.from };
+        if other == new_id || l.link_type == "AUTHORED_BY" {
+            continue;
+        }
+        if inherited
+            .iter()
+            .any(|(lt, side)| *lt == l.link_type && (*side == Side::Outgoing) == is_out)
+        {
+            continue;
+        }
+        let bookkeeping = first_type_holding(&*batch, other)?
+            .is_some_and(|t| BOOKKEEPING_TYPES.contains(&t.as_str()))
+            && !COMMITMENT_LINKS.contains(&l.link_type.as_str());
+        if bookkeeping {
+            continue;
+        }
+        stays.push(format!(
+            "{} stays on {old_id} — draw it on {new_id} too if it holds there",
+            sentence(&l.from, &l.link_type, &l.to)
+        ));
+    }
+    stays.sort();
+
+    let already_retired = batch.link("OBSOLETES", new_id, old_id)?.is_some();
+    let (change_event, snapshot) = if already_retired {
+        (None, None)
+    } else {
+        ensure_preserve_epoch(batch)?;
+        let chg = format!("chg:replaced:{old_id}:by:{new_id}");
+        // reflow2's `record_change`: the old record's final state first, then the event, pinned, and its link.
+        let snap = snapshot_state(batch, PRESERVE_EPOCH, record_type, old_id, &old.properties)?;
+        let summary = format!(
+            "{new_id} takes {old_id}'s place, declared through `replaces` on {via}. {old_id}'s final state and \
+             edges are this event's snapshot; {} edge(s) of its thread moved to {new_id}.",
+            to_move.len()
+        );
+        let props = Properties::from_iter([
+            (
+                "name".to_string(),
+                Value::String(format!("{old_id} is replaced by {new_id}")),
+            ),
+            (
+                "change_type".to_string(),
+                Value::String("deprecation".into()),
+            ),
+            ("summary".to_string(), Value::String(summary)),
+        ]);
+        crate::common::fields::revise_or_create(batch, "ChangeEvent", &chg, props)?;
+        batch.put_link(
+            "AT_EPOCH",
+            "ChangeEvent",
+            &chg,
+            "DesignEpoch",
+            PRESERVE_EPOCH,
+            Properties::new(),
+        )?;
+        batch.put_link(
+            "CHANGED",
+            "ChangeEvent",
+            &chg,
+            record_type,
+            old_id,
+            Properties::from_iter([("action".to_string(), Value::String("removed".into()))]),
+        )?;
+        (Some(chg), Some(snap))
+    };
+
+    let mut moved = Vec::new();
+    let mut drawn = Drawn::default();
+    for m in to_move {
+        let (old_s, new_s, from_t, from_i, to_t, to_i) = match m.side {
+            Side::Outgoing => (
+                sentence(old_id, &m.link_type, &m.other),
+                sentence(new_id, &m.link_type, &m.other),
+                record_type.to_string(),
+                new_id.to_string(),
+                m.other_type,
+                m.other.clone(),
+            ),
+            Side::Incoming => (
+                sentence(&m.other, &m.link_type, old_id),
+                sentence(&m.other, &m.link_type, new_id),
+                m.other_type,
+                m.other.clone(),
+                record_type.to_string(),
+                new_id.to_string(),
+            ),
+        };
+        if batch.link(&m.link_type, &from_i, &to_i)?.is_some() {
+            drawn.already_present.push(new_s.clone());
+        } else {
+            batch.put_link(&m.link_type, &from_t, &from_i, &to_t, &to_i, m.properties)?;
+            drawn.drawn.push(new_s.clone());
+        }
+        match m.side {
+            Side::Outgoing => batch.delete_link(&m.link_type, old_id, &m.other)?,
+            Side::Incoming => batch.delete_link(&m.link_type, &m.other, old_id)?,
+        };
+        moved.push(format!("{old_s} → {new_s}"));
+    }
+
+    let retired_by = sentence(new_id, "OBSOLETES", old_id);
+    if already_retired {
+        drawn.already_present.push(retired_by.clone());
+    } else {
+        let evidence = format!(
+            "{new_id} replaces {old_id}: declared by the writer through `replaces` on {via}. {old_id}'s ending is \
+             recorded in chg:replaced:{old_id}:by:{new_id}, and the thread that says what it was for moved to \
+             {new_id}."
+        );
+        batch.put_link(
+            "OBSOLETES",
+            record_type,
+            new_id,
+            record_type,
+            old_id,
+            Properties::from_iter([("evidence".to_string(), Value::String(evidence))]),
+        )?;
+        drawn.drawn.push(retired_by.clone());
+    }
+    let ending = match (&change_event, &snapshot) {
+        (Some(c), Some(s)) => format!(
+            "{c} records {old_id}'s ending as a deprecation that removed it from the live design; {s} holds its \
+             final state and edges, so what moved is still on its timeline"
+        ),
+        (Some(c), None) => format!(
+            "{c} records {old_id}'s ending as a deprecation that removed it from the live design"
+        ),
+        _ => format!(
+            "{old_id} was already replaced by {new_id}; its ending was recorded then, and no second one was written"
+        ),
+    };
+    let standing = standing(&*batch, record_type, new_id, old_id, &old)?;
+    Ok(Supersession {
+        replaced: old_id.to_string(),
+        retired_by,
+        moved,
+        stays_on_replaced: stays,
+        ending,
+        change_event,
+        snapshot,
+        standing,
+        drawn,
+    })
+}
+
+/// What a call's `distinct_from` and `replaces` kept (reflow2's `KeptChoice`): the judgement, then each record
+/// replaced, once, in the order named.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Kept {
+    pub judged: Option<JudgedDistinct>,
+    pub replaced: Vec<Supersession>,
+}
+
+/// Keep the choice the call made past the near-match check (reflow2's `keep_the_choice`): the `distinct_from`
+/// judgement on the record, then each record it `replaces`. The links drawn are added to `drawn`.
+pub fn keep_the_choice(
+    batch: &mut Batch,
+    record_type: &str,
+    id: &str,
+    via: &str,
+    replaces: &[String],
+    distinct_from: Option<&[String]>,
+    drawn: &mut Drawn,
+) -> Result<Kept, GraphError> {
+    let mut kept = Kept::default();
+    if let Some(judged) = distinct_from {
+        let stored: Vec<String> = batch
+            .record(record_type, id)?
+            .and_then(|r| match r.properties.get(DISTINCT_FROM) {
+                Some(Value::List(items)) => Some(
+                    items
+                        .iter()
+                        .filter_map(Value::as_str)
+                        .map(str::to_string)
+                        .collect(),
+                ),
+                _ => None,
+            })
+            .unwrap_or_default();
+        kept.judged = judged_distinct(batch, id, &stored, judged)?;
+        if let Some(j) = &kept.judged
+            && j.recorded != stored
+        {
+            let set = Properties::from_iter([(
+                DISTINCT_FROM.to_string(),
+                Value::List(j.recorded.iter().cloned().map(Value::String).collect()),
+            )]);
+            crate::common::fields::revise_or_create(batch, record_type, id, set)?;
+        }
+    }
+    let mut seen = std::collections::HashSet::new();
+    for old in replaces {
+        if !seen.insert(old.as_str()) {
+            continue;
+        }
+        let s = supersede(batch, record_type, id, old, via)?;
+        drawn.extend(s.drawn.clone());
+        kept.replaced.push(s);
+    }
+    Ok(kept)
 }

@@ -163,7 +163,14 @@ mod tests {
 
     #[test]
     fn a_writer_is_named_only_while_it_is_served() {
-        assert_eq!(node_type_writers("Requirement"), vec!["add_requirement"]);
+        assert_eq!(
+            node_type_writers("Requirement"),
+            vec![
+                "add_requirement",
+                "set_requirement_lineage",
+                "set_requirement_status"
+            ]
+        );
         assert!(
             node_type_writers("TemporalFact").is_empty(),
             "record_finding is not served yet"

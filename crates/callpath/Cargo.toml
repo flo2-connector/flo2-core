@@ -9,6 +9,7 @@ description = "flo2-core: The steps around every call, as an ordered list of sep
 [dependencies]
 tools = { path = "../tools" }
 graph = { path = "../graph" }
+kinds = { path = "../kinds" }
 rmcp = { version = "3.12.1", default-features = false, features = ["server"] }
 serde_json = "1"
 

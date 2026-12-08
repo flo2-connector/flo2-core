@@ -12,6 +12,7 @@ views = { path = "../views" }
 search = { path = "../search" }
 schema = { path = "../schema" }
 serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
 
 [lints]
 workspace = true

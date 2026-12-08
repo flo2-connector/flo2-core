@@ -126,7 +126,9 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
             "get_node",
             "import_graph",
             "scan_nodes",
-            "search_design"
+            "search_design",
+            "set_requirement_lineage",
+            "set_requirement_status"
         ]
     );
 
@@ -546,5 +548,75 @@ fn a_client_searches_the_design_and_is_refused_a_near_duplicate_until_it_names_w
         "{added}"
     );
     session.stop();
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// Build 4 of 8 over the input and output: a write names who it is for in the call's metadata. One for a
+/// contributor the design holds credits them with an author link; one for an id that is no contributor is refused
+/// before any batch is opened, in reflow2's words in a reply marked as an error, and nothing is written.
+#[test]
+fn a_write_credits_the_contributor_it_is_for_and_one_for_nobody_known_is_refused() {
+    let folder =
+        std::env::temp_dir().join(format!("flo2-core-over-stdio-b4-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+
+    let mut session = Session::start(&folder);
+    let imported = session.call(
+        "import_graph",
+        json!({"document": {"graph_id": "b4b4b4b4b4b4b4b4", "nodes": [
+            {"node_type": "Contributor", "node_id": "who:ann", "properties": {"name": "Ann"}}]}}),
+    );
+    assert_eq!(
+        imported["result"]["structuredContent"]["nodes_written"], 1,
+        "{imported}"
+    );
+    let write_for = |session: &mut Session, id: &str, who: &str| {
+        session.ask(
+            "tools/call",
+            json!({"name": "add_requirement",
+                   "arguments": {"id": id, "name": "A", "statement": "S"},
+                   "_meta": {"reflow2/writes_for": who}}),
+        )
+    };
+
+    let refused = write_for(&mut session, "req:b", "who:nobody");
+    assert_eq!(refused["result"]["isError"], true, "{refused}");
+    let words = refused["result"]["content"][0]["text"].as_str().unwrap();
+    assert!(
+        words.starts_with(
+            "This call writes for 'who:nobody', and nothing was written: Validation error on \
+             Contributor.contributor_id: "
+        ),
+        "{words}"
+    );
+
+    let written = write_for(&mut session, "req:a", "who:ann");
+    assert_ne!(written["result"]["isError"], true, "{written}");
+    let exported = session.call("export_graph", json!({"path": "credited.json"}));
+    assert_eq!(
+        exported["result"]["structuredContent"]["wrote"], "created",
+        "{exported}"
+    );
+    session.stop();
+
+    let document: Value =
+        serde_json::from_str(&std::fs::read_to_string(folder.join("credited.json")).unwrap())
+            .unwrap();
+    let ids: Vec<&str> = document["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| n["node_id"].as_str().unwrap())
+        .collect();
+    assert!(ids.contains(&"req:a") && !ids.contains(&"req:b"), "{ids:?}");
+    assert_eq!(
+        links(&document),
+        [(
+            "AUTHORED_BY".to_string(),
+            "req:a".to_string(),
+            "who:ann".to_string()
+        )]
+    );
     std::fs::remove_dir_all(&folder).unwrap();
 }
