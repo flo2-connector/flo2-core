@@ -190,7 +190,26 @@ pub fn call(
         Stage::Answered(answer) => return answer,
     };
     match own.for_call(ready.writes()) {
-        Ok(Some(design)) => program.run(&design, ready, facts),
+        Ok(Some(design)) => {
+            let id_before = design.id();
+            let answer = program.run(&design, ready, facts);
+            // An import into an empty design gives it the file's id (detailed design 8): the identity file
+            // follows the design's own record, as reflow2's does.
+            let id_after = design.id();
+            if id_after != id_before
+                && let Err(e) = making::adopted(&own.place, &id_after, &design.name())
+            {
+                return Err(ErrorData::internal_error(
+                    format!(
+                        "the design at {} took the id {id_after}, and the identity file beside it could not be \
+                         written: {e}",
+                        own.place.display()
+                    ),
+                    None,
+                ));
+            }
+            answer
+        }
         Ok(None) => Ok(callpath::reply::refused_before_running(no_design_yet(own))),
         Err(why) => Err(ErrorData::internal_error(why, None)),
     }

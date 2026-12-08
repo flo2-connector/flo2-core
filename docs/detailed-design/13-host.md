@@ -166,7 +166,10 @@ A request that is being answered when the program is told to stop is finished be
   `host` makes the store (interface 1, "make new"). It then hands the id and the name with "put a design
   together", so `graph` writes them in the store's first commit (change 1). Last, it writes the identity file.
 - **The identity file** holds reflow2's four fields: `graph_id`, `label`, `origin` (`minted`) and `minted_by`.
-  It is written once and never rewritten. Only the id is read back, by flo2-core and by flo2.io; the design's
+  It is written once, and rewritten only when an import gives an empty design the file's id (detailed design 8
+  keeps reflow2's adoption): then `host` writes it again with that id and origin `adopted`, beside the old one and
+  renamed over it, as reflow2 0.105.0 does, so the file goes on naming the id its store holds. Decided on the
+  owner's word of 2026-12-06. Only the id is read back, by flo2-core and by flo2.io; the design's
   name in use is the one in `meta`, which `design_identity` sets.
 - **The order** means that a file always names a store that exists. A stop between the commit and the file leaves
   a store with no file. On a person's own machine the file is written again from `meta` at the next start.

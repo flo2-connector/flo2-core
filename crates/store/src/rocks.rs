@@ -560,6 +560,7 @@ impl RocksView {
             keys.next();
         }
         keys.status().map_err(storage)?;
+        self.counters.passed(count);
         Ok(count)
     }
 }
@@ -655,8 +656,10 @@ impl RocksCursor {
         });
         match &found {
             Some(Ok((_, value))) => {
+                let counters = &self.iterator.borrow_owner().counters;
+                counters.passed(1);
                 if value.is_some() {
-                    self.iterator.borrow_owner().counters.copied(1);
+                    counters.copied(1);
                 }
             }
             None | Some(Err(_)) => self.done = true,

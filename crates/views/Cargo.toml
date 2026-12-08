@@ -9,5 +9,10 @@ description = "flo2-core: The results worked out from the records and kept curre
 [dependencies]
 graph = { path = "../graph" }
 
+[features]
+# The checks of interface 5 with `views`' own derived result run on RocksDB as well as the in-memory store:
+# `cargo test -p views --features rocksdb`. Off by default, as it is in `graph` and `store`.
+rocksdb = ["graph/rocksdb"]
+
 [lints]
 workspace = true

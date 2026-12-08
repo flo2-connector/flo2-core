@@ -34,6 +34,16 @@ pub struct WriteOutcome {
     pub fields: Fields,
 }
 
+/// A caught panic's words, as a consumer failure carries them.
+fn panicked(payload: &(dyn std::any::Any + Send)) -> String {
+    let words = payload
+        .downcast_ref::<&str>()
+        .map(|s| (*s).to_string())
+        .or_else(|| payload.downcast_ref::<String>().cloned())
+        .unwrap_or_else(|| "with no message".to_string());
+    format!("panicked: {words}")
+}
+
 /// What a commit answers.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Receipt {
@@ -57,6 +67,7 @@ pub struct Mark {
     named: usize,
     undeclared: usize,
     name: Option<String>,
+    id: Option<String>,
     report: [usize; 4],
 }
 
@@ -149,6 +160,7 @@ pub struct Batch {
     named: Vec<(String, String)>,
     undeclared: Vec<String>,
     name: Option<String>,
+    id: Option<String>,
     report: ImportReport,
     after_depth: u32,
     counter: Option<ReadCounter>,
@@ -198,6 +210,7 @@ impl Batch {
             named: Vec::new(),
             undeclared: Vec::new(),
             name: None,
+            id: None,
             report: ImportReport::default(),
             after_depth: 0,
             counter: None,
@@ -249,6 +262,7 @@ impl Batch {
             named: self.named.len(),
             undeclared: self.undeclared.len(),
             name: self.name.clone(),
+            id: self.id.clone(),
             report: self.report.lens(),
         }
     }
@@ -272,6 +286,7 @@ impl Batch {
         self.named.truncate(mark.named);
         self.undeclared.truncate(mark.undeclared);
         self.name.clone_from(&mark.name);
+        self.id.clone_from(&mark.id);
         self.report.truncate(mark.report);
     }
 
@@ -360,6 +375,16 @@ impl Batch {
             }
         }
         Ok(())
+    }
+
+    /// Whether any "before a link is put" rule runs on a link of this type in this batch.
+    fn any_rule_before_link_put(&self, link_type: &str) -> bool {
+        self.shared.rules.get().is_some_and(|rules| {
+            rules
+                .at(PointKind::BeforeLinkPut, link_type, self.is_import())
+                .next()
+                .is_some()
+        })
     }
 
     fn before_link_put(&self, put: &LinkPut<'_>) -> Result<(), GraphError> {
@@ -881,13 +906,22 @@ impl Batch {
             });
         }
         self.whole(|b| {
-            for end in [from, to] {
-                if end.as_bytes().contains(&0) || b.inner().types_of(end)?.is_empty() {
+            // Each end's type is looked up once, here, and handed on: the end check and the rules need no second
+            // look (the import pays every read once per link; see the test of what an imported link reads).
+            let mut types: [Option<&'static str>; 2] = [None, None];
+            for (slot, end) in types.iter_mut().zip([from, to]) {
+                let first = if end.as_bytes().contains(&0) {
+                    None
+                } else {
+                    b.inner().types_of(end)?.first().copied()
+                };
+                let Some(first) = first else {
                     b.report.links_skipped.push(format!(
                         "{link_type} {from} -> {to}: '{end}' is in neither the file nor the design"
                     ));
                     return Ok(ImportWrite::Skipped);
-                }
+                };
+                *slot = Some(first);
             }
             b.put_link_inner(
                 link_type,
@@ -895,14 +929,16 @@ impl Batch {
                 to,
                 properties,
                 Origin::Direct,
-                (None, None),
+                (types[0], types[1]),
                 true,
             )
             .map(|written| written.map_or(ImportWrite::Faulted, ImportWrite::Written))
         })
     }
 
-    /// The type of the record at one end of a link: the hint when given, else the first type holding the id.
+    /// The type of the record at one end of a link: the hint when given, else the first type holding the id. A hint is
+    /// given only by a caller that has found the record there (a paired copy's two ends, an imported link's ends),
+    /// so a hinted end is known to exist.
     // DESIGN-QUESTION: a link is put by its type and two ids (interface 3); an id may be held by records of several
     // types (G1). The first type by name is taken for the schema's end check. A missing end is refused as "Node not
     // found: <id>", without a type, where reflow2 named the type it looked under.
@@ -1025,21 +1061,24 @@ impl Batch {
         {
             return Err(e);
         }
-        // The "before a link is put" rules, with both end records.
+        // The "before a link is put" rules, with both end records, read only when a rule will be handed them: both
+        // ends are known to exist by now (`end_type`), and an import pays this once for every link.
         let link = Link {
             link_type: link_type.to_string(),
             from: from.to_string(),
             to: to.to_string(),
             properties,
         };
-        let from_record = self.end_record(&from_type, from)?;
-        let to_record = self.end_record(&to_type, to)?;
-        self.before_link_put(&LinkPut {
-            link: &link,
-            from: &from_record,
-            to: &to_record,
-            facts: &self.facts,
-        })?;
+        if self.any_rule_before_link_put(link_type) {
+            let from_record = self.end_record(&from_type, from)?;
+            let to_record = self.end_record(&to_type, to)?;
+            self.before_link_put(&LinkPut {
+                link: &link,
+                from: &from_record,
+                to: &to_record,
+                facts: &self.facts,
+            })?;
+        }
         // The three keys; a link written again unchanged writes nothing.
         if existing.as_ref() != Some(&link.properties) {
             let layout = self.shared.layout;
@@ -1145,6 +1184,19 @@ impl Batch {
         self.name = Some(name.into());
     }
 
+    /// Set the design's id (import batch only): an empty design takes the id of the file it imports, written into
+    /// `meta` with the commit, so a batch that is let go of leaves the id as it was (detailed design 8, section 3,
+    /// step 2).
+    pub fn set_id(&mut self, id: impl Into<String>) -> Result<(), GraphError> {
+        if !self.is_import() {
+            return Err(GraphError::WrongBatch {
+                ask: "setting the design's id",
+            });
+        }
+        self.id = Some(id.into());
+        Ok(())
+    }
+
     // ---- commit and discard ---------------------------------------------------------------------------------
 
     /// Nothing is written; the writer lock is let go. Letting the batch go does the same.
@@ -1157,10 +1209,11 @@ impl Batch {
         let Batch {
             shared,
             base,
-            writes,
+            mut writes,
             touched,
             undeclared,
             name,
+            id,
             _guard: guard,
             ..
         } = self;
@@ -1173,20 +1226,27 @@ impl Batch {
         // The list of changes, from what the batch wrote against the view it was opened on.
         let entries = list_entries(&touched, &writes, layout)?;
 
-        // Only the writes that change a key are sent.
+        // Only the writes that change a key are sent. The writes are in key-space order, and each space's keys are
+        // read from the base at once.
         let mut sent = Vec::new();
-        for ((space, key), value) in writes.overlay {
-            let same = match &value {
-                None => !writes.base.holds(space, &key)?,
-                Some(v) => writes.base.fetch(space, &key)?.as_deref() == Some(v.as_slice()),
-            };
-            if !same {
-                sent.push((space, key, value));
+        let mut written = std::mem::take(&mut writes.overlay).into_iter().peekable();
+        while let Some(((space, key), value)) = written.next() {
+            let mut run = vec![(key, value)];
+            while let Some(((_, key), value)) = written.next_if(|((next, _), _)| *next == space) {
+                run.push((key, value));
+            }
+            let keys: Vec<Vec<u8>> = run.iter().map(|(key, _)| key.clone()).collect();
+            let held = writes.base.fetch_many(space, &keys)?;
+            for ((key, value), held) in run.into_iter().zip(held) {
+                if value != held {
+                    sent.push((space, key, value));
+                }
             }
         }
         let mut meta = lock(&shared.meta).clone();
         let renamed = name.filter(|n| *n != meta.name);
-        if sent.is_empty() && renamed.is_none() {
+        let re_id = id.filter(|i| *i != meta.id);
+        if sent.is_empty() && renamed.is_none() && re_id.is_none() {
             return Ok(Receipt {
                 commit: before,
                 committed: false,
@@ -1216,6 +1276,10 @@ impl Batch {
         let mut meta_changed = false;
         if let Some(name) = renamed {
             meta.name = name;
+            meta_changed = true;
+        }
+        if let Some(id) = re_id {
+            meta.id = id;
             meta_changed = true;
         }
         let known = schema::the_schema().version();
@@ -1279,7 +1343,13 @@ impl Batch {
                 let Some(state) = base.inner.slots.get(i).and_then(|slot| slot.get()) else {
                     continue;
                 };
-                match consumer.move_forward(&handed, &base, &after_view, state) {
+                // A consumer that panics is a consumer that failed (owner's word, 2026-12-06): the commit is on
+                // disk, so the panic is caught here, reported, and its state dropped (interface 5, rule 2).
+                let moved = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    consumer.move_forward(&handed, &base, &after_view, state)
+                }))
+                .unwrap_or_else(|payload| Err(panicked(payload.as_ref())));
+                match moved {
                     Ok(state) => {
                         let _ = after_view.attach_derived(ConsumerId(i), state);
                     }

@@ -297,6 +297,10 @@ pub struct StoreStats {
     /// Values copied out of the backend since the store opened: by a get, a get many or a scan of pairs. A count
     /// and a key scan add nothing.
     pub values_copied_out: u64,
+    /// Keys passed over since the store opened: each key a scan (of pairs or of keys alone) hands out, and each key
+    /// a count counts. A get adds nothing. With `values_copied_out`, it shows that a step reads no more than it
+    /// should, key scans and counts included (owner's word, 2026-12-06).
+    pub keys_passed_over: u64,
 }
 
 /// The process's shared memory budget, and how much of it is in use.
@@ -588,12 +592,19 @@ impl Drop for ViewTicket {
 #[derive(Debug, Default)]
 pub(crate) struct Counters {
     values_copied_out: AtomicU64,
+    keys_passed_over: AtomicU64,
 }
 
 impl Counters {
     pub(crate) fn copied(&self, values: u64) {
         if values > 0 {
             self.values_copied_out.fetch_add(values, Ordering::Relaxed);
+        }
+    }
+
+    pub(crate) fn passed(&self, keys: u64) {
+        if keys > 0 {
+            self.keys_passed_over.fetch_add(keys, Ordering::Relaxed);
         }
     }
 }
@@ -794,6 +805,7 @@ impl Store {
             views_held,
             oldest_view_age,
             values_copied_out: self.counters.values_copied_out.load(Ordering::Relaxed),
+            keys_passed_over: self.counters.keys_passed_over.load(Ordering::Relaxed),
         }
     }
 }

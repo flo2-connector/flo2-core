@@ -102,7 +102,16 @@ fn a_client_adds_a_requirement_reads_it_back_and_finds_it_after_a_restart() {
         .iter()
         .map(|t| t["name"].as_str().unwrap())
         .collect();
-    assert_eq!(names, ["add_requirement", "get_node"]);
+    assert_eq!(
+        names,
+        [
+            "add_requirement",
+            "create_edge",
+            "export_graph",
+            "get_node",
+            "import_graph"
+        ]
+    );
 
     let before = session.call("get_node", json!({"id": "req:found-after-a-restart"}));
     assert_eq!(
@@ -147,5 +156,91 @@ fn a_client_adds_a_requirement_reads_it_back_and_finds_it_after_a_restart() {
     .unwrap();
     assert_eq!(identity["graph_id"], graph_id);
     assert_eq!(identity["origin"], "minted");
+    std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// Build 2 of 8 over the input and output: a design imported into an empty folder takes the file's id, a link is
+/// drawn with `create_edge` and read back, the design is exported to a file, and all of it is found after a restart.
+#[test]
+fn a_client_imports_draws_a_link_and_exports_and_finds_it_after_a_restart() {
+    let folder =
+        std::env::temp_dir().join(format!("flo2-core-over-stdio-b2-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+
+    let mut session = Session::start(&folder);
+    let imported = session.call(
+        "import_graph",
+        json!({"document": {"graph_id": "abcdabcdabcdabcd", "nodes": [
+            {"node_type": "Requirement", "node_id": "req:a", "properties": {"name": "A", "statement": "S"}},
+            {"node_type": "Decision", "node_id": "dec:a",
+             "properties": {"name": "Drop A", "decision": "A goes", "status": "accepted"}}]}}),
+    );
+    let report = &imported["result"]["structuredContent"];
+    assert_eq!(report["nodes_written"], 2, "{imported}");
+    assert_eq!(report["adopted_identity"], "abcdabcdabcdabcd");
+    assert_eq!(report["settled_without_approver"]["count"], 1, "{imported}");
+
+    let drawn = session.call(
+        "create_edge",
+        json!({"edge_type": "OBSOLETES", "from_id": "dec:a", "to_id": "req:a"}),
+    );
+    assert_eq!(
+        drawn["result"]["structuredContent"]["edge_type"], "OBSOLETES",
+        "{drawn}"
+    );
+    let read = session.call("get_node", json!({"id": "req:a"}));
+    assert_eq!(
+        read["result"]["structuredContent"]["node"]["discontinued"],
+        true
+    );
+
+    let refused = session.call(
+        "create_edge",
+        json!({"edge_type": "NO_SUCH", "from_id": "dec:a", "to_id": "req:a"}),
+    );
+    assert_eq!(refused["error"]["code"], -32602, "{refused}");
+    assert!(
+        refused["error"]["message"]
+            .as_str()
+            .unwrap()
+            .starts_with("Unknown edge type: NO_SUCH\n\n")
+    );
+
+    let exported = session.call("export_graph", json!({"path": "design.json"}));
+    let receipt = &exported["result"]["structuredContent"];
+    assert_eq!(receipt["wrote"], "created", "{exported}");
+    assert_eq!(
+        (receipt["nodes"].as_u64(), receipt["edges"].as_u64()),
+        (Some(2), Some(1))
+    );
+    session.stop();
+
+    // The identity file followed the import; the design opens again and holds the link.
+    let identity: Value = serde_json::from_str(
+        &std::fs::read_to_string(folder.join(".flo2").join("graph.id.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(identity["graph_id"], "abcdabcdabcdabcd");
+    assert_eq!(identity["origin"], "adopted");
+    let mut session = Session::start(&folder);
+    let read = session.call("get_node", json!({"id": "req:a"}));
+    assert_eq!(
+        read["result"]["structuredContent"]["node"]["discontinued"],
+        true
+    );
+    assert_eq!(
+        read["result"]["structuredContent"]["node"]["graph_id"],
+        "abcdabcdabcdabcd"
+    );
+    let again = session.call(
+        "export_graph",
+        json!({"path": "design.json", "overwrite": true}),
+    );
+    assert_eq!(
+        again["result"]["structuredContent"]["wrote"], "unchanged",
+        "{again}"
+    );
+    session.stop();
     std::fs::remove_dir_all(&folder).unwrap();
 }

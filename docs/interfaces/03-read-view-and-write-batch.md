@@ -126,8 +126,10 @@ A batch that is let go of without a commit is discarded.
    neither the file nor the design and names it in the report, as reflow2 does; the rest is imported. Rules 6 and
    7 were reworded on 2026-12-02, on the owner's word.
 8. **A property that is paired with a link is kept in step by `graph`.** Where the schema says a property and a
-   link are two copies of one relation, writing the record writes the link in the same batch. Putting or deleting
-   such a link directly is refused.
+   link are two copies of one relation, writing the record writes the link in the same batch. Putting such a link
+   directly is refused when it disagrees with the property, and is an ordinary put, writing nothing new, when it
+   agrees; deleting it directly is refused while the property still names its far end. That is reflow2 0.105.0's
+   rule; the agreeing put was refused here until the owner's word of 2026-12-06.
 9. **Stamps are written by `graph`, not by the caller.** A property under a reserved stamp name in a caller's
    write is refused. A write that changes nothing keeps the record's stamps.
 10. **Opening a design scans nothing** (rule 6 of the module list). The design's identity is read from the store
@@ -147,7 +149,7 @@ A batch that is let go of without a commit is discarded.
 | Refused by the schema | a write in an ordinary batch | the first refusal: type, property, reason, in reflow2's words |
 | Refused by a kind's rule | a write in an ordinary batch | the kind's refusal, passed up unchanged (its words are the tool's behaviour) |
 | Already exists, or does not exist | a put that said "must be new" or "must exist"; a link whose end is missing | which record |
-| A paired link written directly | put or delete a link | which property rules it |
+| A paired link written directly | putting a link that disagrees with its property, or deleting one the property still names | which property rules it |
 | Names no record | a write in an ordinary batch whose record-naming property names nothing the design holds | the type, the property and the id named, in reflow2's words |
 | A link to itself where the schema forbids it | putting a link in an ordinary batch | the link type |
 | Busy | asking for a batch | how long was waited |
@@ -240,4 +242,5 @@ For step 4.
   with.
 - An import through `import_graph` with one record the schema faults writes nothing and lists that record.
 - Only `exchange` opens an import batch (read from the crates' sources).
-- Writing a record with a paired property writes its link; putting that link directly is refused.
+- Writing a record with a paired property writes its link; putting that link directly is refused where it
+  disagrees with the property and writes nothing where it agrees; deleting it directly is refused.

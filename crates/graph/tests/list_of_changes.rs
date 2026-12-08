@@ -1,5 +1,11 @@
 //! The check of interface 5 (`docs/interfaces/05-list-of-changes.md`), section 9, for what `graph` alone can show:
-//! with a toy in-step consumer and a toy follow-behind consumer in place of `views` and `search`.
+//! with a toy in-step consumer and a toy follow-behind consumer in place of `views` and `search`. Each check runs on
+//! both store backends (`<check>::in_memory`, and `<check>::on_rocksdb` with `graph`'s `rocksdb` feature). The
+//! same points with `views`' own derived result are checked in `crates/views/tests`.
+//!
+//! Not here: the two points about the text index (killed between the store's commit and the index taking the list
+//! in; a search on a view at commit N finding a record written in it) moved to build 3 as a check of their own, on
+//! the owner's word of 2026-12-06.
 
 mod common;
 
@@ -8,14 +14,16 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use common::{all, batch, design, req};
+use common::{Backend, all, batch, on_both_backends, req};
 use graph::{
     Change, Changes, CommitNumber, ConsumerId, DerivedState, Design, Expect, InStepConsumer,
     LISTS_KEPT, ListsAfter, Reader, View, WriterFacts, props,
 };
 
-/// Every record id and every link of the two types the sequences write, as one sorted set.
+/// Every record id of the two types the sequences write, and every link out of them, as one sorted set.
 type Contents = BTreeSet<String>;
+
+const TYPES: [&str; 2] = ["Requirement", "TemporalFact"];
 
 fn link_line(link_type: &str, from: &str, to: &str) -> String {
     format!("{link_type} {from} -> {to}")
@@ -24,11 +32,13 @@ fn link_line(link_type: &str, from: &str, to: &str) -> String {
 /// The set built fresh from a view: the one path that scans.
 fn fresh(view: &View) -> Contents {
     let mut set = Contents::new();
-    for record in all(view.records_of_type("Requirement")) {
-        for link in all(view.links_out(&record.id, None)) {
-            set.insert(link_line(&link.link_type, &link.from, &link.to));
+    for record_type in TYPES {
+        for record in all(view.records_of_type(record_type)) {
+            for link in all(view.links_out(&record.id, None)) {
+                set.insert(link_line(&link.link_type, &link.from, &link.to));
+            }
+            set.insert(record.id);
         }
-        set.insert(record.id);
     }
     set
 }
@@ -38,6 +48,7 @@ fn fresh(view: &View) -> Contents {
 struct Mirror {
     calls: AtomicU64,
     fail_next: Mutex<bool>,
+    panic_next: Mutex<bool>,
 }
 
 impl InStepConsumer for Mirror {
@@ -55,6 +66,9 @@ impl InStepConsumer for Mirror {
         self.calls.fetch_add(1, Ordering::Relaxed);
         if std::mem::take(&mut *self.fail_next.lock().unwrap()) {
             return Err("made to fail".into());
+        }
+        if std::mem::take(&mut *self.panic_next.lock().unwrap()) {
+            panic!("made to panic");
         }
         let mut set = state.downcast_ref::<Contents>().ok_or("not a set")?.clone();
         let Changes::List(list) = changes else {
@@ -94,7 +108,7 @@ fn state_of(view: &View, id: ConsumerId) -> Option<Contents> {
         .map(|s| s.downcast_ref::<Contents>().expect("a set").clone())
 }
 
-/// A small generator of numbers, so each run writes the same sequences.
+/// A small generator of numbers, seeded, so each run writes the same sequences.
 struct Numbers(u64);
 
 impl Numbers {
@@ -107,56 +121,120 @@ impl Numbers {
     }
 }
 
-#[test]
-fn after_any_sequence_of_batches_each_derived_result_equals_the_one_built_fresh() {
-    for seed in [1, 2, 3, 4] {
-        let design = design();
+/// One random write: a record put, deleted or changed; a link put or deleted; or a fact put whose paired property
+/// draws a link. A write the design refuses (a link to a missing record, say) leaves the batch as it was.
+fn random_write(b: &mut graph::Batch, numbers: &mut Numbers) {
+    let name = |n: u64| format!("req:{n}");
+    let (x, y) = (name(numbers.below(10)), name(numbers.below(10)));
+    let _ = match numbers.below(8) {
+        0 | 1 => b
+            .put_record("Requirement", &x, req(&x), Expect::Either)
+            .map(|_| ()),
+        2 => b.delete_record("Requirement", &x).map(|_| ()),
+        3 => b.put_link("DEPENDS_ON", &x, &y, props! {}).map(|_| ()),
+        4 => b.delete_link("DEPENDS_ON", &x, &y).map(|_| ()),
+        5 => b
+            .put_record(
+                "TemporalFact",
+                &format!("fact:{}", numbers.below(4)),
+                props! {"subject_id" => x},
+                Expect::Either,
+            )
+            .map(|_| ()),
+        6 => b
+            .delete_record("TemporalFact", &format!("fact:{}", numbers.below(4)))
+            .map(|_| ()),
+        _ => b
+            .change_record(
+                "Requirement",
+                &x,
+                props! {"priority" => ["low", "high"][numbers.below(2) as usize]},
+                &[],
+            )
+            .map(|_| ()),
+    };
+}
+
+fn after_any_sequence_of_batches_each_derived_result_equals_the_one_built_fresh(backend: Backend) {
+    for seed in 1..=8 {
+        let design = backend.design();
         let mirror = Arc::new(Mirror::default());
         let id = design.register_in_step(mirror.clone()).unwrap();
         let view = design.view();
         view.attach_derived(id, Arc::new(fresh(&view)));
         let mut numbers = Numbers(seed);
-        let name = |n: u64| format!("req:{n}");
+        let mut committed = 0;
         for _ in 0..150 {
             let mut b = batch(&design);
             let mark = (numbers.below(4) == 0).then(|| b.mark());
             for _ in 0..1 + numbers.below(6) {
-                let (x, y) = (name(numbers.below(10)), name(numbers.below(10)));
-                let _ = match numbers.below(6) {
-                    0 | 1 => b
-                        .put_record("Requirement", &x, req(&x), Expect::Either)
-                        .map(|_| ()),
-                    2 => b.delete_record("Requirement", &x).map(|_| ()),
-                    3 => b.put_link("DEPENDS_ON", &x, &y, props! {}).map(|_| ()),
-                    4 => b.delete_link("DEPENDS_ON", &x, &y).map(|_| ()),
-                    _ => b
-                        .change_record(
-                            "Requirement",
-                            &x,
-                            props! {"priority" => ["low", "high"][numbers.below(2) as usize]},
-                            &[],
-                        )
-                        .map(|_| ()),
-                };
+                random_write(&mut b, &mut numbers);
             }
             if let Some(mark) = mark {
                 b.go_back(&mark);
+                if numbers.below(2) == 0 {
+                    random_write(&mut b, &mut numbers);
+                }
             }
             if numbers.below(8) == 0 {
                 b.discard();
                 continue;
             }
-            b.commit().unwrap();
+            let receipt = b.commit().unwrap();
+            assert!(receipt.consumer_failures.is_empty(), "seed {seed}");
+            committed += u64::from(receipt.committed);
             let now = design.view();
+            // Moved forward at every commit, never attached again: the state is there, and equals the fresh one.
             assert_eq!(state_of(&now, id), Some(fresh(&now)), "seed {seed}");
         }
-        assert!(mirror.calls.load(Ordering::Relaxed) > 0);
+        assert_eq!(
+            mirror.calls.load(Ordering::Relaxed),
+            committed,
+            "seed {seed}"
+        );
+        assert!(committed > 50, "seed {seed}: {committed} commits");
     }
 }
 
-#[test]
-fn a_consumer_with_no_state_is_not_called() {
-    let design = design();
+fn a_view_taken_before_a_commit_reads_the_derived_results_as_they_were(backend: Backend) {
+    let design = backend.design();
+    let mirror = Arc::new(Mirror::default());
+    let id = design.register_in_step(mirror.clone()).unwrap();
+    let view = design.view();
+    view.attach_derived(id, Arc::new(fresh(&view)));
+    let mut b = batch(&design);
+    b.put_record("Requirement", "req:a", req("A"), Expect::New)
+        .unwrap();
+    b.put_record("Requirement", "req:b", req("B"), Expect::New)
+        .unwrap();
+    b.put_link("DEPENDS_ON", "req:a", "req:b", props! {})
+        .unwrap();
+    b.commit().unwrap();
+
+    let held = design.view();
+    let as_it_was = state_of(&held, id).expect("moved forward");
+    assert_eq!(as_it_was, fresh(&held));
+    let mut numbers = Numbers(7);
+    for _ in 0..20 {
+        let mut b = batch(&design);
+        for _ in 0..3 {
+            random_write(&mut b, &mut numbers);
+        }
+        b.commit().unwrap();
+    }
+    b = batch(&design);
+    b.delete_record("Requirement", "req:a").unwrap();
+    b.commit().unwrap();
+    let now = design.view();
+    assert_ne!(state_of(&now, id), Some(as_it_was.clone()));
+    assert_eq!(state_of(&now, id), Some(fresh(&now)));
+    // The view held across those commits reads its derived result, and the records under it, as they were.
+    assert_eq!(state_of(&held, id), Some(as_it_was.clone()));
+    assert_eq!(fresh(&held), as_it_was);
+}
+
+fn a_consumer_with_no_state_is_not_called(backend: Backend) {
+    let design = backend.design();
     let mirror = Arc::new(Mirror::default());
     let id = design.register_in_step(mirror.clone()).unwrap();
     let mut b = batch(&design);
@@ -167,10 +245,10 @@ fn a_consumer_with_no_state_is_not_called() {
     assert!(design.view().derived(id).is_none());
 }
 
-#[test]
-fn a_consumer_made_to_fail_does_not_fail_the_write_and_its_result_built_again_equals_the_fresh_one()
-{
-    let design = design();
+fn a_consumer_made_to_fail_does_not_fail_the_write_and_its_result_built_again_equals_the_fresh_one(
+    backend: Backend,
+) {
+    let design = backend.design();
     let mirror = Arc::new(Mirror::default());
     let id = design.register_in_step(mirror.clone()).unwrap();
     let view = design.view();
@@ -188,13 +266,54 @@ fn a_consumer_made_to_fail_does_not_fail_the_write_and_its_result_built_again_eq
 
     // The write stands; the state was dropped and is built again from the view when next asked for.
     let now = design.view();
+    assert_eq!(now.commit_number(), receipt.commit);
     assert!(now.record("Requirement", "req:a").unwrap().is_some());
     assert!(now.derived(id).is_none());
+    now.attach_derived(id, Arc::new(fresh(&now)));
+    assert_eq!(state_of(&now, id), Some(fresh(&now)));
+    // From there it is moved forward again, and stays equal to the fresh one.
+    let mut b = batch(&design);
+    b.put_record("Requirement", "req:b", req("B"), Expect::New)
+        .unwrap();
+    b.put_link("DEPENDS_ON", "req:b", "req:a", props! {})
+        .unwrap();
+    assert!(b.commit().unwrap().consumer_failures.is_empty());
+    let now = design.view();
+    assert_eq!(state_of(&now, id), Some(fresh(&now)));
+}
+
+/// A consumer that panics is a consumer that failed (owner's word, 2026-12-06): the write stands and its commit is
+/// answered, the failure is reported with the panic's words, and the state is built again when next asked for.
+fn a_consumer_that_panics_is_reported_as_failed_and_the_write_stands(backend: Backend) {
+    let design = backend.design();
+    let mirror = Arc::new(Mirror::default());
+    let id = design.register_in_step(mirror.clone()).unwrap();
+    let view = design.view();
+    view.attach_derived(id, Arc::new(fresh(&view)));
+    *mirror.panic_next.lock().unwrap() = true;
+
+    let mut b = batch(&design);
+    b.put_record("Requirement", "req:a", req("A"), Expect::New)
+        .unwrap();
+    let receipt = b.commit().unwrap();
+    assert!(receipt.committed);
+    assert_eq!(receipt.consumer_failures.len(), 1);
+    assert_eq!(receipt.consumer_failures[0].consumer, "mirror");
+    assert_eq!(
+        receipt.consumer_failures[0].failure,
+        "panicked: made to panic"
+    );
+
+    let now = design.view();
+    assert_eq!(now.commit_number(), receipt.commit);
+    assert!(now.record("Requirement", "req:a").unwrap().is_some());
+    assert!(now.derived(id).is_none());
+    // The next batch opens: the writer was let go of.
     now.attach_derived(id, Arc::new(fresh(&now)));
     let mut b = batch(&design);
     b.put_record("Requirement", "req:b", req("B"), Expect::New)
         .unwrap();
-    b.commit().unwrap();
+    assert!(b.commit().unwrap().consumer_failures.is_empty());
     let now = design.view();
     assert_eq!(state_of(&now, id), Some(fresh(&now)));
 }
@@ -219,9 +338,10 @@ fn write_one(design: &Design, id: &str) -> CommitNumber {
     b.commit().unwrap().commit
 }
 
-#[test]
-fn lists_arrive_in_commit_order_with_none_left_out_and_the_bell_rings_after_each_commit() {
-    let design = design();
+fn lists_arrive_in_commit_order_with_none_left_out_and_the_bell_rings_after_each_commit(
+    backend: Backend,
+) {
+    let design = backend.design();
     let rung = Arc::new(Mutex::new(Vec::new()));
     design.register_follower("search", bell(&rung)).unwrap();
     let start = design.view().commit_number();
@@ -255,10 +375,10 @@ fn lists_arrive_in_commit_order_with_none_left_out_and_the_bell_rings_after_each
     );
 }
 
-#[test]
-fn a_list_is_kept_until_every_follower_confirms_it_and_a_view_held_across_its_deletion_still_reads_it()
- {
-    let design = design();
+fn a_list_is_kept_until_every_follower_confirms_it_and_a_view_held_across_its_deletion_still_reads_it(
+    backend: Backend,
+) {
+    let design = backend.design();
     let rung = Arc::new(Mutex::new(Vec::new()));
     let search = design.register_follower("search", bell(&rung)).unwrap();
     let start = design.view().commit_number();
@@ -284,9 +404,10 @@ fn a_list_is_kept_until_every_follower_confirms_it_and_a_view_held_across_its_de
     );
 }
 
-#[test]
-fn after_a_stop_without_warning_a_follower_replays_the_lists_after_its_last_confirmed_number() {
-    let design = design();
+fn after_a_stop_without_warning_a_follower_replays_the_lists_after_its_last_confirmed_number(
+    backend: Backend,
+) {
+    let design = backend.design();
     let search = design
         .register_follower("search", Box::new(|_| {}))
         .unwrap();
@@ -295,8 +416,7 @@ fn after_a_stop_without_warning_a_follower_replays_the_lists_after_its_last_conf
     write_one(&design, "req:b");
     write_one(&design, "req:c");
     // The program stops before the follower takes the last two lists in; the next open finds them.
-    let store = design.into_store().unwrap();
-    let reopened = Design::from_store(store, None).unwrap();
+    let (reopened, _) = design.reopen();
     let rung = Arc::new(Mutex::new(Vec::new()));
     reopened.register_follower("search", bell(&rung)).unwrap();
     let replay = lists(reopened.lists_after(a).unwrap());
@@ -306,9 +426,8 @@ fn after_a_stop_without_warning_a_follower_replays_the_lists_after_its_last_conf
     assert_eq!(lists(reopened.lists_after(a).unwrap()).len(), 3);
 }
 
-#[test]
-fn no_more_than_the_lists_kept_are_held_unconfirmed() {
-    let design = design();
+fn no_more_than_the_lists_kept_are_held_unconfirmed(backend: Backend) {
+    let design = backend.design();
     design
         .register_follower("search", Box::new(|_| {}))
         .unwrap();
@@ -328,9 +447,8 @@ fn no_more_than_the_lists_kept_are_held_unconfirmed() {
     );
 }
 
-#[test]
-fn a_list_over_the_limit_is_handed_on_as_everything_may_have_changed() {
-    let design = design();
+fn a_list_over_the_limit_is_handed_on_as_everything_may_have_changed(backend: Backend) {
+    let design = backend.design();
     let mirror = Arc::new(Mirror::default());
     let id = design.register_in_step(mirror.clone()).unwrap();
     design
@@ -365,3 +483,16 @@ fn a_list_over_the_limit_is_handed_on_as_everything_may_have_changed() {
         Some(graph::LIST_LIMIT + 1)
     );
 }
+
+on_both_backends!(
+    after_any_sequence_of_batches_each_derived_result_equals_the_one_built_fresh,
+    a_view_taken_before_a_commit_reads_the_derived_results_as_they_were,
+    a_consumer_with_no_state_is_not_called,
+    a_consumer_made_to_fail_does_not_fail_the_write_and_its_result_built_again_equals_the_fresh_one,
+    a_consumer_that_panics_is_reported_as_failed_and_the_write_stands,
+    lists_arrive_in_commit_order_with_none_left_out_and_the_bell_rings_after_each_commit,
+    a_list_is_kept_until_every_follower_confirms_it_and_a_view_held_across_its_deletion_still_reads_it,
+    after_a_stop_without_warning_a_follower_replays_the_lists_after_its_last_confirmed_number,
+    no_more_than_the_lists_kept_are_held_unconfirmed,
+    a_list_over_the_limit_is_handed_on_as_everything_may_have_changed,
+);

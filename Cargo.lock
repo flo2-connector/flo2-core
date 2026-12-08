@@ -286,6 +286,13 @@ dependencies = [
 [[package]]
 name = "exchange"
 version = "0.1.0"
+dependencies = [
+ "graph",
+ "schema",
+ "serde",
+ "serde_json",
+ "sha2",
+]
 
 [[package]]
 name = "fastrand"
@@ -1163,6 +1170,7 @@ dependencies = [
 name = "tools"
 version = "0.1.0"
 dependencies = [
+ "exchange",
  "graph",
  "kinds",
  "schema",

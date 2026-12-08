@@ -303,13 +303,98 @@ impl Source for store::View {
     }
 }
 
+/// A store view, and for each key space whether the view holds no key there: found on the first read of that space
+/// and kept, since a store view never changes. A read of a space the view holds nothing in does not reach the store,
+/// so a new design, above all one a first import fills, reads almost nothing from it. Clones share what was found.
+/// Found 2026-12-06: a 10,000-record import onto a new design looked at the store for every end of every link and
+/// every record it wrote, each look finding nothing (see the test of what a batch on a new design reads).
+#[derive(Clone)]
+pub(crate) struct Based {
+    view: store::View,
+    empty: Arc<[OnceLock<bool>; Space::ALL.len()]>,
+}
+
+impl Based {
+    pub(crate) fn new(view: store::View) -> Self {
+        Based {
+            view,
+            empty: Arc::new(Default::default()),
+        }
+    }
+
+    pub(crate) fn store(&self) -> &store::View {
+        &self.view
+    }
+
+    /// Whether the view holds no key in this key space: at most one key read, once for each space.
+    fn holds_nothing_in(&self, space: Space) -> Result<bool, GraphError> {
+        let slot = &self.empty[space as usize];
+        if let Some(empty) = slot.get() {
+            return Ok(*empty);
+        }
+        let empty = self
+            .view
+            .scan_under(space, Vec::new(), false)?
+            .next()
+            .transpose()?
+            .is_none();
+        Ok(*slot.get_or_init(|| empty))
+    }
+}
+
+impl Source for Based {
+    fn fetch(&self, space: Space, key: &[u8]) -> Result<Option<Vec<u8>>, GraphError> {
+        if self.holds_nothing_in(space)? {
+            return Ok(None);
+        }
+        self.view.fetch(space, key)
+    }
+
+    fn fetch_many(
+        &self,
+        space: Space,
+        keys: &[Vec<u8>],
+    ) -> Result<Vec<Option<Vec<u8>>>, GraphError> {
+        if keys.is_empty() || self.holds_nothing_in(space)? {
+            return Ok(vec![None; keys.len()]);
+        }
+        self.view.fetch_many(space, keys)
+    }
+
+    fn scan_under(
+        &self,
+        space: Space,
+        prefix: Vec<u8>,
+        values: bool,
+    ) -> Result<KvStream<'_>, GraphError> {
+        if self.holds_nothing_in(space)? {
+            return Ok(Box::new(std::iter::empty()));
+        }
+        self.view.scan_under(space, prefix, values)
+    }
+
+    fn count_under(&self, space: Space, prefix: &[u8]) -> Result<u64, GraphError> {
+        if self.holds_nothing_in(space)? {
+            return Ok(0);
+        }
+        self.view.count_under(space, prefix)
+    }
+
+    fn holds(&self, space: Space, key: &[u8]) -> Result<bool, GraphError> {
+        if self.holds_nothing_in(space)? {
+            return Ok(false);
+        }
+        self.view.holds(space, key)
+    }
+}
+
 /// A batch's writes so far: for each key written, its new value or "deleted".
 pub(crate) type Overlay = BTreeMap<(Space, Vec<u8>), Option<Vec<u8>>>;
 
 /// A batch's writes over the view it was opened on: a read looks in the writes first, then in the view (interface
 /// 3, rule 2).
 pub(crate) struct Overlaid {
-    pub(crate) base: store::View,
+    pub(crate) base: Based,
     pub(crate) overlay: Overlay,
 }
 
@@ -981,7 +1066,7 @@ impl Iterator for IndexedRecords<'_> {
 
 /// What every copy of one view shares.
 pub(crate) struct ViewInner {
-    pub(crate) store: store::View,
+    pub(crate) store: Based,
     pub(crate) commit: CommitNumber,
     /// One place per in-step consumer for the state it attached to this view.
     pub(crate) slots: Vec<OnceLock<DerivedState>>,
@@ -991,12 +1076,12 @@ pub(crate) struct ViewInner {
 
 impl ViewInner {
     pub(crate) fn new(
-        store: store::View,
+        store: Based,
         consumers: usize,
         rules: Arc<OnceLock<RuleSet>>,
         layout: Layout,
     ) -> Self {
-        let commit = CommitNumber::from(store.commit_number());
+        let commit = CommitNumber::from(store.store().commit_number());
         ViewInner {
             store,
             commit,
@@ -1076,6 +1161,7 @@ impl View {
         let scan = self
             .inner
             .store
+            .store()
             .scan(
                 Space::Changes.name(),
                 KeyRange::between(layout.change_key(first), layout.change_key(last)),
@@ -1183,5 +1269,201 @@ impl Reader for View {
 
     fn reading(&self, record_type: &str, id: &str) -> Result<Option<Reading>, GraphError> {
         self.ctx().reading(self, record_type, id)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    use std::time::Duration;
+
+    use super::*;
+    use crate::{Design, Expect, WriterFacts, props};
+
+    /// A source that counts what the store hands over: each key a scan, a get or a "get many" reads, and each value
+    /// among them. It shows what `store`'s own counter cannot: how many keys a key-only scan passed over.
+    struct Counting<'a> {
+        inner: &'a dyn Source,
+        keys: AtomicU64,
+        values: AtomicU64,
+    }
+
+    impl<'a> Counting<'a> {
+        fn new(inner: &'a dyn Source) -> Self {
+            Counting {
+                inner,
+                keys: AtomicU64::new(0),
+                values: AtomicU64::new(0),
+            }
+        }
+
+        fn taken(&self) -> (u64, u64) {
+            (
+                self.keys.swap(0, Ordering::Relaxed),
+                self.values.swap(0, Ordering::Relaxed),
+            )
+        }
+
+        fn saw(&self, keys: usize, values: usize) {
+            self.keys.fetch_add(keys as u64, Ordering::Relaxed);
+            self.values.fetch_add(values as u64, Ordering::Relaxed);
+        }
+    }
+
+    impl Source for Counting<'_> {
+        fn fetch(&self, space: Space, key: &[u8]) -> Result<Option<Vec<u8>>, GraphError> {
+            let value = self.inner.fetch(space, key)?;
+            self.saw(1, usize::from(value.is_some()));
+            Ok(value)
+        }
+
+        fn fetch_many(
+            &self,
+            space: Space,
+            keys: &[Vec<u8>],
+        ) -> Result<Vec<Option<Vec<u8>>>, GraphError> {
+            let values = self.inner.fetch_many(space, keys)?;
+            self.saw(keys.len(), values.iter().flatten().count());
+            Ok(values)
+        }
+
+        fn scan_under(
+            &self,
+            space: Space,
+            prefix: Vec<u8>,
+            values: bool,
+        ) -> Result<KvStream<'_>, GraphError> {
+            let scan = self.inner.scan_under(space, prefix, values)?;
+            Ok(Box::new(scan.inspect(|item| {
+                if let Ok((_, value)) = item {
+                    self.saw(1, usize::from(value.is_some()));
+                }
+            })))
+        }
+
+        fn count_under(&self, space: Space, prefix: &[u8]) -> Result<u64, GraphError> {
+            self.inner.count_under(space, prefix)
+        }
+
+        fn holds(&self, space: Space, key: &[u8]) -> Result<bool, GraphError> {
+            self.saw(1, 0);
+            self.inner.holds(space, key)
+        }
+    }
+
+    /// A record with 200 links of one type and 3 of another, each way.
+    fn hub(design: &Design) {
+        let mut b = design
+            .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))
+            .unwrap();
+        let req = |name: &str| props! {"name" => name, "statement" => "S."};
+        b.put_record("Requirement", "req:hub", req("Hub"), Expect::New)
+            .unwrap();
+        for i in 0..200 {
+            let id = format!("req:dep{i:03}");
+            b.put_record("Requirement", &id, req("Dep"), Expect::New)
+                .unwrap();
+            b.put_link("DEPENDS_ON", "req:hub", &id, props! {}).unwrap();
+            b.put_link("DEPENDS_ON", &id, "req:hub", props! {}).unwrap();
+        }
+        for i in 0..3 {
+            let id = format!("cap:sat{i}");
+            b.put_record(
+                "Capability",
+                &id,
+                props! {"name" => "Sat", "description" => "D."},
+                Expect::New,
+            )
+            .unwrap();
+            b.put_link("SATISFIES", "req:hub", &id, props! {}).unwrap();
+            b.put_link("SATISFIES", &id, "req:hub", props! {}).unwrap();
+        }
+        b.commit().unwrap();
+    }
+
+    /// Interface 3, section 8: narrowing links by type reads only links of that type. The type is narrowed by the
+    /// key: the scan passes over the keys of that type alone, not over every link of the record and then filters.
+    fn narrowing_links_by_type_passes_over_only_the_keys_of_that_type(design: &Design) {
+        hub(design);
+        let view = design.view();
+        let counting = Counting::new(&view.inner.store);
+        let ctx = Ctx {
+            src: &counting,
+            layout: view.inner.layout,
+            counter: None,
+            stop: None,
+            rules: None,
+        };
+        for outgoing in [true, false] {
+            let links = |t: Option<&str>| -> Vec<Link> {
+                ctx.links_at("req:hub", t, outgoing)
+                    .unwrap()
+                    .collect::<Result<_, _>>()
+                    .unwrap()
+            };
+            assert_eq!(links(Some("SATISFIES")).len(), 3);
+            // Three keys scanned at the end, then three link keys asked for by one "get many": six keys, three
+            // values.
+            assert_eq!(counting.taken(), (6, 3));
+            assert!(links(Some("BLOCKS")).is_empty());
+            assert_eq!(counting.taken(), (0, 0));
+            assert_eq!(links(None).len(), 203);
+            assert_eq!(counting.taken(), (406, 203));
+        }
+    }
+
+    /// A view learns once, at one key's read at most, that it holds nothing in a key space, and answers every read
+    /// of that space after from what it learned: the store's own counter cannot see a look that finds nothing, so
+    /// what the view learned is looked at here. A view after a commit learns again.
+    #[test]
+    fn a_view_learns_once_which_key_spaces_hold_nothing_and_answers_them_without_the_store() {
+        let design = Design::in_memory("0123456789abcdef", "test").unwrap();
+        let view = design.view();
+        let records = Space::Records as usize;
+        let key = view
+            .inner
+            .layout
+            .record_key(layout::record_code("Requirement").unwrap(), "req:a");
+        assert_eq!(view.inner.store.empty[records].get(), None);
+        assert_eq!(view.inner.store.fetch(Space::Records, &key).unwrap(), None);
+        assert_eq!(view.inner.store.empty[records].get(), Some(&true));
+
+        let mut b = design
+            .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))
+            .unwrap();
+        let a = props! {"name" => "A", "statement" => "S."};
+        b.put_record("Requirement", "req:a", a, Expect::New)
+            .unwrap();
+        assert!(b.record("Requirement", "req:a").unwrap().is_some());
+        b.commit().unwrap();
+
+        let after = design.view();
+        assert_eq!(after.inner.store.empty[records].get(), None);
+        assert!(after.record("Requirement", "req:a").unwrap().is_some());
+        assert_eq!(after.inner.store.empty[records].get(), Some(&false));
+        assert_eq!(view.record("Requirement", "req:a").unwrap(), None);
+    }
+
+    #[test]
+    fn narrowing_links_by_type_passes_over_only_the_keys_of_that_type_in_memory() {
+        let design = Design::in_memory("0123456789abcdef", "test").unwrap();
+        narrowing_links_by_type_passes_over_only_the_keys_of_that_type(&design);
+    }
+
+    #[cfg(feature = "rocksdb")]
+    #[test]
+    fn narrowing_links_by_type_passes_over_only_the_keys_of_that_type_on_rocksdb() {
+        let folder =
+            std::env::temp_dir().join(format!("graph-unit-narrowing-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        let design = Design::open(
+            &store::Place::Folder(folder.clone()),
+            store::OpenMode::MakeNew,
+            Some(crate::Identity::new("0123456789abcdef", "test")),
+        )
+        .unwrap();
+        narrowing_links_by_type_passes_over_only_the_keys_of_that_type(&design);
+        drop(design);
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 }

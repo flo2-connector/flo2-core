@@ -306,6 +306,7 @@ fn a_count_and_a_key_scan_copy_no_value_out() {
         store.commit(batch).unwrap();
         let view = store.view().unwrap();
         let before = store.stats().values_copied_out;
+        let keys_before = store.stats().keys_passed_over;
 
         assert_eq!(
             view.count("fixed", b"tttt").unwrap(),
@@ -327,6 +328,13 @@ fn a_count_and_a_key_scan_copy_no_value_out() {
             "{}: no value copied out",
             backend.name
         );
+        // But every key they pass over is counted (owner's word, 2026-12-06): two counts and two key scans of 200.
+        assert_eq!(
+            store.stats().keys_passed_over,
+            keys_before + 800,
+            "{}: the keys passed over",
+            backend.name
+        );
 
         // The counter does count: a scan of pairs and a get each copy values out.
         assert_eq!(
@@ -341,6 +349,13 @@ fn a_count_and_a_key_scan_copy_no_value_out() {
         assert_eq!(
             store.stats().values_copied_out,
             before + 201,
+            "{}",
+            backend.name
+        );
+        // A scan of pairs passes over its keys too; a get passes over none.
+        assert_eq!(
+            store.stats().keys_passed_over,
+            keys_before + 1000,
             "{}",
             backend.name
         );

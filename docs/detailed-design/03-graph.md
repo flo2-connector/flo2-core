@@ -143,6 +143,12 @@ Every read ask of interface 3 is a few gets or one prefix scan, from the view's 
 The read counter counts each ask by kind. The stop signal is a flag shared with every stream of the view; a
 stream checks it on each pull.
 
+A view learns, at its first read of each key space, whether its store view holds any key there (one key read at
+most, once), and answers every later read of a space that holds nothing without asking the store; a batch over the
+view shares what it learned. A new design, above all one a first import fills, so reads almost nothing from the
+store. (Added on 2026-12-06, with the cause of the import found slower than reflow2's: each read of the empty
+design looked at the store and found nothing.)
+
 ### A write batch
 
 Asking for a batch takes the design's one writer lock, waiting up to the time given, else "busy". The batch holds
@@ -172,8 +178,12 @@ stops the write, and the batch is as it was before it:
 **Putting a link in an ordinary batch:** the link type must be known; both ends must exist (read through the
 batch); the schema's check of the link with both end types; a property naming a record must name one the design
 holds; a link the schema says may not join a record to itself is refused when both ends are one record; a link
-that is the paired copy of a property is refused (interface 3, rule 8); then the "before a link is put" rules;
-then the three keys; then the "after" rules.
+that is the paired copy of a property is refused where it disagrees with the property, and goes on where it agrees
+(interface 3, rule 8, as reworded on 2026-12-06); then the "before a link is put" rules, handed both end records,
+which are read only when a rule of that point covers the link type; then the three keys; then the "after" rules.
+An imported link's ends are each looked up once, and the type found is handed on to the end check. (The last two
+added on 2026-12-06: an import paid four end lookups and two end-record reads for every link, for rules that ran
+on almost none of them.)
 
 **Deleting a record** runs the "before a record is deleted" rules, then deletes each of its links out and in
 (each through "before a link is deleted"), its `index` entries, its `id_types` key and its record key. Finding its
@@ -206,7 +216,8 @@ keeps the times it brings and marks them as imported. There is no seal (decided 
 2. The list of changes is built from the batch's writes (interface 5, section 2): one entry per record or link,
    unchanged writes left out, a record created and deleted in the batch left out, a deleted record's links listed
    before it.
-3. One `store` batch: every key written, the list of changes under the next commit number in `changes`, and for a
+3. One `store` batch: every key written whose value differs from the view's (the view's values of each key
+   space's written keys read at once), the list of changes under the next commit number in `changes`, and for a
    new design its identity in `meta`. `store` commits it and answers the commit number. (Added on 2026-12-05,
    with [detailed design 11](11-tools.md), choice L6: a batch may also set the design's name, which this step
    writes into `meta` beside the id.)
@@ -262,7 +273,7 @@ Interface 3's failures, with where each comes from:
 | A link to itself where the schema forbids it | putting a link (section 9) |
 | Refused by a kind's rule | a "before" rule, passed up unchanged |
 | Already exists, or does not exist | a put that said "must be new" or "must exist"; a link whose end is missing |
-| A paired link written directly | putting or deleting a link |
+| A paired link written directly | putting a link that disagrees with its property, or deleting one it still names |
 | Busy | asking for a batch |
 | Stopped | a pull on a stream after the stop signal |
 | Written by a newer schema | opening (choice G4) |
@@ -294,7 +305,7 @@ undone back to a mark taken at the start of that write.
 | `graph_read.rs` | the read counter, kept as interface 3 describes it |
 | `foundation/store/engine/stamps.rs` | the clock and the time format kept; the seal and its key not carried (decided 2026-12-02); stamps moved out of the property map (G2) |
 | `foundation/store/keys.rs` | not kept: the layout is section 3's (G1) |
-| `twins.rs` | keeping a paired link in step on every ordinary write, and refusing to write the copy directly, kept. The repair at open is not carried; the one-time repair of old data goes to `exchange` |
+| `twins.rs` | keeping a paired link in step on every ordinary write, and refusing a direct write that would put the copy out of step, kept. The repair at open is not carried; the one-time repair of old data goes to `exchange` |
 | `identity.rs` | the design's id and name kept, in `meta` instead of a file beside the store (interface 3, section 6). Finding a store on disk goes to `host`; whether a seat is live goes to `kinds` |
 | `provenance.rs` | its rule kept: a design written by a newer schema is refused (G4). The version is kept in `meta`, not in a file beside the store |
 | `sanitize.rs` | kept unchanged, offered beside the batch |
@@ -316,6 +327,9 @@ store, and the ones that count reads at the store run against RocksDB as well. I
 - the same record written with its properties in two different orders stores the same bytes (with `schema`'s S4);
 - each refusal of section 5 comes back in reflow2's words, for the cases reflow2's tests already hold;
 - an import batch keeps the times it was given and marks them imported;
+- an imported link reads at the store one key for each end's type and no end record when no rule asks for them,
+  and a batch on a new design reads at most one key of each key space at the store; a view learns once which key
+  spaces hold nothing (the cause of the import found slower than reflow2's on 2026-12-06);
 - the content hash equals reflow2 0.105.0's for every record of a sample design (G8);
 - a view held across a commit that deletes a range of `changes` still reads them (with `store`'s C4 check);
 - opening a design written by a newer schema version is refused, and by an older one is not (G4).

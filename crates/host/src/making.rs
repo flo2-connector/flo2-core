@@ -17,19 +17,19 @@ pub struct IdentityFile {
     pub graph_id: String,
     /// The name the design was made with. The name in use is the one `design_identity` sets.
     pub label: String,
-    /// How the id came to be. flo2-core only mints.
+    /// How the id came to be: minted, or adopted from the file an import into an empty design read.
     pub origin: Origin,
     /// Which program wrote the file.
     pub minted_by: String,
 }
 
-/// How an id came to be (reflow2's two values; flo2-core writes only the first).
+/// How an id came to be (reflow2's two values).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Origin {
     /// Minted for a store that held no design.
     Minted,
-    /// Adopted from a store that already held one (reflow2 only).
+    /// Taken from the file an import into an empty design read (reflow2's `adopt_on_import`).
     Adopted,
 }
 
@@ -146,6 +146,29 @@ pub fn write_once(graph_path: &Path, identity: &IdentityFile) -> std::io::Result
     file.sync_all()
 }
 
+/// The identity file once an import into an empty design has given the design the file's id: the id, and
+/// `adopted`, as reflow2's `adopt_on_import` writes them; the name and the writer kept. Written whole beside the old
+/// one and moved over it, so a stop leaves one or the other.
+// The one rewrite detailed design 13 allows (owner's word, 2026-12-06): the design's own record (the truth, choice
+// R1) changes with the import, and the next start would refuse a file naming the old id. reflow2 rewrites the file
+// then (origin `adopted`), and so does this: only when the design's own id changed under a write, which only that
+// import does.
+pub fn adopted(graph_path: &Path, graph_id: &str, label: &str) -> std::io::Result<()> {
+    let mut identity = read(graph_path)?.unwrap_or_else(|| from_record(graph_id, label));
+    identity.graph_id = graph_id.to_string();
+    identity.origin = Origin::Adopted;
+    let path = identity_path(graph_path);
+    let beside = path.with_extension("json.new");
+    {
+        let mut file = std::fs::File::create(&beside)?;
+        let text = serde_json::to_string_pretty(&identity).map_err(std::io::Error::other)?;
+        file.write_all(text.as_bytes())?;
+        file.write_all(b"\n")?;
+        file.sync_all()?;
+    }
+    std::fs::rename(&beside, &path)
+}
+
 /// The identity file of a design whose store has none: its id and name read from the store's own record (detailed
 /// design 13: a stop between the first commit and the file leaves a store with no file, and on a person's own
 /// machine the file is written again from `meta` at the next start).
@@ -180,6 +203,23 @@ mod tests {
             id.chars()
                 .all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
         );
+    }
+
+    #[test]
+    fn an_adopted_id_rewrites_the_file_keeping_its_name() {
+        let dir = std::env::temp_dir().join(format!("flo2-core-adopted-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let place = dir.join("graph");
+        let first = new_identity(&place);
+        write_once(&place, &first).unwrap();
+        adopted(&place, "abcdabcdabcdabcd", "ignored").unwrap();
+        let now = read(&place).unwrap().unwrap();
+        assert_eq!(now.graph_id, "abcdabcdabcdabcd");
+        assert_eq!(now.origin, Origin::Adopted);
+        assert_eq!(now.label, first.label);
+        assert!(!identity_path(&place).with_extension("json.new").exists());
+        std::fs::remove_file(identity_path(&place)).unwrap();
+        std::fs::remove_dir(&dir).unwrap();
     }
 
     #[test]

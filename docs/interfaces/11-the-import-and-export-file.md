@@ -53,7 +53,7 @@ The file is reflow2 0.105.0's export file, unchanged: one JSON document. flo2-co
 | Field | What it holds |
 |---|---|
 | `taken_at` | when the export was made |
-| `stamp` | which program and version wrote it. May be absent in a file to be read |
+| `stamp` | which file format it is and which program wrote it: `reflow2_version` is the format's version, the reflow2 version whose file it is, which reflow2 compares with its own when it reads one (flo2-core writes 0.105.0); `written_by` names the program and its version (flo2-core writes its own; reflow2 0.105.0 writes none, and reads a file that has one). Outside the content hash. May be absent in a file to be read. `written_by` added on the owner's word of 2026-12-06 |
 | `content_hash` | a SHA-256 of the design's content: the records, the links and the design's id, written compactly with every name in sorted order. `taken_at` is not part of it |
 | `prev_content_hash` | the content hash of the file this one replaced, when it replaced one |
 | `reading_notes` | notes for a reader of the file, such as what was left out and why |

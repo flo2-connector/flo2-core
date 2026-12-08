@@ -105,14 +105,13 @@ pub(crate) fn paired_ends<'s>(
 }
 
 /// Why putting (or, with `deleting`, deleting) this link directly would put a paired property and its link out of
-/// step, or `None` when the link is no property's copy. Read through the batch.
+/// step, or `None` when the link is no property's copy or the write agrees with the property. Read through the batch.
 ///
-/// Deleting the copy of a property that still names its far end is refused, as reflow2 refuses it; putting a link
-/// that disagrees with the property is refused, as reflow2 refuses it.
-// DESIGN-QUESTION: interface 3 (rule 8, and its check: "putting that link directly is refused") refuses putting the
-// copy directly even where it agrees with the property; reflow2 0.105.0 let an agreeing put through as a rewrite. The
-// interface's reading is taken: an agreeing put is refused too, in words that say the store draws it. Deleting a stray
-// that disagrees with its property is allowed, as in reflow2: it is no property's copy.
+/// As reflow2 0.105.0 (`twin_edge_refusal`) and interface 3's rule 8 (reworded on the owner's word of 2026-12-06):
+/// putting a link that disagrees with the property is refused; putting one that agrees goes on as an ordinary put,
+/// which writes nothing when the link is already there as the property drew it; deleting the copy of a property
+/// that still names its far end is refused; deleting a stray that disagrees with its property is allowed, since it
+/// is no property's copy.
 pub(crate) fn paired_refusal(
     ctx: &Ctx<'_>,
     link_type: &str,
@@ -144,13 +143,7 @@ pub(crate) fn paired_refusal(
                  still names '{far}'. The property is the authority and the edge follows it: change \
                  {property} to move the relation."
             )
-        } else if !deleting && agrees {
-            format!(
-                "{link_type} {from} -> {to} is the copy of {owner_type}.{property} on '{owner_id}', which \
-                 names '{far}'. {link_type} here is the COPY of that property, so the store draws it: it is \
-                 already drawn, and nothing was written."
-            )
-        } else if !deleting {
+        } else if !deleting && !agrees {
             let named = names.map_or_else(|| "nothing".to_string(), |n| format!("'{n}'"));
             let mut m = format!(
                 "{link_type} {from} -> {to} would disagree with {owner_type}.{property} on '{owner_id}', \

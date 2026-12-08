@@ -1,0 +1,320 @@
+//! `export_graph` and `import_graph`'s file side (detailed design 8, choice X3; interface 11, section 9): a path
+//! is refused while hosted and no file is written; an existing file is replaced only with `overwrite`; a file
+//! holding what the design does not is replaced only with `accept_divergence`.
+
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+use graph::{Design, Expect, WriterFacts, props};
+use serde_json::{Map, Value, json};
+use tools::answer::{Answer, Reply};
+use tools::served::{Files, Given};
+
+fn design() -> (Design, views::Views) {
+    let design = Design::in_memory("4444444444444444", "exchange handlers").unwrap();
+    let views = views::Views::register(&design, kinds::view_definitions()).unwrap();
+    let mut batch = design
+        .batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
+        .unwrap();
+    batch
+        .put_record(
+            "Requirement",
+            "req:a",
+            props! {"name" => "A", "statement" => "S"},
+            Expect::New,
+        )
+        .unwrap();
+    batch.commit().unwrap();
+    (design, views)
+}
+
+fn folder(name: &str) -> PathBuf {
+    let f = std::env::temp_dir().join(format!("flo2-core-exchange-{name}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&f);
+    std::fs::create_dir_all(&f).unwrap();
+    f
+}
+
+fn export(design: &Design, views: &views::Views, files: Files, args: Value) -> Answer {
+    let identity = design.identity();
+    let given = Given {
+        args: args.as_object().cloned().unwrap_or_default(),
+        design: &identity,
+        views,
+        budget_chars: None,
+        files,
+    };
+    tools::on_exchange::export_graph(&given, &design.view())
+}
+
+fn import(design: &Design, views: &views::Views, files: Files, args: Value) -> Answer {
+    let identity = design.identity();
+    let given = Given {
+        args: args.as_object().cloned().unwrap_or_default(),
+        design: &identity,
+        views,
+        budget_chars: None,
+        files,
+    };
+    tools::on_exchange::import_graph(&given, design, WriterFacts::nobody("a test")).unwrap()
+}
+
+fn data(answer: Answer) -> Map<String, Value> {
+    match answer {
+        Answer::Reply(Reply::Data(map)) => map,
+        other => panic!("not data: {other:?}"),
+    }
+}
+
+fn words(answer: Answer) -> String {
+    match answer {
+        Answer::BadArguments(w) | Answer::Refusal(w) | Answer::Failure(w) => w,
+        other => panic!("not refused: {other:?}"),
+    }
+}
+
+fn path(p: &Path) -> String {
+    p.display().to_string()
+}
+
+#[test]
+fn hosted_a_path_is_refused_in_import_graphs_words_and_no_file_is_written() {
+    let (d, v) = design();
+    let f = folder("hosted");
+    let target = f.join("out.json");
+    let refused = words(export(
+        &d,
+        &v,
+        Files::NotServed,
+        json!({"path": path(&target)}),
+    ));
+    assert_eq!(
+        refused,
+        format!(
+            "a path is not served here; call `export_graph` without `path` and the document is the reply. This \
+             server serves designs by graph_id from a registry for other people, and a file on its host \
+             (`path`: {}) is not a design it serves — it reads none.",
+            path(&target)
+        )
+    );
+    assert!(!target.exists(), "no file was written");
+    let refused = words(import(
+        &d,
+        &v,
+        Files::NotServed,
+        json!({"path": path(&target)}),
+    ));
+    assert_eq!(
+        refused,
+        format!(
+            "a path is not served here; send the export itself as `document`; another design held here is not \
+             imported by graph_id yet. This server serves designs by graph_id from a registry for other people, \
+             and a file on its host (`path`: {}) is not a design it serves — it reads none.",
+            path(&target)
+        )
+    );
+    // Without a path, the document is the reply.
+    let doc = data(export(&d, &v, Files::NotServed, json!({})));
+    assert_eq!(doc["graph_id"], "4444444444444444");
+    let _ = std::fs::remove_dir_all(&f);
+}
+
+#[test]
+fn an_existing_file_is_replaced_only_with_overwrite() {
+    let (d, v) = design();
+    let f = folder("overwrite");
+    let target = f.join("out.json");
+    std::fs::write(&target, "not an export\n").unwrap();
+    let refused = words(export(
+        &d,
+        &v,
+        Files::Served,
+        json!({"path": path(&target)}),
+    ));
+    assert_eq!(
+        refused,
+        format!(
+            "{} already exists — refusing to overwrite it. Pass overwrite=true to replace it, or choose a path \
+             that does not exist.",
+            path(&target)
+        )
+    );
+    assert_eq!(std::fs::read_to_string(&target).unwrap(), "not an export\n");
+
+    let wrote = data(export(
+        &d,
+        &v,
+        Files::Served,
+        json!({"path": path(&target), "overwrite": true}),
+    ));
+    assert_eq!(wrote["wrote"], "changed");
+    assert_eq!(wrote["chained_from"], "nothing");
+    assert_eq!(
+        wrote["chain_note"],
+        "the file being replaced was not a reflow2 export — no lineage recorded"
+    );
+    let text = std::fs::read_to_string(&target).unwrap();
+    assert_eq!(wrote["bytes"], text.len());
+
+    // The same design over its own file: nothing changes, and the reply says so.
+    let again = data(export(
+        &d,
+        &v,
+        Files::Served,
+        json!({"path": path(&target), "overwrite": true}),
+    ));
+    assert_eq!(again["wrote"], "unchanged");
+    assert!(
+        again["wrote_note"]
+            .as_str()
+            .unwrap()
+            .starts_with("NOTHING WAS WRITTEN")
+    );
+    assert_eq!(std::fs::read_to_string(&target).unwrap(), text);
+    let _ = std::fs::remove_dir_all(&f);
+}
+
+#[test]
+fn a_new_file_is_created_and_its_successor_is_chained_to_it() {
+    let (d, v) = design();
+    let f = folder("chain");
+    let target = f.join("out.json");
+    let first = data(export(
+        &d,
+        &v,
+        Files::Served,
+        json!({"path": path(&target)}),
+    ));
+    assert_eq!(first["wrote"], "created");
+    assert_eq!(first["layout"], "file");
+    assert!(first["prev_content_hash"].is_null());
+    let mut batch = d
+        .batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
+        .unwrap();
+    batch
+        .put_record(
+            "Requirement",
+            "req:b",
+            props! {"name" => "B", "statement" => "S"},
+            Expect::New,
+        )
+        .unwrap();
+    batch.commit().unwrap();
+    let second = data(export(
+        &d,
+        &v,
+        Files::Served,
+        json!({"path": path(&target), "overwrite": true}),
+    ));
+    assert_eq!(second["wrote"], "changed");
+    assert_eq!(second["chained_from"], "disk");
+    assert_eq!(second["prev_content_hash"], first["content_hash"]);
+    let _ = std::fs::remove_dir_all(&f);
+}
+
+#[test]
+fn a_file_holding_what_the_design_does_not_is_replaced_only_with_accept_divergence() {
+    let (d, v) = design();
+    let f = folder("divergence");
+    let target = f.join("out.json");
+    let other = r#"{"graph_id":"4444444444444444","nodes":[
+        {"node_type":"Requirement","node_id":"req:somebody-elses","properties":{"name":"X","statement":"S"}}],"edges":[]}"#;
+    std::fs::write(&target, other).unwrap();
+    let refused = words(export(
+        &d,
+        &v,
+        Files::Served,
+        json!({"path": path(&target), "overwrite": true}),
+    ));
+    assert!(
+        refused.starts_with(&format!(
+            "REFUSED: writing this design over {} would DELETE 1 node(s) and 0 edge(s)",
+            path(&target)
+        )),
+        "{refused}"
+    );
+    assert!(
+        refused.contains("Dropped: req:somebody-elses\n"),
+        "{refused}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(&target).unwrap(),
+        other,
+        "nothing was written"
+    );
+    let wrote = data(export(
+        &d,
+        &v,
+        Files::Served,
+        json!({"path": path(&target), "overwrite": true, "accept_divergence": true}),
+    ));
+    assert_eq!(wrote["wrote"], "changed");
+    let _ = std::fs::remove_dir_all(&f);
+}
+
+#[test]
+fn a_folder_and_a_read_only_server_are_refused_and_write_nothing() {
+    let (d, v) = design();
+    let f = folder("refusals");
+    let refused = words(export(&d, &v, Files::Served, json!({"path": path(&f)})));
+    assert!(refused.contains("is an item layout"), "{refused}");
+    let target = f.join("out.json");
+    let refused = words(export(
+        &d,
+        &v,
+        Files::ReadOnly,
+        json!({"path": path(&target)}),
+    ));
+    assert!(
+        refused.starts_with("this flo2-core server is READ-ONLY"),
+        "{refused}"
+    );
+    assert!(!target.exists());
+    let _ = std::fs::remove_dir_all(&f);
+}
+
+#[test]
+fn import_graph_takes_a_document_or_a_path_and_a_check_says_what_it_is() {
+    let (d, v) = design();
+    let f = folder("import");
+    let file = f.join("in.json");
+    let document = json!({"nodes": [{"node_type": "Requirement", "node_id": "req:in",
+        "properties": {"name": "In", "statement": "S"}}]});
+    std::fs::write(&file, document.to_string()).unwrap();
+    assert_eq!(
+        words(import(
+            &d,
+            &v,
+            Files::Served,
+            json!({"path": path(&file), "document": document})
+        )),
+        "pass document OR path, not both — with two sources there is no way to say                      which one was imported."
+    );
+    assert_eq!(
+        words(import(&d, &v, Files::Served, json!({}))),
+        "nothing to import: pass document (an export payload) or path (a file)."
+    );
+    let checked = data(import(
+        &d,
+        &v,
+        Files::Served,
+        json!({"path": path(&file), "check_only": true}),
+    ));
+    assert_eq!(checked["checked_only"], true);
+    assert_eq!(checked["written"], false);
+    assert_eq!(checked["would_be_refused"], false);
+    assert_eq!(checked["would_write"], json!({"nodes": 1, "edges": 0}));
+    assert!(!checked.contains_key("nodes_written"));
+    assert!(d.view().record("Requirement", "req:in").unwrap().is_none());
+    let written = data(import(
+        &d,
+        &v,
+        Files::NotServed,
+        json!({"document": document}),
+    ));
+    assert_eq!(written["nodes_written"], 1);
+    assert!(d.view().record("Requirement", "req:in").unwrap().is_some());
+    let _ = std::fs::remove_dir_all(&f);
+}
+
+use graph::Reader as _;
