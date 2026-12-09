@@ -2,7 +2,7 @@
 //! 7, section 2). A tool is served, and listed, only once its handler is built: build 1 of 8 serves
 //! `add_requirement` and `get_node`; build 2 adds `export_graph`, `import_graph` and `create_edge`; build 3
 //! adds `scan_nodes`, `describe_schema` and `search_design`; build 4 adds the writing tools, one unit at a time,
-//! starting with `set_requirement_status` and `set_requirement_lineage`.
+//! starting with the requirement unit, then the capability and constraint units and the decision unit's moves.
 
 use std::sync::OnceLock;
 
@@ -80,7 +80,15 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 10] = [
+        let handlers: [(&str, Handler); 15] = [
+            (
+                "add_capability",
+                Handler::Writes(crate::on_kinds::capability::add_capability),
+            ),
+            (
+                "add_constraint",
+                Handler::Writes(crate::on_kinds::constraint::add_constraint),
+            ),
             (
                 "add_requirement",
                 Handler::Writes(crate::on_kinds::requirement::add_requirement),
@@ -103,6 +111,18 @@ pub fn served() -> &'static [Tool] {
             (
                 "search_design",
                 Handler::Reads(crate::on_the_rest::search_design::search_design),
+            ),
+            (
+                "set_capability_status",
+                Handler::Writes(crate::on_kinds::capability::set_capability_status),
+            ),
+            (
+                "set_decision_status",
+                Handler::Writes(crate::on_kinds::decision::set_decision_status),
+            ),
+            (
+                "set_quality_target",
+                Handler::Writes(crate::on_kinds::decision::set_quality_target),
             ),
             (
                 "set_requirement_lineage",
@@ -139,6 +159,8 @@ mod tests {
     fn the_served_tools_are_named_and_each_handler_reads_or_writes_as_its_entry_says() {
         let names: Vec<&str> = served().iter().map(|t| t.entry.name.as_str()).collect();
         for name in [
+            "add_capability",
+            "add_constraint",
             "add_requirement",
             "create_edge",
             "describe_schema",
@@ -147,12 +169,15 @@ mod tests {
             "import_graph",
             "scan_nodes",
             "search_design",
+            "set_capability_status",
+            "set_decision_status",
+            "set_quality_target",
             "set_requirement_lineage",
             "set_requirement_status",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 10);
+        assert_eq!(names.len(), 15);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) => Access::Reads,

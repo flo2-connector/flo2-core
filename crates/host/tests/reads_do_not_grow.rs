@@ -4,7 +4,7 @@
 //! a design of 1,000 records and one of 10,000, through `callpath`'s stages as the program runs them. It passes when
 //! the work outside a tool's own job stays the same at both sizes: opening a design, the stages around a handler, a
 //! fixed-size write and listing the tools; and a read of one record by each of build 3's read tools reads the same
-//! number of stored items at both sizes.
+//! number of stored items at both sizes. Build 4's writes are held the same way, one fixed-size call each.
 //!
 //! Opening is measured where the program opens a design, a store in a folder (with RocksDB only), from before the
 //! store opens until the text index has caught up with it: whatever the index reads to be ready is the open's. The
@@ -26,15 +26,21 @@ use store::{OpenMode, Place, Store};
 const DESIGN_ID: &str = "0123456789abcdef";
 
 /// A design of `size` records: half requirements in a chain of DEPENDS_ON links, half capabilities each satisfying
-/// one, plus the contributor who writes and one record about a pump, the only one a search for "pump" finds.
+/// one, plus the contributor who writes, one record about a pump (the only one a search for "pump" finds), a
+/// decision that requirement is governed by, and a component.
 fn document(size: usize) -> Value {
-    let pairs = (size - 2) / 2;
+    let pairs = (size - 4) / 2;
     let mut nodes = vec![
         json!({"node_type": "Contributor", "node_id": "who:tester", "properties": {"name": "Tester"}}),
         json!({"node_type": "Requirement", "node_id": "req:the-pump",
                "properties": {"name": "The pump starts", "statement": "The pump starts within two seconds."}}),
+        json!({"node_type": "Decision", "node_id": "dec:power",
+               "properties": {"name": "Power comes from the mains", "decision": "The system runs on mains power."}}),
+        json!({"node_type": "Component", "node_id": "comp:frame",
+               "properties": {"name": "Frame", "purpose": "Holds every part."}}),
     ];
-    let mut edges = Vec::new();
+    let mut edges =
+        vec![json!({"edge_type": "GOVERNED_BY", "from_id": "req:the-pump", "to_id": "dec:power"})];
     for i in 0..pairs {
         nodes.push(json!({"node_type": "Requirement", "node_id": format!("req:{i:05}"),
             "properties": {"name": format!("Requirement {i}"), "statement": format!("Requirement {i} holds.")}}));
@@ -318,6 +324,49 @@ fn measure(size: usize) -> Measured {
             "get_node",
             json!({"id": "req:a-valve-closes"}),
             &nobody,
+        ),
+    );
+
+    // Build 4's other fixed-size writes: a capability and a constraint with their near-match checks and their
+    // links, and the status moves, one of them signed and reading the prose of what its decision governs.
+    held.insert("add_capability", call(&program, &design, "add_capability",
+        json!({"id": "cap:a-valve-closes", "name": "The valve closes",
+               "description": "The relief valve closes within half a second of the line pressure falling.",
+               "satisfies": "req:a-valve-closes", "allocated_to": "comp:frame"}),
+        &the_tester()));
+    held.insert(
+        "set_capability_status",
+        call(
+            &program,
+            &design,
+            "set_capability_status",
+            json!({"capability_id": "cap:00001", "status": "realized"}),
+            &the_tester(),
+        ),
+    );
+    held.insert("add_constraint", call(&program, &design, "add_constraint",
+        json!({"id": "con:the-valve-is-quick", "name": "The valve is quick",
+               "statement": "The relief valve closes in under half a second at every line pressure it meets.",
+               "limit": 0.5, "unit": "s", "constrains": [{"target_id": "comp:frame", "contribution": 0.1}]}),
+        &the_tester()));
+    held.insert(
+        "set_decision_status",
+        call(
+            &program,
+            &design,
+            "set_decision_status",
+            json!({"decision_id": "dec:power", "status": "accepted", "approver": "who:tester"}),
+            &the_tester(),
+        ),
+    );
+    held.insert(
+        "set_quality_target",
+        call(
+            &program,
+            &design,
+            "set_quality_target",
+            json!({"decision_id": "dec:power", "quality_target": "reliability"}),
+            &the_tester(),
         ),
     );
 

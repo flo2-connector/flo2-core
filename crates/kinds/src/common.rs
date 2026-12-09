@@ -3,7 +3,7 @@
 //! how old a record's claim is; build 4 adds the type of the record an id names, the owner's word (the table of
 //! which stored values settle intent, the gate on a settle, the signature), a record's fields and the
 //! revise-or-create write, keeping a revised record's earlier content, the links drawn, and the writer's credit
-//! and check. Prose currency comes with the status moves that use it.
+//! and check, and the prose a status move may have left behind.
 
 pub mod claim_age;
 pub mod credit;
@@ -13,4 +13,5 @@ pub mod fields;
 pub mod keep_prior;
 pub mod near_match;
 pub mod owners_word;
+pub mod prose;
 pub mod resolve;

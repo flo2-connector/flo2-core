@@ -1,0 +1,529 @@
+//! The constraint unit (detailed design 6, section 2, "constraint and targets"): the work of `add_constraint`.
+//!
+//! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/tools/capture.rs` (`add_constraint`, `constrains_on`),
+//! `service.rs` (`AddConstraintReq`, `ConstrainedTargetReq`) and reflow2-core `budget.rs` (`add_constraint`,
+//! `set_constraint_margin`, `set_constraint_composition`, `COMPOSITIONS`, `constrains_by`) and `graph.rs`
+//! (`draw_edge_keeping`). reflow2's order of steps is kept, with the changes of detailed design 6, section 3: the
+//! margin, the composition and each target are checked before anything is written. The near-match check runs for a
+//! new constraint and only reports, never refusing; a constraint says nothing of what it `replaces`. Nothing here
+//! sums a budget: totals are worked out when read.
+
+use graph::{Batch, Properties, Reader as _, Record, Value};
+use search::Search;
+use serde::Deserialize;
+
+use crate::Refused;
+use crate::common::drawn::Drawn;
+use crate::common::fields::{
+    list_of_names, refuse_nulled_required, required_text, required_to_create, revise_or_create,
+    source_note, unset_nulled,
+};
+use crate::common::keep_prior::{Revision, preserve_prior, revision_of};
+use crate::common::near_match::{self, JudgedDistinct, SearchFirst, as_indexed, keep_the_choice};
+use crate::common::resolve::{Unresolved, resolve};
+
+/// The record type of a constraint.
+pub const CONSTRAINT: &str = "Constraint";
+
+/// How a constraint's parts add up (reflow2-core's `COMPOSITIONS`).
+pub const COMPOSITIONS: [&str; 3] = ["sum", "path", "each"];
+
+/// One record a new constraint binds, with what it adds to the total (reflow2's `ConstrainedTargetReq`).
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Target {
+    pub target_id: String,
+    pub target_type: Option<String>,
+    pub contribution: Option<f64>,
+    pub unit: Option<String>,
+    pub source: Option<String>,
+    pub basis: Option<String>,
+    pub measured_at: Option<String>,
+    pub note: Option<String>,
+}
+
+/// `add_constraint`'s arguments, decoded after `tools` has taken out the ones sent as null (reflow2's
+/// `AddConstraintReq`, read through `Nullable`).
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AddConstraint {
+    pub id: String,
+    pub name: Option<String>,
+    pub statement: Option<String>,
+    pub category: Option<String>,
+    pub quantity: Option<String>,
+    pub unit: Option<String>,
+    pub limit_basis: Option<String>,
+    pub claimed_by: Option<String>,
+    pub taken_as_given: Option<bool>,
+    pub statement_kind: Option<String>,
+    pub source: Option<String>,
+    pub source_reliability: Option<String>,
+    pub information_credibility: Option<String>,
+    pub reported_at: Option<String>,
+    pub confidence: Option<String>,
+    pub silent_on: Option<Vec<String>>,
+    pub same_formula_as: Option<String>,
+    pub variables: Option<Vec<String>>,
+    pub fixes: Option<Vec<String>>,
+    pub limit_source: Option<String>,
+    pub limit_measured_at: Option<String>,
+    pub limit: Option<f64>,
+    pub objective: Option<f64>,
+    pub margin: Option<f64>,
+    pub direction: Option<String>,
+    pub composition: Option<String>,
+    pub distinct_from: Option<Vec<String>>,
+    pub concern: Option<String>,
+    pub priority: Option<String>,
+    pub constrains: Option<Vec<Target>>,
+}
+
+/// What `add_constraint` wrote: the record as stored, read back through the batch, with the reply's named fields.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Added {
+    pub record: Record,
+    /// The links the call drew and found, for `edges_drawn`.
+    pub drawn: Drawn,
+    /// The `distinct_from` judgement the record keeps, when one was given.
+    pub judged_distinct: Option<JudgedDistinct>,
+    /// What the near-match check found, when it judged; a reply carries it only when it speaks.
+    pub search_first: Option<SearchFirst>,
+    /// What a revise moved, and where each earlier value is kept.
+    pub revision: Option<Revision>,
+    /// That `source` does not count as citing, for a statement in a line of reasoning nothing documents.
+    pub source_note: Option<String>,
+    /// The fields a null unset.
+    pub unset: Vec<String>,
+    /// Any rebuild of the text index the check's ask made, to be reported beside the answer.
+    pub rebuilt: Vec<search::Rebuilt>,
+}
+
+/// The kind's hint, in reflow2's words, given whole whether or not `constrains` drew the links, as reflow2 gives
+/// it (its end-of-batch clause is held back only by the table of hints, which comes with `callpath`'s hints).
+pub const LOOP_HINT: &str =
+    "loop: a Constraint binds what it CONSTRAINS — wire it, then run detect_gaps";
+
+fn validation(property: &str, message: String) -> Refused {
+    Refused::Refusal(format!(
+        "Validation error on {CONSTRAINT}.{property}: {message}"
+    ))
+}
+
+/// Make or revise a constraint through `batch` (reflow2's `add_constraint`). `nulled` names the arguments the call
+/// sent as null; a null `constrains` is not an unset, as in reflow2.
+pub fn add(
+    batch: &mut Batch,
+    search: &Search,
+    args: AddConstraint,
+    nulled: &[String],
+) -> Result<Added, Refused> {
+    let tool = "add_constraint";
+    let id = args.id.clone();
+    let source_given = args.source.is_some();
+    let nulled: Vec<String> = nulled
+        .iter()
+        .filter(|f| *f != "constrains")
+        .cloned()
+        .collect();
+    let prior = batch.record(CONSTRAINT, &id)?;
+    let required = required_text(
+        prior.as_ref(),
+        &[
+            ("name", args.name.as_deref()),
+            ("statement", args.statement.as_deref()),
+        ],
+    );
+    refuse_nulled_required(CONSTRAINT, &["name", "statement"], &nulled)
+        .map_err(Refused::Refusal)?;
+    if !required.missing.is_empty() {
+        let missing: Vec<&str> = required.missing.iter().map(String::as_str).collect();
+        return Err(Refused::Refusal(required_to_create(
+            CONSTRAINT, &id, &missing,
+        )));
+    }
+
+    // Every field, checked before anything is written and in the order reflow2's writes met them: the core
+    // constructor's fields, then the optional ones, the flag, the provenance, the lists, the margin and the
+    // composition; then each target. A limit with no direction stated, on a record that has none, is a maximum.
+    let name = required.get("name").to_string();
+    let statement = required.get("statement").to_string();
+    let had_direction = prior
+        .as_ref()
+        .is_some_and(|p| p.properties.contains_key("direction"));
+    let direction = match (args.direction, args.limit) {
+        (Some(d), _) => Some(d),
+        (None, Some(_)) if !had_direction => Some("maximum".to_string()),
+        _ => None,
+    };
+    let text = |v: Option<String>| v.map(Value::String);
+    let float = |v: Option<f64>| v.map(Value::Float);
+    let mut fields: Vec<(&str, Option<Value>)> = vec![
+        ("name", Some(Value::String(name.clone()))),
+        ("statement", Some(Value::String(statement.clone()))),
+        ("category", text(args.category)),
+        ("quantity", text(args.quantity)),
+        ("limit", float(args.limit)),
+        ("objective", float(args.objective)),
+        ("direction", text(direction)),
+        ("concern", text(args.concern)),
+        ("priority", text(args.priority)),
+        ("unit", text(args.unit)),
+        ("limit_basis", text(args.limit_basis)),
+        ("limit_source", text(args.limit_source)),
+        ("limit_measured_at", text(args.limit_measured_at)),
+        ("taken_as_given", args.taken_as_given.map(Value::Bool)),
+        ("source", text(args.source)),
+        ("statement_kind", text(args.statement_kind)),
+        ("claimed_by", text(args.claimed_by)),
+        ("source_reliability", text(args.source_reliability)),
+        (
+            "information_credibility",
+            text(args.information_credibility),
+        ),
+        ("reported_at", text(args.reported_at)),
+        ("confidence", text(args.confidence)),
+        ("same_formula_as", text(args.same_formula_as)),
+    ];
+    let schema = schema::the_schema();
+    for (field, value) in &fields {
+        if let Some(v) = value
+            && let Some(refusal) = schema.check_value(CONSTRAINT, field, v)
+        {
+            return Err(Refused::Refusal(refusal.to_string()));
+        }
+    }
+    for (field, list) in [
+        ("variables", &args.variables),
+        ("silent_on", &args.silent_on),
+        ("fixes", &args.fixes),
+    ] {
+        if let Some(items) = list {
+            let names = list_of_names(field, items).map_err(Refused::Refusal)?;
+            if let Some(refusal) = schema.check_value(CONSTRAINT, field, &names) {
+                return Err(Refused::Refusal(refusal.to_string()));
+            }
+            fields.push((field, Some(names)));
+        }
+    }
+    if let Some(m) = args.margin {
+        if m.is_nan() || m < 0.0 {
+            return Err(validation(
+                "margin",
+                format!(
+                    "{m} is not a margin: headroom is zero or more, in the limit's unit; to move the limit itself, \
+                     set `limit`"
+                ),
+            ));
+        }
+        fields.push(("margin", Some(Value::Float(m))));
+    }
+    if let Some(c) = args.composition {
+        if !COMPOSITIONS.contains(&c.as_str()) {
+            return Err(validation(
+                "composition",
+                format!(
+                    "`{c}` is not a composition: `sum` (every contribution adds — mass, cost), `path` (the heaviest \
+                     dependency path — end-to-end latency, where parallel branches overlap) or `each` (every part \
+                     meets the limit on its own — a setback, a clearance; the worst part is judged)"
+                ),
+            ));
+        }
+        fields.push(("composition", Some(Value::String(c))));
+    }
+    let mut targets: Vec<(Target, String)> = Vec::new();
+    for t in args.constrains.clone().into_iter().flatten() {
+        let target_type = match resolve(
+            &*batch,
+            t.target_type.as_deref(),
+            &t.target_id,
+            "target_type",
+        ) {
+            Ok(ty) => ty,
+            Err(Unresolved::Refusal(words)) => return Err(Refused::Refusal(words)),
+            Err(Unresolved::Failure(words)) => return Err(Refused::Failure(words)),
+        };
+        if let Some(c) = t.contribution
+            && !c.is_finite()
+        {
+            return Err(validation(
+                "contribution",
+                format!("must be a finite number, got {c}"),
+            ));
+        }
+        targets.push((t, target_type));
+    }
+    let set: Properties = fields
+        .into_iter()
+        .filter_map(|(field, value)| value.map(|v| (field.to_string(), v)))
+        .collect();
+
+    // The near-match check, for a new constraint only, scored on what reflow2's constructor had written when it
+    // searched: every field above. It reports and never refuses.
+    let mut search_first = None;
+    let mut rebuilt = Vec::new();
+    if prior.is_none() {
+        let new = as_indexed(batch, CONSTRAINT, &id, &set)?;
+        let found = near_match::search_first(batch, search, &new, &format!("{name} {statement}"))?;
+        search_first = found.found;
+        rebuilt = found.rebuilt;
+    }
+
+    revise_or_create(batch, CONSTRAINT, &id, set)?;
+    let mut drawn = Drawn::default();
+    let kept = keep_the_choice(
+        batch,
+        CONSTRAINT,
+        &id,
+        tool,
+        &[],
+        args.distinct_from.as_deref(),
+        &mut drawn,
+    )?;
+    for (t, target_type) in targets {
+        // reflow2's `constrains_by` through `draw_edge_keeping`: a link already there keeps the properties this
+        // call does not give. A source or basis counts only with a contribution.
+        let present = batch.link("CONSTRAINS", &id, &t.target_id)?;
+        let was_present = present.is_some();
+        let mut props: Properties = present.map(|l| l.properties).unwrap_or_default();
+        let given = [
+            ("contribution", t.contribution.map(Value::Float)),
+            (
+                "unit",
+                t.unit
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|u| !u.is_empty())
+                    .map(|u| Value::String(u.to_string())),
+            ),
+            (
+                "basis",
+                t.basis
+                    .filter(|_| t.contribution.is_some())
+                    .map(Value::String),
+            ),
+            (
+                "source",
+                t.source
+                    .as_deref()
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty() && t.contribution.is_some())
+                    .map(|s| Value::String(s.to_string())),
+            ),
+            ("measured_at", t.measured_at.map(Value::String)),
+            ("note", t.note.map(Value::String)),
+        ];
+        for (k, v) in given {
+            if let Some(v) = v {
+                props.insert(k.to_string(), v);
+            }
+        }
+        batch.put_link(
+            "CONSTRAINS",
+            CONSTRAINT,
+            &id,
+            &target_type,
+            &t.target_id,
+            props,
+        )?;
+        if was_present {
+            drawn.found(&id, "CONSTRAINS", &t.target_id);
+        } else {
+            drawn.drew(&id, "CONSTRAINS", &t.target_id);
+        }
+    }
+    let unset = unset_nulled(batch, CONSTRAINT, &id, &nulled)?;
+    let record = batch.record(CONSTRAINT, &id)?.ok_or_else(|| {
+        Refused::Failure(format!(
+            "the Constraint '{id}' was written and is not there"
+        ))
+    })?;
+    let revision = match &prior {
+        Some(prior) => {
+            preserve_prior(batch, prior, &record.properties)?;
+            Some(revision_of(&*batch, prior, &record.properties)?)
+        }
+        None => None,
+    };
+    let source_note = source_note(&*batch, &record, source_given)?;
+    Ok(Added {
+        record,
+        drawn,
+        judged_distinct: kept.judged,
+        search_first,
+        revision,
+        source_note,
+        unset,
+        rebuilt,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::{batch, design, put, refusal};
+
+    fn args(id: &str) -> AddConstraint {
+        AddConstraint {
+            id: id.into(),
+            name: Some("The drone weighs under 250 g".into()),
+            statement: Some("The drone's take-off mass stays under 250 grams.".into()),
+            ..Default::default()
+        }
+    }
+
+    fn target(id: &str, contribution: Option<f64>) -> Target {
+        Target {
+            target_id: id.into(),
+            contribution,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_limit_with_no_direction_is_a_maximum_and_the_schemas_defaults_are_filled() {
+        let (d, s) = design();
+        let mut b = batch(&d);
+        let mut a = args("con:a");
+        a.limit = Some(250.0);
+        a.unit = Some("g".into());
+        let added = add(&mut b, &s, a, &[]).unwrap();
+        let p = &added.record.properties;
+        assert_eq!(p["direction"], Value::String("maximum".into()));
+        assert_eq!(p["limit"], Value::Float(250.0));
+        assert_eq!(p["category"], Value::String("technical".into()));
+        assert_eq!(p["priority"], Value::String("medium".into()));
+        // A revise that moves the limit keeps the direction the record has.
+        b.change_record(
+            CONSTRAINT,
+            "con:a",
+            Properties::from_iter([("direction".to_string(), Value::String("minimum".into()))]),
+            &[],
+        )
+        .unwrap();
+        let mut a = args("con:a");
+        a.limit = Some(240.0);
+        let added = add(&mut b, &s, a, &[]).unwrap();
+        assert_eq!(
+            added.record.properties["direction"],
+            Value::String("minimum".into())
+        );
+        assert!(added.revision.is_some());
+    }
+
+    #[test]
+    fn its_targets_are_drawn_with_what_each_adds() {
+        let (d, s) = design();
+        put(
+            &d,
+            "Component",
+            "comp:frame",
+            &[("name", "Frame"), ("purpose", "Holds the parts.")],
+        );
+        let mut b = batch(&d);
+        let mut a = args("con:a");
+        let mut t = target("comp:frame", Some(80.0));
+        t.unit = Some(" g ".into());
+        t.source = Some("datasheet".into());
+        t.basis = Some("measured".into());
+        a.constrains = Some(vec![t]);
+        let added = add(&mut b, &s, a, &["constrains".to_string()]).unwrap();
+        assert_eq!(added.drawn.drawn.len(), 1);
+        assert!(
+            added.unset.is_empty(),
+            "a null `constrains` is not an unset"
+        );
+        let link = b
+            .link("CONSTRAINS", "con:a", "comp:frame")
+            .unwrap()
+            .unwrap();
+        assert_eq!(link.properties["contribution"], Value::Float(80.0));
+        assert_eq!(link.properties["unit"], Value::String("g".into()));
+        assert_eq!(link.properties["source"], Value::String("datasheet".into()));
+        // Drawn again with no contribution: the stored one is kept, and a source without one is not written.
+        let mut a = args("con:a");
+        let mut t = target("comp:frame", None);
+        t.source = Some("estimate".into());
+        a.constrains = Some(vec![t]);
+        let added = add(&mut b, &s, a, &[]).unwrap();
+        assert_eq!(added.drawn.already_present.len(), 1);
+        let link = b
+            .link("CONSTRAINS", "con:a", "comp:frame")
+            .unwrap()
+            .unwrap();
+        assert_eq!(link.properties["contribution"], Value::Float(80.0));
+        assert_eq!(link.properties["source"], Value::String("datasheet".into()));
+    }
+
+    #[test]
+    fn a_bad_margin_or_composition_is_refused_in_reflow2s_words_and_nothing_is_written() {
+        let (d, s) = design();
+        let mut b = batch(&d);
+        let mut a = args("con:a");
+        a.margin = Some(-1.0);
+        assert_eq!(
+            refusal(add(&mut b, &s, a, &[])),
+            "Validation error on Constraint.margin: -1 is not a margin: headroom is zero or more, in the limit's \
+             unit; to move the limit itself, set `limit`"
+        );
+        let mut a = args("con:a");
+        a.composition = Some("max".into());
+        assert!(refusal(add(&mut b, &s, a, &[])).starts_with(
+            "Validation error on Constraint.composition: `max` is not a composition: `sum`"
+        ));
+        assert!(b.record(CONSTRAINT, "con:a").unwrap().is_none());
+    }
+
+    #[test]
+    fn a_bad_direction_is_refused_before_a_bad_margin_as_reflow2_met_them() {
+        let (d, s) = design();
+        let mut b = batch(&d);
+        let mut a = args("con:a");
+        a.direction = Some("sideways".into());
+        a.margin = Some(-1.0);
+        let words = refusal(add(&mut b, &s, a, &[]));
+        assert!(
+            words.starts_with("Validation error on Constraint.direction:"),
+            "{words}"
+        );
+    }
+
+    #[test]
+    fn a_target_that_is_not_there_or_adds_no_finite_amount_is_refused() {
+        let (d, s) = design();
+        put(
+            &d,
+            "Component",
+            "comp:frame",
+            &[("name", "Frame"), ("purpose", "Holds the parts.")],
+        );
+        let mut b = batch(&d);
+        let mut a = args("con:a");
+        a.constrains = Some(vec![target("comp:none", None)]);
+        let words = refusal(add(&mut b, &s, a, &[]));
+        assert!(words.contains("comp:none"), "{words}");
+        let mut a = args("con:a");
+        a.constrains = Some(vec![target("comp:frame", Some(f64::INFINITY))]);
+        assert_eq!(
+            refusal(add(&mut b, &s, a, &[])),
+            "Validation error on Constraint.contribution: must be a finite number, got inf"
+        );
+        assert!(b.record(CONSTRAINT, "con:a").unwrap().is_none());
+    }
+
+    #[test]
+    fn lists_are_trimmed_sorted_and_kept_once() {
+        let (d, s) = design();
+        let mut b = batch(&d);
+        let mut a = args("con:a");
+        a.variables = Some(vec![" mass ".into(), "battery".into(), "mass".into()]);
+        let added = add(&mut b, &s, a, &[]).unwrap();
+        assert_eq!(
+            added.record.properties["variables"],
+            Value::List(vec![
+                Value::String("battery".into()),
+                Value::String("mass".into())
+            ])
+        );
+    }
+}

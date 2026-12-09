@@ -126,7 +126,9 @@ reflow2's order of steps is kept, with three changes:
    0.105.0's constructor had written when it checked, not every field "as it would be stored". For a requirement
    these are its name and statement; `claimed_by` and a failed route's fields were written after the check, so
    they are searched once written but not scored for the new record. Each other kind's fields are read from
-   reflow2 when its constructor is built.
+   reflow2 when its constructor is built: for a capability, its name, description, status and tier (its links are
+   drawn after the check); for a constraint, every field the call gives, since reflow2 checked it after all of
+   them were written.
    *Corrected on 2026-12-08, from reflow2 0.105.0's handlers:* "a type that is checked" is not every `add_`
    tool. Of the kept constructors, `add_requirement`, `add_capability` and `add_decision` run the check and may
    refuse; `add_constraint` runs it and only reports `search_first`, never refusing; `add_artifact`,

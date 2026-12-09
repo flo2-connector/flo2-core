@@ -107,6 +107,52 @@ pub fn not_found(record_type: &str, id: &str) -> String {
     )
 }
 
+/// Whether `id` is in a line of reasoning (reflow2's `is_in_a_line_of_reasoning`): a step concludes it, it is a
+/// premise of something, or it states its kind of statement or that it is taken as given.
+pub fn in_a_line_of_reasoning<R: graph::Reader + ?Sized>(
+    reader: &R,
+    record: &Record,
+) -> Result<bool, GraphError> {
+    if reader
+        .links_in(&record.id, Some("CONCLUDES"))?
+        .next()
+        .is_some()
+        || reader
+            .links_out(&record.id, Some("PREMISE_OF"))?
+            .next()
+            .is_some()
+    {
+        return Ok(true);
+    }
+    Ok(record.properties.contains_key("statement_kind")
+        || record.properties.contains_key("taken_as_given"))
+}
+
+/// reflow2's `source_note` (`service.rs` `with_source_note`): `source` was passed, the record is in a line of
+/// reasoning, and nothing documents it.
+pub fn source_note<R: graph::Reader + ?Sized>(
+    reader: &R,
+    record: &Record,
+    source_given: bool,
+) -> Result<Option<String>, GraphError> {
+    if !source_given || !in_a_line_of_reasoning(reader, record)? {
+        return Ok(None);
+    }
+    if reader
+        .links_in(&record.id, Some("DOCUMENTS"))?
+        .next()
+        .is_some()
+    {
+        return Ok(None);
+    }
+    let id = &record.id;
+    Ok(Some(format!(
+        "`source` is kept as text and does not count as citing: `{id}` is cited only through an Artifact that \
+         DOCUMENTS it. Register what was read (add_artifact, with its checksum, so it is pinned) and draw \
+         `documents` from it to `{id}`; until then reasoning_report lists it as uncited."
+    )))
+}
+
 /// A list of names as reflow2's `set_optional_lists` stores it: each trimmed, sorted, once. An empty name is
 /// refused in its words; `[]` stores an empty list.
 pub fn list_of_names(field: &str, items: &[String]) -> Result<Value, String> {
