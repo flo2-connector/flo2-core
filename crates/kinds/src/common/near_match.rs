@@ -525,7 +525,9 @@ fn withdrawn<R: graph::Reader + ?Sized>(reader: &R, id: &str) -> Result<bool, Gr
     Ok(false)
 }
 
-/// Where the replaced record stands now (reflow2's `standing_after_replacement`).
+/// Where the replaced record stands now (reflow2's `standing_after_replacement`). Where reflow2 says to draw
+/// `satisfies`, a tool flo2-core does not keep, it says to draw SATISFIES with `create_edge` (interface 10, rule 7;
+/// the owner's word of 2026-12-09).
 fn standing<R: graph::Reader + ?Sized>(
     reader: &R,
     record_type: &str,
@@ -558,7 +560,7 @@ fn standing<R: graph::Reader + ?Sized>(
             "{old_id} still stands `{}` and still counts — a requirement leaves the design on the owner's word: \
              set_requirement_status `dropped` with their approver (retire-from-design). Its satisfiers were NOT \
              moved: whether what was built for its wording meets {new_id}'s is a delivery claim, so draw \
-             `satisfies` to {new_id} for each one that does",
+             SATISFIES to {new_id} with `create_edge` for each one that does",
             status.unwrap_or("proposed")
         ),
         _ => format!(

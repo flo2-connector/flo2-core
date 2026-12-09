@@ -70,8 +70,10 @@ pub struct Added {
 /// with `callpath`'s hints).
 pub const THREAD_DRAWN_HINT: &str = "loop: the thread to its requirement is drawn in this call — run detect_gaps when the capture batch lands (detect-and-ask)";
 
-/// The hint otherwise.
-pub const WIRE_SATISFIES_HINT: &str = "loop: wire satisfies to the requirement this serves, then run detect_gaps when the capture batch lands (detect-and-ask)";
+/// The hint otherwise. reflow2 says "wire satisfies", which also names a tool flo2-core does not keep; here it names
+/// the link, SATISFIES (interface 10, rule 7; the owner's word of 2026-12-09). Both hints name `detect_gaps`, so
+/// neither is given until it is served.
+pub const WIRE_SATISFIES_HINT: &str = "loop: wire SATISFIES to the requirement this serves, then run detect_gaps when the capture batch lands (detect-and-ask)";
 
 /// Make or revise a capability through `batch` (reflow2's `add_capability`). `nulled` names the arguments the call
 /// sent as null.

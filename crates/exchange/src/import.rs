@@ -347,6 +347,9 @@ fn provenance_note(doc: &ExportDocument, check_only: bool) -> Option<String> {
     })
 }
 
+/// What an import removed from records the design held (reflow2's words). reflow2 also offers to write the edits
+/// with `create_nodes`, a kept tool not served yet: that part is left out until it is (interface 10, rule 7), and
+/// the check of the tools' words holds this place until then.
 fn removed_note(
     removed: &BTreeMap<String, usize>,
     nodes: usize,
@@ -362,8 +365,7 @@ fn removed_note(
              already holds; this was a check, and nothing was removed. A document states each \
              node whole, so what it leaves out is removed. `properties_removed` counts them by \
              Type.property and `removed_from` names a few. If the document is meant to EDIT \
-             those nodes, import it with `merge: true` (or write the edits with create_nodes), \
-             which keeps what a call leaves out."
+             those nodes, import it with `merge: true`, which keeps what a call leaves out."
         ));
     }
     Some(format!(
@@ -372,8 +374,7 @@ fn removed_note(
          an export→import round trip reproduces a design and how a document drops a property. \
          `properties_removed` counts them by Type.property and `removed_from` names a few. If \
          the document was meant to EDIT those nodes, restore them from your last export, then \
-         import with `merge: true` (or write the edits with create_nodes), which keeps what a \
-         call leaves out."
+         import with `merge: true`, which keeps what a call leaves out."
     ))
 }
 
@@ -787,10 +788,12 @@ fn walk(
                     ));
                 }
                 if a_self_loop_that_means_nothing {
+                    // reflow2 ends with "; remove it with delete_edge", a kept tool not served yet: left out until it
+                    // is (interface 10, rule 7), and the check of the tools' words holds this place until then.
                     self_loops_kept.push(format!(
                         "{edge_type} {} -> {} (a relation that cannot hold \
                          from a node to itself, kept as the document holds \
-                         it; remove it with delete_edge)",
+                         it)",
                         e.from_id, e.to_id
                     ));
                 }

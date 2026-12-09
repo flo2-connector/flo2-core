@@ -142,8 +142,11 @@ Section 9 says which the owner has settled so far.
 6. **A write says what it wrote**, and a refusal says that nothing was written.
 7. **A reply never points to a tool that is not served.** While the 66 are brought over build by build, a kept tool
    not served yet is left out wherever reflow2 would name it: a refusal's pointer, `describe_schema`'s
-   `written_by`, `drawn_by` and `no_typed_writer`, and the like. Once it is served it is named as reflow2 names it
-   (decided by the owner on 2026-12-08; build 2's refusals already kept to it).
+   `written_by`, `drawn_by` and `no_typed_writer`, a hint (left out whole), a part of the sentence beside every
+   reply, and the like. Once it is served it is named as reflow2 names it (decided by the owner on 2026-12-08;
+   build 2's refusals already kept to it). A tool flo2-core does not keep is never named: reflow2's words are
+   reworded or the part is removed (the owner's word of 2026-12-09). A check reads every string in the code and
+   every description served for a name among reflow2's 200 tools (section 10).
 
 ## 8. Different from reflow2 0.105.0
 
@@ -151,7 +154,7 @@ Section 9 says which the owner has settled so far.
 |---|---|---|
 | About 200 tools are served. A client is listed a short list of 44 and reaches the rest through one tool that calls another tool by name | 66 tools, all listed (section 9) | the 66 are the whole product; the tool that calls another is not among them |
 | The tool list is rebuilt for each listing, reading the design for recorded lessons | fixed at build time, and without lessons. A design's lessons are delivered with `get_skill` and with `describe_schema` asked about one tool (section 9) | reflow2 as found, section 3 |
-| Descriptions, hints and skill texts name tools from all 200 | each is edited to name only the 66, or the sentence is removed | a hint to call a tool that does not exist is a fault |
+| Descriptions, hints and skill texts name tools from all 200 | each is edited to name only the 66, or the sentence is removed. The descriptions were edited on 2026-12-09: 51 places in 27 tools, kept as a table beside reflow2's captured list, so the list stays as captured. Where a description says a report reads a line of reasoning, the sentence is removed (the row on reasoning below); where it says only `close_increment` closes an increment, it says flo2-core does not close one without its arrival yet. A kept tool not served yet stays named in a description, since all 66 are served by build 8 | a hint to call a tool that does not exist is a fault |
 | The reply's text is shaped by which client is calling | one shape for every client (section 9) | reflow2 as found, section 3 |
 | A read says how a record reads from the lines of reasoning it takes part in, a write's reply says what it has just refuted, and reports give reasoning figures and gaps | none of these. A record that takes part in a line of reasoning says, when read in full, that the line is stored and not evaluated (section 9) | the reasoning evaluator is not carried, to start: [the reasoning rules](../reasoning-rules.md) |
 | `add_verification` takes a `hypothesis_block` | it does not | the same |
@@ -228,6 +231,15 @@ Decided on 2026-12-05, with [detailed design 12](../detailed-design/12-callpath.
 - **The memory of hints offered** holds at most 4,096 callers, and a caller that sends no seat is remembered by
   its connection (choices P2 and P3; interface 7, section 8).
 
+Decided on 2026-12-09:
+
+- **A reply names no tool flo2-core does not keep** (rule 7), and one small change drops every such pointer, with a
+  check that reads for reflow2's 200 tool names (section 10).
+- **The descriptions are edited now** to name only the 66 (section 8), in the same change.
+- **An increment is not closed without its arrival yet.** reflow2 closes one as deferred, dropped or superseded
+  only with `close_increment`, which flo2-core does not keep; a status that would close one is still refused, and
+  the refusal says plainly that flo2-core does not do that yet, naming no tool.
+
 Not decided: nothing on this interface's own list. The point interface 7 held about that memory was decided on
 2026-12-03 (interface 7, section 8).
 
@@ -242,6 +254,10 @@ For step 4.
 - A call with an argument the tool does not declare is refused in reflow2's words.
 - Each settling tool's declaration equals reflow2 0.105.0's, and flo2.io's gateway signs a settling call through
   flo2-core without a change to the gateway.
-- No description, hint or skill text served names a tool that is not listed.
+- No description, hint or skill text served names a tool that is not listed. Built on 2026-12-09
+  (`tools/tests/names_only_served.rs`): every string in the crates' code is read for a name among reflow2's 200 tools
+  that is not served, and every description for one flo2-core does not keep; each name found that is a word, an
+  argument or said only while its tool is served is listed with why, and a place where reflow2's words wait for a
+  tool to be served fails once it is, until they are put back.
 - Listing the tools reads no record (read counter), and its size is measured and recorded.
 - The hub's list differs from the plain list only by `member` on every tool.

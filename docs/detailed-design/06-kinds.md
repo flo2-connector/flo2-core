@@ -354,3 +354,16 @@ interface 10's rule 7 leaves out one not served yet: the note on an undated chan
 and neither do `release_includes_all`'s notes on the status snapshot (which is still kept); where reflow2 says to
 move an epoch's status with `set_epoch_status`, the words name `add_epoch`, which moves it here. `link_artifact`'s
 loop hint, which names two kept tools not served yet, is left out until both are.
+
+The same day he had the rest swept in one change, with a check that reads for every name among reflow2's 200 tools
+(interface 10, section 10). In the kinds' words: a status that would close an increment without it arriving is still
+refused, and the three refusals say plainly that flo2-core does not close an increment without its arrival yet,
+where reflow2 names `close_increment`. The refusals of a person or an agent a write cannot be credited to name only
+the request's `_meta` keys, not reflow2's `writes_for` tool. A `source` on a record in a line of reasoning says to
+draw DOCUMENTS with `create_edge`, without `documents` or `reasoning_report`; a replaced requirement's satisfiers
+are drawn the same way, without `satisfies`; and the capability hint says to wire SATISFIES. The hints of the
+requirement, capability and constraint units name `detect_gaps` and `loop_status`, so, like `link_artifact`'s, they
+are given only once every tool they name is served. Three places wait for a kept tool to be served before reflow2's
+words naming it come back: the note on an accepted decision whose name still reads open (`what_next`,
+`replace_text`), the words when a null would unset a check's status (`set_verification_status`), and the import's
+notes (`create_nodes`, `delete_edge`); the check fails once one is served, until its words are back.

@@ -301,9 +301,11 @@ fn say_what_landed(report: &Value, place: &Path) {
     }
     let loops = strings(report, "self_loops_kept");
     if !loops.is_empty() {
+        // reflow2 adds that `delete_edge` removes each, a kept tool not served yet: left out until it is (interface
+        // 10, rule 7), and the check of the tools' words holds this place until then.
         eprintln!(
             "{name}: {} edge(s) from a node to itself on a relation that cannot hold to itself were kept as the \
-             document holds them; nothing rests on them, and delete_edge removes each:",
+             document holds them; nothing rests on them:",
             loops.len()
         );
         for k in &loops {

@@ -218,6 +218,8 @@ fn assess_overwrite(
             short(&found)
         )));
     }
+    // reflow2 also offers `compare_designs` against the file first, a tool flo2-core does not keep: that part is left
+    // out (interface 10, rule 7; the owner's word of 2026-12-09).
     Err(format!(
         "REFUSED: writing this design over {path} would DELETE {} node(s) and {} edge(s) \
          that the file holds and your graph does not — almost certainly somebody else's \
@@ -226,9 +228,8 @@ fn assess_overwrite(
          catch it: a stale export is a COMPLETE document, so it merges cleanly and the \
          missing work simply vanishes.\n\nDo this instead:\n  1. `git pull --rebase` (you \
          may already have).\n  2. Bring the file into your graph — `import_graph` from \
-         {path}, or `compare_designs` against it first to see exactly what differs.\n  3. \
-         Export again; it will be a superset and go through.\nIf you genuinely mean to \
-         discard that work, pass accept_divergence=true.",
+         {path}.\n  3. Export again; it will be a superset and go through.\nIf you genuinely \
+         mean to discard that work, pass accept_divergence=true.",
         dropped_nodes.len(),
         dropped_edges.len(),
         short(&found),
