@@ -2,13 +2,327 @@
 //!
 //! `list.json` is reflow2 0.105.0's served `tools/list` entry for each of the 66 kept tools, captured
 //! once from `reflow2-mcp 0.105.0 --profile full` and identical to reflow2's own snapshots in
-//! `tools/toolsnaps/`. A client is shown exactly what reflow2 showed: name, title, description,
-//! marks, arguments and the settling declaration. A tool is listed only once its handler is built.
+//! `tools/toolsnaps/`. A client is shown what reflow2 showed: name, title, description, marks,
+//! arguments and the settling declaration, with one change: where a description names a tool
+//! flo2-core does not keep, it is edited to name only the 66, or the sentence is removed (interface
+//! 10, section 8; `EDITS`). A tool is listed only once its handler is built.
 
 use std::sync::OnceLock;
 
 use serde::Deserialize;
 use serde_json::{Map, Value};
+
+/// Where reflow2's descriptions name a tool flo2-core does not keep, flo2-core's words: each is `(tool, reflow2's
+/// words, flo2-core's)`, applied to the tool's description and to every description among its arguments. Decided on
+/// 2026-12-02 (interface 10, section 8) and done on the owner's word of 2026-12-09. Each of reflow2's words is found
+/// exactly once in its tool's entry, which this module's tests hold. A tool flo2-core keeps but does not serve yet
+/// stays named here, as reflow2 names it: all 66 are served by build 8 of 8.
+///
+/// Where reflow2 says a report reads a line of reasoning (`reasoning_report`, and `loop_status` and `detect_gaps`
+/// reading a foundation), the sentence is removed: flo2-core stores a line of reasoning and does not evaluate it
+/// (interface 10, section 8). Where it says only `close_increment` closes an increment, it says flo2-core does not
+/// close one without its arrival yet, and an epoch's status is moved with `add_epoch` (the owner's words of
+/// 2026-12-09).
+pub const EDITS: &[(&str, &str, &str)] = &[
+    (
+        "acknowledge_gaps",
+        "Each moves out of `detect_gaps` into `reviewed_gaps` — not deleted",
+        "Each moves out of `detect_gaps` — not deleted",
+    ),
+    (
+        "add_change_event",
+        "nothing is written. `invalidates` still answers one after the fact.",
+        "nothing is written.",
+    ),
+    (
+        "add_change_event",
+        "time. A `recalled`/`unknown` change is not counted as an examination of\na capability by \
+         `confirmation_ledger`. Record who",
+        "time. Record who",
+    ),
+    (
+        "add_change_event",
+        "Same field, same rules as on `snapshot_before_change`;\n`repair_report` reads it back.",
+        "Same field, same rules as on `snapshot_before_change`.",
+    ),
+    (
+        "add_constraint",
+        "Then attach the spenders with `constrains` and read the rollup with `budget_report`; `composition`",
+        "Then attach the spenders with `constrains`; `composition`",
+    ),
+    (
+        "add_constraint",
+        "names in `constrains`: `constrains`' own\nfields,",
+        "names in `constrains`: a CONSTRAINS link's\nfields,",
+    ),
+    (
+        "add_constraint",
+        "HOW THE QUANTITY COMPOSES, which is what budget_report's verdict reads: `sum`",
+        "HOW THE QUANTITY COMPOSES: `sum`",
+    ),
+    (
+        "add_constraint",
+        "each entry draws CONSTRAINS in this call, exactly\nas `constrains` draws it (on flo2.io 13 of 17 \
+         constrains runs came\nright after an add_constraint).",
+        "each entry draws CONSTRAINS in this call.",
+    ),
+    (
+        "add_constraint",
+        "Read by closure_report's budgets leg; budget_report judges the bare\nlimit.",
+        "Read by closure_report's budgets leg.",
+    ),
+    (
+        "add_constraint",
+        " It then reads as a stated foundation, never as an\nuncited premise, in reasoning_report, loop_status \
+         and detect_gaps.",
+        "",
+    ),
+    (
+        "add_constraint",
+        "off a suffix of `quantity`. budget_report adds a contribution only when its unit matches\nthis one and \
+         reports the rest; the unit sweep",
+        "off a suffix of `quantity`. The unit sweep",
+    ),
+    (
+        "add_decision",
+        "settles it (`collapse_decision` when a fork is chosen).",
+        "settles it.",
+    ),
+    (
+        "add_decision",
+        "What kind of document, as `documents` takes it.",
+        "What kind of document.",
+    ),
+    (
+        "add_decision",
+        "(stored when unsaid; `detect_defects`\nreports it as a contradiction)",
+        "(stored when unsaid)",
+    ),
+    (
+        "add_decision",
+        "in this call, exactly as `documents` draws it.",
+        "in this call.",
+    ),
+    (
+        "add_decision",
+        "this decision. reasoning_report's search map (`map: true`) places its\nroutes and failed routes under it.",
+        "this decision.",
+    ),
+    (
+        "add_epoch",
+        "revise prose first, then set_epoch_status.",
+        "revise prose first, then move its status with `add_epoch`.",
+    ),
+    (
+        "add_epoch",
+        "A close (deferred, dropped, superseded) is close_increment's alone.",
+        "flo2-core does not close an increment without its arrival (deferred, dropped, superseded) yet.",
+    ),
+    (
+        "add_requirement",
+        "names a node of this design. reasoning_report reads the route under that\nclaim; the claim's reading \
+         never moves.",
+        "names a node of this design.",
+    ),
+    (
+        "add_requirement",
+        " It\nreads as a stated foundation, never an uncited premise, in\nreasoning_report, loop_status and \
+         detect_gaps.",
+        "",
+    ),
+    (
+        "claim_region",
+        "is allowed and reported by claim_report, never refused.",
+        "is allowed, never refused.",
+    ),
+    (
+        "closure_report",
+        "says does_not_close, and release_report carries the verdict beside its own.",
+        "says does_not_close.",
+    ),
+    (
+        "create_edge",
+        "(`satisfies`, `allocate`, `depends_on`, `verifies` …)",
+        "(`governed_by`, `realizes`, `review_relations` …)",
+    ),
+    (
+        "create_edge",
+        "(`satisfies`, `allocate`, `depends_on` …)",
+        "(`governed_by`, `realizes`, `review_relations` …)",
+    ),
+    (
+        "create_edges",
+        "(a `constrains` contribution and unit, a `governed_by` ruling,",
+        "(a `governed_by` ruling,",
+    ),
+    (
+        "design_identity",
+        "when they compose (mirror_surface).",
+        "when they compose.",
+    ),
+    (
+        "draw_edges",
+        "(`allocate`,\n`constrains`, `governed_by`, …)",
+        "(`governed_by`,\n`authored_by`, `realizes`, …)",
+    ),
+    (
+        "external_dependency",
+        "This is what you MEAN to depend on; reconcile_dependencies compares it against what the build actually \
+         resolves, and returns the manifest.",
+        "This is what you MEAN to depend on.",
+    ),
+    (
+        "external_dependency",
+        "as a mirrored Interface (`mirror_surface`) so",
+        "as a mirrored Interface so",
+    ),
+    ("get_skill", "by name (see list_skills) or", "by name or"),
+    (
+        "get_skill",
+        "The skill's name, as `list_skills` reports it, or",
+        "The skill's name, or",
+    ),
+    (
+        "governed_by",
+        "report it as PARKED and count it in detect_defects's `swept.parked`, instead",
+        "report it as PARKED, instead",
+    ),
+    (
+        "governed_by",
+        "report it as parked and COUNT it\nin `detect_defects`'s `swept.parked`, instead",
+        "report it as parked, instead",
+    ),
+    (
+        "graph_report",
+        "failed on it, the class manual_work_ledger met on 2026-09-28.",
+        "failed on it.",
+    ),
+    (
+        "loop_status",
+        "Bounded; `compare_designs` lists every change.",
+        "Bounded.",
+    ),
+    (
+        "plan_epoch",
+        "Call set_epoch_status when it arrives.",
+        "Send `add_epoch` with `status: arrived` when it arrives.",
+    ),
+    (
+        "plan_epoch",
+        "revise prose first, then set_epoch_status.",
+        "revise prose first, then move its status with `add_epoch`.",
+    ),
+    (
+        "plan_epoch",
+        "A close (deferred, dropped, superseded) is close_increment's alone.",
+        "flo2-core does not close an increment without its arrival (deferred, dropped, superseded) yet.",
+    ),
+    (
+        "realizes",
+        "merely describes it (`documents`).",
+        "merely describes it (DOCUMENTS).",
+    ),
+    (
+        "realizes",
+        "rather than implements, use `documents`.",
+        "rather than implements, draw DOCUMENTS with `create_edge`.",
+    ),
+    (
+        "release_claim",
+        "so colleagues reading `claim_report` stop seeing it as held.",
+        "so colleagues stop seeing it as held.",
+    ),
+    (
+        "release_includes_all",
+        "This is the bulk form of release_includes, which was the single largest line item in reflow2's recorded \
+         usage — about 144 consecutive calls per release cut, all typing out something the graph already knew.",
+        "Adding a release's manifest one item at a time was the single largest line item in reflow2's recorded \
+         usage — about 144 consecutive calls per release cut, all typing out something the graph already knew.",
+    ),
+    (
+        "release_includes_all",
+        "previous release's), which changelog_view's balance reads: `status_snapshot`",
+        "previous release's): `status_snapshot`",
+    ),
+    (
+        "release_includes_all",
+        "since the previous cut — the roll-call `release_includes` would otherwise need one call per item.",
+        "since the previous cut.",
+    ),
+    (
+        "review_relations",
+        "a conflict, which `detect_defects` reports — unless",
+        "a conflict — unless",
+    ),
+    (
+        "review_relations",
+        "(stored when unsaid; `detect_defects`\nreports it as a contradiction)",
+        "(stored when unsaid)",
+    ),
+    (
+        "set_decision_status",
+        "\n\nOptional, and absent means nobody said. `collapse_decision` remains the\ntool when the options are \
+         REGISTERED alternatives; this is for the\ncommon case where they live in the decision's own prose.",
+        "\n\nOptional, and absent means nobody said.",
+    ),
+    (
+        "set_requirement_lineage",
+        "(a 1:1 split of a parent, normally set for you by `decomposes`)",
+        "(a 1:1 split of a parent)",
+    ),
+    (
+        "snapshot_before_change",
+        "forbidden. `repair_report` reads this back.",
+        "forbidden.",
+    ),
+    (
+        "unclaimed_findings",
+        "the ones your work made false with `invalidates`.",
+        "the ones your work made false.",
+    ),
+    (
+        "upstream_status",
+        "and the half never built — reconcile_dependencies answers the other one, against the BUILD.",
+        "and the half never built.",
+    ),
+];
+
+/// Every description in an entry's arguments, each to be edited in place.
+fn descriptions_in<'a>(map: &'a mut Map<String, Value>, out: &mut Vec<&'a mut String>) {
+    for (key, value) in map.iter_mut() {
+        match value {
+            Value::String(text) if key == "description" => out.push(text),
+            Value::Object(inner) => descriptions_in(inner, out),
+            Value::Array(items) => {
+                for item in items {
+                    if let Value::Object(inner) = item {
+                        descriptions_in(inner, out);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// An entry with `EDITS` made.
+fn edited(mut entry: Entry) -> Entry {
+    let edits: Vec<&(&str, &str, &str)> =
+        EDITS.iter().filter(|(t, _, _)| *t == entry.name).collect();
+    if edits.is_empty() {
+        return entry;
+    }
+    let mut texts = vec![&mut entry.description];
+    descriptions_in(&mut entry.input_schema, &mut texts);
+    for text in texts {
+        for (_, reflow2s, ours) in &edits {
+            if text.contains(reflow2s) {
+                *text = text.replace(reflow2s, ours);
+            }
+        }
+    }
+    entry
+}
 
 const LIST_JSON: &str = include_str!("../list.json");
 
@@ -83,14 +397,17 @@ struct ListFile {
     tools: Vec<Entry>,
 }
 
-/// Every one of the 66 entries captured from reflow2 0.105.0, in the order it served them.
+/// Every one of the 66 entries captured from reflow2 0.105.0, in the order it served them, with `EDITS` made.
 pub fn captured() -> &'static [Entry] {
     static LIST: OnceLock<Vec<Entry>> = OnceLock::new();
-    LIST.get_or_init(|| {
-        serde_json::from_str::<ListFile>(LIST_JSON)
-            .expect("list.json is reflow2 0.105.0's served list, checked by this crate's tests")
-            .tools
-    })
+    LIST.get_or_init(|| as_captured().into_iter().map(edited).collect())
+}
+
+/// The 66 entries exactly as list.json holds them.
+fn as_captured() -> Vec<Entry> {
+    serde_json::from_str::<ListFile>(LIST_JSON)
+        .expect("list.json is reflow2 0.105.0's served list, checked by this crate's tests")
+        .tools
 }
 
 /// The captured entry of one tool.
@@ -101,6 +418,33 @@ pub fn captured_entry(name: &str) -> Option<&'static Entry> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn each_edit_finds_reflow2s_words_once_in_its_tool_and_changes_nothing_else() {
+        let reflow2s = as_captured();
+        for (tool, words, ours) in EDITS {
+            let mut entry = reflow2s
+                .iter()
+                .find(|e| e.name == *tool)
+                .unwrap_or_else(|| panic!("{tool} is not one of the 66"))
+                .clone();
+            let mut texts = vec![&mut entry.description];
+            descriptions_in(&mut entry.input_schema, &mut texts);
+            let found: usize = texts.iter().map(|t| t.matches(words).count()).sum();
+            assert_eq!(found, 1, "{tool}: {words:?} is found {found} times");
+            assert_ne!(words, ours, "{tool}: an edit that changes nothing");
+        }
+        for (before, after) in reflow2s.iter().zip(captured()) {
+            assert_eq!(before.name, after.name);
+            assert_eq!(before.title, after.title);
+            assert_eq!(before.annotations, after.annotations);
+            assert_eq!(before.meta, after.meta);
+            if !EDITS.iter().any(|(t, _, _)| *t == before.name) {
+                assert_eq!(before.description, after.description);
+                assert_eq!(before.input_schema, after.input_schema);
+            }
+        }
+    }
 
     #[test]
     fn the_capture_holds_the_66_kept_tools_once_each() {

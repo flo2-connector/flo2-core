@@ -65,9 +65,7 @@ pub fn link_artifact(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
                 }
             };
             // reflow2's hint names two tools; until both are served it is left out (interface 10, rule 7).
-            if crate::writers::is_served("reconcile_artifacts")
-                && crate::writers::is_served("loop_status")
-            {
+            if crate::writers::names_only_served(LINK_LOOP_HINT) {
                 reply.insert("loop_hint".into(), Value::String(LINK_LOOP_HINT.into()));
             }
             Answer::data(Value::Object(reply))

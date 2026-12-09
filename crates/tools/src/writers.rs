@@ -73,6 +73,28 @@ pub fn is_served(tool: &str) -> bool {
     crate::served::find(tool).is_some()
 }
 
+/// Whether every kept tool `text` names is served. A hint that names one that is not is left out whole until it
+/// is, because a reply never points to a tool that is not served (interface 10, rule 7).
+pub fn names_only_served(text: &str) -> bool {
+    crate::list::captured()
+        .iter()
+        .map(|e| e.name.as_str())
+        .filter(|tool| names(text, tool))
+        .all(is_served)
+}
+
+/// Whether `text` names `tool` as a word of its own, not as part of a longer name.
+pub fn names(text: &str, tool: &str) -> bool {
+    let in_a_name = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    text.match_indices(tool).any(|(at, _)| {
+        !text[..at].chars().next_back().is_some_and(in_a_name)
+            && !text[at + tool.len()..]
+                .chars()
+                .next()
+                .is_some_and(in_a_name)
+    })
+}
+
 fn served_of(map: &[(&'static str, &[&str])], name: &str) -> Vec<&'static str> {
     let mut tools: Vec<&'static str> = map
         .iter()
@@ -177,5 +199,27 @@ mod tests {
         );
         assert_eq!(edge_type_writers("GOVERNED_BY"), vec!["governed_by"]);
         assert_eq!(constructors_of("Requirement"), vec!["add_requirement"]);
+    }
+
+    #[test]
+    fn a_hint_is_given_only_while_every_tool_it_names_is_served() {
+        assert!(names("run detect_gaps then", "detect_gaps"));
+        assert!(names("`detect_gaps`", "detect_gaps"));
+        assert!(
+            !names("create_nodes", "create_node"),
+            "part of a longer name"
+        );
+        assert!(!names("acknowledge_gaps", "gaps"));
+        assert!(names_only_served(
+            "loop: link what it shapes with governed_by"
+        ));
+        assert!(
+            !names_only_served(kinds::requirement::LOOP_HINT),
+            "detect_gaps and loop_status are not served yet"
+        );
+        assert!(
+            names_only_served("wire satisfies to it"),
+            "only the kept tools are read: `satisfies` is not one"
+        );
     }
 }

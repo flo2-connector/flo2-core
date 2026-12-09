@@ -130,6 +130,10 @@ pub fn in_a_line_of_reasoning<R: graph::Reader + ?Sized>(
 
 /// reflow2's `source_note` (`service.rs` `with_source_note`): `source` was passed, the record is in a line of
 /// reasoning, and nothing documents it.
+///
+/// reflow2's words point to `documents` and `reasoning_report`, which flo2-core does not keep: here the link is
+/// drawn with `create_edge`, and nothing reads a citation yet, so the last clause is left out (interface 10, rule
+/// 7; the owner's word of 2026-12-09).
 pub fn source_note<R: graph::Reader + ?Sized>(
     reader: &R,
     record: &Record,
@@ -149,7 +153,7 @@ pub fn source_note<R: graph::Reader + ?Sized>(
     Ok(Some(format!(
         "`source` is kept as text and does not count as citing: `{id}` is cited only through an Artifact that \
          DOCUMENTS it. Register what was read (add_artifact, with its checksum, so it is pinned) and draw \
-         `documents` from it to `{id}`; until then reasoning_report lists it as uncited."
+         DOCUMENTS from it to `{id}` with `create_edge`."
     )))
 }
 
@@ -211,9 +215,10 @@ fn status_setter(record_type: &str) -> Option<&'static str> {
         "Requirement" => Some("set_requirement_status"),
         "Capability" => Some("set_capability_status"),
         "Decision" => Some("set_decision_status"),
-        "Verification" => Some("set_verification_status"),
         // reflow2 names `set_epoch_status`, which flo2-core does not keep: an epoch's status is moved by sending
-        // `add_epoch` again with it (interface 10, rule 7; the owner's word of 2026-12-09).
+        // `add_epoch` again with it (interface 10, rule 7; the owner's word of 2026-12-09). For a Verification it
+        // names `set_verification_status`, a kept tool not served yet: left out until it is (rule 7), and the check
+        // of the tools' words holds this place until then.
         _ => None,
     }
 }

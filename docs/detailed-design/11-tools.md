@@ -347,6 +347,15 @@ On 2026-12-08 the owner settled that a reply never points to a tool that is not 
 `create_node` is served, as build 2's refusals already did. From build 4 of 8, which serves the writing tools, the
 answers are reflow2's; the difference until then is listed in interface 10, section 8.
 
+On 2026-12-09 the owner extended it to tools flo2-core does not keep, and had every pointer swept in one change
+(interface 10, rule 7 and section 10). In `tools`: a hint is put in a reply only when every kept tool it names is
+served (`writers::names_only_served`); the sentence beside every reply (`answer::structured_only`, reflow2's
+`STRUCTURED_ONLY`) names each prose tool and `loop_status` only once it is served; `export_graph`'s refusal to
+overwrite no longer offers `compare_designs`; and the descriptions in the list are edited where they name a tool
+flo2-core does not keep (`list::EDITS`, applied as the list is read, so `list.json` stays as captured; interface 10,
+section 8). `tests/names_only_served.rs` holds it: every string in the crates' code is read for a name among
+reflow2's 200 tools that is not served, and every description for one that is not kept.
+
 On 2026-12-08 the owner also settled what `describe_schema` asked about one tool says of lessons until build 6 of 8
 brings them: reflow2's shape (`count` 0, `items` empty), with `none_because` saying this build does not read a
 design's lessons yet, so none is listed whether or not the design holds one. The difference is listed in interface 10,

@@ -15,16 +15,49 @@ pub mod budget;
 /// not one of the 66, and tells the reader to start the server with `--content-policy duplicate`, a
 /// flag that shapes replies by client and is not carried. Both parts are taken out here, and every
 /// other word is reflow2's. The owner is asked to confirm the wording with build 1.
-pub const STRUCTURED_ONLY: &str = "This reply's payload is in `structuredContent`. \
-     It is not duplicated here because sending every reply twice was the difference between an \
-     answer a client could read and one it refused outright. IF THIS SENTENCE IS ALL YOU CAN SEE, \
-     your harness forwards only `content` and you cannot change that from where you are standing — \
-     so do this instead: the PROSE tools return their whole document in this field (`graph_report` \
-     with `format` `markdown`, `get_instructions`, `get_skill`), and REFUSALS arrive here in full, so \
-     a rejected call still tells you why; for anything else, call `export_graph` with a `path` and \
-     read the file you just wrote. Then tell whoever runs this server, because that file is a \
-     post-hoc check and not a read: it cannot replace `search_design` before you create a node, or \
-     `loop_status` before you finish.";
+///
+/// The sentence also names four kept tools: three that return a prose document, and `loop_status`. Each is
+/// named only once it is served, because a reply never points to a tool that is not served (interface 10,
+/// rule 7); with all four served it is the sentence above, word for word.
+pub fn structured_only() -> &'static str {
+    static SENTENCE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    SENTENCE.get_or_init(|| sentence(crate::writers::is_served))
+}
+
+/// The sentence, naming only the tools `served` says are served.
+fn sentence(served: impl Fn(&str) -> bool) -> String {
+    let prose: Vec<&str> = [
+        ("graph_report", "`graph_report` with `format` `markdown`"),
+        ("get_instructions", "`get_instructions`"),
+        ("get_skill", "`get_skill`"),
+    ]
+    .into_iter()
+    .filter(|(tool, _)| served(tool))
+    .map(|(_, named)| named)
+    .collect();
+    let prose = if prose.is_empty() {
+        String::new()
+    } else {
+        format!(
+            "the PROSE tools return their whole document in this field ({}), and ",
+            prose.join(", ")
+        )
+    };
+    let before_you_finish = if served("loop_status") {
+        ", or `loop_status` before you finish"
+    } else {
+        ""
+    };
+    format!(
+        "This reply's payload is in `structuredContent`. It is not duplicated here because sending every reply \
+         twice was the difference between an answer a client could read and one it refused outright. IF THIS \
+         SENTENCE IS ALL YOU CAN SEE, your harness forwards only `content` and you cannot change that from where \
+         you are standing — so do this instead: {prose}REFUSALS arrive here in full, so a rejected call still \
+         tells you why; for anything else, call `export_graph` with a `path` and read the file you just wrote. \
+         Then tell whoever runs this server, because that file is a post-hoc check and not a read: it cannot \
+         replace `search_design` before you create a node{before_you_finish}."
+    )
+}
 
 /// A handler's answer (interface 7, section 3).
 #[derive(Debug, Clone, PartialEq)]
@@ -117,17 +150,46 @@ mod tests {
         assert!(!Answer::Failure("no".into()).commits());
     }
 
+    /// reflow2 0.105.0's sentence, less the two parts taken out (see `structured_only`).
+    const REFLOW2_LESS_TWO_PARTS: &str = "This reply's payload is in `structuredContent`. \
+         It is not duplicated here because sending every reply twice was the difference between an \
+         answer a client could read and one it refused outright. IF THIS SENTENCE IS ALL YOU CAN SEE, \
+         your harness forwards only `content` and you cannot change that from where you are standing — \
+         so do this instead: the PROSE tools return their whole document in this field (`graph_report` \
+         with `format` `markdown`, `get_instructions`, `get_skill`), and REFUSALS arrive here in full, so \
+         a rejected call still tells you why; for anything else, call `export_graph` with a `path` and \
+         read the file you just wrote. Then tell whoever runs this server, because that file is a \
+         post-hoc check and not a read: it cannot replace `search_design` before you create a node, or \
+         `loop_status` before you finish.";
+
     #[test]
-    fn the_sentence_names_only_kept_tools() {
+    fn the_sentence_names_only_kept_tools_and_of_them_only_the_served() {
+        assert_eq!(sentence(|_| true), REFLOW2_LESS_TWO_PARTS);
         let kept: std::collections::BTreeSet<&str> = crate::list::captured()
             .iter()
             .map(|e| e.name.as_str())
             .collect();
-        let named: Vec<&str> = STRUCTURED_ONLY.split('`').skip(1).step_by(2).collect();
+        let named: Vec<&str> = REFLOW2_LESS_TWO_PARTS
+            .split('`')
+            .skip(1)
+            .step_by(2)
+            .collect();
         for name in named {
             if name.chars().all(|c| c.is_ascii_lowercase() || c == '_') && name.contains('_') {
                 assert!(kept.contains(name), "`{name}` is not one of the 66");
             }
         }
+        assert!(crate::writers::names_only_served(structured_only()));
+        assert_eq!(
+            sentence(|tool| tool != "loop_status" && tool != "get_instructions"),
+            REFLOW2_LESS_TWO_PARTS
+                .replace(", `get_instructions`", "")
+                .replace(", or `loop_status` before you finish", "")
+        );
+        assert!(
+            sentence(|_| false).contains(
+                "so do this instead: REFUSALS arrive here in full, so a rejected call still tells you why;"
+            )
+        );
     }
 }

@@ -7,7 +7,7 @@
 use rmcp::ErrorData;
 use rmcp::model::{CallToolResult, ContentBlock};
 use serde_json::Value;
-use tools::answer::{Answer, Reply, STRUCTURED_ONLY};
+use tools::answer::{Answer, Reply, structured_only};
 
 /// A handler's answer as the protocol's reply. A reply is data and one sentence of text, or a prose
 /// document; a handler's refusal and bad arguments are a protocol error of the kind "bad
@@ -16,7 +16,7 @@ pub fn from_answer(answer: Answer) -> Result<CallToolResult, ErrorData> {
     match answer {
         Answer::Reply(Reply::Data(map)) => {
             let mut result = CallToolResult::structured(Value::Object(map));
-            result.content = vec![ContentBlock::text(STRUCTURED_ONLY)];
+            result.content = vec![ContentBlock::text(structured_only())];
             Ok(result)
         }
         Answer::Reply(Reply::Prose(text)) => {
@@ -71,7 +71,7 @@ mod tests {
         let result = from_answer(Answer::data(json!({"node": null}))).unwrap();
         let v = serde_json::to_value(&result).unwrap();
         assert_eq!(v["structuredContent"], json!({"node": null}));
-        assert_eq!(v["content"][0]["text"], STRUCTURED_ONLY);
+        assert_eq!(v["content"][0]["text"], structured_only());
         assert_eq!(v["isError"], false);
     }
 

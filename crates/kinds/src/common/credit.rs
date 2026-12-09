@@ -19,11 +19,14 @@ use crate::common::owners_word::{authored_by, require_contributor};
 pub const NOT_CREDITED: [&str; 2] = ["Snapshot", "Contributor"];
 
 /// reflow2's words when the person a write is for cannot be recorded (`writes_for_refusal`).
+///
+/// reflow2 also says the person may be named by the session's `writes_for`, a tool flo2-core does not keep: here
+/// only the request's `_meta` key names them, so that part is left out (interface 10, rule 7; the owner's word of
+/// 2026-12-09). The same holds for the acting agent below.
 fn writes_for_refusal(who: &str, why: &str) -> String {
     format!(
-        "This call writes for '{who}', and nothing was written: {why} (Named by this session's `writes_for`, or by \
-         the request's `_meta` key `reflow2/writes_for`. The name is only ever used to credit writes — it never \
-         signs an approval.)"
+        "This call writes for '{who}', and nothing was written: {why} (Named by the request's `_meta` key \
+         `reflow2/writes_for`. The name is only ever used to credit writes — it never signs an approval.)"
     )
 }
 
@@ -31,8 +34,8 @@ fn writes_for_refusal(who: &str, why: &str) -> String {
 fn acting_agent_refusal(agent: &str, why: &str) -> String {
     format!(
         "this call names '{agent}' as the agent it writes through, and that cannot be recorded: {why} Nothing was \
-         written. The agent is named by `writes_for`'s `acting_agent`, or by the request's `_meta` key \
-         `reflow2/acting_agent`; it is attribution only and never signs anything."
+         written. The agent is named by the request's `_meta` key `reflow2/acting_agent`; it is attribution only \
+         and never signs anything."
     )
 }
 

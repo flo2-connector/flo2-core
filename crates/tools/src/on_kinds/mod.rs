@@ -91,7 +91,10 @@ impl Named<'_> {
         if let Some(note) = self.source_note {
             reply.insert("source_note".into(), Value::String(note.into()));
         }
-        reply.insert("loop_hint".into(), Value::String(self.loop_hint.into()));
+        // A hint that names a kept tool not served yet is left out whole until it is (interface 10, rule 7).
+        if crate::writers::names_only_served(self.loop_hint) {
+            reply.insert("loop_hint".into(), Value::String(self.loop_hint.into()));
+        }
         if let Some(found) = self.search_first.filter(|f| f.speaks()) {
             reply.insert("search_first".into(), json!(found));
         }

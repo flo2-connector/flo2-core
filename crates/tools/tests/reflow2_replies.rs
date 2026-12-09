@@ -32,7 +32,8 @@ const TYPED_LINKS: &str = include_str!("captured/typed_links.json");
 
 /// reflow2's words as flo2-core gives them, where reflow2 points to a tool flo2-core does not keep: a reply names no
 /// such tool (interface 10, rule 7; the owner's word of 2026-12-09). reflow2 points to `add_contributor`,
-/// `add_inference` and `reasoning_report`.
+/// `add_inference`, `reasoning_report`, `close_increment` (in a description the argument check quotes, edited as
+/// `tools::list::EDITS` edits it) and `satisfies`.
 fn kept_tools_only(captured: &str) -> String {
     let mut s = captured
         .replace(
@@ -50,7 +51,29 @@ fn kept_tools_only(captured: &str) -> String {
         .replace(
             " in its `route_to`, where reasoning_report reads it.",
             " in its `route_to`.",
+        )
+        .replace(
+            "loop: wire satisfies to the requirement",
+            "loop: wire SATISFIES to the requirement",
         );
+    // The argument check quotes a description with its line breaks as spaces.
+    for (_, reflow2s, ours) in tools::list::EDITS {
+        s = s.replace(&reflow2s.replace('\n', " "), &ours.replace('\n', " "));
+    }
+    // A kept tool not served yet is left out where reflow2 names it, until it is served (rule 7).
+    if find("what_next").is_none() {
+        s = s.replace(
+            "(search, what_next, a hub, where-am-i)",
+            "(search, a hub, where-am-i)",
+        );
+    }
+    if find("replace_text").is_none() {
+        s = s.replace(
+            "settling call: pass `name` to set_decision_status. Or rename it now with replace_text on field `name`. \
+             Nothing",
+            "settling call: pass `name` to set_decision_status. Nothing",
+        );
+    }
     let call = "CALL `add_contributor` FIRST with id '";
     while let Some(at) = s.find(call) {
         let rest = &s[at + call.len()..];
@@ -72,7 +95,7 @@ const WHOLE_HINTS: [(&str, &str); 4] = [
         kinds::capability::THREAD_DRAWN_HINT,
     ),
     (
-        "loop: wire satisfies to the requirement this serves",
+        "loop: wire SATISFIES to the requirement this serves",
         kinds::capability::WIRE_SATISFIES_HINT,
     ),
     (
@@ -190,7 +213,8 @@ fn masked(mut reply: Value) -> Value {
     reply
 }
 
-/// reflow2's reply as flo2-core gives it here: no `cues`, and each hint whole.
+/// reflow2's reply as flo2-core gives it here: no `cues`, each hint whole, and a hint that names a kept tool not
+/// served yet left out until it is (interface 10, rule 7).
 fn as_given_here(mut reply: Value) -> Value {
     if let Some(o) = reply.as_object_mut() {
         o.remove("cues");
@@ -198,6 +222,17 @@ fn as_given_here(mut reply: Value) -> Value {
             && let Some((_, whole)) = WHOLE_HINTS.iter().find(|(given, _)| *given == hint)
         {
             o.insert("loop_hint".into(), json!(whole));
+        }
+        let names_a_tool_not_served =
+            o.get("loop_hint")
+                .and_then(Value::as_str)
+                .is_some_and(|hint| {
+                    tools::list::captured()
+                        .iter()
+                        .any(|e| tools::writers::names(hint, &e.name) && find(&e.name).is_none())
+                });
+        if names_a_tool_not_served {
+            o.remove("loop_hint");
         }
     }
     reply
@@ -241,7 +276,19 @@ fn each_call_answers_as_reflow2_answered_it() {
     // (interface 15), which reflow2's never says; so the first search is made here, before the calls compared.
     f.call("search_design", &json!({"query": "reading"}))
         .unwrap();
-    let out = compare(&f, CAPTURED, &[], |label, f| {
+    // The argument check quotes `composition`'s description, edited where it names `budget_report`, which flo2-core
+    // does not keep (`tools::list::EDITS`), and cuts the quote at the same length, so it ends at a later word than
+    // reflow2's.
+    let ours = [(
+        "con bad composition",
+        Ours::Refuses(
+            "`add_constraint` was refused before it ran: its arguments do not fit its published input schema, so \
+             nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round \
+             trip:\n  · `composition`: expected one of `sum`, `path`, `each`, or null; got the string \"max\". — \
+             HOW THE QUANTITY COMPOSES: `sum` (every contribution adds — mass, cost)",
+        ),
+    )];
+    let out = compare(&f, CAPTURED, &ours, |label, f| {
         // reflow2's setup for the decision's calls came before the first of them.
         if label == "dec empty name" {
             f.put(
@@ -321,6 +368,19 @@ fn the_epoch_and_release_tools_answer_as_reflow2_answered() {
         (
             "plan existing with planned",
             Ours::Refuses("`plan_epoch` does not move an epoch's status"),
+        ),
+        // The argument check quotes `status`'s description, edited where it names `close_increment`, which flo2-core
+        // does not keep (`tools::list::EDITS`), and cuts the quote at the same length, so it ends at an earlier word
+        // than reflow2's.
+        (
+            "epoch closed status",
+            Ours::Refuses(
+                "`add_epoch` was refused before it ran: its arguments do not fit its published input schema, so \
+                 nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round \
+                 trip:\n  · `status`: expected one of `planned`, `arrived`, or null; got the string \"dropped\". — \
+                 flo2-core does not close an increment without its arrival (deferred, dropped, superseded) yet. \
+                 `arrived` (the landing status of add_epoch",
+            ),
         ),
         (
             "epoch null status",
@@ -546,20 +606,8 @@ fn the_artifact_tools_answer_as_reflow2_answered() {
         ),
     ];
     // `link_artifact`'s loop hint names `reconcile_artifacts` and `loop_status`; until both are served it is left out
-    // (interface 10, rule 7), and once they are, reflow2's is expected again.
-    let mut captured: Vec<Value> = serde_json::from_str(ARTIFACTS).unwrap();
-    let hint_served = ["reconcile_artifacts", "loop_status"]
-        .iter()
-        .all(|t| tools::served::find(t).is_some());
-    if !hint_served {
-        for case in &mut captured {
-            if let Some(reply) = case.get_mut("reply").and_then(Value::as_object_mut) {
-                reply.remove("loop_hint");
-            }
-        }
-    }
-    let captured = serde_json::to_string(&captured).unwrap();
-    let out = compare(&f, &captured, &ours, |_, _| {});
+    // (interface 10, rule 7; `as_given_here`), and once they are, reflow2's is expected again.
+    let out = compare(&f, ARTIFACTS, &ours, |_, _| {});
     assert!(
         out.is_empty(),
         "{} differences:\n{}",
