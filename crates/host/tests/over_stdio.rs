@@ -119,6 +119,8 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
     assert_eq!(
         names,
         [
+            "add_capability",
+            "add_constraint",
             "add_requirement",
             "create_edge",
             "describe_schema",
@@ -127,6 +129,9 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
             "import_graph",
             "scan_nodes",
             "search_design",
+            "set_capability_status",
+            "set_decision_status",
+            "set_quality_target",
             "set_requirement_lineage",
             "set_requirement_status"
         ]

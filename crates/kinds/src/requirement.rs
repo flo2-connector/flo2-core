@@ -16,10 +16,12 @@ use graph::{Batch, GraphError, Properties, Reader as _, Record, Value};
 use search::Search;
 use serde::Deserialize;
 
+pub use crate::Refused;
+use crate::checked;
 use crate::common::drawn::Drawn;
 use crate::common::fields::{
-    NotUnset, list_of_names, not_found, refuse_nulled_required, required_text, required_to_create,
-    revise_or_create, unset_nulled,
+    list_of_names, not_found, refuse_nulled_required, required_text, required_to_create,
+    revise_or_create, source_note, unset_nulled,
 };
 use crate::common::keep_prior::{Revision, preserve_prior, revision_of};
 use crate::common::near_match::{
@@ -90,40 +92,6 @@ pub struct AddRequirement {
     pub fails_because: Option<String>,
     pub route_rests_on: Option<Vec<String>>,
     pub would_hold_if: Option<String>,
-}
-
-/// Why the unit did not write: a refusal in the tool's own words. Nothing was written.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Refused {
-    /// The call is understood and is not done (shown as "bad arguments").
-    Refusal(String),
-    /// Something below failed.
-    Failure(String),
-}
-
-impl From<GraphError> for Refused {
-    fn from(e: GraphError) -> Self {
-        match e {
-            GraphError::Storage(_) | GraphError::RuleFailed { .. } | GraphError::Stopped => {
-                Refused::Failure(e.to_string())
-            }
-            other => Refused::Refusal(other.to_string()),
-        }
-    }
-}
-
-impl From<NotUnset> for Refused {
-    fn from(e: NotUnset) -> Self {
-        match e {
-            NotUnset::Refusal(words) => Refused::Refusal(words),
-            NotUnset::Graph(e) => e.into(),
-        }
-    }
-}
-
-/// A check's answer: refused in its words, or a failure below.
-fn checked(answer: Result<Result<(), String>, GraphError>) -> Result<(), Refused> {
-    answer?.map_err(Refused::Refusal)
 }
 
 /// What the unit wrote: the record as stored, read back through the batch, with the reply's named fields.
@@ -257,51 +225,6 @@ fn failed_route_conflict<R: graph::Reader + ?Sized>(
          takes part in no step and objects to nothing. Record the failed route as a statement of its own (a new \
          id) with `route_to` naming the claim it was a route to, and leave '{id}' as it is",
         parts.into_iter().collect::<Vec<_>>().join(", ")
-    )))
-}
-
-/// Whether `id` is in a line of reasoning (reflow2's `is_in_a_line_of_reasoning`): a step concludes it, it is a
-/// premise of something, or it states its kind of statement or that it is taken as given.
-fn in_a_line_of_reasoning<R: graph::Reader + ?Sized>(
-    reader: &R,
-    record: &Record,
-) -> Result<bool, GraphError> {
-    if reader
-        .links_in(&record.id, Some("CONCLUDES"))?
-        .next()
-        .is_some()
-        || reader
-            .links_out(&record.id, Some("PREMISE_OF"))?
-            .next()
-            .is_some()
-    {
-        return Ok(true);
-    }
-    Ok(record.properties.contains_key("statement_kind")
-        || record.properties.contains_key("taken_as_given"))
-}
-
-/// reflow2's `source_note`: `source` was passed, the record is in a line of reasoning, and nothing documents it.
-fn source_note<R: graph::Reader + ?Sized>(
-    reader: &R,
-    record: &Record,
-    source_given: bool,
-) -> Result<Option<String>, GraphError> {
-    if !source_given || !in_a_line_of_reasoning(reader, record)? {
-        return Ok(None);
-    }
-    if reader
-        .links_in(&record.id, Some("DOCUMENTS"))?
-        .next()
-        .is_some()
-    {
-        return Ok(None);
-    }
-    let id = &record.id;
-    Ok(Some(format!(
-        "`source` is kept as text and does not count as citing: `{id}` is cited only through an Artifact that \
-         DOCUMENTS it. Register what was read (add_artifact, with its checksum, so it is pinned) and draw \
-         `documents` from it to `{id}`; until then reasoning_report lists it as uncited."
     )))
 }
 
@@ -583,33 +506,7 @@ pub fn set_lineage(batch: &mut Batch, args: SetRequirementLineage) -> Result<Rec
 #[cfg(test)]
 mod tests {
     use super::*;
-    use graph::{Design, Expect, WriterFacts};
-    use std::time::Duration;
-
-    /// A design with its text index attached, as `tools` attaches it before the first commit, and one contributor.
-    fn design() -> (Design, Search) {
-        let d = Design::in_memory("0123456789abcdef", "test").unwrap();
-        let views = views::Views::register(&d, crate::view_definitions()).unwrap();
-        let s = Search::attach(
-            &d,
-            crate::search_definitions(),
-            &search::IndexPlace::Memory,
-            views,
-        )
-        .unwrap();
-        let mut b = d
-            .batch(Duration::from_secs(1), WriterFacts::nobody("test"))
-            .unwrap();
-        b.put_record(
-            "Contributor",
-            "who:owner",
-            Properties::from_iter([("name".to_string(), Value::String("The Owner".into()))]),
-            Expect::New,
-        )
-        .unwrap();
-        b.commit().unwrap();
-        (d, s)
-    }
+    use crate::testing::{batch, design, refusal};
 
     fn args(id: &str) -> AddRequirement {
         AddRequirement {
@@ -617,18 +514,6 @@ mod tests {
             name: Some("A coding agent can read back what it wrote".into()),
             statement: Some("A requirement written by a coding agent is found again after the program restarts.".into()),
             ..Default::default()
-        }
-    }
-
-    fn batch(d: &Design) -> Batch {
-        d.batch(Duration::from_secs(1), WriterFacts::nobody("test"))
-            .unwrap()
-    }
-
-    fn refusal(r: Result<impl std::fmt::Debug, Refused>) -> String {
-        match r {
-            Err(Refused::Refusal(words)) => words,
-            other => panic!("not refused: {other:?}"),
         }
     }
 

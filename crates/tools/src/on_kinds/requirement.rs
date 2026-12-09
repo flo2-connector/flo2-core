@@ -6,42 +6,15 @@
 //! `attach_not_drawn`, `with_source_note`, `with_capture_notes`; `set_requirement_status`: `with_approval_note`).
 //! The fields a call unset sit on the record, as reflow2's `NodeDto::unset` puts them.
 
-use serde::de::DeserializeOwned;
-use serde_json::{Map, Value, json};
+use serde_json::Value;
 
+use super::{Named, decode, nulled, refused};
 use crate::answer::Answer;
-use crate::arguments::{Transport, deserializer_refusal};
 use crate::served::Given;
 use kinds::requirement::{
-    AddRequirement, LOOP_HINT, Refused, SetRequirementLineage, SetRequirementStatus, add,
-    set_lineage, set_status,
+    AddRequirement, LOOP_HINT, SetRequirementLineage, SetRequirementStatus, add, set_lineage,
+    set_status,
 };
-
-/// The arguments sent as null, sorted, as reflow2's `Nullable` reads them: each is decoded as not given, and the
-/// unit unsets it.
-fn nulled(args: &Map<String, Value>) -> Vec<String> {
-    let mut nulled: Vec<String> = args
-        .iter()
-        .filter(|(_, v)| v.is_null())
-        .map(|(k, _)| k.clone())
-        .collect();
-    nulled.sort();
-    nulled
-}
-
-fn decode<T: DeserializeOwned>(tool: &str, args: &Map<String, Value>) -> Result<T, Answer> {
-    serde_json::from_value(Value::Object(args.clone())).map_err(|e| {
-        let text = format!("failed to deserialize parameters: {e}");
-        Answer::BadArguments(deserializer_refusal(tool, &text, Transport::Session).unwrap_or(text))
-    })
-}
-
-fn refused(r: Refused) -> Answer {
-    match r {
-        Refused::Refusal(words) => Answer::Refusal(words),
-        Refused::Failure(words) => Answer::Failure(words),
-    }
-}
 
 /// `add_requirement`.
 pub fn add_requirement(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
@@ -55,39 +28,19 @@ pub fn add_requirement(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
         Err(r) => return refused(r),
     };
     let mut reply = crate::record::shape(given.design, &added.record);
-    if !added.unset.is_empty() {
-        reply.insert("unset".into(), json!(added.unset));
+    Named {
+        unset: &added.unset,
+        drawn: &added.drawn,
+        replaced: &added.replaced,
+        judged_distinct: added.judged_distinct.as_ref(),
+        approver_not_drawn: added.approver_not_drawn.as_deref(),
+        source_note: added.source_note.as_deref(),
+        loop_hint: LOOP_HINT,
+        search_first: added.search_first.as_ref(),
+        revision: added.revision,
+        rebuilt: &added.rebuilt,
     }
-    if !added.drawn.is_empty() {
-        reply.insert("edges_drawn".into(), json!(added.drawn.drawn));
-        if !added.drawn.already_present.is_empty() {
-            reply.insert(
-                "edges_already_present".into(),
-                json!(added.drawn.already_present),
-            );
-        }
-    }
-    if !added.replaced.is_empty() {
-        reply.insert("replaced".into(), json!(added.replaced));
-    }
-    if let Some(judged) = &added.judged_distinct {
-        reply.insert("judged_distinct".into(), json!(judged));
-    }
-    if let Some(note) = added.approver_not_drawn {
-        reply.insert("approver_not_drawn".into(), Value::String(note));
-    }
-    if let Some(note) = added.source_note {
-        reply.insert("source_note".into(), Value::String(note));
-    }
-    reply.insert("loop_hint".into(), Value::String(LOOP_HINT.into()));
-    if let Some(found) = added.search_first.as_ref().filter(|f| f.speaks()) {
-        reply.insert("search_first".into(), json!(found));
-    }
-    if let Some(mut revision) = added.revision {
-        revision.edge_aware(added.drawn.drawn.len());
-        reply.insert("revision".into(), json!(revision));
-    }
-    crate::on_the_rest::search_design::report_rebuilt(&mut reply, &added.rebuilt);
+    .put(&mut reply);
     Answer::data(Value::Object(reply))
 }
 

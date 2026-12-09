@@ -1,0 +1,725 @@
+[
+ {
+  "label": "cap new with satisfies",
+  "tool": "add_capability",
+  "args": {
+   "id": "cap:a",
+   "name": "Readings survive a lost message",
+   "description": "The outdoor unit sends running totals rather than deltas, so a reading lost on the way is made good by the next.",
+   "satisfies": "req:a"
+  },
+  "reply": {
+   "edges_drawn": [
+    "cap:a SATISFIES req:a"
+   ],
+   "graph_id": "<design>",
+   "loop_hint": "loop: the step for when this batch lands was named earlier in the batch and is not repeated on every write",
+   "node_id": "cap:a",
+   "node_type": "Capability",
+   "properties": {
+    "description": "The outdoor unit sends running totals rather than deltas, so a reading lost on the way is made good by the next.",
+    "name": "Readings survive a lost message",
+    "provenance": "authored",
+    "status": "planned"
+   }
+  }
+ },
+ {
+  "label": "cap again with satisfies",
+  "tool": "add_capability",
+  "args": {
+   "id": "cap:a",
+   "satisfies": "req:a"
+  },
+  "reply": {
+   "edges_already_present": [
+    "cap:a SATISFIES req:a"
+   ],
+   "edges_drawn": [],
+   "graph_id": "<design>",
+   "loop_hint": "loop: the step for when this batch lands was named earlier in the batch and is not repeated on every write",
+   "node_id": "cap:a",
+   "node_type": "Capability",
+   "properties": {
+    "description": "The outdoor unit sends running totals rather than deltas, so a reading lost on the way is made good by the next.",
+    "name": "Readings survive a lost message",
+    "provenance": "authored",
+    "status": "planned"
+   },
+   "revision": {
+    "added": [],
+    "changed": false,
+    "edges_changed": 0,
+    "note": "This node already held exactly what this call passed; nothing moved.",
+    "prior_content_hash": "sha256:30b8486c901c737d2780de23d6ef3314a29dc19b88a36fc168a213d1b0aafc9f",
+    "replaced": []
+   }
+  }
+ },
+ {
+  "label": "cap allocated",
+  "tool": "add_capability",
+  "args": {
+   "id": "cap:d",
+   "name": "Frame carries the load",
+   "description": "The frame carries the load of every part.",
+   "allocated_to": "comp:frame"
+  },
+  "reply": {
+   "edges_drawn": [
+    "cap:d ALLOCATED_TO comp:frame"
+   ],
+   "graph_id": "<design>",
+   "loop_hint": "loop: wire satisfies to the requirement this serves",
+   "node_id": "cap:d",
+   "node_type": "Capability",
+   "properties": {
+    "description": "The frame carries the load of every part.",
+    "name": "Frame carries the load",
+    "provenance": "authored",
+    "status": "planned"
+   }
+  }
+ },
+ {
+  "label": "cap new without thread",
+  "tool": "add_capability",
+  "args": {
+   "id": "cap:c",
+   "name": "Frame holds the battery",
+   "description": "A strap on the frame holds the battery."
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "loop_hint": "loop: wire satisfies to the requirement this serves",
+   "node_id": "cap:c",
+   "node_type": "Capability",
+   "properties": {
+    "description": "A strap on the frame holds the battery.",
+    "name": "Frame holds the battery",
+    "provenance": "authored",
+    "status": "planned"
+   }
+  }
+ },
+ {
+  "label": "cap missing component",
+  "tool": "add_capability",
+  "args": {
+   "id": "cap:x",
+   "name": "X thing",
+   "description": "X does it.",
+   "allocated_to": "comp:none"
+  },
+  "refused": "no Component 'comp:none' in this design, so the thread cannot be drawn and nothing was written. Create it first, or drop the parameter and draw the edge later."
+ },
+ {
+  "label": "cap bad status",
+  "tool": "add_capability",
+  "args": {
+   "id": "cap:y",
+   "name": "Y thing",
+   "description": "Y does it.",
+   "status": "done"
+  },
+  "refused": "`add_capability` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `status`: expected one of `planned`, `in_progress`, `realized`, `verified`, or null; got the string \"done\". — `planned` (default) / `in_progress` / `realized` / `verified`. Leave it unset when designing forwards — a new capability really is planned. Set it when recording a capability that already exists, so the graph does not assert that a shipped system is entirely unbuilt.\n"
+ },
+ {
+  "label": "cap near match before thread",
+  "tool": "add_capability",
+  "args": {
+   "id": "cap:b",
+   "name": "Readings survive a lost message",
+   "description": "The outdoor unit sends running totals rather than deltas, so a reading lost on the way is made good by the next.",
+   "satisfies": "req:none"
+  },
+  "refused": "The design already says something close to this, so `cap:b` was NOT created. Read these and decide — sharpening an existing node, starting a new one and replacing an old one are different acts, and this is the moment to choose:\n\n  cap:a (Capability) — Readings survive a lost message\n\nTHREE WAYS ON, all deliberate, and whichever you take is kept on the record:\n  SHARPEN — call this same tool with the EXISTING id of a Capability above. Constructors merge, so what you pass overwrites and what you omit survives; nothing is lost and the new detail lands on the node that already holds the idea.\n  START A NEW ONE — call again with `distinct_from: [\"cap:a\"]`. The new node keeps them as the ones you read and judged a different thing.\n  REPLACE AN OLD ONE — if this one TAKES THE PLACE of a Capability above (rebuilt, re-scoped or renamed under a new node), call again with `replaces: [\"cap:a\"]`. The old node's ending is recorded, its `SATISFIES` moves to this one, and this one OBSOLETES it — so the old node no longer reads as work nobody replaced.\n\nThis is not a duplicate accusation. Saying the same thing twice in different words is sometimes real signal, which is why more than one route exists and why nothing was merged for you."
+ },
+ {
+  "label": "cap near match judged distinct",
+  "tool": "add_capability",
+  "args": {
+   "id": "cap:b",
+   "name": "Readings survive a lost message",
+   "description": "The outdoor unit sends running totals rather than deltas, so a reading lost on the way is made good by the next.",
+   "distinct_from": [
+    "cap:a"
+   ]
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000,
+       "id": "cap:a"
+      },
+      "call": "get_node",
+      "cue": "near_matches/get_node",
+      "type": "related"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "judged_distinct": {
+    "note": "cap:b records that its writer read cap:a and judged it a different thing — kept on the node as `distinct_from`, so a later reader can tell a judgement from a node nobody compared",
+    "recorded": [
+     "cap:a"
+    ]
+   },
+   "loop_hint": "loop: wire satisfies to the requirement this serves",
+   "node_id": "cap:b",
+   "node_type": "Capability",
+   "properties": {
+    "description": "The outdoor unit sends running totals rather than deltas, so a reading lost on the way is made good by the next.",
+    "distinct_from": [
+     "cap:a"
+    ],
+    "name": "Readings survive a lost message",
+    "provenance": "authored",
+    "status": "planned"
+   },
+   "search_first": {
+    "near_matches": [
+     {
+      "name": "Readings survive a lost message",
+      "node_id": "cap:a",
+      "node_type": "Capability"
+     }
+    ],
+    "note": "The design already holds these, and their wording overlaps what you just wrote. THIS IS NOT A DUPLICATE CLAIM — read them and decide. If one covers the same need, revise or link it instead (revise-design); if the overlap is only wording, ignore this."
+   }
+  }
+ },
+ {
+  "label": "cap status move",
+  "tool": "set_capability_status",
+  "args": {
+   "capability_id": "cap:a",
+   "status": "realized"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "cap:a",
+   "node_type": "Capability",
+   "properties": {
+    "description": "The outdoor unit sends running totals rather than deltas, so a reading lost on the way is made good by the next.",
+    "name": "Readings survive a lost message",
+    "provenance": "authored",
+    "status": "realized"
+   },
+   "prose_currency": {
+    "excerpt": "The outdoor unit sends running totals rather than deltas, so a reading lost on the way is made good by the next.",
+    "field": "description",
+    "note": "`status` moved planned -> realized, and this call did not touch `description` — so that prose was written while the status was planned. It is quoted above so you can judge it here rather than in another call. DOES IT STILL READ TRUE? Nothing checks this: a status and a description are two claims in one node, and only a person can say whether they still agree.",
+    "status_now": "realized",
+    "written_under_status": "planned"
+   }
+  }
+ },
+ {
+  "label": "cap status same",
+  "tool": "set_capability_status",
+  "args": {
+   "capability_id": "cap:a",
+   "status": "realized"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "cap:a",
+   "node_type": "Capability",
+   "properties": {
+    "description": "The outdoor unit sends running totals rather than deltas, so a reading lost on the way is made good by the next.",
+    "name": "Readings survive a lost message",
+    "provenance": "authored",
+    "status": "realized"
+   }
+  }
+ },
+ {
+  "label": "cap status bad",
+  "tool": "set_capability_status",
+  "args": {
+   "capability_id": "cap:a",
+   "status": "done"
+  },
+  "refused": "`set_capability_status` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `status`: expected one of `planned`, `in_progress`, `realized`, `verified`; got the string \"done\". — `planned` (default) / `in_progress` / `realized` / `verified`.\n"
+ },
+ {
+  "label": "cap status missing",
+  "tool": "set_capability_status",
+  "args": {
+   "capability_id": "cap:none",
+   "status": "realized"
+  },
+  "refused": "Node not found: Capability cap:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart."
+ },
+ {
+  "label": "dec empty name",
+  "tool": "set_decision_status",
+  "args": {
+   "decision_id": "dec:a",
+   "status": "settled",
+   "name": "  "
+  },
+  "refused": "`set_decision_status` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `status`: expected one of `proposed`, `accepted`, `deferred`, `contested`, `superseded`, `rejected`; got the string \"settled\". — `proposed` (opens a decision point) / `accepted` / `deferred` (set aside, not debt — carries an approver like `accepted`) / `contested` (kept open on purpose, both sides on the record, no verdict owed — also the owner's word, also not debt) / `superseded` / `rejected`.\n"
+ },
+ {
+  "label": "dec bad status",
+  "tool": "set_decision_status",
+  "args": {
+   "decision_id": "dec:a",
+   "status": "settled"
+  },
+  "refused": "`set_decision_status` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `status`: expected one of `proposed`, `accepted`, `deferred`, `contested`, `superseded`, `rejected`; got the string \"settled\". — `proposed` (opens a decision point) / `accepted` / `deferred` (set aside, not debt — carries an approver like `accepted`) / `contested` (kept open on purpose, both sides on the record, no verdict owed — also the owner's word, also not debt) / `superseded` / `rejected`.\n"
+ },
+ {
+  "label": "dec missing",
+  "tool": "set_decision_status",
+  "args": {
+   "decision_id": "dec:none",
+   "status": "accepted"
+  },
+  "refused": "Node not found: Decision dec:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart."
+ },
+ {
+  "label": "dec unknown approver",
+  "tool": "set_decision_status",
+  "args": {
+   "decision_id": "dec:a",
+   "status": "accepted",
+   "approver": "who:nobody"
+  },
+  "refused": "`set_decision_status`: no Contributor `who:nobody` in this design, so nothing was written. An approver who does not exist would attach the owner's authority to a name nobody can check. Create them with add_contributor first, or check the id."
+ },
+ {
+  "label": "dec accept with nobody",
+  "tool": "set_decision_status",
+  "args": {
+   "decision_id": "dec:a",
+   "status": "accepted"
+  },
+  "reply": {
+   "carries_nobodys_name": "This status is settled intent and carries NOBODY'S NAME: no `approver` was passed, so no AUTHORED_BY role=approver edge was drawn. Where rule:design-intent-moves-only-on-the-owners-word is enforced that is a red build. Re-issue with `approver` (the Contributor whose word this is), or draw authored_by(role='approver') yourself.",
+   "graph_id": "<design>",
+   "node_id": "dec:a",
+   "node_type": "Decision",
+   "properties": {
+    "decision": "Every design is kept in one store.",
+    "name": "One store holds every design",
+    "status": "accepted"
+   },
+   "settled_question_prose": {
+    "decision_id": "dec:a",
+    "governs": [
+     {
+      "excerpt": "Where designs are kept is not yet decided.",
+      "field": "statement",
+      "markers": [
+       "not yet decided"
+      ],
+      "node_id": "req:g",
+      "node_type": "Requirement"
+     }
+    ],
+    "note": "`dec:a` is now accepted, and 1 node(s) it governs still carry prose asserting the question is open — quoted above with the phrase that matched, so you can judge it here rather than in another call. DOES THAT PROSE STILL READ TRUE? Nothing checks this and nothing here claims the text is wrong: prose that QUOTES an old question, or leaves a DIFFERENT one open, is a correct node and looks identical from the outside. Only a person can tell. If it has been overtaken, the settled answer belongs in the node where the next reader will meet it — a paragraph saying a question is open outlives the decision that closed it, and the next session believes the paragraph."
+   }
+  }
+ },
+ {
+  "label": "dec accept again with approver",
+  "tool": "set_decision_status",
+  "args": {
+   "decision_id": "dec:a",
+   "status": "accepted",
+   "approver": "who:owner",
+   "acted_at": "2026-12-08",
+   "chose": "one store",
+   "name": "  OPEN: which store holds every design  "
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "name_still_reads_open": {
+    "name": "OPEN: which store holds every design",
+    "note": "This decision is `accepted` and its NAME still begins as an open question — a copy of its status written when it was one, which no settle act updates. Anything that lists decisions by name (search, what_next, a hub, where-am-i) will present a settled question as open. Retitle it in the settling call: pass `name` to set_decision_status. Or rename it now with replace_text on field `name`. Nothing is renamed for you — the name is the owner's record.",
+    "status": "accepted"
+   },
+   "node_id": "dec:a",
+   "node_type": "Decision",
+   "properties": {
+    "chose": "one store",
+    "decision": "Every design is kept in one store.",
+    "name": "OPEN: which store holds every design",
+    "status": "accepted"
+   }
+  }
+ },
+ {
+  "label": "dec defer",
+  "tool": "set_decision_status",
+  "args": {
+   "decision_id": "dec:a",
+   "status": "deferred"
+  },
+  "reply": {
+   "carries_nobodys_name": "This status is settled intent and carries NOBODY'S NAME: no `approver` was passed, so no AUTHORED_BY role=approver edge was drawn. Where rule:design-intent-moves-only-on-the-owners-word is enforced that is a red build. Re-issue with `approver` (the Contributor whose word this is), or draw authored_by(role='approver') yourself.",
+   "graph_id": "<design>",
+   "node_id": "dec:a",
+   "node_type": "Decision",
+   "properties": {
+    "chose": "one store",
+    "decision": "Every design is kept in one store.",
+    "name": "OPEN: which store holds every design",
+    "status": "deferred"
+   }
+  }
+ },
+ {
+  "label": "quality bad",
+  "tool": "set_quality_target",
+  "args": {
+   "decision_id": "dec:none",
+   "quality_target": "speed"
+  },
+  "refused": "`set_quality_target` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `quality_target`: expected one of `reliability`, `performance`, `maintainability`, `security`, `scalability`, `observability`, `testability`, `coupling`, `maturity`; got the string \"speed\". — The quality axis this design is aiming at — `reliability` / `performance` / `maintainability` / `security` / `scalability` / `observability` / `testability` / `coupling` / `maturity`. THERE IS NO WAY TO SAY \"none\", and that is deliberate: absence means nobody was asked, which is…\n"
+ },
+ {
+  "label": "quality missing",
+  "tool": "set_quality_target",
+  "args": {
+   "decision_id": "dec:none",
+   "quality_target": "security"
+  },
+  "refused": "Node not found: Decision dec:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart."
+ },
+ {
+  "label": "quality set",
+  "tool": "set_quality_target",
+  "args": {
+   "decision_id": "dec:a",
+   "quality_target": "reliability"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "dec:a",
+   "node_type": "Decision",
+   "properties": {
+    "chose": "one store",
+    "decision": "Every design is kept in one store.",
+    "name": "OPEN: which store holds every design",
+    "quality_target": "reliability",
+    "status": "deferred"
+   }
+  }
+ },
+ {
+  "label": "con new with limit",
+  "tool": "add_constraint",
+  "args": {
+   "id": "con:a",
+   "name": "The drone weighs under 250 g",
+   "statement": "The drone's take-off mass stays under 250 grams.",
+   "limit": 250,
+   "unit": "g",
+   "variables": [
+    " mass ",
+    "battery",
+    "mass"
+   ]
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "detect_gaps",
+      "cue": "loop_hint/detect_gaps",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a Constraint binds what it CONSTRAINS — wire it, then run detect_gaps",
+   "node_id": "con:a",
+   "node_type": "Constraint",
+   "properties": {
+    "category": "technical",
+    "concern": "core",
+    "direction": "maximum",
+    "limit": 250.0,
+    "name": "The drone weighs under 250 g",
+    "priority": "medium",
+    "statement": "The drone's take-off mass stays under 250 grams.",
+    "unit": "g",
+    "variables": [
+     "battery",
+     "mass"
+    ]
+   }
+  }
+ },
+ {
+  "label": "con target",
+  "tool": "add_constraint",
+  "args": {
+   "id": "con:a",
+   "constrains": [
+    {
+     "target_id": "comp:frame",
+     "contribution": 80,
+     "unit": " g ",
+     "source": "datasheet",
+     "basis": "measured"
+    }
+   ]
+  },
+  "reply": {
+   "edges_drawn": [
+    "con:a CONSTRAINS comp:frame"
+   ],
+   "graph_id": "<design>",
+   "loop_hint": "loop: a Constraint binds what it CONSTRAINS — wire it",
+   "node_id": "con:a",
+   "node_type": "Constraint",
+   "properties": {
+    "category": "technical",
+    "concern": "core",
+    "direction": "maximum",
+    "limit": 250.0,
+    "name": "The drone weighs under 250 g",
+    "priority": "medium",
+    "statement": "The drone's take-off mass stays under 250 grams.",
+    "unit": "g",
+    "variables": [
+     "battery",
+     "mass"
+    ]
+   },
+   "revision": {
+    "added": [],
+    "changed": false,
+    "edges_changed": 1,
+    "note": "This node's properties already held exactly what this call passed, so none moved (`changed: false`); the call drew 1 edge — see `edges_drawn`.",
+    "prior_content_hash": "sha256:6215b5369616bfea5f5586aec7c14f8313d2dea59a8b8358b55a3fad727baa89",
+    "replaced": []
+   }
+  }
+ },
+ {
+  "label": "con target again",
+  "tool": "add_constraint",
+  "args": {
+   "id": "con:a",
+   "constrains": [
+    {
+     "target_id": "comp:frame",
+     "source": "estimate"
+    }
+   ]
+  },
+  "reply": {
+   "edges_already_present": [
+    "con:a CONSTRAINS comp:frame"
+   ],
+   "edges_drawn": [],
+   "graph_id": "<design>",
+   "loop_hint": "loop: a Constraint binds what it CONSTRAINS — wire it",
+   "node_id": "con:a",
+   "node_type": "Constraint",
+   "properties": {
+    "category": "technical",
+    "concern": "core",
+    "direction": "maximum",
+    "limit": 250.0,
+    "name": "The drone weighs under 250 g",
+    "priority": "medium",
+    "statement": "The drone's take-off mass stays under 250 grams.",
+    "unit": "g",
+    "variables": [
+     "battery",
+     "mass"
+    ]
+   },
+   "revision": {
+    "added": [],
+    "changed": false,
+    "edges_changed": 0,
+    "note": "This node already held exactly what this call passed; nothing moved.",
+    "prior_content_hash": "sha256:6215b5369616bfea5f5586aec7c14f8313d2dea59a8b8358b55a3fad727baa89",
+    "replaced": []
+   }
+  }
+ },
+ {
+  "label": "con null constrains",
+  "tool": "add_constraint",
+  "args": {
+   "id": "con:a",
+   "constrains": null
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "loop_hint": "loop: a Constraint binds what it CONSTRAINS — wire it",
+   "node_id": "con:a",
+   "node_type": "Constraint",
+   "properties": {
+    "category": "technical",
+    "concern": "core",
+    "direction": "maximum",
+    "limit": 250.0,
+    "name": "The drone weighs under 250 g",
+    "priority": "medium",
+    "statement": "The drone's take-off mass stays under 250 grams.",
+    "unit": "g",
+    "variables": [
+     "battery",
+     "mass"
+    ]
+   },
+   "revision": {
+    "added": [],
+    "changed": false,
+    "edges_changed": 0,
+    "note": "This node already held exactly what this call passed; nothing moved.",
+    "prior_content_hash": "sha256:6215b5369616bfea5f5586aec7c14f8313d2dea59a8b8358b55a3fad727baa89",
+    "replaced": []
+   }
+  }
+ },
+ {
+  "label": "con bad margin",
+  "tool": "add_constraint",
+  "args": {
+   "id": "con:b",
+   "name": "B",
+   "statement": "B holds.",
+   "margin": -1
+  },
+  "refused": "Validation error on Constraint.margin: -1 is not a margin: headroom is zero or more, in the limit's unit; to move the limit itself, set `limit`"
+ },
+ {
+  "label": "con bad composition",
+  "tool": "add_constraint",
+  "args": {
+   "id": "con:b",
+   "name": "B",
+   "statement": "B holds.",
+   "composition": "max"
+  },
+  "refused": "`add_constraint` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `composition`: expected one of `sum`, `path`, `each`, or null; got the string \"max\". — HOW THE QUANTITY COMPOSES, which is what budget_report's verdict reads: `sum` (every contribution adds — mass, cost) or `path` (the heaviest DEPENDS_ON chain among the contributors — end-to-end latency, where parallel branches overlap) or `each` (every part meets the limit on its…\n"
+ },
+ {
+  "label": "con bad direction before margin",
+  "tool": "add_constraint",
+  "args": {
+   "id": "con:b",
+   "name": "B",
+   "statement": "B holds.",
+   "direction": "sideways",
+   "margin": -1
+  },
+  "refused": "`add_constraint` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `direction`: expected one of `maximum`, `minimum`, `setpoint`, or null; got the string \"sideways\". — `maximum` (default: total must stay at or under) / `minimum`.\n"
+ },
+ {
+  "label": "con missing target",
+  "tool": "add_constraint",
+  "args": {
+   "id": "con:b",
+   "name": "B",
+   "statement": "B holds.",
+   "constrains": [
+    {
+     "target_id": "comp:none"
+    }
+   ]
+  },
+  "refused": "no node with id \"comp:none\" exists under any type, so `target_type` cannot be resolved from it. Check the id; if you meant to CREATE this node, use its constructor."
+ },
+ {
+  "label": "con margin and composition",
+  "tool": "add_constraint",
+  "args": {
+   "id": "con:c",
+   "name": "C",
+   "statement": "C holds.",
+   "limit": 10,
+   "direction": "minimum",
+   "margin": 2,
+   "composition": "path",
+   "taken_as_given": true
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "loop_hint": "loop: a Constraint binds what it CONSTRAINS — wire it",
+   "node_id": "con:c",
+   "node_type": "Constraint",
+   "properties": {
+    "category": "technical",
+    "composition": "path",
+    "concern": "core",
+    "direction": "minimum",
+    "limit": 10.0,
+    "margin": 2.0,
+    "name": "C",
+    "priority": "medium",
+    "statement": "C holds.",
+    "taken_as_given": true
+   }
+  }
+ },
+ {
+  "label": "get con a",
+  "tool": "get_node",
+  "args": {
+   "node_id": "con:a"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "con:a",
+    "node_type": "Constraint",
+    "properties": {
+     "category": "technical",
+     "concern": "core",
+     "direction": "maximum",
+     "limit": 250.0,
+     "name": "The drone weighs under 250 g",
+     "priority": "medium",
+     "statement": "The drone's take-off mass stays under 250 grams.",
+     "unit": "g",
+     "variables": [
+      "battery",
+      "mass"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "label": "get dec a",
+  "tool": "get_node",
+  "args": {
+   "node_id": "dec:a"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "dec:a",
+    "node_type": "Decision",
+    "properties": {
+     "chose": "one store",
+     "decision": "Every design is kept in one store.",
+     "name": "OPEN: which store holds every design",
+     "quality_target": "reliability",
+     "status": "deferred"
+    }
+   }
+  }
+ }
+]
