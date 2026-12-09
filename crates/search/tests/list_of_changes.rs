@@ -207,8 +207,9 @@ fn lists_ready_together_are_taken_in_with_one_index_commit(backend: Backend) {
     open.search
         .search(&open.design.view(), "first", None, 10, None)
         .unwrap();
-    let commits = open.search.index_commits();
+    // Held first, then counted: once `hold` returns, no take-in by the worker is under way.
     open.search.hold(true);
+    let commits = open.search.index_commits();
     for i in 0..12 {
         write_req(
             &open.design,

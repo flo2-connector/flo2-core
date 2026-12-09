@@ -262,7 +262,9 @@ impl Follower {
     fn take_in_ready(&self) {
         let outcome = catch_unwind(AssertUnwindSafe(|| {
             let mut state = self.lock();
-            if state.design.is_some() {
+            // `held` is read again under the lock: a worker that passed the check before `hold` was set must not
+            // take in what was written after it.
+            if state.design.is_some() && !self.held.load(Ordering::SeqCst) {
                 let _ = self.take_in(&mut state, None);
             }
         }));
@@ -310,7 +312,9 @@ impl Follower {
         (state.checked && state.untrusted.is_none()).then_some(state.at)
     }
 
+    /// Set under the lock, so that once it returns no take-in by the worker is under way or can start while held.
     pub(crate) fn hold(&self, held: bool) {
+        let _state = self.lock();
         self.held.store(held, Ordering::SeqCst);
     }
 
