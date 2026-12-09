@@ -1,6 +1,6 @@
 //! The decision unit (detailed design 6, section 2): the read mark of whether an accepted decision has withdrawn a
-//! record, and the work of `set_decision_status` and `set_quality_target`. `add_decision` comes with the typed
-//! links, whose review relations it draws.
+//! record, and the work of `add_decision` ([`add`], which draws the typed links' review relations),
+//! `set_decision_status` and `set_quality_target`.
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-core/src/detect.rs` (`is_discontinued`, `discontinued_ids`): a record
 //! is discontinued when an ACCEPTED Decision OBSOLETES it. The definition `views` is handed is written in
@@ -25,6 +25,9 @@ use crate::{Refused, checked};
 
 /// The record type of a decision.
 pub const DECISION: &str = "Decision";
+
+pub mod add;
+pub use add::{AddDecision, DecisionAdded, add, landing_hint};
 
 /// The link an accepted decision withdraws a record with.
 pub const OBSOLETES: &str = "OBSOLETES";

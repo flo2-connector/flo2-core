@@ -2,7 +2,8 @@
 //! 7, section 2). A tool is served, and listed, only once its handler is built: build 1 of 8 serves
 //! `add_requirement` and `get_node`; build 2 adds `export_graph`, `import_graph` and `create_edge`; build 3
 //! adds `scan_nodes`, `describe_schema` and `search_design`; build 4 adds the writing tools, one unit at a time,
-//! starting with the requirement unit, then the capability and constraint units and the decision unit's moves.
+//! starting with the requirement unit, then the capability and constraint units and the decision unit's moves,
+//! the epoch, release, artifact and change-event units, and the typed links with `add_decision`.
 
 use std::sync::OnceLock;
 
@@ -80,7 +81,7 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 25] = [
+        let handlers: [(&str, Handler); 29] = [
             (
                 "add_capability",
                 Handler::Writes(crate::on_kinds::capability::add_capability),
@@ -157,8 +158,24 @@ pub fn served() -> &'static [Tool] {
                 Handler::Writes(crate::on_kinds::capability::set_capability_status),
             ),
             (
+                "add_decision",
+                Handler::Writes(crate::on_kinds::decision::add_decision),
+            ),
+            (
                 "set_decision_status",
                 Handler::Writes(crate::on_kinds::decision::set_decision_status),
+            ),
+            (
+                "governed_by",
+                Handler::Writes(crate::on_kinds::typed_links::governed_by),
+            ),
+            (
+                "authored_by",
+                Handler::Writes(crate::on_kinds::typed_links::authored_by),
+            ),
+            (
+                "review_relations",
+                Handler::Writes(crate::on_kinds::typed_links::review_relations),
             ),
             (
                 "set_quality_target",
@@ -224,10 +241,14 @@ mod tests {
             "set_artifact_checksums",
             "realizes",
             "add_change_event",
+            "add_decision",
+            "governed_by",
+            "authored_by",
+            "review_relations",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 25);
+        assert_eq!(names.len(), 29);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) => Access::Reads,

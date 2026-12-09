@@ -1,0 +1,2100 @@
+[
+ {
+  "label": "ab author",
+  "tool": "authored_by",
+  "args": {
+   "from_id": "req:a",
+   "contributor_id": "who:owner"
+  },
+  "reply": {
+   "edge_type": "AUTHORED_BY",
+   "from_id": "req:a",
+   "graph_id": "<design>",
+   "properties": {
+    "roles": [
+     "author"
+    ]
+   },
+   "to_id": "who:owner"
+  }
+ },
+ {
+  "label": "ab approver dated",
+  "tool": "authored_by",
+  "args": {
+   "from_type": "Requirement",
+   "from_id": "req:a",
+   "contributor_id": "who:owner",
+   "role": "approver",
+   "acted_at": "2026-12-01"
+  },
+  "reply": {
+   "edge_type": "AUTHORED_BY",
+   "from_id": "req:a",
+   "graph_id": "<design>",
+   "properties": {
+    "approved_at": "2026-12-01",
+    "roles": [
+     "author",
+     "approver"
+    ]
+   },
+   "to_id": "who:owner"
+  }
+ },
+ {
+  "label": "ab reviewer aliases",
+  "tool": "authored_by",
+  "args": {
+   "node_id": "req:a",
+   "to_id": "who:ann",
+   "role": "reviewer"
+  },
+  "reply": {
+   "edge_type": "AUTHORED_BY",
+   "from_id": "req:a",
+   "graph_id": "<design>",
+   "properties": {
+    "roles": [
+     "reviewer"
+    ]
+   },
+   "to_id": "who:ann"
+  }
+ },
+ {
+  "label": "ab again",
+  "tool": "authored_by",
+  "args": {
+   "from_id": "req:a",
+   "contributor_id": "who:owner",
+   "role": "author",
+   "acted_at": "2026-12-02"
+  },
+  "reply": {
+   "edge_type": "AUTHORED_BY",
+   "from_id": "req:a",
+   "graph_id": "<design>",
+   "properties": {
+    "approved_at": "2026-12-01",
+    "authored_at": "2026-12-02",
+    "roles": [
+     "author",
+     "approver"
+    ]
+   },
+   "to_id": "who:owner"
+  }
+ },
+ {
+  "label": "ab actor",
+  "tool": "authored_by",
+  "args": {
+   "from_id": "req:a",
+   "contributor_id": "act:user"
+  },
+  "refused": "Validation error on Contributor.contributor_id: 'act:user' EXISTS BUT IS AN Actor, and `authored_by` needs a Contributor — so this is a wrong TYPE, not a wrong id, and looking for a better id will not find one. The two are different on purpose: an Actor is a role the DESIGNED SYSTEM interacts with, a Contributor is a person who works on the design. To author this, call `add_contributor` for the human (its id may differ from 'act:user'), then call `authored_by` again with that id."
+ },
+ {
+  "label": "ab nobody",
+  "tool": "authored_by",
+  "args": {
+   "from_id": "req:a",
+   "contributor_id": "who:nobody"
+  },
+  "refused": "Validation error on Contributor.contributor_id: no Contributor 'who:nobody' exists yet, so there is nobody to author this. CALL `add_contributor` FIRST with id 'who:nobody', then call `authored_by` again. (reflow2 will not invent the person: authorship nobody declared is a name no colleague can ask about.)"
+ },
+ {
+  "label": "ab display name",
+  "tool": "authored_by",
+  "args": {
+   "from_id": "req:a",
+   "contributor_id": "The Owner"
+  },
+  "refused": "Validation error on Contributor.contributor_id: no Contributor has the id 'The Owner', so there is nobody to author this. `The Owner` is the display name of Contributor `who:owner`: pass its id, `who:owner`. A Contributor is named by its id, never by its display name, so that the record names one person for certain."
+ },
+ {
+  "label": "ab missing node",
+  "tool": "authored_by",
+  "args": {
+   "from_id": "req:none",
+   "contributor_id": "who:owner"
+  },
+  "refused": "no node with id \"req:none\" exists under any type, so `from_type` cannot be resolved from it. Check the id; if you meant to CREATE this node, use its constructor."
+ },
+ {
+  "label": "ab typed missing",
+  "tool": "authored_by",
+  "args": {
+   "from_type": "Requirement",
+   "from_id": "req:none",
+   "contributor_id": "who:owner"
+  },
+  "refused": "Node not found: Requirement req:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart."
+ },
+ {
+  "label": "ab bad role",
+  "tool": "authored_by",
+  "args": {
+   "from_id": "req:a",
+   "contributor_id": "who:owner",
+   "role": "boss"
+  },
+  "refused": "`authored_by` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `role`: expected one of `author`, `reviewer`, `approver`, or null; got the string \"boss\". — `author` (default) / `reviewer` / `approver`.\n"
+ },
+ {
+  "label": "get req a",
+  "tool": "get_node",
+  "args": {
+   "id": "req:a",
+   "include_edges": {
+    "edge_types": [
+     "AUTHORED_BY"
+    ]
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "AUTHORED_BY": {
+      "in": 0,
+      "out": 2
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": [
+      "AUTHORED_BY"
+     ],
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "AUTHORED_BY",
+      "from_id": "req:a",
+      "other": {
+       "name": "Ann Example",
+       "node_id": "who:ann",
+       "node_type": "Contributor"
+      },
+      "properties": {
+       "roles": [
+        "reviewer"
+       ]
+      },
+      "to_id": "who:ann"
+     },
+     {
+      "direction": "out",
+      "edge_type": "AUTHORED_BY",
+      "from_id": "req:a",
+      "other": {
+       "name": "The Owner",
+       "node_id": "who:owner",
+       "node_type": "Contributor"
+      },
+      "properties": {
+       "approved_at": "2026-12-01",
+       "authored_at": "2026-12-02",
+       "roles": [
+        "author",
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     }
+    ],
+    "matched": 2,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 2,
+    "total": 2,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "req:a",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "original",
+     "name": "No reading is lost",
+     "priority": "medium",
+     "provenance": "authored",
+     "statement": "Every reading taken reaches the store.",
+     "status": "proposed"
+    }
+   }
+  }
+ },
+ {
+  "label": "dec new",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:n1",
+   "name": "Readings are kept a week",
+   "decision": "Keep every reading for seven days.",
+   "rationale": "A day was too short."
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "call": "set_decision_status",
+      "cue": "loop_hint/set_decision_status",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a Decision lands `proposed` — only the owner's word moves it (set_decision_status)",
+   "node_id": "dec:n1",
+   "node_type": "Decision",
+   "properties": {
+    "decision": "Keep every reading for seven days.",
+    "name": "Readings are kept a week",
+    "rationale": "A day was too short.",
+    "status": "proposed"
+   }
+  }
+ },
+ {
+  "label": "dec accepted",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:n2",
+   "name": "One store holds the readings",
+   "decision": "All readings go to one store.",
+   "status": "accepted",
+   "approver": "who:owner",
+   "acted_at": "2026-12-01"
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "call": "governed_by",
+      "cue": "loop_hint/governed_by",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: this Decision stands `accepted` — it reads back as what was decided; link what it shapes with governed_by",
+   "node_id": "dec:n2",
+   "node_type": "Decision",
+   "properties": {
+    "decision": "All readings go to one store.",
+    "name": "One store holds the readings",
+    "status": "accepted"
+   }
+  }
+ },
+ {
+  "label": "dec settle unsigned",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:x",
+   "name": "Unsigned choice of a pump",
+   "decision": "Use the small pump.",
+   "status": "accepted"
+  },
+  "refused": "`add_decision` will not record a Decision past `proposed` with nobody's name on it: pass `approver` — the Contributor whose word this is — in the same call, and the signature is drawn as AUTHORED_BY role=approver. Or omit the status and let it land at the default; an agent may draft and recommend without limit, but moving intent past its landing status is the owner's act (rule:design-intent-moves-only-on-the-owners-word). Which arguments settle this tool is declared on it, under _meta[\"reflow2/settles\"]. Nothing was written."
+ },
+ {
+  "label": "dec approver proposed",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:n3",
+   "name": "The gauge reads every minute",
+   "decision": "Sample the gauge once a minute.",
+   "approver": "who:owner"
+  },
+  "reply": {
+   "approver_not_drawn": "`approver` was NOT drawn: it is the owner's signature on the status a call stores past `proposed`, and this call sets no `status`, so there was nothing for it to sign. Pass the `status` the owner chose with it to record their word.",
+   "cues": {
+    "items": [
+     {
+      "call": "set_decision_status",
+      "cue": "loop_hint/set_decision_status",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a Decision lands `proposed` — only the owner's word moves it (set_decision_status)",
+   "node_id": "dec:n3",
+   "node_type": "Decision",
+   "properties": {
+    "decision": "Sample the gauge once a minute.",
+    "name": "The gauge reads every minute",
+    "status": "proposed"
+   }
+  }
+ },
+ {
+  "label": "dec bad status",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:x",
+   "name": "A choice",
+   "decision": "Choose.",
+   "status": "maybe"
+  },
+  "refused": "`add_decision` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `status`: expected one of `proposed`, `accepted`, `deferred`, `contested`, `superseded`, `rejected`, or null; got the string \"maybe\". — The status to land in when the owner's word is in hand: `proposed` (default) / `accepted` / `deferred` (set aside, not debt) / `contested` (kept open on purpose, both sides on the record, not debt) / `superseded` / `rejected`. Stored as given, on create and revise. `accepted`, `d…\n"
+ },
+ {
+  "label": "dec bad kind",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:x",
+   "name": "A choice",
+   "decision": "Choose.",
+   "kind": "musing"
+  },
+  "refused": "`add_decision` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `kind`: expected one of `exploratory`, `choice`, or null; got the string \"musing\". — `exploratory` (an idea being turned over, NOT claimed as intent) or `choice` (a decision somebody actually faced). Omitted means nobody said; it is not `choice` and there is no default. `exploratory` turns on the near-match check (`related_to`). Set it in this call, not a follow-…\n"
+ },
+ {
+  "label": "dec missing decision",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:x",
+   "name": "Only a name"
+  },
+  "refused": "`decision` is required to CREATE Decision 'dec:x', and no such node exists yet to take it from. These are optional only when REVISING a node that already holds it — which is what lets you correct one field without re-sending the others. If you meant to create this node, pass `decision`; if you meant to revise an existing one, check the id for a typo."
+ },
+ {
+  "label": "dec unknown approver",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:x",
+   "name": "A choice",
+   "decision": "Choose.",
+   "status": "accepted",
+   "approver": "who:none"
+  },
+  "refused": "`add_decision`: no Contributor `who:none` in this design, so nothing was written. An approver who does not exist would attach the owner's authority to a name nobody can check. Create them with add_contributor first, or check the id."
+ },
+ {
+  "label": "dec revise",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:n1",
+   "rationale": "A day lost readings on a weekend."
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "call": "set_decision_status",
+      "cue": "loop_hint/set_decision_status",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a Decision lands `proposed` — only the owner's word moves it (set_decision_status)",
+   "node_id": "dec:n1",
+   "node_type": "Decision",
+   "properties": {
+    "decision": "Keep every reading for seven days.",
+    "name": "Readings are kept a week",
+    "rationale": "A day lost readings on a weekend.",
+    "status": "proposed"
+   },
+   "revision": {
+    "added": [],
+    "changed": true,
+    "edges_changed": 0,
+    "note": "This call REPLACED 1 property on a node that already existed — and the state it replaced IS PRESERVED, in `snap:epoch:preserved-on-write:dec:n1`. Nothing is lost and the history is right, so there is nothing to do about it.",
+    "prior_content_hash": "sha256:8a5839b4138579e95371f6b1b09343cc663d9bbe4c352a4f82220bbf37ba0bbb",
+    "prior_state_preserved_in": "snap:epoch:preserved-on-write:dec:n1",
+    "replaced": [
+     {
+      "after_chars": 33,
+      "field": "rationale",
+      "prior": "A day was too short.",
+      "prior_chars": 20
+     }
+    ]
+   }
+  }
+ },
+ {
+  "label": "dec related",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:n4",
+   "name": "The valve closes on a fault",
+   "decision": "Close the valve whenever a fault is read.",
+   "related_to": [
+    {
+     "relation": "DEPENDS_ON",
+     "other_id": "dec:n2",
+     "evidence": "The fault is read from the one store."
+    },
+    {
+     "relation": "RISKS",
+     "other_id": "req:far",
+     "other_type": "Requirement",
+     "other_design": "abcdef0123456789",
+     "other_name": "Far requirement",
+     "evidence": "Closing may starve the far side."
+    }
+   ]
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "call": "set_decision_status",
+      "cue": "loop_hint/set_decision_status",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "edges_drawn": [
+    "dec:n4 RISKS xref:abcdef0123456789:req:far",
+    "dec:n4 DEPENDS_ON dec:n2"
+   ],
+   "graph_id": "<design>",
+   "loop_hint": "loop: a Decision lands `proposed` — only the owner's word moves it (set_decision_status)",
+   "node_id": "dec:n4",
+   "node_type": "Decision",
+   "properties": {
+    "decision": "Close the valve whenever a fault is read.",
+    "name": "The valve closes on a fault",
+    "status": "proposed"
+   }
+  }
+ },
+ {
+  "label": "dec no relation note",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:n5",
+   "name": "The pump has a spare",
+   "decision": "Keep a second pump ready to start.",
+   "no_relation_note": "Searched pump and spare; nothing near."
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "call": "set_decision_status",
+      "cue": "loop_hint/set_decision_status",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a Decision lands `proposed` — only the owner's word moves it (set_decision_status)",
+   "node_id": "dec:n5",
+   "node_type": "Decision",
+   "properties": {
+    "decision": "Keep a second pump ready to start.",
+    "name": "The pump has a spare",
+    "no_relation_note": "Searched pump and spare; nothing near.",
+    "status": "proposed"
+   }
+  }
+ },
+ {
+  "label": "dec empty related",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:x",
+   "name": "The tank is steel",
+   "decision": "Build the tank in steel plate.",
+   "related_to": []
+  },
+  "refused": "Validation error on Decision.no_relation_note: a review needs an outcome: either the relations you drew, or a note saying what you searched and why nothing was honest. Recording neither leaves this node indistinguishable from one nobody has opened, which is the state this call exists to rule out."
+ },
+ {
+  "label": "dec authored",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:n6",
+   "name": "Alarms sound in the hall",
+   "decision": "Put the alarm bell in the hall.",
+   "authored_by": [
+    {
+     "contributor_id": "who:ann",
+     "role": "author",
+     "acted_at": "2026-12-03"
+    }
+   ],
+   "documented_by": [
+    {
+     "artifact_id": "art:a",
+     "doc_kind": "adr"
+    }
+   ]
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "call": "set_decision_status",
+      "cue": "loop_hint/set_decision_status",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "edges_drawn": [
+    "dec:n6 AUTHORED_BY who:ann",
+    "art:a DOCUMENTS dec:n6"
+   ],
+   "graph_id": "<design>",
+   "loop_hint": "loop: a Decision lands `proposed` — only the owner's word moves it (set_decision_status)",
+   "node_id": "dec:n6",
+   "node_type": "Decision",
+   "properties": {
+    "decision": "Put the alarm bell in the hall.",
+    "name": "Alarms sound in the hall",
+    "status": "proposed"
+   }
+  }
+ },
+ {
+  "label": "dec authored again",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:n6",
+   "authored_by": [
+    {
+     "contributor_id": "who:ann",
+     "role": "reviewer"
+    }
+   ],
+   "documented_by": [
+    {
+     "artifact_id": "art:a"
+    }
+   ]
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "call": "set_decision_status",
+      "cue": "loop_hint/set_decision_status",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "edges_already_present": [
+    "dec:n6 AUTHORED_BY who:ann",
+    "art:a DOCUMENTS dec:n6"
+   ],
+   "edges_drawn": [],
+   "graph_id": "<design>",
+   "loop_hint": "loop: a Decision lands `proposed` — only the owner's word moves it (set_decision_status)",
+   "node_id": "dec:n6",
+   "node_type": "Decision",
+   "properties": {
+    "decision": "Put the alarm bell in the hall.",
+    "name": "Alarms sound in the hall",
+    "status": "proposed"
+   },
+   "revision": {
+    "added": [],
+    "changed": false,
+    "edges_changed": 0,
+    "note": "This node already held exactly what this call passed; nothing moved.",
+    "prior_content_hash": "sha256:80ddf06e86623e34542e6b310761152244b8b23eec1135466e1e66b5ccdaf875",
+    "replaced": []
+   }
+  }
+ },
+ {
+  "label": "dec documented missing",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:n6",
+   "documented_by": [
+    {
+     "artifact_id": "art:none"
+    }
+   ]
+  },
+  "refused": "Node not found: Artifact art:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart."
+ },
+ {
+  "label": "dec authored nobody",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:n6",
+   "authored_by": [
+    {
+     "contributor_id": "who:nobody"
+    }
+   ]
+  },
+  "refused": "Validation error on Contributor.contributor_id: no Contributor 'who:nobody' exists yet, so there is nobody to author this. CALL `add_contributor` FIRST with id 'who:nobody', then call `authored_by` again. (reflow2 will not invent the person: authorship nobody declared is a name no colleague can ask about.)"
+ },
+ {
+  "label": "get dec n6",
+  "tool": "get_node",
+  "args": {
+   "id": "dec:n6",
+   "include_edges": {
+    "edge_types": [
+     "AUTHORED_BY",
+     "DOCUMENTS"
+    ]
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "AUTHORED_BY": {
+      "in": 0,
+      "out": 1
+     },
+     "DOCUMENTS": {
+      "in": 1,
+      "out": 0
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": [
+      "AUTHORED_BY",
+      "DOCUMENTS"
+     ],
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:n6",
+      "other": {
+       "name": "Ann Example",
+       "node_id": "who:ann",
+       "node_type": "Contributor"
+      },
+      "properties": {
+       "authored_at": "2026-12-03",
+       "roles": [
+        "author",
+        "reviewer"
+       ]
+      },
+      "to_id": "who:ann"
+     },
+     {
+      "direction": "in",
+      "edge_type": "DOCUMENTS",
+      "from_id": "art:a",
+      "other": {
+       "name": "store.md",
+       "node_id": "art:a",
+       "node_type": "Artifact"
+      },
+      "properties": {
+       "doc_kind": "adr"
+      },
+      "to_id": "dec:n6"
+     }
+    ],
+    "matched": 2,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 2,
+    "total": 2,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "dec:n6",
+    "node_type": "Decision",
+    "properties": {
+     "decision": "Put the alarm bell in the hall.",
+     "name": "Alarms sound in the hall",
+     "status": "proposed"
+    }
+   }
+  }
+ },
+ {
+  "label": "dec hole",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:h1",
+   "name": "Which way to close the gap",
+   "decision": "Close it by bounding the flow.",
+   "hole": "req:a",
+   "serves": "req:b",
+   "closing_it": "closes"
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "call": "set_decision_status",
+      "cue": "loop_hint/set_decision_status",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a Decision lands `proposed` — only the owner's word moves it (set_decision_status)",
+   "node_id": "dec:h1",
+   "node_type": "Decision",
+   "properties": {
+    "closing_it": "closes",
+    "decision": "Close it by bounding the flow.",
+    "hole": "req:a",
+    "name": "Which way to close the gap",
+    "serves": "req:b",
+    "status": "proposed"
+   }
+  }
+ },
+ {
+  "label": "dec closing no serves",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:x",
+   "name": "A hole",
+   "decision": "Close it.",
+   "closing_it": "narrows"
+  },
+  "refused": "`closing_it: narrows` says what closing 'dec:x' does to the claim it serves, and it names none: pass `serves` with that claim's id (or the decision point of the hole above it). The target's own hole serves nothing and leaves `closing_it` out. Nothing was written"
+ },
+ {
+  "label": "dec closing bad",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:x",
+   "name": "A hole",
+   "decision": "Close it.",
+   "closing_it": "opens",
+   "serves": "req:b"
+  },
+  "refused": "`add_decision` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `closing_it`: expected one of `closes`, `narrows`, `restates`, or null; got the string \"opens\". — Proof hole's decision point: what closing the hole does to the claim it `serves`. `closes`: a premise that finishes a route to it. `narrows`: a special case or a class ruled out (such as a counterexample pruning); it cannot close the claim. `restates`: an equivalent form; closing…\n"
+ },
+ {
+  "label": "dec hole self",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:x",
+   "name": "A hole",
+   "decision": "Close it.",
+   "hole": "dec:x"
+  },
+  "refused": "`hole` names 'dec:x' itself: a hole's decision point names the claim it is the hole for and the claim it serves, never itself. Nothing was written"
+ },
+ {
+  "label": "dec hole nothing",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:x",
+   "name": "A hole",
+   "decision": "Close it.",
+   "serves": "req:none"
+  },
+  "refused": "`serves` names 'req:none', which names no node in this design. Record that claim first, or check the id. Nothing was written"
+ },
+ {
+  "label": "dec hole equals serves",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:x",
+   "name": "A hole",
+   "decision": "Close it.",
+   "hole": "req:a",
+   "serves": "req:a"
+  },
+  "refused": "`serves` and `hole` both name 'req:a': a hole serves a claim ABOVE it, never the claim it is the hole for. Nothing was written"
+ },
+ {
+  "label": "dec serves null",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:h1",
+   "serves": null,
+   "closing_it": "narrows"
+  },
+  "refused": "`closing_it: narrows` says what closing 'dec:h1' does to the claim it serves, and it names none: pass `serves` with that claim's id (or the decision point of the hole above it). The target's own hole serves nothing and leaves `closing_it` out. Nothing was written"
+ },
+ {
+  "label": "dec replaces",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:n7",
+   "name": "The pump has two spares",
+   "decision": "Keep two pumps ready to start.",
+   "replaces": [
+    "dec:n5"
+   ]
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "call": "set_decision_status",
+      "cue": "loop_hint/set_decision_status",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "edges_drawn": [
+    "dec:n7 OBSOLETES dec:n5"
+   ],
+   "graph_id": "<design>",
+   "loop_hint": "loop: a Decision lands `proposed` — only the owner's word moves it (set_decision_status)",
+   "node_id": "dec:n7",
+   "node_type": "Decision",
+   "properties": {
+    "decision": "Keep two pumps ready to start.",
+    "name": "The pump has two spares",
+    "status": "proposed"
+   },
+   "replaced": [
+    {
+     "change_event": "chg:replaced:dec:n5:by:dec:n7",
+     "ending": "chg:replaced:dec:n5:by:dec:n7 records dec:n5's ending as a deprecation that removed it from the live design; snap:epoch:preserved-on-write:dec:n5 holds its final state and edges, so what moved is still on its timeline",
+     "moved": [],
+     "replaced": "dec:n5",
+     "retired_by": "dec:n7 OBSOLETES dec:n5",
+     "snapshot": "snap:epoch:preserved-on-write:dec:n5",
+     "standing": "dec:n5 still counts until dec:n7 is accepted — an ACCEPTED Decision that OBSOLETES a node withdraws it, and dec:n7 stands `proposed`; only the owner's word moves it (set_decision_status with their approver)",
+     "stays_on_replaced": []
+    }
+   ]
+  }
+ },
+ {
+  "label": "dec near match",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:x",
+   "name": "Readings are kept for a week",
+   "decision": "Keep every reading for seven days in the store."
+  },
+  "refused": "The design already says something close to this, so `dec:x` was NOT created. Read these and decide — sharpening an existing node, starting a new one and replacing an old one are different acts, and this is the moment to choose:\n\n  dec:n1 (Decision) — Readings are kept a week\n\nTHREE WAYS ON, all deliberate, and whichever you take is kept on the record:\n  SHARPEN — call this same tool with the EXISTING id of a Decision above. Constructors merge, so what you pass overwrites and what you omit survives; nothing is lost and the new detail lands on the node that already holds the idea.\n  START A NEW ONE — call again with `distinct_from: [\"dec:n1\"]`. The new node keeps them as the ones you read and judged a different thing.\n  REPLACE AN OLD ONE — if this one TAKES THE PLACE of a Decision above (rebuilt, re-scoped or renamed under a new node), call again with `replaces: [\"dec:n1\"]`. The old node's ending is recorded, and this one OBSOLETES it — so the old node no longer reads as work nobody replaced.\n\nThis is not a duplicate accusation. Saying the same thing twice in different words is sometimes real signal, which is why more than one route exists and why nothing was merged for you."
+ },
+ {
+  "label": "dec near exploratory",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:e1",
+   "name": "Readings are kept for a week",
+   "decision": "Keep every reading for seven days in the store.",
+   "kind": "exploratory",
+   "distinct_from": [
+    "dec:n1"
+   ]
+  },
+  "refused": "You have read these to decide they are not DUPLICATES. Say whether any is RELATED, in this same call — the judgement is the deliberate act, and it is lost if it waits for a second one:\n\n  dec:n1 (Decision) — Readings are kept a week\n\nTWO WAYS ON, both complete answers. DRAW THEM — pass `related_to` with the relations you judged real, each carrying its `evidence`. Or SAY NOTHING WAS — pass `no_relation_note` with what you looked at and why none of these is honestly related.\n\n🛑 NEVER INVENT A RELATION TO GET PAST THIS. A false neighbour is worse than a missing one, because anything searching by neighbourhood repeats it forever; the note is the honest route and is not the weaker one. An idea nothing resembles is never asked this at all."
+ },
+ {
+  "label": "dec near exploratory noted",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:e1",
+   "name": "Readings are kept for a week",
+   "decision": "Keep every reading for seven days in the store.",
+   "kind": "exploratory",
+   "distinct_from": [
+    "dec:n1"
+   ],
+   "no_relation_note": "Same span, different reason: this one is about audits."
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "call": "set_decision_status",
+      "cue": "loop_hint/set_decision_status",
+      "type": "owed"
+     },
+     {
+      "args": {
+       "budget_chars": 4000,
+       "id": "dec:n1"
+      },
+      "call": "get_node",
+      "cue": "near_matches/get_node",
+      "type": "related"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "judged_distinct": {
+    "note": "dec:e1 records that its writer read dec:n1 and judged it a different thing — kept on the node as `distinct_from`, so a later reader can tell a judgement from a node nobody compared",
+    "recorded": [
+     "dec:n1"
+    ]
+   },
+   "loop_hint": "loop: a Decision lands `proposed` — only the owner's word moves it (set_decision_status)",
+   "node_id": "dec:e1",
+   "node_type": "Decision",
+   "properties": {
+    "decision": "Keep every reading for seven days in the store.",
+    "distinct_from": [
+     "dec:n1"
+    ],
+    "kind": "exploratory",
+    "name": "Readings are kept for a week",
+    "no_relation_note": "Same span, different reason: this one is about audits.",
+    "status": "proposed"
+   },
+   "search_first": {
+    "near_matches": [
+     {
+      "name": "Readings are kept a week",
+      "node_id": "dec:n1",
+      "node_type": "Decision"
+     }
+    ],
+    "note": "The design already holds these, and their wording overlaps what you just wrote. THIS IS NOT A DUPLICATE CLAIM — read them and decide. If one covers the same need, revise or link it instead (revise-design); if the overlap is only wording, ignore this."
+   }
+  }
+ },
+ {
+  "label": "dec name open",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:o1",
+   "name": "OPEN: where the bell hangs",
+   "decision": "The bell hangs by the door.",
+   "status": "accepted",
+   "approver": "who:owner"
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "call": "governed_by",
+      "cue": "loop_hint/governed_by",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: this Decision stands `accepted` — it reads back as what was decided; link what it shapes with governed_by",
+   "name_still_reads_open": {
+    "name": "OPEN: where the bell hangs",
+    "note": "This decision is `accepted` and its NAME still begins as an open question — a copy of its status written when it was one, which no settle act updates. Anything that lists decisions by name (search, what_next, a hub, where-am-i) will present a settled question as open. Retitle it in the settling call: pass `name` to set_decision_status. Or rename it now with replace_text on field `name`. Nothing is renamed for you — the name is the owner's record.",
+    "status": "accepted"
+   },
+   "node_id": "dec:o1",
+   "node_type": "Decision",
+   "properties": {
+    "decision": "The bell hangs by the door.",
+    "name": "OPEN: where the bell hangs",
+    "status": "accepted"
+   }
+  }
+ },
+ {
+  "label": "dec markup",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:m1",
+   "name": "The lid is bolted",
+   "decision": "Bolt the lid shut. <parameter name=\"rationale\">It rattles"
+  },
+  "reply": {
+   "absorbed_markup": {
+    "field": "decision",
+    "lost": [
+     "rationale"
+    ],
+    "note": "`decision` CONTAINS WHAT LOOKS LIKE THE OPENING OF `rationale`, AND `rationale` DID NOT ARRIVE — so this call probably malformed its own tool-call markup and that parameter was swallowed into the prose. THE NODE WAS WRITTEN ANYWAY and is exactly as you see it; nothing was refused. Read `decision` back: if it ends in tool-call markup, re-send this call with `rationale` as its own parameter. A node whose `rationale` is missing because it was swallowed reads as one somebody chose not to write, and no detector can tell those apart."
+   },
+   "cues": {
+    "items": [
+     {
+      "call": "set_decision_status",
+      "cue": "loop_hint/set_decision_status",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a Decision lands `proposed` — only the owner's word moves it (set_decision_status)",
+   "node_id": "dec:m1",
+   "node_type": "Decision",
+   "properties": {
+    "decision": "Bolt the lid shut. <parameter name=\"rationale\">It rattles",
+    "name": "The lid is bolted",
+    "status": "proposed"
+   }
+  }
+ },
+ {
+  "label": "dec contested",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:c1",
+   "name": "Paint the tank green",
+   "decision": "The tank is painted green.",
+   "status": "contested",
+   "approver": "who:owner"
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "call": "governed_by",
+      "cue": "loop_hint/governed_by",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: this Decision stands `contested` — kept open on purpose by the owner's word: both sides stay on the record, no verdict is owed, and it counts as no debt; govern each side of the dispute by it (governed_by)",
+   "node_id": "dec:c1",
+   "node_type": "Decision",
+   "properties": {
+    "decision": "The tank is painted green.",
+    "name": "Paint the tank green",
+    "status": "contested"
+   }
+  }
+ },
+ {
+  "label": "dec rejected",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:r1",
+   "name": "Paint the tank red",
+   "decision": "The tank is painted red.",
+   "status": "rejected",
+   "approver": "who:owner"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "loop_hint": "loop: this Decision stands `rejected` — retired rather than settled; say what replaced it (OBSOLETES / EVOLVES_INTO) so a reader can follow the road",
+   "node_id": "dec:r1",
+   "node_type": "Decision",
+   "properties": {
+    "decision": "The tank is painted red.",
+    "name": "Paint the tank red",
+    "status": "rejected"
+   }
+  }
+ },
+ {
+  "label": "dec null rationale",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:n1",
+   "rationale": null
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "call": "set_decision_status",
+      "cue": "loop_hint/set_decision_status",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a Decision lands `proposed` — only the owner's word moves it (set_decision_status)",
+   "node_id": "dec:n1",
+   "node_type": "Decision",
+   "properties": {
+    "decision": "Keep every reading for seven days.",
+    "name": "Readings are kept a week",
+    "status": "proposed"
+   },
+   "revision": {
+    "added": [],
+    "changed": true,
+    "edges_changed": 0,
+    "note": "⚠️ THIS CALL REMOVED 33 CHARACTER(S) OF TEXT: `rationale` 33 → 0 chars (−33). That may be exactly what you meant. It is reported because a rewrite that drops a paragraph and one that does not used to produce the same reply, and two paragraphs were lost that way in one session before anybody noticed. The prior value of each field is in `replaced` above. This call REPLACED 1 property on a node that already existed — and the state it replaced IS PRESERVED, in `snap:epoch:preserved-on-write:dec:n1:r2`. Nothing is lost and the history is right, so there is nothing to do about it.",
+    "prior_content_hash": "sha256:dbcafb165fe4aee7be4823b1c2fc0902a3268dfb8575f10baed319b735fbaca8",
+    "prior_state_preserved_in": "snap:epoch:preserved-on-write:dec:n1:r2",
+    "removed": [
+     "rationale"
+    ],
+    "replaced": [
+     {
+      "field": "rationale",
+      "prior": "A day lost readings on a weekend.",
+      "prior_chars": 33
+     }
+    ],
+    "shortened": [
+     {
+      "after_chars": 0,
+      "before_chars": 33,
+      "field": "rationale",
+      "removed_chars": 33
+     }
+    ]
+   },
+   "unset": [
+    "rationale"
+   ]
+  }
+ },
+ {
+  "label": "dec kind choice",
+  "tool": "add_decision",
+  "args": {
+   "id": "dec:k1",
+   "name": "The hall light is on a timer",
+   "decision": "A timer switches the hall light.",
+   "kind": "choice"
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "call": "set_decision_status",
+      "cue": "loop_hint/set_decision_status",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a Decision lands `proposed` — only the owner's word moves it (set_decision_status)",
+   "node_id": "dec:k1",
+   "node_type": "Decision",
+   "properties": {
+    "decision": "A timer switches the hall light.",
+    "kind": "choice",
+    "name": "The hall light is on a timer",
+    "status": "proposed"
+   }
+  }
+ },
+ {
+  "label": "gov plain",
+  "tool": "governed_by",
+  "args": {
+   "from_id": "req:a",
+   "to_id": "dec:n1"
+  },
+  "reply": {
+   "edge_type": "GOVERNED_BY",
+   "from_id": "req:a",
+   "graph_id": "<design>",
+   "properties": {},
+   "to_id": "dec:n1"
+  }
+ },
+ {
+  "label": "gov note",
+  "tool": "governed_by",
+  "args": {
+   "from_id": "req:a",
+   "to_id": "dec:n1",
+   "note": "The week is why nothing is lost."
+  },
+  "reply": {
+   "edge_type": "GOVERNED_BY",
+   "from_id": "req:a",
+   "graph_id": "<design>",
+   "properties": {
+    "note": "The week is why nothing is lost."
+   },
+   "to_id": "dec:n1"
+  }
+ },
+ {
+  "label": "gov parks proposed",
+  "tool": "governed_by",
+  "args": {
+   "from_id": "req:b",
+   "to_id": "dec:n1",
+   "ruling": "parks"
+  },
+  "reply": {
+   "edge_type": "GOVERNED_BY",
+   "from_id": "req:b",
+   "graph_id": "<design>",
+   "parks": {
+    "in_force": false,
+    "note": "Recorded, and it PARKS NOTHING YET: `dec:n1` is `proposed`, and only an ACCEPTED Decision parks — a musing must not suppress a finding. Every finding that reads parking keeps reporting `req:b` until the ruling is accepted; settling it is the owner's act (set_decision_status with `approver`).",
+    "ruling_status": "proposed"
+   },
+   "properties": {
+    "ruling": "parks"
+   },
+   "to_id": "dec:n1"
+  }
+ },
+ {
+  "label": "gov parks accepted",
+  "tool": "governed_by",
+  "args": {
+   "node_id": "req:b",
+   "to_id": "dec:n2",
+   "ruling": "parks",
+   "note": "Order is the store's."
+  },
+  "reply": {
+   "edge_type": "GOVERNED_BY",
+   "from_id": "req:b",
+   "graph_id": "<design>",
+   "parks": {
+    "in_force": true,
+    "ruling_status": "accepted"
+   },
+   "properties": {
+    "note": "Order is the store's.",
+    "ruling": "parks"
+   },
+   "to_id": "dec:n2"
+  }
+ },
+ {
+  "label": "gov parks requirement",
+  "tool": "governed_by",
+  "args": {
+   "from_id": "req:b",
+   "to_id": "req:a",
+   "ruling": "parks"
+  },
+  "refused": "`governed_by` will not record `req:b` parked under `req:a`: that id holds a Requirement, and only an ACCEPTED Decision parks anything — every reader of a parks ruling asks exactly that, so this edge would be a claim none of them ever honours. Point `ruling: parks` at the Decision that says why the state is deliberate (settle it with set_decision_status and `approver`), or leave `ruling` out to record that this node is simply shaped by `req:a`. Nothing was written."
+ },
+ {
+  "label": "gov parks nothing",
+  "tool": "governed_by",
+  "args": {
+   "from_id": "req:b",
+   "to_type": "Decision",
+   "to_id": "dec:none",
+   "ruling": "parks"
+  },
+  "refused": "`governed_by` will not record `req:b` parked under `dec:none`: that id holds no node at all, and only an ACCEPTED Decision parks anything — every reader of a parks ruling asks exactly that, so this edge would be a claim none of them ever honours. Point `ruling: parks` at the Decision that says why the state is deliberate (settle it with set_decision_status and `approver`), or leave `ruling` out to record that this node is simply shaped by `dec:none`. Nothing was written."
+ },
+ {
+  "label": "gov held",
+  "tool": "governed_by",
+  "args": {
+   "from_id": "req:b",
+   "to_id": "dec:c1",
+   "ruling": "held"
+  },
+  "reply": {
+   "edge_type": "GOVERNED_BY",
+   "from_id": "req:b",
+   "graph_id": "<design>",
+   "properties": {
+    "ruling": "held"
+   },
+   "to_id": "dec:c1"
+  }
+ },
+ {
+  "label": "gov settled prose",
+  "tool": "governed_by",
+  "args": {
+   "from_id": "req:q",
+   "to_id": "dec:n2"
+  },
+  "reply": {
+   "edge_type": "GOVERNED_BY",
+   "from_id": "req:q",
+   "graph_id": "<design>",
+   "properties": {},
+   "settled_question_prose": {
+    "decision_id": "dec:n2",
+    "governs": [
+     {
+      "excerpt": "Where readings are kept is not yet decided.",
+      "field": "statement",
+      "markers": [
+       "not yet decided"
+      ],
+      "node_id": "req:q",
+      "node_type": "Requirement"
+     }
+    ],
+    "note": "`dec:n2` is now accepted, and 1 node(s) it governs still carry prose asserting the question is open — quoted above with the phrase that matched, so you can judge it here rather than in another call. DOES THAT PROSE STILL READ TRUE? Nothing checks this and nothing here claims the text is wrong: prose that QUOTES an old question, or leaves a DIFFERENT one open, is a correct node and looks identical from the outside. Only a person can tell. If it has been overtaken, the settled answer belongs in the node where the next reader will meet it — a paragraph saying a question is open outlives the decision that closed it, and the next session believes the paragraph."
+   },
+   "to_id": "dec:n2"
+  }
+ },
+ {
+  "label": "gov missing from",
+  "tool": "governed_by",
+  "args": {
+   "from_id": "x:none",
+   "to_id": "dec:n1"
+  },
+  "refused": "no node with id \"x:none\" exists under any type, so `from_type` cannot be resolved from it. Check the id; if you meant to CREATE this node, use its constructor."
+ },
+ {
+  "label": "gov keeps note",
+  "tool": "governed_by",
+  "args": {
+   "from_id": "req:a",
+   "to_id": "dec:n1",
+   "ruling": null
+  },
+  "reply": {
+   "edge_type": "GOVERNED_BY",
+   "from_id": "req:a",
+   "graph_id": "<design>",
+   "properties": {
+    "note": "The week is why nothing is lost."
+   },
+   "to_id": "dec:n1"
+  }
+ },
+ {
+  "label": "get req b",
+  "tool": "get_node",
+  "args": {
+   "id": "req:b",
+   "include_edges": {
+    "edge_types": [
+     "GOVERNED_BY"
+    ]
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "GOVERNED_BY": {
+      "in": 0,
+      "out": 3
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": [
+      "GOVERNED_BY"
+     ],
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "GOVERNED_BY",
+      "from_id": "req:b",
+      "other": {
+       "name": "Paint the tank green",
+       "node_id": "dec:c1",
+       "node_type": "Decision"
+      },
+      "properties": {
+       "ruling": "held"
+      },
+      "to_id": "dec:c1"
+     },
+     {
+      "direction": "out",
+      "edge_type": "GOVERNED_BY",
+      "from_id": "req:b",
+      "other": {
+       "name": "Readings are kept a week",
+       "node_id": "dec:n1",
+       "node_type": "Decision"
+      },
+      "properties": {
+       "ruling": "parks"
+      },
+      "to_id": "dec:n1"
+     },
+     {
+      "direction": "out",
+      "edge_type": "GOVERNED_BY",
+      "from_id": "req:b",
+      "other": {
+       "name": "One store holds the readings",
+       "node_id": "dec:n2",
+       "node_type": "Decision"
+      },
+      "properties": {
+       "note": "Order is the store's.",
+       "ruling": "parks"
+      },
+      "to_id": "dec:n2"
+     }
+    ],
+    "matched": 3,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 3,
+    "total": 3,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "req:b",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "original",
+     "name": "Readings arrive in order",
+     "priority": "medium",
+     "provenance": "authored",
+     "statement": "Readings reach the store in the order they were taken.",
+     "status": "proposed"
+    },
+    "reason_to_exist": {
+     "governed_by": [
+      {
+       "acceptance": "contested",
+       "decision": "dec:c1",
+       "name": "Paint the tank green",
+       "support": "contested",
+       "why": "the decision is contested, by design: both sides are kept and no verdict is owed"
+      }
+     ],
+     "lineage": "original",
+     "note": "WHY THIS REQUIREMENT EXISTS, read apart from whether it is delivered: the Decision(s) it is GOVERNED_BY, each with its support (the owner's acceptance, and beside it the verdict of the chain that concludes the Decision, when one does). A requirement is never the conclusion of its Decision's chain; its delivery is read on its own. A `derived` requirement exists because of these Decisions, whether it is a technical necessity one forced or the owner's words chosen through one: when a Decision loses its support or is re-opened, the requirement may lose its reason to exist. An `original` or `decomposed` one is its owner's word or its parent's piece, and these Decisions shape it.",
+     "reads": "not_settled"
+    }
+   }
+  }
+ },
+ {
+  "label": "rr draw",
+  "tool": "review_relations",
+  "args": {
+   "node_id": "dec:n1",
+   "links": [
+    {
+     "relation": "DEPENDS_ON",
+     "other_id": "req:a",
+     "evidence": "Keeping needs the reading first."
+    }
+   ]
+  },
+  "reply": {
+   "already_present": [],
+   "drawn": [
+    "dec:n1 DEPENDS_ON req:a"
+   ],
+   "node_id": "dec:n1",
+   "node_type": "Decision",
+   "state": "linked"
+  }
+ },
+ {
+  "label": "rr again",
+  "tool": "review_relations",
+  "args": {
+   "node_id": "dec:n1",
+   "links": [
+    {
+     "relation": "DEPENDS_ON",
+     "other_id": "req:a",
+     "evidence": "Same."
+    }
+   ]
+  },
+  "reply": {
+   "already_present": [
+    "dec:n1 DEPENDS_ON req:a"
+   ],
+   "drawn": [],
+   "node_id": "dec:n1",
+   "node_type": "Decision",
+   "state": "linked"
+  }
+ },
+ {
+  "label": "rr incoming",
+  "tool": "review_relations",
+  "args": {
+   "node_type": "Decision",
+   "node_id": "dec:n1",
+   "links": [
+    {
+     "relation": "BLOCKS",
+     "other_id": "req:b",
+     "evidence": "Order must hold before a week is kept.",
+     "incoming": true
+    }
+   ]
+  },
+  "reply": {
+   "already_present": [],
+   "drawn": [
+    "req:b BLOCKS dec:n1"
+   ],
+   "node_id": "dec:n1",
+   "node_type": "Decision",
+   "state": "linked"
+  }
+ },
+ {
+  "label": "rr supporting",
+  "tool": "review_relations",
+  "args": {
+   "node_id": "dec:n1",
+   "links": [
+    {
+     "relation": "CONTRADICTS",
+     "other_id": "dec:n3",
+     "evidence": "Both say how often.",
+     "alignment": "supporting"
+    }
+   ]
+  },
+  "reply": {
+   "already_present": [],
+   "drawn": [
+    "dec:n1 CONTRADICTS dec:n3"
+   ],
+   "node_id": "dec:n1",
+   "node_type": "Decision",
+   "state": "linked"
+  }
+ },
+ {
+  "label": "rr stored differs",
+  "tool": "review_relations",
+  "args": {
+   "node_id": "dec:n1",
+   "links": [
+    {
+     "relation": "CONTRADICTS",
+     "other_id": "dec:n3",
+     "evidence": "Both say how often.",
+     "alignment": "conceding"
+    }
+   ]
+  },
+  "refused": "Validation error on edge CONTRADICTS.alignment: 'dec:n1' CONTRADICTS 'dec:n3' is already stored with `alignment` supporting, and this link says conceding. review_relations draws a relation and never revises one, so it will not report this as already present. To restate the stored edge, call create_edge with edge_type CONTRADICTS, the same two ends, and props carrying `alignment` conceding AND the stored `evidence` again — create_edge replaces the edge's properties, so evidence left out is lost."
+ },
+ {
+  "label": "rr stored same",
+  "tool": "review_relations",
+  "args": {
+   "node_id": "dec:n1",
+   "links": [
+    {
+     "relation": "CONTRADICTS",
+     "other_id": "dec:n3",
+     "evidence": "x",
+     "alignment": "supporting"
+    }
+   ]
+  },
+  "reply": {
+   "already_present": [
+    "dec:n1 CONTRADICTS dec:n3"
+   ],
+   "drawn": [],
+   "node_id": "dec:n1",
+   "node_type": "Decision",
+   "state": "linked"
+  }
+ },
+ {
+  "label": "rr undeclared prop",
+  "tool": "review_relations",
+  "args": {
+   "node_id": "dec:n1",
+   "links": [
+    {
+     "relation": "DEPENDS_ON",
+     "other_id": "req:b",
+     "evidence": "x",
+     "alignment": "opposing"
+    }
+   ]
+  },
+  "refused": "Validation error on edge DEPENDS_ON.alignment: the DEPENDS_ON to 'req:b' cannot set `alignment`: DEPENDS_ON does not declare it with a default. A link sets only the properties its relation would otherwise default; DEPENDS_ON takes `optional` (true or false) and `weight_basis` (estimated, evidence, measured)."
+ },
+ {
+  "label": "rr takes none",
+  "tool": "review_relations",
+  "args": {
+   "node_id": "dec:n1",
+   "links": [
+    {
+     "relation": "BLOCKS",
+     "other_id": "dec:n3",
+     "evidence": "x",
+     "optional": true
+    }
+   ]
+  },
+  "refused": "Validation error on edge BLOCKS.optional: the BLOCKS to 'dec:n3' cannot set `optional`: BLOCKS does not declare it with a default. A link sets only the properties its relation would otherwise default; BLOCKS takes none."
+ },
+ {
+  "label": "rr causes basis",
+  "tool": "review_relations",
+  "args": {
+   "node_id": "dec:n1",
+   "links": [
+    {
+     "relation": "CAUSES",
+     "other_id": "dec:n3",
+     "evidence": "x",
+     "basis": "causal",
+     "validation_status": "validated"
+    }
+   ]
+  },
+  "reply": {
+   "already_present": [],
+   "drawn": [
+    "dec:n1 CAUSES dec:n3"
+   ],
+   "node_id": "dec:n1",
+   "node_type": "Decision",
+   "state": "linked"
+  }
+ },
+ {
+  "label": "rr depends optional",
+  "tool": "review_relations",
+  "args": {
+   "node_id": "dec:n3",
+   "links": [
+    {
+     "relation": "DEPENDS_ON",
+     "other_id": "req:b",
+     "evidence": "x",
+     "optional": true,
+     "weight_basis": "measured"
+    }
+   ]
+  },
+  "reply": {
+   "already_present": [],
+   "drawn": [
+    "dec:n3 DEPENDS_ON req:b"
+   ],
+   "node_id": "dec:n3",
+   "node_type": "Decision",
+   "state": "linked"
+  }
+ },
+ {
+  "label": "rr no outcome",
+  "tool": "review_relations",
+  "args": {
+   "node_id": "dec:n1",
+   "links": []
+  },
+  "refused": "Validation error on Decision.no_relation_note: a review needs an outcome: either the relations you drew, or a note saying what you searched and why nothing was honest. Recording neither leaves this node indistinguishable from one nobody has opened, which is the state this call exists to rule out."
+ },
+ {
+  "label": "rr note only",
+  "tool": "review_relations",
+  "args": {
+   "node_id": "dec:n2",
+   "note": "  Searched store and readings; nothing honest.  "
+  },
+  "reply": {
+   "already_present": [],
+   "drawn": [],
+   "node_id": "dec:n2",
+   "node_type": "Decision",
+   "note": "Searched store and readings; nothing honest.",
+   "state": "reviewed_unlinked"
+  }
+ },
+ {
+  "label": "rr note with link",
+  "tool": "review_relations",
+  "args": {
+   "node_id": "dec:n3",
+   "note": "a note",
+   "links": [
+    {
+     "relation": "ANTICIPATES",
+     "other_id": "req:a",
+     "evidence": "x"
+    }
+   ]
+  },
+  "reply": {
+   "already_present": [],
+   "drawn": [
+    "dec:n3 ANTICIPATES req:a"
+   ],
+   "node_id": "dec:n3",
+   "node_type": "Decision",
+   "state": "linked"
+  }
+ },
+ {
+  "label": "rr self",
+  "tool": "review_relations",
+  "args": {
+   "node_id": "dec:n1",
+   "links": [
+    {
+     "relation": "DUPLICATES",
+     "other_id": "dec:n1",
+     "evidence": "x"
+    }
+   ]
+  },
+  "refused": "Validation error on Decision.other_id: 'dec:n1' cannot be related to itself."
+ },
+ {
+  "label": "rr no evidence",
+  "tool": "review_relations",
+  "args": {
+   "node_id": "dec:n1",
+   "links": [
+    {
+     "relation": "MASKS",
+     "other_id": "req:a",
+     "evidence": "   "
+    }
+   ]
+  },
+  "refused": "Validation error on Decision.evidence: the MASKS to 'req:a' needs its reason in one sentence — a relation with no evidence is an assertion the next reader can neither check nor overturn."
+ },
+ {
+  "label": "rr not a relation",
+  "tool": "review_relations",
+  "args": {
+   "node_id": "dec:n1",
+   "links": [
+    {
+     "relation": "SATISFIES",
+     "other_id": "req:a",
+     "evidence": "x"
+    }
+   ]
+  },
+  "refused": "`review_relations` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `links[0].relation`: expected one of `CONTRADICTS`, `EVOLVES_INTO`, `DEPENDS_ON`, `CAUSES`, `TRIGGERS`, `BLOCKS`, `DUPLICATES`, `ANTICIPATES`, `OBSOLETES`, `RISKS`, `MITIGATES`, `MASKS`, `VIOLATES`; got the string \"SATISFIES\". — `CONTRADICTS` (both cannot hold) / `EVOLVES_INTO` (the older thought, grown up) / `DEPENDS_ON` (worth something only if the other lands first) / `CAUSES` / `TRIGGERS` (taking one forces the other) / `BLOCKS` / `DUPLICATES` (the same thing said twice, for different reasons: link,…\n"
+ },
+ {
+  "label": "rr missing other",
+  "tool": "review_relations",
+  "args": {
+   "node_id": "dec:n1",
+   "links": [
+    {
+     "relation": "MASKS",
+     "other_type": "Requirement",
+     "other_id": "req:none",
+     "evidence": "x"
+    }
+   ]
+  },
+  "refused": "Node not found: Requirement req:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart."
+ },
+ {
+  "label": "rr unresolved other",
+  "tool": "review_relations",
+  "args": {
+   "node_id": "dec:n1",
+   "links": [
+    {
+     "relation": "MASKS",
+     "other_id": "req:none",
+     "evidence": "x"
+    }
+   ]
+  },
+  "refused": "no node with id \"req:none\" exists under any type, so `other_type` cannot be resolved from it. Check the id; if you meant to CREATE this node, use its constructor."
+ },
+ {
+  "label": "rr missing node",
+  "tool": "review_relations",
+  "args": {
+   "node_type": "Decision",
+   "node_id": "dec:none",
+   "links": [
+    {
+     "relation": "MASKS",
+     "other_id": "req:a",
+     "evidence": "x"
+    }
+   ]
+  },
+  "refused": "Node not found: Decision dec:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart."
+ },
+ {
+  "label": "rr cross design",
+  "tool": "review_relations",
+  "args": {
+   "node_id": "dec:n2",
+   "links": [
+    {
+     "relation": "MITIGATES",
+     "other_id": "req:far2",
+     "other_type": "Requirement",
+     "other_design": "abcdef0123456789",
+     "evidence": "The far side is covered."
+    },
+    {
+     "relation": "VIOLATES",
+     "other_id": "req:b",
+     "evidence": "x"
+    }
+   ]
+  },
+  "reply": {
+   "already_present": [],
+   "drawn": [
+    "dec:n2 VIOLATES req:b",
+    "dec:n2 MITIGATES xref:abcdef0123456789:req:far2"
+   ],
+   "node_id": "dec:n2",
+   "node_type": "Decision",
+   "state": "linked"
+  }
+ },
+ {
+  "label": "rr cross blank id",
+  "tool": "review_relations",
+  "args": {
+   "node_id": "dec:n2",
+   "links": [
+    {
+     "relation": "MITIGATES",
+     "other_id": "  ",
+     "other_design": "abcdef0123456789",
+     "evidence": "x"
+    }
+   ]
+  },
+  "refused": "Validation error on Resource.other_design: a link into another design needs that design's id and the node's id there"
+ },
+ {
+  "label": "get xref",
+  "tool": "get_node",
+  "args": {
+   "id": "xref:abcdef0123456789:req:far2"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "xref:abcdef0123456789:req:far2",
+    "node_type": "Resource",
+    "properties": {
+     "design_graph_id": "abcdef0123456789",
+     "design_node_id": "req:far2",
+     "design_node_type": "Requirement",
+     "name": "req:far2 (in design abcdef0123456789)",
+     "resource_type": "design-node-reference"
+    }
+   }
+  }
+ },
+ {
+  "label": "get dec n2",
+  "tool": "get_node",
+  "args": {
+   "id": "dec:n2"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "dec:n2",
+    "node_type": "Decision",
+    "properties": {
+     "decision": "All readings go to one store.",
+     "name": "One store holds the readings",
+     "no_relation_note": "Searched store and readings; nothing honest.",
+     "status": "accepted"
+    }
+   }
+  }
+ },
+ {
+  "label": "failed route premise",
+  "tool": "create_edge",
+  "args": {
+   "edge_type": "PREMISE_OF",
+   "from_id": "st:f",
+   "to_id": "inf:s"
+  },
+  "refused": "Validation error on edge PREMISE_OF.endpoints: 'st:f' is a failed route (statement_kind `failed_route`): a record of a route that was tried and fails. It supports nothing and refutes nothing, so it is never a premise or an assumption of a step. What the route rested on goes in its `route_rests_on`; the claim it tried to reach in its `route_to`, where reasoning_report reads it. If what blocks the route also tells against a claim, record that as an objection of its own\n\nNo edge type names both Requirement and Inference, but 1 of the 19 below (listed first) name one side exactly and are open on the other by design — for its pair such an edge is the modelled fit, not a loophole; read its `hint`. The rest accept the pair only through a `*` wildcard on both sides.\n\nEdge types that accept this pair, the modelled fits first:\n  PREMISE_OF (one end named, the other open by design) — * -> Inference — draw it with `create_edge`\n      Source is one of the premises the target Inference combines by its rule. A cycle through PREMISE_OF and CONCLUDES is circular reasoning and is refused when written. A closed chain of equivalences (A ⇒ B ⇒ C ⇒ A) is still a valid proof: record each implication as a statement of its own and make it a premise beside its antecedent, so the support stays acyclic.\n  ANTICIPATES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source plans for or foreshadows a future target need.\n  BLOCKS (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source prevents or stalls target.\n  CAUSES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source brings about or makes target possible — a cause or an enabling condition (event/decision → outcome).\n  CONTRADICTS (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Two decisions/requirements/claims that conflict (or, with alignment=supporting, reinforce).\n  DEPENDS_ON (via * on both ends — tolerated, not modelled) — * -> * — draw it with `depends_on` or `review_relations`\n      Source needs target to function. Between Capabilities this forms the functional DAG (must stay acyclic); also valid Component→Component.\n  DUPLICATES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source and target cover the same ground (candidate for consolidation). `basis` says whether a human asserted it or a heuristic suspected it — only `asserted` may be merged.\n  EQUIVALENT_TO (via * on both ends — tolerated, not modelled) — * -> * — draw it with `create_edge`\n      Two STATEMENTS a cited or proven biconditional shows equivalent: each holds exactly when the other does (RH and Robin's inequality; the Lagarias criterion). NOT DUPLICATES — they are two statements with two meanings, and nothing ever offers them for a merge (propose_heal and apply_heal refuse it, as for COMPLEMENTS). It changes NEITHER SIDE'S READING: an open conjecture stays open, and neither side becomes conditional on the other, because no truth is read across it. A what-if on one side reaches the other (propagate_from walks it both ways). A step whose premise is equivalent to its conclusion only restates the gap it would close, and reads `circular` (dec:idea-speculate-the-bridge-that-would-close-a-gap-then-test-it, option c). Draw it once, either way round: it reads the same both ways.\n  EVOLVES_INTO (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source is an earlier form that becomes target over time.\n  GATED_ON (via * on both ends — tolerated, not modelled) — * -> * — draw it with `create_edge`\n      An increment (a Release, a Capability, a Requirement) cannot be delivered until the technology at the far end reaches `min_level` on the `kind` ladder. THE EDGE IS THE THRESHOLD, and that placement is load-bearing: one increment can demand TRL 7 of one technology and TRL 4 of another, and the same technology can be demanded at different levels by a demonstrator and by a fielded increment — which a single property on either endpoint could not express. It is also the reason a derived roadmap can NAME what decided it.\n  GOVERNED_BY (via * on both ends — tolerated, not modelled) — * -> * — draw it with `governed_by`\n      Source node is shaped or constrained by a target Decision, DesignRule or Requirement. Anything in the design may be governed, which is why the source stays open.\n  INVALIDATES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `invalidates`\n      Source RECORD makes a target FINDING stale — a repair against the check that found it, a change against the observation that measured it. It says the finding's result can no longer be read as current; it does NOT say what is true instead, which only a re-run or a re-measurement can. Draw it from whatever recorded the work (a Constraint, a ChangeEvent, a Decision) to whatever recorded the finding (a Verification, a TemporalFact).\n  … and 7 more — call `describe_schema`.\n\nCall `describe_schema` for the full vocabulary."
+ },
+ {
+  "label": "failed route objects",
+  "tool": "create_edge",
+  "args": {
+   "edge_type": "CONTRADICTS",
+   "from_id": "st:f",
+   "to_id": "st:c"
+  },
+  "refused": "Validation error on edge CONTRADICTS.endpoints: 'st:f' is a failed route (statement_kind `failed_route`): a record of a route that was tried and fails. It supports nothing and refutes nothing, so it is never an objection. What the route rested on goes in its `route_rests_on`; the claim it tried to reach in its `route_to`, where reasoning_report reads it. If what blocks the route also tells against a claim, record that as an objection of its own\n\n1 edge type(s) explicitly model Requirement -> Requirement; these are listed first. Any others accept the pair via a `*` wildcard endpoint.\n\nEdge types that accept this pair, the modelled fits first:\n  DECOMPOSES (exact) — Requirement|Resource -> Requirement|Resource — draw it with `decomposes`\n      Child DECOMPOSES parent: a 1:1 split of one requirement into smaller testable pieces that adds no new information (\"the app must have a checkout system\" becomes enter-a-card, apply-a-discount, receive-a- receipt). Distinct from a DERIVED requirement, which adds new technical necessity nobody asked for and hangs off the Decision that forced it, not off a parent goal. The direction is child→parent so a leaf can find its ancestry without the parent enumerating its children, and because satisfying every child is what satisfies the parent — delivery rolls UP this edge.\n  GOVERNED_BY (declared for this pair) — * -> * — draw it with `governed_by`\n      Source node is shaped or constrained by a target Decision, DesignRule or Requirement. Anything in the design may be governed, which is why the source stays open.\n  VIOLATES (declared for this pair) — * -> * — draw it with `review_relations`\n      Source breaks a Constraint/DesignRule/Requirement target.\n  ANTICIPATES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source plans for or foreshadows a future target need.\n  BLOCKS (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source prevents or stalls target.\n  CAUSES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source brings about or makes target possible — a cause or an enabling condition (event/decision → outcome).\n  CONTRADICTS (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Two decisions/requirements/claims that conflict (or, with alignment=supporting, reinforce).\n  DEPENDS_ON (via * on both ends — tolerated, not modelled) — * -> * — draw it with `depends_on` or `review_relations`\n      Source needs target to function. Between Capabilities this forms the functional DAG (must stay acyclic); also valid Component→Component.\n  DUPLICATES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source and target cover the same ground (candidate for consolidation). `basis` says whether a human asserted it or a heuristic suspected it — only `asserted` may be merged.\n  EQUIVALENT_TO (via * on both ends — tolerated, not modelled) — * -> * — draw it with `create_edge`\n      Two STATEMENTS a cited or proven biconditional shows equivalent: each holds exactly when the other does (RH and Robin's inequality; the Lagarias criterion). NOT DUPLICATES — they are two statements with two meanings, and nothing ever offers them for a merge (propose_heal and apply_heal refuse it, as for COMPLEMENTS). It changes NEITHER SIDE'S READING: an open conjecture stays open, and neither side becomes conditional on the other, because no truth is read across it. A what-if on one side reaches the other (propagate_from walks it both ways). A step whose premise is equivalent to its conclusion only restates the gap it would close, and reads `circular` (dec:idea-speculate-the-bridge-that-would-close-a-gap-then-test-it, option c). Draw it once, either way round: it reads the same both ways.\n  EVOLVES_INTO (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source is an earlier form that becomes target over time.\n  GATED_ON (via * on both ends — tolerated, not modelled) — * -> * — draw it with `create_edge`\n      An increment (a Release, a Capability, a Requirement) cannot be delivered until the technology at the far end reaches `min_level` on the `kind` ladder. THE EDGE IS THE THRESHOLD, and that placement is load-bearing: one increment can demand TRL 7 of one technology and TRL 4 of another, and the same technology can be demanded at different levels by a demonstrator and by a fielded increment — which a single property on either endpoint could not express. It is also the reason a derived roadmap can NAME what decided it.\n  … and 7 more — call `describe_schema`.\n\nCall `describe_schema` for the full vocabulary."
+ },
+ {
+  "label": "failed route supports",
+  "tool": "create_edge",
+  "args": {
+   "edge_type": "CONTRADICTS",
+   "from_id": "st:f",
+   "to_id": "st:c",
+   "props": {
+    "alignment": "supporting"
+   }
+  },
+  "reply": {
+   "edge_type": "CONTRADICTS",
+   "from_id": "st:f",
+   "graph_id": "<design>",
+   "properties": {
+    "alignment": "supporting"
+   },
+   "to_id": "st:c"
+  }
+ },
+ {
+  "label": "step second conclusion",
+  "tool": "create_edge",
+  "args": {
+   "edge_type": "CONCLUDES",
+   "from_id": "inf:s",
+   "to_id": "st:d"
+  },
+  "refused": "Validation error on edge CONCLUDES.endpoints: 'inf:s' already concludes 'st:c'. One Inference concludes exactly one node; to support 'st:d' too, record a second step (add_inference)\n\nNo edge type names both Inference and Requirement. 2 of the 19 below DECLARE they are for this pair and are listed first; 1 more name one side exactly and are open on the other by design. For this pair either is the modelled fit rather than a loophole — read the `hint`. The rest accept the pair only through a `*` wildcard on both sides.\n\nEdge types that accept this pair, the modelled fits first:\n  GOVERNED_BY (declared for this pair) — * -> * — draw it with `governed_by`\n      Source node is shaped or constrained by a target Decision, DesignRule or Requirement. Anything in the design may be governed, which is why the source stays open.\n  VIOLATES (declared for this pair) — * -> * — draw it with `review_relations`\n      Source breaks a Constraint/DesignRule/Requirement target.\n  CONCLUDES (one end named, the other open by design) — Inference -> * — draw it with `create_edge`\n      The source Inference concludes the target: the target holds when the step's rule holds over its premises. One step, one conclusion.\n  ANTICIPATES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source plans for or foreshadows a future target need.\n  BLOCKS (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source prevents or stalls target.\n  CAUSES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source brings about or makes target possible — a cause or an enabling condition (event/decision → outcome).\n  CONTRADICTS (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Two decisions/requirements/claims that conflict (or, with alignment=supporting, reinforce).\n  DEPENDS_ON (via * on both ends — tolerated, not modelled) — * -> * — draw it with `depends_on` or `review_relations`\n      Source needs target to function. Between Capabilities this forms the functional DAG (must stay acyclic); also valid Component→Component.\n  DUPLICATES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source and target cover the same ground (candidate for consolidation). `basis` says whether a human asserted it or a heuristic suspected it — only `asserted` may be merged.\n  EQUIVALENT_TO (via * on both ends — tolerated, not modelled) — * -> * — draw it with `create_edge`\n      Two STATEMENTS a cited or proven biconditional shows equivalent: each holds exactly when the other does (RH and Robin's inequality; the Lagarias criterion). NOT DUPLICATES — they are two statements with two meanings, and nothing ever offers them for a merge (propose_heal and apply_heal refuse it, as for COMPLEMENTS). It changes NEITHER SIDE'S READING: an open conjecture stays open, and neither side becomes conditional on the other, because no truth is read across it. A what-if on one side reaches the other (propagate_from walks it both ways). A step whose premise is equivalent to its conclusion only restates the gap it would close, and reads `circular` (dec:idea-speculate-the-bridge-that-would-close-a-gap-then-test-it, option c). Draw it once, either way round: it reads the same both ways.\n  EVOLVES_INTO (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source is an earlier form that becomes target over time.\n  GATED_ON (via * on both ends — tolerated, not modelled) — * -> * — draw it with `create_edge`\n      An increment (a Release, a Capability, a Requirement) cannot be delivered until the technology at the far end reaches `min_level` on the `kind` ladder. THE EDGE IS THE THRESHOLD, and that placement is load-bearing: one increment can demand TRL 7 of one technology and TRL 4 of another, and the same technology can be demanded at different levels by a demonstrator and by a fielded increment — which a single property on either endpoint could not express. It is also the reason a derived roadmap can NAME what decided it.\n  … and 7 more — call `describe_schema`.\n\nCall `describe_schema` for the full vocabulary."
+ },
+ {
+  "label": "step circle",
+  "tool": "create_edge",
+  "args": {
+   "edge_type": "PREMISE_OF",
+   "from_id": "st:c",
+   "to_id": "inf:s"
+  },
+  "refused": "Validation error on edge PREMISE_OF.endpoints: this would be circular reasoning: 'inf:s' already supports 'st:c' (inf:s → st:c), so 'st:c' supporting 'inf:s' closes a circle with no ground, and its verdict could never be computed. A closed chain of equivalences (A ⇒ B ⇒ C ⇒ A) is still a valid proof: record each implication as a statement of its own (A ⇒ B, B ⇒ C, C ⇒ A) and make it a premise beside its antecedent, so each step is modus ponens and the support stays acyclic.\n\nNo edge type names both Requirement and Inference, but 1 of the 19 below (listed first) name one side exactly and are open on the other by design — for its pair such an edge is the modelled fit, not a loophole; read its `hint`. The rest accept the pair only through a `*` wildcard on both sides.\n\nEdge types that accept this pair, the modelled fits first:\n  PREMISE_OF (one end named, the other open by design) — * -> Inference — draw it with `create_edge`\n      Source is one of the premises the target Inference combines by its rule. A cycle through PREMISE_OF and CONCLUDES is circular reasoning and is refused when written. A closed chain of equivalences (A ⇒ B ⇒ C ⇒ A) is still a valid proof: record each implication as a statement of its own and make it a premise beside its antecedent, so the support stays acyclic.\n  ANTICIPATES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source plans for or foreshadows a future target need.\n  BLOCKS (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source prevents or stalls target.\n  CAUSES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source brings about or makes target possible — a cause or an enabling condition (event/decision → outcome).\n  CONTRADICTS (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Two decisions/requirements/claims that conflict (or, with alignment=supporting, reinforce).\n  DEPENDS_ON (via * on both ends — tolerated, not modelled) — * -> * — draw it with `depends_on` or `review_relations`\n      Source needs target to function. Between Capabilities this forms the functional DAG (must stay acyclic); also valid Component→Component.\n  DUPLICATES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source and target cover the same ground (candidate for consolidation). `basis` says whether a human asserted it or a heuristic suspected it — only `asserted` may be merged.\n  EQUIVALENT_TO (via * on both ends — tolerated, not modelled) — * -> * — draw it with `create_edge`\n      Two STATEMENTS a cited or proven biconditional shows equivalent: each holds exactly when the other does (RH and Robin's inequality; the Lagarias criterion). NOT DUPLICATES — they are two statements with two meanings, and nothing ever offers them for a merge (propose_heal and apply_heal refuse it, as for COMPLEMENTS). It changes NEITHER SIDE'S READING: an open conjecture stays open, and neither side becomes conditional on the other, because no truth is read across it. A what-if on one side reaches the other (propagate_from walks it both ways). A step whose premise is equivalent to its conclusion only restates the gap it would close, and reads `circular` (dec:idea-speculate-the-bridge-that-would-close-a-gap-then-test-it, option c). Draw it once, either way round: it reads the same both ways.\n  EVOLVES_INTO (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source is an earlier form that becomes target over time.\n  GATED_ON (via * on both ends — tolerated, not modelled) — * -> * — draw it with `create_edge`\n      An increment (a Release, a Capability, a Requirement) cannot be delivered until the technology at the far end reaches `min_level` on the `kind` ladder. THE EDGE IS THE THRESHOLD, and that placement is load-bearing: one increment can demand TRL 7 of one technology and TRL 4 of another, and the same technology can be demanded at different levels by a demonstrator and by a fielded increment — which a single property on either endpoint could not express. It is also the reason a derived roadmap can NAME what decided it.\n  GOVERNED_BY (via * on both ends — tolerated, not modelled) — * -> * — draw it with `governed_by`\n      Source node is shaped or constrained by a target Decision, DesignRule or Requirement. Anything in the design may be governed, which is why the source stays open.\n  INVALIDATES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `invalidates`\n      Source RECORD makes a target FINDING stale — a repair against the check that found it, a change against the observation that measured it. It says the finding's result can no longer be read as current; it does NOT say what is true instead, which only a re-run or a re-measurement can. Draw it from whatever recorded the work (a Constraint, a ChangeEvent, a Decision) to whatever recorded the finding (a Verification, a TemporalFact).\n  … and 7 more — call `describe_schema`.\n\nCall `describe_schema` for the full vocabulary."
+ },
+ {
+  "label": "step again",
+  "tool": "create_edge",
+  "args": {
+   "edge_type": "PREMISE_OF",
+   "from_id": "st:p",
+   "to_id": "inf:s"
+  },
+  "reply": {
+   "edge_type": "PREMISE_OF",
+   "from_id": "st:p",
+   "graph_id": "<design>",
+   "properties": {},
+   "to_id": "inf:s"
+  }
+ },
+ {
+  "label": "get st c",
+  "tool": "get_node",
+  "args": {
+   "id": "st:c"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "foundations": {
+     "capped": false,
+     "foundations": [
+      {
+       "id": "st:p",
+       "node_type": "Requirement",
+       "truth": "unknown",
+       "why": "not delivered, and its status (proposed) says neither met nor dropped"
+      }
+     ],
+     "honest_limit": "These foundations show what this conclusion follows from — the terminal premises (axioms) its inference chain ultimately rests on. They never say the axioms are right: in an abstract design they are chosen principles or values, and they may be contested by design.",
+     "total": 1
+    },
+    "graph_id": "<design>",
+    "node_id": "st:c",
+    "node_type": "Requirement",
+    "proof_status": {
+     "confirmed_steps": 0,
+     "counts": "total_steps is the distinct steps under this claim's holding lines, each counted once however many lines share it; confirmed_steps and unconfirmed_steps split those. The status is judged line by line: proven when every step of one holding line, shared ones included, is confirmed.",
+     "status": "unproven",
+     "total_steps": 0,
+     "unconfirmed_steps": 0,
+     "why": "no derivation holds"
+    },
+    "properties": {
+     "lineage": "original",
+     "name": "Water flows",
+     "priority": "medium",
+     "provenance": "authored",
+     "statement": "Water flows.",
+     "statement_kind": "proposition",
+     "status": "proposed"
+    },
+    "statement_reading": {
+     "kind": "proposition",
+     "reads": "unproven",
+     "why": "no derivation holds"
+    }
+   }
+  }
+ },
+ {
+  "label": "get req a plain",
+  "tool": "get_node",
+  "args": {
+   "id": "req:b"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "req:b",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "original",
+     "name": "Readings arrive in order",
+     "priority": "medium",
+     "provenance": "authored",
+     "statement": "Readings reach the store in the order they were taken.",
+     "status": "proposed"
+    },
+    "reason_to_exist": {
+     "governed_by": [
+      {
+       "acceptance": "contested",
+       "decision": "dec:c1",
+       "name": "Paint the tank green",
+       "support": "contested",
+       "why": "the decision is contested, by design: both sides are kept and no verdict is owed"
+      }
+     ],
+     "lineage": "original",
+     "note": "WHY THIS REQUIREMENT EXISTS, read apart from whether it is delivered: the Decision(s) it is GOVERNED_BY, each with its support (the owner's acceptance, and beside it the verdict of the chain that concludes the Decision, when one does). A requirement is never the conclusion of its Decision's chain; its delivery is read on its own. A `derived` requirement exists because of these Decisions, whether it is a technical necessity one forced or the owner's words chosen through one: when a Decision loses its support or is re-opened, the requirement may lose its reason to exist. An `original` or `decomposed` one is its owner's word or its parent's piece, and these Decisions shape it.",
+     "reads": "not_settled"
+    }
+   }
+  }
+ }
+]

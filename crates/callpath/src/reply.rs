@@ -91,7 +91,7 @@ mod tests {
         assert_eq!(e.code.0, -32602);
         assert_eq!(
             e.message,
-            "tool not found: no tool named `no_such_tool` is served. The tools served here: `add_artifact`, `add_capability`, `add_change_event`, `add_constraint`, `add_epoch`, `add_release`, `add_requirement`, `create_edge`, `describe_schema`, `export_graph`, `get_node`, `import_graph`, `link_artifact`, `plan_epoch`, `realizes`, `release_includes_all`, `scan_nodes`, `search_design`, `set_artifact_checksums`, `set_capability_status`, `set_decision_status`, `set_quality_target`, `set_requirement_lineage`, `set_requirement_status`, `snapshot_before_change`."
+            "tool not found: no tool named `no_such_tool` is served. The tools served here: `add_artifact`, `add_capability`, `add_change_event`, `add_constraint`, `add_decision`, `add_epoch`, `add_release`, `add_requirement`, `authored_by`, `create_edge`, `describe_schema`, `export_graph`, `get_node`, `governed_by`, `import_graph`, `link_artifact`, `plan_epoch`, `realizes`, `release_includes_all`, `review_relations`, `scan_nodes`, `search_design`, `set_artifact_checksums`, `set_capability_status`, `set_decision_status`, `set_quality_target`, `set_requirement_lineage`, `set_requirement_status`, `snapshot_before_change`."
         );
     }
 

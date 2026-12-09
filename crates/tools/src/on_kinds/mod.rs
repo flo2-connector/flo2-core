@@ -18,6 +18,7 @@ pub mod constraint;
 pub mod decision;
 pub mod epoch;
 pub mod requirement;
+pub mod typed_links;
 
 /// The arguments sent as null, sorted, as reflow2's `Nullable` reads them: each is decoded as not given, and the
 /// unit unsets it.

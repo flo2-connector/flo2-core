@@ -3,13 +3,15 @@
 //!
 //! What is worked out when a record is read in full (interface 4, section 7) is added by [`decorate`]:
 //! whether an accepted decision has withdrawn it (`discontinued`, on every type), and a component's
-//! `built_reading`. No kind registers a read rule with `graph` yet, so both are asked of their units
-//! directly. reflow2's other readings are not carried, to start: how a claim, a step or a failed route
-//! reads, what a claim rests on and whether it is proved, why a requirement exists, the conditions a check
-//! holds under, and how a statistical test reads all need the reasoning evaluator (the reasoning rules,
-//! sections 4.4, 4.8 and 5; interface 4, section 7). The one note the owner decided a read carries in their
-//! place, that a record taking part in a line of reasoning is stored and not evaluated, is a read rule of
-//! the unit "typed links and their review" (the reasoning rules, section 5), which is not built yet.
+//! `built_reading`, both asked of their units directly, since each needs the derived results `views` keeps
+//! and a read rule is handed only a reader; then the fields the registered read rules give (`graph`'s
+//! reading of the record). reflow2's other readings are not carried, to start: how a claim, a step or a
+//! failed route reads, what a claim rests on and whether it is proved, why a requirement exists, the
+//! conditions a check holds under, and how a statistical test reads all need the reasoning evaluator (the
+//! reasoning rules, sections 4.4, 4.8 and 5; interface 4, section 7). The one note the owner decided a read
+//! carries in their place, that a record taking part in a line of reasoning is stored and not evaluated, is
+//! the typed-links unit's read rule (`reasoning_note`). A read rule that fails does not fail the read: the
+//! record is given without its fields, and `readings_missing` names it (interface 4, section 9).
 
 use serde_json::{Map, Value};
 
@@ -67,6 +69,20 @@ pub fn decorate(
             "built_reading".into(),
             serde_json::to_value(reading).unwrap_or(Value::Null),
         );
+    }
+    if let Some(reading) = graph::Reader::reading(view, record_type, id)? {
+        for (field, value) in reading.fields {
+            rendered.insert(field, serde_json::to_value(value).unwrap_or(Value::Null));
+        }
+        if !reading.failed_rules.is_empty() {
+            rendered.insert(
+                "readings_missing".into(),
+                Value::String(format!(
+                    "Not worked out on this read, and left out: {}. The record is given as stored.",
+                    reading.failed_rules.join("; ")
+                )),
+            );
+        }
     }
     Ok(rendered)
 }

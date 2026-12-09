@@ -6,8 +6,8 @@
 //! (detailed design 13, choice R2). `views` is registered with the definitions `kinds` hands it
 //! (choice V1). The text index is attached as the consumer that follows behind, with its definitions
 //! and the place of the index (detailed design 11, step 4), and taking the design apart waits until it
-//! has confirmed the last commit. Build 1 of 8 registers no kind's rules yet: those come with the
-//! builds that use them.
+//! has confirmed the last commit. The kinds' rules are registered first, once (detailed design 6,
+//! "Registering, once"); the units that register any so far are listed in `kinds::register_rules`.
 
 /// An open design. `host` holds it without looking inside it.
 #[derive(Debug)]
@@ -51,6 +51,7 @@ fn assemble(
 ) -> Result<Assembled, String> {
     let identity = new.map(|(id, name)| graph::Identity::new(id, name));
     let design = graph::Design::from_store(store, identity).map_err(|e| e.to_string())?;
+    kinds::register_rules(&design).map_err(|e| e.to_string())?;
     let views =
         views::Views::register(&design, kinds::view_definitions()).map_err(|e| e.to_string())?;
     let search = search::Search::attach(&design, kinds::search_definitions(), index, views.clone())

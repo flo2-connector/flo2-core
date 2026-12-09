@@ -159,6 +159,35 @@ only a capability, a component or an interface; a review relation that needs its
 revises one already stored), then draws the link through the batch, keeping the properties of a link already
 there where reflow2 keeps them.
 
+The typed-links unit also registers rules, so a link is guarded however it is written (`create_edge`, an import,
+or a tool), as reflow2 guards it in its graph. Built on 2026-12-09, with `add_decision`, `governed_by`,
+`authored_by` and `review_relations`:
+
+- **A signature is the caller's own.** Where a trusted gateway named the caller, an author link naming anyone
+  else is refused, and so is the removal of one, in reflow2's words. On a person's own machine, where the caller's
+  word is taken, and when nobody is named, nothing is checked, as reflow2 checks nothing there. reflow2 also asks
+  the same question before the write, in words that add the record's id; that early ask is not kept, and the
+  rule refuses at the write. It runs on an import too (choice X2).
+- **The acting agent is recorded beside the person.** When an agent is named, it is added beside each role the
+  write added or re-dated (`authored_via`, `reviewed_via`, `approved_via`), and drawn once as acting for the
+  person. It runs on an import too.
+- **The guards on a link of a line of reasoning.** A premise or conclusion link that would close a circle is
+  refused; a step concludes one record; a failed route is never a premise, a conclusion or an objection (it may
+  corroborate). These run on an import too. When a premise is taken away, a step's name that was generated from
+  its premises is written again with the new count; a name somebody wrote is kept.
+- **A line of reasoning is stored and not evaluated.** A record that takes part in one (a step, a statement, a
+  premise, a conclusion) reads with `reasoning_note` saying so, in place of reflow2's readings of the line, which
+  need the evaluator (decided 2026-12-03; `reason_to_exist` is not carried either). A read rule that fails leaves
+  its field out, and the reply names it in `readings_missing`.
+
+Under interface 10's rule 7 the words name no tool flo2-core does not keep or does not serve yet: where reflow2
+says to call `add_contributor`, they say to record the person as a contributor first; the refusal of a step's
+second conclusion no longer names `add_inference`, nor a failed route's `reasoning_report`; `add_decision`'s
+landing hint names `ask_question` once it is served; a link type is offered with the served tools that draw it.
+`review_relations` writes a link to another design's record unchecked (K5) and does not watch for a record it
+newly refutes, which needs the evaluator. `add_decision` makes every check before any write; a refused call writes
+nothing, as before.
+
 `draw_edges` runs one of reflow2's 30 link helpers for each item, each checked against that helper's own
 arguments, in reflow2's order. The unit puts a mark in the batch first; if any item fails, it goes back to the
 mark and answers `applied: false` with every failure listed, as reflow2 does (reflow2 answers that as a reply, not
