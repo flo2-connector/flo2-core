@@ -11,12 +11,11 @@
 //! `AUTHORED_ROLES`, `role_date_key`, `role_via_key`, `stamp_via`, `roles_value`, `normalize_authored_by_props`,
 //! `contributors_named`, `contributor_name_hint`, `require_contributor`).
 //!
-//! Two things are not here yet. reflow2's `may_sign` and its checks at every signature and settle refuse a
-//! signature in someone else's name, and a settle with nobody established, only where a server establishes who
-//! is calling; flo2-core serves no such caller until build 7 of 8, and the rules that check them are registered
-//! with the import rules of choice X2, later in build 4. Recording the acting agent beside the person it acted for
-//! (`ACTS_FOR`) is one of those registered rules (interface 4, section 7); the signature here names the agent in
-//! its `_via` list, as reflow2's does.
+//! A signature in someone else's name is refused, and the acting agent recorded beside the person it acted for
+//! (`ACTS_FOR`), by the typed-links unit's registered rules (`crate::typed_links::signature`, `acting`), which run
+//! at the link's put whatever writes it; the signature here names the agent in its `_via` list, as reflow2's does.
+//! A settle with nobody established is refused only where a server establishes who is calling, which flo2-core
+//! does from build 7 of 8; its rule comes with the requirement unit's.
 
 use graph::{Batch, GraphError, Properties, Reader, Value, WriterFacts};
 
@@ -226,6 +225,8 @@ pub fn contributor_name_hint<R: Reader + ?Sized>(
 
 /// A contributor must exist under `id` for `tool` to name them (reflow2's `require_contributor`); the refusal is
 /// reflow2's, as its validation error reads: an actor by that id is the wrong kind; a display name gets the hint.
+/// reflow2 points to `add_contributor`, which flo2-core does not keep, so the words say to record the Contributor
+/// without naming a tool (interface 10, rule 7; the owner's word of 2026-12-09).
 pub fn require_contributor<R: Reader + ?Sized>(
     reader: &R,
     id: &str,
@@ -240,15 +241,15 @@ pub fn require_contributor<R: Reader + ?Sized>(
             "'{id}' EXISTS BUT IS AN Actor, and `{tool}` needs a Contributor — so this is a wrong TYPE, not a wrong \
              id, and looking for a better id will not find one. The two are different on purpose: an Actor is a \
              role the DESIGNED SYSTEM interacts with, a Contributor is a person who works on the design. To \
-             {verb}, call `add_contributor` for the human (its id may differ from '{id}'), then call `{tool}` \
+             {verb}, record the human as a Contributor first (its id may differ from '{id}'), then call `{tool}` \
              again with that id."
         )
     } else if let Some(hint) = contributor_name_hint(reader, id)? {
         format!("no Contributor has the id '{id}', so there is nobody to {verb}. {hint}")
     } else {
         format!(
-            "no Contributor '{id}' exists yet, so there is nobody to {verb}. CALL `add_contributor` FIRST with id \
-             '{id}', then call `{tool}` again. (reflow2 will not invent the person: authorship nobody declared is \
+            "no Contributor '{id}' exists yet, so there is nobody to {verb}. RECORD the Contributor '{id}' FIRST, \
+             then call `{tool}` again. (reflow2 will not invent the person: authorship nobody declared is \
              a name no colleague can ask about.)"
         )
     };
@@ -257,7 +258,8 @@ pub fn require_contributor<R: Reader + ?Sized>(
     )))
 }
 
-/// An approver named must be a contributor of this design (reflow2's `approver_must_exist`), in its words.
+/// An approver named must be a contributor of this design (reflow2's `approver_must_exist`), in its words, without
+/// the pointer to `add_contributor`, which flo2-core does not keep.
 pub fn approver_must_exist<R: Reader + ?Sized>(
     reader: &R,
     approver: Option<&str>,
@@ -275,8 +277,8 @@ pub fn approver_must_exist<R: Reader + ?Sized>(
         ),
         None => format!(
             "`{tool}`: no Contributor `{who}` in this design, so nothing was written. An approver who does not \
-             exist would attach the owner's authority to a name nobody can check. Create them with \
-             add_contributor first, or check the id."
+             exist would attach the owner's authority to a name nobody can check. Record them as a Contributor \
+             first, or check the id."
         ),
     }))
 }
@@ -302,7 +304,7 @@ pub fn role_via_key(role: &str) -> &'static str {
     }
 }
 
-fn list_of_strings(v: Option<&Value>) -> Vec<String> {
+pub(crate) fn list_of_strings(v: Option<&Value>) -> Vec<String> {
     match v {
         Some(Value::List(items)) => items
             .iter()
@@ -312,7 +314,7 @@ fn list_of_strings(v: Option<&Value>) -> Vec<String> {
     }
 }
 
-fn roles_value(mut roles: Vec<String>) -> Value {
+pub(crate) fn roles_value(mut roles: Vec<String>) -> Value {
     roles.sort_by_key(|r| {
         AUTHORED_ROLES
             .iter()
@@ -326,7 +328,7 @@ fn roles_value(mut roles: Vec<String>) -> Value {
 /// An author link written before roles were a set, its `role` and `acted_at` folded into `roles` and the role's
 /// date (reflow2's `normalize_authored_by_props`). `exchange` folds the same on import, with its own copy, as it
 /// may not use `kinds`.
-fn normalize(props: &mut Properties) {
+pub(crate) fn normalize(props: &mut Properties) {
     let legacy_role = props
         .remove("role")
         .and_then(|v| v.as_str().map(str::to_string));

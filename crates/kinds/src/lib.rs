@@ -19,6 +19,13 @@ pub mod typed_links;
 
 pub use common::definitions::{search_definitions, settle_definitions, view_definitions};
 
+/// Register every unit's rules with `graph`, once, while a design is put together and before it is sealed (detailed
+/// design 6, "Registering, once"; interface 4, rule 6). Units register in the module list's order; of today's
+/// units only the typed links register any.
+pub fn register_rules(design: &graph::Design) -> Result<(), GraphError> {
+    typed_links::register(design)
+}
+
 /// Why a unit did not write: a refusal in the tool's own words. Nothing was written.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Refused {

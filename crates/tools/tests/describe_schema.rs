@@ -203,9 +203,23 @@ fn the_link_types_between_two_types_come_explicit_first_and_say_which_served_too
     );
     let matches = pair["matches"].as_array().unwrap();
     assert_eq!(matches[0]["edge_type"], "ALLOCATED_TO");
-    // No served tool draws a link yet but `create_edge`, which every answer's hint names.
-    assert!(
-        matches.iter().all(|m| m["drawn_by"] == json!([])),
+    // A link type is named with the served tools that draw it; `create_edge`, which draws any, is named in every
+    // answer's hint.
+    let drawn_by = |edge: &str| {
+        matches
+            .iter()
+            .find(|m| m["edge_type"] == edge)
+            .map(|m| m["drawn_by"].clone())
+    };
+    assert_eq!(drawn_by("ALLOCATED_TO"), Some(json!([])), "{pair:#}");
+    assert_eq!(
+        drawn_by("GOVERNED_BY"),
+        Some(json!(["governed_by"])),
+        "{pair:#}"
+    );
+    assert_eq!(
+        drawn_by("DEPENDS_ON"),
+        Some(json!(["review_relations"])),
         "{pair:#}"
     );
 
@@ -323,13 +337,14 @@ fn describe_schema_finds_a_record_type_by_a_fields_word() {
 }
 
 /// reflow2 names the tool that draws each: `review_relations` for CONTRADICTS, and `add_inference` (the step's
-/// constructor) for PREMISE_OF. Neither is served yet, so `drawn_by` is empty until they are.
+/// constructor) for PREMISE_OF. `review_relations` is served; `add_inference` is not kept, so PREMISE_OF's
+/// `drawn_by` stays empty.
 #[test]
 fn describe_schema_finds_a_link_type_by_a_fields_word() {
-    for (asked, edge) in [
-        ("counterexample", "CONTRADICTS"),
-        ("refutes", "CONTRADICTS"),
-        ("premise", "PREMISE_OF"),
+    for (asked, edge, drawn_by) in [
+        ("counterexample", "CONTRADICTS", json!(["review_relations"])),
+        ("refutes", "CONTRADICTS", json!(["review_relations"])),
+        ("premise", "PREMISE_OF", json!([])),
     ] {
         let v = ok(json!({"node_type": asked}));
         assert_eq!(v["edge_type"], edge, "{asked:?}: {v}");
@@ -341,7 +356,7 @@ fn describe_schema_finds_a_link_type_by_a_fields_word() {
                 edge.to_string()
             )]
         );
-        assert_eq!(v["drawn_by"], json!([]), "{v}");
+        assert_eq!(v["drawn_by"], drawn_by, "{v}");
         assert!(v["reading"].is_object(), "and its whole reading: {v}");
     }
     assert_eq!(
@@ -429,7 +444,7 @@ fn strip_prose(v: &Value) -> Value {
 #[test]
 fn every_tools_brief_form_keeps_every_structural_fact_and_fits_the_budget() {
     let served = tools::served::served();
-    assert_eq!(served.len(), 25);
+    assert_eq!(served.len(), 29);
     let mut failures = Vec::new();
     for tool in served {
         let name = tool.entry.name.as_str();
@@ -523,9 +538,9 @@ fn describe_schema_refuses_a_tool_mixed_with_the_vocabulary_full_alone_and_a_too
         "{e}"
     );
     // A tool flo2-core keeps but does not serve yet is not described either.
-    let e = describe(json!({"tool": "add_decision"})).expect_err("refused");
+    let e = describe(json!({"tool": "record_finding"})).expect_err("refused");
     assert!(
-        e.starts_with("no tool named `add_decision` is served"),
+        e.starts_with("no tool named `record_finding` is served"),
         "{e}"
     );
 }

@@ -6,7 +6,8 @@
 //! `captured/snapshot_before_change.json`, `captured/artifacts.json` and `captured/add_change_event.json` the same
 //! for the epoch and release tools, for `snapshot_before_change`, for the four artifact tools and for
 //! `add_change_event`, on 2026-12-09 (the last two with the design held in memory, so reflow2 measured no file, as
-//! flo2-core's choice K6 has it). Each call is made here through the
+//! flo2-core's choice K6 has it); `captured/typed_links.json` the same for `add_decision`, `governed_by`,
+//! `authored_by`, `review_relations` and the guards on a link of a line of reasoning, on 2026-12-09, in memory. Each call is made here through the
 //! argument check and the handler, as `callpath` makes it, each in a batch of its own committed only on a reply, on
 //! the same records. The design's id is masked on both sides. Two parts of reflow2's replies come later in
 //! flo2-core and are left out: the `cues` block, and a hint held back because the same batch already gave it (both
@@ -27,6 +28,42 @@ const EPOCHS_AND_RELEASES: &str = include_str!("captured/epochs_and_releases.jso
 const SNAPSHOT_BEFORE_CHANGE: &str = include_str!("captured/snapshot_before_change.json");
 const ARTIFACTS: &str = include_str!("captured/artifacts.json");
 const ADD_CHANGE_EVENT: &str = include_str!("captured/add_change_event.json");
+const TYPED_LINKS: &str = include_str!("captured/typed_links.json");
+
+/// reflow2's words as flo2-core gives them, where reflow2 points to a tool flo2-core does not keep: a reply names no
+/// such tool (interface 10, rule 7; the owner's word of 2026-12-09). reflow2 points to `add_contributor`,
+/// `add_inference` and `reasoning_report`.
+fn kept_tools_only(captured: &str) -> String {
+    let mut s = captured
+        .replace(
+            "call `add_contributor` for the human",
+            "record the human as a Contributor first",
+        )
+        .replace(
+            "Create them with add_contributor first",
+            "Record them as a Contributor first",
+        )
+        .replace(
+            ", record a second step (add_inference)",
+            ", record a second step",
+        )
+        .replace(
+            " in its `route_to`, where reasoning_report reads it.",
+            " in its `route_to`.",
+        );
+    let call = "CALL `add_contributor` FIRST with id '";
+    while let Some(at) = s.find(call) {
+        let rest = &s[at + call.len()..];
+        let end = rest.find("', then call").expect("the id is closed");
+        let id = rest[..end].to_string();
+        s = format!(
+            "{}RECORD the Contributor '{id}' FIRST, then call{}",
+            &s[..at],
+            &rest[end + "', then call".len()..]
+        );
+    }
+    s
+}
 
 /// Each hint reflow2 gave, with the whole hint it stands for.
 const WHOLE_HINTS: [(&str, &str); 4] = [
@@ -598,6 +635,137 @@ fn add_change_event_answers_as_reflow2_answered() {
     );
 }
 
+#[test]
+fn the_typed_links_and_add_decision_answer_as_reflow2_answered() {
+    let f = Fixture::new();
+    f.put("Contributor", "who:owner", &[("name", "The Owner")]);
+    f.put("Contributor", "who:ann", &[("name", "Ann Example")]);
+    f.put("Actor", "act:user", &[("name", "User")]);
+    f.call("search_design", &json!({"query": "reading"}))
+        .unwrap();
+    let call = |tool: &str, args: Value| {
+        f.call(tool, &args).unwrap();
+    };
+    call(
+        "add_requirement",
+        json!({"id": "req:a", "name": "No reading is lost",
+        "statement": "Every reading taken reaches the store."}),
+    );
+    call(
+        "add_requirement",
+        json!({"id": "req:b", "name": "Readings arrive in order",
+        "statement": "Readings reach the store in the order they were taken."}),
+    );
+    call(
+        "add_requirement",
+        json!({"id": "req:q", "name": "OPEN: which store keeps the readings",
+        "statement": "Where readings are kept is not yet decided."}),
+    );
+    call("add_artifact", json!({"id": "art:a", "name": "store.md"}));
+    // A link type is offered with the served tools that draw it (interface 10, rule 7): reflow2 names `depends_on`,
+    // `decomposes` and `invalidates` too, which are not served.
+    let served = TYPED_LINKS
+        .replace(
+            "draw it with `depends_on` or `review_relations`",
+            "draw it with `review_relations`",
+        )
+        .replace("draw it with `decomposes`", "draw it with `create_edge`")
+        .replace("draw it with `invalidates`", "draw it with `create_edge`");
+    let mut captured: Vec<Value> = serde_json::from_str(&served).unwrap();
+    for case in &mut captured {
+        // The sizes of a replaced value are added by the call path's receipt (`callpath::receipt`, whose own tests
+        // hold them), and this fixture calls the handler directly.
+        if let Some(replaced) = case
+            .pointer_mut("/reply/revision/replaced")
+            .and_then(Value::as_array_mut)
+        {
+            for entry in replaced.iter_mut().filter_map(Value::as_object_mut) {
+                entry.remove("prior_chars");
+                entry.remove("after_chars");
+            }
+        }
+        // Why a Requirement exists, read from the Decisions it is governed by, is not carried (decided on
+        // 2026-12-03, with the reasoning evaluator).
+        if let Some(node) = case
+            .pointer_mut("/reply/node")
+            .and_then(Value::as_object_mut)
+        {
+            node.remove("reason_to_exist");
+        }
+        // A record that takes part in a line of reasoning reads with flo2-core's note in place of reflow2's readings
+        // of the line, which need the reasoning evaluator (decided on 2026-12-03).
+        if case["label"] == "get st c" {
+            let node = case
+                .pointer_mut("/reply/node")
+                .and_then(Value::as_object_mut)
+                .unwrap();
+            for reading in ["foundations", "proof_status", "statement_reading"] {
+                node.remove(reading);
+            }
+            node.insert(
+                "reasoning_note".into(),
+                json!(kinds::typed_links::reasoning::NOTE),
+            );
+        }
+    }
+    let captured = serde_json::to_string(&captured).unwrap();
+    let out = compare(&f, &captured, &[], |label, f| {
+        // reflow2's setup for the reasoning guards, made with `create_node`, which flo2-core does not serve yet.
+        if label == "failed route premise" {
+            for (id, name) in [
+                ("st:p", "The pump starts"),
+                ("st:c", "Water flows"),
+                ("st:d", "The tank fills"),
+            ] {
+                let statement = format!("{name}.");
+                f.put(
+                    "Requirement",
+                    id,
+                    &[
+                        ("name", name),
+                        ("statement", &statement),
+                        ("statement_kind", "proposition"),
+                    ],
+                );
+            }
+            f.put(
+                "Inference",
+                "inf:s",
+                &[
+                    ("name", "all of 1 premise(s) support st:c"),
+                    ("rule", "all"),
+                ],
+            );
+            for (link, from, to) in [
+                ("PREMISE_OF", "st:p", "inf:s"),
+                ("CONCLUDES", "inf:s", "st:c"),
+            ] {
+                f.call(
+                    "create_edge",
+                    &json!({"edge_type": link, "from_id": from, "to_id": to}),
+                )
+                .unwrap();
+            }
+            f.put(
+                "Requirement",
+                "st:f",
+                &[
+                    ("name", "Pumping by hand"),
+                    ("statement", "Pumping by hand fills the tank."),
+                    ("statement_kind", "failed_route"),
+                    ("route_to", "st:d"),
+                ],
+            );
+        }
+    });
+    assert!(
+        out.is_empty(),
+        "{} differences:\n{}",
+        out.len(),
+        out.join("\n")
+    );
+}
+
 /// Make each captured call here, in order, and say where each answer differs from reflow2's. `before` makes reflow2's
 /// setup that came before a case; `ours` names the cases where flo2-core refuses on the owner's word and reflow2
 /// answered, each with the start of flo2-core's words.
@@ -637,7 +805,7 @@ fn compare(
     ours: &[(&str, Ours)],
     before: impl Fn(&str, &Fixture),
 ) -> Vec<String> {
-    let cases: Vec<Value> = serde_json::from_str(captured).unwrap();
+    let cases: Vec<Value> = serde_json::from_str(&kept_tools_only(captured)).unwrap();
     let mut out = Vec::new();
     for case in &cases {
         let label = case["label"].as_str().unwrap();

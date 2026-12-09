@@ -423,6 +423,27 @@ fn measure(size: usize) -> Measured {
         "detected_at": "2026-12-09", "affected": [{"node_id": "req:00010"}],
         "checksums": [{"artifact_id": "art:pump", "checksum": "dd"}]}),
     );
+    // Build 4's decisions and typed links: a new decision with its near-match check, a link to an accepted decision
+    // that reads the prose it settles, a signature, and a relation judged.
+    write(
+        "add_decision",
+        json!({"id": "dec:logs", "name": "Logs are kept a year",
+        "decision": "Every log line is kept for twelve months.", "rationale": "Audits look back a year.",
+        "no_relation_note": "Searched logs and keeping; nothing near."}),
+    );
+    write(
+        "governed_by",
+        json!({"from_id": "req:00010", "to_id": "dec:power"}),
+    );
+    write(
+        "authored_by",
+        json!({"from_id": "req:00010", "contributor_id": "who:tester", "role": "reviewer"}),
+    );
+    write(
+        "review_relations",
+        json!({"node_id": "req:00010", "links": [{"relation": "BLOCKS", "other_id": "req:00020",
+        "evidence": "Ten waits on twenty."}]}),
+    );
     let mut whole_type = BTreeMap::new();
     whole_type.insert(
         "release_includes_all",

@@ -175,10 +175,7 @@ mod tests {
             node_type_writers("TemporalFact").is_empty(),
             "record_finding is not served yet"
         );
-        assert!(
-            edge_type_writers("GOVERNED_BY").is_empty(),
-            "governed_by is not served yet"
-        );
+        assert_eq!(edge_type_writers("GOVERNED_BY"), vec!["governed_by"]);
         assert_eq!(constructors_of("Requirement"), vec!["add_requirement"]);
     }
 }

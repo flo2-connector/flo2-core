@@ -1,5 +1,9 @@
-//! The decision unit's tools served so far: `set_decision_status` and `set_quality_target` (detailed design 6 and
-//! 11). `add_decision` comes with the typed links.
+//! The decision unit's tools: `add_decision`, `set_decision_status` and `set_quality_target` (detailed design 6 and
+//! 11).
+//!
+//! `add_decision`'s reply is the record with a constructor's named fields (`crates/reflow2-mcp/src/tools/capture.rs`,
+//! `add_decision`): the links drawn and found, what a `replaces` or `distinct_from` kept, why an approver was not
+//! drawn, the landing hint, `name_still_reads_open`, `absorbed_markup`, `search_first` and `revision`.
 //!
 //! `set_decision_status`'s reply is the record, then reflow2's notes (`crates/reflow2-mcp/src/tools/capture.rs`,
 //! `with_approval_and_settled_question`): `carries_nobodys_name`, `name_still_reads_open`, `settled_question_prose`,
@@ -7,12 +11,57 @@
 
 use serde_json::{Value, json};
 
-use super::{decode, refused};
+use super::{Named, decode, nulled, refused};
 use crate::answer::Answer;
 use crate::served::Given;
 use kinds::decision::{
-    SetDecisionStatus, SetQualityTarget, set_quality_target as set_target, set_status,
+    AddDecision, SetDecisionStatus, SetQualityTarget, add, landing_hint,
+    set_quality_target as set_target, set_status,
 };
+
+/// `add_decision`.
+pub fn add_decision(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+    let args: AddDecision = match decode("add_decision", &given.args) {
+        Ok(args) => args,
+        Err(answer) => return answer,
+    };
+    let added = match add(
+        batch,
+        given.search,
+        &given.design.id,
+        args,
+        &nulled(&given.args),
+    ) {
+        Ok(added) => added,
+        Err(r) => return refused(r),
+    };
+    let hint = landing_hint(
+        added.landed.as_deref(),
+        added.owner_can_settle,
+        crate::writers::is_served("ask_question"),
+    );
+    let mut reply = crate::record::shape(given.design, &added.record);
+    Named {
+        unset: &added.unset,
+        drawn: &added.drawn,
+        replaced: &added.replaced,
+        judged_distinct: added.judged_distinct.as_ref(),
+        approver_not_drawn: added.approver_not_drawn.as_deref(),
+        source_note: None,
+        loop_hint: &hint,
+        search_first: added.search_first.as_ref(),
+        revision: added.revision,
+        rebuilt: &added.rebuilt,
+    }
+    .put(&mut reply);
+    if let Some(block) = added.name_still_reads_open {
+        reply.insert("name_still_reads_open".into(), json!(block));
+    }
+    if let Some(markup) = added.absorbed_markup {
+        reply.insert("absorbed_markup".into(), json!(markup));
+    }
+    Answer::data(Value::Object(reply))
+}
 
 /// `set_decision_status`.
 pub fn set_decision_status(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {

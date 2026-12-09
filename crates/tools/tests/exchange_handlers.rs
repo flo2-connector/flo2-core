@@ -16,8 +16,10 @@ struct Beside {
     index: search::Search,
 }
 
+/// A design in memory with the kinds' rules registered, as `tools` puts a design together, holding `req:a`.
 fn design() -> (Design, Beside) {
     let design = Design::in_memory("4444444444444444", "exchange handlers").unwrap();
+    kinds::register_rules(&design).unwrap();
     let views = views::Views::register(&design, kinds::view_definitions()).unwrap();
     let index = search::Search::attach(
         &design,
@@ -63,6 +65,16 @@ fn export(design: &Design, beside: &Beside, files: Files, args: Value) -> Answer
 }
 
 fn import(design: &Design, beside: &Beside, files: Files, args: Value) -> Answer {
+    import_as(design, beside, files, args, WriterFacts::nobody("a test"))
+}
+
+fn import_as(
+    design: &Design,
+    beside: &Beside,
+    files: Files,
+    args: Value,
+    facts: WriterFacts,
+) -> Answer {
     let identity = design.identity();
     let given = Given {
         args: args.as_object().cloned().unwrap_or_default(),
@@ -73,7 +85,7 @@ fn import(design: &Design, beside: &Beside, files: Files, args: Value) -> Answer
         files,
         today: "2026-12-07".into(),
     };
-    tools::on_exchange::import_graph(&given, design, WriterFacts::nobody("a test")).unwrap()
+    tools::on_exchange::import_graph(&given, design, facts).unwrap()
 }
 
 fn data(answer: Answer) -> Map<String, Value> {
@@ -368,4 +380,53 @@ fn an_import_reads_the_settle_table_kinds_hands_it() {
                 (Decision dec:new status=accepted)";
     assert!(refused.contains(said), "{refused}");
     assert!(d.view().record("Decision", "dec:new").unwrap().is_none());
+}
+
+/// The kinds' link rules registered to run on an import too run on one (choice X2): a link that would close a circle
+/// in a line of reasoning is refused, and so is a signature in someone else's name where the gateway named the
+/// caller; nothing of either file is written.
+#[test]
+fn an_import_runs_the_link_rules_registered_for_an_import() {
+    let statement = |id: &str| {
+        json!({"node_type": "Requirement", "node_id": id,
+            "properties": {"name": id, "statement": id, "statement_kind": "proposition"}})
+    };
+    let circle = json!({"nodes": [statement("st:p"), statement("st:c"),
+        {"node_type": "Inference", "node_id": "inf:s",
+         "properties": {"name": "all of 2 premise(s) support st:c", "rule": "all"}}],
+        "edges": [{"edge_type": "PREMISE_OF", "from_id": "st:p", "to_id": "inf:s"},
+                  {"edge_type": "CONCLUDES", "from_id": "inf:s", "to_id": "st:c"},
+                  {"edge_type": "PREMISE_OF", "from_id": "st:c", "to_id": "inf:s"}]});
+    let (d, v) = design();
+    let refused = words(import(
+        &d,
+        &v,
+        Files::NotServed,
+        json!({"document": circle}),
+    ));
+    assert!(refused.contains("circular reasoning"), "{refused}");
+    assert!(d.view().record("Inference", "inf:s").unwrap().is_none());
+
+    let signed = json!({"nodes": [
+        {"node_type": "Contributor", "node_id": "who:ann", "properties": {"name": "Ann"}},
+        {"node_type": "Contributor", "node_id": "who:bob", "properties": {"name": "Bob"}}],
+        "edges": [{"edge_type": "AUTHORED_BY", "from_id": "req:a", "to_id": "who:bob",
+                   "properties": {"roles": ["author"]}}]});
+    let gateway = WriterFacts {
+        writes_for: Some("who:ann".into()),
+        established: graph::Established::Gateway,
+        acting_agent: None,
+    };
+    let refused = words(import_as(
+        &d,
+        &v,
+        Files::NotServed,
+        json!({"document": signed}),
+        gateway,
+    ));
+    assert!(
+        refused.contains("a signature in someone else's name"),
+        "{refused}"
+    );
+    assert!(d.view().record("Contributor", "who:bob").unwrap().is_none());
 }

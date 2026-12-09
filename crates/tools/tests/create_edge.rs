@@ -196,7 +196,7 @@ fn an_unknown_link_type_is_refused_with_what_does_accept_the_pair() {
              not by oversight, and for this pair such an edge is the modelled fit. Read its `hint`. The rest \
              accept the pair through a `*` wildcard and say nothing about meaning it.\n\nEdge types that accept \
              this pair, the modelled fits first:\n  GOVERNED_BY (declared for this pair) — * -> * — draw it with \
-             `create_edge`\n      Source node is shaped or constrained by a target Decision, DesignRule or \
+             `governed_by`\n      Source node is shaped or constrained by a target Decision, DesignRule or \
              Requirement. Anything in the design may be governed, which is why the source stays open.\n  \
              SATISFIES (declared for this pair) — * -> * — draw it with `create_edge`\n"
         ),

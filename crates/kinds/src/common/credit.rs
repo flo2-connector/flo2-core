@@ -68,7 +68,7 @@ pub fn check_writer<R: Reader + ?Sized>(
                 "Validation error on Contributor.acting_agent: '{agent}' is a Contributor of kind `{kind}`, and \
                  the acting agent must be one of kind `automated_agent`: it is recorded as the agent that CARRIED \
                  a person's word, which is not a thing to say about a person. Name the agent's own Contributor \
-                 (`add_contributor` with kind `automated_agent` first), or name nobody."
+                 (recorded first, with kind `automated_agent`), or name nobody."
             );
             return Ok(Err(acting_agent_refusal(agent, &why)));
         }
