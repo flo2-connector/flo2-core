@@ -1,0 +1,109 @@
+//! The change event and snapshot unit's tools: `snapshot_before_change` and `add_change_event` (detailed design 6 and
+//! 11), answering as reflow2 0.105.0's `crates/reflow2-mcp/src/tools/temporal_tools.rs` does.
+//! `snapshot_before_change` answers `{prior_snapshot, current}`, each a record or null; `add_change_event` answers
+//! the event, what it changed and answered, and the notes reflow2 adds, with the checksums it accepted when it
+//! named files (asked of `kinds`, not of `set_artifact_checksums`' handler, which shares only the reply's shape).
+
+use serde_json::{Map, Value, json};
+
+use super::{decode, nulled, refused};
+use crate::answer::Answer;
+use crate::served::Given;
+use kinds::change_event::{
+    AddChangeEvent, SnapshotBeforeChange, UNDATED, add_change_event as add,
+    snapshot_before_change as record_change,
+};
+
+/// `snapshot_before_change`.
+pub fn snapshot_before_change(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+    let args: SnapshotBeforeChange = match decode("snapshot_before_change", &given.args) {
+        Ok(args) => args,
+        Err(answer) => return answer,
+    };
+    match record_change(batch, args) {
+        Ok(recorded) => {
+            let mut reply = Map::new();
+            reply.insert(
+                "prior_snapshot".into(),
+                recorded.prior_snapshot.map_or(Value::Null, |s| {
+                    Value::Object(crate::record::shape(given.design, &s))
+                }),
+            );
+            reply.insert(
+                "current".into(),
+                Value::Object(crate::record::shape(given.design, &recorded.current)),
+            );
+            Answer::data(Value::Object(reply))
+        }
+        Err(r) => refused(r),
+    }
+}
+
+/// `add_change_event`.
+pub fn add_change_event(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+    let args: AddChangeEvent = match decode("add_change_event", &given.args) {
+        Ok(args) => args,
+        Err(answer) => return answer,
+    };
+    let id = args.id.clone();
+    let added = match add(batch, args, &nulled(&given.args)) {
+        Ok(added) => added,
+        Err(r) => return refused(r),
+    };
+    let mut event = crate::record::shape(given.design, &added.event);
+    if !added.unset.is_empty() {
+        event.insert("unset".into(), json!(added.unset));
+    }
+    let dated = added.event.properties.contains_key("detected_at");
+    let mut reply = Map::new();
+    reply.insert("event".into(), Value::Object(event));
+    let changed: Vec<Value> = added
+        .changed
+        .iter()
+        .map(|(node_id, action)| json!({"node_id": node_id, "action": action}))
+        .collect();
+    reply.insert("changed".into(), json!(changed));
+    if let Some(answers) = &added.answers {
+        let answers: Vec<Value> = answers
+            .iter()
+            .map(|(finding_id, note)| json!({"finding_id": finding_id, "note": note}))
+            .collect();
+        reply.insert("answers".into(), json!(answers));
+    }
+    if added.touched_files > 0 {
+        reply.insert(
+            "next_step".into(),
+            Value::String(format!(
+                "this change touched {} registered file(s) whose checksums it did not accept: send this call again \
+                 with them in `checksums` (each `{{artifact_id, checksum?}}`), or accept them with \
+                 set_artifact_checksums (disposition `design_updated`, `design_change_event_id` {id:?}), so the \
+                 files and the change are one record",
+                added.touched_files
+            )),
+        );
+    }
+    if !added.drawn.is_empty() {
+        reply.insert("edges_drawn".into(), json!(added.drawn.drawn));
+        if !added.drawn.already_present.is_empty() {
+            reply.insert(
+                "edges_already_present".into(),
+                json!(added.drawn.already_present),
+            );
+        }
+    }
+    if let Some(markup) = &added.absorbed_markup {
+        reply.insert("absorbed_markup".into(), json!(markup));
+    }
+    if !dated {
+        reply.insert("undated".into(), Value::String(UNDATED.into()));
+    }
+    if let Some(outcome) = added.checksums {
+        match super::artifact::checksums_reply(given, outcome) {
+            Ok(accepted) => {
+                reply.insert("checksums".into(), accepted);
+            }
+            Err(words) => return Answer::Refusal(words),
+        }
+    }
+    Answer::data(Value::Object(reply))
+}

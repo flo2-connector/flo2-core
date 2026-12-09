@@ -11,9 +11,12 @@ use kinds::common::drawn::Drawn;
 use kinds::common::keep_prior::Revision;
 use kinds::common::near_match::{JudgedDistinct, SearchFirst, Supersession};
 
+pub mod artifact;
 pub mod capability;
+pub mod change_event;
 pub mod constraint;
 pub mod decision;
+pub mod epoch;
 pub mod requirement;
 
 /// The arguments sent as null, sorted, as reflow2's `Nullable` reads them: each is decoded as not given, and the

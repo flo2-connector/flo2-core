@@ -1,0 +1,358 @@
+[
+ {
+  "label": "snap modified",
+  "tool": "snapshot_before_change",
+  "args": {
+   "epoch_id": "epoch:a",
+   "change_event_id": "chg:a",
+   "name": "Readings are kept longer",
+   "target_id": "req:a",
+   "change_type": "requirement_creep",
+   "action": "modified"
+  },
+  "reply": {
+   "current": {
+    "graph_id": "<design>",
+    "node_id": "chg:a",
+    "node_type": "ChangeEvent",
+    "properties": {
+     "change_type": "requirement_creep",
+     "name": "Readings are kept longer"
+    }
+   },
+   "prior_snapshot": {
+    "graph_id": "<design>",
+    "node_id": "snap:epoch:a:req:a",
+    "node_type": "Snapshot",
+    "properties": {
+     "edges": "[{\"direction\":\"out\",\"edge_type\":\"DEPENDS_ON\",\"other_type\":\"Requirement\",\"other_id\":\"req:b\",\"properties\":{\"optional\":false,\"weight_basis\":\"estimated\"}}]",
+     "state": "{\"lineage\":\"original\",\"name\":\"No reading is lost\",\"priority\":\"medium\",\"provenance\":\"authored\",\"statement\":\"Every reading taken reaches the store.\",\"status\":\"proposed\"}",
+     "target_id": "req:a",
+     "target_type": "Requirement"
+    }
+   }
+  }
+ },
+ {
+  "label": "snap same again",
+  "tool": "snapshot_before_change",
+  "args": {
+   "epoch_id": "epoch:a",
+   "change_event_id": "chg:a",
+   "name": "Readings are kept longer",
+   "target_id": "req:a",
+   "change_type": "requirement_creep",
+   "action": "modified"
+  },
+  "reply": {
+   "current": {
+    "graph_id": "<design>",
+    "node_id": "chg:a",
+    "node_type": "ChangeEvent",
+    "properties": {
+     "change_type": "requirement_creep",
+     "name": "Readings are kept longer"
+    }
+   },
+   "prior_snapshot": {
+    "graph_id": "<design>",
+    "node_id": "snap:epoch:a:req:a",
+    "node_type": "Snapshot",
+    "properties": {
+     "edges": "[{\"direction\":\"out\",\"edge_type\":\"DEPENDS_ON\",\"other_type\":\"Requirement\",\"other_id\":\"req:b\",\"properties\":{\"optional\":false,\"weight_basis\":\"estimated\"}}]",
+     "state": "{\"lineage\":\"original\",\"name\":\"No reading is lost\",\"priority\":\"medium\",\"provenance\":\"authored\",\"statement\":\"Every reading taken reaches the store.\",\"status\":\"proposed\"}",
+     "target_id": "req:a",
+     "target_type": "Requirement"
+    }
+   }
+  }
+ },
+ {
+  "label": "snap after a revise",
+  "tool": "snapshot_before_change",
+  "args": {
+   "epoch_id": "epoch:a",
+   "change_event_id": "chg:a",
+   "name": "Readings are kept longer",
+   "target_id": "req:a",
+   "change_type": "requirement_creep",
+   "action": "modified",
+   "subject": "system"
+  },
+  "reply": {
+   "current": {
+    "graph_id": "<design>",
+    "node_id": "chg:a",
+    "node_type": "ChangeEvent",
+    "properties": {
+     "change_type": "requirement_creep",
+     "name": "Readings are kept longer",
+     "subject": "system"
+    }
+   },
+   "prior_snapshot": {
+    "graph_id": "<design>",
+    "node_id": "snap:epoch:a:req:a:r2",
+    "node_type": "Snapshot",
+    "properties": {
+     "edges": "[{\"direction\":\"out\",\"edge_type\":\"DEPENDS_ON\",\"other_type\":\"Requirement\",\"other_id\":\"req:b\",\"properties\":{\"optional\":false,\"weight_basis\":\"estimated\"}}]",
+     "state": "{\"lineage\":\"original\",\"name\":\"No reading is lost\",\"priority\":\"medium\",\"provenance\":\"authored\",\"statement\":\"Every reading taken reaches the store within a minute.\",\"status\":\"proposed\"}",
+     "target_id": "req:a",
+     "target_type": "Requirement"
+    }
+   }
+  }
+ },
+ {
+  "label": "snap added",
+  "tool": "snapshot_before_change",
+  "args": {
+   "epoch_id": "epoch:a",
+   "change_event_id": "chg:b",
+   "name": "The pump requirement is new",
+   "target_id": "req:b",
+   "change_type": "new_feature",
+   "action": "added",
+   "subject": "record",
+   "repair": "corrected_cause"
+  },
+  "reply": {
+   "current": {
+    "graph_id": "<design>",
+    "node_id": "chg:b",
+    "node_type": "ChangeEvent",
+    "properties": {
+     "change_type": "new_feature",
+     "name": "The pump requirement is new",
+     "repair": "corrected_cause",
+     "subject": "record"
+    }
+   },
+   "prior_snapshot": null
+  }
+ },
+ {
+  "label": "snap contained symptom",
+  "tool": "snapshot_before_change",
+  "args": {
+   "epoch_id": "epoch:a",
+   "change_event_id": "chg:c",
+   "name": "Readings are kept longer",
+   "target_id": "req:a",
+   "change_type": "defect_fix",
+   "action": "modified",
+   "repair": "contained_symptom",
+   "stands_in_for": "The store should retry on its own."
+  },
+  "reply": {
+   "current": {
+    "graph_id": "<design>",
+    "node_id": "chg:c",
+    "node_type": "ChangeEvent",
+    "properties": {
+     "change_type": "defect_fix",
+     "name": "Readings are kept longer",
+     "repair": "contained_symptom",
+     "stands_in_for": "The store should retry on its own."
+    }
+   },
+   "prior_snapshot": {
+    "graph_id": "<design>",
+    "node_id": "snap:epoch:a:req:a:r2",
+    "node_type": "Snapshot",
+    "properties": {
+     "edges": "[{\"direction\":\"out\",\"edge_type\":\"DEPENDS_ON\",\"other_type\":\"Requirement\",\"other_id\":\"req:b\",\"properties\":{\"optional\":false,\"weight_basis\":\"estimated\"}}]",
+     "state": "{\"lineage\":\"original\",\"name\":\"No reading is lost\",\"priority\":\"medium\",\"provenance\":\"authored\",\"statement\":\"Every reading taken reaches the store within a minute.\",\"status\":\"proposed\"}",
+     "target_id": "req:a",
+     "target_type": "Requirement"
+    }
+   }
+  }
+ },
+ {
+  "label": "snap removed typed",
+  "tool": "snapshot_before_change",
+  "args": {
+   "epoch_id": "epoch:a",
+   "change_event_id": "chg:d",
+   "name": "Readings are kept longer",
+   "target_id": "req:a",
+   "change_type": "scope_change",
+   "action": "removed",
+   "target_type": "Requirement"
+  },
+  "reply": {
+   "current": {
+    "graph_id": "<design>",
+    "node_id": "chg:d",
+    "node_type": "ChangeEvent",
+    "properties": {
+     "change_type": "scope_change",
+     "name": "Readings are kept longer"
+    }
+   },
+   "prior_snapshot": {
+    "graph_id": "<design>",
+    "node_id": "snap:epoch:a:req:a:r2",
+    "node_type": "Snapshot",
+    "properties": {
+     "edges": "[{\"direction\":\"out\",\"edge_type\":\"DEPENDS_ON\",\"other_type\":\"Requirement\",\"other_id\":\"req:b\",\"properties\":{\"optional\":false,\"weight_basis\":\"estimated\"}}]",
+     "state": "{\"lineage\":\"original\",\"name\":\"No reading is lost\",\"priority\":\"medium\",\"provenance\":\"authored\",\"statement\":\"Every reading taken reaches the store within a minute.\",\"status\":\"proposed\"}",
+     "target_id": "req:a",
+     "target_type": "Requirement"
+    }
+   }
+  }
+ },
+ {
+  "label": "snap planned epoch",
+  "tool": "snapshot_before_change",
+  "args": {
+   "epoch_id": "epoch:p",
+   "change_event_id": "chg:a",
+   "name": "Readings are kept longer",
+   "target_id": "req:a",
+   "change_type": "requirement_creep",
+   "action": "modified"
+  },
+  "refused": "Validation error on DesignEpoch.status: epoch 'epoch:p' is PLANNED — it has not happened, so history cannot be recorded into it. Record this change in an epoch that has arrived, or call set_epoch_status to mark this one `arrived` first if it now has."
+ },
+ {
+  "label": "snap missing epoch modified",
+  "tool": "snapshot_before_change",
+  "args": {
+   "epoch_id": "epoch:none",
+   "change_event_id": "chg:e",
+   "name": "Readings are kept longer",
+   "target_id": "req:a",
+   "change_type": "requirement_creep",
+   "action": "modified"
+  },
+  "refused": "Node not found: DesignEpoch epoch:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart."
+ },
+ {
+  "label": "snap missing epoch added",
+  "tool": "snapshot_before_change",
+  "args": {
+   "epoch_id": "epoch:none",
+   "change_event_id": "chg:e",
+   "name": "Readings are kept longer",
+   "target_id": "req:a",
+   "change_type": "requirement_creep",
+   "action": "added"
+  },
+  "refused": "Node not found: DesignEpoch epoch:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart."
+ },
+ {
+  "label": "snap missing target",
+  "tool": "snapshot_before_change",
+  "args": {
+   "epoch_id": "epoch:a",
+   "change_event_id": "chg:e",
+   "name": "Readings are kept longer",
+   "target_id": "req:none",
+   "change_type": "requirement_creep",
+   "action": "modified"
+  },
+  "refused": "no node with id \"req:none\" exists under any type, so `target_type` cannot be resolved from it. Check the id; if you meant to CREATE this node, use its constructor."
+ },
+ {
+  "label": "snap missing target typed",
+  "tool": "snapshot_before_change",
+  "args": {
+   "epoch_id": "epoch:a",
+   "change_event_id": "chg:e",
+   "name": "Readings are kept longer",
+   "target_id": "req:none",
+   "change_type": "requirement_creep",
+   "action": "modified",
+   "target_type": "Requirement"
+  },
+  "refused": "Node not found: Requirement req:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart."
+ },
+ {
+  "label": "snap reserved type",
+  "tool": "snapshot_before_change",
+  "args": {
+   "epoch_id": "epoch:a",
+   "change_event_id": "chg:e",
+   "name": "Readings are kept longer",
+   "target_id": "req:a",
+   "change_type": "baseline_established",
+   "action": "modified"
+  },
+  "refused": "`baseline_established` is not a change and cannot be recorded as one. It is written only by set_artifact_checksums with disposition=baseline_established, where it means an artifact registered without a checksum is getting its first one. To record an ordinary change, name what actually moved"
+ },
+ {
+  "label": "snap symptom without stand-in",
+  "tool": "snapshot_before_change",
+  "args": {
+   "epoch_id": "epoch:a",
+   "change_event_id": "chg:e",
+   "name": "Readings are kept longer",
+   "target_id": "req:a",
+   "change_type": "requirement_creep",
+   "action": "modified",
+   "repair": "contained_symptom"
+  },
+  "refused": "`repair: contained_symptom` needs `stands_in_for`: what would the proper fix be? A patch nobody wrote down is indistinguishable from a design decision six weeks later, which is the cost this field exists to make visible. Say it in a sentence — or pass `corrected_cause` if this fix did reach the cause."
+ },
+ {
+  "label": "snap stand-in alone",
+  "tool": "snapshot_before_change",
+  "args": {
+   "epoch_id": "epoch:a",
+   "change_event_id": "chg:e",
+   "name": "Readings are kept longer",
+   "target_id": "req:a",
+   "change_type": "requirement_creep",
+   "action": "modified",
+   "stands_in_for": "Something else."
+  },
+  "refused": "`stands_in_for` only means something with `repair: contained_symptom` — it names the fix a WORKAROUND is standing in for. A repair that corrected its cause stands in for nothing, and one that said nothing has not claimed to be either."
+ },
+ {
+  "label": "snap bad action",
+  "tool": "snapshot_before_change",
+  "args": {
+   "epoch_id": "epoch:a",
+   "change_event_id": "chg:e",
+   "name": "Readings are kept longer",
+   "target_id": "req:a",
+   "change_type": "requirement_creep",
+   "action": "changed"
+  },
+  "refused": "`snapshot_before_change` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `action`: expected one of `added`, `modified`, `removed`; got the string \"changed\". — `added` | `modified` | `removed`.\n"
+ },
+ {
+  "label": "get chg a",
+  "tool": "get_node",
+  "args": {
+   "node_id": "chg:a"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "chg:a",
+    "node_type": "ChangeEvent",
+    "properties": {
+     "change_type": "requirement_creep",
+     "name": "Readings are kept longer",
+     "subject": "system"
+    }
+   }
+  }
+ },
+ {
+  "label": "get chg e",
+  "tool": "get_node",
+  "args": {
+   "node_id": "chg:e"
+  },
+  "reply": {
+   "empty_because": "no node with id \"chg:e\" exists under ANY declared type, so this is \"not in this design\" rather than \"present and blank\". Check the id, or find it by its words with search_design.",
+   "node": null
+  }
+ }
+]

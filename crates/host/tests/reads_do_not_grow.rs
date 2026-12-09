@@ -15,6 +15,11 @@
 //!
 //! What a first ask builds and then keeps (`views`' count of a type) is the cost of that one ask, not of every
 //! call: each is asked once before the measured calls, and its cost is printed beside them, not held to a number.
+//!
+//! A call whose job is to read a whole type (choice K4: `release_includes_all`, and `add_epoch`'s refusal of a new
+//! epoch with no sequence, which reads every epoch to suggest one) reads more on a larger design by its nature. Its
+//! cost is printed beside the others, not held, so the time it takes on flo2.io's largest design can be set by
+//! measurement.
 
 use std::collections::BTreeMap;
 
@@ -106,6 +111,8 @@ struct Measured {
     held: BTreeMap<&'static str, u64>,
     /// First asks that build what later calls keep, printed only.
     first: BTreeMap<&'static str, u64>,
+    /// Calls whose job reads a whole type (choice K4), printed only.
+    whole_type: BTreeMap<&'static str, u64>,
 }
 
 /// Run one call, wait for the text index to take in what it wrote, and say what the store read meanwhile. A call
@@ -369,8 +376,81 @@ fn measure(size: usize) -> Measured {
             &the_tester(),
         ),
     );
+    // Build 4's delivery records: epochs and releases, files and their checksums, and changes.
+    let tester = the_tester();
+    let mut write = |name: &'static str, a: Value| {
+        held.insert(name, call(&program, &design, name, a, &tester));
+    };
+    write(
+        "add_epoch",
+        json!({"id": "epoch:one", "name": "Build one", "epoch_type": "milestone", "sequence": 10}),
+    );
+    write(
+        "plan_epoch",
+        json!({"id": "epoch:two", "name": "Build two", "epoch_type": "milestone", "sequence": 20}),
+    );
+    write(
+        "add_release",
+        json!({"id": "rel:one", "name": "One", "version": "1.0.0"}),
+    );
+    write(
+        "add_artifact",
+        json!({"id": "art:valve", "name": "valve.rs", "location": "src/valve.rs", "checksum": "aa"}),
+    );
+    write(
+        "link_artifact",
+        json!({"artifact_id": "art:pump", "name": "pump.rs", "target_id": "cap:00001",
+        "checksum": "bb"}),
+    );
+    write(
+        "realizes",
+        json!({"artifact_id": "art:valve", "target_type": "Component", "target_id": "comp:frame"}),
+    );
+    write(
+        "set_artifact_checksums",
+        json!({"accepts": [{"artifact_id": "art:valve", "checksum": "cc",
+        "disposition": "design_holds", "change_type": "refactor"}]}),
+    );
+    write(
+        "snapshot_before_change",
+        json!({"epoch_id": "epoch:one", "change_event_id": "chg:valve",
+        "name": "The valve requirement is tightened", "target_id": "req:00010", "change_type": "requirement_creep",
+        "action": "modified"}),
+    );
+    write(
+        "add_change_event",
+        json!({"id": "chg:pump", "name": "The pump file moved", "change_type": "refactor",
+        "detected_at": "2026-12-09", "affected": [{"node_id": "req:00010"}],
+        "checksums": [{"artifact_id": "art:pump", "checksum": "dd"}]}),
+    );
+    let mut whole_type = BTreeMap::new();
+    whole_type.insert(
+        "release_includes_all",
+        call(
+            &program,
+            &design,
+            "release_includes_all",
+            json!({"release_id": "rel:one"}),
+            &the_tester(),
+        ),
+    );
+    whole_type.insert(
+        "add_epoch with no sequence",
+        run(
+            &program,
+            &design,
+            "add_epoch",
+            json!({"id": "epoch:three", "name": "Build three", "epoch_type": "milestone"}),
+            &the_tester(),
+            true,
+        ),
+    );
 
-    Measured { held, first }
+    Measured {
+        held,
+        first,
+        whole_type,
+    }
 }
 
 /// Open a design of `size` records the way the program does: the store in a folder, opened as host's
@@ -442,6 +522,12 @@ fn the_same_calls_read_the_same_number_of_stored_items_on_a_design_ten_times_lar
         println!(
             "{name:<36} {n:>10} {:>10}   (first ask only)",
             large.first[name]
+        );
+    }
+    for (name, n) in &small.whole_type {
+        println!(
+            "{name:<36} {n:>10} {:>10}   (reads a whole type, choice K4)",
+            large.whole_type[name]
         );
     }
     let grew: Vec<_> = small

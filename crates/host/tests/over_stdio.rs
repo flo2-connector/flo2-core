@@ -119,21 +119,31 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
     assert_eq!(
         names,
         [
+            "add_artifact",
             "add_capability",
+            "add_change_event",
             "add_constraint",
+            "add_epoch",
+            "add_release",
             "add_requirement",
             "create_edge",
             "describe_schema",
             "export_graph",
             "get_node",
             "import_graph",
+            "link_artifact",
+            "plan_epoch",
+            "realizes",
+            "release_includes_all",
             "scan_nodes",
             "search_design",
+            "set_artifact_checksums",
             "set_capability_status",
             "set_decision_status",
             "set_quality_target",
             "set_requirement_lineage",
-            "set_requirement_status"
+            "set_requirement_status",
+            "snapshot_before_change",
         ]
     );
 

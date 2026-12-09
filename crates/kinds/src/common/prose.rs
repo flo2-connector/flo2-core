@@ -1,12 +1,14 @@
 //! Prose that a status move may have left behind (detailed design 6, section 2, `common/prose.rs`): a status that
 //! has moved past the prose written under it; a settled question whose prose, in the records it governs or its
-//! own, still reads open; a decision's name that still reads open.
+//! own, still reads open; a decision's name that still reads open; and a prose field that swallowed the call's next
+//! argument.
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/prose_currency.rs` (`EXCERPT_CHARS`, `PROSE_FIELDS`,
 //! `currency_note`, `excerpt`, `OPEN_QUESTION_MARKERS`, `GOVERNED_PROSE_FIELDS`, `open_question_markers`,
 //! `OpenProse`, `open_prose`, `settled_question_block`, `excerpt_around`, `name_still_reads_open`), its
 //! `tools/capture.rs` (`prior_status`, `governed_open_prose`) and reflow2-core `detect.rs`
-//! (`name_leads_with_open`). Nothing here judges the prose: each block quotes it and says only a person can tell.
+//! (`name_leads_with_open`), and `tools/capture.rs`' `absorbed_markup`. Nothing here judges the prose: each block quotes
+//! it and says only a person can tell.
 
 use graph::{ById, GraphError, Properties, Reader, Value};
 use serde::Serialize;
@@ -336,4 +338,50 @@ mod tests {
         assert!(hit.excerpt.starts_with('…') && hit.excerpt.ends_with('…'));
         assert!(hit.excerpt.contains("not yet decided"));
     }
+}
+
+/// A prose field that swallowed the tool call's next argument, so that argument never arrived (reflow2's
+/// `AbsorbedMarkup`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct AbsorbedMarkup {
+    /// The prose field the markup landed in.
+    pub field: &'static str,
+    /// The arguments this tool declares, named inside that field, and absent from the call: what was lost.
+    pub lost: Vec<&'static str>,
+    pub note: String,
+}
+
+/// The first prose field that names, as tool-call markup, an argument of this tool the call did not give (reflow2's
+/// `capture::absorbed_markup`). It keys on the loss, not on the markup, so prose that quotes markup on purpose is
+/// not flagged; it warns and never refuses. `fields` is each prose argument of the tool with what the call gave.
+pub fn absorbed_markup(fields: &[(&'static str, Option<&str>)]) -> Option<AbsorbedMarkup> {
+    for (field, value) in fields {
+        let Some(value) = value else { continue };
+        let lost: Vec<&'static str> = fields
+            .iter()
+            .filter(|(_, v)| v.is_none())
+            .map(|(name, _)| *name)
+            .filter(|name| {
+                value.contains(&format!("<parameter name=\"{name}\""))
+                    || value.contains(&format!("<{name}>"))
+                    || value.contains(&format!("</{name}>"))
+            })
+            .collect();
+        if !lost.is_empty() {
+            let names = lost.join("`, `");
+            return Some(AbsorbedMarkup {
+                field,
+                note: format!(
+                    "`{field}` CONTAINS WHAT LOOKS LIKE THE OPENING OF `{names}`, AND `{names}` DID NOT ARRIVE — so \
+                     this call probably malformed its own tool-call markup and that parameter was swallowed into the \
+                     prose. THE NODE WAS WRITTEN ANYWAY and is exactly as you see it; nothing was refused. Read \
+                     `{field}` back: if it ends in tool-call markup, re-send this call with `{names}` as its own \
+                     parameter. A node whose `{names}` is missing because it was swallowed reads as one somebody \
+                     chose not to write, and no detector can tell those apart."
+                ),
+                lost,
+            });
+        }
+    }
+    None
 }
