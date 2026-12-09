@@ -1,7 +1,12 @@
-//! The decision, capability and constraint tools answer as reflow2 0.105.0 answered the same calls.
+//! The decision, capability and constraint tools, and the delivery records' tools, answer as reflow2 0.105.0 answered
+//! the same calls.
 //!
 //! `captured/decisions_capabilities_constraints.json` holds reflow2 0.105.0's replies and refusals, captured from its
-//! program on 2026-12-08 on a design made for the purpose, in the order called. Each call is made here through the
+//! program on 2026-12-08 on a design made for the purpose, in the order called; `captured/epochs_and_releases.json`
+//! `captured/snapshot_before_change.json`, `captured/artifacts.json` and `captured/add_change_event.json` the same
+//! for the epoch and release tools, for `snapshot_before_change`, for the four artifact tools and for
+//! `add_change_event`, on 2026-12-09 (the last two with the design held in memory, so reflow2 measured no file, as
+//! flo2-core's choice K6 has it). Each call is made here through the
 //! argument check and the handler, as `callpath` makes it, each in a batch of its own committed only on a reply, on
 //! the same records. The design's id is masked on both sides. Two parts of reflow2's replies come later in
 //! flo2-core and are left out: the `cues` block, and a hint held back because the same batch already gave it (both
@@ -18,6 +23,10 @@ use tools::list::captured_entry;
 use tools::served::{Files, Given, Handler, find};
 
 const CAPTURED: &str = include_str!("captured/decisions_capabilities_constraints.json");
+const EPOCHS_AND_RELEASES: &str = include_str!("captured/epochs_and_releases.json");
+const SNAPSHOT_BEFORE_CHANGE: &str = include_str!("captured/snapshot_before_change.json");
+const ARTIFACTS: &str = include_str!("captured/artifacts.json");
+const ADD_CHANGE_EVENT: &str = include_str!("captured/add_change_event.json");
 
 /// Each hint reflow2 gave, with the whole hint it stands for.
 const WHOLE_HINTS: [(&str, &str); 4] = [
@@ -122,15 +131,24 @@ impl Fixture {
     }
 }
 
-/// The design's id masked, as in the capture.
+/// The design's id masked wherever a record carries it, as in the capture.
 fn masked(mut reply: Value) -> Value {
-    if let Some(o) = reply.as_object_mut()
-        && o.contains_key("graph_id")
-    {
-        o.insert("graph_id".into(), json!("<design>"));
-    }
-    if let Some(node) = reply.get_mut("node").and_then(Value::as_object_mut) {
-        node.insert("graph_id".into(), json!("<design>"));
+    match &mut reply {
+        Value::Object(o) => {
+            for (k, v) in o.iter_mut() {
+                if k == "graph_id" {
+                    *v = json!("<design>");
+                } else {
+                    *v = masked(v.take());
+                }
+            }
+        }
+        Value::Array(items) => {
+            for v in items.iter_mut() {
+                *v = masked(v.take());
+            }
+        }
+        _ => {}
     }
     reply
 }
@@ -186,10 +204,7 @@ fn each_call_answers_as_reflow2_answered_it() {
     // (interface 15), which reflow2's never says; so the first search is made here, before the calls compared.
     f.call("search_design", &json!({"query": "reading"}))
         .unwrap();
-    let cases: Vec<Value> = serde_json::from_str(CAPTURED).unwrap();
-    let mut out = Vec::new();
-    for case in &cases {
-        let label = case["label"].as_str().unwrap();
+    let out = compare(&f, CAPTURED, &[], |label, f| {
         // reflow2's setup for the decision's calls came before the first of them.
         if label == "dec empty name" {
             f.put(
@@ -203,7 +218,7 @@ fn each_call_answers_as_reflow2_answered_it() {
             f.call(
                 "add_requirement",
                 &json!({"id": "req:g", "name": "Designs are kept",
-                        "statement": "Where designs are kept is not yet decided."}),
+                    "statement": "Where designs are kept is not yet decided."}),
             )
             .unwrap();
             f.call(
@@ -212,8 +227,446 @@ fn each_call_answers_as_reflow2_answered_it() {
             )
             .unwrap();
         }
+    });
+    assert!(
+        out.is_empty(),
+        "{} differences:\n{}",
+        out.len(),
+        out.join("\n")
+    );
+}
+
+#[test]
+fn the_epoch_and_release_tools_answer_as_reflow2_answered() {
+    let f = Fixture::new();
+    // reflow2's setup, before the calls captured.
+    f.put("Contributor", "who:owner", &[("name", "The Owner")]);
+    f.call(
+        "add_requirement",
+        &json!({"id": "req:a", "name": "No reading is lost", "statement": "Every reading taken reaches the store."}),
+    )
+    .unwrap();
+    f.put(
+        "Component",
+        "comp:frame",
+        &[("name", "Frame"), ("purpose", "Holds the parts.")],
+    );
+    f.call("search_design", &json!({"query": "reading"}))
+        .unwrap();
+    f.call(
+        "add_capability",
+        &json!({"id": "cap:a", "name": "Readings survive a lost message",
+                "description": "The outdoor unit sends running totals rather than deltas.", "satisfies": "req:a"}),
+    )
+    .unwrap();
+    f.put(
+        "Artifact",
+        "art:a",
+        &[("name", "a.rs"), ("checksum", "sha256:aa")],
+    );
+    f.put("Artifact", "art:b", &[("name", "b.rs")]);
+    // Where flo2-core refuses on the owner's word of 2026-12-09 and reflow2 answered: `plan_epoch` given a status it
+    // would not leave on the epoch. And where reflow2's words name a tool flo2-core does not keep (interface 10, rule
+    // 7): `set_epoch_status`, whose move is `add_epoch`'s here, and `changelog_view`, which reads a release's status
+    // snapshot.
+    let kept = |name: &str, how: &str| {
+        format!(
+            "Kept this release's status snapshot 'snap:release-status:{name}': 2 statuses of requirements, \
+             capabilities, decisions and checks, each marked when an accepted decision has withdrawn it, {how}. It \
+             is never rewritten."
+        )
+    };
+    let ours = [
+        (
+            "plan new with arrived",
+            Ours::Refuses("`plan_epoch` does not move an epoch's status"),
+        ),
+        (
+            "plan existing with planned",
+            Ours::Refuses("`plan_epoch` does not move an epoch's status"),
+        ),
+        (
+            "epoch null status",
+            Ours::Refuses(
+                "`status` on DesignEpoch cannot be unset: a null never resets a status to its default. To change \
+                 it, re-send this call with the status you mean; omit the field to keep it. Nothing was written.",
+            ),
+        ),
+        (
+            "includes apply",
+            Ours::Answers(vec![(
+                "/status_snapshot/note",
+                json!(kept("rel:1", "stored whole as 2 entries")),
+            )]),
+        ),
+        (
+            "includes second release",
+            Ours::Answers(vec![(
+                "/status_snapshot/note",
+                json!(kept(
+                    "rel:2",
+                    "stored as a delta from the snapshot of 'rel:1', holding 1 entry"
+                )),
+            )]),
+        ),
+    ];
+    let out = compare(&f, EPOCHS_AND_RELEASES, &ours, |label, f| {
+        let edge = |from: &str, to: &str| {
+            f.call(
+                "create_edge",
+                &json!({"edge_type": "AT_EPOCH", "from_id": from, "to_id": to}),
+            )
+            .unwrap();
+        };
+        let release = |id: &str, name: &str| {
+            f.call("add_release", &json!({"id": id, "name": name}))
+                .unwrap();
+        };
+        match label {
+            "includes apply" => edge("rel:1", "epoch:a"),
+            "includes second release" => {
+                release("rel:2", "Second");
+                edge("rel:2", "epoch:c");
+                f.call(
+                    "set_capability_status",
+                    &json!({"capability_id": "cap:a", "status": "realized"}),
+                )
+                .unwrap();
+            }
+            "includes earlier than a kept one" => {
+                release("rel:0", "Zero");
+                edge("rel:0", "epoch:p");
+            }
+            "includes not pinned" => release("rel:3", "Third"),
+            _ => {}
+        }
+    });
+    assert!(
+        out.is_empty(),
+        "{} differences:\n{}",
+        out.len(),
+        out.join("\n")
+    );
+}
+
+#[test]
+fn snapshot_before_change_answers_as_reflow2_answered() {
+    let f = Fixture::new();
+    f.put("Contributor", "who:owner", &[("name", "The Owner")]);
+    f.call("search_design", &json!({"query": "reading"}))
+        .unwrap();
+    for setup in [
+        json!({"tool": "add_requirement", "args": {"id": "req:a", "name": "No reading is lost",
+               "statement": "Every reading taken reaches the store."}}),
+        json!({"tool": "add_requirement", "args": {"id": "req:b", "name": "The pump starts quickly",
+               "statement": "The pump starts within two seconds of a call."}}),
+        json!({"tool": "create_edge", "args": {"edge_type": "DEPENDS_ON", "from_id": "req:a", "to_id": "req:b"}}),
+        json!({"tool": "add_epoch", "args": {"id": "epoch:a", "name": "Build one", "epoch_type": "milestone",
+               "sequence": 10}}),
+        json!({"tool": "plan_epoch", "args": {"id": "epoch:p", "name": "Build two", "epoch_type": "milestone",
+               "sequence": 20}}),
+    ] {
+        f.call(setup["tool"].as_str().unwrap(), &setup["args"])
+            .unwrap();
+    }
+    // reflow2's refusal of a planned epoch names `set_epoch_status`, which flo2-core does not keep; it names
+    // `add_epoch` (interface 10, rule 7).
+    let ours = [(
+        "snap planned epoch",
+        Ours::Refuses(
+            "Validation error on DesignEpoch.status: epoch 'epoch:p' is PLANNED — it has not happened, so history \
+             cannot be recorded into it. Record this change in an epoch that has arrived, or mark this one \
+             `arrived` first with add_epoch (`status: arrived`) if it now has.",
+        ),
+    )];
+    let out = compare(&f, SNAPSHOT_BEFORE_CHANGE, &ours, |label, f| {
+        if label == "snap after a revise" {
+            f.call(
+                "add_requirement",
+                &json!({"id": "req:a", "statement": "Every reading taken reaches the store within a minute."}),
+            )
+            .unwrap();
+        }
+    });
+    assert!(
+        out.is_empty(),
+        "{} differences:\n{}",
+        out.len(),
+        out.join("\n")
+    );
+}
+
+#[test]
+fn the_artifact_tools_answer_as_reflow2_answered() {
+    let f = Fixture::new();
+    f.put("Contributor", "who:owner", &[("name", "The Owner")]);
+    f.call("search_design", &json!({"query": "reading"}))
+        .unwrap();
+    let call = |tool: &str, args: Value| {
+        f.call(tool, &args).unwrap();
+    };
+    call(
+        "add_requirement",
+        json!({"id": "req:a", "name": "No reading is lost",
+        "statement": "Every reading taken reaches the store."}),
+    );
+    call(
+        "add_capability",
+        json!({"id": "cap:a", "name": "Keep every reading",
+        "description": "Stores each reading as it is taken.", "satisfies": "req:a"}),
+    );
+    f.put(
+        "Component",
+        "comp:a",
+        &[
+            ("name", "Pump controller"),
+            ("purpose", "Starts and stops the pump."),
+        ],
+    );
+    f.put(
+        "Verification",
+        "ver:a",
+        &[("name", "Pump starts on call"), ("method", "test")],
+    );
+    f.put(
+        "DriftEvent",
+        "drift:a",
+        &[
+            ("name", "valve file moved"),
+            ("drift_type", "checksum_change"),
+        ],
+    );
+    call(
+        "add_constraint",
+        json!({"id": "con:flow", "name": "Pump flow", "statement": "The pump delivers 12.5 L/min.",
+        "quantity": "flow", "unit": "L/min", "limit": 12.5, "direction": "setpoint"}),
+    );
+    call(
+        "add_epoch",
+        json!({"id": "epoch:a", "name": "Build one", "epoch_type": "milestone", "sequence": 10}),
+    );
+    call(
+        "add_artifact",
+        json!({"id": "art:f", "name": "flow.rs", "location": "src/flow.rs"}),
+    );
+    call(
+        "add_artifact",
+        json!({"id": "art:g", "name": "gauge.rs", "checksum": "aa00"}),
+    );
+    call(
+        "add_artifact",
+        json!({"id": "art:e", "name": "engine.rs", "checksum": "e0"}),
+    );
+    call("add_artifact", json!({"id": "art:k", "name": "keeper.rs"}));
+    call(
+        "create_edge",
+        json!({"edge_type": "DEPENDS_ON", "from_id": "drift:a", "to_id": "art:g"}),
+    );
+    call(
+        "snapshot_before_change",
+        json!({"epoch_id": "epoch:a", "change_event_id": "chg:add",
+        "name": "The engine file is new", "target_type": "Artifact", "target_id": "art:e",
+        "change_type": "new_feature", "action": "added"}),
+    );
+    // Where flo2-core answers otherwise on a decision. Every item is tried and every failure named (choice K8), so
+    // what reflow2 refused at the first bad item is refused naming each one; a re-link keeps the completeness and
+    // conformance its link holds, and names a checksum it replaced (owner's word of 2026-12-08); an acceptance
+    // leaves an `added` change as `added` (the same word).
+    let every_failure =
+        "nothing was written — 1 of the items failed and a bulk write is all or nothing";
+    let kept = || {
+        vec![
+            ("/completeness", json!("stub")),
+            ("/conformance", json!("reviewed")),
+        ]
+    };
+    let mut replaced = kept();
+    replaced.push((
+        "/replaced_checksum",
+        json!({"checksum": "sha256:cc11", "note": "this re-link wrote `sha256:dd22` over the checksum the design held \
+            for `art:d`, `sha256:cc11`, and recorded nothing about why it moved: say what the change meant with \
+            set_artifact_checksums (design_holds or design_updated)"}),
+    ));
+    let ours = [
+        ("sums holds no type", Ours::Refuses(every_failure)),
+        ("sums no checksum located", Ours::Refuses(every_failure)),
+        ("sums no location", Ours::Refuses(every_failure)),
+        ("sums two items one bad", Ours::Refuses(every_failure)),
+        ("link again bare", Ours::Answers(kept())),
+        ("link again other checksum", Ours::Answers(replaced)),
+        (
+            "get chg add",
+            Ours::Answers(vec![("/edges/items/0/properties/action", json!("added"))]),
+        ),
+        // A refusal names only tools served here, so until `governed_by`, `satisfies` and the other typed link
+        // tools are, each link it lists reads "draw it with `create_edge`" (as `create_edge`'s own test says).
+        (
+            "realizes to requirement",
+            Ours::Refuses(
+                "Invalid edge: REALIZES cannot connect Artifact to Requirement\n\nNo edge type names both Artifact \
+                 and Requirement. 3 of the 19 below DECLARE they are for this pair",
+            ),
+        ),
+    ];
+    // `link_artifact`'s loop hint names `reconcile_artifacts` and `loop_status`; until both are served it is left out
+    // (interface 10, rule 7), and once they are, reflow2's is expected again.
+    let mut captured: Vec<Value> = serde_json::from_str(ARTIFACTS).unwrap();
+    let hint_served = ["reconcile_artifacts", "loop_status"]
+        .iter()
+        .all(|t| tools::served::find(t).is_some());
+    if !hint_served {
+        for case in &mut captured {
+            if let Some(reply) = case.get_mut("reply").and_then(Value::as_object_mut) {
+                reply.remove("loop_hint");
+            }
+        }
+    }
+    let captured = serde_json::to_string(&captured).unwrap();
+    let out = compare(&f, &captured, &ours, |_, _| {});
+    assert!(
+        out.is_empty(),
+        "{} differences:\n{}",
+        out.len(),
+        out.join("\n")
+    );
+}
+
+#[test]
+fn add_change_event_answers_as_reflow2_answered() {
+    let f = Fixture::new();
+    f.put("Contributor", "who:owner", &[("name", "The Owner")]);
+    f.call("search_design", &json!({"query": "reading"}))
+        .unwrap();
+    let call = |tool: &str, args: Value| {
+        f.call(tool, &args).unwrap();
+    };
+    call(
+        "add_requirement",
+        json!({"id": "req:a", "name": "No reading is lost",
+        "statement": "Every reading taken reaches the store."}),
+    );
+    call(
+        "add_capability",
+        json!({"id": "cap:a", "name": "Keep every reading",
+        "description": "Stores each reading as it is taken.", "satisfies": "req:a"}),
+    );
+    f.put(
+        "Verification",
+        "ver:a",
+        &[("name", "Pump starts on call"), ("method", "test")],
+    );
+    call(
+        "add_artifact",
+        json!({"id": "art:a", "name": "pump.rs", "checksum": "aa"}),
+    );
+    call("add_artifact", json!({"id": "art:b", "name": "valve.rs"}));
+    call(
+        "add_artifact",
+        json!({"id": "art:c", "name": "gauge.rs", "location": "src/gauge.rs"}),
+    );
+    // Where flo2-core answers otherwise on a decision: the files' checksums are accepted with every item tried and
+    // every failure named (choice K8), and an acceptance leaves an `added` file `added` (owner's word of
+    // 2026-12-08).
+    let ours = [
+        (
+            "ce checksums unmeasured",
+            Ours::Refuses(
+                "checksums: accepting them against \"chg:i\" was refused, so NOTHING WAS WRITTEN, the change \
+                 included: nothing was written — 1 of the items failed",
+            ),
+        ),
+        (
+            "get chg g",
+            Ours::Answers(vec![("/edges/items/0/properties/action", json!("added"))]),
+        ),
+    ];
+    // The note on an undated change leaves out `changelog_view`, which is not kept (interface 10, rule 7; owner's
+    // word of 2026-12-09): wherever reflow2 gave its note, flo2-core's is expected.
+    let mut captured: Vec<Value> = serde_json::from_str(ADD_CHANGE_EVENT).unwrap();
+    for case in &mut captured {
+        if let Some(note) = case.pointer_mut("/reply/undated") {
+            *note = json!(kinds::change_event::UNDATED);
+        }
+    }
+    let captured = serde_json::to_string(&captured).unwrap();
+    let out = compare(&f, &captured, &ours, |_, _| {});
+    assert!(
+        out.is_empty(),
+        "{} differences:\n{}",
+        out.len(),
+        out.join("\n")
+    );
+}
+
+/// Make each captured call here, in order, and say where each answer differs from reflow2's. `before` makes reflow2's
+/// setup that came before a case; `ours` names the cases where flo2-core refuses on the owner's word and reflow2
+/// answered, each with the start of flo2-core's words.
+/// Where flo2-core answers differently from reflow2 on a decision: it refuses where reflow2 answered or refused in
+/// other words (the start of its refusal), or it answers reflow2's reply with the values named changed (each at a
+/// JSON pointer, set or added).
+enum Ours {
+    Refuses(&'static str),
+    Answers(Vec<(&'static str, Value)>),
+}
+
+/// `value` with `with` set at the JSON pointer `at`, its objects made where missing.
+fn set_at(value: &mut Value, at: &str, with: Value) {
+    let mut here = value;
+    let parts: Vec<&str> = at.trim_start_matches('/').split('/').collect();
+    for (i, part) in parts.iter().enumerate() {
+        let last = i + 1 == parts.len();
+        here = match here {
+            Value::Array(items) => &mut items[part.parse::<usize>().unwrap()],
+            Value::Object(map) if last => {
+                map.insert((*part).to_string(), with);
+                return;
+            }
+            Value::Object(map) => map.entry(*part).or_insert_with(|| json!({})),
+            other => panic!("{at}: {other} holds nothing at {part}"),
+        };
+        if last {
+            *here = with;
+            return;
+        }
+    }
+}
+
+fn compare(
+    f: &Fixture,
+    captured: &str,
+    ours: &[(&str, Ours)],
+    before: impl Fn(&str, &Fixture),
+) -> Vec<String> {
+    let cases: Vec<Value> = serde_json::from_str(captured).unwrap();
+    let mut out = Vec::new();
+    for case in &cases {
+        let label = case["label"].as_str().unwrap();
+        before(label, f);
         let tool = case["tool"].as_str().unwrap();
         let got = f.call(tool, &case["args"]);
+        match ours.iter().find(|(l, _)| *l == label).map(|(_, o)| o) {
+            Some(Ours::Refuses(start)) => {
+                match got {
+                    Err(words) if words.starts_with(start) => {}
+                    other => out.push(format!(
+                        "{label}: expected flo2-core's refusal {start:?}, got {other:?}"
+                    )),
+                }
+                continue;
+            }
+            Some(Ours::Answers(changed)) => {
+                let mut theirs = as_given_here(case["reply"].clone());
+                for (at, value) in changed {
+                    set_at(&mut theirs, at, value.clone());
+                }
+                match got {
+                    Ok(reply) => differences(label, &masked(reply), &theirs, &mut out),
+                    Err(words) => out.push(format!("{label}: refused here with {words:?}")),
+                }
+                continue;
+            }
+            None => {}
+        }
         match (got, case.get("reply"), case.get("refused")) {
             (Ok(reply), Some(theirs), _) => differences(
                 label,
@@ -237,10 +690,5 @@ fn each_call_answers_as_reflow2_answered_it() {
             _ => panic!("{label}: the capture holds neither a reply nor a refusal"),
         }
     }
-    assert!(
-        out.is_empty(),
-        "{} differences:\n{}",
-        out.len(),
-        out.join("\n")
-    );
+    out
 }

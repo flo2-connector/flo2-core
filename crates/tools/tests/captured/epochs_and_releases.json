@@ -1,0 +1,729 @@
+[
+ {
+  "label": "epoch no sequence none yet",
+  "tool": "add_epoch",
+  "args": {
+   "id": "epoch:a",
+   "name": "Build one",
+   "epoch_type": "milestone"
+  },
+  "refused": "`sequence` is required to CREATE DesignEpoch 'epoch:a': there are no epochs yet, so any integer works (1, or 10 to leave room). It is not auto-assigned because a sequence is a position claim only you can make."
+ },
+ {
+  "label": "epoch new",
+  "tool": "add_epoch",
+  "args": {
+   "id": "epoch:a",
+   "name": "Build one",
+   "epoch_type": "milestone",
+   "sequence": 10,
+   "description": "The first build.",
+   "checksum": "sha256:ab"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "epoch:a",
+   "node_type": "DesignEpoch",
+   "properties": {
+    "checksum": "sha256:ab",
+    "description": "The first build.",
+    "epoch_type": "milestone",
+    "name": "Build one",
+    "sequence": 10,
+    "status": "arrived"
+   }
+  }
+ },
+ {
+  "label": "epoch no sequence one held",
+  "tool": "add_epoch",
+  "args": {
+   "id": "epoch:b"
+  },
+  "refused": "`sequence` is required to CREATE DesignEpoch 'epoch:b': the highest existing sequence is 10 across 1 epoch(s), so any value above 10 places this after everything — 11 is the next integer, and leaving a gap (sequences are commonly spaced by 10) keeps room for a re-plan or a release cut. It is not auto-assigned because a sequence is a position claim only you can make. Also missing: name, epoch_type."
+ },
+ {
+  "label": "epoch revise name",
+  "tool": "add_epoch",
+  "args": {
+   "id": "epoch:a",
+   "name": "Build one, revised"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "epoch:a",
+   "node_type": "DesignEpoch",
+   "properties": {
+    "checksum": "sha256:ab",
+    "description": "The first build.",
+    "epoch_type": "milestone",
+    "name": "Build one, revised",
+    "sequence": 10,
+    "status": "arrived"
+   }
+  }
+ },
+ {
+  "label": "epoch null description",
+  "tool": "add_epoch",
+  "args": {
+   "id": "epoch:a",
+   "description": null
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "epoch:a",
+   "node_type": "DesignEpoch",
+   "properties": {
+    "checksum": "sha256:ab",
+    "epoch_type": "milestone",
+    "name": "Build one, revised",
+    "sequence": 10,
+    "status": "arrived"
+   },
+   "unset": [
+    "description"
+   ]
+  }
+ },
+ {
+  "label": "epoch null status",
+  "tool": "add_epoch",
+  "args": {
+   "id": "epoch:a",
+   "status": null
+  },
+  "refused": "`status` on DesignEpoch cannot be unset: a null never resets a status to its default. To change it, move it with `set_epoch_status`; omit the field to keep it. Nothing was written."
+ },
+ {
+  "label": "epoch null name",
+  "tool": "add_epoch",
+  "args": {
+   "id": "epoch:a",
+   "name": null
+  },
+  "refused": "`name` is REQUIRED on DesignEpoch and cannot be unset: a null unsets an optional field, and this one is what the node is made from. Omit the field to keep the stored value, or pass a value. Nothing was written."
+ },
+ {
+  "label": "epoch bad type",
+  "tool": "add_epoch",
+  "args": {
+   "id": "epoch:z",
+   "name": "Z",
+   "epoch_type": "phase",
+   "sequence": 1
+  },
+  "refused": "`add_epoch` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `epoch_type`: expected one of `baseline`, `revision`, `milestone`, `incident_response`, `release_cut`, or null; got the string \"phase\". — `baseline` | `revision` | `milestone` | `incident_response` | `release_cut`.\n"
+ },
+ {
+  "label": "epoch closed status",
+  "tool": "add_epoch",
+  "args": {
+   "id": "epoch:a",
+   "status": "dropped"
+  },
+  "refused": "`add_epoch` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `status`: expected one of `planned`, `arrived`, or null; got the string \"dropped\". — A close (deferred, dropped, superseded) is close_increment's alone. `arrived` (the landing status of add_epoch: a point that HAS happened) or `planned` (one that has not). plan_epoch is the same call with `planned` as its landing status; both are sayable here so a caller who reac…\n"
+ },
+ {
+  "label": "epoch new planned",
+  "tool": "add_epoch",
+  "args": {
+   "id": "epoch:c",
+   "name": "Build three",
+   "epoch_type": "revision",
+   "sequence": 30,
+   "status": "planned"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "epoch:c",
+   "node_type": "DesignEpoch",
+   "properties": {
+    "epoch_type": "revision",
+    "name": "Build three",
+    "sequence": 30,
+    "status": "planned"
+   }
+  }
+ },
+ {
+  "label": "epoch arrives",
+  "tool": "add_epoch",
+  "args": {
+   "id": "epoch:c",
+   "status": "arrived"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "epoch:c",
+   "node_type": "DesignEpoch",
+   "properties": {
+    "epoch_type": "revision",
+    "name": "Build three",
+    "sequence": 30,
+    "status": "arrived"
+   }
+  }
+ },
+ {
+  "label": "plan new",
+  "tool": "plan_epoch",
+  "args": {
+   "id": "epoch:p",
+   "name": "Build two",
+   "epoch_type": "milestone",
+   "sequence": 20
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "epoch:p",
+   "node_type": "DesignEpoch",
+   "properties": {
+    "epoch_type": "milestone",
+    "name": "Build two",
+    "sequence": 20,
+    "status": "planned"
+   }
+  }
+ },
+ {
+  "label": "plan revise keeps status",
+  "tool": "plan_epoch",
+  "args": {
+   "id": "epoch:a",
+   "description": "The first build, as planned."
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "epoch:a",
+   "node_type": "DesignEpoch",
+   "properties": {
+    "checksum": "sha256:ab",
+    "description": "The first build, as planned.",
+    "epoch_type": "milestone",
+    "name": "Build one, revised",
+    "sequence": 10,
+    "status": "arrived"
+   }
+  }
+ },
+ {
+  "label": "plan no sequence",
+  "tool": "plan_epoch",
+  "args": {
+   "id": "epoch:q",
+   "name": "Q"
+  },
+  "refused": "`sequence` is required to CREATE DesignEpoch 'epoch:q': the highest existing sequence is 30 across 3 epoch(s), so any value above 30 places this after everything — 31 is the next integer, and leaving a gap (sequences are commonly spaced by 10) keeps room for a re-plan or a release cut. It is not auto-assigned because a sequence is a position claim only you can make. Also missing: epoch_type."
+ },
+ {
+  "label": "plan new with planned",
+  "tool": "plan_epoch",
+  "args": {
+   "id": "epoch:r",
+   "name": "Build four",
+   "epoch_type": "release_cut",
+   "sequence": 40,
+   "status": "planned"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "epoch:r",
+   "node_type": "DesignEpoch",
+   "properties": {
+    "epoch_type": "release_cut",
+    "name": "Build four",
+    "sequence": 40,
+    "status": "planned"
+   }
+  }
+ },
+ {
+  "label": "plan new with arrived",
+  "tool": "plan_epoch",
+  "args": {
+   "id": "epoch:s",
+   "name": "Build five",
+   "epoch_type": "milestone",
+   "sequence": 50,
+   "status": "arrived"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "epoch:s",
+   "node_type": "DesignEpoch",
+   "properties": {
+    "epoch_type": "milestone",
+    "name": "Build five",
+    "sequence": 50,
+    "status": "planned"
+   }
+  }
+ },
+ {
+  "label": "plan existing with planned",
+  "tool": "plan_epoch",
+  "args": {
+   "id": "epoch:a",
+   "status": "planned"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "epoch:a",
+   "node_type": "DesignEpoch",
+   "properties": {
+    "checksum": "sha256:ab",
+    "description": "The first build, as planned.",
+    "epoch_type": "milestone",
+    "name": "Build one, revised",
+    "sequence": 10,
+    "status": "arrived"
+   }
+  }
+ },
+ {
+  "label": "release no name",
+  "tool": "add_release",
+  "args": {
+   "id": "rel:1"
+  },
+  "refused": "`name` is required to CREATE Release 'rel:1', and no such node exists yet to take it from. These are optional only when REVISING a node that already holds it — which is what lets you correct one field without re-sending the others. If you meant to create this node, pass `name`; if you meant to revise an existing one, check the id for a typo."
+ },
+ {
+  "label": "release new",
+  "tool": "add_release",
+  "args": {
+   "id": "rel:1",
+   "name": "First",
+   "version": "0.1.0",
+   "unit_type": "package",
+   "description": "The first release."
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "rel:1",
+   "node_type": "Release",
+   "properties": {
+    "description": "The first release.",
+    "name": "First",
+    "status": "planned",
+    "unit_type": "package",
+    "version": "0.1.0"
+   }
+  }
+ },
+ {
+  "label": "release status",
+  "tool": "add_release",
+  "args": {
+   "id": "rel:1",
+   "status": "built"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "rel:1",
+   "node_type": "Release",
+   "properties": {
+    "description": "The first release.",
+    "name": "First",
+    "status": "built",
+    "unit_type": "package",
+    "version": "0.1.0"
+   }
+  }
+ },
+ {
+  "label": "release null version",
+  "tool": "add_release",
+  "args": {
+   "id": "rel:1",
+   "version": null
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "rel:1",
+   "node_type": "Release",
+   "properties": {
+    "description": "The first release.",
+    "name": "First",
+    "status": "built",
+    "unit_type": "package"
+   },
+   "unset": [
+    "version"
+   ]
+  }
+ },
+ {
+  "label": "release null status",
+  "tool": "add_release",
+  "args": {
+   "id": "rel:1",
+   "status": null
+  },
+  "refused": "`status` on Release cannot be unset: a null never resets a status to its default. To change it, re-send this call with the status you mean; omit the field to keep it. Nothing was written."
+ },
+ {
+  "label": "release null name",
+  "tool": "add_release",
+  "args": {
+   "id": "rel:1",
+   "name": null
+  },
+  "refused": "`name` is REQUIRED on Release and cannot be unset: a null unsets an optional field, and this one is what the node is made from. Omit the field to keep the stored value, or pass a value. Nothing was written."
+ },
+ {
+  "label": "release bad unit",
+  "tool": "add_release",
+  "args": {
+   "id": "rel:2",
+   "name": "Second",
+   "unit_type": "tarball"
+  },
+  "refused": "`add_release` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `unit_type`: expected one of `container`, `package`, `binary`, `bundle`, `physical_build`, `publication`, or null; got the string \"tarball\". — `container` (default) / `package` / `binary` / `bundle` / `physical_build` / `publication`.\n"
+ },
+ {
+  "label": "includes missing release",
+  "tool": "release_includes_all",
+  "args": {
+   "release_id": "rel:none"
+  },
+  "refused": "Node not found: Release rel:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart."
+ },
+ {
+  "label": "includes missing exclude",
+  "tool": "release_includes_all",
+  "args": {
+   "release_id": "rel:1",
+   "exclude": [
+    "art:none"
+   ]
+  },
+  "refused": "Node not found: Artifact or Component art:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart."
+ },
+ {
+  "label": "includes dry run",
+  "tool": "release_includes_all",
+  "args": {
+   "release_id": "rel:1"
+  },
+  "reply": {
+   "added": 3,
+   "already_present": 0,
+   "applied": false,
+   "entries": [
+    {
+     "as_checksum": "sha256:aa",
+     "disposition": "added",
+     "target_id": "art:a",
+     "target_type": "Artifact"
+    },
+    {
+     "as_checksum": null,
+     "disposition": "added",
+     "target_id": "art:b",
+     "target_type": "Artifact"
+    },
+    {
+     "as_checksum": null,
+     "disposition": "added",
+     "target_id": "comp:frame",
+     "target_type": "Component"
+    }
+   ],
+   "excluded": 0,
+   "release_id": "rel:1",
+   "status_snapshot": {
+    "base_release": null,
+    "entries": 2,
+    "note": "Dry run, nothing written. With apply: true this release keeps its status snapshot 'snap:release-status:rel:1': 2 statuses of requirements, capabilities, decisions and checks, stored whole as 2 entries.",
+    "outcome": "dry_run",
+    "snapshot_id": "snap:release-status:rel:1",
+    "statuses": 2,
+    "stored_as": "whole"
+   },
+   "without_checksum": [
+    "art:b"
+   ]
+  }
+ },
+ {
+  "label": "includes apply",
+  "tool": "release_includes_all",
+  "args": {
+   "release_id": "rel:1",
+   "exclude": [
+    "comp:frame"
+   ],
+   "apply": true
+  },
+  "reply": {
+   "added": 2,
+   "already_present": 0,
+   "applied": true,
+   "entries": [
+    {
+     "as_checksum": "sha256:aa",
+     "disposition": "added",
+     "target_id": "art:a",
+     "target_type": "Artifact"
+    },
+    {
+     "as_checksum": null,
+     "disposition": "added",
+     "target_id": "art:b",
+     "target_type": "Artifact"
+    },
+    {
+     "as_checksum": null,
+     "disposition": "excluded",
+     "target_id": "comp:frame",
+     "target_type": "Component"
+    }
+   ],
+   "excluded": 1,
+   "release_id": "rel:1",
+   "status_snapshot": {
+    "base_release": null,
+    "entries": 2,
+    "note": "Kept this release's status snapshot 'snap:release-status:rel:1': 2 statuses of requirements, capabilities, decisions and checks, each marked when an accepted decision has withdrawn it, stored whole as 2 entries. changelog_view reads it as one end of the balance between two releases, and it is never rewritten.",
+    "outcome": "written",
+    "snapshot_id": "snap:release-status:rel:1",
+    "statuses": 2,
+    "stored_as": "whole"
+   },
+   "without_checksum": [
+    "art:b"
+   ]
+  }
+ },
+ {
+  "label": "includes again",
+  "tool": "release_includes_all",
+  "args": {
+   "id": "rel:1",
+   "apply": true
+  },
+  "reply": {
+   "added": 1,
+   "already_present": 2,
+   "applied": true,
+   "entries": [
+    {
+     "as_checksum": "sha256:aa",
+     "disposition": "already_present",
+     "target_id": "art:a",
+     "target_type": "Artifact"
+    },
+    {
+     "as_checksum": null,
+     "disposition": "already_present",
+     "target_id": "art:b",
+     "target_type": "Artifact"
+    },
+    {
+     "as_checksum": null,
+     "disposition": "added",
+     "target_id": "comp:frame",
+     "target_type": "Component"
+    }
+   ],
+   "excluded": 0,
+   "release_id": "rel:1",
+   "status_snapshot": {
+    "base_release": null,
+    "entries": 2,
+    "note": "This release already keeps its status snapshot 'snap:release-status:rel:1' (2 entries), and it is left exactly as it was: what a release saw must not move, as its manifest's frozen checksums do not.",
+    "outcome": "already_kept",
+    "snapshot_id": "snap:release-status:rel:1",
+    "statuses": 2,
+    "stored_as": "whole"
+   },
+   "without_checksum": []
+  }
+ },
+ {
+  "label": "includes second release",
+  "tool": "release_includes_all",
+  "args": {
+   "release_id": "rel:2",
+   "apply": true
+  },
+  "reply": {
+   "added": 3,
+   "already_present": 0,
+   "applied": true,
+   "entries": [
+    {
+     "as_checksum": "sha256:aa",
+     "disposition": "added",
+     "target_id": "art:a",
+     "target_type": "Artifact"
+    },
+    {
+     "as_checksum": null,
+     "disposition": "added",
+     "target_id": "art:b",
+     "target_type": "Artifact"
+    },
+    {
+     "as_checksum": null,
+     "disposition": "added",
+     "target_id": "comp:frame",
+     "target_type": "Component"
+    }
+   ],
+   "excluded": 0,
+   "release_id": "rel:2",
+   "status_snapshot": {
+    "base_release": "rel:1",
+    "entries": 1,
+    "note": "Kept this release's status snapshot 'snap:release-status:rel:2': 2 statuses of requirements, capabilities, decisions and checks, each marked when an accepted decision has withdrawn it, stored as a delta from the snapshot of 'rel:1', holding 1 entry. changelog_view reads it as one end of the balance between two releases, and it is never rewritten.",
+    "outcome": "written",
+    "snapshot_id": "snap:release-status:rel:2",
+    "statuses": 2,
+    "stored_as": "delta"
+   },
+   "without_checksum": [
+    "art:b"
+   ]
+  }
+ },
+ {
+  "label": "includes earlier than a kept one",
+  "tool": "release_includes_all",
+  "args": {
+   "release_id": "rel:0",
+   "apply": true
+  },
+  "reply": {
+   "added": 3,
+   "already_present": 0,
+   "applied": true,
+   "entries": [
+    {
+     "as_checksum": "sha256:aa",
+     "disposition": "added",
+     "target_id": "art:a",
+     "target_type": "Artifact"
+    },
+    {
+     "as_checksum": null,
+     "disposition": "added",
+     "target_id": "art:b",
+     "target_type": "Artifact"
+    },
+    {
+     "as_checksum": null,
+     "disposition": "added",
+     "target_id": "comp:frame",
+     "target_type": "Component"
+    }
+   ],
+   "excluded": 0,
+   "release_id": "rel:0",
+   "status_snapshot": {
+    "base_release": null,
+    "entries": null,
+    "note": "No status snapshot was taken: a later release, 'rel:2' (epoch sequence 30, after this release's 20), already keeps one, so a snapshot taken now would record today's statuses as what this earlier release saw.",
+    "outcome": "not_taken",
+    "snapshot_id": "snap:release-status:rel:0",
+    "statuses": null,
+    "stored_as": null
+   },
+   "without_checksum": [
+    "art:b"
+   ]
+  }
+ },
+ {
+  "label": "includes not pinned",
+  "tool": "release_includes_all",
+  "args": {
+   "release_id": "rel:3"
+  },
+  "reply": {
+   "added": 3,
+   "already_present": 0,
+   "applied": false,
+   "entries": [
+    {
+     "as_checksum": "sha256:aa",
+     "disposition": "added",
+     "target_id": "art:a",
+     "target_type": "Artifact"
+    },
+    {
+     "as_checksum": null,
+     "disposition": "added",
+     "target_id": "art:b",
+     "target_type": "Artifact"
+    },
+    {
+     "as_checksum": null,
+     "disposition": "added",
+     "target_id": "comp:frame",
+     "target_type": "Component"
+    }
+   ],
+   "excluded": 0,
+   "release_id": "rel:3",
+   "status_snapshot": {
+    "base_release": "rel:2",
+    "entries": 0,
+    "note": "Dry run, nothing written. With apply: true this release keeps its status snapshot 'snap:release-status:rel:3': 2 statuses of requirements, capabilities, decisions and checks, stored as a delta from the snapshot of 'rel:2', holding 0 entries. This release is not pinned to an epoch yet (the cut pins it next), so it is taken as the newest: its base is 'rel:2', the release with the highest epoch sequence (30) that keeps one.",
+    "outcome": "dry_run",
+    "snapshot_id": "snap:release-status:rel:3",
+    "statuses": 2,
+    "stored_as": "delta"
+   },
+   "without_checksum": [
+    "art:b"
+   ]
+  }
+ },
+ {
+  "label": "get epoch a",
+  "tool": "get_node",
+  "args": {
+   "node_id": "epoch:a"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "epoch:a",
+    "node_type": "DesignEpoch",
+    "properties": {
+     "checksum": "sha256:ab",
+     "description": "The first build, as planned.",
+     "epoch_type": "milestone",
+     "name": "Build one, revised",
+     "sequence": 10,
+     "status": "arrived"
+    }
+   }
+  }
+ },
+ {
+  "label": "get release 1",
+  "tool": "get_node",
+  "args": {
+   "node_id": "rel:1"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "rel:1",
+    "node_type": "Release",
+    "properties": {
+     "description": "The first release.",
+     "name": "First",
+     "status": "built",
+     "unit_type": "package"
+    }
+   }
+  }
+ }
+]

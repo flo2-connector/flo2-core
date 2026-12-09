@@ -1,0 +1,819 @@
+[
+ {
+  "label": "ce new",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:a",
+   "name": "Readings are kept longer",
+   "change_type": "refactor",
+   "summary": "The store keeps a week.",
+   "rationale": "A day was too short.",
+   "detected_at": "2026-12-01",
+   "subject": "system",
+   "rationale_basis": "contemporaneous",
+   "commits": "abc1234, def5678"
+  },
+  "reply": {
+   "changed": [],
+   "event": {
+    "graph_id": "<design>",
+    "node_id": "chg:a",
+    "node_type": "ChangeEvent",
+    "properties": {
+     "change_type": "refactor",
+     "commits": "abc1234,def5678",
+     "detected_at": "2026-12-01",
+     "name": "Readings are kept longer",
+     "rationale": "A day was too short.",
+     "rationale_basis": "contemporaneous",
+     "subject": "system",
+     "summary": "The store keeps a week."
+    }
+   }
+  }
+ },
+ {
+  "label": "ce undated affected",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:b",
+   "name": "The pump starts sooner",
+   "change_type": "defect_fix",
+   "affected": [
+    {
+     "node_id": "req:a"
+    },
+    {
+     "node_id": "cap:a",
+     "action": "added"
+    }
+   ],
+   "repair": "corrected_cause"
+  },
+  "reply": {
+   "changed": [
+    {
+     "action": "modified",
+     "node_id": "req:a"
+    },
+    {
+     "action": "added",
+     "node_id": "cap:a"
+    }
+   ],
+   "edges_drawn": [
+    "chg:b CHANGED req:a",
+    "chg:b CHANGED cap:a"
+   ],
+   "event": {
+    "graph_id": "<design>",
+    "node_id": "chg:b",
+    "node_type": "ChangeEvent",
+    "properties": {
+     "change_type": "defect_fix",
+     "name": "The pump starts sooner",
+     "repair": "corrected_cause"
+    }
+   },
+   "undated": "This ChangeEvent carries no `detected_at`, so nothing can place it in time. Two readings go quiet as a result: `changelog_view` windows entries BY EPOCH and orders them by date, and the verification digest orders changes against a check's `last_run_at` to say whether a run predates a repair. Neither can say so about this event — they will simply not mention it. Re-send with `detected_at` (a plain date is enough), or leave it: an undated change is a true record of one nobody dated, and this is a note rather than a refusal."
+  }
+ },
+ {
+  "label": "ce again keeps",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:b",
+   "affected": [
+    {
+     "node_id": "req:a",
+     "action": "removed"
+    }
+   ],
+   "repair": "contained_symptom",
+   "stands_in_for": "The pump should warm itself."
+  },
+  "reply": {
+   "changed": [
+    {
+     "action": "removed",
+     "node_id": "req:a"
+    }
+   ],
+   "edges_already_present": [
+    "chg:b CHANGED req:a"
+   ],
+   "edges_drawn": [],
+   "event": {
+    "graph_id": "<design>",
+    "node_id": "chg:b",
+    "node_type": "ChangeEvent",
+    "properties": {
+     "change_type": "defect_fix",
+     "name": "The pump starts sooner",
+     "repair": "contained_symptom",
+     "stands_in_for": "The pump should warm itself."
+    }
+   },
+   "undated": "This ChangeEvent carries no `detected_at`, so nothing can place it in time. Two readings go quiet as a result: `changelog_view` windows entries BY EPOCH and orders them by date, and the verification digest orders changes against a check's `last_run_at` to say whether a run predates a repair. Neither can say so about this event — they will simply not mention it. Re-send with `detected_at` (a plain date is enough), or leave it: an undated change is a true record of one nobody dated, and this is a note rather than a refusal."
+  }
+ },
+ {
+  "label": "get chg b",
+  "tool": "get_node",
+  "args": {
+   "id": "chg:b",
+   "include_edges": {
+    "edge_types": [
+     "CHANGED"
+    ]
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "CHANGED": {
+      "in": 0,
+      "out": 2
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": [
+      "CHANGED"
+     ],
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "CHANGED",
+      "from_id": "chg:b",
+      "other": {
+       "name": "Keep every reading",
+       "node_id": "cap:a",
+       "node_type": "Capability"
+      },
+      "properties": {
+       "accepted_baseline": false,
+       "action": "added"
+      },
+      "to_id": "cap:a"
+     },
+     {
+      "direction": "out",
+      "edge_type": "CHANGED",
+      "from_id": "chg:b",
+      "other": {
+       "name": "No reading is lost",
+       "node_id": "req:a",
+       "node_type": "Requirement"
+      },
+      "properties": {
+       "accepted_baseline": false,
+       "action": "removed"
+      },
+      "to_id": "req:a"
+     }
+    ],
+    "matched": 2,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 2,
+    "total": 2,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "chg:b",
+    "node_type": "ChangeEvent",
+    "properties": {
+     "change_type": "defect_fix",
+     "name": "The pump starts sooner",
+     "repair": "contained_symptom",
+     "stands_in_for": "The pump should warm itself."
+    }
+   }
+  }
+ },
+ {
+  "label": "ce description",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:x",
+   "name": "Readings are kept longer",
+   "change_type": "refactor",
+   "description": "prose"
+  },
+  "refused": "`add_change_event` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `description`: a ChangeEvent has no `description`. The prose goes in `summary` (WHAT changed — indexed and searchable) or `rationale` (WHY, and the lesson). Re-send with one of those instead of `description`.\n"
+ },
+ {
+  "label": "ce no name",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:new",
+   "change_type": "refactor"
+  },
+  "refused": "`name` is required to CREATE ChangeEvent 'chg:new', and no such node exists yet to take it from. These are optional only when REVISING a node that already holds it — which is what lets you correct one field without re-sending the others. If you meant to create this node, pass `name`; if you meant to revise an existing one, check the id for a typo."
+ },
+ {
+  "label": "ce nothing",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:new"
+  },
+  "refused": "`change_type`, `name` are required to CREATE ChangeEvent 'chg:new', and no such node exists yet to take them from. These are optional only when REVISING a node that already holds them — which is what lets you correct one field without re-sending the others. If you meant to create this node, pass `change_type`, `name`; if you meant to revise an existing one, check the id for a typo."
+ },
+ {
+  "label": "ce name null",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:a",
+   "name": null
+  },
+  "refused": "`name` is REQUIRED on ChangeEvent and cannot be unset: a null unsets an optional field, and this one is what the node is made from. Omit the field to keep the stored value, or pass a value. Nothing was written."
+ },
+ {
+  "label": "ce reserved",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:x",
+   "name": "Readings are kept longer",
+   "change_type": "baseline_established"
+  },
+  "refused": "`baseline_established` is not a change and cannot be recorded as one. It is written only by set_artifact_checksums with disposition=baseline_established, where it means an artifact registered without a checksum is getting its first one. To record an ordinary change, name what actually moved"
+ },
+ {
+  "label": "ce bad commits",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:x",
+   "name": "Readings are kept longer",
+   "change_type": "refactor",
+   "commits": "main"
+  },
+  "refused": "`commits` holds \"main\", which is not a commit id: expected hex, 7 to 40 characters (`git log --format=%h` prints one). A branch name, tag or pull request number belongs in `summary`. Nothing was written."
+ },
+ {
+  "label": "ce stand-in alone",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:x",
+   "name": "Readings are kept longer",
+   "change_type": "refactor",
+   "stands_in_for": "Something else."
+  },
+  "refused": "`stands_in_for` only means something with `repair: contained_symptom` — it names the fix a WORKAROUND is standing in for. A repair that corrected its cause stands in for nothing, and one that said nothing has not claimed to be either."
+ },
+ {
+  "label": "ce affected missing",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:x",
+   "name": "Readings are kept longer",
+   "change_type": "refactor",
+   "affected": [
+    {
+     "node_id": "x:none"
+    }
+   ]
+  },
+  "refused": "no node with id \"x:none\" exists under any type, so `node_type` cannot be resolved from it. Check the id; if you meant to CREATE this node, use its constructor."
+ },
+ {
+  "label": "ce affected typed missing",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:x",
+   "name": "Readings are kept longer",
+   "change_type": "refactor",
+   "affected": [
+    {
+     "node_type": "Requirement",
+     "node_id": "req:none"
+    }
+   ]
+  },
+  "refused": "affected node not found: Requirement \"req:none\". Nothing was written — every affected entry must already exist."
+ },
+ {
+  "label": "ce answers",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:c",
+   "name": "The start check passes",
+   "change_type": "test_failure_fix",
+   "detected_at": "2026-12-02",
+   "answers": [
+    {
+     "finding_id": "ver:a",
+     "note": "fixed the start"
+    }
+   ]
+  },
+  "reply": {
+   "answers": [
+    {
+     "finding_id": "ver:a",
+     "note": "fixed the start"
+    }
+   ],
+   "changed": [],
+   "edges_drawn": [
+    "chg:c INVALIDATES ver:a"
+   ],
+   "event": {
+    "graph_id": "<design>",
+    "node_id": "chg:c",
+    "node_type": "ChangeEvent",
+    "properties": {
+     "change_type": "test_failure_fix",
+     "detected_at": "2026-12-02",
+     "name": "The start check passes"
+    }
+   }
+  }
+ },
+ {
+  "label": "ce answers none",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:d",
+   "name": "Readings are kept longer",
+   "change_type": "refactor",
+   "answers": []
+  },
+  "reply": {
+   "answers": [],
+   "changed": [],
+   "event": {
+    "graph_id": "<design>",
+    "node_id": "chg:d",
+    "node_type": "ChangeEvent",
+    "properties": {
+     "answered_none": true,
+     "change_type": "refactor",
+     "name": "Readings are kept longer"
+    }
+   },
+   "undated": "This ChangeEvent carries no `detected_at`, so nothing can place it in time. Two readings go quiet as a result: `changelog_view` windows entries BY EPOCH and orders them by date, and the verification digest orders changes against a check's `last_run_at` to say whether a run predates a repair. Neither can say so about this event — they will simply not mention it. Re-send with `detected_at` (a plain date is enough), or leave it: an undated change is a true record of one nobody dated, and this is a note rather than a refusal."
+  }
+ },
+ {
+  "label": "ce answers then some",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:d",
+   "answers": [
+    {
+     "finding_id": "ver:a"
+    }
+   ]
+  },
+  "reply": {
+   "answers": [
+    {
+     "finding_id": "ver:a",
+     "note": null
+    }
+   ],
+   "changed": [],
+   "edges_drawn": [
+    "chg:d INVALIDATES ver:a"
+   ],
+   "event": {
+    "graph_id": "<design>",
+    "node_id": "chg:d",
+    "node_type": "ChangeEvent",
+    "properties": {
+     "answered_none": false,
+     "change_type": "refactor",
+     "name": "Readings are kept longer"
+    }
+   },
+   "undated": "This ChangeEvent carries no `detected_at`, so nothing can place it in time. Two readings go quiet as a result: `changelog_view` windows entries BY EPOCH and orders them by date, and the verification digest orders changes against a check's `last_run_at` to say whether a run predates a repair. Neither can say so about this event — they will simply not mention it. Re-send with `detected_at` (a plain date is enough), or leave it: an undated change is a true record of one nobody dated, and this is a note rather than a refusal."
+  }
+ },
+ {
+  "label": "ce answers not a finding",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:x",
+   "name": "Readings are kept longer",
+   "change_type": "refactor",
+   "answers": [
+    {
+     "finding_id": "req:a"
+    }
+   ]
+  },
+  "refused": "answers: req:a is a Requirement; a change answers a FINDING — a Verification whose last run found it, or a TemporalFact that recorded it. Nothing was written."
+ },
+ {
+  "label": "ce answers missing",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:x",
+   "name": "Readings are kept longer",
+   "change_type": "refactor",
+   "answers": [
+    {
+     "finding_id": "ver:none",
+     "finding_type": "Verification"
+    }
+   ]
+  },
+  "refused": "answers: finding not found: Verification \"ver:none\". Nothing was written — every finding a change answers must already exist."
+ },
+ {
+  "label": "ce markup",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:e",
+   "name": "Fix the start <parameter name=\"rationale\">because it was slow",
+   "change_type": "refactor"
+  },
+  "reply": {
+   "absorbed_markup": {
+    "field": "name",
+    "lost": [
+     "rationale"
+    ],
+    "note": "`name` CONTAINS WHAT LOOKS LIKE THE OPENING OF `rationale`, AND `rationale` DID NOT ARRIVE — so this call probably malformed its own tool-call markup and that parameter was swallowed into the prose. THE NODE WAS WRITTEN ANYWAY and is exactly as you see it; nothing was refused. Read `name` back: if it ends in tool-call markup, re-send this call with `rationale` as its own parameter. A node whose `rationale` is missing because it was swallowed reads as one somebody chose not to write, and no detector can tell those apart."
+   },
+   "changed": [],
+   "event": {
+    "graph_id": "<design>",
+    "node_id": "chg:e",
+    "node_type": "ChangeEvent",
+    "properties": {
+     "change_type": "refactor",
+     "name": "Fix the start <parameter name=\"rationale\">because it was slow"
+    }
+   },
+   "undated": "This ChangeEvent carries no `detected_at`, so nothing can place it in time. Two readings go quiet as a result: `changelog_view` windows entries BY EPOCH and orders them by date, and the verification digest orders changes against a check's `last_run_at` to say whether a run predates a repair. Neither can say so about this event — they will simply not mention it. Re-send with `detected_at` (a plain date is enough), or leave it: an undated change is a true record of one nobody dated, and this is a note rather than a refusal."
+  }
+ },
+ {
+  "label": "ce touched file",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:f",
+   "name": "Readings are kept longer",
+   "change_type": "refactor",
+   "affected": [
+    {
+     "node_id": "art:a"
+    }
+   ]
+  },
+  "reply": {
+   "changed": [
+    {
+     "action": "modified",
+     "node_id": "art:a"
+    }
+   ],
+   "cues": {
+    "items": [
+     {
+      "call": "set_artifact_checksums",
+      "cue": "next_step/set_artifact_checksums",
+      "type": "next_call"
+     }
+    ],
+    "left_out": 0
+   },
+   "edges_drawn": [
+    "chg:f CHANGED art:a"
+   ],
+   "event": {
+    "graph_id": "<design>",
+    "node_id": "chg:f",
+    "node_type": "ChangeEvent",
+    "properties": {
+     "change_type": "refactor",
+     "name": "Readings are kept longer"
+    }
+   },
+   "next_step": "this change touched 1 registered file(s) whose checksums it did not accept: send this call again with them in `checksums` (each `{artifact_id, checksum?}`), or accept them with set_artifact_checksums (disposition `design_updated`, `design_change_event_id` \"chg:f\"), so the files and the change are one record",
+   "undated": "This ChangeEvent carries no `detected_at`, so nothing can place it in time. Two readings go quiet as a result: `changelog_view` windows entries BY EPOCH and orders them by date, and the verification digest orders changes against a check's `last_run_at` to say whether a run predates a repair. Neither can say so about this event — they will simply not mention it. Re-send with `detected_at` (a plain date is enough), or leave it: an undated change is a true record of one nobody dated, and this is a note rather than a refusal."
+  }
+ },
+ {
+  "label": "ce checksums",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:g",
+   "name": "Readings are kept longer",
+   "change_type": "refactor",
+   "detected_at": "2026-12-03",
+   "affected": [
+    {
+     "node_id": "art:a",
+     "action": "added"
+    }
+   ],
+   "checksums": [
+    {
+     "artifact_id": "art:a",
+     "checksum": "a1"
+    }
+   ]
+  },
+  "reply": {
+   "changed": [
+    {
+     "action": "added",
+     "node_id": "art:a"
+    }
+   ],
+   "checksums": {
+    "applied": true,
+    "items": [
+     {
+      "artifact": {
+       "graph_id": "<design>",
+       "node_id": "art:a",
+       "node_type": "Artifact",
+       "properties": {
+        "artifact_type": "code",
+        "checksum": "sha256:a1",
+        "name": "pump.rs"
+       }
+      },
+      "change_event_id": "chg:g"
+     }
+    ],
+    "measurements": [
+     {
+      "artifact_id": "art:a",
+      "measurement": {
+       "basis": "asserted"
+      }
+     }
+    ],
+    "written": 1
+   },
+   "edges_drawn": [
+    "chg:g CHANGED art:a"
+   ],
+   "event": {
+    "graph_id": "<design>",
+    "node_id": "chg:g",
+    "node_type": "ChangeEvent",
+    "properties": {
+     "change_type": "refactor",
+     "detected_at": "2026-12-03",
+     "name": "Readings are kept longer"
+    }
+   }
+  }
+ },
+ {
+  "label": "get chg g",
+  "tool": "get_node",
+  "args": {
+   "id": "chg:g",
+   "include_edges": {
+    "edge_types": [
+     "CHANGED"
+    ]
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "CHANGED": {
+      "in": 0,
+      "out": 1
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": [
+      "CHANGED"
+     ],
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "CHANGED",
+      "from_id": "chg:g",
+      "other": {
+       "name": "pump.rs",
+       "node_id": "art:a",
+       "node_type": "Artifact"
+      },
+      "properties": {
+       "accepted_baseline": true,
+       "accepted_seq": 1,
+       "action": "modified",
+       "checksum_after": "sha256:a1",
+       "checksum_basis": "asserted"
+      },
+      "to_id": "art:a"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 1,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "chg:g",
+    "node_type": "ChangeEvent",
+    "properties": {
+     "change_type": "refactor",
+     "detected_at": "2026-12-03",
+     "name": "Readings are kept longer"
+    }
+   }
+  }
+ },
+ {
+  "label": "ce checksums first baseline",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:h",
+   "name": "Readings are kept longer",
+   "change_type": "refactor",
+   "checksums": [
+    {
+     "artifact_id": "art:b",
+     "checksum": "b1"
+    }
+   ]
+  },
+  "reply": {
+   "changed": [
+    {
+     "action": "modified",
+     "node_id": "art:b"
+    }
+   ],
+   "checksums": {
+    "applied": true,
+    "items": [
+     {
+      "artifact": {
+       "graph_id": "<design>",
+       "node_id": "art:b",
+       "node_type": "Artifact",
+       "properties": {
+        "artifact_type": "code",
+        "checksum": "sha256:b1",
+        "name": "valve.rs"
+       }
+      },
+      "change_event_id": "chg:baseline-53024887a37de3d0"
+     }
+    ],
+    "measurements": [
+     {
+      "artifact_id": "art:b",
+      "measurement": {
+       "basis": "asserted"
+      }
+     }
+    ],
+    "written": 1
+   },
+   "edges_drawn": [
+    "chg:h CHANGED art:b"
+   ],
+   "event": {
+    "graph_id": "<design>",
+    "node_id": "chg:h",
+    "node_type": "ChangeEvent",
+    "properties": {
+     "change_type": "refactor",
+     "name": "Readings are kept longer"
+    }
+   },
+   "undated": "This ChangeEvent carries no `detected_at`, so nothing can place it in time. Two readings go quiet as a result: `changelog_view` windows entries BY EPOCH and orders them by date, and the verification digest orders changes against a check's `last_run_at` to say whether a run predates a repair. Neither can say so about this event — they will simply not mention it. Re-send with `detected_at` (a plain date is enough), or leave it: an undated change is a true record of one nobody dated, and this is a note rather than a refusal."
+  }
+ },
+ {
+  "label": "ce checksums unmeasured",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:i",
+   "name": "Readings are kept longer",
+   "change_type": "refactor",
+   "checksums": [
+    {
+     "artifact_id": "art:c"
+    }
+   ]
+  },
+  "refused": "checksums: accepting them against \"chg:i\" was refused, so NOTHING WAS WRITTEN, the change included: art:c: `art:c` was not measured: this server does not hold the project tree (an in-memory or registry-served design, or a shared server on another machine), so nothing can be measured here — pass the checksum to assert it, or reconcile with `observed` — pass `checksum` to assert one"
+ },
+ {
+  "label": "ce checksums unknown file",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:i",
+   "name": "Readings are kept longer",
+   "change_type": "refactor",
+   "checksums": [
+    {
+     "artifact_id": "art:none",
+     "checksum": "11"
+    }
+   ]
+  },
+  "refused": "checksums: no registered Artifact \"art:none\". Nothing was written: every file a change accepts must already be registered (add_artifact, or link_artifact), and its checksum is then accepted here."
+ },
+ {
+  "label": "ce checksums twice",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:i",
+   "name": "Readings are kept longer",
+   "change_type": "refactor",
+   "checksums": [
+    {
+     "artifact_id": "art:a",
+     "checksum": "a2"
+    },
+    {
+     "artifact_id": "art:a",
+     "checksum": "a3"
+    }
+   ]
+  },
+  "refused": "checksums: \"art:a\" is named twice. Nothing was written."
+ },
+ {
+  "label": "ce checksums removed",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:i",
+   "name": "Readings are kept longer",
+   "change_type": "refactor",
+   "affected": [
+    {
+     "node_id": "art:a",
+     "action": "removed"
+    }
+   ],
+   "checksums": [
+    {
+     "artifact_id": "art:a",
+     "checksum": "a4"
+    }
+   ]
+  },
+  "refused": "checksums: \"art:a\" is in `affected` as `removed`, and a removed file has no content to accept. Nothing was written."
+ },
+ {
+  "label": "ce checksums null",
+  "tool": "add_change_event",
+  "args": {
+   "id": "chg:j",
+   "name": "Readings are kept longer",
+   "change_type": "refactor",
+   "checksums": null
+  },
+  "reply": {
+   "changed": [],
+   "event": {
+    "graph_id": "<design>",
+    "node_id": "chg:j",
+    "node_type": "ChangeEvent",
+    "properties": {
+     "change_type": "refactor",
+     "name": "Readings are kept longer"
+    }
+   },
+   "undated": "This ChangeEvent carries no `detected_at`, so nothing can place it in time. Two readings go quiet as a result: `changelog_view` windows entries BY EPOCH and orders them by date, and the verification digest orders changes against a check's `last_run_at` to say whether a run predates a repair. Neither can say so about this event — they will simply not mention it. Re-send with `detected_at` (a plain date is enough), or leave it: an undated change is a true record of one nobody dated, and this is a note rather than a refusal."
+  }
+ },
+ {
+  "label": "get chg i",
+  "tool": "get_node",
+  "args": {
+   "id": "chg:i"
+  },
+  "reply": {
+   "empty_because": "no node with id \"chg:i\" exists under ANY declared type, so this is \"not in this design\" rather than \"present and blank\". Check the id, or find it by its words with search_design.",
+   "node": null
+  }
+ }
+]

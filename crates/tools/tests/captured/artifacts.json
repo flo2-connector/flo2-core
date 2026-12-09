@@ -1,0 +1,1398 @@
+[
+ {
+  "label": "add new",
+  "tool": "add_artifact",
+  "args": {
+   "id": "art:a",
+   "name": "pump.rs",
+   "location": "src/pump.rs",
+   "description": "Runs the pump."
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "art:a",
+   "node_type": "Artifact",
+   "properties": {
+    "artifact_type": "code",
+    "description": "Runs the pump.",
+    "location": "src/pump.rs",
+    "name": "pump.rs"
+   }
+  }
+ },
+ {
+  "label": "add revise keeps",
+  "tool": "add_artifact",
+  "args": {
+   "id": "art:a",
+   "description": "Drives the pump."
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "art:a",
+   "node_type": "Artifact",
+   "properties": {
+    "artifact_type": "code",
+    "description": "Drives the pump.",
+    "location": "src/pump.rs",
+    "name": "pump.rs"
+   }
+  }
+ },
+ {
+  "label": "add with checksum",
+  "tool": "add_artifact",
+  "args": {
+   "id": "art:b",
+   "name": "valve.rs",
+   "checksum": "AB12"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "art:b",
+   "node_type": "Artifact",
+   "properties": {
+    "artifact_type": "code",
+    "checksum": "sha256:AB12",
+    "name": "valve.rs"
+   }
+  }
+ },
+ {
+  "label": "add checksum again",
+  "tool": "add_artifact",
+  "args": {
+   "id": "art:b",
+   "checksum": "ab12"
+  },
+  "refused": "Validation error on Artifact.checksum: 'art:b' already has a baseline; moving it is a drift disposition — use set_artifact_checksums, which records why it moved"
+ },
+ {
+  "label": "add without name",
+  "tool": "add_artifact",
+  "args": {
+   "id": "art:none"
+  },
+  "refused": "`name` is required to CREATE Artifact 'art:none', and no such node exists yet to take it from. These are optional only when REVISING a node that already holds it — which is what lets you correct one field without re-sending the others. If you meant to create this node, pass `name`; if you meant to revise an existing one, check the id for a typo."
+ },
+ {
+  "label": "add name null",
+  "tool": "add_artifact",
+  "args": {
+   "id": "art:a",
+   "name": null
+  },
+  "refused": "`name` is REQUIRED on Artifact and cannot be unset: a null unsets an optional field, and this one is what the node is made from. Omit the field to keep the stored value, or pass a value. Nothing was written."
+ },
+ {
+  "label": "add promise rank 0",
+  "tool": "add_artifact",
+  "args": {
+   "id": "art:a",
+   "promise_rank": 0
+  },
+  "refused": "`promise_rank` is 0: a route's rough rank counts from 1, the most promising, and a larger number is less promising. Leave it out for an unranked branch. Nothing was written"
+ },
+ {
+  "label": "add promise fields",
+  "tool": "add_artifact",
+  "args": {
+   "id": "art:a",
+   "promise": "Fast enough",
+   "promise_rank": 2,
+   "waiting": true,
+   "not_read": false,
+   "refuter": "Bench run",
+   "source_reliability": "B",
+   "information_credibility": "2"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "art:a",
+   "node_type": "Artifact",
+   "properties": {
+    "artifact_type": "code",
+    "description": "Drives the pump.",
+    "information_credibility": "2",
+    "location": "src/pump.rs",
+    "name": "pump.rs",
+    "not_read": false,
+    "promise": "Fast enough",
+    "promise_rank": 2,
+    "refuter": "Bench run",
+    "source_reliability": "B",
+    "waiting": true
+   }
+  }
+ },
+ {
+  "label": "add status null",
+  "tool": "add_artifact",
+  "args": {
+   "id": "art:a",
+   "status": null
+  },
+  "refused": "`status` on Artifact cannot be unset: a null never resets a status to its default. To change it, re-send this call with the status you mean; omit the field to keep it. Nothing was written."
+ },
+ {
+  "label": "add description null",
+  "tool": "add_artifact",
+  "args": {
+   "id": "art:a",
+   "description": null
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "art:a",
+   "node_type": "Artifact",
+   "properties": {
+    "artifact_type": "code",
+    "information_credibility": "2",
+    "location": "src/pump.rs",
+    "name": "pump.rs",
+    "not_read": false,
+    "promise": "Fast enough",
+    "promise_rank": 2,
+    "refuter": "Bench run",
+    "source_reliability": "B",
+    "waiting": true
+   },
+   "unset": [
+    "description"
+   ]
+  }
+ },
+ {
+  "label": "add inputs",
+  "tool": "add_artifact",
+  "args": {
+   "id": "art:out",
+   "name": "report.csv",
+   "artifact_type": "data",
+   "inputs": [
+    {
+     "node_id": "con:flow",
+     "input": "flow"
+    },
+    {
+     "node_id": "art:b",
+     "input": "valve"
+    }
+   ]
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "inputs": [
+    {
+     "input": "flow",
+     "node_id": "con:flow",
+     "node_type": "Constraint",
+     "unit_used": "L/min",
+     "used_basis": "current",
+     "value_used": 12.5
+    },
+    {
+     "checksum_used": "sha256:AB12",
+     "input": "valve",
+     "node_id": "art:b",
+     "node_type": "Artifact",
+     "used_basis": "current"
+    }
+   ],
+   "node_id": "art:out",
+   "node_type": "Artifact",
+   "properties": {
+    "artifact_type": "data",
+    "name": "report.csv"
+   }
+  }
+ },
+ {
+  "label": "add inputs stated",
+  "tool": "add_artifact",
+  "args": {
+   "id": "art:out",
+   "inputs": [
+    {
+     "node_id": "con:flow",
+     "value": 10,
+     "unit": "L/min",
+     "input": " "
+    }
+   ]
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "inputs": [
+    {
+     "node_id": "con:flow",
+     "node_type": "Constraint",
+     "unit_used": "L/min",
+     "used_basis": "stated",
+     "value_used": 10.0
+    }
+   ],
+   "node_id": "art:out",
+   "node_type": "Artifact",
+   "properties": {
+    "artifact_type": "data",
+    "name": "report.csv"
+   }
+  }
+ },
+ {
+  "label": "get out",
+  "tool": "get_node",
+  "args": {
+   "id": "art:out",
+   "include_edges": {
+    "edge_types": [
+     "DEPENDS_ON"
+    ]
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "DEPENDS_ON": {
+      "in": 0,
+      "out": 1
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": [
+      "DEPENDS_ON"
+     ],
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "DEPENDS_ON",
+      "from_id": "art:out",
+      "other": {
+       "name": "Pump flow",
+       "node_id": "con:flow",
+       "node_type": "Constraint"
+      },
+      "properties": {
+       "dependency_type": "data_flow",
+       "optional": false,
+       "unit_used": "L/min",
+       "used_basis": "stated",
+       "value_used": 10.0,
+       "weight_basis": "estimated"
+      },
+      "to_id": "con:flow"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 1,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "art:out",
+    "node_type": "Artifact",
+    "properties": {
+     "artifact_type": "data",
+     "name": "report.csv"
+    }
+   }
+  }
+ },
+ {
+  "label": "add input wrong unit",
+  "tool": "add_artifact",
+  "args": {
+   "id": "art:out",
+   "inputs": [
+    {
+     "node_id": "con:flow",
+     "value": 10,
+     "unit": "gal"
+    }
+   ]
+  },
+  "refused": "Validation error on Artifact.inputs: `con:flow` is held in L/min, and the input says gal: give the value the record used in L/min, so a later change can be compared with it"
+ },
+ {
+  "label": "add input names nothing",
+  "tool": "add_artifact",
+  "args": {
+   "id": "art:out",
+   "inputs": [
+    {
+     "node_id": "x:none"
+    }
+   ]
+  },
+  "refused": "Validation error on Artifact.inputs: `x:none` names nothing in this design"
+ },
+ {
+  "label": "add input requirement",
+  "tool": "add_artifact",
+  "args": {
+   "id": "art:out",
+   "inputs": [
+    {
+     "node_id": "req:a"
+    }
+   ]
+  },
+  "refused": "Validation error on Artifact.inputs: `req:a` is a Requirement, which holds no number a record can have used: an input names a design quantity, a Constraint with a `limit` (add_constraint with `quantity`, `unit`, `limit` and `direction: setpoint`), or another kept output (an Artifact). A number written in prose is first recorded as such a quantity"
+ },
+ {
+  "label": "add input itself",
+  "tool": "add_artifact",
+  "args": {
+   "id": "art:out",
+   "inputs": [
+    {
+     "node_id": " art:out"
+    }
+   ]
+  },
+  "refused": "Validation error on Artifact.inputs: `art:out` cannot take itself as an input"
+ },
+ {
+  "label": "add input twice",
+  "tool": "add_artifact",
+  "args": {
+   "id": "art:out",
+   "inputs": [
+    {
+     "node_id": "con:flow"
+    },
+    {
+     "node_id": "con:flow "
+    }
+   ]
+  },
+  "refused": "Validation error on Artifact.inputs: `con:flow` is named twice among the inputs; name each input once (one edge per input)"
+ },
+ {
+  "label": "add input quantity checksum",
+  "tool": "add_artifact",
+  "args": {
+   "id": "art:out",
+   "inputs": [
+    {
+     "node_id": "con:flow",
+     "checksum": "aa"
+    }
+   ]
+  },
+  "refused": "Validation error on Artifact.inputs: `con:flow` is a quantity: give the `value` the record used, not a `checksum`"
+ },
+ {
+  "label": "add input output value",
+  "tool": "add_artifact",
+  "args": {
+   "id": "art:out",
+   "inputs": [
+    {
+     "node_id": "art:b",
+     "value": 3
+    }
+   ]
+  },
+  "refused": "Validation error on Artifact.inputs: `art:b` is a kept output: give the `checksum` of the version the record used (or nothing, for the version the design holds now), not a `value`"
+ },
+ {
+  "label": "add checksum null",
+  "tool": "add_artifact",
+  "args": {
+   "id": "art:b",
+   "checksum": null
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "art:b",
+   "node_type": "Artifact",
+   "properties": {
+    "artifact_type": "code",
+    "name": "valve.rs"
+   },
+   "unset": [
+    "checksum"
+   ]
+  }
+ },
+ {
+  "label": "link new located",
+  "tool": "link_artifact",
+  "args": {
+   "artifact_id": "art:c",
+   "name": "pump_ctl.rs",
+   "location": "src/pump_ctl.rs",
+   "target_id": "cap:a"
+  },
+  "reply": {
+   "artifact_id": "art:c",
+   "completeness": "complete",
+   "conformance": "unchecked",
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "loop_status",
+      "cue": "loop_hint/loop_status",
+      "type": "owed"
+     },
+     {
+      "call": "reconcile_artifacts",
+      "cue": "loop_hint/reconcile_artifacts",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "fragment_id": "frag:art:c",
+   "loop_hint": "loop: as-built moved — reconcile_artifacts confirms the design still describes what's on disk; loop_status says what else is owed",
+   "measurement": {
+    "basis": "none",
+    "not_measured": {
+     "why": "no_tree"
+    },
+    "note": "no baseline recorded — this server does not hold the project tree (an in-memory or registry-served design, or a shared server on another machine), so nothing can be measured here — pass the checksum to assert it, or reconcile with `observed`"
+   },
+   "provenance": "authored",
+   "target_id": "cap:a"
+  }
+ },
+ {
+  "label": "link to component",
+  "tool": "link_artifact",
+  "args": {
+   "artifact_id": "art:c",
+   "target_id": "comp:a",
+   "provenance": "reconciled"
+  },
+  "reply": {
+   "artifact_id": "art:c",
+   "completeness": "complete",
+   "conformance": "unchecked",
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "loop_status",
+      "cue": "loop_hint/loop_status",
+      "type": "owed"
+     },
+     {
+      "call": "reconcile_artifacts",
+      "cue": "loop_hint/reconcile_artifacts",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "fragment_id": "frag:art:c",
+   "loop_hint": "loop: as-built moved — reconcile_artifacts confirms the design still describes what's on disk; loop_status says what else is owed",
+   "measurement": {
+    "basis": "none",
+    "not_measured": {
+     "why": "no_tree"
+    },
+    "note": "no baseline recorded — this server does not hold the project tree (an in-memory or registry-served design, or a shared server on another machine), so nothing can be measured here — pass the checksum to assert it, or reconcile with `observed`"
+   },
+   "provenance": "reconciled",
+   "target_id": "comp:a"
+  }
+ },
+ {
+  "label": "link verification",
+  "tool": "link_artifact",
+  "args": {
+   "artifact_id": "art:t",
+   "name": "pump_test.rs",
+   "target_id": "ver:a",
+   "completeness": "partial",
+   "conformance": "verified"
+  },
+  "reply": {
+   "artifact_id": "art:t",
+   "completeness": "partial",
+   "conformance": "verified",
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "loop_status",
+      "cue": "loop_hint/loop_status",
+      "type": "owed"
+     },
+     {
+      "call": "reconcile_artifacts",
+      "cue": "loop_hint/reconcile_artifacts",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "fragment_id": "frag:art:t",
+   "loop_hint": "loop: as-built moved — reconcile_artifacts confirms the design still describes what's on disk; loop_status says what else is owed",
+   "measurement": {
+    "basis": "none",
+    "note": "no location and no checksum: nothing to measure, no baseline recorded"
+   },
+   "provenance": "authored",
+   "target_id": "ver:a"
+  }
+ },
+ {
+  "label": "get t",
+  "tool": "get_node",
+  "args": {
+   "id": "art:t",
+   "include_edges": {
+    "edge_types": [
+     "IMPLEMENTS",
+     "YIELDED"
+    ]
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "IMPLEMENTS": {
+      "in": 0,
+      "out": 1
+     },
+     "YIELDED": {
+      "in": 1,
+      "out": 0
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": [
+      "IMPLEMENTS",
+      "YIELDED"
+     ],
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "IMPLEMENTS",
+      "from_id": "art:t",
+      "other": {
+       "name": "Pump starts on call",
+       "node_id": "ver:a",
+       "node_type": "Verification"
+      },
+      "properties": {
+       "covers": "partial",
+       "note": "conformance stated at registration: verified"
+      },
+      "to_id": "ver:a"
+     },
+     {
+      "direction": "in",
+      "edge_type": "YIELDED",
+      "from_id": "frag:art:t",
+      "other": {
+       "name": null,
+       "node_id": "frag:art:t",
+       "node_type": "Fragment"
+      },
+      "properties": {
+       "action": "created"
+      },
+      "to_id": "art:t"
+     }
+    ],
+    "matched": 2,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 2,
+    "total": 2,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "art:t",
+    "node_type": "Artifact",
+    "properties": {
+     "artifact_type": "code",
+     "name": "pump_test.rs",
+     "status": "realized"
+    }
+   }
+  }
+ },
+ {
+  "label": "link to requirement",
+  "tool": "link_artifact",
+  "args": {
+   "artifact_id": "art:c",
+   "target_id": "req:a"
+  },
+  "refused": "Validation error on REALIZES.target_type: a file cannot be linked to `req:a` (Requirement) with link_artifact — a file does not realize a requirement — code REALIZES the Capability that SATISFIES it, and a test IMPLEMENTS a Verification that VERIFIES it"
+ },
+ {
+  "label": "link new without name",
+  "tool": "link_artifact",
+  "args": {
+   "artifact_id": "art:new",
+   "target_id": "cap:a"
+  },
+  "refused": "Validation error on Artifact.name: `art:new` does not exist yet, so there is no name to preserve — pass `name` to create it. Omitting `name` is for RE-linking an artifact the design already holds, where it leaves the stored name alone."
+ },
+ {
+  "label": "link missing target",
+  "tool": "link_artifact",
+  "args": {
+   "artifact_id": "art:c",
+   "target_id": "cap:none"
+  },
+  "refused": "no node with id \"cap:none\" exists under any type, so `target_type` cannot be resolved from it. Check the id; if you meant to CREATE this node, use its constructor."
+ },
+ {
+  "label": "link typed missing target",
+  "tool": "link_artifact",
+  "args": {
+   "artifact_id": "art:c",
+   "target_type": "Capability",
+   "target_id": "cap:none"
+  },
+  "refused": "Node not found: Capability cap:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart."
+ },
+ {
+  "label": "link bad artifact type",
+  "tool": "link_artifact",
+  "args": {
+   "artifact_id": "art:c",
+   "target_id": "cap:a",
+   "artifact_type": "sculpture"
+  },
+  "refused": "Validation error on Artifact.artifact_type: invalid enum value 'sculpture', expected one of [\"code\", \"config\", \"document\", \"spec\", \"diagram\", \"model\", \"drawing\", \"test\", \"test_result\", \"binary\", \"data\", \"asset\"]"
+ },
+ {
+  "label": "link bad completeness",
+  "tool": "link_artifact",
+  "args": {
+   "artifact_id": "art:c",
+   "target_id": "cap:a",
+   "completeness": "most"
+  },
+  "refused": "Validation error on edge REALIZES.completeness: invalid enum value 'most', expected one of [\"stub\", \"partial\", \"complete\"]"
+ },
+ {
+  "label": "link with stub",
+  "tool": "link_artifact",
+  "args": {
+   "artifact_id": "art:d",
+   "name": "motor.rs",
+   "target_id": "cap:a",
+   "completeness": "stub",
+   "conformance": "reviewed",
+   "checksum": "cc11"
+  },
+  "reply": {
+   "artifact_id": "art:d",
+   "completeness": "stub",
+   "conformance": "reviewed",
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "loop_status",
+      "cue": "loop_hint/loop_status",
+      "type": "owed"
+     },
+     {
+      "call": "reconcile_artifacts",
+      "cue": "loop_hint/reconcile_artifacts",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "fragment_id": "frag:art:d",
+   "loop_hint": "loop: as-built moved — reconcile_artifacts confirms the design still describes what's on disk; loop_status says what else is owed",
+   "measurement": {
+    "basis": "asserted",
+    "note": "no location to measure"
+   },
+   "provenance": "authored",
+   "target_id": "cap:a"
+  }
+ },
+ {
+  "label": "link again bare",
+  "tool": "link_artifact",
+  "args": {
+   "artifact_id": "art:d",
+   "target_id": "cap:a"
+  },
+  "reply": {
+   "artifact_id": "art:d",
+   "completeness": "complete",
+   "conformance": "unchecked",
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "loop_status",
+      "cue": "loop_hint/loop_status",
+      "type": "owed"
+     },
+     {
+      "call": "reconcile_artifacts",
+      "cue": "loop_hint/reconcile_artifacts",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "fragment_id": "frag:art:d",
+   "loop_hint": "loop: as-built moved — reconcile_artifacts confirms the design still describes what's on disk; loop_status says what else is owed",
+   "measurement": {
+    "basis": "none",
+    "note": "no location and no checksum: nothing to measure, no baseline recorded"
+   },
+   "provenance": "authored",
+   "target_id": "cap:a"
+  }
+ },
+ {
+  "label": "link again other checksum",
+  "tool": "link_artifact",
+  "args": {
+   "artifact_id": "art:d",
+   "to_id": "cap:a",
+   "checksum": "dd22"
+  },
+  "reply": {
+   "artifact_id": "art:d",
+   "completeness": "complete",
+   "conformance": "unchecked",
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "loop_status",
+      "cue": "loop_hint/loop_status",
+      "type": "owed"
+     },
+     {
+      "call": "reconcile_artifacts",
+      "cue": "loop_hint/reconcile_artifacts",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "fragment_id": "frag:art:d",
+   "loop_hint": "loop: as-built moved — reconcile_artifacts confirms the design still describes what's on disk; loop_status says what else is owed",
+   "measurement": {
+    "basis": "asserted",
+    "note": "no location to measure"
+   },
+   "provenance": "authored",
+   "target_id": "cap:a"
+  }
+ },
+ {
+  "label": "get d",
+  "tool": "get_node",
+  "args": {
+   "id": "art:d"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "art:d",
+    "node_type": "Artifact",
+    "properties": {
+     "artifact_type": "code",
+     "checksum": "sha256:dd22",
+     "checksum_basis": "asserted",
+     "name": "motor.rs",
+     "status": "realized"
+    }
+   }
+  }
+ },
+ {
+  "label": "realizes new",
+  "tool": "realizes",
+  "args": {
+   "artifact_id": "art:a",
+   "target_id": "comp:a"
+  },
+  "reply": {
+   "edge_type": "REALIZES",
+   "from_id": "art:a",
+   "graph_id": "<design>",
+   "properties": {
+    "conformance": "unchecked"
+   },
+   "to_id": "comp:a"
+  }
+ },
+ {
+  "label": "realizes partial",
+  "tool": "realizes",
+  "args": {
+   "from_id": "art:a",
+   "to_type": "Component",
+   "to_id": "comp:a",
+   "completeness": "partial"
+  },
+  "reply": {
+   "edge_type": "REALIZES",
+   "from_id": "art:a",
+   "graph_id": "<design>",
+   "properties": {
+    "completeness": "partial",
+    "conformance": "unchecked"
+   },
+   "to_id": "comp:a"
+  }
+ },
+ {
+  "label": "realizes to requirement",
+  "tool": "realizes",
+  "args": {
+   "artifact_id": "art:a",
+   "target_id": "req:a"
+  },
+  "refused": "Invalid edge: REALIZES cannot connect Artifact to Requirement\n\nNo edge type names both Artifact and Requirement. 3 of the 19 below DECLARE they are for this pair and are listed first; 1 more name one side exactly and are open on the other by design. For this pair either is the modelled fit rather than a loophole — read the `hint`. The rest accept the pair only through a `*` wildcard on both sides.\n\nEdge types that accept this pair, the modelled fits first:\n  GOVERNED_BY (declared for this pair) — * -> * — draw it with `governed_by`\n      Source node is shaped or constrained by a target Decision, DesignRule or Requirement. Anything in the design may be governed, which is why the source stays open.\n  SATISFIES (declared for this pair) — * -> * — draw it with `satisfies`\n      Source node (Capability, Component, Artifact...) fulfills a target Requirement or Constraint. The backbone of design traceability.\n  VIOLATES (declared for this pair) — * -> * — draw it with `review_relations`\n      Source breaks a Constraint/DesignRule/Requirement target.\n  DOCUMENTS (one end named, the other open by design) — Artifact -> * — draw it with `documents`\n      A descriptive artifact explains an entity without implementing it — a design doc, ADR, README, or a dataflow/sequence/architecture diagram DOCUMENTS a Component, Flow, Decision, Interface, or the Project.\n  ANTICIPATES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source plans for or foreshadows a future target need.\n  BLOCKS (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source prevents or stalls target.\n  CAUSES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source brings about or makes target possible — a cause or an enabling condition (event/decision → outcome).\n  CONTRADICTS (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Two decisions/requirements/claims that conflict (or, with alignment=supporting, reinforce).\n  DEPENDS_ON (via * on both ends — tolerated, not modelled) — * -> * — draw it with `depends_on` or `review_relations`\n      Source needs target to function. Between Capabilities this forms the functional DAG (must stay acyclic); also valid Component→Component.\n  DUPLICATES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source and target cover the same ground (candidate for consolidation). `basis` says whether a human asserted it or a heuristic suspected it — only `asserted` may be merged.\n  EQUIVALENT_TO (via * on both ends — tolerated, not modelled) — * -> * — draw it with `create_edge`\n      Two STATEMENTS a cited or proven biconditional shows equivalent: each holds exactly when the other does (RH and Robin's inequality; the Lagarias criterion). NOT DUPLICATES — they are two statements with two meanings, and nothing ever offers them for a merge (propose_heal and apply_heal refuse it, as for COMPLEMENTS). It changes NEITHER SIDE'S READING: an open conjecture stays open, and neither side becomes conditional on the other, because no truth is read across it. A what-if on one side reaches the other (propagate_from walks it both ways). A step whose premise is equivalent to its conclusion only restates the gap it would close, and reads `circular` (dec:idea-speculate-the-bridge-that-would-close-a-gap-then-test-it, option c). Draw it once, either way round: it reads the same both ways.\n  EVOLVES_INTO (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source is an earlier form that becomes target over time.\n  … and 7 more — call `describe_schema`.\n\nCall `describe_schema` for the full vocabulary."
+ },
+ {
+  "label": "realizes missing artifact",
+  "tool": "realizes",
+  "args": {
+   "artifact_id": "art:none",
+   "target_id": "comp:a"
+  },
+  "refused": "Node not found: Artifact art:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart."
+ },
+ {
+  "label": "realizes missing target",
+  "tool": "realizes",
+  "args": {
+   "artifact_id": "art:a",
+   "target_id": "comp:none"
+  },
+  "refused": "no node with id \"comp:none\" exists under any type, so `target_type` cannot be resolved from it. Check the id; if you meant to CREATE this node, use its constructor."
+ },
+ {
+  "label": "realizes typed missing",
+  "tool": "realizes",
+  "args": {
+   "artifact_id": "art:a",
+   "target_type": "Component",
+   "target_id": "comp:none"
+  },
+  "refused": "Node not found: Component comp:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart."
+ },
+ {
+  "label": "realizes bad completeness",
+  "tool": "realizes",
+  "args": {
+   "artifact_id": "art:a",
+   "target_id": "comp:a",
+   "completeness": "half"
+  },
+  "refused": "`realizes` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `completeness`: expected one of `stub`, `partial`, `complete`, or null; got the string \"half\". — `stub` / `partial` / `complete` — how much of the thing EXISTS.\n"
+ },
+ {
+  "label": "sums baseline",
+  "tool": "set_artifact_checksums",
+  "args": {
+   "accepts": [
+    {
+     "artifact_id": "art:f",
+     "checksum": "f0f0",
+     "disposition": "baseline_established"
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "artifact": {
+      "graph_id": "<design>",
+      "node_id": "art:f",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "checksum": "sha256:f0f0",
+       "location": "src/flow.rs",
+       "name": "flow.rs"
+      }
+     },
+     "change_event_id": "chg:baseline-9ef38e43999d69bd"
+    }
+   ],
+   "measurements": [
+    {
+     "artifact_id": "art:f",
+     "measurement": {
+      "basis": "asserted"
+     }
+    }
+   ],
+   "written": 1
+  }
+ },
+ {
+  "label": "sums holds no type",
+  "tool": "set_artifact_checksums",
+  "args": {
+   "accepts": [
+    {
+     "artifact_id": "art:g",
+     "checksum": "bb00",
+     "disposition": "design_holds"
+    }
+   ]
+  },
+  "refused": "art:g: design_holds needs `change_type`: why did the code move? A repair says `defect_fix` (the design was right and the code was wrong) or `test_failure_fix` (a check caught it) — those two enter the population fix_without_recorded_cause asks about, so use them only for a repair. A reconcile pass says what the movement was: `refactor`, `documentation`, `performance_optimization`, or `resync` (the record caught up with the code). It used to default to `test_failure_fix`, which filed every reconcile pass as a fix owing a cause."
+ },
+ {
+  "label": "sums holds",
+  "tool": "set_artifact_checksums",
+  "args": {
+   "accepts": [
+    {
+     "artifact_id": "art:g",
+     "checksum": "bb00",
+     "disposition": "design_holds",
+     "change_type": "refactor",
+     "note": "Tidied the gauge",
+     "at": "2026-12-01T10:00:00Z"
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "artifact": {
+      "graph_id": "<design>",
+      "node_id": "art:g",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "checksum": "sha256:bb00",
+       "name": "gauge.rs"
+      }
+     },
+     "change_event_id": "chg:accept-af4a1d128cb21a56"
+    }
+   ],
+   "measurements": [
+    {
+     "artifact_id": "art:g",
+     "measurement": {
+      "basis": "asserted"
+     }
+    }
+   ],
+   "written": 1
+  }
+ },
+ {
+  "label": "sums holds again same",
+  "tool": "set_artifact_checksums",
+  "args": {
+   "accepts": [
+    {
+     "artifact_id": "art:g",
+     "checksum": "sha256:bb00",
+     "disposition": "design_holds",
+     "change_type": "refactor"
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "artifact": {
+      "graph_id": "<design>",
+      "node_id": "art:g",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "checksum": "sha256:bb00",
+       "checksum_basis": "asserted",
+       "name": "gauge.rs"
+      }
+     },
+     "change_event_id": "chg:accept-af4a1d128cb21a56"
+    }
+   ],
+   "measurements": [
+    {
+     "artifact_id": "art:g",
+     "measurement": {
+      "basis": "asserted"
+     }
+    }
+   ],
+   "written": 1
+  }
+ },
+ {
+  "label": "get drift",
+  "tool": "get_node",
+  "args": {
+   "id": "drift:a"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "drift:a",
+    "node_type": "DriftEvent",
+    "properties": {
+     "drift_type": "checksum_change",
+     "name": "valve file moved",
+     "resolved": true,
+     "severity": "medium"
+    }
+   }
+  }
+ },
+ {
+  "label": "sums updated missing event",
+  "tool": "set_artifact_checksums",
+  "args": {
+   "accepts": [
+    {
+     "artifact_id": "art:g",
+     "checksum": "cc00",
+     "disposition": "design_updated",
+     "design_change_event_id": "chg:none"
+    }
+   ]
+  },
+  "refused": "nothing was written — 1 of the items failed and a bulk write is all or nothing, so the valid items were discarded too: fix the listed items and send the WHOLE batch again (or send it with `check_only: true` first to validate without writing). Every failure is listed so you can fix them together: [0] art:g: Node not found: ChangeEvent chg:none"
+ },
+ {
+  "label": "sums no checksum located",
+  "tool": "set_artifact_checksums",
+  "args": {
+   "accepts": [
+    {
+     "artifact_id": "art:f",
+     "disposition": "design_holds",
+     "change_type": "refactor"
+    }
+   ]
+  },
+  "refused": "art:f: `art:f` was not measured: this server does not hold the project tree (an in-memory or registry-served design, or a shared server on another machine), so nothing can be measured here — pass the checksum to assert it, or reconcile with `observed` — pass `checksum` to assert one"
+ },
+ {
+  "label": "sums no location",
+  "tool": "set_artifact_checksums",
+  "args": {
+   "accepts": [
+    {
+     "artifact_id": "art:g",
+     "disposition": "design_holds",
+     "change_type": "refactor"
+    }
+   ]
+  },
+  "refused": "art:g: `art:g` has no location, so there is nothing to measure — pass `checksum` to assert one"
+ },
+ {
+  "label": "sums check only mixed",
+  "tool": "set_artifact_checksums",
+  "args": {
+   "check_only": true,
+   "accepts": [
+    {
+     "artifact_id": "art:g",
+     "checksum": "dd00",
+     "disposition": "design_holds",
+     "change_type": "refactor"
+    },
+    {
+     "artifact_id": "art:none",
+     "checksum": "ee",
+     "disposition": "baseline_established"
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "check_only": true,
+   "checked": 2,
+   "failures": [
+    {
+     "error": "Node not found: Artifact art:none",
+     "id": "art:none",
+     "index": 1
+    }
+   ],
+   "measurements": [
+    {
+     "artifact_id": "art:g",
+     "measurement": {
+      "basis": "asserted"
+     }
+    },
+    {
+     "artifact_id": "art:none",
+     "measurement": {
+      "basis": "asserted"
+     }
+    }
+   ],
+   "note": "fix the listed items and send the WHOLE batch again — a bulk write is all or nothing, so the valid items are not written until every item passes",
+   "would_apply": false
+  }
+ },
+ {
+  "label": "sums baseline moves",
+  "tool": "set_artifact_checksums",
+  "args": {
+   "accepts": [
+    {
+     "artifact_id": "art:g",
+     "checksum": "ff00",
+     "disposition": "baseline_established"
+    }
+   ]
+  },
+  "refused": "nothing was written — 1 of the items failed and a bulk write is all or nothing, so the valid items were discarded too: fix the listed items and send the WHOLE batch again (or send it with `check_only: true` first to validate without writing). Every failure is listed so you can fix them together: [0] art:g: Validation error on Artifact.checksum: 'art:g' already has a baseline and this would move it, so it is not a first one. `baseline_established` says NOTHING MOVED; using it here would accept a real change without answering what the change meant, which is the silent accept `dec:two-sided-accept` exists to prevent. Pass `design_holds` (the change carries no design meaning) or `design_updated` (the design moved with it)"
+ },
+ {
+  "label": "sums two items one bad",
+  "tool": "set_artifact_checksums",
+  "args": {
+   "accepts": [
+    {
+     "artifact_id": "art:g",
+     "checksum": "9900",
+     "disposition": "design_holds",
+     "change_type": "refactor"
+    },
+    {
+     "artifact_id": "art:f",
+     "checksum": "8800",
+     "disposition": "design_updated"
+    }
+   ]
+  },
+  "refused": "art:f: disposition=design_updated requires design_change_event_id — the ChangeEvent recorded when the design was updated. Without it the claim 'the design was updated' would stand with nothing behind it"
+ },
+ {
+  "label": "sums holds without baseline",
+  "tool": "set_artifact_checksums",
+  "args": {
+   "accepts": [
+    {
+     "artifact_id": "art:k",
+     "checksum": "4400",
+     "disposition": "design_holds",
+     "change_type": "refactor",
+     "note": "First look"
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "artifact": {
+      "graph_id": "<design>",
+      "node_id": "art:k",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "checksum": "sha256:4400",
+       "name": "keeper.rs"
+      }
+     },
+     "change_event_id": "chg:baseline-54cbe1506a6ec286"
+    }
+   ],
+   "measurements": [
+    {
+     "artifact_id": "art:k",
+     "measurement": {
+      "basis": "asserted"
+     }
+    }
+   ],
+   "written": 1
+  }
+ },
+ {
+  "label": "sums updated",
+  "tool": "set_artifact_checksums",
+  "args": {
+   "accepts": [
+    {
+     "artifact_id": "art:e",
+     "checksum": "e1",
+     "disposition": "design_updated",
+     "design_change_event_id": "chg:add"
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "artifact": {
+      "graph_id": "<design>",
+      "node_id": "art:e",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "checksum": "sha256:e1",
+       "name": "engine.rs"
+      }
+     },
+     "change_event_id": "chg:add"
+    }
+   ],
+   "measurements": [
+    {
+     "artifact_id": "art:e",
+     "measurement": {
+      "basis": "asserted"
+     }
+    }
+   ],
+   "written": 1
+  }
+ },
+ {
+  "label": "get chg add",
+  "tool": "get_node",
+  "args": {
+   "id": "chg:add",
+   "include_edges": {
+    "edge_types": [
+     "CHANGED"
+    ]
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "AT_EPOCH": {
+      "in": 0,
+      "out": 1
+     },
+     "CHANGED": {
+      "in": 0,
+      "out": 1
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": [
+      "CHANGED"
+     ],
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 1,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "CHANGED",
+      "from_id": "chg:add",
+      "other": {
+       "name": "engine.rs",
+       "node_id": "art:e",
+       "node_type": "Artifact"
+      },
+      "properties": {
+       "accepted_baseline": true,
+       "accepted_seq": 1,
+       "action": "modified",
+       "checksum_after": "sha256:e1",
+       "checksum_basis": "asserted"
+      },
+      "to_id": "art:e"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 2,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "chg:add",
+    "node_type": "ChangeEvent",
+    "properties": {
+     "change_type": "new_feature",
+     "name": "The engine file is new"
+    }
+   }
+  }
+ },
+ {
+  "label": "get g",
+  "tool": "get_node",
+  "args": {
+   "id": "art:g"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "art:g",
+    "node_type": "Artifact",
+    "properties": {
+     "artifact_type": "code",
+     "checksum": "sha256:bb00",
+     "checksum_basis": "asserted",
+     "name": "gauge.rs"
+    }
+   }
+  }
+ }
+]

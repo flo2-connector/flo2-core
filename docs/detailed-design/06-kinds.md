@@ -309,3 +309,19 @@ constructor had written before its check (section 3, step 2), for a requirement 
 The same day he ruled that the near-match refusal keeps reflow2's words, which name three ways on, while only
 `distinct_from` is carried: a revise and `replaces` answer, until build 4 of 8 keeps a record's earlier content,
 with a refusal saying so in plain words.
+
+On 2026-12-08 the owner took three recommendations for the delivery-record tools, each a difference from reflow2
+0.105.0 where reflow2 loses or misstates recorded data: `link_artifact`, re-linking a file with a different
+checksum, writes it and its reply names the checksum it replaced and points to `set_artifact_checksums`; a re-link
+keeps the completeness and conformance stored on the link unless the call gives new ones, the defaults applying
+only to a first link; and a change's `CHANGED` link keeps its properties, `snapshot_before_change` and an
+acceptance each setting only what they mean to, an acceptance leaving `added` as it is.
+
+On 2026-12-09 he took three more: a snapshot past the 64 one record may have in one epoch is refused, as built;
+`add_epoch` moving an existing epoch's status gets `set_epoch_status`'s checks (`arrived` refused on a dropped or
+superseded epoch, a reopen clearing why it closed); and `plan_epoch` refuses a status it would not leave on the
+epoch, where reflow2 ignored it. Later that day he ruled that a reply leaves out a tool flo2-core does not keep, as
+interface 10's rule 7 leaves out one not served yet: the note on an undated change no longer names `changelog_view`,
+and neither do `release_includes_all`'s notes on the status snapshot (which is still kept); where reflow2 says to
+move an epoch's status with `set_epoch_status`, the words name `add_epoch`, which moves it here. `link_artifact`'s
+loop hint, which names two kept tools not served yet, is left out until both are.

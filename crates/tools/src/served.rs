@@ -80,7 +80,7 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 15] = [
+        let handlers: [(&str, Handler); 25] = [
             (
                 "add_capability",
                 Handler::Writes(crate::on_kinds::capability::add_capability),
@@ -92,6 +92,22 @@ pub fn served() -> &'static [Tool] {
             (
                 "add_requirement",
                 Handler::Writes(crate::on_kinds::requirement::add_requirement),
+            ),
+            (
+                "add_epoch",
+                Handler::Writes(crate::on_kinds::epoch::add_epoch),
+            ),
+            (
+                "add_release",
+                Handler::Writes(crate::on_kinds::epoch::add_release),
+            ),
+            (
+                "plan_epoch",
+                Handler::Writes(crate::on_kinds::epoch::plan_epoch),
+            ),
+            (
+                "release_includes_all",
+                Handler::Writes(crate::on_kinds::epoch::release_includes_all),
             ),
             ("create_edge", Handler::Writes(crate::on_links::create_edge)),
             (
@@ -111,6 +127,30 @@ pub fn served() -> &'static [Tool] {
             (
                 "search_design",
                 Handler::Reads(crate::on_the_rest::search_design::search_design),
+            ),
+            (
+                "snapshot_before_change",
+                Handler::Writes(crate::on_kinds::change_event::snapshot_before_change),
+            ),
+            (
+                "add_change_event",
+                Handler::Writes(crate::on_kinds::change_event::add_change_event),
+            ),
+            (
+                "add_artifact",
+                Handler::Writes(crate::on_kinds::artifact::add_artifact),
+            ),
+            (
+                "link_artifact",
+                Handler::Writes(crate::on_kinds::artifact::link_artifact),
+            ),
+            (
+                "set_artifact_checksums",
+                Handler::Writes(crate::on_kinds::artifact::set_artifact_checksums),
+            ),
+            (
+                "realizes",
+                Handler::Writes(crate::on_kinds::artifact::realizes),
             ),
             (
                 "set_capability_status",
@@ -174,10 +214,20 @@ mod tests {
             "set_quality_target",
             "set_requirement_lineage",
             "set_requirement_status",
+            "add_epoch",
+            "plan_epoch",
+            "add_release",
+            "release_includes_all",
+            "snapshot_before_change",
+            "add_artifact",
+            "link_artifact",
+            "set_artifact_checksums",
+            "realizes",
+            "add_change_event",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 15);
+        assert_eq!(names.len(), 25);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) => Access::Reads,

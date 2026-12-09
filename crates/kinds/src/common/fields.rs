@@ -212,7 +212,8 @@ fn status_setter(record_type: &str) -> Option<&'static str> {
         "Capability" => Some("set_capability_status"),
         "Decision" => Some("set_decision_status"),
         "Verification" => Some("set_verification_status"),
-        "DesignEpoch" => Some("set_epoch_status"),
+        // reflow2 names `set_epoch_status`, which flo2-core does not keep: an epoch's status is moved by sending
+        // `add_epoch` again with it (interface 10, rule 7; the owner's word of 2026-12-09).
         _ => None,
     }
 }

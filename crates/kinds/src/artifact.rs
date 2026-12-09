@@ -1,5 +1,5 @@
-//! The artifact unit's read (detailed design 6, section 2, the row "artifact and checksums"): a
-//! component's built reading.
+//! The artifact unit (detailed design 6, section 2, the row "artifact and checksums"): a component's built
+//! reading, and, in its two parts, registering a file ([`register`]) and its checksum ([`checksums`]).
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-core/src/arrival.rs` (`component_build`, `ComponentBuild`,
 //! `BuiltReading`, `BuildState`, `is_built_status`) and `detect.rs` (`direct_build_evidence`). How much of
@@ -7,7 +7,10 @@
 //! component's `status` stays the owner's record, and the reading is served beside it. Interface 4,
 //! section 7 lists it among what is worked out when a record is read in full. No kind registers a read
 //! rule with `graph` yet, so `tools` calls this directly, as it calls the decision unit's
-//! [`crate::decision::discontinued`]; the artifact unit's writes come with build 4 of 8.
+//! [`crate::decision::discontinued`].
+
+pub mod checksums;
+pub mod register;
 
 use graph::{Reader as _, Value, View};
 use serde::Serialize;

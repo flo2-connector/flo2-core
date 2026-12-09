@@ -7,9 +7,11 @@ use graph::GraphError;
 
 pub mod artifact;
 pub mod capability;
+pub mod change_event;
 pub mod common;
 pub mod constraint;
 pub mod decision;
+pub mod epoch;
 pub mod requirement;
 #[cfg(test)]
 pub(crate) mod testing;
