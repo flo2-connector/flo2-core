@@ -227,6 +227,16 @@ pub struct Search {
     follower: Arc<Follower>,
 }
 
+/// Dropped, it lets go of the design on the dropping thread. The worker holds the follower only while it takes
+/// lists in, but it may hold it last; without this, the design, and a store on disk with it, would be closed on the
+/// worker's thread, which the program does not wait for and may be ending under (a store closed while the process
+/// exits aborts it).
+impl Drop for Search {
+    fn drop(&mut self) {
+        self.follower.let_go();
+    }
+}
+
 impl Search {
     /// Open the index at `place` and register with `design` as its consumer that follows behind, from the commit
     /// number the index's last commit carried (detailed design 5, section 3, "Attaching, once"). Before the design
