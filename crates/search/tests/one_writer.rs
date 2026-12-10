@@ -2,8 +2,7 @@
 //! indexing thread" (choice T4); and lists that become ready while the worker takes one in are taken in together,
 //! with one more index commit (choice T3). Its own test binary, so no other check's writer runs beside it.
 //!
-//! Tantivy names each indexing thread `thrd-tantivy-index<n>`, which Linux keeps as its first 15 bytes,
-//! `thrd-tantivy-in`; the threads are counted from `/proc/self/task`.
+//! The indexing threads are counted by `common::indexing_threads`, which leaves out a thread already joined.
 
 #![cfg(target_os = "linux")]
 
@@ -11,16 +10,8 @@ mod common;
 
 use std::time::{Duration, Instant};
 
-use common::{Backend, Fixture, ids, write_req};
+use common::{Backend, Fixture, ids, indexing_threads, write_req};
 use tantivy::directory::{Directory as _, INDEX_WRITER_LOCK, MmapDirectory};
-
-fn indexing_threads() -> usize {
-    std::fs::read_dir("/proc/self/task")
-        .unwrap()
-        .filter_map(|task| std::fs::read_to_string(task.ok()?.path().join("comm")).ok())
-        .filter(|name| name.trim_end() == "thrd-tantivy-in")
-        .count()
-}
 
 /// Whether a writer holds the index in `folder`: another writer's lock cannot be had.
 fn writer_held(folder: &std::path::Path) -> bool {
