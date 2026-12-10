@@ -3,14 +3,14 @@
 //!
 //! reflow2 checks an item against the input schema its tool router holds for the item's tool: the aliases are in it
 //! and the `echo` its tool list adds is not, so an item that passes `echo` is refused. `link_tools.json` holds those
-//! 25 schemas as reflow2's program held them; none is served here. Three of the tools are also served on their own
-//! (`governed_by`, `authored_by`, `realizes`); the other 22 are reached only as items.
+//! 30 schemas as reflow2's program held them; none is served here. Three of the tools are also served on their own
+//! (`governed_by`, `authored_by`, `realizes`); the other 27 are reached only as items.
 //!
 //! A refusal quotes the opening of a field's description, so the descriptions are edited as the served list's are
 //! (interface 10, rule 7; `crate::list::EDITS`): a tool flo2-core does not keep is not named, and a sentence saying
-//! a line of reasoning is read beside a link is taken out, as flo2-core does not evaluate one, and a typed link tool
-//! `draw_edges` does not run yet is left out until it does (`UNTIL_RUN`). The names of the typed link tools it runs
-//! stay: they are what `draw_edges` takes as items. Each edit is held to finding reflow2's words once.
+//! a line of reasoning is read beside a link is taken out, as flo2-core does not evaluate one. The names of the typed
+//! link tools it runs stay: they are what `draw_edges` takes as items. Each edit is held to finding reflow2's words
+//! once.
 
 use std::sync::OnceLock;
 
@@ -75,23 +75,26 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "so a\n`rule:` node created by `add_design_rule` is REFUSED here",
         "so a\n`rule:` node that is a DesignRule is REFUSED here",
     ),
-];
-
-/// Edits that leave out a typed link tool `draw_edges` does not run yet, each with the tool it waits for. Once
-/// `draw_edges` runs it, reflow2's words go back in and the entry comes out (interface 10, rule 7).
-pub const UNTIL_RUN: &[(&str, &str, &str, &str)] = &[
     (
-        "contains",
-        "not decomposition — a Component inside another Component is `contain_component` / `move_component`.",
-        "not decomposition, and not a Component inside another Component.",
-        "contain_component",
+        "constrains",
+        "participates but unstated; budget_report reports it, never zeroes it.\n",
+        "participates but unstated.\n",
     ),
     (
-        "decomposes",
-        "⚠️ Direction is the opposite of `contain_component`, which takes the parent\nfirst. Here the child comes \
-         first:",
-        "⚠️ The child comes first:",
-        "contain_component",
+        "constrains",
+        "one that goes stale, and `budget_report` lists an undated measurement\nrather than treating it as fresh. \
+         An estimate",
+        "one that goes stale. An estimate",
+    ),
+    (
+        "constrains",
+        "this is a measurement; a number with no source is named\nby budget_report as unsourced.",
+        "this is a measurement.",
+    ),
+    (
+        "part_of_flow",
+        "(`flow:…`, from `add_flow`) the capability",
+        "(`flow:…`) the capability",
     ),
 ];
 
@@ -110,7 +113,7 @@ pub struct LinkTool {
     pub input_schema: Map<String, Value>,
 }
 
-/// The 25 schemas exactly as `link_tools.json` holds them.
+/// The 30 schemas exactly as `link_tools.json` holds them.
 fn as_captured() -> Vec<LinkTool> {
     serde_json::from_str::<LinkToolsFile>(LINK_TOOLS_JSON)
         .expect(
@@ -119,21 +122,12 @@ fn as_captured() -> Vec<LinkTool> {
         .tools
 }
 
-/// This module's edits: `EDITS`, then `UNTIL_RUN`, as the tool, reflow2's words and flo2-core's.
-fn ours() -> impl Iterator<Item = (&'static str, &'static str, &'static str)> {
-    EDITS.iter().copied().chain(
-        UNTIL_RUN
-            .iter()
-            .map(|&(tool, words, ours, _)| (tool, words, ours)),
-    )
-}
-
 /// A schema with the served list's edits for its tool, where its words are found, and then this module's.
 fn edited(mut tool: LinkTool) -> LinkTool {
     let mut texts = Vec::new();
     crate::list::descriptions_in(&mut tool.input_schema, &mut texts);
     for text in texts {
-        for (name, words, ours) in crate::list::EDITS.iter().copied().chain(ours()) {
+        for (name, words, ours) in crate::list::EDITS.iter().chain(EDITS).copied() {
             if name == tool.name {
                 *text = text.replace(words, ours);
             }
@@ -169,7 +163,7 @@ mod tests {
     #[test]
     fn each_edit_finds_reflow2s_words_once_in_its_tool() {
         let reflow2s = as_captured();
-        for (tool, words, ours) in ours() {
+        for &(tool, words, ours) in EDITS {
             let mut entry = reflow2s
                 .iter()
                 .find(|t| t.name == tool)
@@ -184,17 +178,6 @@ mod tests {
     }
 
     #[test]
-    fn what_is_left_out_until_run_is_put_back_once_it_is() {
-        for (tool, _, _, waits_for) in UNTIL_RUN {
-            assert!(
-                kinds::typed_links::draw::NOT_YET.contains(waits_for),
-                "`draw_edges` runs `{waits_for}` now: put back reflow2's words naming it in `{tool}`'s arguments, \
-                 and take the entry out of UNTIL_RUN"
-            );
-        }
-    }
-
-    #[test]
     fn an_item_is_checked_without_echo_and_with_its_aliases() {
         let allocate = schema_of("allocate").unwrap();
         let properties = allocate["properties"].as_object().unwrap();
@@ -203,6 +186,6 @@ mod tests {
             properties["from_id"]["x-reflow2-aliases"],
             serde_json::json!(["capability_id", "node_id"])
         );
-        assert!(schema_of("constrains").is_none());
+        assert!(schema_of("frobnicate").is_none());
     }
 }

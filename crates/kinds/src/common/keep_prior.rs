@@ -4,7 +4,7 @@
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-core/src/temporal.rs` (`PRESERVE_EPOCH_ID`, `BOOKKEEPING_TYPES`,
 //! `COMMITMENT_EDGES`, `snapshot_id`, `MAX_SNAPSHOT_REVISIONS`, `preserve_prior_state`, `snapshot_state`,
-//! `snapshot_from`, `prior_state_coverage`, `pin_at_epoch`, `add_epoch`), `balance.rs` (`is_status_snapshot_id`) and
+//! `snapshot_from`, `prior_state_coverage`, `snapshots_of`, `pin_at_epoch`, `add_epoch`), `balance.rs` (`is_status_snapshot_id`) and
 //! `crates/reflow2-mcp/src/tools/capture.rs` (`preserve_prior`, `removed_properties`, `revision_of`, `Revision`,
 //! `edge_aware`). One change, choice K3: the snapshots of a record are read by `target_id`, an indexed property,
 //! where reflow2 read every snapshot in the design.
@@ -172,6 +172,43 @@ pub fn snapshot_state(
         Properties::new(),
     )?;
     Ok(snap)
+}
+
+/// Every snapshot of `id`, oldest first (reflow2's `snapshots_of`, read by its `HAS_SNAPSHOT` links as reflow2 reads
+/// them): by the sequence of the epoch each is pinned to, then its revision in that epoch, then its id. A release's
+/// status snapshot keeps no earlier content and is left out.
+pub fn snapshots_of<R: Reader + ?Sized>(reader: &R, id: &str) -> Result<Vec<Record>, GraphError> {
+    let held: Vec<graph::Link> = reader
+        .links_out(id, Some("HAS_SNAPSHOT"))?
+        .collect::<Result<_, _>>()?;
+    let mut rows: Vec<(i64, usize, String, Record)> = Vec::new();
+    for link in held {
+        if link.to.starts_with(STATUS_SNAPSHOT_PREFIX) {
+            continue;
+        }
+        let Some(snapshot) = reader.record("Snapshot", &link.to)? else {
+            continue;
+        };
+        let at = reader
+            .links_out(&link.to, Some("AT_EPOCH"))?
+            .next()
+            .transpose()?;
+        let sequence = match at {
+            Some(at) => reader
+                .record("DesignEpoch", &at.to)?
+                .and_then(|e| e.properties.get("sequence").and_then(Value::as_i64))
+                .unwrap_or(0),
+            None => 0,
+        };
+        let revision = link
+            .to
+            .rsplit_once(":r")
+            .and_then(|(_, n)| n.parse::<usize>().ok())
+            .unwrap_or(1);
+        rows.push((sequence, revision, link.to, snapshot));
+    }
+    rows.sort_by(|a, b| (a.0, a.1, &a.2).cmp(&(b.0, b.1, &b.2)));
+    Ok(rows.into_iter().map(|(_, _, _, s)| s).collect())
 }
 
 /// Which snapshots already hold a record's earlier content (reflow2's `PriorStateCoverage`).

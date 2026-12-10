@@ -73,6 +73,31 @@ pub(crate) fn linked_reply(given: &Given<'_>, linked: &Linked) -> Value {
         Linked::Violates { element, rule } => {
             json!({"element": element, "rule": rule, "status": "proposed"})
         }
+        Linked::Moved(moved) => json!({
+            "child_id": moved.child_id,
+            "new_parent_id": moved.new_parent_id,
+            "detached": moved.detached,
+            "already_there": moved.already_there,
+            "level_note": moved.level_note,
+            "history_note": moved.history_note,
+        }),
+        Linked::Step { link, edges } => {
+            // Every link to a part or join the call named, drawn or already there; nothing when it named none
+            // (reflow2's `DrawnEdges::attach`).
+            let mut reply = edge(given, link);
+            if !edges.is_empty() {
+                reply.insert("edges_drawn".into(), json!(edges.drawn));
+                if !edges.already_present.is_empty() {
+                    reply.insert("edges_already_present".into(), json!(edges.already_present));
+                }
+            }
+            Value::Object(reply)
+        }
+        Linked::Scheduled {
+            item,
+            target,
+            modality,
+        } => json!({"scheduled": item, "for": target, "modality": modality}),
     }
 }
 
@@ -167,7 +192,20 @@ fn unfit(given: &Given<'_>, item: &Item) -> Option<String> {
     })
 }
 
-/// Each link an item's reply describes, subject first (reflow2's `sentence_of`).
+/// Each link an item's reply says it drew, subject first: the link the reply describes, then the ones its
+/// `edges_drawn` names (`part_of_flow` draws a step's PUTS_TOGETHER and CLOSES with it), as reflow2's `sentences_of`
+/// gives them. A reply that describes no link (a move, a schedule) names none.
+fn sentences(reply: &Value) -> Vec<String> {
+    let drawn = reply
+        .get("edges_drawn")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|s| s.as_str().map(str::to_string));
+    sentence(reply).into_iter().chain(drawn).collect()
+}
+
+/// The link a reply describes, subject first (reflow2's `sentence_of`).
 fn sentence(reply: &Value) -> Option<String> {
     let text = |key: &str| reply.get(key).and_then(Value::as_str);
     Some(kinds::common::drawn::sentence(
@@ -213,7 +251,7 @@ fn drawn_reply(given: &Given<'_>, drawn: Drawn) -> Value {
             (index, tool, reply)
         })
         .collect();
-    let sentences: Vec<String> = written.iter().filter_map(|(_, _, r)| sentence(r)).collect();
+    let sentences: Vec<String> = written.iter().flat_map(|(_, _, r)| sentences(r)).collect();
     if drawn.check_only {
         json!({
             "check_only": true,

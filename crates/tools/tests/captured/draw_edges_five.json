@@ -1,0 +1,2157 @@
+[
+ {
+  "label": "dh constrains",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "constrains",
+     "arguments": {
+      "constraint_id": "con:a",
+      "target_id": "comp:a",
+      "contribution": 40.0,
+      "unit": "kg",
+      "basis": "measured",
+      "source": "the bench scale",
+      "measured_at": "2026-12-01",
+      "note": "Weighed."
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [
+    "con:a CONSTRAINS comp:a"
+   ],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "edge_type": "CONSTRAINS",
+      "from_id": "con:a",
+      "graph_id": "<design>",
+      "properties": {
+       "basis": "measured",
+       "contribution": 40.0,
+       "measured_at": "2026-12-01",
+       "note": "Weighed.",
+       "source": "the bench scale",
+       "unit": "kg"
+      },
+      "to_id": "comp:a"
+     },
+     "tool": "constrains"
+    }
+   ]
+  }
+ },
+ {
+  "label": "dh constrains keeps",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "constrains",
+     "arguments": {
+      "constraint_id": "con:a",
+      "target_id": "comp:a",
+      "note": "Weighed again."
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [
+    "con:a CONSTRAINS comp:a"
+   ],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "edge_type": "CONSTRAINS",
+      "from_id": "con:a",
+      "graph_id": "<design>",
+      "properties": {
+       "basis": "measured",
+       "contribution": 40.0,
+       "measured_at": "2026-12-01",
+       "note": "Weighed again.",
+       "source": "the bench scale",
+       "unit": "kg"
+      },
+      "to_id": "comp:a"
+     },
+     "tool": "constrains"
+    }
+   ]
+  }
+ },
+ {
+  "label": "dh constrains no number",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "constrains",
+     "arguments": {
+      "constraint_id": "con:a",
+      "target_id": "comp:b",
+      "basis": "measured",
+      "source": "the bench scale"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [
+    "con:a CONSTRAINS comp:b"
+   ],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "edge_type": "CONSTRAINS",
+      "from_id": "con:a",
+      "graph_id": "<design>",
+      "properties": {},
+      "to_id": "comp:b"
+     },
+     "tool": "constrains"
+    }
+   ]
+  }
+ },
+ {
+  "label": "dh constrains aliases",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "constrains",
+     "arguments": {
+      "from_id": "con:a",
+      "to_id": "cap:a",
+      "from_type": "Constraint",
+      "to_type": "Capability",
+      "contribution": -5.0,
+      "unit": " kg "
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [
+    "con:a CONSTRAINS cap:a"
+   ],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "edge_type": "CONSTRAINS",
+      "from_id": "con:a",
+      "graph_id": "<design>",
+      "properties": {
+       "contribution": -5.0,
+       "unit": "kg"
+      },
+      "to_id": "cap:a"
+     },
+     "tool": "constrains"
+    }
+   ]
+  }
+ },
+ {
+  "label": "dh constrains by rule",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "constrains",
+     "arguments": {
+      "constraint_id": "rule:dr",
+      "target_id": "comp:b"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [
+    "rule:dr CONSTRAINS comp:b"
+   ],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "edge_type": "CONSTRAINS",
+      "from_id": "rule:dr",
+      "graph_id": "<design>",
+      "properties": {},
+      "to_id": "comp:b"
+     },
+     "tool": "constrains"
+    }
+   ]
+  }
+ },
+ {
+  "label": "dh constrains wrong source",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "constrains",
+     "arguments": {
+      "constraint_id": "req:a",
+      "target_id": "comp:a"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Invalid edge: CONSTRAINS cannot connect Requirement to Component\n\nNOTHING IN THIS VOCABULARY IS FOR Requirement -> Component. The 18 below accept the pair only because an endpoint is the `*` wildcard, and none of them DECLARES itself for it: they will validate, but validating is not the same as meaning what you intend. This is the honest 'ask for a new edge type' answer — prefer leaving the edge out to asserting one that is wrong.\n\nEdge types that accept this pair, the modelled fits first:\n  ANTICIPATES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source plans for or foreshadows a future target need.\n  BLOCKS (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source prevents or stalls target.\n  CAUSES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source brings about or makes target possible — a cause or an enabling condition (event/decision → outcome).\n  CONTRADICTS (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Two decisions/requirements/claims that conflict (or, with alignment=supporting, reinforce).\n  DEPENDS_ON (via * on both ends — tolerated, not modelled) — * -> * — draw it with `depends_on` or `review_relations`\n      Source needs target to function. Between Capabilities this forms the functional DAG (must stay acyclic); also valid Component→Component.\n  DUPLICATES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source and target cover the same ground (candidate for consolidation). `basis` says whether a human asserted it or a heuristic suspected it — only `asserted` may be merged.\n  EQUIVALENT_TO (via * on both ends — tolerated, not modelled) — * -> * — draw it with `create_edge`\n      Two STATEMENTS a cited or proven biconditional shows equivalent: each holds exactly when the other does (RH and Robin's inequality; the Lagarias criterion). NOT DUPLICATES — they are two statements with two meanings, and nothing ever offers them for a merge (propose_heal and apply_heal refuse it, as for COMPLEMENTS). It changes NEITHER SIDE'S READING: an open conjecture stays open, and neither side becomes conditional on the other, because no truth is read across it. A what-if on one side reaches the other (propagate_from walks it both ways). A step whose premise is equivalent to its conclusion only restates the gap it would close, and reads `circular` (dec:idea-speculate-the-bridge-that-would-close-a-gap-then-test-it, option c). Draw it once, either way round: it reads the same both ways.\n  EVOLVES_INTO (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source is an earlier form that becomes target over time.\n  GATED_ON (via * on both ends — tolerated, not modelled) — * -> * — draw it with `create_edge`\n      An increment (a Release, a Capability, a Requirement) cannot be delivered until the technology at the far end reaches `min_level` on the `kind` ladder. THE EDGE IS THE THRESHOLD, and that placement is load-bearing: one increment can demand TRL 7 of one technology and TRL 4 of another, and the same technology can be demanded at different levels by a demonstrator and by a fielded increment — which a single property on either endpoint could not express. It is also the reason a derived roadmap can NAME what decided it.\n  GOVERNED_BY (via * on both ends — tolerated, not modelled) — * -> * — draw it with `governed_by`\n      Source node is shaped or constrained by a target Decision, DesignRule or Requirement. Anything in the design may be governed, which is why the source stays open.\n  INVALIDATES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `invalidates`\n      Source RECORD makes a target FINDING stale — a repair against the check that found it, a change against the observation that measured it. It says the finding's result can no longer be read as current; it does NOT say what is true instead, which only a re-run or a re-measurement can. Draw it from whatever recorded the work (a Constraint, a ChangeEvent, a Decision) to whatever recorded the finding (a Verification, a TemporalFact).\n  MASKS (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source hides a problem or property of target (e.g. a workaround masking a defect).\n  … and 6 more — call `describe_schema`.\n\nCall `describe_schema` for the full vocabulary.",
+     "index": 0,
+     "tool": "constrains"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "dh constrains no target",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "constrains",
+     "arguments": {
+      "constraint_id": "con:a",
+      "target_id": "comp:none"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "no node with id \"comp:none\" exists under any type, so `target_type` cannot be resolved from it. Check the id; if you meant to CREATE this node, use its constructor.",
+     "index": 0,
+     "tool": "constrains"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "dh constrains bad basis",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "constrains",
+     "arguments": {
+      "constraint_id": "con:a",
+      "target_id": "comp:a",
+      "contribution": 1.0,
+      "basis": "guessed"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "`constrains` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `basis`: expected one of `estimated`, `evidence`, `measured`, or null; got the string \"guessed\". — `estimated` (default) / `evidence` / `measured`.\n",
+     "index": 0,
+     "tool": "constrains"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "get comp a constrains",
+  "tool": "get_node",
+  "args": {
+   "id": "comp:a",
+   "include_edges": {
+    "direction": "in",
+    "edge_types": [
+     "CONSTRAINS"
+    ]
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "CONSTRAINS": {
+      "in": 1,
+      "out": 0
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "in",
+     "edge_types": [
+      "CONSTRAINS"
+     ],
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "in",
+      "edge_type": "CONSTRAINS",
+      "from_id": "con:a",
+      "other": {
+       "name": "Mass",
+       "node_id": "con:a",
+       "node_type": "Constraint"
+      },
+      "properties": {
+       "basis": "measured",
+       "contribution": 40.0,
+       "measured_at": "2026-12-01",
+       "note": "Weighed again.",
+       "source": "the bench scale",
+       "unit": "kg"
+      },
+      "to_id": "comp:a"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 1,
+    "twins": 0
+   },
+   "node": {
+    "built_reading": {
+     "capabilities_allocated": 0,
+     "capabilities_built": 0,
+     "checks_passing": 0,
+     "files_built": 0,
+     "reads_as": "not_built"
+    },
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "comp:a",
+    "node_type": "Component",
+    "properties": {
+     "description": "Made for the capture.",
+     "level": "component",
+     "name": "The frame",
+     "provenance": "authored",
+     "purpose": "Filled for the capture.",
+     "status": "planned"
+    }
+   }
+  }
+ },
+ {
+  "label": "dh contain first",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "contain_component",
+     "arguments": {
+      "from_id": "comp:sub",
+      "to_id": "comp:a"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "already_there": false,
+      "child_id": "comp:a",
+      "detached": [],
+      "history_note": null,
+      "level_note": null,
+      "new_parent_id": "comp:sub"
+     },
+     "tool": "contain_component"
+    }
+   ]
+  }
+ },
+ {
+  "label": "dh contain same level",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "contain_component",
+     "arguments": {
+      "parent_id": "comp:b",
+      "child_id": "comp:c"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "already_there": false,
+      "child_id": "comp:c",
+      "detached": [],
+      "history_note": null,
+      "level_note": "'comp:b' and 'comp:c' are both at level 'component', so this containment is a level_mismatch — a parent should sit exactly one rung above its child. Set the levels with add_component; hierarchy_issues is the authority.",
+      "new_parent_id": "comp:b"
+     },
+     "tool": "contain_component"
+    }
+   ]
+  }
+ },
+ {
+  "label": "dh contain again",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "contain_component",
+     "arguments": {
+      "from_id": "comp:b",
+      "to_id": "comp:c"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "already_there": true,
+      "child_id": "comp:c",
+      "detached": [],
+      "history_note": null,
+      "level_note": "'comp:b' and 'comp:c' are both at level 'component', so this containment is a level_mismatch — a parent should sit exactly one rung above its child. Set the levels with add_component; hierarchy_issues is the authority.",
+      "new_parent_id": "comp:b"
+     },
+     "tool": "contain_component"
+    }
+   ]
+  }
+ },
+ {
+  "label": "dh move",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "move_component",
+     "arguments": {
+      "child_id": "comp:a",
+      "new_parent_id": "comp:b"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "already_there": false,
+      "child_id": "comp:a",
+      "detached": [
+       "comp:sub"
+      ],
+      "history_note": "Detached 'comp:sub' from 'comp:a'. That containment is design history: if this move is not already on the record, snapshot_before_change against 'comp:a' preserves it — taken BEFORE the edit it captures the previous parent, and taken after it captures this one.",
+      "level_note": "'comp:b' and 'comp:a' are both at level 'component', so this containment is a level_mismatch — a parent should sit exactly one rung above its child. Set the levels with add_component; hierarchy_issues is the authority.",
+      "new_parent_id": "comp:b"
+     },
+     "tool": "move_component"
+    }
+   ]
+  }
+ },
+ {
+  "label": "dh move under project too",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "contains",
+     "arguments": {
+      "project_id": "proj:a",
+      "child_id": "comp:c"
+     }
+    },
+    {
+     "tool": "move_component",
+     "arguments": {
+      "child_id": "comp:c",
+      "new_parent_id": "comp:b"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [
+    "proj:a CONTAINS comp:c"
+   ],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "edge_type": "CONTAINS",
+      "from_id": "proj:a",
+      "graph_id": "<design>",
+      "properties": {},
+      "to_id": "comp:c"
+     },
+     "tool": "contains"
+    },
+    {
+     "index": 1,
+     "reply": {
+      "already_there": true,
+      "child_id": "comp:c",
+      "detached": [
+       "proj:a"
+      ],
+      "history_note": "Detached 'proj:a' from 'comp:c'. That containment is design history: if this move is not already on the record, snapshot_before_change against 'comp:c' preserves it — taken BEFORE the edit it captures the previous parent, and taken after it captures this one.",
+      "level_note": "'comp:b' and 'comp:c' are both at level 'component', so this containment is a level_mismatch — a parent should sit exactly one rung above its child. Set the levels with add_component; hierarchy_issues is the authority.",
+      "new_parent_id": "comp:b"
+     },
+     "tool": "move_component"
+    }
+   ]
+  }
+ },
+ {
+  "label": "dh move inverted",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "move_component",
+     "arguments": {
+      "from_id": "comp:sub",
+      "to_id": "comp:c"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "already_there": false,
+      "child_id": "comp:sub",
+      "detached": [],
+      "history_note": null,
+      "level_note": "'comp:c' (level 'component') sits BELOW 'comp:sub' (level 'subsystem') — the containment is inverted and hierarchy_issues will report level_mismatch.",
+      "new_parent_id": "comp:c"
+     },
+     "tool": "move_component"
+    }
+   ]
+  }
+ },
+ {
+  "label": "dh move skips a rung",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "move_component",
+     "arguments": {
+      "child_id": "comp:b",
+      "parent_id": "comp:sys"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "already_there": false,
+      "child_id": "comp:b",
+      "detached": [],
+      "history_note": null,
+      "level_note": "'comp:sys' (level 'system') is more than one rung above 'comp:b' (level 'component') — hierarchy_issues will report missing_intermediate_level.",
+      "new_parent_id": "comp:sys"
+     },
+     "tool": "move_component"
+    }
+   ]
+  }
+ },
+ {
+  "label": "dh move off the ladder",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "move_component",
+     "arguments": {
+      "node_id": "comp:odd",
+      "new_parent_id": "comp:sys"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "already_there": false,
+      "child_id": "comp:odd",
+      "detached": [],
+      "history_note": null,
+      "level_note": "no level advice: widget is not a rung on this design's ladder (component ▸ subsystem ▸ system ▸ system_of_systems ▸ enterprise). The move was made; hierarchy_issues reports this as unknown_level.",
+      "new_parent_id": "comp:sys"
+     },
+     "tool": "move_component"
+    }
+   ]
+  }
+ },
+ {
+  "label": "dh move self",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "move_component",
+     "arguments": {
+      "child_id": "comp:a",
+      "new_parent_id": "comp:a"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Validation error on Component.move_component: 'comp:a' cannot contain itself.",
+     "index": 0,
+     "tool": "move_component"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "dh move no child",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "move_component",
+     "arguments": {
+      "child_id": "comp:none",
+      "new_parent_id": "comp:a"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Node not found: Component (child) comp:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart.",
+     "index": 0,
+     "tool": "move_component"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "dh move no parent",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "move_component",
+     "arguments": {
+      "child_id": "comp:a",
+      "new_parent_id": "comp:none"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Node not found: Component (new parent) comp:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart.",
+     "index": 0,
+     "tool": "move_component"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "dh move not a component",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "move_component",
+     "arguments": {
+      "child_id": "req:a",
+      "new_parent_id": "comp:a"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Node not found: Component (child) req:a. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart.",
+     "index": 0,
+     "tool": "move_component"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "dh contain self",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "contain_component",
+     "arguments": {
+      "from_id": "comp:b",
+      "to_id": "comp:b"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Validation error on Component.move_component: 'comp:b' cannot contain itself.",
+     "index": 0,
+     "tool": "contain_component"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "dh move check only",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "move_component",
+     "arguments": {
+      "child_id": "comp:a",
+      "new_parent_id": "comp:sub"
+     }
+    }
+   ],
+   "check_only": true
+  },
+  "reply": {
+   "applied": false,
+   "check_only": true,
+   "failures": [],
+   "note": "every item ran its helper's own checks and nothing was written",
+   "would_apply": true,
+   "would_draw": []
+  }
+ },
+ {
+  "label": "dh move then bad",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "move_component",
+     "arguments": {
+      "child_id": "comp:a",
+      "new_parent_id": "comp:sub"
+     }
+    },
+    {
+     "tool": "allocate",
+     "arguments": {
+      "from_id": "cap:a",
+      "to_id": "comp:none"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Node not found: Component comp:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart.",
+     "index": 1,
+     "tool": "allocate"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "get comp a parents",
+  "tool": "get_node",
+  "args": {
+   "id": "comp:a",
+   "include_edges": {
+    "direction": "in",
+    "edge_types": [
+     "CONTAINS"
+    ]
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "CONSTRAINS": {
+      "in": 1,
+      "out": 0
+     },
+     "CONTAINS": {
+      "in": 1,
+      "out": 0
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "in",
+     "edge_types": [
+      "CONTAINS"
+     ],
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 1,
+    "items": [
+     {
+      "direction": "in",
+      "edge_type": "CONTAINS",
+      "from_id": "comp:b",
+      "other": {
+       "name": "The pump",
+       "node_id": "comp:b",
+       "node_type": "Component"
+      },
+      "properties": {},
+      "to_id": "comp:a"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 2,
+    "twins": 0
+   },
+   "node": {
+    "built_reading": {
+     "capabilities_allocated": 0,
+     "capabilities_built": 0,
+     "checks_passing": 0,
+     "files_built": 0,
+     "reads_as": "not_built"
+    },
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "comp:a",
+    "node_type": "Component",
+    "properties": {
+     "description": "Made for the capture.",
+     "level": "component",
+     "name": "The frame",
+     "provenance": "authored",
+     "purpose": "Filled for the capture.",
+     "status": "planned"
+    }
+   }
+  }
+ },
+ {
+  "label": "dh move unknown arg",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "move_component",
+     "arguments": {
+      "child_id": "comp:a",
+      "new_parent_id": "comp:sub",
+      "keep": true
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "`move_component` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `keep` is not a parameter of this tool; it takes `child_id`, `new_parent_id`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+     "index": 0,
+     "tool": "move_component"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "dh step",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "part_of_flow",
+     "arguments": {
+      "capability_id": "cap:a",
+      "flow_id": "flow:a",
+      "step_order": 1
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [
+    "cap:a PART_OF_FLOW flow:a"
+   ],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "edge_type": "PART_OF_FLOW",
+      "from_id": "cap:a",
+      "graph_id": "<design>",
+      "properties": {
+       "step_order": 1,
+       "weight_basis": "estimated"
+      },
+      "to_id": "flow:a"
+     },
+     "tool": "part_of_flow"
+    }
+   ]
+  }
+ },
+ {
+  "label": "dh step parts",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "part_of_flow",
+     "arguments": {
+      "capability_id": "cap:b",
+      "flow_id": "flow:a",
+      "step_order": 2,
+      "puts_together": [
+       "comp:a",
+       "comp:b",
+       "comp:a"
+      ],
+      "closes": [
+       "if:a"
+      ]
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [
+    "cap:b PART_OF_FLOW flow:a",
+    "cap:b PUTS_TOGETHER comp:a",
+    "cap:b PUTS_TOGETHER comp:b",
+    "cap:b CLOSES if:a"
+   ],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "edge_type": "PART_OF_FLOW",
+      "edges_drawn": [
+       "cap:b PUTS_TOGETHER comp:a",
+       "cap:b PUTS_TOGETHER comp:b",
+       "cap:b CLOSES if:a"
+      ],
+      "from_id": "cap:b",
+      "graph_id": "<design>",
+      "properties": {
+       "step_order": 2,
+       "weight_basis": "estimated"
+      },
+      "to_id": "flow:a"
+     },
+     "tool": "part_of_flow"
+    }
+   ]
+  }
+ },
+ {
+  "label": "dh step again",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "part_of_flow",
+     "arguments": {
+      "from_id": "cap:b",
+      "to_id": "flow:a",
+      "puts_together": [
+       "comp:a",
+       "comp:c"
+      ]
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [
+    "cap:b PART_OF_FLOW flow:a",
+    "cap:b PUTS_TOGETHER comp:c"
+   ],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "edge_type": "PART_OF_FLOW",
+      "edges_already_present": [
+       "cap:b PUTS_TOGETHER comp:a"
+      ],
+      "edges_drawn": [
+       "cap:b PUTS_TOGETHER comp:c"
+      ],
+      "from_id": "cap:b",
+      "graph_id": "<design>",
+      "properties": {
+       "step_order": 2,
+       "weight_basis": "estimated"
+      },
+      "to_id": "flow:a"
+     },
+     "tool": "part_of_flow"
+    }
+   ]
+  }
+ },
+ {
+  "label": "dh step wrong ends",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "part_of_flow",
+     "arguments": {
+      "capability_id": "cap:a",
+      "flow_id": "flow:a",
+      "puts_together": [
+       "if:a",
+       "comp:none"
+      ],
+      "closes": [
+       "comp:a"
+      ]
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Validation error on edge PART_OF_FLOW.puts_together, closes: NOTHING WAS WRITTEN — puts_together: 'if:a' is an Interface, not a Component; puts_together: 'comp:none' names nothing in this design (it must be a Component); closes: 'comp:a' is a Component, not an Interface. A step names the parts it puts together in `puts_together` (Component ids) and the joins it makes in `closes` (Interface ids); fix each one named and send the whole call again.",
+     "index": 0,
+     "tool": "part_of_flow"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "dh step not a capability",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "part_of_flow",
+     "arguments": {
+      "capability_id": "req:a",
+      "flow_id": "flow:a"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Node not found: Capability req:a. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart.",
+     "index": 0,
+     "tool": "part_of_flow"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "dh step not a capability with parts",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "part_of_flow",
+     "arguments": {
+      "capability_id": "req:a",
+      "flow_id": "req:b",
+      "puts_together": [
+       "comp:a"
+      ]
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Validation error on edge PART_OF_FLOW.capability_id, flow_id: NOTHING WAS WRITTEN — capability_id: 'req:a' is a Requirement, not a Capability; flow_id: 'req:b' is a Requirement, not a Flow. A step names the parts it puts together in `puts_together` (Component ids) and the joins it makes in `closes` (Interface ids); fix each one named and send the whole call again.",
+     "index": 0,
+     "tool": "part_of_flow"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "dh step no flow",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "part_of_flow",
+     "arguments": {
+      "capability_id": "cap:a",
+      "flow_id": "flow:none"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Node not found: Flow flow:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart.",
+     "index": 0,
+     "tool": "part_of_flow"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "dh step check only",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "part_of_flow",
+     "arguments": {
+      "capability_id": "cap:a",
+      "flow_id": "flow:a",
+      "puts_together": [
+       "comp:c"
+      ]
+     }
+    }
+   ],
+   "check_only": true
+  },
+  "reply": {
+   "applied": false,
+   "check_only": true,
+   "failures": [],
+   "note": "every item ran its helper's own checks and nothing was written",
+   "would_apply": true,
+   "would_draw": [
+    "cap:a PART_OF_FLOW flow:a",
+    "cap:a PUTS_TOGETHER comp:c"
+   ]
+  }
+ },
+ {
+  "label": "dh step then bad",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "part_of_flow",
+     "arguments": {
+      "capability_id": "cap:a",
+      "flow_id": "flow:a",
+      "puts_together": [
+       "comp:c"
+      ],
+      "closes": [
+       "if:a"
+      ]
+     }
+    },
+    {
+     "tool": "allocate",
+     "arguments": {
+      "from_id": "cap:a",
+      "to_id": "comp:none"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Node not found: Component comp:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart.",
+     "index": 1,
+     "tool": "allocate"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "get cap a out",
+  "tool": "get_node",
+  "args": {
+   "id": "cap:a",
+   "include_edges": {
+    "direction": "out"
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "CONSTRAINS": {
+      "in": 1,
+      "out": 0
+     },
+     "PART_OF_FLOW": {
+      "in": 0,
+      "out": 1
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "out",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 1,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "PART_OF_FLOW",
+      "from_id": "cap:a",
+      "other": {
+       "name": "Put the pump set together",
+       "node_id": "flow:a",
+       "node_type": "Flow"
+      },
+      "properties": {
+       "step_order": 1,
+       "weight_basis": "estimated"
+      },
+      "to_id": "flow:a"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 2,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "cap:a",
+    "node_type": "Capability",
+    "properties": {
+     "description": "Each reading is written to the store.",
+     "name": "Store each reading",
+     "provenance": "authored",
+     "status": "planned"
+    }
+   }
+  }
+ },
+ {
+  "label": "dh step bad order",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "part_of_flow",
+     "arguments": {
+      "capability_id": "cap:a",
+      "flow_id": "flow:a",
+      "step_order": "first"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "`part_of_flow` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `step_order`: expected a whole number, or null; got the string \"first\". — Position of this capability within the flow. Steps without one are listed after the ordered ones, and the flow report says so.\n",
+     "index": 0,
+     "tool": "part_of_flow"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "dh schedule",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "schedule_for",
+     "arguments": {
+      "item_id": "req:a",
+      "target_id": "ep:a"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "for": "ep:a",
+      "modality": "expected",
+      "scheduled": "req:a"
+     },
+     "tool": "schedule_for"
+    }
+   ]
+  }
+ },
+ {
+  "label": "dh schedule required",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "schedule_for",
+     "arguments": {
+      "item_id": "cap:a",
+      "target_id": "rel:a",
+      "modality": "required",
+      "recorded_at": "2026-12-01"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "for": "rel:a",
+      "modality": "required",
+      "scheduled": "cap:a"
+     },
+     "tool": "schedule_for"
+    }
+   ]
+  }
+ },
+ {
+  "label": "dh schedule question",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "schedule_for",
+     "arguments": {
+      "from_id": "q:a",
+      "to_id": "ep:b",
+      "from_type": "Question",
+      "to_type": "DesignEpoch"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "for": "ep:b",
+      "modality": "expected",
+      "scheduled": "q:a"
+     },
+     "tool": "schedule_for"
+    }
+   ]
+  }
+ },
+ {
+  "label": "dh schedule same again",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "schedule_for",
+     "arguments": {
+      "item_id": "req:a",
+      "target_id": "ep:a",
+      "modality": "expected",
+      "recorded_at": "2026-12-02"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "for": "ep:a",
+      "modality": "expected",
+      "scheduled": "req:a"
+     },
+     "tool": "schedule_for"
+    }
+   ]
+  }
+ },
+ {
+  "label": "dh schedule bad modality",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "schedule_for",
+     "arguments": {
+      "item_id": "req:a",
+      "target_id": "ep:a",
+      "modality": "achieved"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "`schedule_for` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `modality`: expected one of `expected`, `required`, or null; got the string \"achieved\". — `expected` (a plan, the default) or `required` (an obligation whose miss at arrival is a violation). There is no `achieved`.\n",
+     "index": 0,
+     "tool": "schedule_for"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "dh schedule not a moment",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "schedule_for",
+     "arguments": {
+      "item_id": "req:a",
+      "target_id": "comp:a"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Validation error on Component.SCHEDULED_FOR.to: a schedule points at a moment, so 'Component' cannot be one: use a DesignEpoch for the time axis or a Release for the capability-increment axis.",
+     "index": 0,
+     "tool": "schedule_for"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "dh schedule rewrite unrecorded",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "schedule_for",
+     "arguments": {
+      "item_id": "req:a",
+      "target_id": "ep:a",
+      "modality": "required"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Validation error on SCHEDULED_FOR.modality: the plan for 'ep:a' is not on the record, so changing 'req:a' from `expected` to `required` would destroy it silently. Call snapshot_before_change against 'ep:a' first (filed in an epoch that has ARRIVED, taking 'ep:a' as its target) — that snapshots every schedule edge pointing at it, and then the plan may move.",
+     "index": 0,
+     "tool": "schedule_for"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "dh schedule no item",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "schedule_for",
+     "arguments": {
+      "item_id": "req:none",
+      "target_id": "ep:a"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "no node with id \"req:none\" exists under any type, so `item_type` cannot be resolved from it. Check the id; if you meant to CREATE this node, use its constructor.",
+     "index": 0,
+     "tool": "schedule_for"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "dh schedule wrong item",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "schedule_for",
+     "arguments": {
+      "item_id": "comp:a",
+      "target_id": "ep:a"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Invalid edge: SCHEDULED_FOR cannot connect Component to DesignEpoch\n\nNo edge type names both Component and DesignEpoch, but 3 of the 21 below (listed first) name one side exactly and are open on the other by design — for its pair such an edge is the modelled fit, not a loophole; read its `hint`. The rest accept the pair only through a `*` wildcard on both sides.\n\nEdge types that accept this pair, the modelled fits first:\n  CONTAINS (one end named, the other open by design) — Component|Project -> * — draw it with `contain_component` or `contains` or `move_component`\n      Ownership/containment: from the Project down to any node, and between Components to express the axis-Y decomposition spine (a system CONTAINS its subsystems CONTAINS its parts — see Component.level / matryoshka).\n  AT_EPOCH (one end named, the other open by design) — * -> DesignEpoch — draw it with `pin_at_epoch`\n      A Snapshot or ChangeEvent is pinned to the epoch it belongs to.\n  OCCURS_DURING (one end named, the other open by design) — * -> DesignEpoch — draw it with `create_edge`\n      A Fragment/ChangeEvent/Verification happened during an epoch.\n  ANTICIPATES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source plans for or foreshadows a future target need.\n  BLOCKS (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source prevents or stalls target.\n  CAUSES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source brings about or makes target possible — a cause or an enabling condition (event/decision → outcome).\n  CONTRADICTS (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Two decisions/requirements/claims that conflict (or, with alignment=supporting, reinforce).\n  DEPENDS_ON (via * on both ends — tolerated, not modelled) — * -> * — draw it with `depends_on` or `review_relations`\n      Source needs target to function. Between Capabilities this forms the functional DAG (must stay acyclic); also valid Component→Component.\n  DUPLICATES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source and target cover the same ground (candidate for consolidation). `basis` says whether a human asserted it or a heuristic suspected it — only `asserted` may be merged.\n  EQUIVALENT_TO (via * on both ends — tolerated, not modelled) — * -> * — draw it with `create_edge`\n      Two STATEMENTS a cited or proven biconditional shows equivalent: each holds exactly when the other does (RH and Robin's inequality; the Lagarias criterion). NOT DUPLICATES — they are two statements with two meanings, and nothing ever offers them for a merge (propose_heal and apply_heal refuse it, as for COMPLEMENTS). It changes NEITHER SIDE'S READING: an open conjecture stays open, and neither side becomes conditional on the other, because no truth is read across it. A what-if on one side reaches the other (propagate_from walks it both ways). A step whose premise is equivalent to its conclusion only restates the gap it would close, and reads `circular` (dec:idea-speculate-the-bridge-that-would-close-a-gap-then-test-it, option c). Draw it once, either way round: it reads the same both ways.\n  EVOLVES_INTO (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source is an earlier form that becomes target over time.\n  GATED_ON (via * on both ends — tolerated, not modelled) — * -> * — draw it with `create_edge`\n      An increment (a Release, a Capability, a Requirement) cannot be delivered until the technology at the far end reaches `min_level` on the `kind` ladder. THE EDGE IS THE THRESHOLD, and that placement is load-bearing: one increment can demand TRL 7 of one technology and TRL 4 of another, and the same technology can be demanded at different levels by a demonstrator and by a fielded increment — which a single property on either endpoint could not express. It is also the reason a derived roadmap can NAME what decided it.\n  … and 9 more — call `describe_schema`.\n\nCall `describe_schema` for the full vocabulary.",
+     "index": 0,
+     "tool": "schedule_for"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "dh schedule rewrite then bad",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "schedule_for",
+     "arguments": {
+      "item_id": "req:b",
+      "target_id": "ep:b"
+     }
+    },
+    {
+     "tool": "schedule_for",
+     "arguments": {
+      "item_id": "req:b",
+      "target_id": "ep:b",
+      "modality": "required"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Validation error on SCHEDULED_FOR.modality: the plan for 'ep:b' is not on the record, so changing 'req:b' from `expected` to `required` would destroy it silently. Call snapshot_before_change against 'ep:b' first (filed in an epoch that has ARRIVED, taking 'ep:b' as its target) — that snapshots every schedule edge pointing at it, and then the plan may move.",
+     "index": 1,
+     "tool": "schedule_for"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "get ep a in",
+  "tool": "get_node",
+  "args": {
+   "id": "ep:a",
+   "include_edges": {
+    "direction": "in",
+    "edge_types": [
+     "SCHEDULED_FOR"
+    ]
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "SCHEDULED_FOR": {
+      "in": 1,
+      "out": 0
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "in",
+     "edge_types": [
+      "SCHEDULED_FOR"
+     ],
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "in",
+      "edge_type": "SCHEDULED_FOR",
+      "from_id": "req:a",
+      "other": {
+       "name": "No reading is lost",
+       "node_id": "req:a",
+       "node_type": "Requirement"
+      },
+      "properties": {
+       "modality": "expected",
+       "recorded_at": "2026-12-02"
+      },
+      "to_id": "ep:a"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 1,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "ep:a",
+    "node_type": "DesignEpoch",
+    "properties": {
+     "description": "Made for the capture.",
+     "epoch_type": "milestone",
+     "name": "First increment",
+     "sequence": 1,
+     "status": "arrived"
+    }
+   }
+  }
+ },
+ {
+  "label": "snap ep a",
+  "tool": "snapshot_before_change",
+  "args": {
+   "epoch_id": "ep:a",
+   "change_event_id": "chg:a",
+   "name": "The first increment's plan moves",
+   "target_id": "ep:a",
+   "change_type": "scope_change",
+   "action": "modified"
+  },
+  "reply": {
+   "current": {
+    "graph_id": "<design>",
+    "node_id": "chg:a",
+    "node_type": "ChangeEvent",
+    "properties": {
+     "change_type": "scope_change",
+     "name": "The first increment's plan moves"
+    }
+   },
+   "prior_snapshot": {
+    "graph_id": "<design>",
+    "node_id": "snap:ep:a:ep:a",
+    "node_type": "Snapshot",
+    "properties": {
+     "edges": "[{\"direction\":\"in\",\"edge_type\":\"SCHEDULED_FOR\",\"other_type\":\"Requirement\",\"other_id\":\"req:a\",\"properties\":{\"modality\":\"expected\",\"recorded_at\":\"2026-12-02\"}}]",
+     "state": "{\"description\":\"Made for the capture.\",\"epoch_type\":\"milestone\",\"name\":\"First increment\",\"sequence\":1,\"status\":\"arrived\"}",
+     "target_id": "ep:a",
+     "target_type": "DesignEpoch"
+    }
+   }
+  }
+ },
+ {
+  "label": "dh schedule rewrite recorded",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "schedule_for",
+     "arguments": {
+      "item_id": "req:a",
+      "target_id": "ep:a",
+      "modality": "required"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "for": "ep:a",
+      "modality": "required",
+      "scheduled": "req:a"
+     },
+     "tool": "schedule_for"
+    }
+   ]
+  }
+ },
+ {
+  "label": "dh schedule rewrite back",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "schedule_for",
+     "arguments": {
+      "item_id": "req:a",
+      "target_id": "ep:a",
+      "modality": "expected"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Validation error on SCHEDULED_FOR.modality: the plan for 'ep:a' is not on the record, so changing 'req:a' from `required` to `expected` would destroy it silently. Call snapshot_before_change against 'ep:a' first (filed in an epoch that has ARRIVED, taking 'ep:a' as its target) — that snapshots every schedule edge pointing at it, and then the plan may move.",
+     "index": 0,
+     "tool": "schedule_for"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "get ep a in after",
+  "tool": "get_node",
+  "args": {
+   "id": "ep:a",
+   "include_edges": {
+    "direction": "in",
+    "edge_types": [
+     "SCHEDULED_FOR"
+    ]
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "AT_EPOCH": {
+      "in": 2,
+      "out": 0
+     },
+     "CHANGED": {
+      "in": 1,
+      "out": 0
+     },
+     "HAS_SNAPSHOT": {
+      "in": 0,
+      "out": 1
+     },
+     "SCHEDULED_FOR": {
+      "in": 1,
+      "out": 0
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "in",
+     "edge_types": [
+      "SCHEDULED_FOR"
+     ],
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 4,
+    "items": [
+     {
+      "direction": "in",
+      "edge_type": "SCHEDULED_FOR",
+      "from_id": "req:a",
+      "other": {
+       "name": "No reading is lost",
+       "node_id": "req:a",
+       "node_type": "Requirement"
+      },
+      "properties": {
+       "modality": "required",
+       "recorded_at": "2026-12-02"
+      },
+      "to_id": "ep:a"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 5,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "ep:a",
+    "node_type": "DesignEpoch",
+    "properties": {
+     "description": "Made for the capture.",
+     "epoch_type": "milestone",
+     "name": "First increment",
+     "sequence": 1,
+     "status": "arrived"
+    }
+   }
+  }
+ },
+ {
+  "label": "dh mixed",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "constrains",
+     "arguments": {
+      "constraint_id": "con:a",
+      "target_id": "comp:c",
+      "contribution": 12.5,
+      "unit": "kg"
+     }
+    },
+    {
+     "tool": "move_component",
+     "arguments": {
+      "child_id": "comp:c",
+      "new_parent_id": "comp:sub"
+     }
+    },
+    {
+     "tool": "part_of_flow",
+     "arguments": {
+      "capability_id": "cap:a",
+      "flow_id": "flow:a",
+      "step_order": 3,
+      "puts_together": [
+       "comp:c"
+      ]
+     }
+    },
+    {
+     "tool": "schedule_for",
+     "arguments": {
+      "item_id": "cap:b",
+      "target_id": "ep:b"
+     }
+    }
+   ],
+   "check_only": true
+  },
+  "reply": {
+   "applied": false,
+   "check_only": true,
+   "failures": [],
+   "note": "every item ran its helper's own checks and nothing was written",
+   "would_apply": true,
+   "would_draw": [
+    "con:a CONSTRAINS comp:c",
+    "cap:a PART_OF_FLOW flow:a",
+    "cap:a PUTS_TOGETHER comp:c"
+   ]
+  }
+ },
+ {
+  "label": "dh mixed applied",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "constrains",
+     "arguments": {
+      "constraint_id": "con:a",
+      "target_id": "comp:c",
+      "contribution": 12.5,
+      "unit": "kg"
+     }
+    },
+    {
+     "tool": "move_component",
+     "arguments": {
+      "child_id": "comp:c",
+      "new_parent_id": "comp:sub"
+     }
+    },
+    {
+     "tool": "part_of_flow",
+     "arguments": {
+      "capability_id": "cap:a",
+      "flow_id": "flow:a",
+      "step_order": 3,
+      "puts_together": [
+       "comp:c"
+      ]
+     }
+    },
+    {
+     "tool": "schedule_for",
+     "arguments": {
+      "item_id": "cap:b",
+      "target_id": "ep:b"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [
+    "con:a CONSTRAINS comp:c",
+    "cap:a PART_OF_FLOW flow:a",
+    "cap:a PUTS_TOGETHER comp:c"
+   ],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "edge_type": "CONSTRAINS",
+      "from_id": "con:a",
+      "graph_id": "<design>",
+      "properties": {
+       "contribution": 12.5,
+       "unit": "kg"
+      },
+      "to_id": "comp:c"
+     },
+     "tool": "constrains"
+    },
+    {
+     "index": 1,
+     "reply": {
+      "already_there": false,
+      "child_id": "comp:c",
+      "detached": [
+       "comp:b"
+      ],
+      "history_note": "Detached 'comp:b' from 'comp:c'. That containment is design history: if this move is not already on the record, snapshot_before_change against 'comp:c' preserves it — taken BEFORE the edit it captures the previous parent, and taken after it captures this one.",
+      "level_note": null,
+      "new_parent_id": "comp:sub"
+     },
+     "tool": "move_component"
+    },
+    {
+     "index": 2,
+     "reply": {
+      "edge_type": "PART_OF_FLOW",
+      "edges_drawn": [
+       "cap:a PUTS_TOGETHER comp:c"
+      ],
+      "from_id": "cap:a",
+      "graph_id": "<design>",
+      "properties": {
+       "step_order": 3,
+       "weight_basis": "estimated"
+      },
+      "to_id": "flow:a"
+     },
+     "tool": "part_of_flow"
+    },
+    {
+     "index": 3,
+     "reply": {
+      "for": "ep:b",
+      "modality": "expected",
+      "scheduled": "cap:b"
+     },
+     "tool": "schedule_for"
+    }
+   ]
+  }
+ },
+ {
+  "label": "dh move own ladder skip",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "move_component",
+     "arguments": {
+      "child_id": "comp:part",
+      "new_parent_id": "comp:mach"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "already_there": false,
+      "child_id": "comp:part",
+      "detached": [],
+      "history_note": null,
+      "level_note": "'comp:mach' (level 'machine') is more than one rung above 'comp:part' (level 'part') — hierarchy_issues will report missing_intermediate_level.",
+      "new_parent_id": "comp:mach"
+     },
+     "tool": "move_component"
+    }
+   ]
+  }
+ },
+ {
+  "label": "dh move own ladder off",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "move_component",
+     "arguments": {
+      "child_id": "comp:a",
+      "new_parent_id": "comp:mach"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "already_there": false,
+      "child_id": "comp:a",
+      "detached": [
+       "comp:b"
+      ],
+      "history_note": "Detached 'comp:b' from 'comp:a'. That containment is design history: if this move is not already on the record, snapshot_before_change against 'comp:a' preserves it — taken BEFORE the edit it captures the previous parent, and taken after it captures this one.",
+      "level_note": "no level advice: component is not a rung on this design's ladder (part ▸ assembly ▸ machine). The move was made; hierarchy_issues reports this as unknown_level.",
+      "new_parent_id": "comp:mach"
+     },
+     "tool": "move_component"
+    }
+   ]
+  }
+ }
+]

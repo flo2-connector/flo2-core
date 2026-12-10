@@ -14,11 +14,14 @@ use graph::{Design, GraphError, Reader, Rule, Scope, Value};
 
 pub mod acting;
 pub mod draw;
+pub mod flow_step;
 pub mod govern;
 pub mod link_tools;
 pub mod reasoning;
 pub mod review;
+pub mod schedule;
 pub mod signature;
+pub mod spine;
 
 /// The record type a reference is kept as.
 pub const RESOURCE: &str = "Resource";
