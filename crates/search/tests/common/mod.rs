@@ -11,6 +11,41 @@ use std::time::Duration;
 use graph::{Batch, Design, Expect, Identity, OpenMode, Place, Properties, Value, WriterFacts};
 use search::{Definitions, IndexPlace, Search};
 
+/// The indexing threads that still run in this program (choice T4). Tantivy names each `thrd-tantivy-index<n>`, which
+/// Linux keeps as its first 15 bytes, `thrd-tantivy-in`; the threads are read from `/proc/self/task`.
+///
+/// A thread already joined is not counted. Linux wakes the thread joining it before it takes the finished thread off
+/// that list, so for a few milliseconds the list still holds it, marked as exiting (`PF_EXITING` in its flags, set
+/// before the joiner is woken). Counting such a thread made `one_writer.rs` fail now and then on a busy machine: 161
+/// of 1,000 tries saw one after `wait_confirmed`, every one exiting, with the writer's lock already free (root cause
+/// 2026-12-10, `thread_count.rs`).
+#[cfg(target_os = "linux")]
+pub fn indexing_threads() -> usize {
+    /// `PF_EXITING`, in the flags a task's `stat` gives as its ninth field.
+    const PF_EXITING: u64 = 0x4;
+    std::fs::read_dir("/proc/self/task")
+        .unwrap()
+        .filter_map(|task| {
+            let path = task.ok()?.path();
+            let name = std::fs::read_to_string(path.join("comm")).ok()?;
+            if name.trim_end() != "thrd-tantivy-in" {
+                return None;
+            }
+            // A thread that left the list between the two reads is not counted either.
+            let stat = std::fs::read_to_string(path.join("stat")).ok()?;
+            // The name, field 2, is in brackets and may hold spaces: the fields after it start with the state, field 3.
+            let flags: u64 = stat
+                .rsplit_once(") ")
+                .and_then(|(_, rest)| rest.split(' ').nth(6))
+                .and_then(|f| f.parse().ok())
+                .unwrap_or_else(|| {
+                    panic!("a task's stat gives its flags as its ninth field: {stat:?}")
+                });
+            (flags & PF_EXITING == 0).then_some(())
+        })
+        .count()
+}
+
 /// The id every check's design is made with.
 pub const DESIGN_ID: &str = "0123456789abcdef";
 
