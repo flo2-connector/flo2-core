@@ -468,6 +468,23 @@ fn measure(size: usize) -> Measured {
             {"tool": "schedule_for", "arguments": {"item_id": "req:00020", "target_id": "epoch:two"}}
         ]}),
     );
+    // Build 4's checks and findings: a check of a capability, its run recorded, and a finding about a component with
+    // its cause and the step its lesson is for.
+    write(
+        "add_verification",
+        json!({"id": "ver:valve", "name": "The valve closes in time", "method": "test",
+        "verifies": [{"target_id": "cap:00001"}]}),
+    );
+    write(
+        "set_verification_status",
+        json!({"verification_id": "ver:valve", "status": "failing", "last_run_at": "2026-12-10",
+        "findings": "Closed in 0.7 s."}),
+    );
+    write(
+        "record_finding",
+        json!({"id": "fact:valve-slow", "subject_id": "comp:valve", "statement": "The valve closed in 0.7 s.",
+        "caused_by": "ver:valve", "cause_evidence": "The check's run measured it.", "steps": ["root-cause"]}),
+    );
     held.insert(
         "draw_edges moving a plan",
         call(

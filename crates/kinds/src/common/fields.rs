@@ -215,10 +215,9 @@ fn status_setter(record_type: &str) -> Option<&'static str> {
         "Requirement" => Some("set_requirement_status"),
         "Capability" => Some("set_capability_status"),
         "Decision" => Some("set_decision_status"),
+        "Verification" => Some("set_verification_status"),
         // reflow2 names `set_epoch_status`, which flo2-core does not keep: an epoch's status is moved by sending
-        // `add_epoch` again with it (interface 10, rule 7; the owner's word of 2026-12-09). For a Verification it
-        // names `set_verification_status`, a kept tool not served yet: left out until it is (rule 7), and the check
-        // of the tools' words holds this place until then.
+        // `add_epoch` again with it (interface 10, rule 7; the owner's word of 2026-12-09).
         _ => None,
     }
 }

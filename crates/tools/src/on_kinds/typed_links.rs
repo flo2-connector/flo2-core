@@ -118,7 +118,8 @@ pub(crate) fn with_pair_detail(words: String) -> String {
     }
 }
 
-fn link_refused(r: Refused) -> Answer {
+/// A link-drawing unit's refusal as an answer, with what does join the two ends (`with_pair_detail`).
+pub(crate) fn link_refused(r: Refused) -> Answer {
     match r {
         Refused::Refusal(words) => Answer::Refusal(with_pair_detail(words)),
         failure => refused(failure),

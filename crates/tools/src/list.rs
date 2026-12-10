@@ -287,6 +287,11 @@ pub const EDITS: &[(&str, &str, &str)] = &[
     ),
 ];
 
+/// Arguments reflow2 offered that flo2-core does not take, each `(tool, argument)`: left out of the tool's arguments,
+/// so the argument check refuses one as it refuses any argument not offered. `add_verification`'s `hypothesis_block`
+/// is read by the reasoning evaluator, which is not carried (decided 2026-12-03; interface 10, section 8).
+pub const NOT_TAKEN: &[(&str, &str)] = &[("add_verification", "hypothesis_block")];
+
 /// Every description in an entry's arguments, each to be edited in place.
 pub(crate) fn descriptions_in<'a>(map: &'a mut Map<String, Value>, out: &mut Vec<&'a mut String>) {
     for (key, value) in map.iter_mut() {
@@ -305,8 +310,13 @@ pub(crate) fn descriptions_in<'a>(map: &'a mut Map<String, Value>, out: &mut Vec
     }
 }
 
-/// An entry with `EDITS` made.
+/// An entry with `NOT_TAKEN` left out and `EDITS` made.
 fn edited(mut entry: Entry) -> Entry {
+    for (_, argument) in NOT_TAKEN.iter().filter(|(t, _)| *t == entry.name) {
+        if let Some(Value::Object(properties)) = entry.input_schema.get_mut("properties") {
+            properties.remove(*argument);
+        }
+    }
     let edits: Vec<&(&str, &str, &str)> =
         EDITS.iter().filter(|(t, _, _)| *t == entry.name).collect();
     if edits.is_empty() {
@@ -439,10 +449,36 @@ mod tests {
             assert_eq!(before.title, after.title);
             assert_eq!(before.annotations, after.annotations);
             assert_eq!(before.meta, after.meta);
-            if !EDITS.iter().any(|(t, _, _)| *t == before.name) {
+            let changed = EDITS.iter().any(|(t, _, _)| *t == before.name)
+                || NOT_TAKEN.iter().any(|(t, _)| *t == before.name);
+            if !changed {
                 assert_eq!(before.description, after.description);
                 assert_eq!(before.input_schema, after.input_schema);
             }
+        }
+    }
+
+    #[test]
+    fn an_argument_not_taken_is_left_out_and_every_other_kept() {
+        let reflow2s = as_captured();
+        for (tool, argument) in NOT_TAKEN {
+            let before = reflow2s.iter().find(|e| e.name == *tool).unwrap();
+            let after = captured_entry(tool).unwrap();
+            let names = |e: &Entry| -> Vec<String> {
+                e.input_schema["properties"]
+                    .as_object()
+                    .unwrap()
+                    .keys()
+                    .cloned()
+                    .collect()
+            };
+            let mut expected = names(before);
+            assert!(
+                expected.contains(&argument.to_string()),
+                "{tool} offered {argument}"
+            );
+            expected.retain(|n| n != argument);
+            assert_eq!(names(after), expected, "{tool}");
         }
     }
 

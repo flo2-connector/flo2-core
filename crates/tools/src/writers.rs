@@ -193,9 +193,10 @@ mod tests {
                 "set_requirement_status"
             ]
         );
+        assert_eq!(node_type_writers("TemporalFact"), vec!["record_finding"]);
         assert!(
-            node_type_writers("TemporalFact").is_empty(),
-            "record_finding is not served yet"
+            node_type_writers("Question").is_empty(),
+            "ask_question and answer_question are not served yet"
         );
         assert_eq!(edge_type_writers("GOVERNED_BY"), vec!["governed_by"]);
         assert_eq!(constructors_of("Requirement"), vec!["add_requirement"]);

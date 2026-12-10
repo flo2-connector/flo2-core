@@ -105,5 +105,7 @@ Nothing. The owner ruled on 2026-12-05 and took each recommendation:
 2. **S2:** the build checks every text against the served tools; the names `draw_edges` takes as items pass
    (2026-12-05).
 3. **S3:** `get_instructions` serves the pointer section and not the terminal one.
-4. **S4:** a finding's steps checked by the `record_finding` handler in `tools`.
+4. **S4:** a finding's steps checked by the `record_finding` handler in `tools`. On 2026-12-10, when it was built,
+   the owner decided what they are checked against: the fourteen kept skills and the 66 kept tools, served yet or
+   not, so a lesson filed before build 6 is kept. `skills` gives the fourteen names from then (`skills::NAMES`).
 5. **Section 9:** the two changes to interface 16, made.

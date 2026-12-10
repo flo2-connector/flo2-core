@@ -16,6 +16,7 @@ views = { path = "../views" }
 search = { path = "../search" }
 kinds = { path = "../kinds" }
 exchange = { path = "../exchange" }
+skills = { path = "../skills" }
 
 [lints]
 workspace = true

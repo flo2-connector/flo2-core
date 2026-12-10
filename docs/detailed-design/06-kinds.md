@@ -37,7 +37,7 @@ One crate, `kinds`. One module per unit of the module list, and a shared part th
 | capability | `add_capability`, `set_capability_status` | none |
 | decision | `add_decision`, `set_decision_status`, `set_quality_target` | the discontinued mark (read, every type) |
 | constraint and targets | `add_constraint` | a budget summed down its parts (read) |
-| verification | `add_verification`, `set_verification_status` | the kept-record rule (decided 2026-12-03) |
+| verification | `add_verification`, `set_verification_status` | the kept-record rule (decided 2026-12-03), built with build 5's checks, its first readers (the owner's word of 2026-12-10) |
 | finding | `record_finding` | none |
 | artifact and checksums | `add_artifact`, `link_artifact`, `set_artifact_checksums`, `realizes` | a component's built reading (read) |
 | change event and snapshot | `add_change_event`, `snapshot_before_change` | none |
@@ -236,6 +236,27 @@ Differences, each decided:
 - A claim that argues for a link (`argued_by`) is stored and must name a record, and is not read beside the link
   (decided 2026-12-03).
 
+### A check and a finding (`add_verification`, `set_verification_status`, `record_finding`)
+
+Built on 2026-12-10 (`verification`, `finding`), from reflow2 0.105.0's `assure.rs` and `temporal_tools.rs`, with
+every check made before anything is written. `add_verification` makes or revises a check: a run's `findings` and
+`last_run_at` need its `status` in the same call, and the refusal names the verdict and run date the check already
+holds; each thing it `verifies` is resolved first, and each VERIFIES link is drawn once and named; no near-match
+check runs. `set_verification_status` records a run, keeping `last_run_at` and `findings` when not given, with
+`prose_currency`. `record_finding` makes or revises a dated finding about a record that must be there; its defaults
+(`finding`, `measured`) are a create's, never a revise's; the subject's link is the twin of `subject_id`, drawn and
+moved by `graph`; a cause needs its evidence, is never the finding itself, and must be there. Differences, each
+decided:
+
+- `hypothesis_block` is not taken (decided 2026-12-03), and `computed` is recorded and nothing more: the kept-record
+  rule comes with build 5's checks (the owner's word of 2026-12-10).
+- A `search_round` finding is refused (K7). A round brought in with a design may still be revised, but not its
+  `value`, which is the round's reading.
+- A cause that is not there is refused saying nothing was written (K8).
+- A finding's `steps` are checked by the handler in `tools` (detailed design 10, S4) against the fourteen kept
+  skills and the 66 kept tools, served yet or not (the owner's word of 2026-12-10). The refusal leaves out reflow2's
+  pointer to `list_skills`, which is not kept (rule 7).
+
 ### The writer's credit, asked by `callpath`
 
 Once per batch, before the commit: for each record the batch named (interface 3, decided 2026-12-05, choice
@@ -409,4 +430,5 @@ requirement, capability and constraint units name `detect_gaps` and `loop_status
 are given only once every tool they name is served. Three places wait for a kept tool to be served before reflow2's
 words naming it come back: the note on an accepted decision whose name still reads open (`what_next`,
 `replace_text`), the words when a null would unset a check's status (`set_verification_status`), and the import's
-notes (`create_nodes`, `delete_edge`); the check fails once one is served, until its words are back.
+notes (`create_nodes`, `delete_edge`); the check fails once one is served, until its words are back. The words on a
+check's status came back on 2026-12-10, when `set_verification_status` was served.

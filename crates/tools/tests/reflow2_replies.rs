@@ -9,7 +9,8 @@
 //! flo2-core's choice K6 has it); `captured/typed_links.json` the same for `add_decision`, `governed_by`,
 //! `authored_by`, `review_relations` and the guards on a link of a line of reasoning, on 2026-12-09, in memory;
 //! `captured/draw_edges.json` the same for `draw_edges` and the first 25 typed link tools it runs here, and
-//! `captured/draw_edges_five.json` for the other five, on 2026-12-09, in memory. Each call is made here through the
+//! `captured/draw_edges_five.json` for the other five, on 2026-12-09, in memory; `captured/checks_and_findings.json`
+//! the same for `add_verification`, `set_verification_status` and `record_finding`, on 2026-12-10, in memory. Each call is made here through the
 //! argument check and the handler, as `callpath` makes it, each in a batch of its own committed only on a reply, on
 //! the same records. The design's id is masked on both sides. Two parts of reflow2's replies come later in
 //! flo2-core and are left out: the `cues` block, and a hint held back because the same batch already gave it (both
@@ -33,6 +34,7 @@ const ADD_CHANGE_EVENT: &str = include_str!("captured/add_change_event.json");
 const TYPED_LINKS: &str = include_str!("captured/typed_links.json");
 const DRAW_EDGES: &str = include_str!("captured/draw_edges.json");
 const DRAW_EDGES_FIVE: &str = include_str!("captured/draw_edges_five.json");
+const CHECKS_AND_FINDINGS: &str = include_str!("captured/checks_and_findings.json");
 
 /// reflow2's words as flo2-core gives them, where reflow2 points to a tool flo2-core does not keep: a reply names no
 /// such tool (interface 10, rule 7; the owner's word of 2026-12-09). reflow2 points to `add_contributor`,
@@ -1126,6 +1128,100 @@ fn draw_edges_runs_the_other_five_as_reflow2_did() {
     };
     let captured = draw_edges_here(DRAW_EDGES_FIVE);
     let out = compare(&f, &captured, &[], own_ladder);
+    assert!(
+        out.is_empty(),
+        "{} differences:\n{}",
+        out.len(),
+        out.join("\n")
+    );
+}
+
+#[test]
+fn the_check_and_finding_tools_answer_as_reflow2_answered() {
+    let f = Fixture::new();
+    f.call("search_design", &json!({"query": "reading"}))
+        .unwrap();
+    let call = |tool: &str, args: Value| {
+        f.call(tool, &args).unwrap();
+    };
+    call(
+        "add_requirement",
+        json!({"id": "req:a", "name": "No reading is lost",
+        "statement": "Every reading taken reaches the store."}),
+    );
+    call(
+        "add_capability",
+        json!({"id": "cap:a", "name": "Store each reading",
+        "description": "Each reading is written to the store."}),
+    );
+    f.put(
+        "Component",
+        "comp:a",
+        &[
+            ("name", "The pump"),
+            ("purpose", "Filled for the capture."),
+            ("description", "Made for the capture."),
+        ],
+    );
+    f.put(
+        "Project",
+        "proj:a",
+        &[
+            ("name", "The plant"),
+            ("description", "Made for the capture."),
+        ],
+    );
+    call(
+        "add_artifact",
+        json!({"id": "art:a", "name": "pump_test.rs", "location": "tests/pump_test.rs",
+        "checksum": "aa"}),
+    );
+    // Where flo2-core answers otherwise on a decision: `hypothesis_block` is not taken (interface 10, section 8); a
+    // finding's steps are checked against the kept skills and tools, so the nearest names differ, and the refusal
+    // leaves out `list_skills` (the owner's word of 2026-12-10; rule 7); a `search_round` finding is refused (choice
+    // K7); and a cause that is not there is refused in words that say nothing was written (choice K8).
+    let round =
+        "`search_round` findings are not recorded here: when a round of a proof search ends";
+    let ours = [
+        (
+            "v hypothesis",
+            Ours::Refuses(
+                "`add_verification` was refused before it ran: its arguments do not fit its published input \
+                 schema",
+            ),
+        ),
+        (
+            "f steps unknown",
+            Ours::Refuses(
+                "`steps` names \"frobnicate\", which this server serves as neither a skill nor a tool — so nothing \
+                 would ever deliver the lesson there. Nearest served names: ",
+            ),
+        ),
+        ("f round", Ours::Refuses(round)),
+        ("f round value", Ours::Refuses(round)),
+        (
+            "f cause missing typed",
+            Ours::Refuses(
+                "cause not found: Component \"comp:none\". Nothing was written, neither the finding nor its CAUSES \
+                 edge.",
+            ),
+        ),
+    ];
+    // An argument refusal names flo2-core's version, and lists `add_verification`'s arguments without
+    // `hypothesis_block`; a link type is offered with the served tools that draw it (rule 7), as in the typed links'
+    // capture.
+    let captured = CHECKS_AND_FINDINGS
+        .replace(
+            "draw it with `depends_on` or `review_relations`",
+            "draw it with `review_relations`",
+        )
+        .replace("draw it with `invalidates`", "draw it with `create_edge`")
+        .replace(
+            "this server (0.105.0)",
+            &format!("this server ({})", env!("CARGO_PKG_VERSION")),
+        )
+        .replace("`fixes`, `hypothesis_block`, `id`", "`fixes`, `id`");
+    let out = compare(&f, &captured, &ours, |_, _| {});
     assert!(
         out.is_empty(),
         "{} differences:\n{}",

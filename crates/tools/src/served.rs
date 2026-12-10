@@ -84,7 +84,7 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 30] = [
+        let handlers: [(&str, Handler); 33] = [
             (
                 "add_capability",
                 Handler::Writes(crate::on_kinds::capability::add_capability),
@@ -196,6 +196,18 @@ pub fn served() -> &'static [Tool] {
                 "set_requirement_status",
                 Handler::Writes(crate::on_kinds::requirement::set_requirement_status),
             ),
+            (
+                "add_verification",
+                Handler::Writes(crate::on_kinds::verification::add_verification),
+            ),
+            (
+                "set_verification_status",
+                Handler::Writes(crate::on_kinds::verification::set_verification_status),
+            ),
+            (
+                "record_finding",
+                Handler::Writes(crate::on_kinds::finding::record_finding),
+            ),
         ];
         let mut tools: Vec<Tool> = handlers
             .into_iter()
@@ -253,10 +265,13 @@ mod tests {
             "authored_by",
             "review_relations",
             "draw_edges",
+            "add_verification",
+            "set_verification_status",
+            "record_finding",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 30);
+        assert_eq!(names.len(), 33);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) => Access::Reads,
