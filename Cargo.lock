@@ -1817,6 +1817,7 @@ dependencies = [
  "search",
  "serde",
  "serde_json",
+ "skills",
  "store",
  "views",
 ]

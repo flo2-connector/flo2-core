@@ -127,6 +127,7 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
             "add_epoch",
             "add_release",
             "add_requirement",
+            "add_verification",
             "authored_by",
             "create_edge",
             "describe_schema",
@@ -138,6 +139,7 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
             "link_artifact",
             "plan_epoch",
             "realizes",
+            "record_finding",
             "release_includes_all",
             "review_relations",
             "scan_nodes",
@@ -148,6 +150,7 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
             "set_quality_target",
             "set_requirement_lineage",
             "set_requirement_status",
+            "set_verification_status",
             "snapshot_before_change",
         ]
     );

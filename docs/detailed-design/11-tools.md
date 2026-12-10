@@ -369,6 +369,14 @@ handler is now given (`Given::transport`). Each item's reply is shaped by the co
 (`on_kinds::typed_links`), and a refused link of a type that does not join its two ends names what does, as for
 the served ones. The differences are listed in interface 10, section 8.
 
+On 2026-12-10 the check and finding tools were served (`on_kinds::verification`, `on_kinds::finding`). An argument
+reflow2 offered that flo2-core does not take is left out of the tool's arguments as they are listed and checked
+(`list::NOT_TAKEN`: `add_verification`'s `hypothesis_block`), so the argument check refuses it as one not offered.
+`record_finding`'s handler checks a finding's `steps` before it asks the finding unit (detailed design 10, choice
+S4), against the fourteen kept skills (`skills::NAMES`) and the 66 kept tools, served yet or not, as the owner
+decided that day; the refusal is reflow2's, naming the nearest of those names, without its pointer to `list_skills`
+(rule 7).
+
 On 2026-12-08 the owner also settled what `describe_schema` asked about one tool says of lessons until build 6 of 8
 brings them: reflow2's shape (`count` 0, `items` empty), with `none_because` saying this build does not read a
 design's lessons yet, so none is listed whether or not the design holds one. The difference is listed in interface 10,

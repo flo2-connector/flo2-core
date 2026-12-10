@@ -129,9 +129,19 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("writes_for", 1)],
     ),
     (
+        "kinds/src/verification.rs",
+        "`add_verification`'s argument `verifies`",
+        &[("verifies", 1)],
+    ),
+    (
         "search/src/index.rs",
         "the index's count of documents, in its debug print",
         &[("documents", 1)],
+    ),
+    (
+        "skills/src/lib.rs",
+        "the name of the genesis skill",
+        &[("genesis", 1)],
     ),
     (
         "tools/src/answer.rs",
@@ -159,6 +169,11 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("ask_question", 1)],
     ),
     (
+        "tools/src/on_kinds/verification.rs",
+        "the reply's field `verifies`, as reflow2 names it",
+        &[("verifies", 1)],
+    ),
+    (
         "tools/src/on_the_rest.rs",
         "each said only while it is served (`with_writers`, `not_served`)",
         &[("create_node", 1), ("find_tools", 3)],
@@ -169,7 +184,6 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
          them only while it is served",
         &[
             ("acknowledge_gaps", 1),
-            ("add_verification", 1),
             ("answer_question", 1),
             ("ask_question", 1),
             ("create_node", 1),
@@ -177,9 +191,7 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
             ("gap_to_prompt", 1),
             ("genesis", 1),
             ("reconcile_artifacts", 1),
-            ("record_finding", 1),
             ("set_closure_criterion", 1),
-            ("set_verification_status", 1),
         ],
     ),
 ];
@@ -203,7 +215,6 @@ const PENDING: &[(&str, &str)] = &[
     ("exchange/src/import.rs", "create_nodes"),
     ("exchange/src/import.rs", "delete_edge"),
     ("host/src/shell.rs", "delete_edge"),
-    ("kinds/src/common/fields.rs", "set_verification_status"),
     ("kinds/src/common/prose.rs", "replace_text"),
     ("kinds/src/common/prose.rs", "what_next"),
 ];

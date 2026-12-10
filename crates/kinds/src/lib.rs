@@ -12,10 +12,12 @@ pub mod common;
 pub mod constraint;
 pub mod decision;
 pub mod epoch;
+pub mod finding;
 pub mod requirement;
 #[cfg(test)]
 pub(crate) mod testing;
 pub mod typed_links;
+pub mod verification;
 
 pub use common::definitions::{search_definitions, settle_definitions, view_definitions};
 

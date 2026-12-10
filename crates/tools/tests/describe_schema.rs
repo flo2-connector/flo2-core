@@ -445,7 +445,7 @@ fn strip_prose(v: &Value) -> Value {
 #[test]
 fn every_tools_brief_form_keeps_every_structural_fact_and_fits_the_budget() {
     let served = tools::served::served();
-    assert_eq!(served.len(), 30);
+    assert_eq!(served.len(), 33);
     let mut failures = Vec::new();
     for tool in served {
         let name = tool.entry.name.as_str();
@@ -539,9 +539,9 @@ fn describe_schema_refuses_a_tool_mixed_with_the_vocabulary_full_alone_and_a_too
         "{e}"
     );
     // A tool flo2-core keeps but does not serve yet is not described either.
-    let e = describe(json!({"tool": "record_finding"})).expect_err("refused");
+    let e = describe(json!({"tool": "ask_question"})).expect_err("refused");
     assert!(
-        e.starts_with("no tool named `record_finding` is served"),
+        e.starts_with("no tool named `ask_question` is served"),
         "{e}"
     );
 }

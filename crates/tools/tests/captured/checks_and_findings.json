@@ -1,0 +1,1816 @@
+[
+ {
+  "label": "v minimal",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:a",
+   "name": "Pump starts on call"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "ver:a",
+   "node_type": "Verification",
+   "properties": {
+    "kind": "verification",
+    "name": "Pump starts on call",
+    "status": "planned"
+   }
+  }
+ },
+ {
+  "label": "v whole",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:b",
+   "name": "Readings survive a restart",
+   "method": "demonstration",
+   "level": "system",
+   "description": "The store is stopped mid-run and started again; every reading taken before the stop is read back.",
+   "location": "tests/restart.rs",
+   "computed": false,
+   "variables": [
+    "n"
+   ],
+   "fixes": [
+    "n=40"
+   ],
+   "verifies": [
+    {
+     "target_id": "cap:a"
+    },
+    {
+     "target_id": "req:a",
+     "target_type": "Requirement"
+    }
+   ],
+   "status": "passing",
+   "findings": "All 40 readings read back.",
+   "last_run_at": "2026-12-01"
+  },
+  "reply": {
+   "edges_drawn": [
+    "ver:b VERIFIES cap:a",
+    "ver:b VERIFIES req:a"
+   ],
+   "graph_id": "<design>",
+   "node_id": "ver:b",
+   "node_type": "Verification",
+   "properties": {
+    "computed": false,
+    "description": "The store is stopped mid-run and started again; every reading taken before the stop is read back.",
+    "findings": "All 40 readings read back.",
+    "fixes": [
+     "n=40"
+    ],
+    "kind": "verification",
+    "last_run_at": "2026-12-01",
+    "level": "system",
+    "location": "tests/restart.rs",
+    "method": "demonstration",
+    "name": "Readings survive a restart",
+    "status": "passing",
+    "variables": [
+     "n"
+    ]
+   },
+   "verifies": [
+    "cap:a",
+    "req:a"
+   ]
+  }
+ },
+ {
+  "label": "v revise description",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:b",
+   "description": "The store is killed mid-run and started again."
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "ver:b",
+   "node_type": "Verification",
+   "properties": {
+    "computed": false,
+    "description": "The store is killed mid-run and started again.",
+    "findings": "All 40 readings read back.",
+    "fixes": [
+     "n=40"
+    ],
+    "kind": "verification",
+    "last_run_at": "2026-12-01",
+    "level": "system",
+    "location": "tests/restart.rs",
+    "method": "demonstration",
+    "name": "Readings survive a restart",
+    "status": "passing",
+    "variables": [
+     "n"
+    ]
+   }
+  }
+ },
+ {
+  "label": "v verifies again",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:b",
+   "verifies": [
+    {
+     "target_id": "cap:a"
+    },
+    {
+     "target_id": "comp:a"
+    }
+   ]
+  },
+  "reply": {
+   "edges_already_present": [
+    "ver:b VERIFIES cap:a"
+   ],
+   "edges_drawn": [
+    "ver:b VERIFIES comp:a"
+   ],
+   "graph_id": "<design>",
+   "node_id": "ver:b",
+   "node_type": "Verification",
+   "properties": {
+    "computed": false,
+    "description": "The store is killed mid-run and started again.",
+    "findings": "All 40 readings read back.",
+    "fixes": [
+     "n=40"
+    ],
+    "kind": "verification",
+    "last_run_at": "2026-12-01",
+    "level": "system",
+    "location": "tests/restart.rs",
+    "method": "demonstration",
+    "name": "Readings survive a restart",
+    "status": "passing",
+    "variables": [
+     "n"
+    ]
+   },
+   "verifies": [
+    "cap:a",
+    "comp:a"
+   ]
+  }
+ },
+ {
+  "label": "v no name",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:c",
+   "method": "test"
+  },
+  "refused": "`name` is required to CREATE Verification 'ver:c', and no such node exists yet to take it from. These are optional only when REVISING a node that already holds it — which is what lets you correct one field without re-sending the others. If you meant to create this node, pass `name`; if you meant to revise an existing one, check the id for a typo."
+ },
+ {
+  "label": "v findings no status new",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:c",
+   "name": "A check",
+   "findings": "It held."
+  },
+  "refused": "`add_verification`: `findings` and `last_run_at` describe a RUN, so they need `status` — the run's outcome — in the same call. Pass all of them together, or none and record the run later with set_verification_status. Nothing was written."
+ },
+ {
+  "label": "v findings no status held run",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:b",
+   "findings": "All 40 again."
+  },
+  "refused": "`add_verification`: `findings` and `last_run_at` describe a RUN, so they need `status` — the run's outcome — in the same call. Pass all of them together, or none and record the run later with set_verification_status. This check already holds `passing` from its run of 2026-12-01: if these findings correct that run's wording, re-send `status: \"passing\"` with them; if they are a NEW run, send that run's own verdict. Nothing was written."
+ },
+ {
+  "label": "v last run no status",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:b",
+   "last_run_at": "2026-12-02"
+  },
+  "refused": "`add_verification`: `findings` and `last_run_at` describe a RUN, so they need `status` — the run's outcome — in the same call. Pass all of them together, or none and record the run later with set_verification_status. This check already holds `passing` from its run of 2026-12-01: if these findings correct that run's wording, re-send `status: \"passing\"` with them; if they are a NEW run, send that run's own verdict. Nothing was written."
+ },
+ {
+  "label": "v status no run held",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:d",
+   "name": "Valve closes",
+   "status": "failing"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "ver:d",
+   "node_type": "Verification",
+   "properties": {
+    "kind": "verification",
+    "name": "Valve closes",
+    "status": "failing"
+   }
+  }
+ },
+ {
+  "label": "v findings no status held no run",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:d",
+   "findings": "It stuck."
+  },
+  "refused": "`add_verification`: `findings` and `last_run_at` describe a RUN, so they need `status` — the run's outcome — in the same call. Pass all of them together, or none and record the run later with set_verification_status. This check already holds `failing`: re-send `status: \"failing\"` if the findings belong to that verdict, or the new run's verdict if not. Nothing was written."
+ },
+ {
+  "label": "v unknown target",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:e",
+   "name": "Gauge reads true",
+   "verifies": [
+    {
+     "target_id": "cap:none"
+    }
+   ]
+  },
+  "refused": "no node with id \"cap:none\" exists under any type, so `verifies[].target_type` cannot be resolved from it. Check the id; if you meant to CREATE this node, use its constructor."
+ },
+ {
+  "label": "v target project",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:e",
+   "name": "Gauge reads true",
+   "verifies": [
+    {
+     "target_id": "proj:a"
+    }
+   ]
+  },
+  "refused": "Invalid edge: VERIFIES cannot connect Verification to Project\n\nNOTHING IN THIS VOCABULARY IS FOR Verification -> Project. The 18 below accept the pair only because an endpoint is the `*` wildcard, and none of them DECLARES itself for it: they will validate, but validating is not the same as meaning what you intend. This is the honest 'ask for a new edge type' answer — prefer leaving the edge out to asserting one that is wrong.\n\nEdge types that accept this pair, the modelled fits first:\n  ANTICIPATES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source plans for or foreshadows a future target need.\n  BLOCKS (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source prevents or stalls target.\n  CAUSES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source brings about or makes target possible — a cause or an enabling condition (event/decision → outcome).\n  CONTRADICTS (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Two decisions/requirements/claims that conflict (or, with alignment=supporting, reinforce).\n  DEPENDS_ON (via * on both ends — tolerated, not modelled) — * -> * — draw it with `depends_on` or `review_relations`\n      Source needs target to function. Between Capabilities this forms the functional DAG (must stay acyclic); also valid Component→Component.\n  DUPLICATES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source and target cover the same ground (candidate for consolidation). `basis` says whether a human asserted it or a heuristic suspected it — only `asserted` may be merged.\n  EQUIVALENT_TO (via * on both ends — tolerated, not modelled) — * -> * — draw it with `create_edge`\n      Two STATEMENTS a cited or proven biconditional shows equivalent: each holds exactly when the other does (RH and Robin's inequality; the Lagarias criterion). NOT DUPLICATES — they are two statements with two meanings, and nothing ever offers them for a merge (propose_heal and apply_heal refuse it, as for COMPLEMENTS). It changes NEITHER SIDE'S READING: an open conjecture stays open, and neither side becomes conditional on the other, because no truth is read across it. A what-if on one side reaches the other (propagate_from walks it both ways). A step whose premise is equivalent to its conclusion only restates the gap it would close, and reads `circular` (dec:idea-speculate-the-bridge-that-would-close-a-gap-then-test-it, option c). Draw it once, either way round: it reads the same both ways.\n  EVOLVES_INTO (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source is an earlier form that becomes target over time.\n  GATED_ON (via * on both ends — tolerated, not modelled) — * -> * — draw it with `create_edge`\n      An increment (a Release, a Capability, a Requirement) cannot be delivered until the technology at the far end reaches `min_level` on the `kind` ladder. THE EDGE IS THE THRESHOLD, and that placement is load-bearing: one increment can demand TRL 7 of one technology and TRL 4 of another, and the same technology can be demanded at different levels by a demonstrator and by a fielded increment — which a single property on either endpoint could not express. It is also the reason a derived roadmap can NAME what decided it.\n  GOVERNED_BY (via * on both ends — tolerated, not modelled) — * -> * — draw it with `governed_by`\n      Source node is shaped or constrained by a target Decision, DesignRule or Requirement. Anything in the design may be governed, which is why the source stays open.\n  INVALIDATES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `invalidates`\n      Source RECORD makes a target FINDING stale — a repair against the check that found it, a change against the observation that measured it. It says the finding's result can no longer be read as current; it does NOT say what is true instead, which only a re-run or a re-measurement can. Draw it from whatever recorded the work (a Constraint, a ChangeEvent, a Decision) to whatever recorded the finding (a Verification, a TemporalFact).\n  MASKS (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source hides a problem or property of target (e.g. a workaround masking a defect).\n  … and 6 more — call `describe_schema`.\n\nCall `describe_schema` for the full vocabulary."
+ },
+ {
+  "label": "v target artifact",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:f",
+   "name": "The test file compiles",
+   "verifies": [
+    {
+     "target_id": "art:a"
+    }
+   ],
+   "status": "passing"
+  },
+  "reply": {
+   "edges_drawn": [
+    "ver:f VERIFIES art:a"
+   ],
+   "graph_id": "<design>",
+   "node_id": "ver:f",
+   "node_type": "Verification",
+   "properties": {
+    "kind": "verification",
+    "name": "The test file compiles",
+    "status": "passing"
+   },
+   "verifies": [
+    "art:a"
+   ]
+  }
+ },
+ {
+  "label": "v bad method",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:g",
+   "name": "Bad method",
+   "method": "guess"
+  },
+  "refused": "`add_verification` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `method`: expected one of `test`, `review`, `simulation`, `inspection`, `measurement`, `analysis`, `demonstration`, `observation`, or null; got the string \"guess\". — HOW the check was made. `test` (default) / `analysis` / `inspection` / `demonstration` — the four canonical methods — plus `measurement`, `observation` (watching it run in the field, unchanged), `review` and `simulation`.\n"
+ },
+ {
+  "label": "v bad level",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:g",
+   "name": "Bad level",
+   "level": "galaxy"
+  },
+  "refused": "`add_verification` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `level`: expected one of `unit`, `integration`, `system`, `acceptance`, or null; got the string \"galaxy\". — `unit` (default) / `integration` / `system` / `acceptance`.\n"
+ },
+ {
+  "label": "v bad status",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:g",
+   "name": "Bad status",
+   "status": "achieved"
+  },
+  "refused": "`add_verification` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `status`: expected one of `planned`, `passing`, `failing`, `skipped`, `blocked`, `superseded`, or null; got the string \"achieved\". — The outcome of a run you have ALREADY TAKEN — `planned` / `passing` / `failing` / `skipped` / `blocked` — for the common case \"I just ran it and here is what it found\". Omit it and the check lands `planned`.\n"
+ },
+ {
+  "label": "v computed",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:h",
+   "name": "The load sums under the limit",
+   "method": "analysis",
+   "computed": true,
+   "location": "calc/load.calc.json"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "ver:h",
+   "node_type": "Verification",
+   "properties": {
+    "computed": true,
+    "kind": "verification",
+    "location": "calc/load.calc.json",
+    "method": "analysis",
+    "name": "The load sums under the limit",
+    "status": "planned"
+   }
+  }
+ },
+ {
+  "label": "v null name",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:a",
+   "name": null
+  },
+  "refused": "`name` is REQUIRED on Verification and cannot be unset: a null unsets an optional field, and this one is what the node is made from. Omit the field to keep the stored value, or pass a value. Nothing was written."
+ },
+ {
+  "label": "v null description",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:b",
+   "description": null
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "ver:b",
+   "node_type": "Verification",
+   "properties": {
+    "computed": false,
+    "findings": "All 40 readings read back.",
+    "fixes": [
+     "n=40"
+    ],
+    "kind": "verification",
+    "last_run_at": "2026-12-01",
+    "level": "system",
+    "location": "tests/restart.rs",
+    "method": "demonstration",
+    "name": "Readings survive a restart",
+    "status": "passing",
+    "variables": [
+     "n"
+    ]
+   },
+   "unset": [
+    "description"
+   ]
+  }
+ },
+ {
+  "label": "v null location",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:b",
+   "location": null
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "ver:b",
+   "node_type": "Verification",
+   "properties": {
+    "computed": false,
+    "findings": "All 40 readings read back.",
+    "fixes": [
+     "n=40"
+    ],
+    "kind": "verification",
+    "last_run_at": "2026-12-01",
+    "level": "system",
+    "method": "demonstration",
+    "name": "Readings survive a restart",
+    "status": "passing",
+    "variables": [
+     "n"
+    ]
+   },
+   "unset": [
+    "location"
+   ]
+  }
+ },
+ {
+  "label": "v null status",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:b",
+   "status": null
+  },
+  "refused": "`status` on Verification cannot be unset: a null never resets a status to its default. To change it, move it with `set_verification_status`; omit the field to keep it. Nothing was written."
+ },
+ {
+  "label": "v null new",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:i",
+   "name": "Null on a new check",
+   "description": null
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "ver:i",
+   "node_type": "Verification",
+   "properties": {
+    "kind": "verification",
+    "name": "Null on a new check",
+    "status": "planned"
+   },
+   "unset": [
+    "description"
+   ]
+  }
+ },
+ {
+  "label": "v hypothesis",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:j",
+   "name": "A test of means",
+   "hypothesis_block": {
+    "test": "t"
+   }
+  },
+  "refused": "`add_verification`: `hypothesis_block.alpha.value` is missing or not a string: it is the significance level fixed in advance, as flo2-calc's record writes it. Nothing was written."
+ },
+ {
+  "label": "v unknown arg",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:k",
+   "name": "Unknown",
+   "passes": true
+  },
+  "refused": "`add_verification` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `passes` is not a parameter of this tool; it takes `computed`, `description`, `echo`, `findings`, `fixes`, `hypothesis_block`, `id`, `last_run_at`, `level`, `location`, `method`, `name`, `status`, `variables`, `verifies`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n"
+ },
+ {
+  "label": "v revise keeps",
+  "tool": "add_verification",
+  "args": {
+   "id": "ver:a",
+   "method": "inspection"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "ver:a",
+   "node_type": "Verification",
+   "properties": {
+    "kind": "verification",
+    "method": "inspection",
+    "name": "Pump starts on call",
+    "status": "planned"
+   }
+  }
+ },
+ {
+  "label": "get ver b",
+  "tool": "get_node",
+  "args": {
+   "id": "ver:b",
+   "include_edges": {
+    "direction": "out"
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "VERIFIES": {
+      "in": 0,
+      "out": 3
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "out",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "VERIFIES",
+      "from_id": "ver:b",
+      "other": {
+       "name": "Store each reading",
+       "node_id": "cap:a",
+       "node_type": "Capability"
+      },
+      "properties": {},
+      "to_id": "cap:a"
+     },
+     {
+      "direction": "out",
+      "edge_type": "VERIFIES",
+      "from_id": "ver:b",
+      "other": {
+       "name": "The pump",
+       "node_id": "comp:a",
+       "node_type": "Component"
+      },
+      "properties": {},
+      "to_id": "comp:a"
+     },
+     {
+      "direction": "out",
+      "edge_type": "VERIFIES",
+      "from_id": "ver:b",
+      "other": {
+       "name": "No reading is lost",
+       "node_id": "req:a",
+       "node_type": "Requirement"
+      },
+      "properties": {},
+      "to_id": "req:a"
+     }
+    ],
+    "matched": 3,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 3,
+    "total": 3,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "ver:b",
+    "node_type": "Verification",
+    "properties": {
+     "computed": false,
+     "findings": "All 40 readings read back.",
+     "fixes": [
+      "n=40"
+     ],
+     "kind": "verification",
+     "last_run_at": "2026-12-01",
+     "level": "system",
+     "method": "demonstration",
+     "name": "Readings survive a restart",
+     "status": "passing",
+     "variables": [
+      "n"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "label": "vs passing",
+  "tool": "set_verification_status",
+  "args": {
+   "verification_id": "ver:a",
+   "status": "passing",
+   "last_run_at": "2026-12-03",
+   "findings": "Started in 2 s."
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "ver:a",
+   "node_type": "Verification",
+   "properties": {
+    "findings": "Started in 2 s.",
+    "kind": "verification",
+    "last_run_at": "2026-12-03",
+    "method": "inspection",
+    "name": "Pump starts on call",
+    "status": "passing"
+   }
+  }
+ },
+ {
+  "label": "vs failing keeps run",
+  "tool": "set_verification_status",
+  "args": {
+   "verification_id": "ver:a",
+   "status": "failing"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "ver:a",
+   "node_type": "Verification",
+   "properties": {
+    "findings": "Started in 2 s.",
+    "kind": "verification",
+    "last_run_at": "2026-12-03",
+    "method": "inspection",
+    "name": "Pump starts on call",
+    "status": "failing"
+   }
+  }
+ },
+ {
+  "label": "vs findings only",
+  "tool": "set_verification_status",
+  "args": {
+   "id": "ver:a",
+   "status": "failing",
+   "findings": "Did not start."
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "ver:a",
+   "node_type": "Verification",
+   "properties": {
+    "findings": "Did not start.",
+    "kind": "verification",
+    "last_run_at": "2026-12-03",
+    "method": "inspection",
+    "name": "Pump starts on call",
+    "status": "failing"
+   }
+  }
+ },
+ {
+  "label": "vs alias node_id",
+  "tool": "set_verification_status",
+  "args": {
+   "node_id": "ver:d",
+   "status": "blocked",
+   "last_run_at": "2026-12-04"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "ver:d",
+   "node_type": "Verification",
+   "properties": {
+    "kind": "verification",
+    "last_run_at": "2026-12-04",
+    "name": "Valve closes",
+    "status": "blocked"
+   }
+  }
+ },
+ {
+  "label": "vs prose",
+  "tool": "set_verification_status",
+  "args": {
+   "verification_id": "ver:b",
+   "status": "skipped"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "ver:b",
+   "node_type": "Verification",
+   "properties": {
+    "computed": false,
+    "findings": "All 40 readings read back.",
+    "fixes": [
+     "n=40"
+    ],
+    "kind": "verification",
+    "last_run_at": "2026-12-01",
+    "level": "system",
+    "method": "demonstration",
+    "name": "Readings survive a restart",
+    "status": "skipped",
+    "variables": [
+     "n"
+    ]
+   }
+  }
+ },
+ {
+  "label": "vs same status",
+  "tool": "set_verification_status",
+  "args": {
+   "verification_id": "ver:b",
+   "status": "skipped",
+   "findings": "Left out this run."
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "ver:b",
+   "node_type": "Verification",
+   "properties": {
+    "computed": false,
+    "findings": "Left out this run.",
+    "fixes": [
+     "n=40"
+    ],
+    "kind": "verification",
+    "last_run_at": "2026-12-01",
+    "level": "system",
+    "method": "demonstration",
+    "name": "Readings survive a restart",
+    "status": "skipped",
+    "variables": [
+     "n"
+    ]
+   }
+  }
+ },
+ {
+  "label": "vs superseded",
+  "tool": "set_verification_status",
+  "args": {
+   "verification_id": "ver:f",
+   "status": "superseded"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "ver:f",
+   "node_type": "Verification",
+   "properties": {
+    "kind": "verification",
+    "name": "The test file compiles",
+    "status": "superseded"
+   }
+  }
+ },
+ {
+  "label": "vs unknown",
+  "tool": "set_verification_status",
+  "args": {
+   "verification_id": "ver:none",
+   "status": "passing"
+  },
+  "refused": "Node not found: Verification ver:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart."
+ },
+ {
+  "label": "vs bad status",
+  "tool": "set_verification_status",
+  "args": {
+   "verification_id": "ver:a",
+   "status": "green"
+  },
+  "refused": "`set_verification_status` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `status`: expected one of `planned`, `passing`, `failing`, `skipped`, `blocked`, `superseded`; got the string \"green\". — `planned` / `passing` / `failing` / `skipped` / `blocked`.\n"
+ },
+ {
+  "label": "vs no status",
+  "tool": "set_verification_status",
+  "args": {
+   "verification_id": "ver:a"
+  },
+  "refused": "`set_verification_status` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `status` is required and was not given: one of `planned`, `passing`, `failing`, `skipped`, `blocked`, `superseded`. — `planned` / `passing` / `failing` / `skipped` / `blocked`.\nAlready passed: `verification_id`.\n"
+ },
+ {
+  "label": "vs unknown arg",
+  "tool": "set_verification_status",
+  "args": {
+   "verification_id": "ver:a",
+   "status": "passing",
+   "note": "x"
+  },
+  "refused": "`set_verification_status` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `note` is not a parameter of this tool; it takes `echo`, `findings`, `last_run_at`, `status`, `verification_id`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n"
+ },
+ {
+  "label": "vs not a check",
+  "tool": "set_verification_status",
+  "args": {
+   "verification_id": "cap:a",
+   "status": "passing"
+  },
+  "refused": "Node not found: Verification cap:a. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart."
+ },
+ {
+  "label": "f minimal",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:a",
+   "subject_id": "comp:a",
+   "statement": "The pump drew 3 A at start."
+  },
+  "reply": {
+   "caused_by": null,
+   "edges_drawn": [
+    "comp:a HAS_TEMPORAL_FACT fact:a"
+   ],
+   "finding": {
+    "graph_id": "<design>",
+    "node_id": "fact:a",
+    "node_type": "TemporalFact",
+    "properties": {
+     "basis": "measured",
+     "fact_type": "finding",
+     "statement": "The pump drew 3 A at start.",
+     "subject_id": "comp:a"
+    }
+   },
+   "subject": {
+    "node_id": "comp:a",
+    "node_type": "Component"
+   }
+  }
+ },
+ {
+  "label": "f whole",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:b",
+   "subject_id": "cap:a",
+   "node_type": "Capability",
+   "statement": "Two readings were lost in a restart.",
+   "name": "Readings lost in a restart",
+   "fact_type": "defect",
+   "basis": "measured",
+   "source": "ver:b",
+   "confidence": 0.8,
+   "valid_from": "2026-12-01",
+   "valid_to": "2026-12-05",
+   "value": "{\"lost\": 2}"
+  },
+  "reply": {
+   "caused_by": null,
+   "edges_drawn": [
+    "cap:a HAS_TEMPORAL_FACT fact:b"
+   ],
+   "finding": {
+    "graph_id": "<design>",
+    "node_id": "fact:b",
+    "node_type": "TemporalFact",
+    "properties": {
+     "basis": "measured",
+     "confidence": 0.8,
+     "fact_type": "defect",
+     "name": "Readings lost in a restart",
+     "source": "ver:b",
+     "statement": "Two readings were lost in a restart.",
+     "subject_id": "cap:a",
+     "valid_from": "2026-12-01",
+     "valid_to": "2026-12-05",
+     "value": "{\"lost\": 2}"
+    }
+   },
+   "subject": {
+    "node_id": "cap:a",
+    "node_type": "Capability"
+   }
+  }
+ },
+ {
+  "label": "f aliases",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:c",
+   "subject": "req:a",
+   "subject_type": "Requirement",
+   "statement": "The requirement was read twice.",
+   "as_of": "2026-12-02"
+  },
+  "reply": {
+   "caused_by": null,
+   "edges_drawn": [
+    "req:a HAS_TEMPORAL_FACT fact:c"
+   ],
+   "finding": {
+    "graph_id": "<design>",
+    "node_id": "fact:c",
+    "node_type": "TemporalFact",
+    "properties": {
+     "basis": "measured",
+     "fact_type": "finding",
+     "statement": "The requirement was read twice.",
+     "subject_id": "req:a",
+     "valid_from": "2026-12-02"
+    }
+   },
+   "subject": {
+    "node_id": "req:a",
+    "node_type": "Requirement"
+   }
+  }
+ },
+ {
+  "label": "f target alias",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:d",
+   "target_id": "ver:a",
+   "statement": "The check ran slow.",
+   "basis": "forecast"
+  },
+  "reply": {
+   "caused_by": null,
+   "edges_drawn": [
+    "ver:a HAS_TEMPORAL_FACT fact:d"
+   ],
+   "finding": {
+    "graph_id": "<design>",
+    "node_id": "fact:d",
+    "node_type": "TemporalFact",
+    "properties": {
+     "basis": "forecast",
+     "fact_type": "finding",
+     "statement": "The check ran slow.",
+     "subject_id": "ver:a"
+    }
+   },
+   "subject": {
+    "node_id": "ver:a",
+    "node_type": "Verification"
+   }
+  }
+ },
+ {
+  "label": "f revise keeps defaults",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:b",
+   "subject_id": "cap:a",
+   "statement": "Two readings were lost in one restart."
+  },
+  "reply": {
+   "caused_by": null,
+   "edges_already_present": [
+    "cap:a HAS_TEMPORAL_FACT fact:b"
+   ],
+   "edges_drawn": [],
+   "finding": {
+    "graph_id": "<design>",
+    "node_id": "fact:b",
+    "node_type": "TemporalFact",
+    "properties": {
+     "basis": "measured",
+     "confidence": 0.8,
+     "fact_type": "defect",
+     "name": "Readings lost in a restart",
+     "source": "ver:b",
+     "statement": "Two readings were lost in one restart.",
+     "subject_id": "cap:a",
+     "valid_from": "2026-12-01",
+     "valid_to": "2026-12-05",
+     "value": "{\"lost\": 2}"
+    }
+   },
+   "subject": {
+    "node_id": "cap:a",
+    "node_type": "Capability"
+   }
+  }
+ },
+ {
+  "label": "f revise same subject",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:a",
+   "subject_id": "comp:a",
+   "name": "Start current"
+  },
+  "reply": {
+   "caused_by": null,
+   "edges_already_present": [
+    "comp:a HAS_TEMPORAL_FACT fact:a"
+   ],
+   "edges_drawn": [],
+   "finding": {
+    "graph_id": "<design>",
+    "node_id": "fact:a",
+    "node_type": "TemporalFact",
+    "properties": {
+     "basis": "measured",
+     "fact_type": "finding",
+     "name": "Start current",
+     "statement": "The pump drew 3 A at start.",
+     "subject_id": "comp:a"
+    }
+   },
+   "subject": {
+    "node_id": "comp:a",
+    "node_type": "Component"
+   }
+  }
+ },
+ {
+  "label": "f no statement",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:e",
+   "subject_id": "comp:a"
+  },
+  "refused": "`statement` is required to CREATE TemporalFact 'fact:e', and no such node exists yet to take it from. These are optional only when REVISING a node that already holds it — which is what lets you correct one field without re-sending the others. If you meant to create this node, pass `statement`; if you meant to revise an existing one, check the id for a typo."
+ },
+ {
+  "label": "f subject missing",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:e",
+   "subject_id": "comp:none",
+   "statement": "Nothing."
+  },
+  "refused": "no node with id \"comp:none\" exists under any type, so `node_type` cannot be resolved from it. Check the id; if you meant to CREATE this node, use its constructor."
+ },
+ {
+  "label": "f cause no evidence",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:e",
+   "subject_id": "comp:a",
+   "statement": "It stalled.",
+   "caused_by": "ver:a"
+  },
+  "refused": "`caused_by` needs `cause_evidence`: WHY that node is the cause, in a sentence. A CAUSES edge with no evidence is an assertion the next reader can neither check nor overturn. Nothing was written."
+ },
+ {
+  "label": "f cause blank evidence",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:e",
+   "subject_id": "comp:a",
+   "statement": "It stalled.",
+   "caused_by": "ver:a",
+   "cause_evidence": "  "
+  },
+  "refused": "`caused_by` needs `cause_evidence`: WHY that node is the cause, in a sentence. A CAUSES edge with no evidence is an assertion the next reader can neither check nor overturn. Nothing was written."
+ },
+ {
+  "label": "f cause self",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:e",
+   "subject_id": "comp:a",
+   "statement": "It stalled.",
+   "caused_by": "fact:e",
+   "cause_evidence": "Itself."
+  },
+  "refused": "`caused_by` names this finding itself (\"fact:e\"): a finding cannot be its own cause, and CAUSES cannot hold from a node to itself. Name the node whose behaviour caused what this finding records. Nothing was written."
+ },
+ {
+  "label": "f cause",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:f",
+   "subject_id": "comp:a",
+   "statement": "It stalled at start.",
+   "caused_by": "ver:a",
+   "cause_evidence": "The check that failed shows it."
+  },
+  "reply": {
+   "caused_by": {
+    "node_id": "ver:a",
+    "node_type": "Verification"
+   },
+   "edges_drawn": [
+    "comp:a HAS_TEMPORAL_FACT fact:f",
+    "ver:a CAUSES fact:f"
+   ],
+   "finding": {
+    "graph_id": "<design>",
+    "node_id": "fact:f",
+    "node_type": "TemporalFact",
+    "properties": {
+     "basis": "measured",
+     "fact_type": "finding",
+     "statement": "It stalled at start.",
+     "subject_id": "comp:a"
+    }
+   },
+   "subject": {
+    "node_id": "comp:a",
+    "node_type": "Component"
+   }
+  }
+ },
+ {
+  "label": "f cause again",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:f",
+   "subject_id": "comp:a",
+   "caused_by": "ver:a",
+   "cause_evidence": "Shown again."
+  },
+  "reply": {
+   "caused_by": {
+    "node_id": "ver:a",
+    "node_type": "Verification"
+   },
+   "edges_already_present": [
+    "comp:a HAS_TEMPORAL_FACT fact:f",
+    "ver:a CAUSES fact:f"
+   ],
+   "edges_drawn": [],
+   "finding": {
+    "graph_id": "<design>",
+    "node_id": "fact:f",
+    "node_type": "TemporalFact",
+    "properties": {
+     "basis": "measured",
+     "fact_type": "finding",
+     "statement": "It stalled at start.",
+     "subject_id": "comp:a"
+    }
+   },
+   "subject": {
+    "node_id": "comp:a",
+    "node_type": "Component"
+   }
+  }
+ },
+ {
+  "label": "f cause typed",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:g",
+   "subject_id": "comp:a",
+   "statement": "The valve stuck.",
+   "caused_by": "comp:a",
+   "caused_by_type": "Component",
+   "cause_evidence": "The pump's surge stuck it."
+  },
+  "reply": {
+   "caused_by": {
+    "node_id": "comp:a",
+    "node_type": "Component"
+   },
+   "edges_drawn": [
+    "comp:a HAS_TEMPORAL_FACT fact:g",
+    "comp:a CAUSES fact:g"
+   ],
+   "finding": {
+    "graph_id": "<design>",
+    "node_id": "fact:g",
+    "node_type": "TemporalFact",
+    "properties": {
+     "basis": "measured",
+     "fact_type": "finding",
+     "statement": "The valve stuck.",
+     "subject_id": "comp:a"
+    }
+   },
+   "subject": {
+    "node_id": "comp:a",
+    "node_type": "Component"
+   }
+  }
+ },
+ {
+  "label": "f cause missing",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:h",
+   "subject_id": "comp:a",
+   "statement": "It hummed.",
+   "caused_by": "comp:none",
+   "cause_evidence": "Something else."
+  },
+  "refused": "no node with id \"comp:none\" exists under any type, so `caused_by_type` cannot be resolved from it. Check the id; if you meant to CREATE this node, use its constructor."
+ },
+ {
+  "label": "f cause missing typed",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:h",
+   "subject_id": "comp:a",
+   "statement": "It hummed.",
+   "caused_by": "comp:none",
+   "caused_by_type": "Component",
+   "cause_evidence": "Something else."
+  },
+  "refused": "cause not found: Component \"comp:none\". The finding WAS written; the CAUSES edge was not. Re-send with an id that resolves."
+ },
+ {
+  "label": "get fact h",
+  "tool": "get_node",
+  "args": {
+   "id": "fact:h"
+  },
+  "reply": {
+   "empty_because": "no node with id \"fact:h\" exists under ANY declared type, so this is \"not in this design\" rather than \"present and blank\". Check the id, or find it by its words with search_design.",
+   "node": null
+  }
+ },
+ {
+  "label": "f subject moves",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:a",
+   "subject_id": "cap:a"
+  },
+  "reply": {
+   "caused_by": null,
+   "edges_drawn": [
+    "cap:a HAS_TEMPORAL_FACT fact:a"
+   ],
+   "finding": {
+    "graph_id": "<design>",
+    "node_id": "fact:a",
+    "node_type": "TemporalFact",
+    "properties": {
+     "basis": "measured",
+     "fact_type": "finding",
+     "name": "Start current",
+     "statement": "The pump drew 3 A at start.",
+     "subject_id": "cap:a"
+    }
+   },
+   "subject": {
+    "node_id": "cap:a",
+    "node_type": "Capability"
+   }
+  }
+ },
+ {
+  "label": "get fact a",
+  "tool": "get_node",
+  "args": {
+   "id": "fact:a",
+   "include_edges": {
+    "direction": "in"
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "HAS_TEMPORAL_FACT": {
+      "in": 1,
+      "out": 0
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "in",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "in",
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "cap:a",
+      "other": {
+       "name": "Store each reading",
+       "node_id": "cap:a",
+       "node_type": "Capability"
+      },
+      "properties": {},
+      "to_id": "fact:a",
+      "twin_of": "TemporalFact.subject_id"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 1,
+    "twins": 1,
+    "twins_note": "An edge with `twin_of` is the stored COPY of that node property: the property is the authority and the store keeps the edge in step with it. Change the property to move the relation; the edge tools refuse to draw one that disagrees with it or to delete one it still names."
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "fact:a",
+    "node_type": "TemporalFact",
+    "properties": {
+     "basis": "measured",
+     "fact_type": "finding",
+     "name": "Start current",
+     "statement": "The pump drew 3 A at start.",
+     "subject_id": "cap:a"
+    }
+   }
+  }
+ },
+ {
+  "label": "f steps tool",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:i",
+   "subject_id": "comp:a",
+   "statement": "Name the check's run.",
+   "steps": [
+    "add_verification"
+   ]
+  },
+  "reply": {
+   "caused_by": null,
+   "edges_drawn": [
+    "comp:a HAS_TEMPORAL_FACT fact:i"
+   ],
+   "finding": {
+    "graph_id": "<design>",
+    "node_id": "fact:i",
+    "node_type": "TemporalFact",
+    "properties": {
+     "basis": "measured",
+     "fact_type": "finding",
+     "statement": "Name the check's run.",
+     "steps": [
+      "add_verification"
+     ],
+     "subject_id": "comp:a"
+    }
+   },
+   "subject": {
+    "node_id": "comp:a",
+    "node_type": "Component"
+   }
+  }
+ },
+ {
+  "label": "f steps skill",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:j",
+   "subject_id": "comp:a",
+   "statement": "Walk the cause first.",
+   "steps": [
+    "root-cause"
+   ]
+  },
+  "reply": {
+   "caused_by": null,
+   "edges_drawn": [
+    "comp:a HAS_TEMPORAL_FACT fact:j"
+   ],
+   "finding": {
+    "graph_id": "<design>",
+    "node_id": "fact:j",
+    "node_type": "TemporalFact",
+    "properties": {
+     "basis": "measured",
+     "fact_type": "finding",
+     "statement": "Walk the cause first.",
+     "steps": [
+      "root-cause"
+     ],
+     "subject_id": "comp:a"
+    }
+   },
+   "subject": {
+    "node_id": "comp:a",
+    "node_type": "Component"
+   }
+  }
+ },
+ {
+  "label": "f steps both",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:k",
+   "subject_id": "comp:a",
+   "statement": "Both.",
+   "steps": [
+    "record_finding",
+    "root-cause"
+   ]
+  },
+  "reply": {
+   "caused_by": null,
+   "edges_drawn": [
+    "comp:a HAS_TEMPORAL_FACT fact:k"
+   ],
+   "finding": {
+    "graph_id": "<design>",
+    "node_id": "fact:k",
+    "node_type": "TemporalFact",
+    "properties": {
+     "basis": "measured",
+     "fact_type": "finding",
+     "statement": "Both.",
+     "steps": [
+      "record_finding",
+      "root-cause"
+     ],
+     "subject_id": "comp:a"
+    }
+   },
+   "subject": {
+    "node_id": "comp:a",
+    "node_type": "Component"
+   }
+  }
+ },
+ {
+  "label": "f steps unknown",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:l",
+   "subject_id": "comp:a",
+   "statement": "Nowhere.",
+   "steps": [
+    "frobnicate"
+   ]
+  },
+  "refused": "`steps` names \"frobnicate\", which this server serves as neither a skill nor a tool — so nothing would ever deliver the lesson there. Nearest served names: frontier. A step is a skill name (`list_skills`) or a tool name, exactly as served."
+ },
+ {
+  "label": "f steps not kept",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:m",
+   "subject_id": "comp:a",
+   "statement": "A report.",
+   "steps": [
+    "graph_report"
+   ]
+  },
+  "reply": {
+   "caused_by": null,
+   "edges_drawn": [
+    "comp:a HAS_TEMPORAL_FACT fact:m"
+   ],
+   "finding": {
+    "graph_id": "<design>",
+    "node_id": "fact:m",
+    "node_type": "TemporalFact",
+    "properties": {
+     "basis": "measured",
+     "fact_type": "finding",
+     "statement": "A report.",
+     "steps": [
+      "graph_report"
+     ],
+     "subject_id": "comp:a"
+    }
+   },
+   "subject": {
+    "node_id": "comp:a",
+    "node_type": "Component"
+   }
+  }
+ },
+ {
+  "label": "f steps kept not served",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:n",
+   "subject_id": "comp:a",
+   "statement": "Gaps.",
+   "steps": [
+    "detect_gaps"
+   ]
+  },
+  "reply": {
+   "caused_by": null,
+   "edges_drawn": [
+    "comp:a HAS_TEMPORAL_FACT fact:n"
+   ],
+   "finding": {
+    "graph_id": "<design>",
+    "node_id": "fact:n",
+    "node_type": "TemporalFact",
+    "properties": {
+     "basis": "measured",
+     "fact_type": "finding",
+     "statement": "Gaps.",
+     "steps": [
+      "detect_gaps"
+     ],
+     "subject_id": "comp:a"
+    }
+   },
+   "subject": {
+    "node_id": "comp:a",
+    "node_type": "Component"
+   }
+  }
+ },
+ {
+  "label": "f round",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:o",
+   "subject_id": "req:a",
+   "statement": "Round one ended.",
+   "fact_type": "search_round"
+  },
+  "reply": {
+   "caused_by": null,
+   "edges_drawn": [
+    "req:a HAS_TEMPORAL_FACT fact:o"
+   ],
+   "finding": {
+    "elided": {
+     "value": 225
+    },
+    "graph_id": "<design>",
+    "node_id": "fact:o",
+    "node_type": "TemporalFact",
+    "properties": {
+     "basis": "measured",
+     "fact_type": "search_round",
+     "statement": "Round one ended.",
+     "subject_id": "req:a"
+    }
+   },
+   "receipt_note": "A write replies with a receipt: stored values over 200 characters are given by size (`elided`, `prior_chars`), and `prior_in` names the snapshot that keeps a replaced value. Pass echo: \"node\" for the whole stored node and every prior value.",
+   "subject": {
+    "node_id": "req:a",
+    "node_type": "Requirement"
+   }
+  }
+ },
+ {
+  "label": "f round value",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:p",
+   "subject_id": "req:a",
+   "statement": "Round two ended.",
+   "fact_type": "search_round",
+   "value": "{}"
+  },
+  "refused": "`value` on a `search_round` finding is written by reflow2, never passed: when the round is recorded the server writes how each claim on the path to the target reads at that moment, which the search map compares round by round to count the rounds since progress. Leave `value` out. Nothing was written."
+ },
+ {
+  "label": "f bad basis",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:q",
+   "subject_id": "comp:a",
+   "statement": "Bad basis.",
+   "basis": "guessed"
+  },
+  "refused": "`record_finding` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `basis`: expected one of `measured`, `forecast`, or null; got the string \"guessed\". — `measured` (it records something that happened) or `forecast` (it projects something expected to). Defaults to `measured`, which is what a finding is.\n"
+ },
+ {
+  "label": "f confidence high",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:r",
+   "subject_id": "comp:a",
+   "statement": "Sure.",
+   "confidence": 1.5
+  },
+  "refused": "Validation error on TemporalFact.confidence: value 1.5 out of range [0, 1]"
+ },
+ {
+  "label": "f null name",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:a",
+   "subject_id": "comp:a",
+   "name": null
+  },
+  "reply": {
+   "caused_by": null,
+   "edges_drawn": [
+    "comp:a HAS_TEMPORAL_FACT fact:a"
+   ],
+   "finding": {
+    "graph_id": "<design>",
+    "node_id": "fact:a",
+    "node_type": "TemporalFact",
+    "properties": {
+     "basis": "measured",
+     "fact_type": "finding",
+     "statement": "The pump drew 3 A at start.",
+     "subject_id": "comp:a"
+    },
+    "unset": [
+     "name"
+    ]
+   },
+   "subject": {
+    "node_id": "comp:a",
+    "node_type": "Component"
+   }
+  }
+ },
+ {
+  "label": "f null statement",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:a",
+   "subject_id": "comp:a",
+   "statement": null
+  },
+  "refused": "`statement` is REQUIRED on TemporalFact and cannot be unset: a null unsets an optional field, and this one is what the node is made from. Omit the field to keep the stored value, or pass a value. Nothing was written."
+ },
+ {
+  "label": "f null value",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:b",
+   "subject_id": "cap:a",
+   "value": null
+  },
+  "reply": {
+   "caused_by": null,
+   "edges_already_present": [
+    "cap:a HAS_TEMPORAL_FACT fact:b"
+   ],
+   "edges_drawn": [],
+   "finding": {
+    "graph_id": "<design>",
+    "node_id": "fact:b",
+    "node_type": "TemporalFact",
+    "properties": {
+     "basis": "measured",
+     "confidence": 0.8,
+     "fact_type": "defect",
+     "name": "Readings lost in a restart",
+     "source": "ver:b",
+     "statement": "Two readings were lost in one restart.",
+     "subject_id": "cap:a",
+     "valid_from": "2026-12-01",
+     "valid_to": "2026-12-05"
+    },
+    "unset": [
+     "value"
+    ]
+   },
+   "subject": {
+    "node_id": "cap:a",
+    "node_type": "Capability"
+   }
+  }
+ },
+ {
+  "label": "f unknown arg",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:s",
+   "subject_id": "comp:a",
+   "statement": "x",
+   "severity": "high"
+  },
+  "refused": "`record_finding` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `severity` is not a parameter of this tool; it takes `basis`, `cause_evidence`, `caused_by`, `caused_by_type`, `confidence`, `echo`, `fact_type`, `id`, `name`, `node_type`, `source`, `statement`, `steps`, `subject_id`, `valid_from`, `valid_to`, `value`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n"
+ },
+ {
+  "label": "f subject ambiguous type",
+  "tool": "record_finding",
+  "args": {
+   "id": "fact:t",
+   "subject_id": "comp:a",
+   "node_type": "Capability",
+   "statement": "Wrong type."
+  },
+  "refused": "subject not found: Capability \"comp:a\". A finding about a node the design does not have is not a record. Nothing was written."
+ },
+ {
+  "label": "get comp a",
+  "tool": "get_node",
+  "args": {
+   "id": "comp:a",
+   "include_edges": {
+    "direction": "in",
+    "edge_types": [
+     "HAS_TEMPORAL_FACT",
+     "CAUSES"
+    ]
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "CAUSES": {
+      "in": 0,
+      "out": 1
+     },
+     "HAS_TEMPORAL_FACT": {
+      "in": 0,
+      "out": 8
+     },
+     "VERIFIES": {
+      "in": 1,
+      "out": 0
+     }
+    },
+    "capped_by": null,
+    "empty_because": "None of this node's 10 edge(s) match the filter (direction in, edge_types [\"HAS_TEMPORAL_FACT\", \"CAUSES\"]). `by_type` lists every edge it has.",
+    "filter": {
+     "direction": "in",
+     "edge_types": [
+      "HAS_TEMPORAL_FACT",
+      "CAUSES"
+     ],
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 10,
+    "items": [],
+    "matched": 0,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 0,
+    "total": 10,
+    "twins": 0
+   },
+   "node": {
+    "built_reading": {
+     "capabilities_allocated": 0,
+     "capabilities_built": 0,
+     "checks_passing": 0,
+     "files_built": 0,
+     "reads_as": "not_built"
+    },
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "comp:a",
+    "node_type": "Component",
+    "properties": {
+     "description": "Made for the capture.",
+     "level": "component",
+     "name": "The pump",
+     "provenance": "authored",
+     "purpose": "Filled for the capture.",
+     "status": "planned"
+    }
+   }
+  }
+ },
+ {
+  "label": "get fact f",
+  "tool": "get_node",
+  "args": {
+   "id": "fact:f",
+   "include_edges": {
+    "direction": "in"
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "CAUSES": {
+      "in": 1,
+      "out": 0
+     },
+     "HAS_TEMPORAL_FACT": {
+      "in": 1,
+      "out": 0
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "in",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "in",
+      "edge_type": "CAUSES",
+      "from_id": "ver:a",
+      "other": {
+       "name": "Pump starts on call",
+       "node_id": "ver:a",
+       "node_type": "Verification"
+      },
+      "properties": {
+       "basis": "correlational",
+       "evidence": "Shown again.",
+       "validation_status": "unvalidated"
+      },
+      "to_id": "fact:f"
+     },
+     {
+      "direction": "in",
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "comp:a",
+      "other": {
+       "name": "The pump",
+       "node_id": "comp:a",
+       "node_type": "Component"
+      },
+      "properties": {},
+      "to_id": "fact:f",
+      "twin_of": "TemporalFact.subject_id"
+     }
+    ],
+    "matched": 2,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 2,
+    "total": 2,
+    "twins": 1,
+    "twins_note": "An edge with `twin_of` is the stored COPY of that node property: the property is the authority and the store keeps the edge in step with it. Change the property to move the relation; the edge tools refuse to draw one that disagrees with it or to delete one it still names."
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "fact:f",
+    "node_type": "TemporalFact",
+    "properties": {
+     "basis": "measured",
+     "fact_type": "finding",
+     "statement": "It stalled at start.",
+     "subject_id": "comp:a"
+    }
+   }
+  }
+ }
+]

@@ -17,8 +17,10 @@ pub mod change_event;
 pub mod constraint;
 pub mod decision;
 pub mod epoch;
+pub mod finding;
 pub mod requirement;
 pub mod typed_links;
+pub mod verification;
 
 /// The arguments sent as null, sorted, as reflow2's `Nullable` reads them: each is decoded as not given, and the
 /// unit unsets it.
@@ -49,6 +51,17 @@ pub(crate) fn refused(r: Refused) -> Answer {
     }
 }
 
+/// The links a call drew and found, as reflow2's `DrawnEdges::attach` puts them: nothing when there are none, and
+/// `edges_drawn` (empty when every one was already there) with `edges_already_present` otherwise.
+pub(crate) fn put_drawn(reply: &mut Map<String, Value>, drawn: &Drawn) {
+    if !drawn.is_empty() {
+        reply.insert("edges_drawn".into(), json!(drawn.drawn));
+        if !drawn.already_present.is_empty() {
+            reply.insert("edges_already_present".into(), json!(drawn.already_present));
+        }
+    }
+}
+
 /// A constructor's named fields, put in its reply in reflow2's order (`DrawnEdges::attach`, `KeptChoice::attach`,
 /// `attach_not_drawn`, `with_source_note`, `with_capture_notes`). Each is left out when the unit has nothing to say.
 pub(crate) struct Named<'a> {
@@ -70,15 +83,7 @@ impl Named<'_> {
         if !self.unset.is_empty() {
             reply.insert("unset".into(), json!(self.unset));
         }
-        if !self.drawn.is_empty() {
-            reply.insert("edges_drawn".into(), json!(self.drawn.drawn));
-            if !self.drawn.already_present.is_empty() {
-                reply.insert(
-                    "edges_already_present".into(),
-                    json!(self.drawn.already_present),
-                );
-            }
-        }
+        put_drawn(reply, self.drawn);
         if !self.replaced.is_empty() {
             reply.insert("replaced".into(), json!(self.replaced));
         }
