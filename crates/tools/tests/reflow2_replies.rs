@@ -7,7 +7,9 @@
 //! for the epoch and release tools, for `snapshot_before_change`, for the four artifact tools and for
 //! `add_change_event`, on 2026-12-09 (the last two with the design held in memory, so reflow2 measured no file, as
 //! flo2-core's choice K6 has it); `captured/typed_links.json` the same for `add_decision`, `governed_by`,
-//! `authored_by`, `review_relations` and the guards on a link of a line of reasoning, on 2026-12-09, in memory. Each call is made here through the
+//! `authored_by`, `review_relations` and the guards on a link of a line of reasoning, on 2026-12-09, in memory;
+//! `captured/draw_edges.json` the same for `draw_edges` and the 25 typed link tools it runs here, on 2026-12-09, in
+//! memory. Each call is made here through the
 //! argument check and the handler, as `callpath` makes it, each in a batch of its own committed only on a reply, on
 //! the same records. The design's id is masked on both sides. Two parts of reflow2's replies come later in
 //! flo2-core and are left out: the `cues` block, and a hint held back because the same batch already gave it (both
@@ -29,6 +31,7 @@ const SNAPSHOT_BEFORE_CHANGE: &str = include_str!("captured/snapshot_before_chan
 const ARTIFACTS: &str = include_str!("captured/artifacts.json");
 const ADD_CHANGE_EVENT: &str = include_str!("captured/add_change_event.json");
 const TYPED_LINKS: &str = include_str!("captured/typed_links.json");
+const DRAW_EDGES: &str = include_str!("captured/draw_edges.json");
 
 /// reflow2's words as flo2-core gives them, where reflow2 points to a tool flo2-core does not keep: a reply names no
 /// such tool (interface 10, rule 7; the owner's word of 2026-12-09). reflow2 points to `add_contributor`,
@@ -153,21 +156,31 @@ impl Fixture {
     /// `tool` with `args`, as `callpath` calls it: the argument check, then the handler in a batch of its own,
     /// committed only on a reply. A reply comes back as `Ok`, any refusal as `Err` with its words.
     fn call(&self, tool: &str, args: &Value) -> Result<Value, String> {
-        let args: Map<String, Value> = args.as_object().cloned().unwrap();
+        let mut args: Map<String, Value> = args.as_object().cloned().unwrap();
         let entry = captured_entry(tool).unwrap();
         let violations = check(&entry.input_schema, &args);
         if !violations.is_empty() {
             return Err(refusal(tool, &violations, Transport::Session));
         }
+        // The call path hands a declared `budget_chars` over beside the arguments.
+        let declared = entry.input_schema["properties"]
+            .as_object()
+            .is_some_and(|p| p.contains_key("budget_chars"));
+        let budget_chars = if declared {
+            args.remove("budget_chars").and_then(|v| v.as_u64())
+        } else {
+            None
+        };
         let identity = self.open.design().identity();
         let given = Given {
             args,
             design: &identity,
             views: self.open.views(),
             search: self.open.search(),
-            budget_chars: None,
+            budget_chars,
             files: Files::Served,
             today: "2026-12-08".into(),
+            transport: tools::arguments::Transport::Session,
         };
         let answer = match find(tool).unwrap().handler {
             Handler::Writes(handler) => {
@@ -806,6 +819,231 @@ fn the_typed_links_and_add_decision_answer_as_reflow2_answered() {
             );
         }
     });
+    assert!(
+        out.is_empty(),
+        "{} differences:\n{}",
+        out.len(),
+        out.join("\n")
+    );
+}
+
+/// reflow2's words for a `draw_edges` item as flo2-core gives them (the owner's word of 2026-12-09): the arguments of
+/// a typed link tool not served on its own are refused naming what they do not fit, without the advice about a
+/// client's tool list; the descriptions quoted are edited as `tools::link_tools` edits them; and an item names its
+/// tool as an item to send again, not a tool to call.
+fn as_an_item_here(error: &str, tool: &str) -> String {
+    let mut words = kept_tools_only(error);
+    for (_, reflow2s, ours) in tools::link_tools::EDITS.iter().copied().chain(
+        tools::link_tools::UNTIL_RUN
+            .iter()
+            .map(|&(t, w, o, _)| (t, w, o)),
+    ) {
+        words = words.replace(&reflow2s.replace('\n', " "), &ours.replace('\n', " "));
+    }
+    if find(tool).is_none() {
+        words = words
+            .replace(
+                &format!("`{tool}` was refused before it ran: its arguments do not fit its published input schema"),
+                &format!(
+                    "`{tool}` was refused before it ran: its arguments do not fit the arguments `draw_edges` takes \
+                     for `{tool}`"
+                ),
+            )
+            .replace(
+                &format!(
+                    "If nothing listed is what you meant, your client's tool list may predate this server ({}). \
+                     Reconnect (a new session) to refresh the schema.\n",
+                    env!("CARGO_PKG_VERSION")
+                ),
+                "",
+            );
+        words = words.replace(
+            &format!("call `{tool}` again"),
+            &format!("send the `{tool}` item again"),
+        );
+    }
+    words
+}
+
+#[test]
+fn draw_edges_answers_as_reflow2_answered() {
+    let f = Fixture::new();
+    f.put("Contributor", "who:owner", &[("name", "The Owner")]);
+    f.put("Contributor", "who:ann", &[("name", "Ann Example")]);
+    f.put("Actor", "act:user", &[("name", "User")]);
+    let call = |tool: &str, args: Value| {
+        f.call(tool, &args)
+            .unwrap_or_else(|words| panic!("{tool}: {words}"));
+    };
+    for (id, name, statement) in [
+        (
+            "req:a",
+            "No reading is lost",
+            "Every reading taken reaches the store.",
+        ),
+        (
+            "req:b",
+            "Readings arrive in order",
+            "Readings reach the store in the order they were taken.",
+        ),
+        (
+            "req:p",
+            "The plant is safe",
+            "The plant never harms anyone working in it.",
+        ),
+        (
+            "req:c",
+            "The valve closes on a fault",
+            "The valve shuts within a second of a fault.",
+        ),
+        (
+            "req:d",
+            "The pump restarts itself",
+            "The pump starts again after a power cut.",
+        ),
+    ] {
+        call(
+            "add_requirement",
+            json!({"id": id, "name": name, "statement": statement}),
+        );
+    }
+    call(
+        "add_capability",
+        json!({"id": "cap:a", "name": "Store each reading",
+        "description": "Each reading is written to the store."}),
+    );
+    call(
+        "add_capability",
+        json!({"id": "cap:b", "name": "Order the readings",
+        "description": "Readings are put in the order taken."}),
+    );
+    // reflow2's setup made these with tools flo2-core does not serve yet.
+    let made = "Made for the capture.";
+    for (record_type, id, name) in [
+        ("Component", "comp:a", "The store"),
+        ("Component", "comp:b", "The gauge"),
+        ("Interface", "if:a", "Reading feed"),
+        ("Project", "proj:a", "The plant"),
+        ("Environment", "env:a", "The plant floor"),
+        ("EnvironmentRule", "rule:a", "No open flame"),
+        ("Verification", "ver:a", "Reading round trip"),
+        ("Resource", "res:a", "Spare pump"),
+    ] {
+        // What reflow2's setup filled in where a type requires it.
+        let required = match record_type {
+            "Component" => Some("purpose"),
+            "EnvironmentRule" => Some("statement"),
+            _ => None,
+        };
+        let mut pairs = vec![("name", name), ("description", made)];
+        if let Some(field) = required {
+            pairs.push((field, "Filled for the capture."));
+        }
+        f.put(record_type, id, &pairs);
+    }
+    call(
+        "add_artifact",
+        json!({"id": "art:a", "name": "store.md", "description": made}),
+    );
+    call(
+        "add_release",
+        json!({"id": "rel:a", "name": "First cut", "description": made}),
+    );
+    call(
+        "add_epoch",
+        json!({"id": "ep:a", "name": "First increment", "sequence": 1,
+        "epoch_type": "milestone", "description": made}),
+    );
+    call(
+        "add_epoch",
+        json!({"id": "ep:b", "name": "Second increment", "sequence": 2,
+        "epoch_type": "milestone", "description": made}),
+    );
+    call(
+        "add_decision",
+        json!({"id": "dec:a", "name": "One store holds the readings",
+        "decision": "All readings go to one store."}),
+    );
+    f.put(
+        "Question",
+        "q:a",
+        &[
+            ("name", "Which store keeps the readings?"),
+            ("question", "Which store keeps the readings?"),
+            ("asked_of", "who:owner"),
+            ("status", "asked"),
+        ],
+    );
+    let runs = kinds::typed_links::draw::RUNS.join(", ");
+    let not_a_helper = |tool: &str| {
+        format!("`{tool}` is not a typed edge helper `draw_edges` runs. It runs: {runs}.")
+    };
+    // A link type is offered with the served tools that draw it (rule 7), as in the typed links' capture; and a
+    // refusal names flo2-core's version where reflow2 names its own.
+    let served = DRAW_EDGES
+        .replace(
+            "draw it with `depends_on` or `review_relations`",
+            "draw it with `review_relations`",
+        )
+        .replace("draw it with `invalidates`", "draw it with `create_edge`")
+        .replace(
+            "this server (0.105.0)",
+            &format!("this server ({})", env!("CARGO_PKG_VERSION")),
+        );
+    let mut captured: Vec<Value> = serde_json::from_str(&served).unwrap();
+    for case in &mut captured {
+        // Each link's reply carries the design's id, which is 16 characters here and was 7 in reflow2's design held
+        // in memory (measured on 2026-12-09), so a reply that counts its own size counts that much more.
+        if case["label"] == "de small budget" {
+            let budget = case.pointer_mut("/reply/budget").unwrap();
+            let grown = 2 * ("9999999999999999".len() - 7) as u64;
+            let full = budget["full_chars"].as_u64().unwrap();
+            budget["full_chars"] = json!(full + grown);
+            budget["reply_chars"] = json!(budget["reply_chars"].as_u64().unwrap() + grown);
+            let note = budget["note"]
+                .as_str()
+                .unwrap()
+                .replace(&format!(" {full} "), &format!(" {} ", full + grown));
+            budget["note"] = json!(note);
+        }
+        let Some(reply) = case.get_mut("reply").and_then(Value::as_object_mut) else {
+            continue;
+        };
+        // A line of reasoning arguing for a link is not read beside it (decided on 2026-12-03, with the reasoning
+        // evaluator).
+        if let Some(written) = reply.get_mut("written").and_then(Value::as_array_mut) {
+            for item in written {
+                if let Some(r) = item.get_mut("reply").and_then(Value::as_object_mut) {
+                    r.remove("argument");
+                }
+            }
+        }
+        // The two retired link tools reflow2 still answers for were never flo2-core's.
+        reply.remove("deprecation_notice");
+        let Some(failures) = reply.get_mut("failures").and_then(Value::as_array_mut) else {
+            continue;
+        };
+        for failure in failures {
+            let tool = failure["tool"].as_str().unwrap().to_string();
+            let error = failure["error"].as_str().unwrap().to_string();
+            let ours = if ["verifies", "gate_on"].contains(&tool.as_str())
+                || error.contains("is not a typed edge helper")
+            {
+                // flo2-core runs 25 of reflow2's typed link tools so far, and points to `create_edges` once it is
+                // served (interface 10, rule 7).
+                not_a_helper(&tool)
+            } else if kinds::typed_links::draw::NOT_YET.contains(&tool.as_str()) {
+                format!(
+                    "`{tool}` is a typed edge helper `draw_edges` does not run in flo2-core yet. It runs: {runs}."
+                )
+            } else {
+                as_an_item_here(&error, &tool)
+            };
+            failure["error"] = json!(ours);
+        }
+    }
+    let captured = serde_json::to_string(&captured).unwrap();
+    let out = compare(&f, &captured, &[], |_, _| {});
     assert!(
         out.is_empty(),
         "{} differences:\n{}",

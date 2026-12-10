@@ -444,6 +444,17 @@ fn measure(size: usize) -> Measured {
         json!({"node_id": "req:00010", "links": [{"relation": "BLOCKS", "other_id": "req:00020",
         "evidence": "Ten waits on twenty."}]}),
     );
+    // Many typed links in one call, each through its own tool's body: a decision, a decomposition walked up for a
+    // circle, an allocation and a satisfaction.
+    write(
+        "draw_edges",
+        json!({"edges": [
+            {"tool": "governed_by", "arguments": {"from_id": "req:00020", "to_id": "dec:power"}},
+            {"tool": "decomposes", "arguments": {"from_id": "req:00020", "to_id": "req:00010"}},
+            {"tool": "allocate", "arguments": {"from_id": "cap:00001", "to_id": "comp:frame"}},
+            {"tool": "satisfies", "arguments": {"from_id": "cap:00002", "to_id": "req:00010"}}
+        ]}),
+    );
     let mut whole_type = BTreeMap::new();
     whole_type.insert(
         "release_includes_all",

@@ -193,6 +193,27 @@ arguments, in reflow2's order. The unit puts a mark in the batch first; if any i
 mark and answers `applied: false` with every failure listed, as reflow2 does (reflow2 answers that as a reply, not
 an error, and that is kept).
 
+Built on 2026-12-09 with 25 of the 30 (`typed_links::draw`, `typed_links::link_tools`): the three served on their
+own (`governed_by`, `authored_by`, `realizes`, whose bodies the tool and the item share) and 22 that draw one link
+behind their own guard, as reflow2's do (a decomposition that is not of itself and closes no circle, and marks the
+smaller requirement decomposed; an owner who is a contributor, named by id; a file or component in a release; a
+missing end named by type). Each item runs its tool's own body, so its checks, words and reply are the tool's; a
+later item reads an earlier one's write; each item has a mark of its own, so a failed one leaves nothing behind
+while the rest are tried; `check_only` and any failure go back to the first mark. `tools` checks an item's
+arguments first, against the arguments reflow2's program checked it against (the aliases in, `echo` out). The five
+that do more of their own (`constrains`, `contain_component`, `move_component`, `part_of_flow`, `schedule_for`)
+are refused, saying `draw_edges` does not run them yet; they come next. Differences, each decided:
+
+- A helper flo2-core does not serve on its own has no published arguments, so the refusal of an item's arguments
+  says they do not fit the arguments `draw_edges` takes for it, without the advice about a client's tool list;
+  the three served keep reflow2's words (the owner's word of 2026-12-09).
+- An item names its tool as an item to send again, where reflow2 says to call it (rule 7).
+- reflow2's refusal of a name it does not run lists all 30 and points to `create_edges`; here it lists the 25, and
+  the pointer waits for `create_edges` to be served (rule 7). The two retired helpers reflow2 still answers for
+  (`verifies`, `gate_on`) were never flo2-core's, and are names it does not run.
+- A claim that argues for a link (`argued_by`) is stored and must name a record, and is not read beside the link
+  (decided 2026-12-03).
+
 ### The writer's credit, asked by `callpath`
 
 Once per batch, before the commit: for each record the batch named (interface 3, decided 2026-12-05, choice

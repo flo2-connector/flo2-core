@@ -78,6 +78,46 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("detect_gaps", 1), ("loop_status", 1)],
     ),
     (
+        "kinds/src/typed_links/draw.rs",
+        "the typed link tools `draw_edges` runs, which an item names (in `RUNS` and the table that runs them), and \
+         the five it does not run yet, named only to say so (`NOT_YET`): an item to send, not a tool to call",
+        &[
+            ("allocate", 2),
+            ("answers", 2),
+            ("calibrated_against", 2),
+            ("complies_with", 2),
+            ("constrains", 1),
+            ("consumes", 2),
+            ("contain_component", 1),
+            ("contains", 2),
+            ("decomposes", 2),
+            ("depends_on", 2),
+            ("deploy_to", 2),
+            ("documents", 2),
+            ("imposes", 2),
+            ("invalidates", 2),
+            ("move_component", 1),
+            ("operates_in", 2),
+            ("owned_by", 2),
+            ("part_of_flow", 1),
+            ("performed_in", 2),
+            ("pin_at_epoch", 2),
+            ("precedes", 2),
+            ("provides", 2),
+            ("release_includes", 2),
+            ("require_resource", 2),
+            ("satisfies", 2),
+            ("schedule_for", 1),
+            ("violates_rule", 2),
+        ],
+    ),
+    (
+        "kinds/src/typed_links/link_tools.rs",
+        "the item a refusal says to send again, in `draw_edges` (`as_an_item`), and the tool `owners_word` names in \
+         its refusal, which `as_an_item` turns into the item",
+        &[("owned_by", 2)],
+    ),
+    (
         "kinds/src/typed_links/signature.rs",
         "the metadata key `reflow2/writes_for`",
         &[("writes_for", 1)],
@@ -139,10 +179,17 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
 ];
 
 /// Files not read for names: what they hold is read where it is served.
-const NOT_READ: &[(&str, &str)] = &[(
-    "tools/src/list.rs",
-    "its `EDITS` hold reflow2's words beside flo2-core's; the descriptions served from them are read below",
-)];
+const NOT_READ: &[(&str, &str)] = &[
+    (
+        "tools/src/list.rs",
+        "its `EDITS` hold reflow2's words beside flo2-core's; the descriptions served from them are read below",
+    ),
+    (
+        "tools/src/link_tools.rs",
+        "its `EDITS` and `UNTIL_RUN` hold reflow2's words beside flo2-core's; the descriptions a `draw_edges` item is \
+         checked against are read below",
+    ),
+];
 
 /// Where reflow2's words name a kept tool that flo2-core leaves out until the tool is served (interface 10, rule 7).
 /// Once the tool is served, its words go back in and the entry comes out.
@@ -579,6 +626,31 @@ fn no_description_names_a_tool_flo2_core_does_not_keep() {
                 "WORDS_IN_DESCRIPTIONS lists `{name}` {m} time(s) in `{tool}`'s description, which names it no \
                  more: take it out"
             ));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn no_item_description_names_a_tool_draw_edges_cannot_reach() {
+    // A refusal of a `draw_edges` item quotes the description of what was wrong. It may name a kept tool, as the
+    // served list does, and a typed link tool `draw_edges` runs, which is what an item names; no other.
+    let kept = kept();
+    let runs = kinds::typed_links::draw::RUNS;
+    let mut wrong = Vec::new();
+    for tool in tools::link_tools::link_tools() {
+        let mut texts = Vec::new();
+        descriptions(&Value::Object(tool.input_schema.clone()), &mut texts);
+        for text in &texts {
+            for name in reflow2s_names() {
+                if times(text, &name) > 0 && !kept.contains(&name) && !runs.contains(&name.as_str())
+                {
+                    wrong.push(format!(
+                        "`{}`'s arguments, as a `draw_edges` item, name `{name}`: edit it in tools::link_tools",
+                        tool.name
+                    ));
+                }
+            }
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));

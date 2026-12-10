@@ -13,8 +13,8 @@ use kinds::artifact::checksums::{
     Checksums, SetChecksums, rejected_words, set_artifact_checksums as accept,
 };
 use kinds::artifact::register::{
-    AddArtifact, LINK_LOOP_HINT, LinkArtifact, add_artifact as add, link_artifact as link,
-    realizes as draw,
+    AddArtifact, LINK_LOOP_HINT, LinkArtifact, Realizes, add_artifact as add,
+    link_artifact as link, realizes as draw,
 };
 use kinds::common::resolve::{Unresolved, resolve};
 
@@ -141,21 +141,7 @@ pub(crate) fn checksums_reply(given: &Given<'_>, outcome: Checksums) -> Result<V
 
 /// `realizes`.
 pub fn realizes(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
-    #[derive(serde::Deserialize)]
-    #[serde(deny_unknown_fields)]
-    struct Args {
-        #[serde(alias = "from_id", alias = "node_id")]
-        artifact_id: String,
-        #[serde(default, alias = "to_type")]
-        target_type: Option<String>,
-        #[serde(alias = "to_id")]
-        target_id: String,
-        #[serde(default)]
-        completeness: Option<String>,
-        #[serde(default)]
-        conformance: Option<String>,
-    }
-    let args: Args = match decode("realizes", &given.args) {
+    let args: Realizes = match decode("realizes", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
     };

@@ -92,6 +92,7 @@ impl Fixture {
             budget_chars: None,
             files: Files::Served,
             today: "2026-12-07".into(),
+            transport: tools::arguments::Transport::Session,
         };
         match tools::on_kinds::requirement::add_requirement(&given, batch) {
             Answer::Reply(Reply::Data(map)) => Ok(Value::Object(map)),

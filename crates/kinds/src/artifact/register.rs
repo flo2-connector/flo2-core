@@ -609,6 +609,49 @@ pub fn link_artifact(
     })
 }
 
+/// `realizes`' arguments (reflow2's `RealizesReq`, whose name a refusal of arguments that are not an object gives).
+#[derive(Debug, Clone, Deserialize)]
+#[serde(expecting = "struct RealizesReq", deny_unknown_fields)]
+pub struct Realizes {
+    #[serde(alias = "from_id", alias = "node_id")]
+    pub artifact_id: String,
+    #[serde(default, alias = "to_type")]
+    pub target_type: Option<String>,
+    #[serde(alias = "to_id")]
+    pub target_id: String,
+    #[serde(default)]
+    pub completeness: Option<String>,
+    #[serde(default)]
+    pub conformance: Option<String>,
+}
+
+/// `realizes`' one body, for the tool and for a `draw_edges` item (reflow2's `realizes_on`): the target's type is
+/// resolved, then the link drawn keeping what it holds. The link as stored.
+pub fn realizes_link(batch: &mut Batch, a: Realizes) -> Result<graph::Link, Refused> {
+    let target_type = crate::typed_links::govern::resolved(
+        &*batch,
+        a.target_type.as_deref(),
+        &a.target_id,
+        "target_type",
+    )?;
+    realizes(
+        batch,
+        &a.artifact_id,
+        &target_type,
+        &a.target_id,
+        a.completeness.as_deref(),
+        a.conformance.as_deref(),
+    )?;
+    batch
+        .link("REALIZES", &a.artifact_id, &a.target_id)?
+        .ok_or_else(|| {
+            Refused::Failure(format!(
+                "the REALIZES from '{}' to '{}' was not stored",
+                a.artifact_id, a.target_id
+            ))
+        })
+}
+
 /// Draw `REALIZES` from a file to what it realizes, keeping what a link already there holds and setting only the
 /// values given (reflow2's `realizes`, through `draw_edge_keeping`). Answers the link's properties as stored.
 /// `graph` refuses a missing end and a target the schema does not allow, in reflow2's words.

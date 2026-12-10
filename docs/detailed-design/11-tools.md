@@ -356,6 +356,18 @@ flo2-core does not keep (`list::EDITS`, applied as the list is read, so `list.js
 section 8). `tests/names_only_served.rs` holds it: every string in the crates' code is read for a name among
 reflow2's 200 tools that is not served, and every description for one that is not kept.
 
+On 2026-12-09 the owner settled how `draw_edges` comes: in two changes, the first running 25 of reflow2's 30 typed
+link tools and refusing the other five as not run yet (detailed design 6). An item's arguments are checked before
+its tool's body runs, as the call path checks a call's, against the arguments reflow2's program checked it against
+(`link_tools.json`, captured with `list.json`'s rules: as found, edited where a description names a tool flo2-core
+does not keep, says a line of reasoning is read, or names a helper `draw_edges` does not run yet, in
+`link_tools::EDITS` and `UNTIL_RUN`). For the 22 not served on their own the refusal says the arguments do not fit
+the arguments `draw_edges` takes for that tool, since no list publishes them, and leaves out the advice about a
+client's tool list; for the three served it is reflow2's, with that advice by the way the caller connected, which a
+handler is now given (`Given::transport`). Each item's reply is shaped by the code that shapes the served tools'
+(`on_kinds::typed_links`), and a refused link of a type that does not join its two ends names what does, as for
+the served ones. The differences are listed in interface 10, section 8.
+
 On 2026-12-08 the owner also settled what `describe_schema` asked about one tool says of lessons until build 6 of 8
 brings them: reflow2's shape (`count` 0, `items` empty), with `none_because` saying this build does not read a
 design's lessons yet, so none is listed whether or not the design holds one. The difference is listed in interface 10,

@@ -288,7 +288,7 @@ pub const EDITS: &[(&str, &str, &str)] = &[
 ];
 
 /// Every description in an entry's arguments, each to be edited in place.
-fn descriptions_in<'a>(map: &'a mut Map<String, Value>, out: &mut Vec<&'a mut String>) {
+pub(crate) fn descriptions_in<'a>(map: &'a mut Map<String, Value>, out: &mut Vec<&'a mut String>) {
     for (key, value) in map.iter_mut() {
         match value {
             Value::String(text) if key == "description" => out.push(text),

@@ -13,7 +13,9 @@
 use graph::{Design, GraphError, Reader, Rule, Scope, Value};
 
 pub mod acting;
+pub mod draw;
 pub mod govern;
+pub mod link_tools;
 pub mod reasoning;
 pub mod review;
 pub mod signature;

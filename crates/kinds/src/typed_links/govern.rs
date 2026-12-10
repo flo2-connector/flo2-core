@@ -21,9 +21,10 @@ use crate::{Refused, checked};
 /// The link from a record to the ruling that shapes it.
 pub const GOVERNED_BY: &str = "GOVERNED_BY";
 
-/// `governed_by`'s arguments (reflow2's `GovernedByReq`).
+/// `governed_by`'s arguments (reflow2's `GovernedByReq`, whose name a refusal of arguments that are not an object
+/// gives).
 #[derive(Debug, Clone, Default, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(expecting = "struct GovernedByReq", deny_unknown_fields)]
 pub struct GovernedBy {
     #[serde(default, alias = "node_type")]
     pub from_type: Option<String>,
@@ -65,9 +66,10 @@ pub struct Governed {
     pub settled_question_prose: Option<SettledQuestionProse>,
 }
 
-/// `authored_by`'s arguments (reflow2's `AuthoredByReq`).
+/// `authored_by`'s arguments (reflow2's `AuthoredByReq`, whose name a refusal of arguments that are not an object
+/// gives).
 #[derive(Debug, Clone, Default, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(expecting = "struct AuthoredByReq", deny_unknown_fields)]
 pub struct AuthoredBy {
     #[serde(default, alias = "node_type")]
     pub from_type: Option<String>,
