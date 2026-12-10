@@ -8,8 +8,8 @@
 //! `add_change_event`, on 2026-12-09 (the last two with the design held in memory, so reflow2 measured no file, as
 //! flo2-core's choice K6 has it); `captured/typed_links.json` the same for `add_decision`, `governed_by`,
 //! `authored_by`, `review_relations` and the guards on a link of a line of reasoning, on 2026-12-09, in memory;
-//! `captured/draw_edges.json` the same for `draw_edges` and the 25 typed link tools it runs here, on 2026-12-09, in
-//! memory. Each call is made here through the
+//! `captured/draw_edges.json` the same for `draw_edges` and the first 25 typed link tools it runs here, and
+//! `captured/draw_edges_five.json` for the other five, on 2026-12-09, in memory. Each call is made here through the
 //! argument check and the handler, as `callpath` makes it, each in a batch of its own committed only on a reply, on
 //! the same records. The design's id is masked on both sides. Two parts of reflow2's replies come later in
 //! flo2-core and are left out: the `cues` block, and a hint held back because the same batch already gave it (both
@@ -32,6 +32,7 @@ const ARTIFACTS: &str = include_str!("captured/artifacts.json");
 const ADD_CHANGE_EVENT: &str = include_str!("captured/add_change_event.json");
 const TYPED_LINKS: &str = include_str!("captured/typed_links.json");
 const DRAW_EDGES: &str = include_str!("captured/draw_edges.json");
+const DRAW_EDGES_FIVE: &str = include_str!("captured/draw_edges_five.json");
 
 /// reflow2's words as flo2-core gives them, where reflow2 points to a tool flo2-core does not keep: a reply names no
 /// such tool (interface 10, rule 7; the owner's word of 2026-12-09). reflow2 points to `add_contributor`,
@@ -833,11 +834,7 @@ fn the_typed_links_and_add_decision_answer_as_reflow2_answered() {
 /// tool as an item to send again, not a tool to call.
 fn as_an_item_here(error: &str, tool: &str) -> String {
     let mut words = kept_tools_only(error);
-    for (_, reflow2s, ours) in tools::link_tools::EDITS.iter().copied().chain(
-        tools::link_tools::UNTIL_RUN
-            .iter()
-            .map(|&(t, w, o, _)| (t, w, o)),
-    ) {
+    for &(_, reflow2s, ours) in tools::link_tools::EDITS {
         words = words.replace(&reflow2s.replace('\n', " "), &ours.replace('\n', " "));
     }
     if find(tool).is_none() {
@@ -974,21 +971,210 @@ fn draw_edges_answers_as_reflow2_answered() {
             ("status", "asked"),
         ],
     );
+    let captured = draw_edges_here(DRAW_EDGES);
+    let out = compare(&f, &captured, &[], |_, _| {});
+    assert!(
+        out.is_empty(),
+        "{} differences:\n{}",
+        out.len(),
+        out.join("\n")
+    );
+}
+
+#[test]
+fn draw_edges_runs_the_other_five_as_reflow2_did() {
+    // `constrains`, `contain_component`, `move_component`, `part_of_flow` and `schedule_for`: each does more than draw
+    // one link, so each has a capture of its own, on a design made for them.
+    let f = Fixture::new();
+    let call = |tool: &str, args: Value| {
+        f.call(tool, &args)
+            .unwrap_or_else(|words| panic!("{tool}: {words}"));
+    };
+    let made = "Made for the capture.";
+    let filled = "Filled for the capture.";
+    call(
+        "add_requirement",
+        json!({"id": "req:a", "name": "No reading is lost",
+        "statement": "Every reading taken reaches the store."}),
+    );
+    call(
+        "add_requirement",
+        json!({"id": "req:b", "name": "Readings arrive in order",
+        "statement": "Readings reach the store in the order they were taken."}),
+    );
+    call(
+        "add_capability",
+        json!({"id": "cap:a", "name": "Store each reading",
+        "description": "Each reading is written to the store."}),
+    );
+    call(
+        "add_capability",
+        json!({"id": "cap:b", "name": "Order the readings",
+        "description": "Readings are put in the order taken."}),
+    );
+    // reflow2's setup made these with `create_node`, which flo2-core does not serve yet, with these properties.
+    for (id, name, level) in [
+        ("comp:a", "The frame", None),
+        ("comp:b", "The pump", None),
+        ("comp:c", "The valve", None),
+        ("comp:sub", "The pump set", Some("subsystem")),
+        ("comp:sys", "The plant", Some("system")),
+        ("comp:odd", "The widget", Some("widget")),
+    ] {
+        let mut pairs = vec![("name", name), ("purpose", filled), ("description", made)];
+        if let Some(level) = level {
+            pairs.push(("level", level));
+        }
+        f.put("Component", id, &pairs);
+    }
+    f.put(
+        "Interface",
+        "if:a",
+        &[("name", "Reading feed"), ("description", made)],
+    );
+    f.put(
+        "Project",
+        "proj:a",
+        &[("name", "The plant"), ("description", made)],
+    );
+    f.put(
+        "Flow",
+        "flow:a",
+        &[
+            ("name", "Put the pump set together"),
+            ("flow_type", "assembly"),
+            ("description", made),
+        ],
+    );
+    f.put(
+        "DesignRule",
+        "rule:dr",
+        &[
+            ("name", "Nothing heavier than it must be"),
+            ("statement", "Every part is as light as it can be."),
+            ("description", made),
+        ],
+    );
+    f.put(
+        "Question",
+        "q:a",
+        &[
+            ("name", "When is the pump set due?"),
+            ("question", "When is the pump set due?"),
+            ("status", "asked"),
+        ],
+    );
+    call(
+        "add_constraint",
+        json!({"id": "con:a", "name": "Mass", "statement": "The pump set weighs at most 100 kg.",
+        "quantity": "mass", "unit": "kg", "limit": 100.0}),
+    );
+    for (id, name, sequence) in [
+        ("ep:a", "First increment", 1),
+        ("ep:b", "Second increment", 2),
+    ] {
+        call(
+            "add_epoch",
+            json!({"id": id, "name": name, "sequence": sequence,
+            "epoch_type": "milestone", "description": made}),
+        );
+    }
+    call(
+        "add_release",
+        json!({"id": "rel:a", "name": "First cut", "description": made}),
+    );
+    // A ladder of the design's own, made just before the cases that read it, as reflow2's setup made it.
+    let own_ladder = |label: &str, f: &Fixture| {
+        if label != "dh move own ladder skip" {
+            return;
+        }
+        let mut batch = f.batch();
+        let ladder = ["part", "assembly", "machine"]
+            .iter()
+            .map(|r| GraphValue::String((*r).to_string()))
+            .collect();
+        let project: Properties = [
+            (
+                "name",
+                GraphValue::String("The plant, by its own ladder".into()),
+            ),
+            ("description", GraphValue::String(made.into())),
+            ("decomposition_levels", GraphValue::List(ladder)),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.to_string(), v))
+        .collect();
+        batch
+            .put_record("Project", "proj:l", project, Expect::New)
+            .unwrap();
+        batch.commit().unwrap();
+        for (id, name, level) in [
+            ("comp:part", "A bolt", "part"),
+            ("comp:mach", "The press", "machine"),
+        ] {
+            f.put(
+                "Component",
+                id,
+                &[
+                    ("name", name),
+                    ("purpose", filled),
+                    ("description", made),
+                    ("level", level),
+                ],
+            );
+        }
+    };
+    let captured = draw_edges_here(DRAW_EDGES_FIVE);
+    let out = compare(&f, &captured, &[], own_ladder);
+    assert!(
+        out.is_empty(),
+        "{} differences:\n{}",
+        out.len(),
+        out.join("\n")
+    );
+}
+
+/// reflow2's `draw_edges` replies in `captured` as flo2-core gives them: a link type is offered with the served tools
+/// that draw it (rule 7), as in the typed links' capture; a refusal names flo2-core's version where reflow2 names its
+/// own; and each failed item's words are an item's here (`as_an_item_here`).
+fn draw_edges_here(captured: &str) -> String {
     let runs = kinds::typed_links::draw::RUNS.join(", ");
     let not_a_helper = |tool: &str| {
         format!("`{tool}` is not a typed edge helper `draw_edges` runs. It runs: {runs}.")
     };
-    // A link type is offered with the served tools that draw it (rule 7), as in the typed links' capture; and a
-    // refusal names flo2-core's version where reflow2 names its own.
-    let served = DRAW_EDGES
+    let served = captured
         .replace(
             "draw it with `depends_on` or `review_relations`",
             "draw it with `review_relations`",
         )
         .replace("draw it with `invalidates`", "draw it with `create_edge`")
+        .replace("draw it with `pin_at_epoch`", "draw it with `create_edge`")
+        .replace(
+            "draw it with `contain_component` or `contains` or `move_component`",
+            "draw it with `create_edge`",
+        )
         .replace(
             "this server (0.105.0)",
             &format!("this server ({})", env!("CARGO_PKG_VERSION")),
+        );
+    // A move's note on the levels says what is true and names no tool flo2-core does not keep (`add_component`,
+    // `hierarchy_issues`).
+    let served = served
+        .replace(
+            " Set the levels with add_component; hierarchy_issues is the authority.",
+            "",
+        )
+        .replace(
+            " — the containment is inverted and hierarchy_issues will report level_mismatch.",
+            " — the containment is inverted, a level_mismatch.",
+        )
+        .replace(
+            " — hierarchy_issues will report missing_intermediate_level.",
+            " — a missing_intermediate_level.",
+        )
+        .replace(
+            "The move was made; hierarchy_issues reports this as unknown_level.",
+            "The move was made, and this is an unknown_level.",
         );
     let mut captured: Vec<Value> = serde_json::from_str(&served).unwrap();
     for case in &mut captured {
@@ -1029,27 +1215,15 @@ fn draw_edges_answers_as_reflow2_answered() {
             let ours = if ["verifies", "gate_on"].contains(&tool.as_str())
                 || error.contains("is not a typed edge helper")
             {
-                // flo2-core runs 25 of reflow2's typed link tools so far, and points to `create_edges` once it is
-                // served (interface 10, rule 7).
+                // flo2-core points to `create_edges` once it is served (interface 10, rule 7).
                 not_a_helper(&tool)
-            } else if kinds::typed_links::draw::NOT_YET.contains(&tool.as_str()) {
-                format!(
-                    "`{tool}` is a typed edge helper `draw_edges` does not run in flo2-core yet. It runs: {runs}."
-                )
             } else {
                 as_an_item_here(&error, &tool)
             };
             failure["error"] = json!(ours);
         }
     }
-    let captured = serde_json::to_string(&captured).unwrap();
-    let out = compare(&f, &captured, &[], |_, _| {});
-    assert!(
-        out.is_empty(),
-        "{} differences:\n{}",
-        out.len(),
-        out.join("\n")
-    );
+    serde_json::to_string(&captured).unwrap()
 }
 
 /// Make each captured call here, in order, and say where each answer differs from reflow2's. `before` makes reflow2's

@@ -53,7 +53,7 @@ The shared part, `common`:
 | `fields.rs` | a field required to create and optional to revise; a null that unsets a field, and the fields that cannot be unset; the optional-field setters; the revise-or-create write (decided 2026-12-08): in one batch, read the record, and if it is there keep its stored fields and lay the call's over them, else put it as new | `service.rs` `RequiredFields`, `nulls.rs`, `capture.rs` setters; `graph.rs` `upsert_node` |
 | `owners_word.rs` | the table of which statuses settle intent; an approver who must exist; signing as approver; the note when a status move carries nobody's name | `settles.rs`, `capture.rs` approver helpers, `intent.rs` |
 | `near_match.rs` | the near-match check: the four numbers, which hits may refuse, the three ways on (sharpen, `distinct_from`, `replaces`), and the refusal in reflow2's words (choice K2) | `capture.rs` `search_first`, `refuse_unless_deliberate`, `check_replaces`, `keep_the_choice`; `supersede.rs` |
-| `keep_prior.rs` | keeping a revised record's earlier content as a snapshot, when no snapshot already holds it (choice K3) | `temporal.rs` `preserve_prior_state`, `prior_state_coverage`; `capture.rs` `revision_of` |
+| `keep_prior.rs` | keeping a revised record's earlier content as a snapshot, when no snapshot already holds it (choice K3); a record's snapshots, oldest first | `temporal.rs` `preserve_prior_state`, `prior_state_coverage`, `snapshots_of`; `capture.rs` `revision_of` |
 | `prose.rs` | a status that has moved past its prose; a settled question whose prose still reads open; a name that still reads open | `prose_currency.rs` |
 | `drawn.rs` | the reply's sentences for links drawn and already present | `drawn_edges.rs` |
 | `resolve.rs` | the type of the record an id names, when a call leaves it out: given, it is used; held by one type, that type; held by several, refused in reflow2's words, naming the argument to pass; held by none, refused in reflow2's words, except for a link tool that names a usual type for that end, which takes it, so the missing record is refused by the link's own check as in reflow2 (`resolve_node_type_or`). Used by `kinds`' link tools and by `tools`' handlers, so there is one copy (added 2026-12-08, when `graph`'s link was given its end types) | `service.rs` `resolve_node_type`, `resolve_node_type_or` |
@@ -200,16 +200,38 @@ smaller requirement decomposed; an owner who is a contributor, named by id; a fi
 missing end named by type). Each item runs its tool's own body, so its checks, words and reply are the tool's; a
 later item reads an earlier one's write; each item has a mark of its own, so a failed one leaves nothing behind
 while the rest are tried; `check_only` and any failure go back to the first mark. `tools` checks an item's
-arguments first, against the arguments reflow2's program checked it against (the aliases in, `echo` out). The five
-that do more of their own (`constrains`, `contain_component`, `move_component`, `part_of_flow`, `schedule_for`)
-are refused, saying `draw_edges` does not run them yet; they come next. Differences, each decided:
+arguments first, against the arguments reflow2's program checked it against (the aliases in, `echo` out).
+
+The other five, which do more of their own, were added the same day, so `draw_edges` runs all 30:
+
+- `constrains` (`typed_links::link_tools`) draws the link as `add_constraint` draws each of its targets, through
+  the one function both use (`constraint::draw_constrains`): the stored link keeps what the call leaves out, a
+  basis or source counts only with a contribution, and a contribution must be a finite number.
+- `move_component` and `contain_component` (`typed_links::spine`) put a component under one parent on the
+  containment spine, detaching every other parent it had (a Project included) and naming each, with a note that
+  the old containment is design history when one came off. The note on the levels ranks both ends on the design's
+  own ladder (the first Project by id that declares `decomposition_levels`, or reflow2's five rungs), and says it,
+  never refusing.
+- `part_of_flow` (`typed_links::flow_step`) makes a capability a step of a flow, with a link to each part it puts
+  together and each join it makes. Every id is checked first and each wrong one named, with what it is, in one
+  refusal; the reply names each link to a part or join, drawn or already there, and `draw_edges` counts them among
+  what it drew.
+- `schedule_for` (`typed_links::schedule`) schedules a requirement, capability or question for an epoch or release,
+  `expected` unless the call says `required`. Changing a claim's modality is refused unless the moment's latest
+  snapshot holds its plan as it stands (`keep_prior::snapshots_of`); adding to a plan is free.
+
+Differences, each decided:
 
 - A helper flo2-core does not serve on its own has no published arguments, so the refusal of an item's arguments
   says they do not fit the arguments `draw_edges` takes for it, without the advice about a client's tool list;
   the three served keep reflow2's words (the owner's word of 2026-12-09).
 - An item names its tool as an item to send again, where reflow2 says to call it (rule 7).
-- reflow2's refusal of a name it does not run lists all 30 and points to `create_edges`; here it lists the 25, and
-  the pointer waits for `create_edges` to be served (rule 7). The two retired helpers reflow2 still answers for
+- reflow2's refusal of a name it does not run lists all 30 and points to `create_edges`; here it lists the 30 too,
+  and the pointer waits for `create_edges` to be served (rule 7).
+- A move's note on the levels names no tool: where reflow2 says to set the levels with `add_component` and that
+  `hierarchy_issues` will report the mismatch, tools flo2-core does not keep, it says what the mismatch is
+  (`level_mismatch`, `missing_intermediate_level`, `unknown_level`) (rule 7; the owner's word of 2026-12-09 that a
+  refusal or note says what is true). The two retired helpers reflow2 still answers for
   (`verifies`, `gate_on`) were never flo2-core's, and are names it does not run.
 - A claim that argues for a link (`argued_by`) is stored and must name a record, and is not read beside the link
   (decided 2026-12-03).
@@ -295,7 +317,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | `temporal.rs` keeping earlier content, `capture.rs` `revision_of` | `common/keep_prior.rs`, reading by `target_id` (K3) |
 | `prose_currency.rs`, `drawn_edges.rs` | `common/prose.rs`, `common/drawn.rs` |
 | `attribution.rs` (the writer's credit, drawn when the call lets go of the design) | `common/credit.rs`, asked by `callpath` before the commit (interface 4, section 8) |
-| `relate.rs`, `bulk_edges.rs` and the 30 link helpers | the typed links unit |
+| `relate.rs`, `bulk_edges.rs` and the 30 link helpers, with `hierarchy.rs`'s move, `flow.rs`'s step and `temporal.rs`'s schedule and its guard | the typed links unit |
 | `artifact.rs`, `budget.rs`, `balance.rs`, `operate.rs`, `claims.rs`, `genesis.rs`, `alternatives.rs`, `verify.rs`, the `temporal.rs` change-event and epoch parts | their units |
 | `measure.rs` (a file's checksum from disk) | not carried, to start (K6) |
 | the far design's export, read for a link to another design | not carried (K5) |

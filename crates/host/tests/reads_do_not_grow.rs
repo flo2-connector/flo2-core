@@ -32,9 +32,9 @@ const DESIGN_ID: &str = "0123456789abcdef";
 
 /// A design of `size` records: half requirements in a chain of DEPENDS_ON links, half capabilities each satisfying
 /// one, plus the contributor who writes, one record about a pump (the only one a search for "pump" finds), a
-/// decision that requirement is governed by, and a component.
+/// decision that requirement is governed by, two components and a flow.
 fn document(size: usize) -> Value {
-    let pairs = (size - 4) / 2;
+    let pairs = (size - 6) / 2;
     let mut nodes = vec![
         json!({"node_type": "Contributor", "node_id": "who:tester", "properties": {"name": "Tester"}}),
         json!({"node_type": "Requirement", "node_id": "req:the-pump",
@@ -43,6 +43,10 @@ fn document(size: usize) -> Value {
                "properties": {"name": "Power comes from the mains", "decision": "The system runs on mains power."}}),
         json!({"node_type": "Component", "node_id": "comp:frame",
                "properties": {"name": "Frame", "purpose": "Holds every part."}}),
+        json!({"node_type": "Component", "node_id": "comp:valve",
+               "properties": {"name": "Valve", "purpose": "Lets the water through."}}),
+        json!({"node_type": "Flow", "node_id": "flow:make",
+               "properties": {"name": "Put the frame together", "flow_type": "assembly"}}),
     ];
     let mut edges =
         vec![json!({"edge_type": "GOVERNED_BY", "from_id": "req:the-pump", "to_id": "dec:power"})];
@@ -445,15 +449,35 @@ fn measure(size: usize) -> Measured {
         "evidence": "Ten waits on twenty."}]}),
     );
     // Many typed links in one call, each through its own tool's body: a decision, a decomposition walked up for a
-    // circle, an allocation and a satisfaction.
+    // circle, an allocation and a satisfaction; a spend on a budget, a component moved on the spine (reading the
+    // design's ladder), a step of a flow with its part, and an item scheduled for an epoch. Then the item's claim
+    // moved from `expected` to `required`, which reads whether the epoch's plan is on the record: it is not, so the
+    // item fails and nothing is written.
     write(
         "draw_edges",
         json!({"edges": [
             {"tool": "governed_by", "arguments": {"from_id": "req:00020", "to_id": "dec:power"}},
             {"tool": "decomposes", "arguments": {"from_id": "req:00020", "to_id": "req:00010"}},
             {"tool": "allocate", "arguments": {"from_id": "cap:00001", "to_id": "comp:frame"}},
-            {"tool": "satisfies", "arguments": {"from_id": "cap:00002", "to_id": "req:00010"}}
+            {"tool": "satisfies", "arguments": {"from_id": "cap:00002", "to_id": "req:00010"}},
+            {"tool": "constrains", "arguments": {"constraint_id": "con:the-valve-is-quick", "target_id": "comp:valve",
+                                                 "contribution": 0.4, "unit": "s"}},
+            {"tool": "move_component", "arguments": {"child_id": "comp:valve", "new_parent_id": "comp:frame"}},
+            {"tool": "part_of_flow", "arguments": {"capability_id": "cap:00001", "flow_id": "flow:make",
+                                                   "step_order": 1, "puts_together": ["comp:valve"]}},
+            {"tool": "schedule_for", "arguments": {"item_id": "req:00020", "target_id": "epoch:two"}}
         ]}),
+    );
+    held.insert(
+        "draw_edges moving a plan",
+        call(
+            &program,
+            &design,
+            "draw_edges",
+            json!({"edges": [{"tool": "schedule_for", "arguments": {"item_id": "req:00020",
+            "target_id": "epoch:two", "modality": "required"}}]}),
+            &tester,
+        ),
     );
     let mut whole_type = BTreeMap::new();
     whole_type.insert(

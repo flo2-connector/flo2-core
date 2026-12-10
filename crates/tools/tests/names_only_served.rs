@@ -79,16 +79,16 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
     ),
     (
         "kinds/src/typed_links/draw.rs",
-        "the typed link tools `draw_edges` runs, which an item names (in `RUNS` and the table that runs them), and \
-         the five it does not run yet, named only to say so (`NOT_YET`): an item to send, not a tool to call",
+        "the typed link tools `draw_edges` runs, which an item names (in `RUNS` and the table that runs them): an \
+         item to send, not a tool to call",
         &[
             ("allocate", 2),
             ("answers", 2),
             ("calibrated_against", 2),
             ("complies_with", 2),
-            ("constrains", 1),
+            ("constrains", 2),
             ("consumes", 2),
-            ("contain_component", 1),
+            ("contain_component", 2),
             ("contains", 2),
             ("decomposes", 2),
             ("depends_on", 2),
@@ -96,10 +96,10 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
             ("documents", 2),
             ("imposes", 2),
             ("invalidates", 2),
-            ("move_component", 1),
+            ("move_component", 2),
             ("operates_in", 2),
             ("owned_by", 2),
-            ("part_of_flow", 1),
+            ("part_of_flow", 2),
             ("performed_in", 2),
             ("pin_at_epoch", 2),
             ("precedes", 2),
@@ -107,7 +107,7 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
             ("release_includes", 2),
             ("require_resource", 2),
             ("satisfies", 2),
-            ("schedule_for", 1),
+            ("schedule_for", 2),
             ("violates_rule", 2),
         ],
     ),
@@ -116,6 +116,12 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         "the item a refusal says to send again, in `draw_edges` (`as_an_item`), and the tool `owners_word` names in \
          its refusal, which `as_an_item` turns into the item",
         &[("owned_by", 2)],
+    ),
+    (
+        "kinds/src/typed_links/spine.rs",
+        "reflow2's name for what refuses a component containing itself (`Component.move_component`): the item, not \
+         a tool to call",
+        &[("move_component", 1)],
     ),
     (
         "kinds/src/typed_links/signature.rs",
@@ -186,8 +192,8 @@ const NOT_READ: &[(&str, &str)] = &[
     ),
     (
         "tools/src/link_tools.rs",
-        "its `EDITS` and `UNTIL_RUN` hold reflow2's words beside flo2-core's; the descriptions a `draw_edges` item is \
-         checked against are read below",
+        "its `EDITS` hold reflow2's words beside flo2-core's; the descriptions a `draw_edges` item is checked \
+         against are read below",
     ),
 ];
 

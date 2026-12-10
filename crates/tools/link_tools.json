@@ -1,5 +1,5 @@
 {
- "captured_from": "reflow2-mcp 0.105.0, its installed program: the input schema its tool router holds for each typed link tool draw_edges runs in flo2-core, the one reflow2's draw_edges checks an item's arguments against (without the `echo` its tool list adds), read on 2026-12-09",
+ "captured_from": "reflow2-mcp 0.105.0, its installed program: the input schema its tool router holds for each of the 30 typed link tools draw_edges runs, the one reflow2's draw_edges checks an item's arguments against (without the `echo` its tool list adds), read on 2026-12-09",
  "tools": [
   {
    "name": "allocate",
@@ -260,6 +260,112 @@
    }
   },
   {
+   "name": "constrains",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "basis": {
+      "default": null,
+      "description": "`estimated` (default) / `evidence` / `measured`.",
+      "enum": [
+       "estimated",
+       "evidence",
+       "measured",
+       null
+      ],
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "constraint_id": {
+      "description": "The Constraint (`con:…`) that limits the target — the source of the CONSTRAINS edge. A\n`DesignRule` binding what it governs is accepted too.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "from_id",
+       "node_id"
+      ]
+     },
+     "constraint_type": {
+      "default": null,
+      "description": "The `constraint_id` node's type — `Constraint` or `DesignRule`.\nOptional: resolved from the id when omitted (the id prefix names the\ntype); an id held by more than one type is REFUSED, never guessed — pass\nit then. Any type the schema accepts at this end is accepted here: a\ntyped tool is never narrower than its schema.",
+      "type": [
+       "string",
+       "null"
+      ],
+      "x-reflow2-aliases": [
+       "from_type"
+      ]
+     },
+     "contribution": {
+      "default": null,
+      "description": "This target's spend, in the Constraint's quantity unit. Omitted =\nparticipates but unstated; budget_report reports it, never zeroes it.\nMay be NEGATIVE: a reclaim or credit (space stacked back, mass removed)\nis a contribution below zero and rolls into the total like any other.",
+      "format": "double",
+      "type": [
+       "number",
+       "null"
+      ]
+     },
+     "measured_at": {
+      "default": null,
+      "description": "WHEN the contribution was observed. Pass it whenever `basis` is\n`measured` — that is the strongest claim the schema offers and the only\none that goes stale, and `budget_report` lists an undated measurement\nrather than treating it as fresh. An estimate does not decay and needs\nno date.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "note": {
+      "default": null,
+      "description": "WHY this Constraint binds this target — the sentence a later reader\nneeds and the one this call could not carry until now.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "source": {
+      "default": null,
+      "description": "WHO OR WHAT the contribution came from — the measuring tool or Artifact (an IFC take-off,\na ray trace), the check that computed it, or the Contributor who estimated it, by id where\none exists. With `basis: measured` this is a measurement; a number with no source is named\nby budget_report as unsourced.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "target_id": {
+      "description": "The constrained node; its type is `target_type`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "to_id"
+      ]
+     },
+     "target_type": {
+      "default": null,
+      "description": "The spender's node type — anything can spend (Component mass,\nInterface latency, Resource cost).\nOptional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+      "type": [
+       "string",
+       "null"
+      ],
+      "x-reflow2-aliases": [
+       "to_type"
+      ]
+     },
+     "unit": {
+      "default": null,
+      "description": "The unit `contribution` is in, so it can be COMPARED with the Constraint's rather than\ntrusted: a contribution in another unit is reported and left out of the total.",
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "constraint_id",
+     "target_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
    "name": "consumes",
    "inputSchema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -286,6 +392,35 @@
       "type": "string",
       "x-reflow2-aliases": [
        "interface_id"
+      ]
+     }
+    },
+    "required": [
+     "from_id",
+     "to_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "contain_component",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "from_id": {
+      "description": "The PARENT `Component`.\n⚠️ Direction is the opposite of `decomposes`, which takes the child first.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "parent_id",
+       "node_id"
+      ]
+     },
+     "to_id": {
+      "description": "The CHILD `Component` being contained.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "child_id"
       ]
      }
     },
@@ -680,6 +815,36 @@
    }
   },
   {
+   "name": "move_component",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "child_id": {
+      "description": "The Component to move.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "from_id",
+       "node_id"
+      ]
+     },
+     "new_parent_id": {
+      "description": "The Component it should be contained by afterwards. Every OTHER parent\nit currently has is detached, and the reply names them.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "to_id",
+       "parent_id"
+      ]
+     }
+    },
+    "required": [
+     "child_id",
+     "new_parent_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
    "name": "operates_in",
    "inputSchema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -758,6 +923,60 @@
     "required": [
      "from_id",
      "contributor_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "part_of_flow",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "capability_id": {
+      "description": "The Capability (`cap:…`) that is a step of the flow.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "from_id",
+       "node_id"
+      ]
+     },
+     "closes": {
+      "default": [],
+      "description": "The JOINS this step makes — after it, what each Interface says must\nhold there holds — as Interface ids (`ifc:…`): one CLOSES from the step\nto each. Every id must name an Interface, or the WHOLE call is refused\nnaming each one that does not, and nothing is written. Additive, like\n`puts_together`.",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "flow_id": {
+      "description": "The Flow (`flow:…`, from `add_flow`) the capability is a step of.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "to_id"
+      ]
+     },
+     "puts_together": {
+      "default": [],
+      "description": "The PARTS this step puts together — places, joins or assembles —\nas Component ids (`cmp:…`): one PUTS_TOGETHER from the step to each.\nEvery id must name a Component, or the WHOLE call is refused naming\neach one that does not, and nothing is written. Additive: a part an\nearlier call named and this one leaves out is kept (`delete_edge`\ntakes one away).",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "step_order": {
+      "default": null,
+      "description": "Position of this capability within the flow. Steps without one are\nlisted after the ordered ones, and the flow report says so.",
+      "format": "int64",
+      "type": [
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "capability_id",
+     "flow_id"
     ],
     "type": "object"
    }
@@ -1127,6 +1346,79 @@
     "required": [
      "from_id",
      "to_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "schedule_for",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "item_id": {
+      "description": "The scheduled item; its type is `item_type`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "from_id",
+       "node_id"
+      ]
+     },
+     "item_type": {
+      "default": null,
+      "description": "`Requirement`, `Capability` or `Question` — the thing that is due.\n\nA `Question` is how the RESOLUTION OF A GAP gets scheduled. Gaps\nthemselves are recomputed every run and are not nodes, so there is\nnothing to hang a schedule on; the Question `gap_to_prompt` mints when a\ngap is put to somebody IS the durable thing, and it is delivered when it\nis answered.\nOptional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+      "type": [
+       "string",
+       "null"
+      ],
+      "x-reflow2-aliases": [
+       "from_type",
+       "node_type"
+      ]
+     },
+     "modality": {
+      "default": null,
+      "description": "`expected` (a plan, the default) or `required` (an obligation whose\nmiss at arrival is a violation). There is no `achieved`.",
+      "enum": [
+       "expected",
+       "required",
+       null
+      ],
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "recorded_at": {
+      "default": null,
+      "description": "When this scheduling claim was made.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "target_id": {
+      "description": "The moment scheduled for; its type is `target_type`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "to_id"
+      ]
+     },
+     "target_type": {
+      "default": null,
+      "description": "`DesignEpoch` (time axis) or `Release` (capability-increment axis).\nOptional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+      "type": [
+       "string",
+       "null"
+      ],
+      "x-reflow2-aliases": [
+       "to_type"
+      ]
+     }
+    },
+    "required": [
+     "item_id",
+     "target_id"
     ],
     "type": "object"
    }

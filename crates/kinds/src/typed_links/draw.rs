@@ -8,11 +8,11 @@
 //! write, as a second call would. A failed item leaves nothing of its own behind. If any item failed, or the call
 //! asked only to check, the batch goes back to where it was.
 //!
-//! flo2-core runs 25 of reflow2's 30 typed link tools so far ([`RUNS`]); the other five ([`NOT_YET`]) are refused,
-//! saying so. reflow2's refusal of a name it does not run ends by pointing to `create_edges`; that sentence waits for
-//! the tool to be served (interface 10, rule 7). The two retired link tools reflow2 still answers for (`verifies`,
-//! `gate_on`) were never flo2-core's, and are refused as any other name it does not run. Whether a write turned a
-//! claim refuted is not watched: that needs the reasoning evaluator (decided on 2026-12-03).
+//! flo2-core runs all 30 of reflow2's typed link tools ([`RUNS`]). reflow2's refusal of a name it does not run ends
+//! by pointing to `create_edges`; that sentence waits for the tool to be served (interface 10, rule 7). The two
+//! retired link tools reflow2 still answers for (`verifies`, `gate_on`) were never flo2-core's, and are refused as
+//! any other name it does not run. Whether a write turned a claim refuted is not watched: that needs the reasoning
+//! evaluator (decided on 2026-12-03).
 
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
@@ -20,19 +20,24 @@ use serde_json::Value as Json;
 
 use graph::Batch;
 
+use super::flow_step::part_of_flow;
 use super::govern::{AuthoredBy, Governed, GovernedBy, authored_by, governed_by};
 use super::link_tools::{self as tools, Linked};
+use super::schedule::schedule_for;
+use super::spine::{contain_component, move_component};
 use crate::Refused;
 use crate::artifact::register::{Realizes, realizes_link};
 
-/// The typed link tools `draw_edges` runs, by name, in reflow2's order.
+/// The typed link tools `draw_edges` runs, by name, in reflow2's order: all 30 of reflow2's `HELPERS`.
 pub const RUNS: &[&str] = &[
     "allocate",
     "answers",
     "authored_by",
     "calibrated_against",
     "complies_with",
+    "constrains",
     "consumes",
+    "contain_component",
     "contains",
     "decomposes",
     "depends_on",
@@ -41,8 +46,10 @@ pub const RUNS: &[&str] = &[
     "governed_by",
     "imposes",
     "invalidates",
+    "move_component",
     "operates_in",
     "owned_by",
+    "part_of_flow",
     "performed_in",
     "pin_at_epoch",
     "precedes",
@@ -51,16 +58,8 @@ pub const RUNS: &[&str] = &[
     "release_includes",
     "require_resource",
     "satisfies",
-    "violates_rule",
-];
-
-/// reflow2's typed link tools `draw_edges` does not run in flo2-core yet.
-pub const NOT_YET: &[&str] = &[
-    "constrains",
-    "contain_component",
-    "move_component",
-    "part_of_flow",
     "schedule_for",
+    "violates_rule",
 ];
 
 /// One item: a typed link tool, by name, and its own arguments (reflow2's `DrawEdgeItem`).
@@ -160,6 +159,7 @@ fn parse<T: DeserializeOwned>(tool: &str, arguments: &Json) -> Result<T, Refused
 /// Run one typed link tool's own body (reflow2's `run_helper`).
 pub fn draw_one(batch: &mut Batch, tool: &str, arguments: &Json) -> Result<Drew, Refused> {
     let linked = |r: Result<Linked, Refused>| r.map(Drew::Linked);
+    let moved = |r: Result<super::spine::Moved, Refused>| r.map(|m| Drew::Linked(Linked::Moved(m)));
     match tool {
         "allocate" => linked(tools::allocate(batch, parse(tool, arguments)?)),
         "answers" => linked(tools::answers(batch, parse(tool, arguments)?)),
@@ -169,7 +169,9 @@ pub fn draw_one(batch: &mut Batch, tool: &str, arguments: &Json) -> Result<Drew,
         }
         "calibrated_against" => linked(tools::calibrated_against(batch, parse(tool, arguments)?)),
         "complies_with" => linked(tools::complies_with(batch, parse(tool, arguments)?)),
+        "constrains" => linked(tools::constrains(batch, parse(tool, arguments)?)),
         "consumes" => linked(tools::consumes(batch, parse(tool, arguments)?)),
+        "contain_component" => moved(contain_component(batch, parse(tool, arguments)?)),
         "contains" => linked(tools::contains(batch, parse(tool, arguments)?)),
         "decomposes" => linked(tools::decomposes(batch, parse(tool, arguments)?)),
         "depends_on" => linked(tools::depends_on(batch, parse(tool, arguments)?)),
@@ -181,8 +183,10 @@ pub fn draw_one(batch: &mut Batch, tool: &str, arguments: &Json) -> Result<Drew,
         }
         "imposes" => linked(tools::imposes(batch, parse(tool, arguments)?)),
         "invalidates" => linked(tools::invalidates(batch, parse(tool, arguments)?)),
+        "move_component" => moved(move_component(batch, parse(tool, arguments)?)),
         "operates_in" => linked(tools::operates_in(batch, parse(tool, arguments)?)),
         "owned_by" => linked(tools::owned_by(batch, parse(tool, arguments)?)),
+        "part_of_flow" => linked(part_of_flow(batch, parse(tool, arguments)?)),
         "performed_in" => linked(tools::performed_in(batch, parse(tool, arguments)?)),
         "pin_at_epoch" => linked(tools::pin_at_epoch(batch, parse(tool, arguments)?)),
         "precedes" => linked(tools::precedes(batch, parse(tool, arguments)?)),
@@ -194,11 +198,8 @@ pub fn draw_one(batch: &mut Batch, tool: &str, arguments: &Json) -> Result<Drew,
         "release_includes" => linked(tools::release_includes(batch, parse(tool, arguments)?)),
         "require_resource" => linked(tools::require_resource(batch, parse(tool, arguments)?)),
         "satisfies" => linked(tools::satisfies(batch, parse(tool, arguments)?)),
+        "schedule_for" => linked(schedule_for(batch, parse(tool, arguments)?)),
         "violates_rule" => linked(tools::violates_rule(batch, parse(tool, arguments)?)),
-        later if NOT_YET.contains(&later) => Err(Refused::Refusal(format!(
-            "`{later}` is a typed edge helper `draw_edges` does not run in flo2-core yet. It runs: {}.",
-            RUNS.join(", ")
-        ))),
         other => Err(Refused::Refusal(format!(
             "`{other}` is not a typed edge helper `draw_edges` runs. It runs: {}.",
             RUNS.join(", ")
@@ -221,11 +222,8 @@ mod tests {
     }
 
     #[test]
-    fn every_name_is_run_or_refused_and_none_is_both() {
-        for name in NOT_YET {
-            assert!(!RUNS.contains(name), "{name}");
-        }
-        assert_eq!(RUNS.len() + NOT_YET.len(), 30);
+    fn every_one_of_reflow2s_thirty_is_run_in_its_order() {
+        assert_eq!(RUNS.len(), 30);
         let mut sorted = RUNS.to_vec();
         sorted.sort_unstable();
         assert_eq!(sorted, RUNS, "reflow2's order is by name");
@@ -256,7 +254,10 @@ mod tests {
                     json!({"from_id": "cap:a", "to_id": "comp:none"}),
                 ),
                 item("frobnicate", json!({})),
-                item("constrains", json!({})),
+                item(
+                    "constrains",
+                    json!({"constraint_id": "con:none", "target_id": "comp:a"}),
+                ),
             ],
             &[None, None, None, None],
             false,
@@ -271,9 +272,13 @@ mod tests {
                 .error
                 .starts_with("`frobnicate` is not a typed edge helper")
         );
-        assert!(drawn.failures[2].error.starts_with(
-            "`constrains` is a typed edge helper `draw_edges` does not run in flo2-core yet."
-        ));
+        assert!(
+            drawn.failures[2]
+                .error
+                .starts_with("Node not found: Constraint con:none."),
+            "{}",
+            drawn.failures[2].error
+        );
         assert!(b.link("ALLOCATED_TO", "cap:a", "comp:a").unwrap().is_none());
         b.discard();
     }

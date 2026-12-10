@@ -110,6 +110,69 @@ fn validation(property: &str, message: String) -> Refused {
     ))
 }
 
+/// A contribution arithmetic can use, or none (reflow2's `constrains_by`, BL-58): a NaN or an infinity is refused.
+pub fn finite(contribution: Option<f64>) -> Result<(), Refused> {
+    match contribution {
+        Some(c) if !c.is_finite() => Err(validation(
+            "contribution",
+            format!("must be a finite number, got {c}"),
+        )),
+        _ => Ok(()),
+    }
+}
+
+/// Draw one CONSTRAINS link from `source` (a Constraint, or a DesignRule binding what it governs) to `t`'s record,
+/// whose type is `target_type` (reflow2's `constrains_by` through `draw_edge_keeping`): a link already there keeps
+/// the properties this call does not give, a unit or source is trimmed and kept only when not empty, and a basis
+/// or source counts only with a contribution, as either describes a number. Answers whether the link was there.
+pub fn draw_constrains(
+    batch: &mut Batch,
+    (source_type, source_id): (&str, &str),
+    target_type: &str,
+    t: &Target,
+) -> Result<bool, Refused> {
+    let present = batch.link("CONSTRAINS", source_id, &t.target_id)?;
+    let was_present = present.is_some();
+    let mut props: Properties = present.map(|l| l.properties).unwrap_or_default();
+    let trimmed = |v: &Option<String>| {
+        v.as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(|s| Value::String(s.to_string()))
+    };
+    let given = [
+        ("contribution", t.contribution.map(Value::Float)),
+        ("unit", trimmed(&t.unit)),
+        (
+            "basis",
+            t.basis
+                .clone()
+                .filter(|_| t.contribution.is_some())
+                .map(Value::String),
+        ),
+        (
+            "source",
+            trimmed(&t.source).filter(|_| t.contribution.is_some()),
+        ),
+        ("measured_at", t.measured_at.clone().map(Value::String)),
+        ("note", t.note.clone().map(Value::String)),
+    ];
+    for (k, v) in given {
+        if let Some(v) = v {
+            props.insert(k.to_string(), v);
+        }
+    }
+    batch.put_link(
+        "CONSTRAINS",
+        source_type,
+        source_id,
+        target_type,
+        &t.target_id,
+        props,
+    )?;
+    Ok(was_present)
+}
+
 /// Make or revise a constraint through `batch` (reflow2's `add_constraint`). `nulled` names the arguments the call
 /// sent as null; a null `constrains` is not an unset, as in reflow2.
 pub fn add(
@@ -243,14 +306,7 @@ pub fn add(
             Err(Unresolved::Refusal(words)) => return Err(Refused::Refusal(words)),
             Err(Unresolved::Failure(words)) => return Err(Refused::Failure(words)),
         };
-        if let Some(c) = t.contribution
-            && !c.is_finite()
-        {
-            return Err(validation(
-                "contribution",
-                format!("must be a finite number, got {c}"),
-            ));
-        }
+        finite(t.contribution)?;
         targets.push((t, target_type));
     }
     let set: Properties = fields
@@ -281,51 +337,7 @@ pub fn add(
         &mut drawn,
     )?;
     for (t, target_type) in targets {
-        // reflow2's `constrains_by` through `draw_edge_keeping`: a link already there keeps the properties this
-        // call does not give. A source or basis counts only with a contribution.
-        let present = batch.link("CONSTRAINS", &id, &t.target_id)?;
-        let was_present = present.is_some();
-        let mut props: Properties = present.map(|l| l.properties).unwrap_or_default();
-        let given = [
-            ("contribution", t.contribution.map(Value::Float)),
-            (
-                "unit",
-                t.unit
-                    .as_deref()
-                    .map(str::trim)
-                    .filter(|u| !u.is_empty())
-                    .map(|u| Value::String(u.to_string())),
-            ),
-            (
-                "basis",
-                t.basis
-                    .filter(|_| t.contribution.is_some())
-                    .map(Value::String),
-            ),
-            (
-                "source",
-                t.source
-                    .as_deref()
-                    .map(str::trim)
-                    .filter(|s| !s.is_empty() && t.contribution.is_some())
-                    .map(|s| Value::String(s.to_string())),
-            ),
-            ("measured_at", t.measured_at.map(Value::String)),
-            ("note", t.note.map(Value::String)),
-        ];
-        for (k, v) in given {
-            if let Some(v) = v {
-                props.insert(k.to_string(), v);
-            }
-        }
-        batch.put_link(
-            "CONSTRAINS",
-            CONSTRAINT,
-            &id,
-            &target_type,
-            &t.target_id,
-            props,
-        )?;
+        let was_present = draw_constrains(batch, (CONSTRAINT, &id), &target_type, &t)?;
         if was_present {
             drawn.found(&id, "CONSTRAINS", &t.target_id);
         } else {

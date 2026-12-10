@@ -22,9 +22,11 @@ use graph::{Batch, Link, Properties, Reader, Value};
 
 use super::govern::resolved;
 use crate::Refused;
+use crate::common::drawn::Drawn;
 use crate::common::fields::not_found;
 use crate::common::owners_word;
 use crate::common::resolve::{Unresolved, resolve_or};
+use crate::constraint::{CONSTRAINT, Target, draw_constrains, finite};
 use crate::requirement::{SetRequirementLineage, set_lineage};
 
 /// What one of these tools answers, before `tools` shapes it as reflow2's reply.
@@ -52,6 +54,16 @@ pub enum Linked {
     Precedes { earlier: String, later: String },
     /// `violates_rule`: the element and the rule; the claim is a proposal until a check settles it.
     Violates { element: String, rule: String },
+    /// `move_component` and `contain_component`: what the move did.
+    Moved(super::spine::Moved),
+    /// `part_of_flow`: the step's own link, and its links to the parts and joins named, drawn or already there.
+    Step { link: Link, edges: Drawn },
+    /// `schedule_for`: the item, the moment it is scheduled for, and the claim's modality.
+    Scheduled {
+        item: String,
+        target: String,
+        modality: String,
+    },
 }
 
 fn text(value: &Option<String>) -> Option<Value> {
@@ -247,6 +259,68 @@ pub fn complies_with(batch: &mut Batch, a: CompliesWith) -> Result<Linked, Refus
         rule: a.rule_id,
         verified: a.verified.unwrap_or(false),
     })
+}
+
+/// `constrains`' arguments: a Constraint (or a DesignRule) that CONSTRAINS a record, with what the record adds.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(expecting = "struct ConstrainsReq", deny_unknown_fields)]
+pub struct Constrains {
+    #[serde(alias = "from_id", alias = "node_id")]
+    pub constraint_id: String,
+    #[serde(default, alias = "from_type")]
+    pub constraint_type: Option<String>,
+    #[serde(default, alias = "to_type")]
+    pub target_type: Option<String>,
+    #[serde(alias = "to_id")]
+    pub target_id: String,
+    #[serde(default)]
+    pub contribution: Option<f64>,
+    #[serde(default)]
+    pub unit: Option<String>,
+    #[serde(default)]
+    pub source: Option<String>,
+    #[serde(default)]
+    pub basis: Option<String>,
+    #[serde(default)]
+    pub measured_at: Option<String>,
+    #[serde(default)]
+    pub note: Option<String>,
+}
+
+/// A Constraint (a DesignRule when the id says so) CONSTRAINS a record, drawn as `add_constraint` draws each of its
+/// targets: the target's type is resolved first, then the source's, and a contribution must be a finite number.
+pub fn constrains(batch: &mut Batch, a: Constrains) -> Result<Linked, Refused> {
+    let target_type = resolved(
+        &*batch,
+        a.target_type.as_deref(),
+        &a.target_id,
+        "target_type",
+    )?;
+    let constraint_type = resolved_or(
+        &*batch,
+        a.constraint_type.as_deref(),
+        &a.constraint_id,
+        "constraint_type",
+        CONSTRAINT,
+    )?;
+    finite(a.contribution)?;
+    let target = Target {
+        target_id: a.target_id,
+        target_type: None,
+        contribution: a.contribution,
+        unit: a.unit,
+        source: a.source,
+        basis: a.basis,
+        measured_at: a.measured_at,
+        note: a.note,
+    };
+    draw_constrains(
+        batch,
+        (&constraint_type, &a.constraint_id),
+        &target_type,
+        &target,
+    )?;
+    stored(&*batch, "CONSTRAINS", &a.constraint_id, &target.target_id).map(Linked::Link)
 }
 
 /// `consumes`' arguments: a record that CONSUMES an Interface.

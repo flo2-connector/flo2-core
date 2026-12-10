@@ -357,11 +357,12 @@ section 8). `tests/names_only_served.rs` holds it: every string in the crates' c
 reflow2's 200 tools that is not served, and every description for one that is not kept.
 
 On 2026-12-09 the owner settled how `draw_edges` comes: in two changes, the first running 25 of reflow2's 30 typed
-link tools and refusing the other five as not run yet (detailed design 6). An item's arguments are checked before
+link tools and refusing the other five as not run yet, the second running those five (detailed design 6). An item's arguments are checked before
 its tool's body runs, as the call path checks a call's, against the arguments reflow2's program checked it against
 (`link_tools.json`, captured with `list.json`'s rules: as found, edited where a description names a tool flo2-core
-does not keep, says a line of reasoning is read, or names a helper `draw_edges` does not run yet, in
-`link_tools::EDITS` and `UNTIL_RUN`). For the 22 not served on their own the refusal says the arguments do not fit
+does not keep or says a line of reasoning is read, in `link_tools::EDITS`; until the second change a
+description naming a helper `draw_edges` did not run yet was edited too, and is now reflow2's again). For the 27 not
+served on their own the refusal says the arguments do not fit
 the arguments `draw_edges` takes for that tool, since no list publishes them, and leaves out the advice about a
 client's tool list; for the three served it is reflow2's, with that advice by the way the caller connected, which a
 handler is now given (`Given::transport`). Each item's reply is shaped by the code that shapes the served tools'
