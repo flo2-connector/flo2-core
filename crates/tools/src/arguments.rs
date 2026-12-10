@@ -656,11 +656,37 @@ fn shown(v: &Value) -> String {
 /// arguments do not fit — all of them, so the call is fixed in one round trip
 /// rather than one refusal per field.
 pub fn refusal(tool: &str, violations: &[Violation], transport: Transport) -> String {
+    refused_as(
+        tool,
+        violations,
+        "its arguments do not fit its published input schema",
+        Some(transport),
+    )
+}
+
+/// The refusal of a `draw_edges` item naming a typed link tool flo2-core does not serve on its own. Its arguments
+/// are checked against that tool's (reflow2's, `crate::link_tools`), which no tool list here publishes, so the
+/// refusal says what they do not fit, and leaves out the advice about a client's tool list (owner's word of
+/// 2026-12-09). The problems are listed as for any call.
+pub fn item_refusal(tool: &str, violations: &[Violation]) -> String {
+    refused_as(
+        tool,
+        violations,
+        &format!("its arguments do not fit the arguments `draw_edges` takes for `{tool}`"),
+        None,
+    )
+}
+
+fn refused_as(
+    tool: &str,
+    violations: &[Violation],
+    unfit: &str,
+    transport: Option<Transport>,
+) -> String {
     let n = violations.len();
     let mut out = format!(
-        "`{tool}` was refused before it ran: its arguments do not fit its published input schema, \
-         so nothing was read or written. {n} {} — every one is listed, so the call can be fixed \
-         in one round trip:\n",
+        "`{tool}` was refused before it ran: {unfit}, so nothing was read or written. {n} {} — every one is \
+         listed, so the call can be fixed in one round trip:\n",
         if n == 1 { "problem" } else { "problems" }
     );
     for v in violations {
@@ -754,9 +780,10 @@ pub fn refusal(tool: &str, violations: &[Violation], transport: Transport) -> St
                 .join(", ")
         ));
     }
-    if violations
-        .iter()
-        .any(|v| matches!(v.problem, Problem::Unknown { .. }))
+    if let Some(transport) = transport
+        && violations
+            .iter()
+            .any(|v| matches!(v.problem, Problem::Unknown { .. }))
     {
         out.push_str(&match transport {
             // THE NEAREST NAME COMES FIRST and this is offered as a

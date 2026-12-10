@@ -41,6 +41,7 @@ fn describe(args: Value) -> Result<Value, String> {
         budget_chars,
         files: Files::Served,
         today: "2026-12-07".into(),
+        transport: tools::arguments::Transport::Session,
     };
     match tools::on_the_rest::describe_schema(&given, &design.view()) {
         Answer::Reply(Reply::Data(map)) => Ok(Value::Object(map)),
@@ -444,7 +445,7 @@ fn strip_prose(v: &Value) -> Value {
 #[test]
 fn every_tools_brief_form_keeps_every_structural_fact_and_fits_the_budget() {
     let served = tools::served::served();
-    assert_eq!(served.len(), 29);
+    assert_eq!(served.len(), 30);
     let mut failures = Vec::new();
     for tool in served {
         let name = tool.entry.name.as_str();

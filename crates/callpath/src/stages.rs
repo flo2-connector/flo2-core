@@ -160,6 +160,7 @@ impl Program {
             sanitized,
             files,
             today,
+            transport,
         })
     }
 
@@ -178,6 +179,7 @@ impl Program {
             sanitized,
             files,
             today,
+            transport,
         } = ready;
         let name = tool.entry.name.as_str();
         let writes = tool.access() == Access::Writes;
@@ -192,6 +194,7 @@ impl Program {
             budget_chars,
             files,
             today,
+            transport,
         };
         // Stage 4, its part on the design: a write's writer and acting agent must be contributors the design
         // holds, checked by `kinds` on a read view before any batch is opened, and refused in reflow2's words in a
@@ -291,6 +294,7 @@ pub struct Ready {
     sanitized: Option<Value>,
     files: Files,
     today: String,
+    transport: Transport,
 }
 
 impl Ready {

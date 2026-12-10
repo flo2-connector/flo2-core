@@ -33,6 +33,9 @@ pub struct Given<'a> {
     /// The day the call arrived, in UTC, as `YYYY-MM-DD`: what a claim's age is counted to. `callpath` reads the
     /// clock once per call; a handler never does (interface 7, rule 7).
     pub today: String,
+    /// Which way the caller reached the server: what a refusal of a `draw_edges` item's arguments advises, as the
+    /// call path's own check of a call's arguments does (interface 7, rule 7).
+    pub transport: crate::arguments::Transport,
 }
 
 /// Whether a tool may open a file a path names, as the way of running allows (interface 9, section 2).
@@ -81,7 +84,7 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 29] = [
+        let handlers: [(&str, Handler); 30] = [
             (
                 "add_capability",
                 Handler::Writes(crate::on_kinds::capability::add_capability),
@@ -178,6 +181,10 @@ pub fn served() -> &'static [Tool] {
                 Handler::Writes(crate::on_kinds::typed_links::review_relations),
             ),
             (
+                "draw_edges",
+                Handler::Writes(crate::on_kinds::typed_links::draw_edges),
+            ),
+            (
                 "set_quality_target",
                 Handler::Writes(crate::on_kinds::decision::set_quality_target),
             ),
@@ -245,10 +252,11 @@ mod tests {
             "governed_by",
             "authored_by",
             "review_relations",
+            "draw_edges",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 29);
+        assert_eq!(names.len(), 30);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) => Access::Reads,

@@ -1,0 +1,1220 @@
+{
+ "captured_from": "reflow2-mcp 0.105.0, its installed program: the input schema its tool router holds for each typed link tool draw_edges runs in flo2-core, the one reflow2's draw_edges checks an item's arguments against (without the `echo` its tool list adds), read on 2026-12-09",
+ "tools": [
+  {
+   "name": "allocate",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "from_id": {
+      "description": "The `Capability` being allocated.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "capability_id",
+       "node_id"
+      ]
+     },
+     "to_id": {
+      "description": "The `Component` it is allocated to.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "component_id"
+      ]
+     }
+    },
+    "required": [
+     "from_id",
+     "to_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "answers",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "from_id": {
+      "description": "The answering node; its type is `from_type`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "node_id"
+      ]
+     },
+     "from_type": {
+      "default": null,
+      "description": "Type of the design record that answered it — `Decision`,\n`Requirement`, `Capability`, whatever the answer actually became.\nOptional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+      "type": [
+       "string",
+       "null"
+      ],
+      "x-reflow2-aliases": [
+       "node_type"
+      ]
+     },
+     "note": {
+      "default": null,
+      "description": "HOW this record answers the question — the sentence a later reader\nneeds when the answer is not obvious from the record alone.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "question_id": {
+      "description": "The Question this record answered. Take it from `open_questions`'\n`question_id`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "to_id"
+      ]
+     }
+    },
+    "required": [
+     "from_id",
+     "question_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "authored_by",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "acted_at": {
+      "default": null,
+      "description": "ISO-8601 timestamp of the authorship act, if recorded.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "contributor_id": {
+      "description": "The `Contributor` whose word this node is.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "to_id"
+      ]
+     },
+     "from_id": {
+      "description": "The node being attributed; its type is `from_type`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "node_id"
+      ]
+     },
+     "from_type": {
+      "default": null,
+      "description": "Type of the design node being attributed (e.g. `Decision`, `Requirement`).\nOptional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+      "type": [
+       "string",
+       "null"
+      ],
+      "x-reflow2-aliases": [
+       "node_type"
+      ]
+     },
+     "role": {
+      "default": null,
+      "description": "`author` (default) / `reviewer` / `approver`.",
+      "enum": [
+       "author",
+       "reviewer",
+       "approver",
+       null
+      ],
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "from_id",
+     "contributor_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "calibrated_against",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "calibrated_at": {
+      "description": "When the fit was made, if recorded. The core takes no clock.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "evidence_id": {
+      "description": "The evidence fitted to; its type is `evidence_type`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "to_id"
+      ]
+     },
+     "evidence_type": {
+      "default": null,
+      "description": "`Artifact` (a published anchor, a dataset, a measurement record) or\n`Verification` (the check whose output the value was fitted to).\nOptional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+      "type": [
+       "string",
+       "null"
+      ],
+      "x-reflow2-aliases": [
+       "to_type"
+      ]
+     },
+     "from_id": {
+      "description": "The fitted node; its type is `from_type`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "node_id"
+      ]
+     },
+     "from_type": {
+      "default": null,
+      "description": "Node type of the value that was fitted (e.g. `Capability`, `Artifact`,\n`Component`, `Constraint`).\nOptional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+      "type": [
+       "string",
+       "null"
+      ],
+      "x-reflow2-aliases": [
+       "node_type"
+      ]
+     },
+     "note": {
+      "description": "What was fitted, and how — the part a later reader needs in order to\njudge whether the fit still stands.",
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "from_id",
+     "evidence_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "complies_with",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "element_id": {
+      "description": "The design element that complies. Its type is resolved from the id.\nThe complying node; its type is `element_type`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "node_id",
+       "from_id"
+      ]
+     },
+     "element_type": {
+      "default": null,
+      "description": "Optional; resolved from the id when omitted.",
+      "type": [
+       "string",
+       "null"
+      ],
+      "x-reflow2-aliases": [
+       "node_type",
+       "from_type"
+      ]
+     },
+     "evidence": {
+      "default": null,
+      "description": "What demonstrates it — a calc package, a stamped drawing, a test report.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "rule_id": {
+      "description": "The `EnvironmentRule` complied with.\n🛑 NOT a `DesignRule` — see `violates_rule.rule_id`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "to_id"
+      ]
+     },
+     "verified": {
+      "default": null,
+      "description": "Whether compliance was DEMONSTRATED rather than merely asserted.\nDefaults to false, for the reason every evidence field here does: a\nclaim is not a check.",
+      "type": [
+       "boolean",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "element_id",
+     "rule_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "consumes",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "from_id": {
+      "description": "The consumer — a `Component`, or an `Actor` outside the design using a published\ninterface (the schema accepts any consumer).",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "component_id",
+       "node_id"
+      ]
+     },
+     "from_type": {
+      "default": null,
+      "description": "The `from_id` node's type.\nOptional: resolved from the id when omitted (the id prefix names the\ntype); an id held by more than one type is REFUSED, never guessed — pass\nit then. Any type the schema accepts at this end is accepted here: a\ntyped tool is never narrower than its schema.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "to_id": {
+      "description": "The `Interface` it consumes.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "interface_id"
+      ]
+     }
+    },
+    "required": [
+     "from_id",
+     "to_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "contains",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "child_id": {
+      "description": "The contained node; its type is `child_type`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "to_id"
+      ]
+     },
+     "child_type": {
+      "default": null,
+      "description": "Child node type (e.g. `Requirement`, `Capability`, `Component`).\nOptional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+      "type": [
+       "string",
+       "null"
+      ],
+      "x-reflow2-aliases": [
+       "to_type"
+      ]
+     },
+     "project_id": {
+      "description": "The Project (`proj:…`) that CONTAINS the child. This is project membership, not decomposition — a Component inside another Component is `contain_component` / `move_component`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "from_id",
+       "node_id"
+      ]
+     }
+    },
+    "required": [
+     "project_id",
+     "child_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "decomposes",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "from_id": {
+      "description": "The CHILD `Requirement` — the smaller piece.\n⚠️ Direction is the opposite of `contain_component`, which takes the parent\nfirst. Here the child comes first: `from_id` DECOMPOSES `to_id`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "parent_id",
+       "node_id"
+      ]
+     },
+     "to_id": {
+      "description": "The PARENT `Requirement` being split.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "child_id"
+      ]
+     }
+    },
+    "required": [
+     "from_id",
+     "to_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "depends_on",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "argued_by": {
+      "default": null,
+      "description": "THE CLAIM THAT ARGUES FOR THIS DEPENDENCY, by id: a statement of its own (\"X depends\non Y\") that a step concludes (add_inference). Refused unless it names a node of this\ndesign. Its verdict is read beside the edge on get_node's edges listing, and a change\nthat breaks it names the edge in propagate_from. Re-drawing an existing edge keeps\nevery property the call leaves out.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "from_id": {
+      "description": "The `Component` (or `Capability`) that depends.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "dependent_id",
+       "node_id"
+      ]
+     },
+     "from_type": {
+      "default": null,
+      "description": "The `from_id` node's type.\nOptional: resolved from the id when omitted (the id prefix names the\ntype); an id held by more than one type is REFUSED, never guessed — pass\nit then. Any type the schema accepts at this end is accepted here: a\ntyped tool is never narrower than its schema.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "to_id": {
+      "description": "The `Component` (or `Capability`) depended on.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "dependency_id"
+      ]
+     },
+     "to_type": {
+      "default": null,
+      "description": "The `to_id` node's type.\nOptional: resolved from the id when omitted (the id prefix names the\ntype); an id held by more than one type is REFUSED, never guessed — pass\nit then. Any type the schema accepts at this end is accepted here: a\ntyped tool is never narrower than its schema.",
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "from_id",
+     "to_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "deploy_to",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "environment_id": {
+      "description": "The Environment (`env:…`, from `add_environment`) it is deployed to. A Release with no DEPLOYED_TO edge reads as never fielded in the operation band.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "to_id"
+      ]
+     },
+     "release_id": {
+      "description": "The Release (`rel:…`, from `add_release`) being deployed.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "from_id",
+       "node_id"
+      ]
+     },
+     "status": {
+      "default": null,
+      "description": "`planned` / `active` / `rolled_back`.",
+      "enum": [
+       "planned",
+       "active",
+       "rolled_back",
+       null
+      ],
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "release_id",
+     "environment_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "documents",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "artifact_id": {
+      "description": "The Artifact (`art:…`) that DOCUMENTS the target — a spec, an ICD, a page — as opposed to one that REALIZES it in code (`realizes`).",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "from_id",
+       "node_id"
+      ]
+     },
+     "doc_kind": {
+      "default": null,
+      "description": "What kind of document: `design_doc` / `adr` / `readme` / `runbook` /\n`agent_instructions` / `dataflow` / `sequence_diagram` / `arch_diagram`.",
+      "enum": [
+       "design_doc",
+       "adr",
+       "readme",
+       "runbook",
+       "agent_instructions",
+       "dataflow",
+       "sequence_diagram",
+       "arch_diagram",
+       null
+      ],
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "target_id": {
+      "description": "The documented node; its type is `target_type`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "to_id"
+      ]
+     },
+     "target_type": {
+      "default": null,
+      "description": "Node type the artifact describes (e.g. `Component`, `Interface`, `Project`).\nOptional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+      "type": [
+       "string",
+       "null"
+      ],
+      "x-reflow2-aliases": [
+       "to_type"
+      ]
+     }
+    },
+    "required": [
+     "artifact_id",
+     "target_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "governed_by",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "from_id": {
+      "description": "The governed node; its type is `from_type`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "node_id"
+      ]
+     },
+     "from_type": {
+      "default": null,
+      "description": "Optional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+      "type": [
+       "string",
+       "null"
+      ],
+      "x-reflow2-aliases": [
+       "node_type"
+      ]
+     },
+     "note": {
+      "default": null,
+      "description": "WHY this node is governed by that ruling — the reasoning a later reader\nneeds and the one this call could not carry until now.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "ruling": {
+      "default": null,
+      "description": "What KIND of governance this is. Omit — the ordinary case — and the\ntarget simply shapes the source. Pass `parks` to record that the\nruling declares this node's UNATTACHED or UNSATISFIED state CORRECT AND\nDELIBERATE: structural detectors then report it as parked and COUNT it\nin `detect_defects`'s `swept.parked`, instead of filing it as a defect\nor going quiet about it. The ruling must be an ACCEPTED Decision — a\n`proposed` one is somebody thinking out loud, and a musing must not\nsuppress a finding.",
+      "enum": [
+       "parks",
+       "held",
+       null
+      ],
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "to_id": {
+      "description": "The governing node; its type is `to_type`.",
+      "type": "string"
+     },
+     "to_type": {
+      "default": null,
+      "description": "Usually `Decision` or `DesignRule`.\nOptional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "from_id",
+     "to_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "imposes",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "environment_id": {
+      "description": "The Environment (`env:…`, from `add_environment`) that imposes the rule — the source of the IMPOSES edge.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "from_id"
+      ]
+     },
+     "rule_id": {
+      "description": "The `EnvironmentRule` the environment imposes.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "to_id"
+      ]
+     }
+    },
+    "required": [
+     "environment_id",
+     "rule_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "invalidates",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "at": {
+      "default": null,
+      "description": "WHEN the invalidating work landed. Compared against the finding's own\n`last_run_at` to tell a re-run OWED from one already TAKEN — the only\nordering this needs, and both sides are supplied by callers because the\ncore takes no clock. Omitted is REPORTED as undated, never assumed\nfresh: `rerun_owed` comes back null rather than false.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "finding_id": {
+      "description": "The finding being invalidated; its type is `finding_type`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "to_id"
+      ]
+     },
+     "finding_type": {
+      "default": null,
+      "description": "Node type of the FINDING now stale — `Verification` (a run that found\nit) or `TemporalFact` (a measurement that recorded it).\nOptional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+      "type": [
+       "string",
+       "null"
+      ],
+      "x-reflow2-aliases": [
+       "to_type"
+      ]
+     },
+     "from_id": {
+      "description": "The node doing the invalidating; its type is `from_type`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "node_id"
+      ]
+     },
+     "from_type": {
+      "default": null,
+      "description": "Node type of the RECORD that did the work — `Constraint` (a repair\nwritten up), `ChangeEvent`, `Decision`, whatever your design used.\nOptional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+      "type": [
+       "string",
+       "null"
+      ],
+      "x-reflow2-aliases": [
+       "node_type"
+      ]
+     },
+     "note": {
+      "default": null,
+      "description": "WHY this record invalidates that finding — the sentence a later reader\nneeds to judge whether the claim still stands. Skipping it leaves an\nassertion nobody can check or overturn.",
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "from_id",
+     "finding_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "operates_in",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "environment_id": {
+      "description": "The Environment (`env:…`, from `add_environment`) it operates in. Deployment of a RELEASE to an environment is `deploy_to`; this is the project-level statement.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "to_id"
+      ]
+     },
+     "project_id": {
+      "description": "The Project (`proj:…`) that operates in the environment — the source of the OPERATES_IN edge.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "from_id"
+      ]
+     }
+    },
+    "required": [
+     "project_id",
+     "environment_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "owned_by",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "contributor_id": {
+      "description": "The `Contributor` whose area this is.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "to_id"
+      ]
+     },
+     "from_id": {
+      "description": "The node being owned; its type is `from_type`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "node_id"
+      ]
+     },
+     "from_type": {
+      "default": null,
+      "description": "Type of the node being owned (e.g. `Component`, `Capability`).\nOptional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+      "type": [
+       "string",
+       "null"
+      ],
+      "x-reflow2-aliases": [
+       "node_type"
+      ]
+     },
+     "note": {
+      "default": null,
+      "description": "What is actually owned, and any bound on it — the sentence a colleague\nneeds when they find your name on something. \"The ingest half, not the\nexport half\" goes here. An owner with no note is still an owner.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "since": {
+      "default": null,
+      "description": "ISO-8601 date ownership was taken, if recorded. The core takes no clock,\nso the caller supplies it.",
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "from_id",
+     "contributor_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "performed_in",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "environment_id": {
+      "description": "The Environment it was carried out in. Its `env_type` is what says\nwhether that place was a simulation.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "to_id"
+      ]
+     },
+     "verification_id": {
+      "description": "The check that was carried out.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "from_id",
+       "node_id"
+      ]
+     }
+    },
+    "required": [
+     "verification_id",
+     "environment_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "pin_at_epoch",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "epoch_id": {
+      "description": "The DesignEpoch (`epoch:…`) a Release is pinned to (AT_EPOCH) — what puts it on the time axis, and without which `changelog_view` cannot bound a window.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "to_id"
+      ]
+     },
+     "node_id": {
+      "description": "The node being pinned; its type is `node_type`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "from_id"
+      ]
+     },
+     "node_type": {
+      "default": null,
+      "description": "Optional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+      "type": [
+       "string",
+       "null"
+      ],
+      "x-reflow2-aliases": [
+       "from_type"
+      ]
+     }
+    },
+    "required": [
+     "node_id",
+     "epoch_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "precedes",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "earlier_epoch": {
+      "description": "The DesignEpoch (`epoch:…`) that comes first — the source of the PRECEDES edge.\n`from_id` is accepted too: the ends are peers, and the taught peer spelling is\n`from_*` / `to_*` (dec:idea-one-way-to-name-which-node-across-the-tool-surface).",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "from_id"
+      ]
+     },
+     "later_epoch": {
+      "description": "The DesignEpoch (`epoch:…`) that follows it.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "to_id"
+      ]
+     }
+    },
+    "required": [
+     "earlier_epoch",
+     "later_epoch"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "provides",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "from_id": {
+      "description": "The `Component` providing the contract.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "component_id",
+       "node_id"
+      ]
+     },
+     "to_id": {
+      "description": "The `Interface` it provides.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "interface_id"
+      ]
+     }
+    },
+    "required": [
+     "from_id",
+     "to_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "realizes",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "artifact_id": {
+      "description": "The registered Artifact (`art:…`) that implements the target in code or hardware. For a document that describes rather than implements, use `documents`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "from_id",
+       "node_id"
+      ]
+     },
+     "completeness": {
+      "default": null,
+      "description": "`stub` / `partial` / `complete` — how much of the thing EXISTS.",
+      "enum": [
+       "stub",
+       "partial",
+       "complete",
+       null
+      ],
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "conformance": {
+      "default": null,
+      "description": "`unchecked` (default) / `reviewed` / `verified` — whether anyone\nconfirmed the artifact still DOES WHAT THE TARGET REQUIRES. A different\nquestion from `completeness`, and from the Artifact's `checksum`, which\nsays only that the file has not MOVED. Leave it off unless somebody\nactually checked: `unchecked` is the honest reading, and the count of\nunchecked links is the point.",
+      "enum": [
+       "unchecked",
+       "reviewed",
+       "verified",
+       null
+      ],
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "target_id": {
+      "description": "The realized node; its type is `target_type`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "to_id"
+      ]
+     },
+     "target_type": {
+      "default": null,
+      "description": "Node type the artifact realizes (e.g. `Capability`, `Component`).\nOptional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+      "type": [
+       "string",
+       "null"
+      ],
+      "x-reflow2-aliases": [
+       "to_type"
+      ]
+     }
+    },
+    "required": [
+     "artifact_id",
+     "target_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "release_includes",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "as_checksum": {
+      "default": null,
+      "description": "The artifact's content hash AS SHIPPED in this release — frozen at cut\ntime, so later baseline moves do not rewrite what a past release\ncontained.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "release_id": {
+      "description": "The Release (`rel:…`) that ships the item — one INCLUDES edge per artifact or component, which is what makes the as-released view exist.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "from_id",
+       "node_id"
+      ]
+     },
+     "target_id": {
+      "description": "The included node; its type is `target_type`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "to_id"
+      ]
+     },
+     "target_type": {
+      "default": null,
+      "description": "`Artifact` or `Component`.\nOptional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+      "type": [
+       "string",
+       "null"
+      ],
+      "x-reflow2-aliases": [
+       "to_type"
+      ]
+     }
+    },
+    "required": [
+     "release_id",
+     "target_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "require_resource",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "criticality": {
+      "default": null,
+      "description": "`optional` / `recommended` / `required`.",
+      "enum": [
+       "optional",
+       "recommended",
+       "required",
+       null
+      ],
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "from_id": {
+      "description": "The node requiring it; its type is `from_type`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "node_id"
+      ]
+     },
+     "from_type": {
+      "default": null,
+      "description": "Source node type (e.g. `Component`, `Release`).\nOptional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+      "type": [
+       "string",
+       "null"
+      ],
+      "x-reflow2-aliases": [
+       "node_type"
+      ]
+     },
+     "resource_id": {
+      "description": "The Resource (`res:…`, from `add_resource`) the component or release needs.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "to_id"
+      ]
+     }
+    },
+    "required": [
+     "from_id",
+     "resource_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "satisfies",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "argued_by": {
+      "default": null,
+      "description": "THE CLAIM THAT ARGUES FOR THIS EDGE, by id: a statement of its own (\"X satisfies Y\")\nthat a step concludes (add_inference). Refused unless it names a node of this design.\nThe claim's verdict is then read beside the edge on get_node's edges listing, and a\nchange that breaks the claim names the edge in propagate_from. A claim whose premise is\nthis requirement's delivery, computed along this very edge, reads as circular: argue\nfrom what delivery rests on (the capability realized, its check passing) instead.\nRe-drawing an existing edge keeps every property the call leaves out.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "coverage": {
+      "default": null,
+      "description": "HOW MUCH of the requirement this capability meets: `full` / `partial` / `planned`. The\ndelivery line counts only a `full` (or unstated) satisfier: a capability that only partly\nmeets a need does not deliver it, and before 2026-09-16 this field was declared on the\nedge, unreachable from this tool, and every SATISFIES read as full (bhome).",
+      "enum": [
+       "full",
+       "partial",
+       "planned",
+       null
+      ],
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "evidence": {
+      "default": null,
+      "description": "WHY this satisfier meets the requirement, in words — the edge's declared `evidence`.\nFree text, never read as a link: name the claim that argues for the edge in `argued_by`.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "from_id": {
+      "description": "The node that satisfies it — a `Capability`, or a `Component` or `Artifact` (declared for\nSATISFIES).",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "capability_id",
+       "node_id"
+      ]
+     },
+     "from_type": {
+      "default": null,
+      "description": "The `from_id` node's type.\nOptional: resolved from the id when omitted (the id prefix names the\ntype); an id held by more than one type is REFUSED, never guessed — pass\nit then. Any type the schema accepts at this end is accepted here: a\ntyped tool is never narrower than its schema.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "to_id": {
+      "description": "The `Requirement` (or `Constraint`) being satisfied.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "requirement_id"
+      ]
+     },
+     "to_type": {
+      "default": null,
+      "description": "The `to_id` node's type.\nOptional: resolved from the id when omitted (the id prefix names the\ntype); an id held by more than one type is REFUSED, never guessed — pass\nit then. Any type the schema accepts at this end is accepted here: a\ntyped tool is never narrower than its schema.",
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "from_id",
+     "to_id"
+    ],
+    "type": "object"
+   }
+  },
+  {
+   "name": "violates_rule",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "detected_at": {
+      "default": null,
+      "description": "WHEN it was found, as a plain date. The open breach it becomes, once\nruled must-fix, is dated by it.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "element_id": {
+      "description": "The design element that contradicts the rule; type resolved from the id.\nThe node in violation; its type is `element_type`.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "node_id",
+       "from_id"
+      ]
+     },
+     "element_type": {
+      "default": null,
+      "type": [
+       "string",
+       "null"
+      ],
+      "x-reflow2-aliases": [
+       "node_type",
+       "from_type"
+      ]
+     },
+     "evidence": {
+      "default": null,
+      "description": "WHY it violates: the specific rule text and the offending detail.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "proposer": {
+      "default": null,
+      "description": "`llm` (default) / `author` / `check` — who noticed.",
+      "enum": [
+       "llm",
+       "author",
+       "check",
+       null
+      ],
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "rule_id": {
+      "description": "The `EnvironmentRule` being violated.\n🛑 NOT a `DesignRule`. This resolves to `EnvironmentRule` only, so a\n`rule:` node created by `add_design_rule` is REFUSED here — measured\n2026-09-11 with 27 DesignRules and 0 EnvironmentRules in this design, and\nno served path from one to the other\n(`fact:the-27-design-rules-are-unreachable-by-the-violation-vocabulary-because-it-resolves-to-environment-rule`).",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "to_id"
+      ]
+     },
+     "severity": {
+      "default": null,
+      "description": "`low` / `medium` / `high` (default) / `critical`.",
+      "enum": [
+       "low",
+       "medium",
+       "high",
+       "critical",
+       null
+      ],
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "element_id",
+     "rule_id"
+    ],
+    "type": "object"
+   }
+  }
+ ]
+}

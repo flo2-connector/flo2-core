@@ -99,6 +99,7 @@ impl Fixture {
             budget_chars,
             files: Files::Served,
             today: TODAY.into(),
+            transport: tools::arguments::Transport::Session,
         };
         let answer = match tools::served::find(tool).expect("served").handler {
             Handler::Reads(handler) => handler(&given, &self.open.design().view()),

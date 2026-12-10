@@ -130,6 +130,7 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
             "authored_by",
             "create_edge",
             "describe_schema",
+            "draw_edges",
             "export_graph",
             "get_node",
             "governed_by",

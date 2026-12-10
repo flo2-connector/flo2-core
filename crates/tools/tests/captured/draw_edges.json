@@ -1,0 +1,1950 @@
+[
+ {
+  "label": "de capture links",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "allocate",
+     "arguments": {
+      "from_id": "cap:a",
+      "to_id": "comp:a"
+     }
+    },
+    {
+     "tool": "satisfies",
+     "arguments": {
+      "from_id": "cap:a",
+      "to_id": "req:a",
+      "coverage": "partial",
+      "evidence": "A test writes and reads back."
+     }
+    },
+    {
+     "tool": "decomposes",
+     "arguments": {
+      "from_id": "req:c",
+      "to_id": "req:p"
+     }
+    },
+    {
+     "tool": "depends_on",
+     "arguments": {
+      "from_id": "comp:b",
+      "to_id": "comp:a"
+     }
+    },
+    {
+     "tool": "provides",
+     "arguments": {
+      "from_id": "comp:a",
+      "to_id": "if:a"
+     }
+    },
+    {
+     "tool": "consumes",
+     "arguments": {
+      "from_id": "comp:b",
+      "to_id": "if:a"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [
+    "cap:a ALLOCATED_TO comp:a",
+    "cap:a SATISFIES req:a",
+    "req:c DECOMPOSES req:p",
+    "comp:b DEPENDS_ON comp:a",
+    "comp:a PROVIDES if:a",
+    "comp:b CONSUMES if:a"
+   ],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "edge_type": "ALLOCATED_TO",
+      "from_id": "cap:a",
+      "graph_id": "<design>",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "comp:a"
+     },
+     "tool": "allocate"
+    },
+    {
+     "index": 1,
+     "reply": {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:a",
+      "graph_id": "<design>",
+      "properties": {
+       "coverage": "partial",
+       "evidence": "A test writes and reads back."
+      },
+      "to_id": "req:a"
+     },
+     "tool": "satisfies"
+    },
+    {
+     "index": 2,
+     "reply": {
+      "edge_type": "DECOMPOSES",
+      "from_id": "req:c",
+      "graph_id": "<design>",
+      "properties": {},
+      "to_id": "req:p"
+     },
+     "tool": "decomposes"
+    },
+    {
+     "index": 3,
+     "reply": {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "comp:b",
+      "graph_id": "<design>",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "comp:a"
+     },
+     "tool": "depends_on"
+    },
+    {
+     "index": 4,
+     "reply": {
+      "edge_type": "PROVIDES",
+      "from_id": "comp:a",
+      "graph_id": "<design>",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "if:a"
+     },
+     "tool": "provides"
+    },
+    {
+     "index": 5,
+     "reply": {
+      "edge_type": "CONSUMES",
+      "from_id": "comp:b",
+      "graph_id": "<design>",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "if:a"
+     },
+     "tool": "consumes"
+    }
+   ]
+  }
+ },
+ {
+  "label": "de assurance links",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "calibrated_against",
+     "arguments": {
+      "from_id": "cap:a",
+      "evidence_id": "art:a",
+      "note": "Fitted to the bench run.",
+      "calibrated_at": "2026-12-01"
+     }
+    },
+    {
+     "tool": "invalidates",
+     "arguments": {
+      "from_id": "art:a",
+      "finding_id": "ver:a",
+      "note": "The fixture changed.",
+      "at": "2026-12-02"
+     }
+    },
+    {
+     "tool": "performed_in",
+     "arguments": {
+      "verification_id": "ver:a",
+      "environment_id": "env:a"
+     }
+    },
+    {
+     "tool": "documents",
+     "arguments": {
+      "artifact_id": "art:a",
+      "target_id": "cap:a",
+      "doc_kind": "design_doc"
+     }
+    },
+    {
+     "tool": "answers",
+     "arguments": {
+      "from_id": "dec:a",
+      "question_id": "q:a",
+      "note": "Settled by the store decision."
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [
+    "cap:a CALIBRATED_AGAINST art:a",
+    "art:a INVALIDATES ver:a",
+    "ver:a PERFORMED_IN env:a",
+    "art:a DOCUMENTS cap:a",
+    "dec:a ANSWERS q:a"
+   ],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "edge_type": "CALIBRATED_AGAINST",
+      "from_id": "cap:a",
+      "graph_id": "<design>",
+      "properties": {
+       "calibrated_at": "2026-12-01",
+       "note": "Fitted to the bench run."
+      },
+      "to_id": "art:a"
+     },
+     "tool": "calibrated_against"
+    },
+    {
+     "index": 1,
+     "reply": {
+      "edge_type": "INVALIDATES",
+      "from_id": "art:a",
+      "graph_id": "<design>",
+      "properties": {
+       "at": "2026-12-02",
+       "note": "The fixture changed."
+      },
+      "to_id": "ver:a"
+     },
+     "tool": "invalidates"
+    },
+    {
+     "index": 2,
+     "reply": {
+      "edge_type": "PERFORMED_IN",
+      "from_id": "ver:a",
+      "graph_id": "<design>",
+      "properties": {},
+      "to_id": "env:a"
+     },
+     "tool": "performed_in"
+    },
+    {
+     "index": 3,
+     "reply": {
+      "edge_type": "DOCUMENTS",
+      "from_id": "art:a",
+      "graph_id": "<design>",
+      "properties": {
+       "doc_kind": "design_doc"
+      },
+      "to_id": "cap:a"
+     },
+     "tool": "documents"
+    },
+    {
+     "index": 4,
+     "reply": {
+      "edge_type": "ANSWERS",
+      "from_id": "dec:a",
+      "graph_id": "<design>",
+      "properties": {
+       "note": "Settled by the store decision."
+      },
+      "to_id": "q:a"
+     },
+     "tool": "answers"
+    }
+   ]
+  }
+ },
+ {
+  "label": "de operating links",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "contains",
+     "arguments": {
+      "project_id": "proj:a",
+      "child_id": "comp:a"
+     }
+    },
+    {
+     "tool": "deploy_to",
+     "arguments": {
+      "release_id": "rel:a",
+      "environment_id": "env:a",
+      "status": "active"
+     }
+    },
+    {
+     "tool": "imposes",
+     "arguments": {
+      "environment_id": "env:a",
+      "rule_id": "rule:a"
+     }
+    },
+    {
+     "tool": "operates_in",
+     "arguments": {
+      "project_id": "proj:a",
+      "environment_id": "env:a"
+     }
+    },
+    {
+     "tool": "complies_with",
+     "arguments": {
+      "element_id": "comp:a",
+      "rule_id": "rule:a",
+      "verified": true,
+      "evidence": "Inspected."
+     }
+    },
+    {
+     "tool": "violates_rule",
+     "arguments": {
+      "element_id": "comp:b",
+      "rule_id": "rule:a",
+      "severity": "high",
+      "evidence": "A spark seen."
+     }
+    },
+    {
+     "tool": "require_resource",
+     "arguments": {
+      "from_id": "comp:a",
+      "resource_id": "res:a",
+      "criticality": "required"
+     }
+    },
+    {
+     "tool": "release_includes",
+     "arguments": {
+      "release_id": "rel:a",
+      "target_id": "comp:a",
+      "as_checksum": "sha256:00"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [
+    "proj:a CONTAINS comp:a",
+    "rel:a DEPLOYED_TO env:a",
+    "comp:a REQUIRES_RESOURCE res:a",
+    "rel:a INCLUDES comp:a"
+   ],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "edge_type": "CONTAINS",
+      "from_id": "proj:a",
+      "graph_id": "<design>",
+      "properties": {},
+      "to_id": "comp:a"
+     },
+     "tool": "contains"
+    },
+    {
+     "index": 1,
+     "reply": {
+      "edge_type": "DEPLOYED_TO",
+      "from_id": "rel:a",
+      "graph_id": "<design>",
+      "properties": {
+       "status": "active"
+      },
+      "to_id": "env:a"
+     },
+     "tool": "deploy_to"
+    },
+    {
+     "index": 2,
+     "reply": {
+      "environment": "env:a",
+      "rule": "rule:a"
+     },
+     "tool": "imposes"
+    },
+    {
+     "index": 3,
+     "reply": {
+      "environment": "env:a",
+      "project": "proj:a"
+     },
+     "tool": "operates_in"
+    },
+    {
+     "index": 4,
+     "reply": {
+      "element": "comp:a",
+      "element_type": "Component",
+      "rule": "rule:a",
+      "verified": true
+     },
+     "tool": "complies_with"
+    },
+    {
+     "index": 5,
+     "reply": {
+      "element": "comp:b",
+      "rule": "rule:a",
+      "status": "proposed"
+     },
+     "tool": "violates_rule"
+    },
+    {
+     "index": 6,
+     "reply": {
+      "edge_type": "REQUIRES_RESOURCE",
+      "from_id": "comp:a",
+      "graph_id": "<design>",
+      "properties": {
+       "criticality": "required"
+      },
+      "to_id": "res:a"
+     },
+     "tool": "require_resource"
+    },
+    {
+     "index": 7,
+     "reply": {
+      "edge_type": "INCLUDES",
+      "from_id": "rel:a",
+      "graph_id": "<design>",
+      "properties": {
+       "as_checksum": "sha256:00"
+      },
+      "to_id": "comp:a"
+     },
+     "tool": "release_includes"
+    }
+   ]
+  }
+ },
+ {
+  "label": "de people and time",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "owned_by",
+     "arguments": {
+      "from_id": "req:a",
+      "contributor_id": "who:ann",
+      "note": "She raised it.",
+      "since": "2026-11-01"
+     }
+    },
+    {
+     "tool": "pin_at_epoch",
+     "arguments": {
+      "node_id": "req:a",
+      "epoch_id": "ep:a"
+     }
+    },
+    {
+     "tool": "precedes",
+     "arguments": {
+      "earlier_epoch": "ep:a",
+      "later_epoch": "ep:b"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [
+    "req:a OWNED_BY who:ann"
+   ],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "edge_type": "OWNED_BY",
+      "from_id": "req:a",
+      "graph_id": "<design>",
+      "properties": {
+       "note": "She raised it.",
+       "since": "2026-11-01"
+      },
+      "to_id": "who:ann"
+     },
+     "tool": "owned_by"
+    },
+    {
+     "index": 1,
+     "reply": {
+      "at_epoch": "ep:a",
+      "pinned": "req:a"
+     },
+     "tool": "pin_at_epoch"
+    },
+    {
+     "index": 2,
+     "reply": {
+      "earlier": "ep:a",
+      "later": "ep:b"
+     },
+     "tool": "precedes"
+    }
+   ]
+  }
+ },
+ {
+  "label": "de served helpers",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "governed_by",
+     "arguments": {
+      "from_id": "req:b",
+      "to_id": "dec:a"
+     }
+    },
+    {
+     "tool": "authored_by",
+     "arguments": {
+      "from_id": "req:b",
+      "contributor_id": "who:owner",
+      "role": "reviewer"
+     }
+    },
+    {
+     "tool": "realizes",
+     "arguments": {
+      "artifact_id": "art:a",
+      "target_id": "cap:b"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [
+    "req:b GOVERNED_BY dec:a",
+    "req:b AUTHORED_BY who:owner",
+    "art:a REALIZES cap:b"
+   ],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "req:b",
+      "graph_id": "<design>",
+      "properties": {},
+      "to_id": "dec:a"
+     },
+     "tool": "governed_by"
+    },
+    {
+     "index": 1,
+     "reply": {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "req:b",
+      "graph_id": "<design>",
+      "properties": {
+       "roles": [
+        "reviewer"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     "tool": "authored_by"
+    },
+    {
+     "index": 2,
+     "reply": {
+      "edge_type": "REALIZES",
+      "from_id": "art:a",
+      "graph_id": "<design>",
+      "properties": {
+       "conformance": "unchecked"
+      },
+      "to_id": "cap:b"
+     },
+     "tool": "realizes"
+    }
+   ]
+  }
+ },
+ {
+  "label": "get req c",
+  "tool": "get_node",
+  "args": {
+   "id": "req:c"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "req:c",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "decomposed",
+     "name": "The valve closes on a fault",
+     "priority": "medium",
+     "provenance": "authored",
+     "statement": "The valve shuts within a second of a fault.",
+     "status": "proposed"
+    }
+   }
+  }
+ },
+ {
+  "label": "get cap a edges",
+  "tool": "get_node",
+  "args": {
+   "id": "cap:a",
+   "include_edges": {
+    "direction": "out"
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "ALLOCATED_TO": {
+      "in": 0,
+      "out": 1
+     },
+     "CALIBRATED_AGAINST": {
+      "in": 0,
+      "out": 1
+     },
+     "DOCUMENTS": {
+      "in": 1,
+      "out": 0
+     },
+     "SATISFIES": {
+      "in": 0,
+      "out": 1
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "out",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 1,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "ALLOCATED_TO",
+      "from_id": "cap:a",
+      "other": {
+       "name": "The store",
+       "node_id": "comp:a",
+       "node_type": "Component"
+      },
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "comp:a"
+     },
+     {
+      "direction": "out",
+      "edge_type": "CALIBRATED_AGAINST",
+      "from_id": "cap:a",
+      "other": {
+       "name": "store.md",
+       "node_id": "art:a",
+       "node_type": "Artifact"
+      },
+      "properties": {
+       "calibrated_at": "2026-12-01",
+       "note": "Fitted to the bench run."
+      },
+      "to_id": "art:a"
+     },
+     {
+      "direction": "out",
+      "edge_type": "SATISFIES",
+      "from_id": "cap:a",
+      "other": {
+       "name": "No reading is lost",
+       "node_id": "req:a",
+       "node_type": "Requirement"
+      },
+      "properties": {
+       "coverage": "partial",
+       "evidence": "A test writes and reads back."
+      },
+      "to_id": "req:a"
+     }
+    ],
+    "matched": 3,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 3,
+    "total": 4,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "cap:a",
+    "node_type": "Capability",
+    "properties": {
+     "description": "Each reading is written to the store.",
+     "name": "Store each reading",
+     "provenance": "authored",
+     "status": "planned"
+    }
+   }
+  }
+ },
+ {
+  "label": "de aliases",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "allocate",
+     "arguments": {
+      "capability_id": "cap:b",
+      "component_id": "comp:b"
+     }
+    },
+    {
+     "tool": "satisfies",
+     "arguments": {
+      "capability_id": "cap:b",
+      "requirement_id": "req:b"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [
+    "cap:b ALLOCATED_TO comp:b",
+    "cap:b SATISFIES req:b"
+   ],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "edge_type": "ALLOCATED_TO",
+      "from_id": "cap:b",
+      "graph_id": "<design>",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "comp:b"
+     },
+     "tool": "allocate"
+    },
+    {
+     "index": 1,
+     "reply": {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:b",
+      "graph_id": "<design>",
+      "properties": {},
+      "to_id": "req:b"
+     },
+     "tool": "satisfies"
+    }
+   ]
+  }
+ },
+ {
+  "label": "de redraw keeps",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "satisfies",
+     "arguments": {
+      "from_id": "cap:a",
+      "to_id": "req:a",
+      "argued_by": "req:b"
+     }
+    },
+    {
+     "tool": "satisfies",
+     "arguments": {
+      "from_id": "cap:a",
+      "to_id": "req:a",
+      "coverage": "full"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [
+    "cap:a SATISFIES req:a",
+    "cap:a SATISFIES req:a"
+   ],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "argument": {
+       "claim": "req:b",
+       "claim_type": "Requirement",
+       "name": "Readings arrive in order",
+       "reads": "unsupported",
+       "truth": "unknown",
+       "why": "not delivered, and its status (proposed) says neither met nor dropped"
+      },
+      "edge_type": "SATISFIES",
+      "from_id": "cap:a",
+      "graph_id": "<design>",
+      "properties": {
+       "argued_by": "req:b",
+       "coverage": "partial",
+       "evidence": "A test writes and reads back."
+      },
+      "to_id": "req:a"
+     },
+     "tool": "satisfies"
+    },
+    {
+     "index": 1,
+     "reply": {
+      "argument": {
+       "claim": "req:b",
+       "claim_type": "Requirement",
+       "name": "Readings arrive in order",
+       "reads": "unsupported",
+       "truth": "unknown",
+       "why": "not delivered, and its status (proposed) says neither met nor dropped"
+      },
+      "edge_type": "SATISFIES",
+      "from_id": "cap:a",
+      "graph_id": "<design>",
+      "properties": {
+       "argued_by": "req:b",
+       "coverage": "full",
+       "evidence": "A test writes and reads back."
+      },
+      "to_id": "req:a"
+     },
+     "tool": "satisfies"
+    }
+   ]
+  }
+ },
+ {
+  "label": "de depends argued missing",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "depends_on",
+     "arguments": {
+      "from_id": "comp:a",
+      "to_id": "comp:b",
+      "argued_by": "st:none"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Validation error on DEPENDS_ON.argued_by: 'st:none' names no node in this design. This property is declared a node reference, so a value that resolves to nothing would be a record about something the design does not have — the same refusal an edge to a missing node already gets. Check the id, or create the node first.",
+     "index": 0,
+     "tool": "depends_on"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de one bad item",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "allocate",
+     "arguments": {
+      "from_id": "cap:a",
+      "to_id": "comp:b"
+     }
+    },
+    {
+     "tool": "decomposes",
+     "arguments": {
+      "from_id": "req:p",
+      "to_id": "req:c"
+     }
+    },
+    {
+     "tool": "owned_by",
+     "arguments": {
+      "from_id": "req:b",
+      "contributor_id": "who:nobody"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Validation error on Requirement.DECOMPOSES: 'req:p' already sits above 'req:c', so this would make the decomposition circular — a tree with no leaves can never roll up",
+     "index": 1,
+     "tool": "decomposes"
+    },
+    {
+     "error": "Validation error on Contributor.contributor_id: no Contributor 'who:nobody' exists yet, so there is nobody to own this. CALL `add_contributor` FIRST with id 'who:nobody', then call `owned_by` again. (reflow2 will not invent the person: authorship nobody declared is a name no colleague can ask about.)",
+     "index": 2,
+     "tool": "owned_by"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "get cap a after refusal",
+  "tool": "get_node",
+  "args": {
+   "id": "cap:a",
+   "include_edges": {
+    "edge_types": [
+     "ALLOCATED_TO"
+    ]
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "ALLOCATED_TO": {
+      "in": 0,
+      "out": 1
+     },
+     "CALIBRATED_AGAINST": {
+      "in": 0,
+      "out": 1
+     },
+     "DOCUMENTS": {
+      "in": 1,
+      "out": 0
+     },
+     "SATISFIES": {
+      "in": 0,
+      "out": 1
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": [
+      "ALLOCATED_TO"
+     ],
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 3,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "ALLOCATED_TO",
+      "from_id": "cap:a",
+      "other": {
+       "name": "The store",
+       "node_id": "comp:a",
+       "node_type": "Component"
+      },
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "comp:a"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 4,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "cap:a",
+    "node_type": "Capability",
+    "properties": {
+     "description": "Each reading is written to the store.",
+     "name": "Store each reading",
+     "provenance": "authored",
+     "status": "planned"
+    }
+   }
+  }
+ },
+ {
+  "label": "de check only",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "allocate",
+     "arguments": {
+      "from_id": "cap:a",
+      "to_id": "comp:b"
+     }
+    },
+    {
+     "tool": "provides",
+     "arguments": {
+      "from_id": "comp:b",
+      "to_id": "if:a"
+     }
+    }
+   ],
+   "check_only": true
+  },
+  "reply": {
+   "applied": false,
+   "check_only": true,
+   "failures": [],
+   "note": "every item ran its helper's own checks and nothing was written",
+   "would_apply": true,
+   "would_draw": [
+    "cap:a ALLOCATED_TO comp:b",
+    "comp:b PROVIDES if:a"
+   ]
+  }
+ },
+ {
+  "label": "de check only bad",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "allocate",
+     "arguments": {
+      "from_id": "cap:a",
+      "to_id": "comp:b"
+     }
+    },
+    {
+     "tool": "decomposes",
+     "arguments": {
+      "from_id": "req:d",
+      "to_id": "req:d"
+     }
+    }
+   ],
+   "check_only": true
+  },
+  "reply": {
+   "applied": false,
+   "check_only": true,
+   "failures": [
+    {
+     "error": "Validation error on Requirement.DECOMPOSES: 'req:d' cannot decompose itself",
+     "index": 1,
+     "tool": "decomposes"
+    }
+   ],
+   "note": "every item ran its helper's own checks and nothing was written",
+   "would_apply": false,
+   "would_draw": [
+    "cap:a ALLOCATED_TO comp:b"
+   ]
+  }
+ },
+ {
+  "label": "get cap a after check",
+  "tool": "get_node",
+  "args": {
+   "id": "cap:a",
+   "include_edges": {
+    "edge_types": [
+     "ALLOCATED_TO"
+    ]
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "ALLOCATED_TO": {
+      "in": 0,
+      "out": 1
+     },
+     "CALIBRATED_AGAINST": {
+      "in": 0,
+      "out": 1
+     },
+     "DOCUMENTS": {
+      "in": 1,
+      "out": 0
+     },
+     "SATISFIES": {
+      "in": 0,
+      "out": 1
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": [
+      "ALLOCATED_TO"
+     ],
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 3,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "ALLOCATED_TO",
+      "from_id": "cap:a",
+      "other": {
+       "name": "The store",
+       "node_id": "comp:a",
+       "node_type": "Component"
+      },
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "comp:a"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 4,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "cap:a",
+    "node_type": "Capability",
+    "properties": {
+     "description": "Each reading is written to the store.",
+     "name": "Store each reading",
+     "provenance": "authored",
+     "status": "planned"
+    }
+   }
+  }
+ },
+ {
+  "label": "de empty",
+  "tool": "draw_edges",
+  "args": {
+   "edges": []
+  },
+  "reply": {
+   "applied": true,
+   "drawn": [],
+   "failures": [],
+   "written": []
+  }
+ },
+ {
+  "label": "de later reads earlier",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "decomposes",
+     "arguments": {
+      "from_id": "req:d",
+      "to_id": "req:b"
+     }
+    },
+    {
+     "tool": "decomposes",
+     "arguments": {
+      "from_id": "req:b",
+      "to_id": "req:d"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Validation error on Requirement.DECOMPOSES: 'req:b' already sits above 'req:d', so this would make the decomposition circular — a tree with no leaves can never roll up",
+     "index": 1,
+     "tool": "decomposes"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de decompose self",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "decomposes",
+     "arguments": {
+      "from_id": "req:d",
+      "to_id": "req:d"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Validation error on Requirement.DECOMPOSES: 'req:d' cannot decompose itself",
+     "index": 0,
+     "tool": "decomposes"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de decompose circle",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "decomposes",
+     "arguments": {
+      "from_id": "req:p",
+      "to_id": "req:c"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Validation error on Requirement.DECOMPOSES: 'req:p' already sits above 'req:c', so this would make the decomposition circular — a tree with no leaves can never roll up",
+     "index": 0,
+     "tool": "decomposes"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de documents no artifact",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "documents",
+     "arguments": {
+      "artifact_id": "art:none",
+      "target_id": "cap:a"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Node not found: Artifact art:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart.",
+     "index": 0,
+     "tool": "documents"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de documents no target",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "documents",
+     "arguments": {
+      "artifact_id": "art:a",
+      "target_type": "Capability",
+      "target_id": "cap:none"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Node not found: Capability cap:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart.",
+     "index": 0,
+     "tool": "documents"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de release wrong target",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "release_includes",
+     "arguments": {
+      "release_id": "rel:a",
+      "target_id": "cap:a"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Invalid edge: INCLUDES cannot connect Release to Capability\n\nNOTHING IN THIS VOCABULARY IS FOR Release -> Capability. The 18 below accept the pair only because an endpoint is the `*` wildcard, and none of them DECLARES itself for it: they will validate, but validating is not the same as meaning what you intend. This is the honest 'ask for a new edge type' answer — prefer leaving the edge out to asserting one that is wrong.\n\nEdge types that accept this pair, the modelled fits first:\n  ANTICIPATES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source plans for or foreshadows a future target need.\n  BLOCKS (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source prevents or stalls target.\n  CAUSES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source brings about or makes target possible — a cause or an enabling condition (event/decision → outcome).\n  CONTRADICTS (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Two decisions/requirements/claims that conflict (or, with alignment=supporting, reinforce).\n  DEPENDS_ON (via * on both ends — tolerated, not modelled) — * -> * — draw it with `depends_on` or `review_relations`\n      Source needs target to function. Between Capabilities this forms the functional DAG (must stay acyclic); also valid Component→Component.\n  DUPLICATES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source and target cover the same ground (candidate for consolidation). `basis` says whether a human asserted it or a heuristic suspected it — only `asserted` may be merged.\n  EQUIVALENT_TO (via * on both ends — tolerated, not modelled) — * -> * — draw it with `create_edge`\n      Two STATEMENTS a cited or proven biconditional shows equivalent: each holds exactly when the other does (RH and Robin's inequality; the Lagarias criterion). NOT DUPLICATES — they are two statements with two meanings, and nothing ever offers them for a merge (propose_heal and apply_heal refuse it, as for COMPLEMENTS). It changes NEITHER SIDE'S READING: an open conjecture stays open, and neither side becomes conditional on the other, because no truth is read across it. A what-if on one side reaches the other (propagate_from walks it both ways). A step whose premise is equivalent to its conclusion only restates the gap it would close, and reads `circular` (dec:idea-speculate-the-bridge-that-would-close-a-gap-then-test-it, option c). Draw it once, either way round: it reads the same both ways.\n  EVOLVES_INTO (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source is an earlier form that becomes target over time.\n  GATED_ON (via * on both ends — tolerated, not modelled) — * -> * — draw it with `create_edge`\n      An increment (a Release, a Capability, a Requirement) cannot be delivered until the technology at the far end reaches `min_level` on the `kind` ladder. THE EDGE IS THE THRESHOLD, and that placement is load-bearing: one increment can demand TRL 7 of one technology and TRL 4 of another, and the same technology can be demanded at different levels by a demonstrator and by a fielded increment — which a single property on either endpoint could not express. It is also the reason a derived roadmap can NAME what decided it.\n  GOVERNED_BY (via * on both ends — tolerated, not modelled) — * -> * — draw it with `governed_by`\n      Source node is shaped or constrained by a target Decision, DesignRule or Requirement. Anything in the design may be governed, which is why the source stays open.\n  INVALIDATES (via * on both ends — tolerated, not modelled) — * -> * — draw it with `invalidates`\n      Source RECORD makes a target FINDING stale — a repair against the check that found it, a change against the observation that measured it. It says the finding's result can no longer be read as current; it does NOT say what is true instead, which only a re-run or a re-measurement can. Draw it from whatever recorded the work (a Constraint, a ChangeEvent, a Decision) to whatever recorded the finding (a Verification, a TemporalFact).\n  MASKS (via * on both ends — tolerated, not modelled) — * -> * — draw it with `review_relations`\n      Source hides a problem or property of target (e.g. a workaround masking a defect).\n  … and 6 more — call `describe_schema`.\n\nCall `describe_schema` for the full vocabulary.",
+     "index": 0,
+     "tool": "release_includes"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de owned by actor",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "owned_by",
+     "arguments": {
+      "from_id": "req:a",
+      "contributor_id": "act:user"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Validation error on Contributor.contributor_id: 'act:user' EXISTS BUT IS AN Actor, and `owned_by` needs a Contributor — so this is a wrong TYPE, not a wrong id, and looking for a better id will not find one. The two are different on purpose: an Actor is a role the DESIGNED SYSTEM interacts with, a Contributor is a person who works on the design. To own this, call `add_contributor` for the human (its id may differ from 'act:user'), then call `owned_by` again with that id.",
+     "index": 0,
+     "tool": "owned_by"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de owned by display name",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "owned_by",
+     "arguments": {
+      "from_id": "req:a",
+      "contributor_id": "The Owner"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Validation error on Contributor.contributor_id: no Contributor has the id 'The Owner', so there is nobody to own this. `The Owner` is the display name of Contributor `who:owner`: pass its id, `who:owner`. A Contributor is named by its id, never by its display name, so that the record names one person for certain.",
+     "index": 0,
+     "tool": "owned_by"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de allocate wrong type",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "allocate",
+     "arguments": {
+      "from_id": "req:a",
+      "to_id": "comp:a"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Node not found: Capability req:a. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart.",
+     "index": 0,
+     "tool": "allocate"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de allocate missing end",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "allocate",
+     "arguments": {
+      "from_id": "cap:a",
+      "to_id": "comp:none"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Node not found: Component comp:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart.",
+     "index": 0,
+     "tool": "allocate"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de resolve nothing",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "answers",
+     "arguments": {
+      "from_id": "dec:none",
+      "question_id": "q:a"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "no node with id \"dec:none\" exists under any type, so `from_type` cannot be resolved from it. Check the id; if you meant to CREATE this node, use its constructor.",
+     "index": 0,
+     "tool": "answers"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de governed parks proposal",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "governed_by",
+     "arguments": {
+      "from_id": "req:d",
+      "to_id": "req:a",
+      "ruling": "parks"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "`governed_by` will not record `req:d` parked under `req:a`: that id holds a Requirement, and only an ACCEPTED Decision parks anything — every reader of a parks ruling asks exactly that, so this edge would be a claim none of them ever honours. Point `ruling: parks` at the Decision that says why the state is deliberate (settle it with set_decision_status and `approver`), or leave `ruling` out to record that this node is simply shaped by `req:a`. Nothing was written.",
+     "index": 0,
+     "tool": "governed_by"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de unknown tool",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "frobnicate",
+     "arguments": {
+      "from_id": "a",
+      "to_id": "b"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "`frobnicate` is not a typed edge helper `draw_edges` runs. It runs: allocate, answers, authored_by, calibrated_against, complies_with, constrains, consumes, contain_component, contains, decomposes, depends_on, deploy_to, documents, governed_by, imposes, invalidates, move_component, operates_in, owned_by, part_of_flow, performed_in, pin_at_epoch, precedes, provides, realizes, release_includes, require_resource, satisfies, schedule_for, violates_rule. For an edge no typed helper draws, use `create_edges`.",
+     "index": 0,
+     "tool": "frobnicate"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de heavy constrains",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "constrains",
+     "arguments": {
+      "constraint_id": "con:none",
+      "target_id": "comp:a"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "Node not found: Constraint con:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart.",
+     "index": 0,
+     "tool": "constrains"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de stub verifies",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "verifies",
+     "arguments": {
+      "from_id": "ver:a",
+      "to_id": "req:a"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "deprecation_notice": [
+    {
+     "decision": "dec:idea-make-the-tool-changes-now-after-a-snapshot-and-restore-what-is-missed-in-december",
+     "deprecated_in": "0.96.0",
+     "item": {
+      "kind": "tool",
+      "tool": "verifies"
+     },
+     "says": "the tool `verifies` is RETIRED on 2026-10-30 (0.96.0): a refusing stub that changes nothing, and every call to it is counted; at the re-count (about 2026-12-23) it is deleted if nobody called it and restored if somebody did. Call `add_verification` with the check's `id` and `verifies` (a list of `{\"target_id\": …}`), which keeps every field you leave out.",
+     "stub_since": "2026-10-30",
+     "what": "the tool `verifies`",
+     "what_to_do": "call `add_verification` with the check's `id` and `verifies` (a list of `{\"target_id\": …}`), which keeps every field you leave out"
+    }
+   ],
+   "failures": [
+    {
+     "error": "REFUSED: `verifies` was RETIRED on 2026-10-30 and is a refusing stub, so this call changed nothing. What to do: call `add_verification` with the check's `id` and `verifies` (a list of `{\"target_id\": …}`), which keeps every field you leave out. This call is counted under `verifies` in the usage ledger: at the re-count (about 2026-12-23) a stub nobody called is deleted and one somebody called is restored (dec:idea-make-the-tool-changes-now-after-a-snapshot-and-restore-what-is-missed-in-december).",
+     "index": 0,
+     "tool": "verifies"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de stub gate on",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "gate_on",
+     "arguments": {
+      "from_id": "ver:a",
+      "to_id": "ep:a"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "deprecation_notice": [
+    {
+     "decision": "dec:idea-make-the-tool-changes-now-after-a-snapshot-and-restore-what-is-missed-in-december",
+     "deprecated_in": "0.96.0",
+     "item": {
+      "kind": "tool",
+      "tool": "gate_on"
+     },
+     "says": "the tool `gate_on` is RETIRED on 2026-10-30 (0.96.0): a refusing stub that changes nothing, and every call to it is counted; at the re-count (about 2026-12-23) it is deleted if nobody called it and restored if somebody did. Nothing replaces it: it was retired on 2026-10-30 at the owner's word and nothing was computed, so if you needed it, say so to the person you work for (report-friction records it), because a retired tool somebody called is restored at the re-count.",
+     "stub_since": "2026-10-30",
+     "what": "the tool `gate_on`",
+     "what_to_do": "nothing replaces it: it was retired on 2026-10-30 at the owner's word and nothing was computed, so if you needed it, say so to the person you work for (report-friction records it), because a retired tool somebody called is restored at the re-count"
+    }
+   ],
+   "failures": [
+    {
+     "error": "`gate_on` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 2 problems — every one is listed, so the call can be fixed in one round trip:\n  · `kind` is required and was not given: one of `TRL`, `MRL`. — `TRL` or `MRL`.\n  · `min_level` is required and was not given: a whole number. — The rung the technology must reach before this increment is achievable. REQUIRED AND NEVER DEFAULTED: \"below level N is not buildable\" is a judgement about risk appetite and it is the user's to state.\nAlready passed: `subject_id`, `target_id`.\n",
+     "index": 0,
+     "tool": "gate_on"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de served missing arg",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "governed_by",
+     "arguments": {
+      "from_id": "req:b"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "`governed_by` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `to_id` is required and was not given: a string. — The governing node; its type is `to_type`.\nAlready passed: `from_id`.\n",
+     "index": 0,
+     "tool": "governed_by"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de unserved missing arg",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "allocate",
+     "arguments": {
+      "from_id": "cap:a"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "`allocate` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `to_id` is required and was not given: a string. — The `Component` it is allocated to.\nAlready passed: `from_id`.\n",
+     "index": 0,
+     "tool": "allocate"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de unserved wrong type",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "pin_at_epoch",
+     "arguments": {
+      "node_id": "req:a",
+      "epoch_id": 5
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "`pin_at_epoch` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `epoch_id`: expected a string; got the number 5. — The DesignEpoch (`epoch:…`) a Release is pinned to (AT_EPOCH) — what puts it on the time axis, and without which `changelog_view` cannot bound a window.\n",
+     "index": 0,
+     "tool": "pin_at_epoch"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de unserved unknown arg",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "provides",
+     "arguments": {
+      "from_id": "comp:a",
+      "to_id": "if:a",
+      "via": "bus"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "`provides` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `via` is not a parameter of this tool; it takes `from_id`, `to_id`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+     "index": 0,
+     "tool": "provides"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de unserved bad enum",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "complies_with",
+     "arguments": {
+      "element_id": "comp:a",
+      "rule_id": "rule:a",
+      "verified": "yes"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "`complies_with` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `verified`: expected true or false, or null; got the string \"yes\". — Whether compliance was DEMONSTRATED rather than merely asserted. Defaults to false, for the reason every evidence field here does: a claim is not a check.\n",
+     "index": 0,
+     "tool": "complies_with"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de echo in item",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "allocate",
+     "arguments": {
+      "from_id": "cap:a",
+      "to_id": "comp:a",
+      "echo": "node"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "`allocate` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `echo` is not a parameter of this tool; it takes `from_id`, `to_id`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+     "index": 0,
+     "tool": "allocate"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de arguments not object",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "allocate",
+     "arguments": "cap:a"
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "`allocate`: failed to deserialize parameters: invalid type: string \"cap:a\", expected struct AllocateReq",
+     "index": 0,
+     "tool": "allocate"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de arguments missing",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "allocate"
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "`allocate`: failed to deserialize parameters: invalid type: null, expected struct AllocateReq",
+     "index": 0,
+     "tool": "allocate"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de two bad items",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "allocate",
+     "arguments": {
+      "from_id": "cap:a"
+     }
+    },
+    {
+     "tool": "frobnicate",
+     "arguments": {}
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "failures": [
+    {
+     "error": "`allocate` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `to_id` is required and was not given: a string. — The `Component` it is allocated to.\nAlready passed: `from_id`.\n",
+     "index": 0,
+     "tool": "allocate"
+    },
+    {
+     "error": "`frobnicate` is not a typed edge helper `draw_edges` runs. It runs: allocate, answers, authored_by, calibrated_against, complies_with, constrains, consumes, contain_component, contains, decomposes, depends_on, deploy_to, documents, governed_by, imposes, invalidates, move_component, operates_in, owned_by, part_of_flow, performed_in, pin_at_epoch, precedes, provides, realizes, release_includes, require_resource, satisfies, schedule_for, violates_rule. For an edge no typed helper draws, use `create_edges`.",
+     "index": 1,
+     "tool": "frobnicate"
+    }
+   ],
+   "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all or nothing"
+  }
+ },
+ {
+  "label": "de no edges",
+  "tool": "draw_edges",
+  "args": {},
+  "refused": "`draw_edges` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `edges` is required and was not given: a list, each item an object with `tool`. — The edges to draw, one typed helper call per item, applied together.\n"
+ },
+ {
+  "label": "de item extra key",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "allocate",
+     "args": {}
+    }
+   ]
+  },
+  "refused": "`draw_edges` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `edges[0].args` is not a parameter at `edges[0]`; the names there are `arguments`, `tool`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n"
+ },
+ {
+  "label": "de small budget",
+  "tool": "draw_edges",
+  "args": {
+   "edges": [
+    {
+     "tool": "allocate",
+     "arguments": {
+      "from_id": "cap:a",
+      "to_id": "comp:a"
+     }
+    },
+    {
+     "tool": "provides",
+     "arguments": {
+      "from_id": "comp:a",
+      "to_id": "if:a"
+     }
+    }
+   ],
+   "budget_chars": 300
+  },
+  "reply": {
+   "applied": true,
+   "budget": {
+    "applied": true,
+    "budget_chars": 300,
+    "fields_trimmed": 0,
+    "full_chars": 428,
+    "note": "WITHHELD TO FIT. The whole answer is 428 characters against a budget of 300, which is the size at which a client refuses the reply outright — and a reader who receives nothing cannot be told to narrow their question. What was withheld is PROSE: 0 text field(s) cut to 0 characters. Every number, count and id is untouched and at full precision, so a shorter answer here is never a quieter one. THE LIST ITSELF IS NOT shortened AND THE REPLY IS STILL 428 CHARACTERS: for this tool completeness IS the answer, so returning part of the list would be a quieter answer wearing a complete one's shape. Narrow the question instead, or raise `budget_chars`. Raise `budget_chars` if this client has the room. Each item's own reply is what the helper would have sent; ask for a smaller batch to read them in full.",
+    "prose_limit": 0,
+    "reply_chars": 1359
+   },
+   "drawn": [
+    "cap:a ALLOCATED_TO comp:a",
+    "comp:a PROVIDES if:a"
+   ],
+   "failures": [],
+   "written": [
+    {
+     "index": 0,
+     "reply": {
+      "edge_type": "ALLOCATED_TO",
+      "from_id": "cap:a",
+      "graph_id": "<design>",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "comp:a"
+     },
+     "tool": "allocate"
+    },
+    {
+     "index": 1,
+     "reply": {
+      "edge_type": "PROVIDES",
+      "from_id": "comp:a",
+      "graph_id": "<design>",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "if:a"
+     },
+     "tool": "provides"
+    }
+   ]
+  }
+ }
+]
