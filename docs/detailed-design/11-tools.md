@@ -419,6 +419,19 @@ link or record type is refused in reflow2's own words, where reflow2's deletes a
 section 8). With `delete_edge` and `create_edges` served, the import's words on a link from a record to itself point
 to `delete_edge` again, and `draw_edges`' refusal of a name it does not run points to `create_edges`.
 
+Later still on 2026-12-11 `replace_text` (`on_graph::text`) and `design_identity` (`on_graph::identity`) were served,
+the last of build 4's general tools. `replace_text` works out the record's type from its id as `create_edge` does,
+refuses in reflow2's words a field that holds no text, an `old` that is empty or does not occur exactly once, and an
+edit that would settle intent (`kinds`' `common/owners_word.rs`, `newly_settles`, the one table every writer asks),
+and writes one property, the text it replaced kept (`common/keep_prior.rs`) and its `revision` given. Its hint is
+worded by whether the call can give the owner's word (`owner_can_settle`, moved into `common/owners_word.rs` from the
+decision unit) and is reflow2's whole hint; naming `loop_status`, it is given once that tool is served (interface 10,
+rule 7). `design_identity` answers the design's id and name, read from the store's own record, and with `label` sets
+the name in the call's batch (L6). The owner settled its difference from reflow2 the same day: the reply carries no
+`origin` or `minted_by`, which reflow2 reads from the identity file beside the store; a design held in memory only,
+for which reflow2 answers a note, is not carried (detailed design 13; interface 10, section 8). With `replace_text`
+served, the note on an accepted decision whose name still reads open offers to rename it with `replace_text` again.
+
 On 2026-12-08 the owner also settled what `describe_schema` asked about one tool says of lessons until build 6 of 8
 brings them: reflow2's shape (`count` 0, `items` empty), with `none_because` saying this build does not read a
 design's lessons yet, so none is listed whether or not the design holds one. The difference is listed in interface 10,

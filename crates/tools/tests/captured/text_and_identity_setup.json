@@ -1,0 +1,69 @@
+{
+ "t replace once": [
+  [
+   "create_node",
+   {
+    "node_type": "Contributor",
+    "id": "who:alice",
+    "props": {
+     "name": "Alice"
+    }
+   }
+  ],
+  [
+   "create_nodes",
+   {
+    "nodes": [
+     {
+      "node_type": "Requirement",
+      "id": "req:a",
+      "props": {
+       "name": "The pump starts quickly",
+       "statement": "The pump starts in 2 s. The pump stops on command.",
+       "rationale": "Measured on the rig — café bench."
+      }
+     },
+     {
+      "node_type": "Requirement",
+      "id": "req:b",
+      "props": {
+       "name": "B",
+       "statement": "B holds.",
+       "weight": 3,
+       "tags": [
+        "x",
+        "y"
+       ]
+      }
+     },
+     {
+      "node_type": "Decision",
+      "id": "dec:d",
+      "props": {
+       "name": "Which pump",
+       "decision": "Use the 2 kW pump."
+      }
+     },
+     {
+      "node_type": "Decision",
+      "id": "dec:o",
+      "props": {
+       "name": "OPEN — which valve?",
+       "decision": "Brass valves.",
+       "status": "accepted"
+      },
+      "approver": "who:alice"
+     },
+     {
+      "node_type": "Capability",
+      "id": "cap:x",
+      "props": {
+       "name": "X",
+       "description": ""
+      }
+     }
+    ]
+   }
+  ]
+ ]
+}

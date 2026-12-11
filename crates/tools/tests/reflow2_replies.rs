@@ -44,6 +44,8 @@ const PROJECT_START: &str = include_str!("captured/project_start.json");
 const CREATE_NODE: &str = include_str!("captured/create_node.json");
 const LINKS_AND_DELETES: &str = include_str!("captured/links_and_deletes.json");
 const LINKS_AND_DELETES_SETUP: &str = include_str!("captured/links_and_deletes_setup.json");
+const TEXT_AND_IDENTITY: &str = include_str!("captured/text_and_identity.json");
+const TEXT_AND_IDENTITY_SETUP: &str = include_str!("captured/text_and_identity_setup.json");
 
 /// reflow2's words as flo2-core gives them, where reflow2 points to a tool flo2-core does not keep: a reply names no
 /// such tool (interface 10, rule 7; the owner's word of 2026-12-09). reflow2 points to `add_contributor`,
@@ -108,7 +110,11 @@ fn kept_tools_only(captured: &str) -> String {
 }
 
 /// Each hint reflow2 gave, with the whole hint it stands for.
-const WHOLE_HINTS: [(&str, &str); 4] = [
+const WHOLE_HINTS: [(&str, &str); 5] = [
+    (
+        "loop: one field moved — if the change is a settlement, set_decision_status carries the owner's word",
+        tools::on_graph::text::MOVED_FOR_AN_OWNER,
+    ),
     (
         "loop: the step for when this batch lands was named earlier in the batch and is not repeated on every write",
         kinds::capability::THREAD_DRAWN_HINT,
@@ -1496,19 +1502,21 @@ fn the_project_start_tools_answer_as_reflow2_answered() {
     );
 }
 
-/// The calls reflow2's setup made before a case of `create_edges`, `delete_edge` and `delete_node`, by the case's
-/// label, made here as they were made there.
-fn links_and_deletes_setup(label: &str, f: &Fixture) {
-    let setup: Map<String, Value> = serde_json::from_str(LINKS_AND_DELETES_SETUP).unwrap();
-    for call in setup
-        .get(label)
-        .and_then(Value::as_array)
-        .into_iter()
-        .flatten()
-    {
-        let tool = call[0].as_str().unwrap();
-        if let Err(words) = f.call(tool, &call[1]) {
-            panic!("{label}: the setup's {tool} was refused: {words}");
+/// The calls reflow2's setup made before a case, by the case's label, made here as they were made there: `setups` is
+/// a capture's setup file.
+fn captured_setup(setups: &'static str) -> impl Fn(&str, &Fixture) {
+    let setup: Map<String, Value> = serde_json::from_str(setups).unwrap();
+    move |label, f| {
+        for call in setup
+            .get(label)
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+        {
+            let tool = call[0].as_str().unwrap();
+            if let Err(words) = f.call(tool, &call[1]) {
+                panic!("{label}: the setup's {tool} was refused: {words}");
+            }
         }
     }
 }
@@ -1573,7 +1581,76 @@ fn create_edges_delete_edge_and_delete_node_answer_as_reflow2_answered() {
         );
         let f = Fixture::new();
         out.extend(
-            compare(&f, &captured, &ours, links_and_deletes_setup)
+            compare(
+                &f,
+                &captured,
+                &ours,
+                captured_setup(LINKS_AND_DELETES_SETUP),
+            )
+            .into_iter()
+            .map(|d| format!("[{design}] {d}")),
+        );
+    }
+    assert!(
+        out.is_empty(),
+        "{} differences:\n{}",
+        out.len(),
+        out.join("\n")
+    );
+}
+
+#[test]
+fn replace_text_and_design_identity_answer_as_reflow2_answered() {
+    let mut cases: Vec<Value> = serde_json::from_str(TEXT_AND_IDENTITY).unwrap();
+    for case in &mut cases {
+        // The sizes of a replaced value are added by the call path's receipt (`callpath::receipt`, whose own tests
+        // hold them), and this fixture calls the handler directly.
+        if let Some(replaced) = case
+            .pointer_mut("/reply/revision/replaced")
+            .and_then(Value::as_array_mut)
+        {
+            for entry in replaced.iter_mut().filter_map(Value::as_object_mut) {
+                entry.remove("prior_chars");
+                entry.remove("after_chars");
+            }
+        }
+        if case["tool"] != "design_identity" {
+            continue;
+        }
+        let Some(reply) = case.get_mut("reply").and_then(Value::as_object_mut) else {
+            continue;
+        };
+        // The difference the owner decided on 2026-12-11: the design's id and name, read from the store's own
+        // record, without the identity file's `origin` and `minted_by`.
+        reply.remove("origin");
+        reply.remove("minted_by");
+        // A new design is named after its folder, in reflow2 and here: this fixture's is "replies".
+        if reply["label"] == "<the folder's name>" {
+            reply.insert("label".into(), json!("replies"));
+        }
+    }
+    let mut designs: Vec<String> = Vec::new();
+    for case in &cases {
+        let design = case["design"].as_str().unwrap().to_string();
+        if !designs.contains(&design) {
+            designs.push(design);
+        }
+    }
+    assert_eq!(designs, ["edit", "named"]);
+    let mut out = Vec::new();
+    for design in designs {
+        let these: Vec<Value> = cases
+            .iter()
+            .filter(|c| c["design"] == design.as_str())
+            .cloned()
+            .collect();
+        let captured = serde_json::to_string(&these).unwrap().replace(
+            "this server (0.105.0)",
+            &format!("this server ({})", env!("CARGO_PKG_VERSION")),
+        );
+        let f = Fixture::new();
+        out.extend(
+            compare(&f, &captured, &[], captured_setup(TEXT_AND_IDENTITY_SETUP))
                 .into_iter()
                 .map(|d| format!("[{design}] {d}")),
         );

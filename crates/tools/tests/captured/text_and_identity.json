@@ -1,0 +1,1119 @@
+[
+ {
+  "label": "t replace once",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "req:a",
+   "field": "statement",
+   "old": "in 2 s",
+   "new": "in 3 s"
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "loop_status",
+      "cue": "loop_hint/loop_status",
+      "type": "owed"
+     },
+     {
+      "call": "set_decision_status",
+      "cue": "loop_hint/set_decision_status",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "edit": {
+    "changed": true,
+    "chars_after": 50,
+    "chars_before": 50,
+    "field": "statement",
+    "mode": "replace"
+   },
+   "loop_hint": "loop: one field moved — if the change is a settlement, set_decision_status carries the owner's word; loop_status says what else is owed",
+   "node": {
+    "graph_id": "<design>",
+    "node_id": "req:a",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "original",
+     "name": "The pump starts quickly",
+     "priority": "medium",
+     "provenance": "authored",
+     "rationale": "Measured on the rig — café bench.",
+     "statement": "The pump starts in 3 s. The pump stops on command.",
+     "status": "proposed"
+    }
+   },
+   "revision": {
+    "added": [],
+    "changed": true,
+    "edges_changed": 0,
+    "note": "This call REPLACED 1 property on a node that already existed — and the state it replaced IS PRESERVED, in `snap:epoch:preserved-on-write:req:a`. Nothing is lost and the history is right, so there is nothing to do about it.",
+    "prior_content_hash": "sha256:c23525660362e3728a0694e382ffbd8e732d4e215fdea01c3aa331eabbad5c78",
+    "prior_state_preserved_in": "snap:epoch:preserved-on-write:req:a",
+    "replaced": [
+     {
+      "after_chars": 50,
+      "field": "statement",
+      "prior": "The pump starts in 2 s. The pump stops on command.",
+      "prior_chars": 50
+     }
+    ]
+   }
+  },
+  "design": "edit"
+ },
+ {
+  "label": "t replace again in the same field",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "req:a",
+   "field": "statement",
+   "old": "on command",
+   "new": "on a command from the panel"
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "loop_status",
+      "cue": "loop_hint/loop_status",
+      "type": "owed"
+     },
+     {
+      "call": "set_decision_status",
+      "cue": "loop_hint/set_decision_status",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "edit": {
+    "changed": true,
+    "chars_after": 67,
+    "chars_before": 50,
+    "field": "statement",
+    "mode": "replace"
+   },
+   "loop_hint": "loop: one field moved — if the change is a settlement, set_decision_status carries the owner's word; loop_status says what else is owed",
+   "node": {
+    "graph_id": "<design>",
+    "node_id": "req:a",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "original",
+     "name": "The pump starts quickly",
+     "priority": "medium",
+     "provenance": "authored",
+     "rationale": "Measured on the rig — café bench.",
+     "statement": "The pump starts in 3 s. The pump stops on a command from the panel.",
+     "status": "proposed"
+    }
+   },
+   "revision": {
+    "added": [],
+    "changed": true,
+    "edges_changed": 0,
+    "note": "This call REPLACED 1 property on a node that already existed — and the state it replaced IS PRESERVED, in `snap:epoch:preserved-on-write:req:a:r2`. Nothing is lost and the history is right, so there is nothing to do about it.",
+    "prior_content_hash": "sha256:ecf81fd6f65d74e23d0d3062b447c6461c9fb46348b2a3f8074056fa8856a98e",
+    "prior_state_preserved_in": "snap:epoch:preserved-on-write:req:a:r2",
+    "replaced": [
+     {
+      "after_chars": 67,
+      "field": "statement",
+      "prior": "The pump starts in 3 s. The pump stops on command.",
+      "prior_chars": 50
+     }
+    ]
+   }
+  },
+  "design": "edit"
+ },
+ {
+  "label": "t append",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "req:a",
+   "field": "rationale",
+   "new": "2026-12-11: measured again."
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "loop_status",
+      "cue": "loop_hint/loop_status",
+      "type": "owed"
+     },
+     {
+      "call": "set_decision_status",
+      "cue": "loop_hint/set_decision_status",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "edit": {
+    "changed": true,
+    "chars_after": 62,
+    "chars_before": 33,
+    "field": "rationale",
+    "mode": "append"
+   },
+   "loop_hint": "loop: one field moved — if the change is a settlement, set_decision_status carries the owner's word; loop_status says what else is owed",
+   "node": {
+    "graph_id": "<design>",
+    "node_id": "req:a",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "original",
+     "name": "The pump starts quickly",
+     "priority": "medium",
+     "provenance": "authored",
+     "rationale": "Measured on the rig — café bench.\n\n2026-12-11: measured again.",
+     "statement": "The pump starts in 3 s. The pump stops on a command from the panel.",
+     "status": "proposed"
+    }
+   },
+   "revision": {
+    "added": [],
+    "changed": true,
+    "edges_changed": 0,
+    "fields_preserved_in": {
+     "rationale": "snap:epoch:preserved-on-write:req:a"
+    },
+    "note": "This call REPLACED 1 property on a node that already existed. No single snapshot holds the whole prior state — but EVERY replaced field's prior value IS preserved, field by field, in `fields_preserved_in` above. Nothing is lost. This is the ordinary shape after a second write following one `snapshot_before_change`, and it needs no undo: read the named snapshot if you want a value back.",
+    "prior_content_hash": "sha256:0d1d0adb7dc7b7d14b4e3f7887834353539f694d8641ec0c06c35da0e71b5cc2",
+    "replaced": [
+     {
+      "after_chars": 62,
+      "field": "rationale",
+      "prior": "Measured on the rig — café bench.",
+      "prior_chars": 33
+     }
+    ]
+   }
+  },
+  "design": "edit"
+ },
+ {
+  "label": "t append to an empty text",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "cap:x",
+   "field": "description",
+   "new": "First words."
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "loop_status",
+      "cue": "loop_hint/loop_status",
+      "type": "owed"
+     },
+     {
+      "call": "set_decision_status",
+      "cue": "loop_hint/set_decision_status",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "edit": {
+    "changed": true,
+    "chars_after": 12,
+    "chars_before": 0,
+    "field": "description",
+    "mode": "append"
+   },
+   "loop_hint": "loop: one field moved — if the change is a settlement, set_decision_status carries the owner's word; loop_status says what else is owed",
+   "node": {
+    "graph_id": "<design>",
+    "node_id": "cap:x",
+    "node_type": "Capability",
+    "properties": {
+     "description": "First words.",
+     "name": "X",
+     "provenance": "authored",
+     "status": "planned"
+    }
+   },
+   "revision": {
+    "added": [],
+    "changed": true,
+    "edges_changed": 0,
+    "note": "This call REPLACED 1 property on a node that already existed — and the state it replaced IS PRESERVED, in `snap:epoch:preserved-on-write:cap:x`. Nothing is lost and the history is right, so there is nothing to do about it.",
+    "prior_content_hash": "sha256:937109a068d398d857579dc45a96ac749b96a516e6cab04f32581d77622ea638",
+    "prior_state_preserved_in": "snap:epoch:preserved-on-write:cap:x",
+    "replaced": [
+     {
+      "after_chars": 12,
+      "field": "description",
+      "prior": "",
+      "prior_chars": 0
+     }
+    ]
+   }
+  },
+  "design": "edit"
+ },
+ {
+  "label": "t old absent",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "req:a",
+   "field": "statement",
+   "old": "in 9 s",
+   "new": "in 1 s"
+  },
+  "refused": "`old` occurs 0 time(s) in `statement` — nothing was written. Quote enough surrounding text to make it unique; get_node shows the field. Check spacing, quotes and dashes against the stored text.",
+  "design": "edit"
+ },
+ {
+  "label": "t old twice",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "req:a",
+   "field": "statement",
+   "old": "The pump",
+   "new": "A pump"
+  },
+  "refused": "`old` occurs 2 time(s) in `statement` — nothing was written. Quote enough surrounding text to make it unique; get_node shows the field.",
+  "design": "edit"
+ },
+ {
+  "label": "t old empty",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "req:a",
+   "field": "statement",
+   "old": "",
+   "new": "x"
+  },
+  "refused": "`old` is empty: pass the exact text to replace, or omit `old` to append",
+  "design": "edit"
+ },
+ {
+  "label": "t nothing moved",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "req:a",
+   "field": "statement",
+   "old": "in 3 s",
+   "new": "in 3 s"
+  },
+  "reply": {
+   "edit": {
+    "changed": false,
+    "field": "statement",
+    "mode": "replace"
+   },
+   "loop_hint": "loop: nothing moved — the text already read this way",
+   "node": {
+    "graph_id": "<design>",
+    "node_id": "req:a",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "original",
+     "name": "The pump starts quickly",
+     "priority": "medium",
+     "provenance": "authored",
+     "rationale": "Measured on the rig — café bench.\n\n2026-12-11: measured again.",
+     "statement": "The pump starts in 3 s. The pump stops on a command from the panel.",
+     "status": "proposed"
+    }
+   }
+  },
+  "design": "edit"
+ },
+ {
+  "label": "t delete an occurrence",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "req:a",
+   "field": "rationale",
+   "old": " — café bench",
+   "new": ""
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "loop_status",
+      "cue": "loop_hint/loop_status",
+      "type": "owed"
+     },
+     {
+      "call": "set_decision_status",
+      "cue": "loop_hint/set_decision_status",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "edit": {
+    "changed": true,
+    "chars_after": 49,
+    "chars_before": 62,
+    "field": "rationale",
+    "mode": "replace"
+   },
+   "loop_hint": "loop: one field moved — if the change is a settlement, set_decision_status carries the owner's word; loop_status says what else is owed",
+   "node": {
+    "graph_id": "<design>",
+    "node_id": "req:a",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "original",
+     "name": "The pump starts quickly",
+     "priority": "medium",
+     "provenance": "authored",
+     "rationale": "Measured on the rig.\n\n2026-12-11: measured again.",
+     "statement": "The pump starts in 3 s. The pump stops on a command from the panel.",
+     "status": "proposed"
+    }
+   },
+   "revision": {
+    "added": [],
+    "changed": true,
+    "edges_changed": 0,
+    "note": "⚠️ THIS CALL REMOVED 13 CHARACTER(S) OF TEXT: `rationale` 62 → 49 chars (−13). That may be exactly what you meant. It is reported because a rewrite that drops a paragraph and one that does not used to produce the same reply, and two paragraphs were lost that way in one session before anybody noticed. The prior value of each field is in `replaced` above. This call REPLACED 1 property on a node that already existed — and the state it replaced IS PRESERVED, in `snap:epoch:preserved-on-write:req:a:r3`. Nothing is lost and the history is right, so there is nothing to do about it.",
+    "prior_content_hash": "sha256:ae473b47e3225f3d33aef69e58d56998ca4cceac6f95e0f150e2d873bcd6c86f",
+    "prior_state_preserved_in": "snap:epoch:preserved-on-write:req:a:r3",
+    "replaced": [
+     {
+      "after_chars": 49,
+      "field": "rationale",
+      "prior": "Measured on the rig — café bench.\n\n2026-12-11: measured again.",
+      "prior_chars": 62
+     }
+    ],
+    "shortened": [
+     {
+      "after_chars": 49,
+      "before_chars": 62,
+      "field": "rationale",
+      "removed_chars": 13
+     }
+    ]
+   }
+  },
+  "design": "edit"
+ },
+ {
+  "label": "t unicode counted",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "req:a",
+   "field": "name",
+   "old": "quickly",
+   "new": "quickly — déjà"
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "loop_status",
+      "cue": "loop_hint/loop_status",
+      "type": "owed"
+     },
+     {
+      "call": "set_decision_status",
+      "cue": "loop_hint/set_decision_status",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "edit": {
+    "changed": true,
+    "chars_after": 30,
+    "chars_before": 23,
+    "field": "name",
+    "mode": "replace"
+   },
+   "loop_hint": "loop: one field moved — if the change is a settlement, set_decision_status carries the owner's word; loop_status says what else is owed",
+   "node": {
+    "graph_id": "<design>",
+    "node_id": "req:a",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "original",
+     "name": "The pump starts quickly — déjà",
+     "priority": "medium",
+     "provenance": "authored",
+     "rationale": "Measured on the rig.\n\n2026-12-11: measured again.",
+     "statement": "The pump starts in 3 s. The pump stops on a command from the panel.",
+     "status": "proposed"
+    }
+   },
+   "revision": {
+    "added": [],
+    "changed": true,
+    "edges_changed": 0,
+    "fields_preserved_in": {
+     "name": "snap:epoch:preserved-on-write:req:a"
+    },
+    "note": "This call REPLACED 1 property on a node that already existed. No single snapshot holds the whole prior state — but EVERY replaced field's prior value IS preserved, field by field, in `fields_preserved_in` above. Nothing is lost. This is the ordinary shape after a second write following one `snapshot_before_change`, and it needs no undo: read the named snapshot if you want a value back.",
+    "prior_content_hash": "sha256:810e592940190272c94be646db457573f5eec79d70c2addc9a0d6f9ca9144c6b",
+    "replaced": [
+     {
+      "after_chars": 30,
+      "field": "name",
+      "prior": "The pump starts quickly",
+      "prior_chars": 23
+     }
+    ]
+   }
+  },
+  "design": "edit"
+ },
+ {
+  "label": "t field absent",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "req:a",
+   "field": "colour",
+   "new": "red"
+  },
+  "refused": "`req:a` has no text property `colour` — its text properties are [\"lineage\", \"name\", \"priority\", \"provenance\", \"rationale\", \"statement\", \"status\"]",
+  "design": "edit"
+ },
+ {
+  "label": "t field a number",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "req:b",
+   "field": "weight",
+   "old": "3",
+   "new": "4"
+  },
+  "refused": "`req:b` has no text property `weight` — its text properties are [\"lineage\", \"name\", \"priority\", \"provenance\", \"statement\", \"status\"]",
+  "design": "edit"
+ },
+ {
+  "label": "t field a list",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "req:b",
+   "field": "tags",
+   "new": "z"
+  },
+  "refused": "`req:b` has no text property `tags` — its text properties are [\"lineage\", \"name\", \"priority\", \"provenance\", \"statement\", \"status\"]",
+  "design": "edit"
+ },
+ {
+  "label": "t field an enum",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "req:b",
+   "field": "lineage",
+   "old": "original",
+   "new": "derived"
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "loop_status",
+      "cue": "loop_hint/loop_status",
+      "type": "owed"
+     },
+     {
+      "call": "set_decision_status",
+      "cue": "loop_hint/set_decision_status",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "edit": {
+    "changed": true,
+    "chars_after": 7,
+    "chars_before": 8,
+    "field": "lineage",
+    "mode": "replace"
+   },
+   "loop_hint": "loop: one field moved — if the change is a settlement, set_decision_status carries the owner's word; loop_status says what else is owed",
+   "node": {
+    "graph_id": "<design>",
+    "node_id": "req:b",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "derived",
+     "name": "B",
+     "priority": "medium",
+     "provenance": "authored",
+     "statement": "B holds.",
+     "status": "proposed",
+     "tags": [
+      "x",
+      "y"
+     ],
+     "weight": 3
+    }
+   },
+   "revision": {
+    "added": [],
+    "changed": true,
+    "edges_changed": 0,
+    "note": "⚠️ THIS CALL REMOVED 1 CHARACTER(S) OF TEXT: `lineage` 8 → 7 chars (−1). That may be exactly what you meant. It is reported because a rewrite that drops a paragraph and one that does not used to produce the same reply, and two paragraphs were lost that way in one session before anybody noticed. The prior value of each field is in `replaced` above. This call REPLACED 1 property on a node that already existed — and the state it replaced IS PRESERVED, in `snap:epoch:preserved-on-write:req:b`. Nothing is lost and the history is right, so there is nothing to do about it.",
+    "prior_content_hash": "sha256:dcd5d480e54dc2156cdffe44ed4b5407655a60656a401f04ce4e3e518795d651",
+    "prior_state_preserved_in": "snap:epoch:preserved-on-write:req:b",
+    "replaced": [
+     {
+      "after_chars": 7,
+      "field": "lineage",
+      "prior": "original",
+      "prior_chars": 8
+     }
+    ],
+    "shortened": [
+     {
+      "after_chars": 7,
+      "before_chars": 8,
+      "field": "lineage",
+      "removed_chars": 1
+     }
+    ]
+   }
+  },
+  "design": "edit"
+ },
+ {
+  "label": "t no such record",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "req:none",
+   "node_type": "Requirement",
+   "field": "statement",
+   "new": "x"
+  },
+  "refused": "no Requirement `req:none` to edit",
+  "design": "edit"
+ },
+ {
+  "label": "t id held by nothing",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "req:none",
+   "field": "statement",
+   "new": "x"
+  },
+  "refused": "no node with id \"req:none\" exists under any type, so `node_type` cannot be resolved from it. Check the id; if you meant to CREATE this node, use its constructor.",
+  "design": "edit"
+ },
+ {
+  "label": "t wrong type",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "req:a",
+   "node_type": "Capability",
+   "field": "statement",
+   "new": "x"
+  },
+  "refused": "no Capability `req:a` to edit",
+  "design": "edit"
+ },
+ {
+  "label": "t unknown type",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "req:a",
+   "node_type": "Gizmo",
+   "field": "statement",
+   "new": "x"
+  },
+  "refused": "no Gizmo `req:a` to edit",
+  "design": "edit"
+ },
+ {
+  "label": "t settles a requirement",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "req:b",
+   "field": "status",
+   "old": "proposed",
+   "new": "accepted"
+  },
+  "refused": "`replace_text` will not settle intent: this edit would make it read Requirement req:b status=accepted, which is the owner's act and carries their name. Use set_requirement_status / set_decision_status with `approver` (the settle is declared on those tools under _meta[\"reflow2/settles\"]). Nothing was written.",
+  "design": "edit"
+ },
+ {
+  "label": "t settles a decision",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "dec:d",
+   "field": "status",
+   "old": "proposed",
+   "new": "accepted"
+  },
+  "refused": "`replace_text` will not settle intent: this edit would make it read Decision dec:d status=accepted, which is the owner's act and carries their name. Use set_requirement_status / set_decision_status with `approver` (the settle is declared on those tools under _meta[\"reflow2/settles\"]). Nothing was written.",
+  "design": "edit"
+ },
+ {
+  "label": "t appends a settle",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "dec:d",
+   "field": "status",
+   "new": "accepted"
+  },
+  "refused": "Validation error on Decision.status: invalid enum value 'proposed\n\naccepted', expected one of [\"proposed\", \"accepted\", \"deferred\", \"contested\", \"superseded\", \"rejected\"]",
+  "design": "edit"
+ },
+ {
+  "label": "t a decision's words",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "dec:d",
+   "field": "decision",
+   "old": "2 kW",
+   "new": "3 kW"
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "loop_status",
+      "cue": "loop_hint/loop_status",
+      "type": "owed"
+     },
+     {
+      "call": "set_decision_status",
+      "cue": "loop_hint/set_decision_status",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "edit": {
+    "changed": true,
+    "chars_after": 18,
+    "chars_before": 18,
+    "field": "decision",
+    "mode": "replace"
+   },
+   "loop_hint": "loop: one field moved — if the change is a settlement, set_decision_status carries the owner's word; loop_status says what else is owed",
+   "node": {
+    "graph_id": "<design>",
+    "node_id": "dec:d",
+    "node_type": "Decision",
+    "properties": {
+     "decision": "Use the 3 kW pump.",
+     "name": "Which pump",
+     "status": "proposed"
+    }
+   },
+   "revision": {
+    "added": [],
+    "changed": true,
+    "edges_changed": 0,
+    "note": "This call REPLACED 1 property on a node that already existed — and the state it replaced IS PRESERVED, in `snap:epoch:preserved-on-write:dec:d`. Nothing is lost and the history is right, so there is nothing to do about it.",
+    "prior_content_hash": "sha256:1c7f2d2d182d0e0a3625a8bd3d7e5808f4941a30b6ca3dfa6c35944c77b6d103",
+    "prior_state_preserved_in": "snap:epoch:preserved-on-write:dec:d",
+    "replaced": [
+     {
+      "after_chars": 18,
+      "field": "decision",
+      "prior": "Use the 2 kW pump.",
+      "prior_chars": 18
+     }
+    ]
+   }
+  },
+  "design": "edit"
+ },
+ {
+  "label": "t unsettles a decision",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "dec:o",
+   "field": "status",
+   "old": "accepted",
+   "new": "proposed"
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "loop_status",
+      "cue": "loop_hint/loop_status",
+      "type": "owed"
+     },
+     {
+      "call": "set_decision_status",
+      "cue": "loop_hint/set_decision_status",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "edit": {
+    "changed": true,
+    "chars_after": 8,
+    "chars_before": 8,
+    "field": "status",
+    "mode": "replace"
+   },
+   "loop_hint": "loop: one field moved — if the change is a settlement, set_decision_status carries the owner's word; loop_status says what else is owed",
+   "node": {
+    "graph_id": "<design>",
+    "node_id": "dec:o",
+    "node_type": "Decision",
+    "properties": {
+     "decision": "Brass valves.",
+     "name": "OPEN — which valve?",
+     "status": "proposed"
+    }
+   },
+   "revision": {
+    "added": [],
+    "changed": true,
+    "edges_changed": 0,
+    "note": "This call REPLACED 1 property on a node that already existed — and the state it replaced IS PRESERVED, in `snap:epoch:preserved-on-write:dec:o`. Nothing is lost and the history is right, so there is nothing to do about it.",
+    "prior_content_hash": "sha256:bc965dc788ae73991122aabdbf40b123c225570ec6ef44a78e8fc8d036fe64d0",
+    "prior_state_preserved_in": "snap:epoch:preserved-on-write:dec:o",
+    "replaced": [
+     {
+      "after_chars": 8,
+      "field": "status",
+      "prior": "accepted",
+      "prior_chars": 8
+     }
+    ]
+   }
+  },
+  "design": "edit"
+ },
+ {
+  "label": "t retitles an open name",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "dec:o",
+   "field": "name",
+   "old": "OPEN — which valve?",
+   "new": "Brass valves"
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "loop_status",
+      "cue": "loop_hint/loop_status",
+      "type": "owed"
+     },
+     {
+      "call": "set_decision_status",
+      "cue": "loop_hint/set_decision_status",
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "edit": {
+    "changed": true,
+    "chars_after": 12,
+    "chars_before": 19,
+    "field": "name",
+    "mode": "replace"
+   },
+   "loop_hint": "loop: one field moved — if the change is a settlement, set_decision_status carries the owner's word; loop_status says what else is owed",
+   "node": {
+    "graph_id": "<design>",
+    "node_id": "dec:o",
+    "node_type": "Decision",
+    "properties": {
+     "decision": "Brass valves.",
+     "name": "Brass valves",
+     "status": "proposed"
+    }
+   },
+   "revision": {
+    "added": [],
+    "changed": true,
+    "edges_changed": 0,
+    "fields_preserved_in": {
+     "name": "snap:epoch:preserved-on-write:dec:o"
+    },
+    "note": "⚠️ THIS CALL REMOVED 7 CHARACTER(S) OF TEXT: `name` 19 → 12 chars (−7). That may be exactly what you meant. It is reported because a rewrite that drops a paragraph and one that does not used to produce the same reply, and two paragraphs were lost that way in one session before anybody noticed. The prior value of each field is in `replaced` above. This call REPLACED 1 property on a node that already existed. No single snapshot holds the whole prior state — but EVERY replaced field's prior value IS preserved, field by field, in `fields_preserved_in` above. Nothing is lost. This is the ordinary shape after a second write following one `snapshot_before_change`, and it needs no undo: read the named snapshot if you want a value back.",
+    "prior_content_hash": "sha256:a6091a672ec24462ed96bc8aa6868f840e35a8b45552505c949d87c4801349b4",
+    "replaced": [
+     {
+      "after_chars": 12,
+      "field": "name",
+      "prior": "OPEN — which valve?",
+      "prior_chars": 19
+     }
+    ],
+    "shortened": [
+     {
+      "after_chars": 12,
+      "before_chars": 19,
+      "field": "name",
+      "removed_chars": 7
+     }
+    ]
+   }
+  },
+  "design": "edit"
+ },
+ {
+  "label": "t the id field",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "req:b",
+   "field": "id",
+   "old": "req:b",
+   "new": "req:c"
+  },
+  "refused": "`req:b` has no text property `id` — its text properties are [\"lineage\", \"name\", \"priority\", \"provenance\", \"statement\", \"status\"]",
+  "design": "edit"
+ },
+ {
+  "label": "t unknown arg",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "req:a",
+   "field": "statement",
+   "new": "x",
+   "colour": 1
+  },
+  "refused": "`replace_text` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `colour` is not a parameter of this tool; it takes `echo`, `field`, `new`, `node_id`, `node_type`, `old`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+  "design": "edit"
+ },
+ {
+  "label": "t missing new",
+  "tool": "replace_text",
+  "args": {
+   "node_id": "req:a",
+   "field": "statement",
+   "old": "x"
+  },
+  "refused": "`replace_text` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `new` is required and was not given: a string. — The replacement (or, with `old` omitted, the text appended). Empty with `old` deletes that one occurrence.\nAlready passed: `node_id`, `field`.\n",
+  "design": "edit"
+ },
+ {
+  "label": "t id alias",
+  "tool": "replace_text",
+  "args": {
+   "id": "req:a",
+   "field": "statement",
+   "new": "x"
+  },
+  "refused": "`replace_text` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 2 problems — every one is listed, so the call can be fixed in one round trip:\n  · `id` is not a parameter of this tool; it takes `echo`, `field`, `new`, `node_id`, `node_type`, `old`. Nearest served parameter: `node_id`.\n  · `node_id` is required and was not given: a string. — The node whose text moves — any type; resolved from the id prefix when `node_type` is omitted.\nAlready passed: `field`, `new`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+  "design": "edit"
+ },
+ {
+  "label": "get req a after the edits",
+  "tool": "get_node",
+  "args": {
+   "id": "req:a",
+   "include_edges": true
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "HAS_SNAPSHOT": {
+      "in": 0,
+      "out": 3
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "HAS_SNAPSHOT",
+      "from_id": "req:a",
+      "other": {
+       "name": null,
+       "node_id": "snap:epoch:preserved-on-write:req:a",
+       "node_type": "Snapshot"
+      },
+      "properties": {},
+      "to_id": "snap:epoch:preserved-on-write:req:a",
+      "twin_of": "Snapshot.target_id"
+     },
+     {
+      "direction": "out",
+      "edge_type": "HAS_SNAPSHOT",
+      "from_id": "req:a",
+      "other": {
+       "name": null,
+       "node_id": "snap:epoch:preserved-on-write:req:a:r2",
+       "node_type": "Snapshot"
+      },
+      "properties": {},
+      "to_id": "snap:epoch:preserved-on-write:req:a:r2",
+      "twin_of": "Snapshot.target_id"
+     },
+     {
+      "direction": "out",
+      "edge_type": "HAS_SNAPSHOT",
+      "from_id": "req:a",
+      "other": {
+       "name": null,
+       "node_id": "snap:epoch:preserved-on-write:req:a:r3",
+       "node_type": "Snapshot"
+      },
+      "properties": {},
+      "to_id": "snap:epoch:preserved-on-write:req:a:r3",
+      "twin_of": "Snapshot.target_id"
+     }
+    ],
+    "matched": 3,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 3,
+    "total": 3,
+    "twins": 3,
+    "twins_note": "An edge with `twin_of` is the stored COPY of that node property: the property is the authority and the store keeps the edge in step with it. Change the property to move the relation; the edge tools refuse to draw one that disagrees with it or to delete one it still names."
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "req:a",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "original",
+     "name": "The pump starts quickly — déjà",
+     "priority": "medium",
+     "provenance": "authored",
+     "rationale": "Measured on the rig.\n\n2026-12-11: measured again.",
+     "statement": "The pump starts in 3 s. The pump stops on a command from the panel.",
+     "status": "proposed"
+    }
+   }
+  },
+  "design": "edit"
+ },
+ {
+  "label": "i read",
+  "tool": "design_identity",
+  "args": {},
+  "reply": {
+   "graph_id": "<design>",
+   "label": "<the folder's name>",
+   "minted_by": "0.105.0",
+   "origin": "minted"
+  },
+  "design": "named"
+ },
+ {
+  "label": "i rename",
+  "tool": "design_identity",
+  "args": {
+   "label": "The pump rig"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "label": "The pump rig",
+   "minted_by": "0.105.0",
+   "origin": "minted"
+  },
+  "design": "named"
+ },
+ {
+  "label": "i read after the rename",
+  "tool": "design_identity",
+  "args": {},
+  "reply": {
+   "graph_id": "<design>",
+   "label": "The pump rig",
+   "minted_by": "0.105.0",
+   "origin": "minted"
+  },
+  "design": "named"
+ },
+ {
+  "label": "i label null",
+  "tool": "design_identity",
+  "args": {
+   "label": null
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "label": "The pump rig",
+   "minted_by": "0.105.0",
+   "origin": "minted"
+  },
+  "design": "named"
+ },
+ {
+  "label": "i rename to nothing",
+  "tool": "design_identity",
+  "args": {
+   "label": ""
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "label": "",
+   "minted_by": "0.105.0",
+   "origin": "minted"
+  },
+  "design": "named"
+ },
+ {
+  "label": "i read after the empty name",
+  "tool": "design_identity",
+  "args": {},
+  "reply": {
+   "graph_id": "<design>",
+   "label": "",
+   "minted_by": "0.105.0",
+   "origin": "minted"
+  },
+  "design": "named"
+ },
+ {
+  "label": "i unknown arg",
+  "tool": "design_identity",
+  "args": {
+   "name": "x"
+  },
+  "refused": "`design_identity` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `name` is not a parameter of this tool; it takes `echo`, `label`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+  "design": "named"
+ }
+]
