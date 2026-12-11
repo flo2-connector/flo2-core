@@ -485,6 +485,18 @@ fn measure(size: usize) -> Measured {
         json!({"id": "fact:valve-slow", "subject_id": "comp:valve", "statement": "The valve closed in 0.7 s.",
         "caused_by": "ver:valve", "cause_evidence": "The check's run measured it.", "steps": ["root-cause"]}),
     );
+    // Build 4's questions: one put to the tester in a batch, about the valve and what it serves (its number in the
+    // batch read by the batch's name), then answered by them and drawn from the decision it became.
+    write(
+        "ask_question",
+        json!({"id": "question:valve-time", "question": "Is 0.5 s quick enough for the valve?",
+        "asked_of": "who:tester", "about": ["comp:valve", "cap:00001"], "batch": "round-1"}),
+    );
+    write(
+        "answer_question",
+        json!({"question_id": "question:valve-time", "answer": "Yes, as the power decision says.",
+        "answered_by": "who:tester", "record": "dec:power", "note": "The decision holds the limit."}),
+    );
     held.insert(
         "draw_edges moving a plan",
         call(

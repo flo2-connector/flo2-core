@@ -257,6 +257,24 @@ decided:
   skills and the 66 kept tools, served yet or not (the owner's word of 2026-12-10). The refusal leaves out reflow2's
   pointer to `list_skills`, which is not kept (rule 7).
 
+### A question and its answer (`ask_question`, `answer_question`)
+
+Built on 2026-12-11 (`question`), from reflow2 0.105.0's `detect.rs` and `ask.rs`, with every check made before
+anything is written. `ask_question` puts a question of the asker's own to a named contributor, about at least one
+record that must be there; each is drawn as ASKS_ABOUT with reflow2's note. Its id is the one given, trimmed, or one
+derived from the wording as reflow2 derives it (`question:asked-`, the first eight words, a short hash). A question's
+wording never changes: asked again under its id in other words, it is refused, and so is an id a gap's question holds.
+Asked again in the same words, it is put again: whom it is put to and when may change, an answer already given is
+kept, and its number in a batch is kept while the batch is the same, else it is the next in the batch named, read by
+`batch` (section 6). `answer_question` takes the question by `question_id` or `gap_id`, trying the id a gap's question
+takes first; the records the answer became are typed first, then the question must be there (the refusal names every
+question that is), then the answerer must be a contributor and the `record` must be there. An answer replaces what the
+question held of an earlier one, so one that names nobody clears the earlier answerer. `answers` is drawn from the
+`record` and from each of `also_records`, keeping what the link holds. An answer given through an acting agent records
+the agent as `answered_via`, unless the agent answered in its own name, and draws the agent as acting for the answerer
+(`typed_links::acting::draw_acts_for`, shared with the acting-agent rule). What the replies say of other tools is held
+to rule 7 (section 10).
+
 ### The writer's credit, asked by `callpath`
 
 Once per batch, before the commit: for each record the batch named (interface 3, decided 2026-12-05, choice
@@ -432,3 +450,10 @@ words naming it come back: the note on an accepted decision whose name still rea
 `replace_text`), the words when a null would unset a check's status (`set_verification_status`), and the import's
 notes (`create_nodes`, `delete_edge`); the check fails once one is served, until its words are back. The words on a
 check's status came back on 2026-12-10, when `set_verification_status` was served.
+
+The question tools, built on 2026-12-11, follow the same rule. `ask_question`'s refusal of a question in other words
+says to withdraw the old one without naming `withdraw_question`, which is not kept. Where reflow2 says to draw
+`answers`, a link tool flo2-core runs only as a `draw_edges` item, `answer_question`'s words add "with draw_edges".
+`ask_question`'s `loop`, and the refusal of an answer that names no question, name `open_questions` and `loop_status`
+each only once it is served; until then the `loop` says that `answer_question` closes the question, and the refusal
+says only what to pass.

@@ -10,8 +10,9 @@
 //! `authored_by`, `review_relations` and the guards on a link of a line of reasoning, on 2026-12-09, in memory;
 //! `captured/draw_edges.json` the same for `draw_edges` and the first 25 typed link tools it runs here, and
 //! `captured/draw_edges_five.json` for the other five, on 2026-12-09, in memory; `captured/checks_and_findings.json`
-//! the same for `add_verification`, `set_verification_status` and `record_finding`, on 2026-12-10, in memory. Each call is made here through the
-//! argument check and the handler, as `callpath` makes it, each in a batch of its own committed only on a reply, on
+//! the same for `add_verification`, `set_verification_status` and `record_finding`, on 2026-12-10, in memory; and
+//! `captured/questions.json` the same for `ask_question` and `answer_question`, on 2026-12-11, in memory, three of
+//! its answers given through an acting agent. Each call is made here through the argument check and the handler, as `callpath` makes it, each in a batch of its own committed only on a reply, on
 //! the same records. The design's id is masked on both sides. Two parts of reflow2's replies come later in
 //! flo2-core and are left out: the `cues` block, and a hint held back because the same batch already gave it (both
 //! come with `callpath`'s hints); a hint here is always given whole.
@@ -35,6 +36,7 @@ const TYPED_LINKS: &str = include_str!("captured/typed_links.json");
 const DRAW_EDGES: &str = include_str!("captured/draw_edges.json");
 const DRAW_EDGES_FIVE: &str = include_str!("captured/draw_edges_five.json");
 const CHECKS_AND_FINDINGS: &str = include_str!("captured/checks_and_findings.json");
+const QUESTIONS: &str = include_str!("captured/questions.json");
 
 /// reflow2's words as flo2-core gives them, where reflow2 points to a tool flo2-core does not keep: a reply names no
 /// such tool (interface 10, rule 7; the owner's word of 2026-12-09). reflow2 points to `add_contributor`,
@@ -137,9 +139,18 @@ impl Fixture {
     }
 
     fn batch(&self) -> graph::Batch {
+        self.batch_through(None)
+    }
+
+    /// A batch for nobody named, through the acting agent when one is named.
+    fn batch_through(&self, agent: Option<&str>) -> graph::Batch {
+        let facts = WriterFacts {
+            acting_agent: agent.map(str::to_string),
+            ..WriterFacts::nobody("a test")
+        };
         self.open
             .design()
-            .batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
+            .batch(Duration::from_secs(10), facts)
             .unwrap()
     }
 
@@ -159,6 +170,11 @@ impl Fixture {
     /// `tool` with `args`, as `callpath` calls it: the argument check, then the handler in a batch of its own,
     /// committed only on a reply. A reply comes back as `Ok`, any refusal as `Err` with its words.
     fn call(&self, tool: &str, args: &Value) -> Result<Value, String> {
+        self.call_through(tool, args, None)
+    }
+
+    /// [`Fixture::call`], through the acting agent the request's metadata names, when it names one.
+    fn call_through(&self, tool: &str, args: &Value, agent: Option<&str>) -> Result<Value, String> {
         let mut args: Map<String, Value> = args.as_object().cloned().unwrap();
         let entry = captured_entry(tool).unwrap();
         let violations = check(&entry.input_schema, &args);
@@ -174,6 +190,8 @@ impl Fixture {
         } else {
             None
         };
+        // It takes `echo` out before the handler runs, and shapes the reply by it (`callpath::receipt`).
+        args.remove("echo");
         let identity = self.open.design().identity();
         let given = Given {
             args,
@@ -187,7 +205,7 @@ impl Fixture {
         };
         let answer = match find(tool).unwrap().handler {
             Handler::Writes(handler) => {
-                let mut batch = self.batch();
+                let mut batch = self.batch_through(agent);
                 let answer = handler(&given, &mut batch);
                 if matches!(answer, Answer::Reply(_)) {
                     batch.commit().unwrap();
@@ -1230,6 +1248,111 @@ fn the_check_and_finding_tools_answer_as_reflow2_answered() {
     );
 }
 
+#[test]
+fn the_question_tools_answer_as_reflow2_answered() {
+    let f = Fixture::new();
+    f.call("search_design", &json!({"query": "reading"}))
+        .unwrap();
+    let call = |tool: &str, args: Value| {
+        f.call(tool, &args).unwrap();
+    };
+    // The first case is called before the setup, as reflow2's was: no question exists yet.
+    let (first, rest) = {
+        let cases: Vec<Value> = serde_json::from_str(QUESTIONS).unwrap();
+        let rest: Vec<Value> = cases[1..].to_vec();
+        (cases[0].clone(), serde_json::to_string(&rest).unwrap())
+    };
+    assert_eq!(first["label"], "a none at all");
+    assert_eq!(
+        f.call("answer_question", &first["args"]),
+        Err(first["refused"].as_str().unwrap().to_string())
+    );
+    let contributors = [
+        ("who:alice", "Alice", None),
+        ("who:bob", "Bob", None),
+        ("who:bot", "An agent", Some("automated_agent")),
+    ];
+    for (id, name, kind) in contributors {
+        let mut pairs = vec![("name", name)];
+        if let Some(kind) = kind {
+            pairs.push(("kind", kind));
+        }
+        f.put("Contributor", id, &pairs);
+    }
+    f.put(
+        "Actor",
+        "act:visitor",
+        &[
+            ("name", "Visitor"),
+            ("description", "Made for the capture."),
+        ],
+    );
+    call(
+        "add_requirement",
+        json!({"id": "req:a", "name": "No reading is lost",
+        "statement": "Every reading taken reaches the store."}),
+    );
+    call(
+        "add_capability",
+        json!({"id": "cap:a", "name": "Store each reading",
+        "description": "Each reading is written to the store."}),
+    );
+    call(
+        "add_decision",
+        json!({"id": "dec:a", "name": "Readings are kept a year",
+        "decision": "Readings are kept for one year.", "status": "proposed"}),
+    );
+    f.put(
+        "Question",
+        "question:gap-one",
+        &[
+            ("question", "Is a reading kept after a restart?"),
+            ("gap_id", "gap:gap-one"),
+            ("status", "asked"),
+        ],
+    );
+    // Where flo2-core answers otherwise (interface 10, rule 7): a tool flo2-core does not keep is not named
+    // (`withdraw_question`), `answers` is said to be drawn with `draw_edges`, which runs it, and a kept tool not
+    // served yet is left out of `ask_question`'s `loop` and of the refusal of an answer that names no question.
+    let mut captured = rest
+        .replace(
+            "withdraw the old one (withdraw_question) if events overtook it.",
+            "withdraw the old one if events overtook it.",
+        )
+        .replace(
+            "(or draw `answers` from it)",
+            "(or draw `answers` from it with draw_edges)",
+        )
+        .replace(
+            "omit `record` and draw `answers` later.",
+            "omit `record` and draw `answers` later with draw_edges.",
+        )
+        .replace(
+            "this server (0.105.0)",
+            &format!("this server ({})", env!("CARGO_PKG_VERSION")),
+        );
+    let reflow2s_loop = "open_questions lists it, loop_status counts it, and answer_question";
+    match (find("open_questions"), find("loop_status")) {
+        (None, None) => captured = captured.replace(reflow2s_loop, "answer_question"),
+        (Some(_), Some(_)) => {}
+        _ => panic!("put the `loop` here as `loop_sentence` gives it with one of the two served"),
+    }
+    if find("open_questions").is_none() {
+        captured = captured.replace(
+            "answer_question needs `gap_id` or `question_id` — open_questions returns both on every item; pass \
+             either.",
+            "answer_question needs `gap_id` or `question_id`; pass either.",
+        );
+    }
+    let out = compare(&f, &captured, &[], |_, _| {});
+    assert!(
+        out.is_empty(),
+        "{} differences:\n{}",
+        out.len(),
+        out.join("\n")
+    );
+}
+
 /// reflow2's `draw_edges` replies in `captured` as flo2-core gives them: a link type is offered with the served tools
 /// that draw it (rule 7), as in the typed links' capture; a refusal names flo2-core's version where reflow2 names its
 /// own; and each failed item's words are an item's here (`as_an_item_here`).
@@ -1367,7 +1490,8 @@ fn compare(
         let label = case["label"].as_str().unwrap();
         before(label, f);
         let tool = case["tool"].as_str().unwrap();
-        let got = f.call(tool, &case["args"]);
+        let agent = case["meta"]["reflow2/acting_agent"].as_str();
+        let got = f.call_through(tool, &case["args"], agent);
         match ours.iter().find(|(l, _)| *l == label).map(|(_, o)| o) {
             Some(Ours::Refuses(start)) => {
                 match got {

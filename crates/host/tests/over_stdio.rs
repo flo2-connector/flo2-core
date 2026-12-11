@@ -128,6 +128,8 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
             "add_release",
             "add_requirement",
             "add_verification",
+            "answer_question",
+            "ask_question",
             "authored_by",
             "create_edge",
             "describe_schema",

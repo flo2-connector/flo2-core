@@ -3,7 +3,8 @@
 //! `add_requirement` and `get_node`; build 2 adds `export_graph`, `import_graph` and `create_edge`; build 3
 //! adds `scan_nodes`, `describe_schema` and `search_design`; build 4 adds the writing tools, one unit at a time,
 //! starting with the requirement unit, then the capability and constraint units and the decision unit's moves,
-//! the epoch, release, artifact and change-event units, and the typed links with `add_decision`.
+//! the epoch, release, artifact and change-event units, the typed links with `add_decision`, the check and finding
+//! units, and the question unit.
 
 use std::sync::OnceLock;
 
@@ -84,7 +85,7 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 33] = [
+        let handlers: [(&str, Handler); 35] = [
             (
                 "add_capability",
                 Handler::Writes(crate::on_kinds::capability::add_capability),
@@ -208,6 +209,14 @@ pub fn served() -> &'static [Tool] {
                 "record_finding",
                 Handler::Writes(crate::on_kinds::finding::record_finding),
             ),
+            (
+                "ask_question",
+                Handler::Writes(crate::on_kinds::question::ask_question),
+            ),
+            (
+                "answer_question",
+                Handler::Writes(crate::on_kinds::question::answer_question),
+            ),
         ];
         let mut tools: Vec<Tool> = handlers
             .into_iter()
@@ -268,10 +277,12 @@ mod tests {
             "add_verification",
             "set_verification_status",
             "record_finding",
+            "ask_question",
+            "answer_question",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 33);
+        assert_eq!(names.len(), 35);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) => Access::Reads,
