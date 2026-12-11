@@ -789,12 +789,12 @@ fn walk(
                     ));
                 }
                 if a_self_loop_that_means_nothing {
-                    // reflow2 ends with "; remove it with delete_edge", a kept tool not served yet: left out until it
-                    // is (interface 10, rule 7), and the check of the tools' words holds this place until then.
+                    // reflow2's words; the pointer to `delete_edge` came back with the tool on 2026-12-11 (interface
+                    // 10, rule 7).
                     self_loops_kept.push(format!(
                         "{edge_type} {} -> {} (a relation that cannot hold \
                          from a node to itself, kept as the document holds \
-                         it)",
+                         it; remove it with delete_edge)",
                         e.from_id, e.to_id
                     ));
                 }

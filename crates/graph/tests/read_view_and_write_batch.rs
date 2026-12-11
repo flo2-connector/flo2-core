@@ -962,6 +962,26 @@ fn writing_a_record_with_a_paired_property_writes_its_link_and_a_direct_put_of_i
          from 'fact:1' to 'req:b' — that is the edge for it \
          (dec:has-temporal-fact-means-only-the-subject-and-also-concerns-is-about-entity)."
     );
+    // The same refusal, asked before anything is written: an end that does not exist is no matter, the property is
+    // read where it is held; an agreeing link, or a link type no property is paired with, is none.
+    let asked = b
+        .paired_link_refusal("HAS_TEMPORAL_FACT", "req:gone", "fact:1")
+        .unwrap()
+        .unwrap();
+    assert!(asked.to_string().starts_with(
+        "HAS_TEMPORAL_FACT req:gone -> fact:1 would disagree with TemporalFact.subject_id on 'fact:1'"
+    ));
+    for (link_type, from) in [
+        ("HAS_TEMPORAL_FACT", "req:a"),
+        ("DEPENDS_ON", "req:b"),
+        ("NO_SUCH_LINK", "req:b"),
+    ] {
+        assert!(
+            b.paired_link_refusal(link_type, from, "fact:1")
+                .unwrap()
+                .is_none()
+        );
+    }
     assert!(matches!(
         b.delete_link("HAS_TEMPORAL_FACT", "req:a", "fact:1"),
         Err(GraphError::PairedLinkWrittenDirectly { .. })

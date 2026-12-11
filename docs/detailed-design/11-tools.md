@@ -403,6 +403,22 @@ blocks loses reflow2's stray run of spaces and says "were refused" when an item 
 not hold (interface 10, section 8). With `create_node` served, `describe_schema` says `no_typed_writer` as reflow2
 does, `genesis`'s checklist names it, and the import's note on removed values offers `create_nodes` again.
 
+Later on 2026-12-11 the writes of many links and the deletes were served: `create_edges` and `delete_edge`
+(`on_graph::links`) and `delete_node` (beside `create_node` in `on_graph::records`). `create_edges` works out each
+item's end types as `create_edge` does (its `resolve` is shared), refuses the call at the first it cannot, then names
+every item that would put a paired property's copy out of step before writing any (the batch's new read, interface 3),
+and writes the rest as `create_nodes` writes, every failure named in `common/bulk.rs`'s words. `delete_edge` deletes
+one link by its type and ends; `delete_node` deletes a record of the type named, with its links, or, with no type,
+the one record holding the id when its prefix names that record's type by reflow2's convention (`kinds`'
+`common/resolve.rs`, `ID_PREFIXES`), refusing in reflow2's words otherwise. Both are guarded by the rules `kinds`
+registers: a signature withdrawn only by its signer, and a plan that is not on the record not lost (detailed design
+6). The owner settled three differences from reflow2 the same day: a record's links deleted with it are guarded by the
+record's rules, not each link's, as reflow2 guards them (interface 4); `delete_node` with a type the id is not held
+under deletes nothing, where reflow2 answered `deleted: false` and had deleted the record's links; and an unknown
+link or record type is refused in reflow2's own words, where reflow2's deletes answered `deleted: false` (interface 10,
+section 8). With `delete_edge` and `create_edges` served, the import's words on a link from a record to itself point
+to `delete_edge` again, and `draw_edges`' refusal of a name it does not run points to `create_edges`.
+
 On 2026-12-08 the owner also settled what `describe_schema` asked about one tool says of lessons until build 6 of 8
 brings them: reflow2's shape (`count` 0, `items` empty), with `none_because` saying this build does not read a
 design's lessons yet, so none is listed whether or not the design holds one. The difference is listed in interface 10,

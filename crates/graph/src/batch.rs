@@ -905,6 +905,22 @@ impl Batch {
         })
     }
 
+    /// Why putting this link directly would be refused as the copy of a record's property that disagrees with it,
+    /// or `None`: read through the batch, writing nothing (interface 3, rule 8). For a caller that names every such
+    /// link before it writes any, as reflow2's `create_edges` does (added 2026-12-11). The ends need not exist: the
+    /// record whose property rules the link is read where it is held, as reflow2's `twin_edge_refusal` reads it. A
+    /// link type the schema does not know is no property's copy, and is left to the write to refuse.
+    pub fn paired_link_refusal(
+        &self,
+        link_type: &str,
+        from: &str,
+        to: &str,
+    ) -> Result<Option<GraphError>, GraphError> {
+        check_id(from)?;
+        check_id(to)?;
+        checks::paired_refusal(&self.inner(), link_type, from, to, false)
+    }
+
     /// Put an imported link (import batch only). Each end is given with its record type, found by `exchange` as
     /// reflow2's import finds it (detailed design 8). A link whose end is not held under that type is skipped and
     /// named; every schema fault is listed; a link to itself and a record-naming property naming nothing are kept
@@ -951,9 +967,15 @@ impl Batch {
     }
 
     /// Whether a record of this type holds this id, read through the batch by one key and no value. A type the
-    /// schema does not declare is refused, as reading a record of it is.
+    /// schema does not declare holds none, so a link's end named under it "does not exist", naming the type, as
+    /// interface 3 says and reflow2 answers ("Node not found: Gizmo req:a"; captured from reflow2 0.105.0's
+    /// `create_edge` and `create_edges` on 2026-12-11).
     fn holds_end(&self, record_type: &str, id: &str) -> Result<bool, GraphError> {
-        let code = layout::record_code(record_type)?;
+        let code = match layout::record_code(record_type) {
+            Ok(code) => code,
+            Err(GraphError::RecordTypeNotKnown(_)) => return Ok(false),
+            Err(e) => return Err(e),
+        };
         let inner = self.inner();
         inner
             .src
@@ -1177,7 +1199,11 @@ impl Batch {
             to: to.to_string(),
             properties,
         };
-        self.before_link_delete(&link)?;
+        // A link deleted with the record at one of its ends is guarded by that record's own "before a record is
+        // deleted" rules, as reflow2 guards it (owner's word of 2026-12-11).
+        if origin == Origin::Direct {
+            self.before_link_delete(&link)?;
+        }
         let layout = self.shared.layout;
         self.set(Space::Links, layout.link_key(code, from, to), None);
         self.set(Space::LinksOut, layout.end_key(from, code, to), None);

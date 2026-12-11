@@ -520,6 +520,31 @@ fn measure(size: usize) -> Measured {
         {"node_type": "Decision", "id": "dec:brass", "props": {"name": "Valves are brass",
         "decision": "Valves are brass.", "status": "accepted"}, "approver": "who:tester"}]}),
     );
+    // Build 4's links of any type and its deletes: two links in one call, one of them deleted again; a record deleted
+    // by its type, and below one by its id's prefix.
+    write(
+        "create_edges",
+        json!({"edges": [{"edge_type": "DEPENDS_ON", "from_id": "act:visitor", "to_id": "dec:brass"},
+        {"edge_type": "SATISFIES", "from_id": "cap:00001", "to_id": "req:00020"}]}),
+    );
+    write(
+        "delete_edge",
+        json!({"edge_type": "DEPENDS_ON", "from_id": "act:visitor", "to_id": "dec:brass"}),
+    );
+    write(
+        "delete_node",
+        json!({"node_type": "Actor", "id": "act:visitor"}),
+    );
+    held.insert(
+        "delete_node, by its prefix",
+        call(
+            &program,
+            &design,
+            "delete_node",
+            json!({"id": "dec:brass"}),
+            &tester,
+        ),
+    );
     held.insert(
         "genesis, already started",
         call(

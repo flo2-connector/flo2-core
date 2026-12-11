@@ -51,7 +51,7 @@ reflow2 does around a write, and each of reflow2's rules has to land in one plac
 | Before a record is put | an ordinary batch is asked to put or change a record | the batch, to read; the record as it would be stored; the record as it is stored now, if any; the writer's facts | refuse |
 | Before a link is put | an ordinary batch is asked to put a link | the batch, to read; the link; both end records; the writer's facts | refuse |
 | Before a record is deleted | an ordinary batch is asked to delete a record | the batch, to read; the record | refuse |
-| Before a link is deleted | an ordinary batch is asked to delete a link | the batch, to read; the link; the writer's facts | refuse |
+| Before a link is deleted | an ordinary batch is asked to delete a link by itself. A link deleted with the record at one of its ends is guarded by that record's rules instead, as in reflow2 (owner's word of 2026-12-11) | the batch, to read; the link; the writer's facts | refuse |
 | After a write | the write above has been made in the batch | the batch, to read and write; what was written; the writer's facts | add writes to the same batch; give named fields for the reply |
 | When a record is read in full | a handler asks for a record's reading (in reflow2: `get_node` and `scan_nodes`) | a read view; the record | give named fields for the reply |
 
@@ -134,12 +134,12 @@ handler; "registered" means one of the points in section 3.
 | The earlier content of a revised record is kept as a snapshot, when nothing already holds it | constructor | no | yes | yes |
 | A write that would settle intent is refused, or recorded with a note, when it carries no owner's signature | constructor, and registered before a record is put, so `create_node` meets the same rule | yes | yes (the approver's signature link) | yes |
 | A status move: requirement, decision, capability, verification | constructor | yes | yes (the signature link, where the move needs the owner) | yes |
-| A signature link that names anyone but the caller is refused; a signature may not be removed | registered, before a link is put and before a link is deleted | yes | no | no |
+| A signature link that names anyone but the caller is refused; a signature may not be removed by anyone but its signer. One goes with its record when the record is deleted, as in reflow2 (owner's word of 2026-12-11) | registered, before a link is put and before a link is deleted | yes | no | no |
 | The acting agent is recorded beside the person it acted for | registered, after a write | no | yes | no |
 | A link that would make a line of reasoning circular, or give a step a second conclusion, is refused | registered, before a link is put. Kept without the evaluator (decided on 2026-12-03) | yes | no | no |
 | A link is watched for refuting something that stood before it, and the reply says what it refuted | not carried, to start (decided on 2026-12-03, with the reasoning evaluator). If the evaluator is added: registered, after a link is put, so `create_edge` says it too | no | no | yes |
 | A typed link's own guard (for example: a ruling that parks something that can never be parked) | constructor of that link tool | yes | no | no |
-| Deleting a record or a link that would lose a schedule is refused | registered, before a delete | yes | no | no |
+| Deleting a record or a link that would lose a plan not on the record is refused | registered, before a link is deleted (a schedule link) and before a record is deleted (each type a schedule link joins, so the record's links, which go without their own rules, are guarded by it) (built 2026-12-11) | yes | no | no |
 | `draw_edges`: every item is checked, every failure is named, and nothing is written if one fails | constructor, using a mark in the batch | yes | no | yes |
 | What is worked out when a record is read: discontinued; a component's built reading; and others. A requirement's reason to exist and a verification's test reading need the reasoning evaluator and are not carried, to start (decided on 2026-12-03) | registered, when a record is read in full | no | no | yes |
 | The records a write touched are credited to the caller with author links | called by `callpath` before the commit | no | yes | no |

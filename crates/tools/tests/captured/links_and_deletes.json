@@ -1,0 +1,2528 @@
+[
+ {
+  "label": "e two",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "SATISFIES",
+     "from_id": "cap:x",
+     "to_id": "req:a"
+    },
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:a",
+     "to_id": "req:b"
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "edge_type": "SATISFIES",
+     "from_id": "cap:x",
+     "graph_id": "<design>",
+     "properties": {},
+     "to_id": "req:a"
+    },
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:a",
+     "graph_id": "<design>",
+     "properties": {
+      "optional": false,
+      "weight_basis": "estimated"
+     },
+     "to_id": "req:b"
+    }
+   ],
+   "written": 2
+  },
+  "design": "many"
+ },
+ {
+  "label": "get cap x out",
+  "tool": "get_node",
+  "args": {
+   "id": "cap:x",
+   "include_edges": {
+    "direction": "out"
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "SATISFIES": {
+      "in": 0,
+      "out": 1
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "out",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "SATISFIES",
+      "from_id": "cap:x",
+      "other": {
+       "name": "A",
+       "node_id": "req:a",
+       "node_type": "Requirement"
+      },
+      "properties": {},
+      "to_id": "req:a"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 1,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "cap:x",
+    "node_type": "Capability",
+    "properties": {
+     "description": "X.",
+     "name": "X",
+     "provenance": "authored",
+     "status": "planned"
+    }
+   }
+  },
+  "design": "many"
+ },
+ {
+  "label": "e typed with props",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "ALLOCATED_TO",
+     "from_id": "cap:x",
+     "to_id": "cmp:y",
+     "from_type": "Capability",
+     "to_type": "Component",
+     "props": {
+      "note": "runs on it",
+      "weight": 2
+     }
+    }
+   ]
+  },
+  "refused": "nothing was written — 1 of the items failed and a bulk write is all or nothing, so the valid items were discarded too: fix the listed items and send the WHOLE batch again (or send it with `check_only: true` first to validate without writing). Every failure is listed so you can fix them together: [0] ALLOCATED_TO cap:x -> cmp:y: Validation error on edge ALLOCATED_TO.weight: value 2 out of range [0, 1]",
+  "design": "many"
+ },
+ {
+  "label": "e alias properties",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:b",
+     "to_id": "req:c",
+     "properties": {
+      "dependency_type": "data_flow"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:b",
+     "graph_id": "<design>",
+     "properties": {
+      "dependency_type": "data_flow",
+      "optional": false,
+      "weight_basis": "estimated"
+     },
+     "to_id": "req:c"
+    }
+   ],
+   "written": 1
+  },
+  "design": "many"
+ },
+ {
+  "label": "e same again",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:a",
+     "to_id": "req:b"
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:a",
+     "graph_id": "<design>",
+     "properties": {
+      "optional": false,
+      "weight_basis": "estimated"
+     },
+     "to_id": "req:b"
+    }
+   ],
+   "written": 1
+  },
+  "design": "many"
+ },
+ {
+  "label": "e again new props",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:a",
+     "to_id": "req:b",
+     "props": {
+      "optional": true
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:a",
+     "graph_id": "<design>",
+     "properties": {
+      "optional": true,
+      "weight_basis": "estimated"
+     },
+     "to_id": "req:b"
+    }
+   ],
+   "written": 1
+  },
+  "design": "many"
+ },
+ {
+  "label": "e again other props",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:a",
+     "to_id": "req:b",
+     "props": {
+      "weight": 0.5
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:a",
+     "graph_id": "<design>",
+     "properties": {
+      "optional": false,
+      "weight": 0.5,
+      "weight_basis": "estimated"
+     },
+     "to_id": "req:b"
+    }
+   ],
+   "written": 1
+  },
+  "design": "many"
+ },
+ {
+  "label": "get req a out",
+  "tool": "get_node",
+  "args": {
+   "id": "req:a",
+   "include_edges": {
+    "direction": "out"
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "DEPENDS_ON": {
+      "in": 0,
+      "out": 1
+     },
+     "HAS_TEMPORAL_FACT": {
+      "in": 0,
+      "out": 1
+     },
+     "SATISFIES": {
+      "in": 1,
+      "out": 0
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "out",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 1,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "DEPENDS_ON",
+      "from_id": "req:a",
+      "other": {
+       "name": "B",
+       "node_id": "req:b",
+       "node_type": "Requirement"
+      },
+      "properties": {
+       "optional": false,
+       "weight": 0.5,
+       "weight_basis": "estimated"
+      },
+      "to_id": "req:b"
+     },
+     {
+      "direction": "out",
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "req:a",
+      "other": {
+       "name": null,
+       "node_id": "fact:1",
+       "node_type": "TemporalFact"
+      },
+      "properties": {},
+      "to_id": "fact:1",
+      "twin_of": "TemporalFact.subject_id"
+     }
+    ],
+    "matched": 2,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 2,
+    "total": 3,
+    "twins": 1,
+    "twins_note": "An edge with `twin_of` is the stored COPY of that node property: the property is the authority and the store keeps the edge in step with it. Change the property to move the relation; the edge tools refuse to draw one that disagrees with it or to delete one it still names."
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "req:a",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "original",
+     "name": "A",
+     "priority": "medium",
+     "provenance": "authored",
+     "statement": "A holds.",
+     "status": "proposed"
+    }
+   }
+  },
+  "design": "many"
+ },
+ {
+  "label": "e check all pass",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "SATISFIES",
+     "from_id": "cap:x",
+     "to_id": "req:b"
+    },
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:c",
+     "to_id": "req:a"
+    }
+   ],
+   "check_only": true
+  },
+  "reply": {
+   "applied": false,
+   "check_only": true,
+   "checked": 2,
+   "failures": [],
+   "note": "every item validated; send the same batch without check_only to write it",
+   "would_apply": true
+  },
+  "design": "many"
+ },
+ {
+  "label": "get req b in",
+  "tool": "get_node",
+  "args": {
+   "id": "req:b",
+   "include_edges": {
+    "direction": "in"
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "DEPENDS_ON": {
+      "in": 1,
+      "out": 1
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "in",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 1,
+    "items": [
+     {
+      "direction": "in",
+      "edge_type": "DEPENDS_ON",
+      "from_id": "req:a",
+      "other": {
+       "name": "A",
+       "node_id": "req:a",
+       "node_type": "Requirement"
+      },
+      "properties": {
+       "optional": false,
+       "weight": 0.5,
+       "weight_basis": "estimated"
+      },
+      "to_id": "req:b"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 2,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "req:b",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "original",
+     "name": "B",
+     "priority": "medium",
+     "provenance": "authored",
+     "statement": "B holds.",
+     "status": "proposed"
+    }
+   }
+  },
+  "design": "many"
+ },
+ {
+  "label": "e check some fail",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "SATISFIES",
+     "from_id": "cap:x",
+     "to_id": "req:c"
+    },
+    {
+     "edge_type": "GIZMO_OF",
+     "from_id": "req:a",
+     "to_id": "req:b"
+    },
+    {
+     "edge_type": "ALLOCATED_TO",
+     "from_id": "req:a",
+     "to_id": "cmp:y"
+    }
+   ],
+   "check_only": true
+  },
+  "reply": {
+   "applied": false,
+   "check_only": true,
+   "checked": 3,
+   "failures": [
+    {
+     "error": "Unknown edge type: GIZMO_OF",
+     "id": "GIZMO_OF req:a -> req:b",
+     "index": 1
+    },
+    {
+     "error": "Invalid edge: ALLOCATED_TO cannot connect Requirement to Component",
+     "id": "ALLOCATED_TO req:a -> cmp:y",
+     "index": 2
+    }
+   ],
+   "note": "fix the listed items and send the WHOLE batch again — a bulk write is all or nothing, so the valid items are not written until every item passes",
+   "would_apply": false
+  },
+  "design": "many"
+ },
+ {
+  "label": "e some fail",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "SATISFIES",
+     "from_id": "cap:x",
+     "to_id": "req:c"
+    },
+    {
+     "edge_type": "FOO",
+     "from_id": "req:a",
+     "to_id": "req:b"
+    },
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:a",
+     "to_id": "req:a"
+    },
+    {
+     "edge_type": "ALLOCATED_TO",
+     "from_id": "req:a",
+     "to_id": "cmp:y",
+     "from_type": "Requirement"
+    },
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:a",
+     "to_id": "req:missing",
+     "from_type": "Requirement",
+     "to_type": "Requirement"
+    },
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:a",
+     "to_id": "req:c",
+     "props": {
+      "dependency_type": "telepathy"
+     }
+    },
+    {
+     "edge_type": "SATISFIES",
+     "from_id": "cap:x",
+     "to_id": "req:c",
+     "props": {
+      "colour": "red"
+     }
+    },
+    {
+     "edge_type": "ALLOCATED_TO",
+     "from_id": "cap:x",
+     "to_id": "cmp:y",
+     "props": {
+      "weight": "heavy"
+     }
+    },
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:b",
+     "to_id": "req:a",
+     "props": {
+      "argued_by": "inf:none"
+     }
+    },
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:a",
+     "to_id": "req:b",
+     "from_type": "Gizmo"
+    }
+   ]
+  },
+  "refused": "nothing was written — 8 of the items failed and a bulk write is all or nothing, so the valid items were discarded too: fix the listed items and send the WHOLE batch again (or send it with `check_only: true` first to validate without writing). Every failure is listed so you can fix them together: [1] FOO req:a -> req:b: Unknown edge type: FOO; [2] DEPENDS_ON req:a -> req:a: Validation error on edge DEPENDS_ON.endpoints: 'req:a' cannot be joined to itself by DEPENDS_ON: DEPENDS_ON is a relation between two different nodes (the schema declares it irreflexive), so an edge from a node to itself means nothing. Nothing was written. Name the other node it relates to; if you meant to update this node, its own tool does that without drawing an edge.; [3] ALLOCATED_TO req:a -> cmp:y: Invalid edge: ALLOCATED_TO cannot connect Requirement to Component; [4] DEPENDS_ON req:a -> req:missing: Node not found: Requirement req:missing; [5] DEPENDS_ON req:a -> req:c: Validation error on edge DEPENDS_ON.dependency_type: invalid enum value 'telepathy', expected one of [\"function_call\", \"data_flow\", \"control_flow\", \"error_flow\", \"physical\"]; [7] ALLOCATED_TO cap:x -> cmp:y: Validation error on edge ALLOCATED_TO.weight: expected type Float, got string; [8] DEPENDS_ON req:b -> req:a: Validation error on DEPENDS_ON.argued_by: 'inf:none' names no node in this design. This property is declared a node reference, so a value that resolves to nothing would be a record about something the design does not have — the same refusal an edge to a missing node already gets. Check the id, or create the node first.; [9] DEPENDS_ON req:a -> req:b: Node not found: Gizmo req:a",
+  "design": "many"
+ },
+ {
+  "label": "get req c in",
+  "tool": "get_node",
+  "args": {
+   "id": "req:c",
+   "include_edges": {
+    "direction": "in"
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "DEPENDS_ON": {
+      "in": 1,
+      "out": 0
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "in",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "in",
+      "edge_type": "DEPENDS_ON",
+      "from_id": "req:b",
+      "other": {
+       "name": "B",
+       "node_id": "req:b",
+       "node_type": "Requirement"
+      },
+      "properties": {
+       "dependency_type": "data_flow",
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "req:c"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 1,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "req:c",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "original",
+     "name": "C",
+     "priority": "medium",
+     "provenance": "authored",
+     "statement": "C holds.",
+     "status": "proposed"
+    }
+   }
+  },
+  "design": "many"
+ },
+ {
+  "label": "e undeclared prop",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "SATISFIES",
+     "from_id": "cap:x",
+     "to_id": "req:c",
+     "props": {
+      "colour": "red"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "edge_type": "SATISFIES",
+     "from_id": "cap:x",
+     "graph_id": "<design>",
+     "properties": {
+      "colour": "red"
+     },
+     "to_id": "req:c"
+    }
+   ],
+   "written": 1
+  },
+  "design": "many"
+ },
+ {
+  "label": "e unresolved end",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:a",
+     "to_id": "req:nowhere"
+    }
+   ]
+  },
+  "refused": "no node with id \"req:nowhere\" exists under any type, so `to_type` cannot be resolved from it. Check the id; if you meant to CREATE this node, use its constructor.",
+  "design": "many"
+ },
+ {
+  "label": "e unresolved from",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:nowhere",
+     "to_id": "req:a"
+    },
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:a",
+     "to_id": "req:also-nowhere"
+    }
+   ]
+  },
+  "refused": "no node with id \"req:nowhere\" exists under any type, so `from_type` cannot be resolved from it. Check the id; if you meant to CREATE this node, use its constructor.",
+  "design": "many"
+ },
+ {
+  "label": "e two holders",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:a",
+     "to_id": "dup:x"
+    }
+   ]
+  },
+  "refused": "id \"dup:x\" is held by MORE THAN ONE node type (Capability, Requirement). Refusing to guess — pass `to_type` to say which you mean. (Ids are meant to be unique across types by the typed-prefix convention; this one is not.)",
+  "design": "many"
+ },
+ {
+  "label": "e two holders typed",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:a",
+     "to_id": "dup:x",
+     "to_type": "Capability"
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:a",
+     "graph_id": "<design>",
+     "properties": {
+      "optional": false,
+      "weight_basis": "estimated"
+     },
+     "to_id": "dup:x"
+    }
+   ],
+   "written": 1
+  },
+  "design": "many"
+ },
+ {
+  "label": "e paired disagrees",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "HAS_TEMPORAL_FACT",
+     "from_id": "req:b",
+     "to_id": "fact:1"
+    },
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:c",
+     "to_id": "req:b"
+    },
+    {
+     "edge_type": "HAS_TEMPORAL_FACT",
+     "from_id": "req:c",
+     "to_id": "fact:1"
+    }
+   ]
+  },
+  "refused": "2 edge(s) would put a relation stored twice out of step, and NOTHING was written:\n  - edges[0]: HAS_TEMPORAL_FACT req:b -> fact:1 would disagree with TemporalFact.subject_id on 'fact:1', which names 'req:a'. HAS_TEMPORAL_FACT here is the COPY of that property, so the store draws it: set subject_id and the edge follows. To say this TemporalFact ALSO concerns 'req:b', draw ABOUT_ENTITY from 'fact:1' to 'req:b' — that is the edge for it (dec:has-temporal-fact-means-only-the-subject-and-also-concerns-is-about-entity).\n  - edges[2]: HAS_TEMPORAL_FACT req:c -> fact:1 would disagree with TemporalFact.subject_id on 'fact:1', which names 'req:a'. HAS_TEMPORAL_FACT here is the COPY of that property, so the store draws it: set subject_id and the edge follows. To say this TemporalFact ALSO concerns 'req:c', draw ABOUT_ENTITY from 'fact:1' to 'req:c' — that is the edge for it (dec:has-temporal-fact-means-only-the-subject-and-also-concerns-is-about-entity).",
+  "design": "many"
+ },
+ {
+  "label": "e paired agrees",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "HAS_TEMPORAL_FACT",
+     "from_id": "req:a",
+     "to_id": "fact:1"
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "edge_type": "HAS_TEMPORAL_FACT",
+     "from_id": "req:a",
+     "graph_id": "<design>",
+     "properties": {},
+     "to_id": "fact:1"
+    }
+   ],
+   "written": 1
+  },
+  "design": "many"
+ },
+ {
+  "label": "e paired and a bad item",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "FOO",
+     "from_id": "req:a",
+     "to_id": "req:b"
+    },
+    {
+     "edge_type": "HAS_TEMPORAL_FACT",
+     "from_id": "req:b",
+     "to_id": "fact:1"
+    }
+   ]
+  },
+  "refused": "1 edge(s) would put a relation stored twice out of step, and NOTHING was written:\n  - edges[1]: HAS_TEMPORAL_FACT req:b -> fact:1 would disagree with TemporalFact.subject_id on 'fact:1', which names 'req:a'. HAS_TEMPORAL_FACT here is the COPY of that property, so the store draws it: set subject_id and the edge follows. To say this TemporalFact ALSO concerns 'req:b', draw ABOUT_ENTITY from 'fact:1' to 'req:b' — that is the edge for it (dec:has-temporal-fact-means-only-the-subject-and-also-concerns-is-about-entity).",
+  "design": "many"
+ },
+ {
+  "label": "e paired check only",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "HAS_TEMPORAL_FACT",
+     "from_id": "req:b",
+     "to_id": "fact:1"
+    }
+   ],
+   "check_only": true
+  },
+  "refused": "1 edge(s) would put a relation stored twice out of step, and NOTHING was written:\n  - edges[0]: HAS_TEMPORAL_FACT req:b -> fact:1 would disagree with TemporalFact.subject_id on 'fact:1', which names 'req:a'. HAS_TEMPORAL_FACT here is the COPY of that property, so the store draws it: set subject_id and the edge follows. To say this TemporalFact ALSO concerns 'req:b', draw ABOUT_ENTITY from 'fact:1' to 'req:b' — that is the edge for it (dec:has-temporal-fact-means-only-the-subject-and-also-concerns-is-about-entity).",
+  "design": "many"
+ },
+ {
+  "label": "e paired missing far end",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "HAS_TEMPORAL_FACT",
+     "from_id": "req:gone",
+     "to_id": "fact:1",
+     "from_type": "Requirement"
+    }
+   ]
+  },
+  "refused": "1 edge(s) would put a relation stored twice out of step, and NOTHING was written:\n  - edges[0]: HAS_TEMPORAL_FACT req:gone -> fact:1 would disagree with TemporalFact.subject_id on 'fact:1', which names 'req:a'. HAS_TEMPORAL_FACT here is the COPY of that property, so the store draws it: set subject_id and the edge follows. To say this TemporalFact ALSO concerns 'req:gone', draw ABOUT_ENTITY from 'fact:1' to 'req:gone' — that is the edge for it (dec:has-temporal-fact-means-only-the-subject-and-also-concerns-is-about-entity).",
+  "design": "many"
+ },
+ {
+  "label": "e signature",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "AUTHORED_BY",
+     "from_id": "req:a",
+     "to_id": "who:alice",
+     "props": {
+      "roles": [
+       "author"
+      ]
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "edge_type": "AUTHORED_BY",
+     "from_id": "req:a",
+     "graph_id": "<design>",
+     "properties": {
+      "roles": [
+       "author"
+      ]
+     },
+     "to_id": "who:alice"
+    }
+   ],
+   "written": 1
+  },
+  "design": "many"
+ },
+ {
+  "label": "e repeated in one batch",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "SATISFIES",
+     "from_id": "cap:x",
+     "to_id": "req:c"
+    },
+    {
+     "edge_type": "SATISFIES",
+     "from_id": "cap:x",
+     "to_id": "req:c",
+     "props": {
+      "coverage": "partial"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "edge_type": "SATISFIES",
+     "from_id": "cap:x",
+     "graph_id": "<design>",
+     "properties": {},
+     "to_id": "req:c"
+    },
+    {
+     "edge_type": "SATISFIES",
+     "from_id": "cap:x",
+     "graph_id": "<design>",
+     "properties": {
+      "coverage": "partial"
+     },
+     "to_id": "req:c"
+    }
+   ],
+   "written": 2
+  },
+  "design": "many"
+ },
+ {
+  "label": "e empty",
+  "tool": "create_edges",
+  "args": {
+   "edges": []
+  },
+  "reply": {
+   "applied": true,
+   "items": [],
+   "written": 0
+  },
+  "design": "many"
+ },
+ {
+  "label": "e no edges",
+  "tool": "create_edges",
+  "args": {},
+  "refused": "`create_edges` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `edges` is required and was not given: a list, each item an object with `edge_type`, `from_id`, `to_id`. — The edges to create in one write — each `{from_type, from_id, edge_type, to_type, to_id, properties?}`, the same shape `create_edge` takes one at a time. Applied together so a dependent pair cannot land half-done.\n",
+  "design": "many"
+ },
+ {
+  "label": "e unknown arg",
+  "tool": "create_edges",
+  "args": {
+   "edges": [],
+   "urgency": "high"
+  },
+  "refused": "`create_edges` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `urgency` is not a parameter of this tool; it takes `check_only`, `echo`, `edges`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+  "design": "many"
+ },
+ {
+  "label": "e item unknown field",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:a",
+     "to_id": "req:c",
+     "colour": "red"
+    }
+   ]
+  },
+  "refused": "`create_edges` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `edges[0].colour` is not a parameter at `edges[0]`; the names there are `edge_type`, `from_id`, `from_type`, `props`, `to_id`, `to_type`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+  "design": "many"
+ },
+ {
+  "label": "e item missing to",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:a"
+    }
+   ]
+  },
+  "refused": "`create_edges` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `edges[0].to_id` is required and was not given: a string. — The target node's id; its type is `to_type`, resolved from the id when omitted.\nAlready passed at `edges[0]`: `edge_type`, `from_id`.\n",
+  "design": "many"
+ },
+ {
+  "label": "e props not object",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:a",
+     "to_id": "req:c",
+     "props": "x"
+    }
+   ]
+  },
+  "refused": "`create_edges` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `edges[0].props`: expected an object, or null; got the string \"x\". Its schema publishes no description of this field, so what it is for cannot be quoted here.\n",
+  "design": "many"
+ },
+ {
+  "label": "e null props",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:c",
+     "to_id": "req:a",
+     "props": null
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:c",
+     "graph_id": "<design>",
+     "properties": {
+      "optional": false,
+      "weight_basis": "estimated"
+     },
+     "to_id": "req:a"
+    }
+   ],
+   "written": 1
+  },
+  "design": "many"
+ },
+ {
+  "label": "e echo node",
+  "tool": "create_edges",
+  "args": {
+   "edges": [
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:c",
+     "to_id": "req:b"
+    }
+   ],
+   "echo": "node"
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "edge_type": "DEPENDS_ON",
+     "from_id": "req:c",
+     "graph_id": "<design>",
+     "properties": {
+      "optional": false,
+      "weight_basis": "estimated"
+     },
+     "to_id": "req:b"
+    }
+   ],
+   "written": 1
+  },
+  "design": "many"
+ },
+ {
+  "label": "e one link from an unknown type",
+  "tool": "create_edge",
+  "args": {
+   "edge_type": "DEPENDS_ON",
+   "from_type": "Gizmo",
+   "from_id": "req:a",
+   "to_id": "req:b"
+  },
+  "refused": "Node not found: Gizmo req:a\n\nUnknown node type: Gizmo\nCall `describe_schema` to list the valid node types.",
+  "design": "many"
+ },
+ {
+  "label": "get req a at the end",
+  "tool": "get_node",
+  "args": {
+   "id": "req:a",
+   "include_edges": {
+    "direction": "both"
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "AUTHORED_BY": {
+      "in": 0,
+      "out": 1
+     },
+     "DEPENDS_ON": {
+      "in": 1,
+      "out": 2
+     },
+     "HAS_TEMPORAL_FACT": {
+      "in": 0,
+      "out": 1
+     },
+     "SATISFIES": {
+      "in": 1,
+      "out": 0
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "AUTHORED_BY",
+      "from_id": "req:a",
+      "other": {
+       "name": "Alice",
+       "node_id": "who:alice",
+       "node_type": "Contributor"
+      },
+      "properties": {
+       "roles": [
+        "author"
+       ]
+      },
+      "to_id": "who:alice"
+     },
+     {
+      "direction": "out",
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "req:a",
+      "other": {
+       "name": null,
+       "node_id": "fact:1",
+       "node_type": "TemporalFact"
+      },
+      "properties": {},
+      "to_id": "fact:1",
+      "twin_of": "TemporalFact.subject_id"
+     },
+     {
+      "direction": "in",
+      "edge_type": "SATISFIES",
+      "from_id": "cap:x",
+      "other": {
+       "name": "X",
+       "node_id": "cap:x",
+       "node_type": "Capability"
+      },
+      "properties": {},
+      "to_id": "req:a"
+     },
+     {
+      "direction": "out",
+      "edge_type": "DEPENDS_ON",
+      "from_id": "req:a",
+      "other": {
+       "held_by": [
+        "Capability",
+        "Requirement"
+       ],
+       "name": null,
+       "node_id": "dup:x",
+       "node_type": null
+      },
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "dup:x"
+     },
+     {
+      "direction": "out",
+      "edge_type": "DEPENDS_ON",
+      "from_id": "req:a",
+      "other": {
+       "name": "B",
+       "node_id": "req:b",
+       "node_type": "Requirement"
+      },
+      "properties": {
+       "optional": false,
+       "weight": 0.5,
+       "weight_basis": "estimated"
+      },
+      "to_id": "req:b"
+     },
+     {
+      "direction": "in",
+      "edge_type": "DEPENDS_ON",
+      "from_id": "req:c",
+      "other": {
+       "name": "C",
+       "node_id": "req:c",
+       "node_type": "Requirement"
+      },
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "req:a"
+     }
+    ],
+    "matched": 6,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 6,
+    "total": 6,
+    "twins": 1,
+    "twins_note": "An edge with `twin_of` is the stored COPY of that node property: the property is the authority and the store keeps the edge in step with it. Change the property to move the relation; the edge tools refuse to draw one that disagrees with it or to delete one it still names."
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "req:a",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "original",
+     "name": "A",
+     "priority": "medium",
+     "provenance": "authored",
+     "statement": "A holds.",
+     "status": "proposed"
+    }
+   }
+  },
+  "design": "many"
+ },
+ {
+  "label": "get req c at the end",
+  "tool": "get_node",
+  "args": {
+   "id": "req:c",
+   "include_edges": {
+    "direction": "both"
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "DEPENDS_ON": {
+      "in": 1,
+      "out": 2
+     },
+     "SATISFIES": {
+      "in": 1,
+      "out": 0
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "in",
+      "edge_type": "SATISFIES",
+      "from_id": "cap:x",
+      "other": {
+       "name": "X",
+       "node_id": "cap:x",
+       "node_type": "Capability"
+      },
+      "properties": {
+       "coverage": "partial"
+      },
+      "to_id": "req:c"
+     },
+     {
+      "direction": "out",
+      "edge_type": "DEPENDS_ON",
+      "from_id": "req:c",
+      "other": {
+       "name": "A",
+       "node_id": "req:a",
+       "node_type": "Requirement"
+      },
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "req:a"
+     },
+     {
+      "direction": "out",
+      "edge_type": "DEPENDS_ON",
+      "from_id": "req:c",
+      "other": {
+       "name": "B",
+       "node_id": "req:b",
+       "node_type": "Requirement"
+      },
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "req:b"
+     },
+     {
+      "direction": "in",
+      "edge_type": "DEPENDS_ON",
+      "from_id": "req:b",
+      "other": {
+       "name": "B",
+       "node_id": "req:b",
+       "node_type": "Requirement"
+      },
+      "properties": {
+       "dependency_type": "data_flow",
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "req:c"
+     }
+    ],
+    "matched": 4,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 4,
+    "total": 4,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "req:c",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "original",
+     "name": "C",
+     "priority": "medium",
+     "provenance": "authored",
+     "statement": "C holds.",
+     "status": "proposed"
+    }
+   }
+  },
+  "design": "many"
+ },
+ {
+  "label": "d one",
+  "tool": "delete_edge",
+  "args": {
+   "edge_type": "DEPENDS_ON",
+   "from_id": "req:a",
+   "to_id": "req:b"
+  },
+  "reply": {
+   "deleted": true
+  },
+  "design": "gone"
+ },
+ {
+  "label": "d again",
+  "tool": "delete_edge",
+  "args": {
+   "edge_type": "DEPENDS_ON",
+   "from_id": "req:a",
+   "to_id": "req:b"
+  },
+  "reply": {
+   "deleted": false
+  },
+  "design": "gone"
+ },
+ {
+  "label": "get req a out after",
+  "tool": "get_node",
+  "args": {
+   "id": "req:a",
+   "include_edges": {
+    "direction": "out"
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "AUTHORED_BY": {
+      "in": 0,
+      "out": 1
+     },
+     "HAS_TEMPORAL_FACT": {
+      "in": 0,
+      "out": 1
+     },
+     "PREMISE_OF": {
+      "in": 0,
+      "out": 1
+     },
+     "SATISFIES": {
+      "in": 1,
+      "out": 0
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "out",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 1,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "AUTHORED_BY",
+      "from_id": "req:a",
+      "other": {
+       "name": "Alice",
+       "node_id": "who:alice",
+       "node_type": "Contributor"
+      },
+      "properties": {
+       "roles": [
+        "author"
+       ]
+      },
+      "to_id": "who:alice"
+     },
+     {
+      "direction": "out",
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "req:a",
+      "other": {
+       "name": null,
+       "node_id": "fact:1",
+       "node_type": "TemporalFact"
+      },
+      "properties": {},
+      "to_id": "fact:1",
+      "twin_of": "TemporalFact.subject_id"
+     },
+     {
+      "direction": "out",
+      "edge_type": "PREMISE_OF",
+      "from_id": "req:a",
+      "other": {
+       "name": null,
+       "node_id": "inf:s",
+       "node_type": "Inference"
+      },
+      "properties": {},
+      "to_id": "inf:s"
+     }
+    ],
+    "matched": 3,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 3,
+    "total": 4,
+    "twins": 1,
+    "twins_note": "An edge with `twin_of` is the stored COPY of that node property: the property is the authority and the store keeps the edge in step with it. Change the property to move the relation; the edge tools refuse to draw one that disagrees with it or to delete one it still names."
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "req:a",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "original",
+     "name": "A",
+     "priority": "medium",
+     "provenance": "authored",
+     "statement": "A holds.",
+     "status": "proposed"
+    }
+   }
+  },
+  "design": "gone"
+ },
+ {
+  "label": "d never drawn",
+  "tool": "delete_edge",
+  "args": {
+   "edge_type": "SATISFIES",
+   "from_id": "cap:x",
+   "to_id": "req:b"
+  },
+  "reply": {
+   "deleted": false
+  },
+  "design": "gone"
+ },
+ {
+  "label": "d unknown type",
+  "tool": "delete_edge",
+  "args": {
+   "edge_type": "FOO",
+   "from_id": "req:a",
+   "to_id": "req:b"
+  },
+  "reply": {
+   "deleted": false
+  },
+  "design": "gone"
+ },
+ {
+  "label": "d missing ends",
+  "tool": "delete_edge",
+  "args": {
+   "edge_type": "DEPENDS_ON",
+   "from_id": "req:none",
+   "to_id": "req:nothing"
+  },
+  "reply": {
+   "deleted": false
+  },
+  "design": "gone"
+ },
+ {
+  "label": "d paired",
+  "tool": "delete_edge",
+  "args": {
+   "edge_type": "HAS_TEMPORAL_FACT",
+   "from_id": "req:a",
+   "to_id": "fact:1"
+  },
+  "refused": "HAS_TEMPORAL_FACT req:a -> fact:1 is the copy of TemporalFact.subject_id on 'fact:1', which still names 'req:a'. The property is the authority and the edge follows it: change subject_id to move the relation.",
+  "design": "gone"
+ },
+ {
+  "label": "d paired never drawn",
+  "tool": "delete_edge",
+  "args": {
+   "edge_type": "HAS_TEMPORAL_FACT",
+   "from_id": "req:b",
+   "to_id": "fact:1"
+  },
+  "reply": {
+   "deleted": false
+  },
+  "design": "gone"
+ },
+ {
+  "label": "get inf s",
+  "tool": "get_node",
+  "args": {
+   "id": "inf:s"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "inference_reading": {
+     "conclusion": null,
+     "confirmation": {
+      "confirmed_how": "unconfirmed"
+     },
+     "failing": 0,
+     "holding": 0,
+     "inference": "inf:s",
+     "premises": [
+      {
+       "id": "req:a",
+       "node_type": "Requirement",
+       "truth": "unknown",
+       "why": "not delivered, and its status (proposed) says neither met nor dropped"
+      },
+      {
+       "id": "req:b",
+       "node_type": "Requirement",
+       "truth": "unknown",
+       "why": "not delivered, and its status (proposed) says neither met nor dropped"
+      }
+     ],
+     "rule": "all",
+     "unknown": 2,
+     "verdict": "unknown"
+    },
+    "node_id": "inf:s",
+    "node_type": "Inference",
+    "properties": {
+     "confirmed_how": "unconfirmed",
+     "rule": "all"
+    }
+   }
+  },
+  "design": "gone"
+ },
+ {
+  "label": "d premise",
+  "tool": "delete_edge",
+  "args": {
+   "edge_type": "PREMISE_OF",
+   "from_id": "req:b",
+   "to_id": "inf:s"
+  },
+  "reply": {
+   "deleted": true
+  },
+  "design": "gone"
+ },
+ {
+  "label": "get inf s after",
+  "tool": "get_node",
+  "args": {
+   "id": "inf:s",
+   "include_edges": {
+    "direction": "in"
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "PREMISE_OF": {
+      "in": 1,
+      "out": 0
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "in",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "in",
+      "edge_type": "PREMISE_OF",
+      "from_id": "req:a",
+      "other": {
+       "name": "A",
+       "node_id": "req:a",
+       "node_type": "Requirement"
+      },
+      "properties": {},
+      "to_id": "inf:s"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 1,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "inference_reading": {
+     "conclusion": null,
+     "confirmation": {
+      "confirmed_how": "unconfirmed"
+     },
+     "failing": 0,
+     "holding": 0,
+     "inference": "inf:s",
+     "premises": [
+      {
+       "id": "req:a",
+       "node_type": "Requirement",
+       "truth": "unknown",
+       "why": "not delivered, and its status (proposed) says neither met nor dropped"
+      }
+     ],
+     "rule": "all",
+     "unknown": 1,
+     "verdict": "unknown"
+    },
+    "node_id": "inf:s",
+    "node_type": "Inference",
+    "properties": {
+     "confirmed_how": "unconfirmed",
+     "rule": "all"
+    }
+   }
+  },
+  "design": "gone"
+ },
+ {
+  "label": "d signature",
+  "tool": "delete_edge",
+  "args": {
+   "edge_type": "AUTHORED_BY",
+   "from_id": "req:a",
+   "to_id": "who:alice"
+  },
+  "reply": {
+   "deleted": true
+  },
+  "design": "gone"
+ },
+ {
+  "label": "d scheduled unrecorded",
+  "tool": "delete_edge",
+  "args": {
+   "edge_type": "SCHEDULED_FOR",
+   "from_id": "req:a",
+   "to_id": "epoch:p"
+  },
+  "refused": "Validation error on SCHEDULED_FOR.modality: the plan for 'epoch:p' is not on the record, so un-scheduling 'req:a' from it would destroy it silently. Call snapshot_before_change against 'epoch:p' first (filed in an epoch that has ARRIVED, taking 'epoch:p' as its target) — that snapshots every schedule edge pointing at it, and then the plan may move.",
+  "design": "gone"
+ },
+ {
+  "label": "d scheduled recorded",
+  "tool": "delete_edge",
+  "args": {
+   "edge_type": "SCHEDULED_FOR",
+   "from_id": "req:a",
+   "to_id": "epoch:p"
+  },
+  "reply": {
+   "deleted": true
+  },
+  "design": "gone"
+ },
+ {
+  "label": "d scheduled after a move",
+  "tool": "delete_edge",
+  "args": {
+   "edge_type": "SCHEDULED_FOR",
+   "from_id": "req:b",
+   "to_id": "epoch:p"
+  },
+  "refused": "Validation error on SCHEDULED_FOR.modality: the plan for 'epoch:p' is not on the record, so un-scheduling 'req:b' from it would destroy it silently. Call snapshot_before_change against 'epoch:p' first (filed in an epoch that has ARRIVED, taking 'epoch:p' as its target) — that snapshots every schedule edge pointing at it, and then the plan may move.",
+  "design": "gone"
+ },
+ {
+  "label": "get epoch p in",
+  "tool": "get_node",
+  "args": {
+   "id": "epoch:p",
+   "include_edges": {
+    "direction": "in"
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "CHANGED": {
+      "in": 1,
+      "out": 0
+     },
+     "HAS_SNAPSHOT": {
+      "in": 0,
+      "out": 1
+     },
+     "SCHEDULED_FOR": {
+      "in": 1,
+      "out": 0
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "in",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 1,
+    "items": [
+     {
+      "direction": "in",
+      "edge_type": "CHANGED",
+      "from_id": "chg:a",
+      "other": {
+       "name": "Build two's plan moves",
+       "node_id": "chg:a",
+       "node_type": "ChangeEvent"
+      },
+      "properties": {
+       "accepted_baseline": false,
+       "action": "modified"
+      },
+      "to_id": "epoch:p"
+     },
+     {
+      "direction": "in",
+      "edge_type": "SCHEDULED_FOR",
+      "from_id": "req:b",
+      "other": {
+       "name": "B",
+       "node_id": "req:b",
+       "node_type": "Requirement"
+      },
+      "properties": {
+       "modality": "expected"
+      },
+      "to_id": "epoch:p"
+     }
+    ],
+    "matched": 2,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 2,
+    "total": 3,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "epoch:p",
+    "node_type": "DesignEpoch",
+    "properties": {
+     "epoch_type": "milestone",
+     "name": "Build two",
+     "sequence": 20,
+     "status": "planned"
+    }
+   }
+  },
+  "design": "gone"
+ },
+ {
+  "label": "d with types",
+  "tool": "delete_edge",
+  "args": {
+   "edge_type": "SATISFIES",
+   "from_id": "cap:x",
+   "to_id": "req:a",
+   "from_type": "Capability"
+  },
+  "refused": "`delete_edge` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `from_type` is not a parameter of this tool; it takes `echo`, `edge_type`, `from_id`, `to_id`. Nearest served parameter: `edge_type`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+  "design": "gone"
+ },
+ {
+  "label": "d missing to",
+  "tool": "delete_edge",
+  "args": {
+   "edge_type": "SATISFIES",
+   "from_id": "cap:x"
+  },
+  "refused": "`delete_edge` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `to_id` is required and was not given: a string. — The target node of the edge; any node type, resolved from the id.\nAlready passed: `edge_type`, `from_id`.\n",
+  "design": "gone"
+ },
+ {
+  "label": "d unknown arg",
+  "tool": "delete_edge",
+  "args": {
+   "edge_type": "SATISFIES",
+   "from_id": "cap:x",
+   "to_id": "req:a",
+   "urgency": "high"
+  },
+  "refused": "`delete_edge` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `urgency` is not a parameter of this tool; it takes `echo`, `edge_type`, `from_id`, `to_id`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+  "design": "gone"
+ },
+ {
+  "label": "d empty ids",
+  "tool": "delete_edge",
+  "args": {
+   "edge_type": "SATISFIES",
+   "from_id": "",
+   "to_id": ""
+  },
+  "reply": {
+   "deleted": false
+  },
+  "design": "gone"
+ },
+ {
+  "label": "d satisfies",
+  "tool": "delete_edge",
+  "args": {
+   "edge_type": "SATISFIES",
+   "from_id": "cap:x",
+   "to_id": "req:a"
+  },
+  "reply": {
+   "deleted": true
+  },
+  "design": "gone"
+ },
+ {
+  "label": "get req a after the deletes",
+  "tool": "get_node",
+  "args": {
+   "id": "req:a",
+   "include_edges": {
+    "direction": "both"
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "HAS_TEMPORAL_FACT": {
+      "in": 0,
+      "out": 1
+     },
+     "PREMISE_OF": {
+      "in": 0,
+      "out": 1
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "req:a",
+      "other": {
+       "name": null,
+       "node_id": "fact:1",
+       "node_type": "TemporalFact"
+      },
+      "properties": {},
+      "to_id": "fact:1",
+      "twin_of": "TemporalFact.subject_id"
+     },
+     {
+      "direction": "out",
+      "edge_type": "PREMISE_OF",
+      "from_id": "req:a",
+      "other": {
+       "name": null,
+       "node_id": "inf:s",
+       "node_type": "Inference"
+      },
+      "properties": {},
+      "to_id": "inf:s"
+     }
+    ],
+    "matched": 2,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 2,
+    "total": 2,
+    "twins": 1,
+    "twins_note": "An edge with `twin_of` is the stored COPY of that node property: the property is the authority and the store keeps the edge in step with it. Change the property to move the relation; the edge tools refuse to draw one that disagrees with it or to delete one it still names."
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "req:a",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "original",
+     "name": "A",
+     "priority": "medium",
+     "provenance": "authored",
+     "statement": "A holds.",
+     "status": "proposed"
+    }
+   }
+  },
+  "design": "gone"
+ },
+ {
+  "label": "x typed",
+  "tool": "delete_node",
+  "args": {
+   "node_type": "Requirement",
+   "id": "req:b"
+  },
+  "reply": {
+   "deleted": true
+  },
+  "design": "drop"
+ },
+ {
+  "label": "get req b",
+  "tool": "get_node",
+  "args": {
+   "id": "req:b"
+  },
+  "reply": {
+   "empty_because": "no node with id \"req:b\" exists under ANY declared type, so this is \"not in this design\" rather than \"present and blank\". Check the id, or find it by its words with search_design.",
+   "node": null
+  },
+  "design": "drop"
+ },
+ {
+  "label": "get req a out once req b went",
+  "tool": "get_node",
+  "args": {
+   "id": "req:a",
+   "include_edges": {
+    "direction": "out"
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "PREMISE_OF": {
+      "in": 0,
+      "out": 1
+     },
+     "SATISFIES": {
+      "in": 1,
+      "out": 0
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "out",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 1,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "PREMISE_OF",
+      "from_id": "req:a",
+      "other": {
+       "name": null,
+       "node_id": "inf:s",
+       "node_type": "Inference"
+      },
+      "properties": {},
+      "to_id": "inf:s"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 2,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "req:a",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "original",
+     "name": "A",
+     "priority": "medium",
+     "provenance": "authored",
+     "statement": "A holds.",
+     "status": "proposed"
+    }
+   }
+  },
+  "design": "drop"
+ },
+ {
+  "label": "x typed again",
+  "tool": "delete_node",
+  "args": {
+   "node_type": "Requirement",
+   "id": "req:b"
+  },
+  "reply": {
+   "deleted": false
+  },
+  "design": "drop"
+ },
+ {
+  "label": "x wrong type",
+  "tool": "delete_node",
+  "args": {
+   "node_type": "Capability",
+   "id": "req:w"
+  },
+  "reply": {
+   "deleted": false
+  },
+  "design": "drop"
+ },
+ {
+  "label": "x wrong type left the link",
+  "tool": "delete_edge",
+  "args": {
+   "edge_type": "DEPENDS_ON",
+   "from_id": "req:w",
+   "to_id": "req:v"
+  },
+  "reply": {
+   "deleted": false
+  },
+  "design": "drop"
+ },
+ {
+  "label": "x unknown type",
+  "tool": "delete_node",
+  "args": {
+   "node_type": "Gizmo",
+   "id": "req:u"
+  },
+  "reply": {
+   "deleted": false
+  },
+  "design": "drop"
+ },
+ {
+  "label": "x by prefix",
+  "tool": "delete_node",
+  "args": {
+   "id": "cap:x"
+  },
+  "reply": {
+   "deleted": true,
+   "node_type": "Capability"
+  },
+  "design": "drop"
+ },
+ {
+  "label": "get cmp y in",
+  "tool": "get_node",
+  "args": {
+   "id": "cmp:y",
+   "include_edges": {
+    "direction": "in"
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {},
+    "capped_by": null,
+    "empty_because": "This node has no edges at all, in either direction: nothing links to it and it links to nothing. That is the whole answer, not a filter or a bound.",
+    "filter": {
+     "direction": "in",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [],
+    "matched": 0,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 0,
+    "total": 0,
+    "twins": 0
+   },
+   "node": {
+    "built_reading": {
+     "capabilities_allocated": 0,
+     "capabilities_built": 0,
+     "checks_passing": 0,
+     "files_built": 0,
+     "reads_as": "not_built"
+    },
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "cmp:y",
+    "node_type": "Component",
+    "properties": {
+     "level": "component",
+     "name": "Y",
+     "provenance": "authored",
+     "purpose": "Runs X.",
+     "status": "planned"
+    }
+   }
+  },
+  "design": "drop"
+ },
+ {
+  "label": "x by prefix absent",
+  "tool": "delete_node",
+  "args": {
+   "id": "req:none"
+  },
+  "reply": {
+   "deleted": false
+  },
+  "design": "drop"
+ },
+ {
+  "label": "x prefix names another type",
+  "tool": "delete_node",
+  "args": {
+   "id": "req:cap"
+  },
+  "refused": "\"req:cap\" is a Capability with 0 edge(s), but its prefix `req:` names a Requirement by convention, so the id does not say you mean this Capability. Nothing was deleted. If you do, pass node_type: \"Capability\".",
+  "design": "drop"
+ },
+ {
+  "label": "x prefix names no type",
+  "tool": "delete_node",
+  "args": {
+   "id": "zz:q"
+  },
+  "refused": "\"zz:q\" is a Requirement with 0 edge(s), and its prefix `zz:` names no type by convention, so the id does not say which type you mean to delete. Nothing was deleted. To delete it, pass node_type: \"Requirement\".",
+  "design": "drop"
+ },
+ {
+  "label": "x no prefix",
+  "tool": "delete_node",
+  "args": {
+   "id": "plain"
+  },
+  "refused": "\"plain\" is a Requirement with 0 edge(s), and it has no `<prefix>:` naming a type, so the id does not say which type you mean to delete. Nothing was deleted. To delete it, pass node_type: \"Requirement\".",
+  "design": "drop"
+ },
+ {
+  "label": "x two holders",
+  "tool": "delete_node",
+  "args": {
+   "id": "dup:x"
+  },
+  "refused": "\"dup:x\" is held by MORE THAN ONE node type (Capability, Requirement), so a bare id cannot say which to delete. Nothing was deleted. Pass node_type to name the one you mean.",
+  "design": "drop"
+ },
+ {
+  "label": "x two holders typed",
+  "tool": "delete_node",
+  "args": {
+   "node_type": "Capability",
+   "id": "dup:x"
+  },
+  "reply": {
+   "deleted": true
+  },
+  "design": "drop"
+ },
+ {
+  "label": "x one holder left, prefix names no type",
+  "tool": "delete_node",
+  "args": {
+   "id": "dup:x"
+  },
+  "refused": "\"dup:x\" is a Requirement with 0 edge(s), and its prefix `dup:` names no type by convention, so the id does not say which type you mean to delete. Nothing was deleted. To delete it, pass node_type: \"Requirement\".",
+  "design": "drop"
+ },
+ {
+  "label": "get inf s before",
+  "tool": "get_node",
+  "args": {
+   "id": "inf:s"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "inference_reading": {
+     "conclusion": null,
+     "confirmation": {
+      "confirmed_how": "unconfirmed"
+     },
+     "failing": 0,
+     "holding": 0,
+     "inference": "inf:s",
+     "premises": [
+      {
+       "id": "req:a",
+       "node_type": "Requirement",
+       "truth": "unknown",
+       "why": "not delivered, and its status (proposed) says neither met nor dropped"
+      },
+      {
+       "id": "req:p",
+       "node_type": "Requirement",
+       "truth": "unknown",
+       "why": "not delivered, and its status (proposed) says neither met nor dropped"
+      }
+     ],
+     "rule": "all",
+     "unknown": 2,
+     "verdict": "unknown"
+    },
+    "node_id": "inf:s",
+    "node_type": "Inference",
+    "properties": {
+     "confirmed_how": "unconfirmed",
+     "rule": "all"
+    }
+   }
+  },
+  "design": "drop"
+ },
+ {
+  "label": "x a premise",
+  "tool": "delete_node",
+  "args": {
+   "id": "req:p"
+  },
+  "reply": {
+   "deleted": true,
+   "node_type": "Requirement"
+  },
+  "design": "drop"
+ },
+ {
+  "label": "get inf s after the premise went",
+  "tool": "get_node",
+  "args": {
+   "id": "inf:s",
+   "include_edges": {
+    "direction": "in"
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "PREMISE_OF": {
+      "in": 1,
+      "out": 0
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "in",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "in",
+      "edge_type": "PREMISE_OF",
+      "from_id": "req:a",
+      "other": {
+       "name": "A",
+       "node_id": "req:a",
+       "node_type": "Requirement"
+      },
+      "properties": {},
+      "to_id": "inf:s"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 1,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "inference_reading": {
+     "conclusion": null,
+     "confirmation": {
+      "confirmed_how": "unconfirmed"
+     },
+     "failing": 0,
+     "holding": 0,
+     "inference": "inf:s",
+     "premises": [
+      {
+       "id": "req:a",
+       "node_type": "Requirement",
+       "truth": "unknown",
+       "why": "not delivered, and its status (proposed) says neither met nor dropped"
+      }
+     ],
+     "rule": "all",
+     "unknown": 1,
+     "verdict": "unknown"
+    },
+    "node_id": "inf:s",
+    "node_type": "Inference",
+    "properties": {
+     "confirmed_how": "unconfirmed",
+     "rule": "all"
+    }
+   }
+  },
+  "design": "drop"
+ },
+ {
+  "label": "x scheduled item",
+  "tool": "delete_node",
+  "args": {
+   "id": "req:s"
+  },
+  "refused": "Validation error on SCHEDULED_FOR.modality: the plan for 'epoch:p' is not on the record, so deleting 'req:s', which is scheduled for it would destroy it silently. Call snapshot_before_change against 'epoch:p' first (filed in an epoch that has ARRIVED, taking 'epoch:p' as its target) — that snapshots every schedule edge pointing at it, and then the plan may move.",
+  "design": "drop"
+ },
+ {
+  "label": "x scheduled moment",
+  "tool": "delete_node",
+  "args": {
+   "id": "epoch:p"
+  },
+  "refused": "Validation error on SCHEDULED_FOR.modality: the plan for 'epoch:p' is not on the record, so deleting 'epoch:p' itself would destroy it silently. Call snapshot_before_change against 'epoch:p' first (filed in an epoch that has ARRIVED, taking 'epoch:p' as its target) — that snapshots every schedule edge pointing at it, and then the plan may move.",
+  "design": "drop"
+ },
+ {
+  "label": "x scheduled moment recorded",
+  "tool": "delete_node",
+  "args": {
+   "id": "epoch:p"
+  },
+  "reply": {
+   "deleted": true,
+   "node_type": "DesignEpoch"
+  },
+  "design": "drop"
+ },
+ {
+  "label": "get req s out",
+  "tool": "get_node",
+  "args": {
+   "id": "req:s",
+   "include_edges": {
+    "direction": "out"
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {},
+    "capped_by": null,
+    "empty_because": "This node has no edges at all, in either direction: nothing links to it and it links to nothing. That is the whole answer, not a filter or a bound.",
+    "filter": {
+     "direction": "out",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [],
+    "matched": 0,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 0,
+    "total": 0,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "req:s",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "original",
+     "name": "S",
+     "priority": "medium",
+     "provenance": "authored",
+     "statement": "S holds.",
+     "status": "proposed"
+    }
+   }
+  },
+  "design": "drop"
+ },
+ {
+  "label": "x node id alias",
+  "tool": "delete_node",
+  "args": {
+   "node_id": "req:a"
+  },
+  "refused": "`delete_node` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 2 problems — every one is listed, so the call can be fixed in one round trip:\n  · `node_id` is not a parameter of this tool; it takes `echo`, `id`, `node_type`. Nearest served parameter: `id`.\n  · `id` is required and was not given: a string. — The id of the node to delete. Returns true if it existed; a missing id is reported, not an error.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+  "design": "drop"
+ },
+ {
+  "label": "x no id",
+  "tool": "delete_node",
+  "args": {
+   "node_type": "Requirement"
+  },
+  "refused": "`delete_node` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `id` is required and was not given: a string. — The id of the node to delete. Returns true if it existed; a missing id is reported, not an error.\n",
+  "design": "drop"
+ },
+ {
+  "label": "x unknown arg",
+  "tool": "delete_node",
+  "args": {
+   "id": "req:a",
+   "urgency": "high"
+  },
+  "refused": "`delete_node` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `urgency` is not a parameter of this tool; it takes `echo`, `id`, `node_type`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+  "design": "drop"
+ },
+ {
+  "label": "x empty id",
+  "tool": "delete_node",
+  "args": {
+   "id": ""
+  },
+  "reply": {
+   "deleted": false
+  },
+  "design": "drop"
+ },
+ {
+  "label": "x the last",
+  "tool": "delete_node",
+  "args": {
+   "id": "req:a"
+  },
+  "reply": {
+   "deleted": true,
+   "node_type": "Requirement"
+  },
+  "design": "drop"
+ },
+ {
+  "label": "get req a gone",
+  "tool": "get_node",
+  "args": {
+   "id": "req:a"
+  },
+  "reply": {
+   "empty_because": "no node with id \"req:a\" exists under ANY declared type, so this is \"not in this design\" rather than \"present and blank\". Check the id, or find it by its words with search_design.",
+   "node": null
+  },
+  "design": "drop"
+ }
+]

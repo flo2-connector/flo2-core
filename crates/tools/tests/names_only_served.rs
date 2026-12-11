@@ -225,8 +225,6 @@ const NOT_READ: &[(&str, &str)] = &[
 /// Where reflow2's words name a kept tool that flo2-core leaves out until the tool is served (interface 10, rule 7).
 /// Once the tool is served, its words go back in and the entry comes out.
 const PENDING: &[(&str, &str)] = &[
-    ("exchange/src/import.rs", "delete_edge"),
-    ("host/src/shell.rs", "delete_edge"),
     ("kinds/src/common/prose.rs", "replace_text"),
     ("kinds/src/common/prose.rs", "what_next"),
 ];

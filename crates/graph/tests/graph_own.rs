@@ -192,6 +192,18 @@ fn each_refusal_comes_back_in_reflow2s_words() {
         )),
         "Node not found: Requirement req:none"
     );
+    // An end named under a type the schema does not declare does not exist under it, in reflow2's words.
+    assert_eq!(
+        refused(b.put_link(
+            "DEPENDS_ON",
+            "Gizmo",
+            "req:a",
+            "Requirement",
+            "req:a",
+            props! {}
+        )),
+        "Node not found: Gizmo req:a"
+    );
     assert_eq!(
         refused(b.put_record("Requirement", "req:a", req("A"), Expect::New)),
         "Node already exists: Requirement req:a"

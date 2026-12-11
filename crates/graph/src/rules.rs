@@ -8,7 +8,7 @@
 //! | before a record is put | an ordinary write of a record | the batch, to read; the record as it would be stored and as it is stored now; the writer's facts | refuse |
 //! | before a link is put | an ordinary write of a link | the batch, to read; the link; both end records; the writer's facts | refuse |
 //! | before a record is deleted | an ordinary delete of a record | the batch, to read; the record | refuse |
-//! | before a link is deleted | an ordinary delete of a link | the batch, to read; the link; the writer's facts | refuse |
+//! | before a link is deleted | an ordinary delete of a link, not one deleted with its record (those are the record's rules' to guard) | the batch, to read; the link; the writer's facts | refuse |
 //! | after a write | any of the four, once made in the batch | the batch, to read and write; what was written; the writer's facts | add writes; give fields for the reply |
 //! | when a record is read in full | a handler asks for a record's reading | a reader; the record | give fields for the reply |
 //!
@@ -187,7 +187,9 @@ impl Rule {
         Rule::new(name, scope, Point::BeforeRecordDelete(Box::new(rule)))
     }
 
-    /// A rule run before a link of this scope is deleted in an ordinary batch, a record's delete included.
+    /// A rule run before a link of this scope is deleted on its own in an ordinary batch. A link deleted with the
+    /// record at one of its ends is guarded by that record's "before a record is deleted" rules instead, as reflow2
+    /// guards it (owner's word of 2026-12-11).
     pub fn before_link_delete(
         name: impl Into<String>,
         scope: Scope,

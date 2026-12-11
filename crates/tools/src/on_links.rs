@@ -95,8 +95,8 @@ pub fn invalid_pair_detail(from_type: &str, to_type: &str) -> String {
 }
 
 /// The type of the record an id names, when the caller did not name it: `kinds`' one copy of reflow2's
-/// `resolve_node_type` (owner's word of 2026-12-08).
-fn resolve(
+/// `resolve_node_type` (owner's word of 2026-12-08). `create_edges` asks it too.
+pub(crate) fn resolve(
     batch: &graph::Batch,
     given: Option<&str>,
     id: &str,

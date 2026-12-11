@@ -6,8 +6,9 @@
 //! hit's linked records name the design and record each reference stands for (detailed design 5, choice T6).
 //!
 //! The unit's registered rules (interface 4, section 7), each in a module of its own: a signature is the caller's
-//! own ([`signature`]), the acting agent is recorded beside the person ([`acting`]), and the guards on a link of a
-//! line of reasoning with the note a record in one carries when read ([`reasoning`]). [`register`] registers them,
+//! own ([`signature`]), the acting agent is recorded beside the person ([`acting`]), a delete does not lose a plan
+//! that is not on the record ([`schedule`]), and the guards on a link of a line of reasoning with the note a record
+//! in one carries when read ([`reasoning`]). [`register`] registers them,
 //! once, while a design is put together; those choice X2 names run on an import too.
 
 use graph::{Design, GraphError, Reader, Rule, Scope, Value};
@@ -73,6 +74,18 @@ pub fn register(design: &Design) -> Result<(), GraphError> {
         Scope::of(AUTHORED_BY),
         signature::check_removal,
     ))?;
+    design.register_rule(Rule::before_link_delete(
+        schedule::PLAN_RULE,
+        Scope::of("SCHEDULED_FOR"),
+        schedule::check_unscheduling,
+    ))?;
+    for record_type in schedule::planned_types() {
+        design.register_rule(Rule::before_record_delete(
+            format!("{} ({record_type})", schedule::PLAN_RULE),
+            Scope::of(record_type),
+            schedule::check_record_deletion,
+        ))?;
+    }
     design.register_rule(
         Rule::after_write(
             acting::ACTING_RULE,
