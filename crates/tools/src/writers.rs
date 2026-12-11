@@ -199,6 +199,10 @@ mod tests {
             vec!["answer_question", "ask_question"],
             "acknowledge_gaps and gap_to_prompt are not served yet"
         );
+        assert_eq!(
+            node_type_writers("Project"),
+            vec!["genesis", "set_closure_criterion"]
+        );
         assert_eq!(edge_type_writers("GOVERNED_BY"), vec!["governed_by"]);
         assert_eq!(constructors_of("Requirement"), vec!["add_requirement"]);
     }

@@ -144,11 +144,6 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("documents", 1)],
     ),
     (
-        "skills/src/lib.rs",
-        "the name of the genesis skill",
-        &[("genesis", 1)],
-    ),
-    (
         "tools/src/answer.rs",
         "the sentence beside every reply names each only while it is served (`sentence`)",
         &[
@@ -167,6 +162,20 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         "tools/src/on_kinds/change_event.rs",
         "`add_change_event`'s argument `answers`",
         &[("answers", 1)],
+    ),
+    (
+        "tools/src/on_kinds/project_start.rs",
+        "`satisfies`, `contains` and `complies_with`, drawn as `draw_edges` items, as the words say; `create_node`, \
+         `detect_gaps` and `gap_to_prompt`, each said only while it is served (`standard_step`, `detect_step`, \
+         `already_started`)",
+        &[
+            ("complies_with", 1),
+            ("contains", 1),
+            ("create_node", 2),
+            ("detect_gaps", 4),
+            ("gap_to_prompt", 2),
+            ("satisfies", 1),
+        ],
     ),
     (
         "tools/src/on_kinds/question.rs",
@@ -193,9 +202,7 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
             ("create_node", 1),
             ("external_dependency", 1),
             ("gap_to_prompt", 1),
-            ("genesis", 1),
             ("reconcile_artifacts", 1),
-            ("set_closure_criterion", 1),
         ],
     ),
 ];

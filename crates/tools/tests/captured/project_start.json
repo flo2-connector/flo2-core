@@ -1,0 +1,1229 @@
+[
+ {
+  "label": "c before any project",
+  "tool": "set_closure_criterion",
+  "args": {
+   "project_id": "proj:softball",
+   "legs": [
+    "traceability"
+   ],
+   "threshold": 100
+  },
+  "refused": "Node not found: Project proj:softball. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart.",
+  "design": "one"
+ },
+ {
+  "label": "g minimal",
+  "tool": "genesis",
+  "args": {
+   "project_id": "proj:softball",
+   "name": "Softball league"
+  },
+  "reply": {
+   "already_initialized": false,
+   "created": true,
+   "epoch_id": "epoch:genesis",
+   "next_steps": [
+    "Extract the brief into P0/P1 only: add_requirement + add_capability + satisfies (link each to the Project with contains). Do NOT create Components yet — let DETECT surface the structure gap.",
+    "Capture deployment/consumer context as Requirements: target platform(s), the driving agent, how it is invoked, and where the design persists.",
+    "Ask what STANDARD the design's artifacts must be in — IFC for a building model, STEP for a part, Gerber for a board, SysML for a systems model — who issues it, and what tool checks a file against it: add_environment_rule with rule_type `standard`, `authority`, `reference` and `checker`, then complies_with from the Project. `None known for this domain` is a real answer, recorded by acknowledging the artifact_standard_undeclared finding with that reason; silence is not.",
+    "Before recording many of one kind of thing, decide ONCE how an instance is encoded — its node type, the discriminator it carries (Component.kind, Interface.medium, Requirement.kind, Verification.method), the edges every instance has, its name pattern — as an accepted Decision the owner confirms, and govern every instance by it (the establish-taxonomy skill). Instances encoded differently under no decision are reported as encoding_undecided.",
+    "Run detect_gaps for the first round (expect concept_without_design), then use gap_to_prompt to ask the user each surfaced gap."
+   ],
+   "project_id": "proj:softball",
+   "project_mode": "flexible"
+  },
+  "design": "one"
+ },
+ {
+  "label": "get project after minimal",
+  "tool": "get_node",
+  "args": {
+   "id": "proj:softball"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "proj:softball",
+    "node_type": "Project",
+    "properties": {
+     "mode": "flexible",
+     "name": "Softball league",
+     "status": "active"
+    }
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "get epoch after minimal",
+  "tool": "get_node",
+  "args": {
+   "id": "epoch:genesis"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "epoch:genesis",
+    "node_type": "DesignEpoch",
+    "properties": {
+     "epoch_type": "baseline",
+     "name": "Genesis",
+     "sequence": 0,
+     "status": "arrived"
+    }
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "g again other id",
+  "tool": "genesis",
+  "args": {
+   "project_id": "proj:other",
+   "name": "Another"
+  },
+  "reply": {
+   "already_initialized": true,
+   "created": false,
+   "epoch_id": "epoch:genesis",
+   "next_steps": [
+    "This graph is already initialized. Skip scaffolding and run detect_gaps to see what to work on next."
+   ],
+   "project_id": "proj:other",
+   "project_mode": "flexible"
+  },
+  "design": "one"
+ },
+ {
+  "label": "g again same id",
+  "tool": "genesis",
+  "args": {
+   "project_id": "proj:softball",
+   "name": "Softball league"
+  },
+  "reply": {
+   "already_initialized": true,
+   "created": false,
+   "epoch_id": "epoch:genesis",
+   "next_steps": [
+    "This graph is already initialized. Skip scaffolding and run detect_gaps to see what to work on next."
+   ],
+   "project_id": "proj:softball",
+   "project_mode": "flexible"
+  },
+  "design": "one"
+ },
+ {
+  "label": "g again whole",
+  "tool": "genesis",
+  "args": {
+   "project_id": "proj:softball",
+   "name": "Softball",
+   "domain": "software",
+   "objective": "x",
+   "mode": "rigid"
+  },
+  "reply": {
+   "already_initialized": true,
+   "created": false,
+   "epoch_id": "epoch:genesis",
+   "next_steps": [
+    "This graph is already initialized. Skip scaffolding and run detect_gaps to see what to work on next."
+   ],
+   "project_id": "proj:softball",
+   "project_mode": "flexible"
+  },
+  "design": "one"
+ },
+ {
+  "label": "c minimal",
+  "tool": "set_closure_criterion",
+  "args": {
+   "project_id": "proj:softball",
+   "legs": [
+    "traceability"
+   ],
+   "threshold": 100
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "proj:softball",
+   "node_type": "Project",
+   "properties": {
+    "closure_legs": [
+     "traceability"
+    ],
+    "closure_threshold": 100.0,
+    "mode": "flexible",
+    "name": "Softball league",
+    "status": "active"
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "get project after c minimal",
+  "tool": "get_node",
+  "args": {
+   "id": "proj:softball"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "proj:softball",
+    "node_type": "Project",
+    "properties": {
+     "closure_legs": [
+      "traceability"
+     ],
+     "closure_threshold": 100.0,
+     "mode": "flexible",
+     "name": "Softball league",
+     "status": "active"
+    }
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "c whole",
+  "tool": "set_closure_criterion",
+  "args": {
+   "project_id": "proj:softball",
+   "legs": [
+    "budgets",
+    "traceability",
+    "provenance",
+    "seams",
+    "decisions"
+   ],
+   "threshold": 50.5
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "proj:softball",
+   "node_type": "Project",
+   "properties": {
+    "closure_legs": [
+     "budgets",
+     "traceability",
+     "provenance",
+     "seams",
+     "decisions"
+    ],
+    "closure_threshold": 50.5,
+    "mode": "flexible",
+    "name": "Softball league",
+    "status": "active"
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "get project after c whole",
+  "tool": "get_node",
+  "args": {
+   "id": "proj:softball"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "proj:softball",
+    "node_type": "Project",
+    "properties": {
+     "closure_legs": [
+      "budgets",
+      "traceability",
+      "provenance",
+      "seams",
+      "decisions"
+     ],
+     "closure_threshold": 50.5,
+     "mode": "flexible",
+     "name": "Softball league",
+     "status": "active"
+    }
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "c zero",
+  "tool": "set_closure_criterion",
+  "args": {
+   "project_id": "proj:softball",
+   "legs": [
+    "seams"
+   ],
+   "threshold": 0
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "proj:softball",
+   "node_type": "Project",
+   "properties": {
+    "closure_legs": [
+     "seams"
+    ],
+    "closure_threshold": 0.0,
+    "mode": "flexible",
+    "name": "Softball league",
+    "status": "active"
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "c integer as float",
+  "tool": "set_closure_criterion",
+  "args": {
+   "project_id": "proj:softball",
+   "legs": [
+    "seams"
+   ],
+   "threshold": 75.0
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "proj:softball",
+   "node_type": "Project",
+   "properties": {
+    "closure_legs": [
+     "seams"
+    ],
+    "closure_threshold": 75.0,
+    "mode": "flexible",
+    "name": "Softball league",
+    "status": "active"
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "c over",
+  "tool": "set_closure_criterion",
+  "args": {
+   "project_id": "proj:softball",
+   "legs": [
+    "seams"
+   ],
+   "threshold": 100.5
+  },
+  "refused": "Validation error on Project.closure_threshold: 100.5 is not a share: the threshold is the percentage of each counted leg that must close, 0 to 100",
+  "design": "one"
+ },
+ {
+  "label": "c under",
+  "tool": "set_closure_criterion",
+  "args": {
+   "project_id": "proj:softball",
+   "legs": [
+    "seams"
+   ],
+   "threshold": -1
+  },
+  "refused": "Validation error on Project.closure_threshold: -1 is not a share: the threshold is the percentage of each counted leg that must close, 0 to 100",
+  "design": "one"
+ },
+ {
+  "label": "c empty legs",
+  "tool": "set_closure_criterion",
+  "args": {
+   "project_id": "proj:softball",
+   "legs": [],
+   "threshold": 50
+  },
+  "refused": "`set_closure_criterion` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `legs`: expected at least 1 item; got 0. — Which legs count, in the owner's order — the first named leg that fails is the first hole closure_report names. At least one.\n",
+  "design": "one"
+ },
+ {
+  "label": "c unknown leg",
+  "tool": "set_closure_criterion",
+  "args": {
+   "project_id": "proj:softball",
+   "legs": [
+    "speed"
+   ],
+   "threshold": 50
+  },
+  "refused": "`set_closure_criterion` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `legs[0]`: expected one of `traceability`, `budgets`, `seams`, `decisions`, `provenance`; got the string \"speed\". Its schema publishes no description of this field, so what it is for cannot be quoted here.\n",
+  "design": "one"
+ },
+ {
+  "label": "c leg twice",
+  "tool": "set_closure_criterion",
+  "args": {
+   "project_id": "proj:softball",
+   "legs": [
+    "seams",
+    "budgets",
+    "seams"
+   ],
+   "threshold": 50
+  },
+  "refused": "Validation error on Project.closure_legs: 'seams' is named twice",
+  "design": "one"
+ },
+ {
+  "label": "c threshold string",
+  "tool": "set_closure_criterion",
+  "args": {
+   "project_id": "proj:softball",
+   "legs": [
+    "seams"
+   ],
+   "threshold": "50"
+  },
+  "refused": "`set_closure_criterion` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `threshold`: expected a number; got the string \"50\". — The share of each counted leg that must close, 0 to 100. 100 is a legal declaration and so is 50; nothing is defaulted.\n",
+  "design": "one"
+ },
+ {
+  "label": "c no threshold",
+  "tool": "set_closure_criterion",
+  "args": {
+   "project_id": "proj:softball",
+   "legs": [
+    "seams"
+   ]
+  },
+  "refused": "`set_closure_criterion` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `threshold` is required and was not given: a number. — The share of each counted leg that must close, 0 to 100. 100 is a legal declaration and so is 50; nothing is defaulted.\nAlready passed: `project_id`, `legs`.\n",
+  "design": "one"
+ },
+ {
+  "label": "c no legs",
+  "tool": "set_closure_criterion",
+  "args": {
+   "project_id": "proj:softball",
+   "threshold": 50
+  },
+  "refused": "`set_closure_criterion` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `legs` is required and was not given: a list, each item one of `traceability`, `budgets`, `seams`, `decisions`, `provenance`. — Which legs count, in the owner's order — the first named leg that fails is the first hole closure_report names. At least one.\nAlready passed: `project_id`, `threshold`.\n",
+  "design": "one"
+ },
+ {
+  "label": "c unknown project",
+  "tool": "set_closure_criterion",
+  "args": {
+   "project_id": "proj:none",
+   "legs": [
+    "seams"
+   ],
+   "threshold": 50
+  },
+  "refused": "Node not found: Project proj:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart.",
+  "design": "one"
+ },
+ {
+  "label": "c alias id",
+  "tool": "set_closure_criterion",
+  "args": {
+   "id": "proj:softball",
+   "legs": [
+    "decisions"
+   ],
+   "threshold": 90
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "proj:softball",
+   "node_type": "Project",
+   "properties": {
+    "closure_legs": [
+     "decisions"
+    ],
+    "closure_threshold": 90.0,
+    "mode": "flexible",
+    "name": "Softball league",
+    "status": "active"
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "c alias node_id",
+  "tool": "set_closure_criterion",
+  "args": {
+   "node_id": "proj:softball",
+   "legs": [
+    "decisions",
+    "seams"
+   ],
+   "threshold": 91
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "proj:softball",
+   "node_type": "Project",
+   "properties": {
+    "closure_legs": [
+     "decisions",
+     "seams"
+    ],
+    "closure_threshold": 91.0,
+    "mode": "flexible",
+    "name": "Softball league",
+    "status": "active"
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "c not a project",
+  "tool": "set_closure_criterion",
+  "args": {
+   "project_id": "req:a",
+   "legs": [
+    "seams"
+   ],
+   "threshold": 50
+  },
+  "refused": "Node not found: Project req:a. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart.",
+  "design": "one"
+ },
+ {
+  "label": "c echo node",
+  "tool": "set_closure_criterion",
+  "args": {
+   "project_id": "proj:softball",
+   "legs": [
+    "budgets"
+   ],
+   "threshold": 60,
+   "echo": "node"
+  },
+  "reply": {
+   "graph_id": "<design>",
+   "node_id": "proj:softball",
+   "node_type": "Project",
+   "properties": {
+    "closure_legs": [
+     "budgets"
+    ],
+    "closure_threshold": 60.0,
+    "mode": "flexible",
+    "name": "Softball league",
+    "status": "active"
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "c unknown arg",
+  "tool": "set_closure_criterion",
+  "args": {
+   "project_id": "proj:softball",
+   "legs": [
+    "budgets"
+   ],
+   "threshold": 60,
+   "urgency": "high"
+  },
+  "refused": "`set_closure_criterion` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `urgency` is not a parameter of this tool; it takes `echo`, `legs`, `project_id`, `threshold`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+  "design": "one"
+ },
+ {
+  "label": "get project at the end",
+  "tool": "get_node",
+  "args": {
+   "id": "proj:softball"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "proj:softball",
+    "node_type": "Project",
+    "properties": {
+     "closure_legs": [
+      "budgets"
+     ],
+     "closure_threshold": 60.0,
+     "mode": "flexible",
+     "name": "Softball league",
+     "status": "active"
+    }
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "g whole",
+  "tool": "genesis",
+  "args": {
+   "project_id": "proj:house",
+   "name": "A house",
+   "domain": "building",
+   "objective": "Built and lived in.",
+   "mode": "rigid"
+  },
+  "reply": {
+   "already_initialized": false,
+   "created": true,
+   "epoch_id": "epoch:genesis",
+   "next_steps": [
+    "Extract the brief into P0/P1 only: add_requirement + add_capability + satisfies (link each to the Project with contains). Do NOT create Components yet — let DETECT surface the structure gap.",
+    "Capture deployment/consumer context as Requirements: target platform(s), the driving agent, how it is invoked, and where the design persists.",
+    "Ask what STANDARD the design's artifacts must be in — IFC for a building model, STEP for a part, Gerber for a board, SysML for a systems model — who issues it, and what tool checks a file against it: add_environment_rule with rule_type `standard`, `authority`, `reference` and `checker`, then complies_with from the Project. `None known for this domain` is a real answer, recorded by acknowledging the artifact_standard_undeclared finding with that reason; silence is not.",
+    "Before recording many of one kind of thing, decide ONCE how an instance is encoded — its node type, the discriminator it carries (Component.kind, Interface.medium, Requirement.kind, Verification.method), the edges every instance has, its name pattern — as an accepted Decision the owner confirms, and govern every instance by it (the establish-taxonomy skill). Instances encoded differently under no decision are reported as encoding_undecided.",
+    "Run detect_gaps for the first round (expect concept_without_design), then use gap_to_prompt to ask the user each surfaced gap."
+   ],
+   "project_id": "proj:house",
+   "project_mode": "rigid"
+  },
+  "design": "whole"
+ },
+ {
+  "label": "get project after whole",
+  "tool": "get_node",
+  "args": {
+   "id": "proj:house"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "proj:house",
+    "node_type": "Project",
+    "properties": {
+     "domain": "building",
+     "mode": "rigid",
+     "name": "A house",
+     "objective": "Built and lived in.",
+     "status": "active"
+    }
+   }
+  },
+  "design": "whole"
+ },
+ {
+  "label": "g first",
+  "tool": "genesis",
+  "args": {
+   "project_id": "proj:a",
+   "name": "First",
+   "mode": "rigid"
+  },
+  "reply": {
+   "already_initialized": false,
+   "created": true,
+   "epoch_id": "epoch:genesis",
+   "next_steps": [
+    "Extract the brief into P0/P1 only: add_requirement + add_capability + satisfies (link each to the Project with contains). Do NOT create Components yet — let DETECT surface the structure gap.",
+    "Capture deployment/consumer context as Requirements: target platform(s), the driving agent, how it is invoked, and where the design persists.",
+    "Ask what STANDARD the design's artifacts must be in — IFC for a building model, STEP for a part, Gerber for a board, SysML for a systems model — who issues it, and what tool checks a file against it: add_environment_rule with rule_type `standard`, `authority`, `reference` and `checker`, then complies_with from the Project. `None known for this domain` is a real answer, recorded by acknowledging the artifact_standard_undeclared finding with that reason; silence is not.",
+    "Before recording many of one kind of thing, decide ONCE how an instance is encoded — its node type, the discriminator it carries (Component.kind, Interface.medium, Requirement.kind, Verification.method), the edges every instance has, its name pattern — as an accepted Decision the owner confirms, and govern every instance by it (the establish-taxonomy skill). Instances encoded differently under no decision are reported as encoding_undecided.",
+    "Run detect_gaps for the first round (expect concept_without_design), then use gap_to_prompt to ask the user each surfaced gap."
+   ],
+   "project_id": "proj:a",
+   "project_mode": "rigid"
+  },
+  "design": "rescan"
+ },
+ {
+  "label": "g rescan same id",
+  "tool": "genesis",
+  "args": {
+   "project_id": "proj:a",
+   "name": "First again",
+   "domain": "software",
+   "rescan": true
+  },
+  "reply": {
+   "already_initialized": false,
+   "created": true,
+   "epoch_id": "epoch:genesis",
+   "next_steps": [
+    "Extract the brief into P0/P1 only: add_requirement + add_capability + satisfies (link each to the Project with contains). Do NOT create Components yet — let DETECT surface the structure gap.",
+    "Capture deployment/consumer context as Requirements: target platform(s), the driving agent, how it is invoked, and where the design persists.",
+    "Ask what STANDARD the design's artifacts must be in — IFC for a building model, STEP for a part, Gerber for a board, SysML for a systems model — who issues it, and what tool checks a file against it: add_environment_rule with rule_type `standard`, `authority`, `reference` and `checker`, then complies_with from the Project. `None known for this domain` is a real answer, recorded by acknowledging the artifact_standard_undeclared finding with that reason; silence is not.",
+    "Before recording many of one kind of thing, decide ONCE how an instance is encoded — its node type, the discriminator it carries (Component.kind, Interface.medium, Requirement.kind, Verification.method), the edges every instance has, its name pattern — as an accepted Decision the owner confirms, and govern every instance by it (the establish-taxonomy skill). Instances encoded differently under no decision are reported as encoding_undecided.",
+    "Run detect_gaps for the first round (expect concept_without_design), then use gap_to_prompt to ask the user each surfaced gap."
+   ],
+   "project_id": "proj:a",
+   "project_mode": "flexible"
+  },
+  "design": "rescan"
+ },
+ {
+  "label": "get project after rescan same id",
+  "tool": "get_node",
+  "args": {
+   "id": "proj:a"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "proj:a",
+    "node_type": "Project",
+    "properties": {
+     "domain": "software",
+     "mode": "flexible",
+     "name": "First again",
+     "status": "active"
+    }
+   }
+  },
+  "design": "rescan"
+ },
+ {
+  "label": "g rescan new id",
+  "tool": "genesis",
+  "args": {
+   "project_id": "proj:b",
+   "name": "Second",
+   "rescan": true
+  },
+  "reply": {
+   "already_initialized": false,
+   "created": true,
+   "epoch_id": "epoch:genesis",
+   "next_steps": [
+    "Extract the brief into P0/P1 only: add_requirement + add_capability + satisfies (link each to the Project with contains). Do NOT create Components yet — let DETECT surface the structure gap.",
+    "Capture deployment/consumer context as Requirements: target platform(s), the driving agent, how it is invoked, and where the design persists.",
+    "Ask what STANDARD the design's artifacts must be in — IFC for a building model, STEP for a part, Gerber for a board, SysML for a systems model — who issues it, and what tool checks a file against it: add_environment_rule with rule_type `standard`, `authority`, `reference` and `checker`, then complies_with from the Project. `None known for this domain` is a real answer, recorded by acknowledging the artifact_standard_undeclared finding with that reason; silence is not.",
+    "Before recording many of one kind of thing, decide ONCE how an instance is encoded — its node type, the discriminator it carries (Component.kind, Interface.medium, Requirement.kind, Verification.method), the edges every instance has, its name pattern — as an accepted Decision the owner confirms, and govern every instance by it (the establish-taxonomy skill). Instances encoded differently under no decision are reported as encoding_undecided.",
+    "Run detect_gaps for the first round (expect concept_without_design), then use gap_to_prompt to ask the user each surfaced gap."
+   ],
+   "project_id": "proj:b",
+   "project_mode": "flexible"
+  },
+  "design": "rescan"
+ },
+ {
+  "label": "get second project",
+  "tool": "get_node",
+  "args": {
+   "id": "proj:b"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "proj:b",
+    "node_type": "Project",
+    "properties": {
+     "mode": "flexible",
+     "name": "Second",
+     "status": "active"
+    }
+   }
+  },
+  "design": "rescan"
+ },
+ {
+  "label": "g after two projects",
+  "tool": "genesis",
+  "args": {
+   "project_id": "proj:c",
+   "name": "Third"
+  },
+  "reply": {
+   "already_initialized": true,
+   "created": false,
+   "epoch_id": "epoch:genesis",
+   "next_steps": [
+    "This graph is already initialized. Skip scaffolding and run detect_gaps to see what to work on next."
+   ],
+   "project_id": "proj:c",
+   "project_mode": "flexible"
+  },
+  "design": "rescan"
+ },
+ {
+  "label": "g flexible",
+  "tool": "genesis",
+  "args": {
+   "project_id": "proj:f",
+   "name": "Flexible",
+   "mode": "flexible"
+  },
+  "reply": {
+   "already_initialized": false,
+   "created": true,
+   "epoch_id": "epoch:genesis",
+   "next_steps": [
+    "Extract the brief into P0/P1 only: add_requirement + add_capability + satisfies (link each to the Project with contains). Do NOT create Components yet — let DETECT surface the structure gap.",
+    "Capture deployment/consumer context as Requirements: target platform(s), the driving agent, how it is invoked, and where the design persists.",
+    "Ask what STANDARD the design's artifacts must be in — IFC for a building model, STEP for a part, Gerber for a board, SysML for a systems model — who issues it, and what tool checks a file against it: add_environment_rule with rule_type `standard`, `authority`, `reference` and `checker`, then complies_with from the Project. `None known for this domain` is a real answer, recorded by acknowledging the artifact_standard_undeclared finding with that reason; silence is not.",
+    "Before recording many of one kind of thing, decide ONCE how an instance is encoded — its node type, the discriminator it carries (Component.kind, Interface.medium, Requirement.kind, Verification.method), the edges every instance has, its name pattern — as an accepted Decision the owner confirms, and govern every instance by it (the establish-taxonomy skill). Instances encoded differently under no decision are reported as encoding_undecided.",
+    "Run detect_gaps for the first round (expect concept_without_design), then use gap_to_prompt to ask the user each surfaced gap."
+   ],
+   "project_id": "proj:f",
+   "project_mode": "flexible"
+  },
+  "design": "flexible"
+ },
+ {
+  "label": "g again reads flexible",
+  "tool": "genesis",
+  "args": {
+   "project_id": "proj:f",
+   "name": "Flexible"
+  },
+  "reply": {
+   "already_initialized": true,
+   "created": false,
+   "epoch_id": "epoch:genesis",
+   "next_steps": [
+    "This graph is already initialized. Skip scaffolding and run detect_gaps to see what to work on next."
+   ],
+   "project_id": "proj:f",
+   "project_mode": "flexible"
+  },
+  "design": "flexible"
+ },
+ {
+  "label": "g over an epoch",
+  "tool": "genesis",
+  "args": {
+   "project_id": "proj:e",
+   "name": "Epoch first"
+  },
+  "reply": {
+   "already_initialized": false,
+   "created": true,
+   "epoch_id": "epoch:genesis",
+   "next_steps": [
+    "Extract the brief into P0/P1 only: add_requirement + add_capability + satisfies (link each to the Project with contains). Do NOT create Components yet — let DETECT surface the structure gap.",
+    "Capture deployment/consumer context as Requirements: target platform(s), the driving agent, how it is invoked, and where the design persists.",
+    "Ask what STANDARD the design's artifacts must be in — IFC for a building model, STEP for a part, Gerber for a board, SysML for a systems model — who issues it, and what tool checks a file against it: add_environment_rule with rule_type `standard`, `authority`, `reference` and `checker`, then complies_with from the Project. `None known for this domain` is a real answer, recorded by acknowledging the artifact_standard_undeclared finding with that reason; silence is not.",
+    "Before recording many of one kind of thing, decide ONCE how an instance is encoded — its node type, the discriminator it carries (Component.kind, Interface.medium, Requirement.kind, Verification.method), the edges every instance has, its name pattern — as an accepted Decision the owner confirms, and govern every instance by it (the establish-taxonomy skill). Instances encoded differently under no decision are reported as encoding_undecided.",
+    "Run detect_gaps for the first round (expect concept_without_design), then use gap_to_prompt to ask the user each surfaced gap."
+   ],
+   "project_id": "proj:e",
+   "project_mode": "flexible"
+  },
+  "design": "epoch first"
+ },
+ {
+  "label": "get epoch kept",
+  "tool": "get_node",
+  "args": {
+   "id": "epoch:genesis"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "epoch:genesis",
+    "node_type": "DesignEpoch",
+    "properties": {
+     "epoch_type": "milestone",
+     "name": "Made first",
+     "sequence": 3,
+     "status": "arrived"
+    }
+   }
+  },
+  "design": "epoch first"
+ },
+ {
+  "label": "g over a hand-made project",
+  "tool": "genesis",
+  "args": {
+   "project_id": "proj:new",
+   "name": "New"
+  },
+  "reply": {
+   "already_initialized": true,
+   "created": false,
+   "epoch_id": "epoch:genesis",
+   "next_steps": [
+    "This graph is already initialized. Skip scaffolding and run detect_gaps to see what to work on next."
+   ],
+   "project_id": "proj:new",
+   "project_mode": "rigid"
+  },
+  "design": "project first"
+ },
+ {
+  "label": "get hand-made project",
+  "tool": "get_node",
+  "args": {
+   "id": "proj:z"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "proj:z",
+    "node_type": "Project",
+    "properties": {
+     "mode": "flexible",
+     "name": "Z",
+     "status": "active"
+    }
+   }
+  },
+  "design": "project no mode"
+ },
+ {
+  "label": "g over a project with no mode",
+  "tool": "genesis",
+  "args": {
+   "project_id": "proj:y",
+   "name": "Y"
+  },
+  "reply": {
+   "already_initialized": true,
+   "created": false,
+   "epoch_id": "epoch:genesis",
+   "next_steps": [
+    "This graph is already initialized. Skip scaffolding and run detect_gaps to see what to work on next."
+   ],
+   "project_id": "proj:y",
+   "project_mode": "flexible"
+  },
+  "design": "project no mode"
+ },
+ {
+  "label": "g unknown mode",
+  "tool": "genesis",
+  "args": {
+   "project_id": "proj:o",
+   "name": "Odd",
+   "mode": "loose"
+  },
+  "refused": "`genesis` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `mode`: expected one of `flexible`, `rigid`, or null; got the string \"loose\". — Project mode: `flexible` (default) or `rigid`.\n",
+  "design": "odd"
+ },
+ {
+  "label": "g no name",
+  "tool": "genesis",
+  "args": {
+   "project_id": "proj:o"
+  },
+  "refused": "`genesis` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `name` is required and was not given: a string. — Project name.\nAlready passed: `project_id`.\n",
+  "design": "odd"
+ },
+ {
+  "label": "g no id",
+  "tool": "genesis",
+  "args": {
+   "name": "Odd"
+  },
+  "refused": "`genesis` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `project_id` is required and was not given: a string. — Stable Project id (e.g. `proj:softball`).\nAlready passed: `name`.\n",
+  "design": "odd"
+ },
+ {
+  "label": "g unknown arg",
+  "tool": "genesis",
+  "args": {
+   "project_id": "proj:o",
+   "name": "Odd",
+   "urgency": "high"
+  },
+  "refused": "`genesis` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `urgency` is not a parameter of this tool; it takes `domain`, `echo`, `mode`, `name`, `objective`, `project_id`, `rescan`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+  "design": "odd"
+ },
+ {
+  "label": "g empty name",
+  "tool": "genesis",
+  "args": {
+   "project_id": "proj:o",
+   "name": ""
+  },
+  "reply": {
+   "already_initialized": false,
+   "created": true,
+   "epoch_id": "epoch:genesis",
+   "next_steps": [
+    "Extract the brief into P0/P1 only: add_requirement + add_capability + satisfies (link each to the Project with contains). Do NOT create Components yet — let DETECT surface the structure gap.",
+    "Capture deployment/consumer context as Requirements: target platform(s), the driving agent, how it is invoked, and where the design persists.",
+    "Ask what STANDARD the design's artifacts must be in — IFC for a building model, STEP for a part, Gerber for a board, SysML for a systems model — who issues it, and what tool checks a file against it: add_environment_rule with rule_type `standard`, `authority`, `reference` and `checker`, then complies_with from the Project. `None known for this domain` is a real answer, recorded by acknowledging the artifact_standard_undeclared finding with that reason; silence is not.",
+    "Before recording many of one kind of thing, decide ONCE how an instance is encoded — its node type, the discriminator it carries (Component.kind, Interface.medium, Requirement.kind, Verification.method), the edges every instance has, its name pattern — as an accepted Decision the owner confirms, and govern every instance by it (the establish-taxonomy skill). Instances encoded differently under no decision are reported as encoding_undecided.",
+    "Run detect_gaps for the first round (expect concept_without_design), then use gap_to_prompt to ask the user each surfaced gap."
+   ],
+   "project_id": "proj:o",
+   "project_mode": "flexible"
+  },
+  "design": "odd"
+ },
+ {
+  "label": "g blank id",
+  "tool": "genesis",
+  "args": {
+   "project_id": "  ",
+   "name": "Blank"
+  },
+  "reply": {
+   "already_initialized": true,
+   "created": false,
+   "epoch_id": "epoch:genesis",
+   "next_steps": [
+    "This graph is already initialized. Skip scaffolding and run detect_gaps to see what to work on next."
+   ],
+   "project_id": "  ",
+   "project_mode": "flexible"
+  },
+  "design": "odd"
+ },
+ {
+  "label": "g no prefix",
+  "tool": "genesis",
+  "args": {
+   "project_id": "softball",
+   "name": "No prefix"
+  },
+  "reply": {
+   "already_initialized": false,
+   "created": true,
+   "epoch_id": "epoch:genesis",
+   "next_steps": [
+    "Extract the brief into P0/P1 only: add_requirement + add_capability + satisfies (link each to the Project with contains). Do NOT create Components yet — let DETECT surface the structure gap.",
+    "Capture deployment/consumer context as Requirements: target platform(s), the driving agent, how it is invoked, and where the design persists.",
+    "Ask what STANDARD the design's artifacts must be in — IFC for a building model, STEP for a part, Gerber for a board, SysML for a systems model — who issues it, and what tool checks a file against it: add_environment_rule with rule_type `standard`, `authority`, `reference` and `checker`, then complies_with from the Project. `None known for this domain` is a real answer, recorded by acknowledging the artifact_standard_undeclared finding with that reason; silence is not.",
+    "Before recording many of one kind of thing, decide ONCE how an instance is encoded — its node type, the discriminator it carries (Component.kind, Interface.medium, Requirement.kind, Verification.method), the edges every instance has, its name pattern — as an accepted Decision the owner confirms, and govern every instance by it (the establish-taxonomy skill). Instances encoded differently under no decision are reported as encoding_undecided.",
+    "Run detect_gaps for the first round (expect concept_without_design), then use gap_to_prompt to ask the user each surfaced gap."
+   ],
+   "project_id": "softball",
+   "project_mode": "flexible"
+  },
+  "design": "odd 2"
+ },
+ {
+  "label": "get no prefix",
+  "tool": "get_node",
+  "args": {
+   "id": "softball"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "softball",
+    "node_type": "Project",
+    "properties": {
+     "mode": "flexible",
+     "name": "No prefix",
+     "status": "active"
+    }
+   }
+  },
+  "design": "odd 2"
+ },
+ {
+  "label": "g null options",
+  "tool": "genesis",
+  "args": {
+   "project_id": "proj:n",
+   "name": "Nulls",
+   "domain": null,
+   "objective": null,
+   "mode": null
+  },
+  "reply": {
+   "already_initialized": false,
+   "created": true,
+   "epoch_id": "epoch:genesis",
+   "next_steps": [
+    "Extract the brief into P0/P1 only: add_requirement + add_capability + satisfies (link each to the Project with contains). Do NOT create Components yet — let DETECT surface the structure gap.",
+    "Capture deployment/consumer context as Requirements: target platform(s), the driving agent, how it is invoked, and where the design persists.",
+    "Ask what STANDARD the design's artifacts must be in — IFC for a building model, STEP for a part, Gerber for a board, SysML for a systems model — who issues it, and what tool checks a file against it: add_environment_rule with rule_type `standard`, `authority`, `reference` and `checker`, then complies_with from the Project. `None known for this domain` is a real answer, recorded by acknowledging the artifact_standard_undeclared finding with that reason; silence is not.",
+    "Before recording many of one kind of thing, decide ONCE how an instance is encoded — its node type, the discriminator it carries (Component.kind, Interface.medium, Requirement.kind, Verification.method), the edges every instance has, its name pattern — as an accepted Decision the owner confirms, and govern every instance by it (the establish-taxonomy skill). Instances encoded differently under no decision are reported as encoding_undecided.",
+    "Run detect_gaps for the first round (expect concept_without_design), then use gap_to_prompt to ask the user each surfaced gap."
+   ],
+   "project_id": "proj:n",
+   "project_mode": "flexible"
+  },
+  "design": "odd 3"
+ },
+ {
+  "label": "get nulls",
+  "tool": "get_node",
+  "args": {
+   "id": "proj:n"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "proj:n",
+    "node_type": "Project",
+    "properties": {
+     "mode": "flexible",
+     "name": "Nulls",
+     "status": "active"
+    }
+   }
+  },
+  "design": "odd 3"
+ },
+ {
+  "label": "g echo node",
+  "tool": "genesis",
+  "args": {
+   "project_id": "proj:e",
+   "name": "Echo",
+   "echo": "node"
+  },
+  "reply": {
+   "already_initialized": false,
+   "created": true,
+   "epoch_id": "epoch:genesis",
+   "next_steps": [
+    "Extract the brief into P0/P1 only: add_requirement + add_capability + satisfies (link each to the Project with contains). Do NOT create Components yet — let DETECT surface the structure gap.",
+    "Capture deployment/consumer context as Requirements: target platform(s), the driving agent, how it is invoked, and where the design persists.",
+    "Ask what STANDARD the design's artifacts must be in — IFC for a building model, STEP for a part, Gerber for a board, SysML for a systems model — who issues it, and what tool checks a file against it: add_environment_rule with rule_type `standard`, `authority`, `reference` and `checker`, then complies_with from the Project. `None known for this domain` is a real answer, recorded by acknowledging the artifact_standard_undeclared finding with that reason; silence is not.",
+    "Before recording many of one kind of thing, decide ONCE how an instance is encoded — its node type, the discriminator it carries (Component.kind, Interface.medium, Requirement.kind, Verification.method), the edges every instance has, its name pattern — as an accepted Decision the owner confirms, and govern every instance by it (the establish-taxonomy skill). Instances encoded differently under no decision are reported as encoding_undecided.",
+    "Run detect_gaps for the first round (expect concept_without_design), then use gap_to_prompt to ask the user each surfaced gap."
+   ],
+   "project_id": "proj:e",
+   "project_mode": "flexible"
+  },
+  "design": "odd 4"
+ },
+ {
+  "label": "g id held by another type",
+  "tool": "genesis",
+  "args": {
+   "project_id": "req:x",
+   "name": "Clash"
+  },
+  "reply": {
+   "already_initialized": false,
+   "created": true,
+   "epoch_id": "epoch:genesis",
+   "next_steps": [
+    "Extract the brief into P0/P1 only: add_requirement + add_capability + satisfies (link each to the Project with contains). Do NOT create Components yet — let DETECT surface the structure gap.",
+    "Capture deployment/consumer context as Requirements: target platform(s), the driving agent, how it is invoked, and where the design persists.",
+    "Ask what STANDARD the design's artifacts must be in — IFC for a building model, STEP for a part, Gerber for a board, SysML for a systems model — who issues it, and what tool checks a file against it: add_environment_rule with rule_type `standard`, `authority`, `reference` and `checker`, then complies_with from the Project. `None known for this domain` is a real answer, recorded by acknowledging the artifact_standard_undeclared finding with that reason; silence is not.",
+    "Before recording many of one kind of thing, decide ONCE how an instance is encoded — its node type, the discriminator it carries (Component.kind, Interface.medium, Requirement.kind, Verification.method), the edges every instance has, its name pattern — as an accepted Decision the owner confirms, and govern every instance by it (the establish-taxonomy skill). Instances encoded differently under no decision are reported as encoding_undecided.",
+    "Run detect_gaps for the first round (expect concept_without_design), then use gap_to_prompt to ask the user each surfaced gap."
+   ],
+   "project_id": "req:x",
+   "project_mode": "flexible"
+  },
+  "design": "odd 5"
+ },
+ {
+  "label": "get clash",
+  "tool": "get_node",
+  "args": {
+   "id": "req:x"
+  },
+  "refused": "id \"req:x\" is held by MORE THAN ONE node type (Project, Requirement). Refusing to guess — pass `node_type` to say which you mean. (Ids are meant to be unique across types by the typed-prefix convention; this one is not.)",
+  "design": "odd 5"
+ },
+ {
+  "label": "g empty domain",
+  "tool": "genesis",
+  "args": {
+   "project_id": "proj:d",
+   "name": "D",
+   "domain": "",
+   "objective": ""
+  },
+  "reply": {
+   "already_initialized": false,
+   "created": true,
+   "epoch_id": "epoch:genesis",
+   "next_steps": [
+    "Extract the brief into P0/P1 only: add_requirement + add_capability + satisfies (link each to the Project with contains). Do NOT create Components yet — let DETECT surface the structure gap.",
+    "Capture deployment/consumer context as Requirements: target platform(s), the driving agent, how it is invoked, and where the design persists.",
+    "Ask what STANDARD the design's artifacts must be in — IFC for a building model, STEP for a part, Gerber for a board, SysML for a systems model — who issues it, and what tool checks a file against it: add_environment_rule with rule_type `standard`, `authority`, `reference` and `checker`, then complies_with from the Project. `None known for this domain` is a real answer, recorded by acknowledging the artifact_standard_undeclared finding with that reason; silence is not.",
+    "Before recording many of one kind of thing, decide ONCE how an instance is encoded — its node type, the discriminator it carries (Component.kind, Interface.medium, Requirement.kind, Verification.method), the edges every instance has, its name pattern — as an accepted Decision the owner confirms, and govern every instance by it (the establish-taxonomy skill). Instances encoded differently under no decision are reported as encoding_undecided.",
+    "Run detect_gaps for the first round (expect concept_without_design), then use gap_to_prompt to ask the user each surfaced gap."
+   ],
+   "project_id": "proj:d",
+   "project_mode": "flexible"
+  },
+  "design": "odd 6"
+ },
+ {
+  "label": "get empty domain",
+  "tool": "get_node",
+  "args": {
+   "id": "proj:d"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "proj:d",
+    "node_type": "Project",
+    "properties": {
+     "domain": "",
+     "mode": "flexible",
+     "name": "D",
+     "objective": "",
+     "status": "active"
+    }
+   }
+  },
+  "design": "odd 6"
+ },
+ {
+  "label": "g rescan on empty",
+  "tool": "genesis",
+  "args": {
+   "project_id": "proj:r",
+   "name": "R",
+   "rescan": true
+  },
+  "reply": {
+   "already_initialized": false,
+   "created": true,
+   "epoch_id": "epoch:genesis",
+   "next_steps": [
+    "Extract the brief into P0/P1 only: add_requirement + add_capability + satisfies (link each to the Project with contains). Do NOT create Components yet — let DETECT surface the structure gap.",
+    "Capture deployment/consumer context as Requirements: target platform(s), the driving agent, how it is invoked, and where the design persists.",
+    "Ask what STANDARD the design's artifacts must be in — IFC for a building model, STEP for a part, Gerber for a board, SysML for a systems model — who issues it, and what tool checks a file against it: add_environment_rule with rule_type `standard`, `authority`, `reference` and `checker`, then complies_with from the Project. `None known for this domain` is a real answer, recorded by acknowledging the artifact_standard_undeclared finding with that reason; silence is not.",
+    "Before recording many of one kind of thing, decide ONCE how an instance is encoded — its node type, the discriminator it carries (Component.kind, Interface.medium, Requirement.kind, Verification.method), the edges every instance has, its name pattern — as an accepted Decision the owner confirms, and govern every instance by it (the establish-taxonomy skill). Instances encoded differently under no decision are reported as encoding_undecided.",
+    "Run detect_gaps for the first round (expect concept_without_design), then use gap_to_prompt to ask the user each surfaced gap."
+   ],
+   "project_id": "proj:r",
+   "project_mode": "flexible"
+  },
+  "design": "odd 7"
+ },
+ {
+  "label": "g blank id on an empty design",
+  "tool": "genesis",
+  "args": {
+   "project_id": "  ",
+   "name": "Blank"
+  },
+  "reply": {
+   "already_initialized": false,
+   "created": true,
+   "epoch_id": "epoch:genesis",
+   "next_steps": [
+    "Extract the brief into P0/P1 only: add_requirement + add_capability + satisfies (link each to the Project with contains). Do NOT create Components yet — let DETECT surface the structure gap.",
+    "Capture deployment/consumer context as Requirements: target platform(s), the driving agent, how it is invoked, and where the design persists.",
+    "Ask what STANDARD the design's artifacts must be in — IFC for a building model, STEP for a part, Gerber for a board, SysML for a systems model — who issues it, and what tool checks a file against it: add_environment_rule with rule_type `standard`, `authority`, `reference` and `checker`, then complies_with from the Project. `None known for this domain` is a real answer, recorded by acknowledging the artifact_standard_undeclared finding with that reason; silence is not.",
+    "Before recording many of one kind of thing, decide ONCE how an instance is encoded — its node type, the discriminator it carries (Component.kind, Interface.medium, Requirement.kind, Verification.method), the edges every instance has, its name pattern — as an accepted Decision the owner confirms, and govern every instance by it (the establish-taxonomy skill). Instances encoded differently under no decision are reported as encoding_undecided.",
+    "Run detect_gaps for the first round (expect concept_without_design), then use gap_to_prompt to ask the user each surfaced gap."
+   ],
+   "project_id": "  ",
+   "project_mode": "flexible"
+  },
+  "design": "odd 8"
+ },
+ {
+  "label": "get blank",
+  "tool": "get_node",
+  "args": {
+   "id": "  "
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "  ",
+    "node_type": "Project",
+    "properties": {
+     "mode": "flexible",
+     "name": "Blank",
+     "status": "active"
+    }
+   }
+  },
+  "design": "odd 8"
+ }
+]

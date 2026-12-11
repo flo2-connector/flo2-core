@@ -383,6 +383,12 @@ only once it is served; `ask_question`'s `loop` is built from reflow2's parts, e
 served, so it is reflow2's sentence once `open_questions` and `loop_status` are (`loop_sentence`). With these two,
 `describe_schema` names both as the tools that write a question.
 
+Also on 2026-12-11 the project-start tools were served (`on_kinds::project_start`). `genesis` answers reflow2's
+report, and its checklist is built in the handler from reflow2's steps, each tool named only while it is served
+(`next_steps`, `already_started`), so it is reflow2's checklist, apart from the words that name tools flo2-core does
+not keep, once `create_node`, `detect_gaps` and `gap_to_prompt` are served. `set_closure_criterion` answers the
+Project as stored. With these two, `describe_schema` names both as the tools that write a Project.
+
 On 2026-12-08 the owner also settled what `describe_schema` asked about one tool says of lessons until build 6 of 8
 brings them: reflow2's shape (`count` 0, `items` empty), with `none_because` saying this build does not read a
 design's lessons yet, so none is listed whether or not the design holds one. The difference is listed in interface 10,

@@ -275,6 +275,20 @@ the agent as `answered_via`, unless the agent answered in its own name, and draw
 (`typed_links::acting::draw_acts_for`, shared with the acting-agent rule). What the replies say of other tools is held
 to rule 7 (section 10).
 
+### Starting a design (`genesis`, `set_closure_criterion`)
+
+Built on 2026-12-11 (`project_start`), from reflow2 0.105.0's `genesis.rs` and `closure.rs`, with every check made
+before anything is written. `genesis` puts the Project, then the genesis epoch (`epoch:genesis`, a baseline at sequence
+0, through the epoch unit's own constructor) when the design holds none, and leaves one already there as it is. It is
+guarded: a design that already holds a Project is left as it is, and the reply says so with the mode of the first
+Project in id order; it asks the store how many Projects there are, which reads no record, and then the first. Asked
+to `rescan`, it puts the Project anew: under the same id, what the Project held and was not given again is not kept,
+its mode included, as reflow2 put it. `set_closure_criterion` records on a Project which legs of closure count, in the
+owner's order, and the share of each that must close; it refuses a Project that is not there, an empty list of legs, a
+leg that is not one of the five or is named twice, and a share outside 0 to 100, each in reflow2's words, and keeps
+everything else the Project holds. The checklist `genesis` hands back names other tools, so the handler in `tools`
+writes it, held to rule 7 (section 10).
+
 ### The writer's credit, asked by `callpath`
 
 Once per batch, before the commit: for each record the batch named (interface 3, decided 2026-12-05, choice
@@ -457,3 +471,12 @@ says to withdraw the old one without naming `withdraw_question`, which is not ke
 `ask_question`'s `loop`, and the refusal of an answer that names no question, name `open_questions` and `loop_status`
 each only once it is served; until then the `loop` says that `answer_question` closes the question, and the refusal
 says only what to pass.
+
+The project-start tools, built on 2026-12-11, follow the same rule in `genesis`'s checklist. Its first step says to
+draw `satisfies` and `contains` with `draw_edges`, and its third says the same of `complies_with`, each a link tool
+flo2-core runs only as a `draw_edges` item. Where reflow2 names `add_environment_rule`, which flo2-core does not keep,
+the third step names `create_node` with type `EnvironmentRule`, as the kept skill texts do, once `create_node` is
+served, and the record type alone until then. The fourth step leaves out its pointer to the establish-taxonomy skill,
+which flo2-core does not keep, and keeps the advice, as the skill texts do. The last step, and the words to a design
+already started, name `detect_gaps` and `gap_to_prompt` each only once it is served; until `detect_gaps` is, the last
+step is left out and a design already started is told only to skip scaffolding.

@@ -445,7 +445,7 @@ fn strip_prose(v: &Value) -> Value {
 #[test]
 fn every_tools_brief_form_keeps_every_structural_fact_and_fits_the_budget() {
     let served = tools::served::served();
-    assert_eq!(served.len(), 35);
+    assert_eq!(served.len(), 37);
     let mut failures = Vec::new();
     for tool in served {
         let name = tool.entry.name.as_str();
