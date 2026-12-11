@@ -91,6 +91,35 @@ pub fn settles_intent(record_type: &str, properties: &Properties) -> bool {
     settling_property(record_type).is_some_and(|s| s.when.settles(properties.get(s.property)))
 }
 
+/// Whether writing `after` over `stored` settles intent anew, as `Decision dec:x status=accepted` (reflow2's
+/// `newly_settles` and `NewSettle::describe`): `after` holds a settling value and `stored` did not hold that one.
+/// Writing again the value a record already holds is not a new settle; `stored` is `None` for a new record.
+pub fn newly_settles(
+    record_type: &str,
+    id: &str,
+    stored: Option<&Properties>,
+    after: &Properties,
+) -> Option<String> {
+    let settling = settling_property(record_type)?;
+    let new = after.get(settling.property).filter(|v| !v.is_null());
+    if !settling.when.settles(new) {
+        return None;
+    }
+    let old = stored
+        .and_then(|s| s.get(settling.property))
+        .filter(|v| !v.is_null());
+    if old == new {
+        return None;
+    }
+    let shown = match new {
+        Some(Value::String(s)) => s.clone(),
+        Some(Value::Bool(b)) => b.to_string(),
+        Some(other) => format!("{other:?}"),
+        None => "Null".to_string(),
+    };
+    Some(format!("{record_type} {id} {}={shown}", settling.property))
+}
+
 /// What a tool does with a settle that carries nobody's name (reflow2's `settles::Unsigned`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Unsigned {
@@ -468,6 +497,39 @@ mod tests {
             "Capability",
             &with("status", "realized".into())
         ));
+    }
+
+    #[test]
+    fn only_a_settling_value_the_record_did_not_hold_settles_anew() {
+        let accepted = with("status", "accepted".into());
+        let proposed = with("status", "proposed".into());
+        assert_eq!(
+            newly_settles("Decision", "dec:x", None, &accepted).as_deref(),
+            Some("Decision dec:x status=accepted")
+        );
+        assert_eq!(
+            newly_settles("Decision", "dec:x", Some(&proposed), &accepted).as_deref(),
+            Some("Decision dec:x status=accepted")
+        );
+        assert_eq!(
+            newly_settles("Decision", "dec:x", Some(&accepted), &accepted),
+            None
+        );
+        assert_eq!(
+            newly_settles("Decision", "dec:x", Some(&accepted), &proposed),
+            None
+        );
+        assert_eq!(
+            newly_settles(
+                "DesignRule",
+                "rule:a",
+                None,
+                &with("enforced", Value::Bool(false))
+            )
+            .as_deref(),
+            Some("DesignRule rule:a enforced=false")
+        );
+        assert_eq!(newly_settles("Actor", "act:a", None, &accepted), None);
     }
 
     #[test]

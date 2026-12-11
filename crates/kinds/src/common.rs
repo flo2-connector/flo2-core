@@ -3,8 +3,9 @@
 //! how old a record's claim is; build 4 adds the type of the record an id names, the owner's word (the table of
 //! which stored values settle intent, the gate on a settle, the signature), a record's fields and the
 //! revise-or-create write, keeping a revised record's earlier content, the links drawn, and the writer's credit
-//! and check, and the prose a status move may have left behind.
+//! and check, the prose a status move may have left behind, and a bulk write's words.
 
+pub mod bulk;
 pub mod claim_age;
 pub mod credit;
 pub mod definitions;

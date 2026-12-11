@@ -51,11 +51,12 @@ The shared part, `common`:
 | File | Holds | Drawn from |
 |---|---|---|
 | `fields.rs` | a field required to create and optional to revise; a null that unsets a field, and the fields that cannot be unset; the optional-field setters; the revise-or-create write (decided 2026-12-08): in one batch, read the record, and if it is there keep its stored fields and lay the call's over them, else put it as new | `service.rs` `RequiredFields`, `nulls.rs`, `capture.rs` setters; `graph.rs` `upsert_node` |
-| `owners_word.rs` | the table of which statuses settle intent; an approver who must exist; signing as approver; the note when a status move carries nobody's name | `settles.rs`, `capture.rs` approver helpers, `intent.rs` |
+| `owners_word.rs` | the table of which statuses settle intent; whether a write settles intent anew (added 2026-12-11, for `create_node` and `create_nodes`); an approver who must exist; signing as approver; the note when a status move carries nobody's name | `settles.rs`, `capture.rs` approver helpers, `intent.rs` (`newly_settles`) |
 | `near_match.rs` | the near-match check: the four numbers, which hits may refuse, the three ways on (sharpen, `distinct_from`, `replaces`), and the refusal in reflow2's words (choice K2) | `capture.rs` `search_first`, `refuse_unless_deliberate`, `check_replaces`, `keep_the_choice`; `supersede.rs` |
 | `keep_prior.rs` | keeping a revised record's earlier content as a snapshot, when no snapshot already holds it (choice K3); a record's snapshots, oldest first | `temporal.rs` `preserve_prior_state`, `prior_state_coverage`, `snapshots_of`; `capture.rs` `revision_of` |
 | `prose.rs` | a status that has moved past its prose; a settled question whose prose still reads open; a name that still reads open | `prose_currency.rs` |
 | `drawn.rs` | the reply's sentences for links drawn and already present | `drawn_edges.rs` |
+| `bulk.rs` | a bulk write's words: an item that failed, the refusal of a batch with a failure in it, and what a check of the whole batch says; one copy for `set_artifact_checksums` and `create_nodes` (added 2026-12-11) | `bulk.rs` `BulkFailure`; `service.rs` `bulk_result_noting` |
 | `resolve.rs` | the type of the record an id names, when a call leaves it out: given, it is used; held by one type, that type; held by several, refused in reflow2's words, naming the argument to pass; held by none, refused in reflow2's words, except for a link tool that names a usual type for that end, which takes it, so the missing record is refused by the link's own check as in reflow2 (`resolve_node_type_or`). Used by `kinds`' link tools and by `tools`' handlers, so there is one copy (added 2026-12-08, when `graph`'s link was given its end types) | `service.rs` `resolve_node_type`, `resolve_node_type_or` |
 | `credit.rs` | the writer's credit, asked for by `callpath` once per batch; and the check of the writer, asked before a write's batch is opened (added 2026-12-05) | `attribution.rs`; `acting.rs` |
 | `definitions.rs` | the definitions `views` and `search` are handed (decided 2026-12-05, choices V1 and T6); and the table of which stored values settle intent, from `owners_word.rs`, handed to `exchange` for an import (decided 2026-12-08: one copy, so the import's `proposals_only` fault and its count of records arriving settled without a signature read the same table as the rule that refuses intent settled with nobody established) | `detect.rs`, `structure.rs`, `search.rs` constants; `intent.rs` `SETTLING` |
@@ -463,7 +464,8 @@ are given only once every tool they name is served. Three places wait for a kept
 words naming it come back: the note on an accepted decision whose name still reads open (`what_next`,
 `replace_text`), the words when a null would unset a check's status (`set_verification_status`), and the import's
 notes (`create_nodes`, `delete_edge`); the check fails once one is served, until its words are back. The words on a
-check's status came back on 2026-12-10, when `set_verification_status` was served.
+check's status came back on 2026-12-10, when `set_verification_status` was served, and the import's offer to write
+the edits with `create_nodes` on 2026-12-11, when it was.
 
 The question tools, built on 2026-12-11, follow the same rule. `ask_question`'s refusal of a question in other words
 says to withdraw the old one without naming `withdraw_question`, which is not kept. Where reflow2 says to draw

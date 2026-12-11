@@ -125,15 +125,13 @@ pub fn describe_schema(given: &Given<'_>, _view: &graph::View) -> Answer {
     Answer::data(reply)
 }
 
-/// A record type's answer says which served tool writes it (reflow2's `with_writers`).
-///
-/// reflow2 says `no_typed_writer` ("`create_node` does") whenever no typed tool writes the type. Said here only
-/// while `create_node` is served: a reply never points to a tool that is not served (interface 10, rule 7,
-/// settled on the owner's word of 2026-12-08). From build 4 of 8, which serves it, the answer is reflow2's.
+/// A record type's answer says which served tool writes it (reflow2's `with_writers`), and `no_typed_writer`
+/// ("`create_node` does") when no typed tool writes the type. Until build 4 of 8 served `create_node`, that was left
+/// out (interface 10, rule 7, settled on the owner's word of 2026-12-08); since, the answer is reflow2's.
 fn with_writers(record_type: &str, mut v: Value) -> Value {
     let tools = writers::node_type_writers(record_type);
     if let Some(obj) = v.as_object_mut() {
-        if tools.is_empty() && writers::is_served("create_node") {
+        if tools.is_empty() {
             obj.insert(
                 "no_typed_writer".into(),
                 Value::String(writers::NO_TYPED_WRITER.into()),

@@ -1,4 +1,5 @@
-//! The handlers whose work is `graph`'s (detailed design 11): `get_node` and `scan_nodes`.
+//! The handlers whose work is `graph`'s (detailed design 11): `get_node` and `scan_nodes` here, and the writes of a
+//! record of any type, `create_node` and `create_nodes`, in [`records`].
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/tools/query.rs` (`get_node`, `scan_nodes`) and
 //! `service.rs` (`ok_read_bounded`, `SCAN_REPLY_RESERVE_CHARS`). `get_node` reads a record by its id, its
@@ -18,6 +19,8 @@ use crate::answer::Answer;
 use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply};
 use crate::links::{self, EdgesError};
 use crate::served::Given;
+
+pub mod records;
 
 /// What a bounded `get_node` says to read the record whole.
 const WHOLE: &str = "Read the record whole with get_node and no budget_chars, or a larger one.";

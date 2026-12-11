@@ -126,12 +126,7 @@ pub(crate) fn checksums_reply(given: &Given<'_>, outcome: Checksums) -> Result<V
             "applied": false,
             "checked": accepted + failures.len(),
             "would_apply": failures.is_empty(),
-            "note": if failures.is_empty() {
-                "every item validated; send the same batch without check_only to write it"
-            } else {
-                "fix the listed items and send the WHOLE batch again — a bulk write is all or nothing, so the valid \
-                 items are not written until every item passes"
-            },
+            "note": kinds::common::bulk::checked_note(&failures),
             "failures": failures,
             "measurements": measurements(&measured),
         })),

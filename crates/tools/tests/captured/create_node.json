@@ -1,0 +1,2349 @@
+[
+ {
+  "label": "n new",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:ifc",
+   "props": {
+    "name": "Building models are IFC",
+    "rule_type": "standard",
+    "statement": "Every building model is an IFC 4 file."
+   }
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "detect_gaps",
+      "cue": "loop_hint/detect_gaps",
+      "type": "owed"
+     },
+     {
+      "args": {
+       "budget_chars": 4000,
+       "name": "detect-and-ask"
+      },
+      "call": "get_skill",
+      "cue": "loop_hint/get_skill:detect-and-ask",
+      "size_chars": 27885,
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands",
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "node_id": "env:ifc",
+   "node_type": "EnvironmentRule",
+   "properties": {
+    "mandatory": true,
+    "name": "Building models are IFC",
+    "rule_type": "standard",
+    "statement": "Every building model is an IFC 4 file."
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "get new",
+  "tool": "get_node",
+  "args": {
+   "id": "env:ifc"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "env:ifc",
+    "node_type": "EnvironmentRule",
+    "properties": {
+     "mandatory": true,
+     "name": "Building models are IFC",
+     "rule_type": "standard",
+     "statement": "Every building model is an IFC 4 file."
+    }
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "n revise merges",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:ifc",
+   "props": {
+    "authority": "buildingSMART"
+   }
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "detect_gaps",
+      "cue": "loop_hint/detect_gaps",
+      "type": "owed"
+     },
+     {
+      "args": {
+       "budget_chars": 4000,
+       "name": "detect-and-ask"
+      },
+      "call": "get_skill",
+      "cue": "loop_hint/get_skill:detect-and-ask",
+      "size_chars": 27885,
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands",
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "node_id": "env:ifc",
+   "node_type": "EnvironmentRule",
+   "properties": {
+    "authority": "buildingSMART",
+    "mandatory": true,
+    "name": "Building models are IFC",
+    "rule_type": "standard",
+    "statement": "Every building model is an IFC 4 file."
+   },
+   "revision": {
+    "added": [
+     "authority"
+    ],
+    "changed": true,
+    "edges_changed": 0,
+    "note": "This call added properties to an existing node and overwrote nothing.",
+    "prior_content_hash": "sha256:5467eb6f5bed2df5bdaf62b678bfdaf07039e68260487e3f4beb792c43deb9ea",
+    "replaced": []
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "get revised",
+  "tool": "get_node",
+  "args": {
+   "id": "env:ifc"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "env:ifc",
+    "node_type": "EnvironmentRule",
+    "properties": {
+     "authority": "buildingSMART",
+     "mandatory": true,
+     "name": "Building models are IFC",
+     "rule_type": "standard",
+     "statement": "Every building model is an IFC 4 file."
+    }
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "n revise same",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:ifc",
+   "props": {
+    "authority": "buildingSMART"
+   }
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "detect_gaps",
+      "cue": "loop_hint/detect_gaps",
+      "type": "owed"
+     },
+     {
+      "args": {
+       "budget_chars": 4000,
+       "name": "detect-and-ask"
+      },
+      "call": "get_skill",
+      "cue": "loop_hint/get_skill:detect-and-ask",
+      "size_chars": 27885,
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands",
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "node_id": "env:ifc",
+   "node_type": "EnvironmentRule",
+   "properties": {
+    "authority": "buildingSMART",
+    "mandatory": true,
+    "name": "Building models are IFC",
+    "rule_type": "standard",
+    "statement": "Every building model is an IFC 4 file."
+   },
+   "revision": {
+    "added": [],
+    "changed": false,
+    "edges_changed": 0,
+    "note": "This node already held exactly what this call passed; nothing moved.",
+    "prior_content_hash": "sha256:9d3ba42da9db2952c39e74788f98b6db7a4f6314f15ee77ca8a98c6e43400da0",
+    "replaced": []
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "n revise text",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:ifc",
+   "props": {
+    "statement": "Every building model is an IFC 4.3 file, checked before it is shared."
+   }
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "detect_gaps",
+      "cue": "loop_hint/detect_gaps",
+      "type": "owed"
+     },
+     {
+      "args": {
+       "budget_chars": 4000,
+       "name": "detect-and-ask"
+      },
+      "call": "get_skill",
+      "cue": "loop_hint/get_skill:detect-and-ask",
+      "size_chars": 27885,
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands",
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "node_id": "env:ifc",
+   "node_type": "EnvironmentRule",
+   "properties": {
+    "authority": "buildingSMART",
+    "mandatory": true,
+    "name": "Building models are IFC",
+    "rule_type": "standard",
+    "statement": "Every building model is an IFC 4.3 file, checked before it is shared."
+   },
+   "revision": {
+    "added": [],
+    "changed": true,
+    "edges_changed": 0,
+    "note": "This call REPLACED 1 property on a node that already existed — and the state it replaced IS PRESERVED, in `snap:epoch:preserved-on-write:env:ifc`. Nothing is lost and the history is right, so there is nothing to do about it.",
+    "prior_content_hash": "sha256:9d3ba42da9db2952c39e74788f98b6db7a4f6314f15ee77ca8a98c6e43400da0",
+    "prior_state_preserved_in": "snap:epoch:preserved-on-write:env:ifc",
+    "replaced": [
+     {
+      "after_chars": 69,
+      "field": "statement",
+      "prior": "Every building model is an IFC 4 file.",
+      "prior_chars": 38
+     }
+    ]
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "get after text",
+  "tool": "get_node",
+  "args": {
+   "id": "env:ifc",
+   "include_edges": {
+    "direction": "both"
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "HAS_SNAPSHOT": {
+      "in": 0,
+      "out": 1
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "HAS_SNAPSHOT",
+      "from_id": "env:ifc",
+      "other": {
+       "name": null,
+       "node_id": "snap:epoch:preserved-on-write:env:ifc",
+       "node_type": "Snapshot"
+      },
+      "properties": {},
+      "to_id": "snap:epoch:preserved-on-write:env:ifc",
+      "twin_of": "Snapshot.target_id"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 1,
+    "twins": 1,
+    "twins_note": "An edge with `twin_of` is the stored COPY of that node property: the property is the authority and the store keeps the edge in step with it. Change the property to move the relation; the edge tools refuse to draw one that disagrees with it or to delete one it still names."
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "env:ifc",
+    "node_type": "EnvironmentRule",
+    "properties": {
+     "authority": "buildingSMART",
+     "mandatory": true,
+     "name": "Building models are IFC",
+     "rule_type": "standard",
+     "statement": "Every building model is an IFC 4.3 file, checked before it is shared."
+    }
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "n unset",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:ifc",
+   "props": {
+    "authority": null
+   }
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "detect_gaps",
+      "cue": "loop_hint/detect_gaps",
+      "type": "owed"
+     },
+     {
+      "args": {
+       "budget_chars": 4000,
+       "name": "detect-and-ask"
+      },
+      "call": "get_skill",
+      "cue": "loop_hint/get_skill:detect-and-ask",
+      "size_chars": 27885,
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands",
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "node_id": "env:ifc",
+   "node_type": "EnvironmentRule",
+   "properties": {
+    "mandatory": true,
+    "name": "Building models are IFC",
+    "rule_type": "standard",
+    "statement": "Every building model is an IFC 4.3 file, checked before it is shared."
+   },
+   "revision": {
+    "added": [],
+    "changed": true,
+    "edges_changed": 0,
+    "fields_preserved_in": {
+     "authority": "snap:epoch:preserved-on-write:env:ifc"
+    },
+    "note": "⚠️ THIS CALL REMOVED 13 CHARACTER(S) OF TEXT: `authority` 13 → 0 chars (−13). That may be exactly what you meant. It is reported because a rewrite that drops a paragraph and one that does not used to produce the same reply, and two paragraphs were lost that way in one session before anybody noticed. The prior value of each field is in `replaced` above. This call REPLACED 1 property on a node that already existed. No single snapshot holds the whole prior state — but EVERY replaced field's prior value IS preserved, field by field, in `fields_preserved_in` above. Nothing is lost. This is the ordinary shape after a second write following one `snapshot_before_change`, and it needs no undo: read the named snapshot if you want a value back.",
+    "prior_content_hash": "sha256:a5cbb8305c022a51011ceb972d002c106a618a5e274ff84a4c0d47a6a679ecb6",
+    "removed": [
+     "authority"
+    ],
+    "replaced": [
+     {
+      "field": "authority",
+      "prior": "buildingSMART",
+      "prior_chars": 13
+     }
+    ],
+    "shortened": [
+     {
+      "after_chars": 0,
+      "before_chars": 13,
+      "field": "authority",
+      "removed_chars": 13
+     }
+    ]
+   },
+   "unset": [
+    "authority"
+   ]
+  },
+  "design": "one"
+ },
+ {
+  "label": "get after unset",
+  "tool": "get_node",
+  "args": {
+   "id": "env:ifc"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "env:ifc",
+    "node_type": "EnvironmentRule",
+    "properties": {
+     "mandatory": true,
+     "name": "Building models are IFC",
+     "rule_type": "standard",
+     "statement": "Every building model is an IFC 4.3 file, checked before it is shared."
+    }
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "n unset required",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:ifc",
+   "props": {
+    "name": null
+   }
+  },
+  "refused": "Validation error on EnvironmentRule.name: `name` is REQUIRED on EnvironmentRule and cannot be unset: a null here would leave a node the schema cannot read. Omit the field to keep the stored value, or pass a value.\n\nEnvironmentRule accepts:\n  name: string (required)\n  statement: string (required)\n  authority: string\n  checker: string\n  effects: string\n  jurisdiction: string\n  mandatory: bool\n  priority: int\n  reference: string\n  rule_type: enum — one of: regulatory, building_code, zoning, safety, environmental, standard, physical_law, interface, constraint\n\nCall `describe_schema` for the full vocabulary.",
+  "design": "one"
+ },
+ {
+  "label": "n unset absent",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:ifc",
+   "props": {
+    "reference": null
+   }
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "detect_gaps",
+      "cue": "loop_hint/detect_gaps",
+      "type": "owed"
+     },
+     {
+      "args": {
+       "budget_chars": 4000,
+       "name": "detect-and-ask"
+      },
+      "call": "get_skill",
+      "cue": "loop_hint/get_skill:detect-and-ask",
+      "size_chars": 27885,
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands",
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "node_id": "env:ifc",
+   "node_type": "EnvironmentRule",
+   "properties": {
+    "mandatory": true,
+    "name": "Building models are IFC",
+    "rule_type": "standard",
+    "statement": "Every building model is an IFC 4.3 file, checked before it is shared."
+   },
+   "revision": {
+    "added": [],
+    "changed": false,
+    "edges_changed": 0,
+    "note": "This node already held exactly what this call passed; nothing moved.",
+    "prior_content_hash": "sha256:ccd080ff2aa33888dc86c5dc13da4ca06265a368a472fcadfb253774489e0e5e",
+    "replaced": []
+   },
+   "unset": [
+    "reference"
+   ]
+  },
+  "design": "one"
+ },
+ {
+  "label": "n undeclared",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:ifc",
+   "props": {
+    "colour": "blue",
+    "checker": "ifcopenshell"
+   }
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "detect_gaps",
+      "cue": "loop_hint/detect_gaps",
+      "type": "owed"
+     },
+     {
+      "args": {
+       "budget_chars": 4000,
+       "name": "detect-and-ask"
+      },
+      "call": "get_skill",
+      "cue": "loop_hint/get_skill:detect-and-ask",
+      "size_chars": 27885,
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands",
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "node_id": "env:ifc",
+   "node_type": "EnvironmentRule",
+   "properties": {
+    "checker": "ifcopenshell",
+    "colour": "blue",
+    "mandatory": true,
+    "name": "Building models are IFC",
+    "rule_type": "standard",
+    "statement": "Every building model is an IFC 4.3 file, checked before it is shared."
+   },
+   "revision": {
+    "added": [
+     "checker",
+     "colour"
+    ],
+    "changed": true,
+    "edges_changed": 0,
+    "note": "This call added properties to an existing node and overwrote nothing.",
+    "prior_content_hash": "sha256:ccd080ff2aa33888dc86c5dc13da4ca06265a368a472fcadfb253774489e0e5e",
+    "replaced": []
+   },
+   "undeclared": [
+    "colour"
+   ]
+  },
+  "design": "one"
+ },
+ {
+  "label": "n alias properties",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:step",
+   "properties": {
+    "name": "Parts are STEP",
+    "rule_type": "standard",
+    "statement": "Every part is a STEP file."
+   }
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "detect_gaps",
+      "cue": "loop_hint/detect_gaps",
+      "type": "owed"
+     },
+     {
+      "args": {
+       "budget_chars": 4000,
+       "name": "detect-and-ask"
+      },
+      "call": "get_skill",
+      "cue": "loop_hint/get_skill:detect-and-ask",
+      "size_chars": 27885,
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands",
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "node_id": "env:step",
+   "node_type": "EnvironmentRule",
+   "properties": {
+    "mandatory": true,
+    "name": "Parts are STEP",
+    "rule_type": "standard",
+    "statement": "Every part is a STEP file."
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "n no props new",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:none"
+  },
+  "refused": "Validation error on EnvironmentRule.name: required property is missing\n\nEnvironmentRule accepts:\n  name: string (required)\n  statement: string (required)\n  authority: string\n  checker: string\n  effects: string\n  jurisdiction: string\n  mandatory: bool\n  priority: int\n  reference: string\n  rule_type: enum — one of: regulatory, building_code, zoning, safety, environmental, standard, physical_law, interface, constraint\n\nCall `describe_schema` for the full vocabulary.",
+  "design": "one"
+ },
+ {
+  "label": "n null props new",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:none",
+   "props": null
+  },
+  "refused": "Validation error on EnvironmentRule.name: required property is missing\n\nEnvironmentRule accepts:\n  name: string (required)\n  statement: string (required)\n  authority: string\n  checker: string\n  effects: string\n  jurisdiction: string\n  mandatory: bool\n  priority: int\n  reference: string\n  rule_type: enum — one of: regulatory, building_code, zoning, safety, environmental, standard, physical_law, interface, constraint\n\nCall `describe_schema` for the full vocabulary.",
+  "design": "one"
+ },
+ {
+  "label": "n no props existing",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:step"
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "detect_gaps",
+      "cue": "loop_hint/detect_gaps",
+      "type": "owed"
+     },
+     {
+      "args": {
+       "budget_chars": 4000,
+       "name": "detect-and-ask"
+      },
+      "call": "get_skill",
+      "cue": "loop_hint/get_skill:detect-and-ask",
+      "size_chars": 27885,
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands",
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "node_id": "env:step",
+   "node_type": "EnvironmentRule",
+   "properties": {
+    "mandatory": true,
+    "name": "Parts are STEP",
+    "rule_type": "standard",
+    "statement": "Every part is a STEP file."
+   },
+   "revision": {
+    "added": [],
+    "changed": false,
+    "edges_changed": 0,
+    "note": "This node already held exactly what this call passed; nothing moved.",
+    "prior_content_hash": "sha256:8779603610e06558cc51615ba07663a62d7a0961ef6c6ddde80a6db00296c347",
+    "replaced": []
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "n empty props existing",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:step",
+   "props": {}
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "detect_gaps",
+      "cue": "loop_hint/detect_gaps",
+      "type": "owed"
+     },
+     {
+      "args": {
+       "budget_chars": 4000,
+       "name": "detect-and-ask"
+      },
+      "call": "get_skill",
+      "cue": "loop_hint/get_skill:detect-and-ask",
+      "size_chars": 27885,
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands",
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "node_id": "env:step",
+   "node_type": "EnvironmentRule",
+   "properties": {
+    "mandatory": true,
+    "name": "Parts are STEP",
+    "rule_type": "standard",
+    "statement": "Every part is a STEP file."
+   },
+   "revision": {
+    "added": [],
+    "changed": false,
+    "edges_changed": 0,
+    "note": "This node already held exactly what this call passed; nothing moved.",
+    "prior_content_hash": "sha256:8779603610e06558cc51615ba07663a62d7a0961ef6c6ddde80a6db00296c347",
+    "replaced": []
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "n missing required",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:half",
+   "props": {
+    "name": "Half"
+   }
+  },
+  "refused": "Validation error on EnvironmentRule.statement: required property is missing\n\nEnvironmentRule accepts:\n  name: string (required)\n  statement: string (required)\n  authority: string\n  checker: string\n  effects: string\n  jurisdiction: string\n  mandatory: bool\n  priority: int\n  reference: string\n  rule_type: enum — one of: regulatory, building_code, zoning, safety, environmental, standard, physical_law, interface, constraint\n\nCall `describe_schema` for the full vocabulary.",
+  "design": "one"
+ },
+ {
+  "label": "n bad enum",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:bad",
+   "props": {
+    "name": "Bad",
+    "rule_type": "wish",
+    "statement": "x"
+   }
+  },
+  "refused": "Validation error on EnvironmentRule.rule_type: invalid enum value 'wish', expected one of [\"regulatory\", \"building_code\", \"zoning\", \"safety\", \"environmental\", \"standard\", \"physical_law\", \"interface\", \"constraint\"]\n\nEnvironmentRule accepts:\n  name: string (required)\n  statement: string (required)\n  authority: string\n  checker: string\n  effects: string\n  jurisdiction: string\n  mandatory: bool\n  priority: int\n  reference: string\n  rule_type: enum — one of: regulatory, building_code, zoning, safety, environmental, standard, physical_law, interface, constraint\n\nCall `describe_schema` for the full vocabulary.",
+  "design": "one"
+ },
+ {
+  "label": "n wrong value type",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:bad",
+   "props": {
+    "name": 5,
+    "rule_type": "standard",
+    "statement": "x"
+   }
+  },
+  "refused": "Validation error on EnvironmentRule.name: expected type String, got int\n\nEnvironmentRule accepts:\n  name: string (required)\n  statement: string (required)\n  authority: string\n  checker: string\n  effects: string\n  jurisdiction: string\n  mandatory: bool\n  priority: int\n  reference: string\n  rule_type: enum — one of: regulatory, building_code, zoning, safety, environmental, standard, physical_law, interface, constraint\n\nCall `describe_schema` for the full vocabulary.",
+  "design": "one"
+ },
+ {
+  "label": "n unknown type",
+  "tool": "create_node",
+  "args": {
+   "node_type": "Gizmo",
+   "id": "giz:a",
+   "props": {
+    "name": "A"
+   }
+  },
+  "refused": "Unknown node type: Gizmo\n\nKnown node types: Actor, Artifact, Capability, ChangeEvent, Component, Constraint, Contributor, Decision, DesignEpoch, DesignRule, DimensionAssessment, DimensionObservation, DriftEvent, Environment, EnvironmentRule, Flow, Fragment, Inference, Interface, Project, Question, ReadinessAssessment, Release, Requirement, Resource, Snapshot, TemporalFact, Verification.\n\nCall `describe_schema` for the full vocabulary.",
+  "design": "one"
+ },
+ {
+  "label": "n near type",
+  "tool": "create_node",
+  "args": {
+   "node_type": "Requirment",
+   "id": "req:a",
+   "props": {
+    "name": "A"
+   }
+  },
+  "refused": "Unknown node type: Requirment\n\nKnown node types: Actor, Artifact, Capability, ChangeEvent, Component, Constraint, Contributor, Decision, DesignEpoch, DesignRule, DimensionAssessment, DimensionObservation, DriftEvent, Environment, EnvironmentRule, Flow, Fragment, Inference, Interface, Project, Question, ReadinessAssessment, Release, Requirement, Resource, Snapshot, TemporalFact, Verification.\n\nCall `describe_schema` for the full vocabulary.",
+  "design": "one"
+ },
+ {
+  "label": "n echo node",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:step",
+   "props": {
+    "checker": "a STEP validator"
+   },
+   "echo": "node"
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "detect_gaps",
+      "cue": "loop_hint/detect_gaps",
+      "type": "owed"
+     },
+     {
+      "args": {
+       "budget_chars": 4000,
+       "name": "detect-and-ask"
+      },
+      "call": "get_skill",
+      "cue": "loop_hint/get_skill:detect-and-ask",
+      "size_chars": 27885,
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands",
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "node_id": "env:step",
+   "node_type": "EnvironmentRule",
+   "properties": {
+    "checker": "a STEP validator",
+    "mandatory": true,
+    "name": "Parts are STEP",
+    "rule_type": "standard",
+    "statement": "Every part is a STEP file."
+   },
+   "revision": {
+    "added": [
+     "checker"
+    ],
+    "changed": true,
+    "edges_changed": 0,
+    "note": "This call added properties to an existing node and overwrote nothing.",
+    "prior_content_hash": "sha256:8779603610e06558cc51615ba07663a62d7a0961ef6c6ddde80a6db00296c347",
+    "replaced": []
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "n unknown arg",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:step",
+   "props": {},
+   "urgency": "high"
+  },
+  "refused": "`create_node` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `urgency` is not a parameter of this tool; it takes `acted_at`, `approver`, `echo`, `expected_content_hash`, `id`, `node_type`, `props`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+  "design": "one"
+ },
+ {
+  "label": "n no id",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "props": {
+    "name": "x"
+   }
+  },
+  "refused": "`create_node` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `id` is required and was not given: a string. — The new node's id. Use the prefix convention the typed constructors use (`req:`, `cap:`, `dec:` …) so the type is readable from the id anywhere it appears.\nAlready passed: `node_type`.\n",
+  "design": "one"
+ },
+ {
+  "label": "n blank id",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "  ",
+   "props": {
+    "name": "Building models are IFC",
+    "rule_type": "standard",
+    "statement": "Every building model is an IFC 4 file."
+   }
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "detect_gaps",
+      "cue": "loop_hint/detect_gaps",
+      "type": "owed"
+     },
+     {
+      "args": {
+       "budget_chars": 4000,
+       "name": "detect-and-ask"
+      },
+      "call": "get_skill",
+      "cue": "loop_hint/get_skill:detect-and-ask",
+      "size_chars": 27885,
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands",
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "node_id": "  ",
+   "node_type": "EnvironmentRule",
+   "properties": {
+    "mandatory": true,
+    "name": "Building models are IFC",
+    "rule_type": "standard",
+    "statement": "Every building model is an IFC 4 file."
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "n props not object",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:x",
+   "props": "name"
+  },
+  "refused": "`create_node` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `props`: expected an object, or null; got the string \"name\". — Property object; validated against the schema.\n",
+  "design": "one"
+ },
+ {
+  "label": "n nested value",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:ifc",
+   "props": {
+    "reference": {
+     "doc": "ISO 16739"
+    }
+   }
+  },
+  "refused": "Validation error on EnvironmentRule.reference: expected type String, got map\n\nEnvironmentRule accepts:\n  name: string (required)\n  statement: string (required)\n  authority: string\n  checker: string\n  effects: string\n  jurisdiction: string\n  mandatory: bool\n  priority: int\n  reference: string\n  rule_type: enum — one of: regulatory, building_code, zoning, safety, environmental, standard, physical_law, interface, constraint\n\nCall `describe_schema` for the full vocabulary.",
+  "design": "one"
+ },
+ {
+  "label": "n list value",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:ifc",
+   "props": {
+    "reference": [
+     "ISO 16739",
+     "IFC 4.3"
+    ]
+   }
+  },
+  "refused": "Validation error on EnvironmentRule.reference: expected type String, got list\n\nEnvironmentRule accepts:\n  name: string (required)\n  statement: string (required)\n  authority: string\n  checker: string\n  effects: string\n  jurisdiction: string\n  mandatory: bool\n  priority: int\n  reference: string\n  rule_type: enum — one of: regulatory, building_code, zoning, safety, environmental, standard, physical_law, interface, constraint\n\nCall `describe_schema` for the full vocabulary.",
+  "design": "one"
+ },
+ {
+  "label": "n number value",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:ifc",
+   "props": {
+    "reference": 16739
+   }
+  },
+  "refused": "Validation error on EnvironmentRule.reference: expected type String, got int\n\nEnvironmentRule accepts:\n  name: string (required)\n  statement: string (required)\n  authority: string\n  checker: string\n  effects: string\n  jurisdiction: string\n  mandatory: bool\n  priority: int\n  reference: string\n  rule_type: enum — one of: regulatory, building_code, zoning, safety, environmental, standard, physical_law, interface, constraint\n\nCall `describe_schema` for the full vocabulary.",
+  "design": "one"
+ },
+ {
+  "label": "get at the end",
+  "tool": "get_node",
+  "args": {
+   "id": "env:ifc"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "env:ifc",
+    "node_type": "EnvironmentRule",
+    "properties": {
+     "checker": "ifcopenshell",
+     "colour": "blue",
+     "mandatory": true,
+     "name": "Building models are IFC",
+     "rule_type": "standard",
+     "statement": "Every building model is an IFC 4.3 file, checked before it is shared."
+    }
+   }
+  },
+  "design": "one"
+ },
+ {
+  "label": "c made",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:cas",
+   "props": {
+    "name": "Building models are IFC",
+    "rule_type": "standard",
+    "statement": "Every building model is an IFC 4 file."
+   }
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "detect_gaps",
+      "cue": "loop_hint/detect_gaps",
+      "type": "owed"
+     },
+     {
+      "args": {
+       "budget_chars": 4000,
+       "name": "detect-and-ask"
+      },
+      "call": "get_skill",
+      "cue": "loop_hint/get_skill:detect-and-ask",
+      "size_chars": 27885,
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands",
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "node_id": "env:cas",
+   "node_type": "EnvironmentRule",
+   "properties": {
+    "mandatory": true,
+    "name": "Building models are IFC",
+    "rule_type": "standard",
+    "statement": "Every building model is an IFC 4 file."
+   }
+  },
+  "design": "cas"
+ },
+ {
+  "label": "c revised",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:cas",
+   "props": {
+    "authority": "ISO"
+   }
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "detect_gaps",
+      "cue": "loop_hint/detect_gaps",
+      "type": "owed"
+     },
+     {
+      "args": {
+       "budget_chars": 4000,
+       "name": "detect-and-ask"
+      },
+      "call": "get_skill",
+      "cue": "loop_hint/get_skill:detect-and-ask",
+      "size_chars": 27885,
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands",
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "node_id": "env:cas",
+   "node_type": "EnvironmentRule",
+   "properties": {
+    "authority": "ISO",
+    "mandatory": true,
+    "name": "Building models are IFC",
+    "rule_type": "standard",
+    "statement": "Every building model is an IFC 4 file."
+   },
+   "revision": {
+    "added": [
+     "authority"
+    ],
+    "changed": true,
+    "edges_changed": 0,
+    "note": "This call added properties to an existing node and overwrote nothing.",
+    "prior_content_hash": "sha256:5467eb6f5bed2df5bdaf62b678bfdaf07039e68260487e3f4beb792c43deb9ea",
+    "replaced": []
+   }
+  },
+  "design": "cas"
+ },
+ {
+  "label": "c revised again",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:cas",
+   "props": {
+    "authority": "ISO TC 59"
+   }
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "detect_gaps",
+      "cue": "loop_hint/detect_gaps",
+      "type": "owed"
+     },
+     {
+      "args": {
+       "budget_chars": 4000,
+       "name": "detect-and-ask"
+      },
+      "call": "get_skill",
+      "cue": "loop_hint/get_skill:detect-and-ask",
+      "size_chars": 27885,
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands",
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "node_id": "env:cas",
+   "node_type": "EnvironmentRule",
+   "properties": {
+    "authority": "ISO TC 59",
+    "mandatory": true,
+    "name": "Building models are IFC",
+    "rule_type": "standard",
+    "statement": "Every building model is an IFC 4 file."
+   },
+   "revision": {
+    "added": [],
+    "changed": true,
+    "edges_changed": 0,
+    "note": "This call REPLACED 1 property on a node that already existed — and the state it replaced IS PRESERVED, in `snap:epoch:preserved-on-write:env:cas`. Nothing is lost and the history is right, so there is nothing to do about it.",
+    "prior_content_hash": "sha256:6da848bf56c47a7dbd658b847563615da9e172f2a7021481d523abd164f9f934",
+    "prior_state_preserved_in": "snap:epoch:preserved-on-write:env:cas",
+    "replaced": [
+     {
+      "after_chars": 9,
+      "field": "authority",
+      "prior": "ISO",
+      "prior_chars": 3
+     }
+    ]
+   }
+  },
+  "design": "cas"
+ },
+ {
+  "label": "c stale hash",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:cas",
+   "props": {
+    "authority": "x"
+   },
+   "expected_content_hash": "sha256:5467eb6f5bed2df5bdaf62b678bfdaf07039e68260487e3f4beb792c43deb9ea"
+  },
+  "refused": "Validation error on EnvironmentRule.expected_content_hash: refusing the write: 'env:cas' has changed since you read it. You expected sha256:5467eb6f5bed2df5bdaf62b678bfdaf07039e68260487e3f4beb792c43deb9ea and it now holds sha256:3dd50ce65d56ba8180e828516ec9c41832968f026ff07589864dccdad8efe120. Somebody else's work is in there. Re-read the node, merge your change on top of what it says NOW, and write again — this refusal is the only thing standing between that work and a silent overwrite.\n\nEnvironmentRule accepts:\n  name: string (required)\n  statement: string (required)\n  authority: string\n  checker: string\n  effects: string\n  jurisdiction: string\n  mandatory: bool\n  priority: int\n  reference: string\n  rule_type: enum — one of: regulatory, building_code, zoning, safety, environmental, standard, physical_law, interface, constraint\n\nCall `describe_schema` for the full vocabulary.",
+  "design": "cas"
+ },
+ {
+  "label": "c garbage hash",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:cas",
+   "props": {
+    "authority": "x"
+   },
+   "expected_content_hash": "nope"
+  },
+  "refused": "Validation error on EnvironmentRule.expected_content_hash: refusing the write: 'env:cas' has changed since you read it. You expected nope and it now holds sha256:3dd50ce65d56ba8180e828516ec9c41832968f026ff07589864dccdad8efe120. Somebody else's work is in there. Re-read the node, merge your change on top of what it says NOW, and write again — this refusal is the only thing standing between that work and a silent overwrite.\n\nEnvironmentRule accepts:\n  name: string (required)\n  statement: string (required)\n  authority: string\n  checker: string\n  effects: string\n  jurisdiction: string\n  mandatory: bool\n  priority: int\n  reference: string\n  rule_type: enum — one of: regulatory, building_code, zoning, safety, environmental, standard, physical_law, interface, constraint\n\nCall `describe_schema` for the full vocabulary.",
+  "design": "cas"
+ },
+ {
+  "label": "c hash on new",
+  "tool": "create_node",
+  "args": {
+   "node_type": "EnvironmentRule",
+   "id": "env:new",
+   "props": {
+    "name": "Building models are IFC",
+    "rule_type": "standard",
+    "statement": "Every building model is an IFC 4 file."
+   },
+   "expected_content_hash": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "refused": "Validation error on EnvironmentRule.expected_content_hash: refusing the write: 'env:new' does not exist, and you passed an expected content hash, which means you read it and it has since been DELETED. Creating it again would undo somebody's removal. Re-read, decide whether it should come back, and write without an expectation if it should.\n\nEnvironmentRule accepts:\n  name: string (required)\n  statement: string (required)\n  authority: string\n  checker: string\n  effects: string\n  jurisdiction: string\n  mandatory: bool\n  priority: int\n  reference: string\n  rule_type: enum — one of: regulatory, building_code, zoning, safety, environmental, standard, physical_law, interface, constraint\n\nCall `describe_schema` for the full vocabulary.",
+  "design": "cas"
+ },
+ {
+  "label": "o decision proposed",
+  "tool": "create_node",
+  "args": {
+   "node_type": "Decision",
+   "id": "dec:a",
+   "props": {
+    "name": "Valves are brass",
+    "decision": "Valves are brass.",
+    "status": "proposed"
+   }
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "detect_gaps",
+      "cue": "loop_hint/detect_gaps",
+      "type": "owed"
+     },
+     {
+      "args": {
+       "budget_chars": 4000,
+       "name": "detect-and-ask"
+      },
+      "call": "get_skill",
+      "cue": "loop_hint/get_skill:detect-and-ask",
+      "size_chars": 27885,
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands",
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "node_id": "dec:a",
+   "node_type": "Decision",
+   "properties": {
+    "decision": "Valves are brass.",
+    "name": "Valves are brass",
+    "status": "proposed"
+   }
+  },
+  "design": "owner"
+ },
+ {
+  "label": "o decision accepted unsigned",
+  "tool": "create_node",
+  "args": {
+   "node_type": "Decision",
+   "id": "dec:a",
+   "props": {
+    "status": "accepted"
+   }
+  },
+  "refused": "`create_node` will not record a settle (Decision dec:a status=accepted) with nobody's name on it: pass `approver` — the Contributor whose word this is — in the same call, and the signature is drawn as AUTHORED_BY role=approver. Or omit the status and let it land at the default; an agent may draft and recommend without limit, but moving intent past its landing status is the owner's act (rule:design-intent-moves-only-on-the-owners-word). Which arguments settle this tool is declared on it, under _meta[\"reflow2/settles\"]. Nothing was written.",
+  "design": "owner"
+ },
+ {
+  "label": "o decision accepted unknown approver",
+  "tool": "create_node",
+  "args": {
+   "node_type": "Decision",
+   "id": "dec:a",
+   "props": {
+    "status": "accepted"
+   },
+   "approver": "who:carol"
+  },
+  "refused": "`create_node`: no Contributor `who:carol` in this design, so nothing was written. An approver who does not exist would attach the owner's authority to a name nobody can check. Create them with add_contributor first, or check the id.",
+  "design": "owner"
+ },
+ {
+  "label": "o decision accepted signed",
+  "tool": "create_node",
+  "args": {
+   "node_type": "Decision",
+   "id": "dec:a",
+   "props": {
+    "status": "accepted"
+   },
+   "approver": "who:alice",
+   "acted_at": "2026-12-11"
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "detect_gaps",
+      "cue": "loop_hint/detect_gaps",
+      "type": "owed"
+     },
+     {
+      "args": {
+       "budget_chars": 4000,
+       "name": "detect-and-ask"
+      },
+      "call": "get_skill",
+      "cue": "loop_hint/get_skill:detect-and-ask",
+      "size_chars": 27885,
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands",
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "node_id": "dec:a",
+   "node_type": "Decision",
+   "properties": {
+    "decision": "Valves are brass.",
+    "name": "Valves are brass",
+    "status": "accepted"
+   },
+   "revision": {
+    "added": [],
+    "changed": true,
+    "edges_changed": 0,
+    "note": "This call REPLACED 1 property on a node that already existed — and the state it replaced IS PRESERVED, in `snap:epoch:preserved-on-write:dec:a`. Nothing is lost and the history is right, so there is nothing to do about it.",
+    "prior_content_hash": "sha256:48de2cb8ef987a9f17ba3d78ced9aca6acd9fb0691e0c7bde8aa00c4cff2dcd1",
+    "prior_state_preserved_in": "snap:epoch:preserved-on-write:dec:a",
+    "replaced": [
+     {
+      "after_chars": 8,
+      "field": "status",
+      "prior": "proposed",
+      "prior_chars": 8
+     }
+    ]
+   }
+  },
+  "design": "owner"
+ },
+ {
+  "label": "get decision signed",
+  "tool": "get_node",
+  "args": {
+   "id": "dec:a",
+   "include_edges": {
+    "direction": "out"
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "AUTHORED_BY": {
+      "in": 0,
+      "out": 1
+     },
+     "HAS_SNAPSHOT": {
+      "in": 0,
+      "out": 1
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "out",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:a",
+      "other": {
+       "name": "Alice",
+       "node_id": "who:alice",
+       "node_type": "Contributor"
+      },
+      "properties": {
+       "approved_at": "2026-12-11",
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:alice"
+     },
+     {
+      "direction": "out",
+      "edge_type": "HAS_SNAPSHOT",
+      "from_id": "dec:a",
+      "other": {
+       "name": null,
+       "node_id": "snap:epoch:preserved-on-write:dec:a",
+       "node_type": "Snapshot"
+      },
+      "properties": {},
+      "to_id": "snap:epoch:preserved-on-write:dec:a",
+      "twin_of": "Snapshot.target_id"
+     }
+    ],
+    "matched": 2,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 2,
+    "total": 2,
+    "twins": 1,
+    "twins_note": "An edge with `twin_of` is the stored COPY of that node property: the property is the authority and the store keeps the edge in step with it. Change the property to move the relation; the edge tools refuse to draw one that disagrees with it or to delete one it still names."
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "dec:a",
+    "node_type": "Decision",
+    "properties": {
+     "decision": "Valves are brass.",
+     "name": "Valves are brass",
+     "status": "accepted"
+    }
+   }
+  },
+  "design": "owner"
+ },
+ {
+  "label": "o new decision accepted signed",
+  "tool": "create_node",
+  "args": {
+   "node_type": "Decision",
+   "id": "dec:b",
+   "props": {
+    "name": "Pipes are copper",
+    "decision": "Pipes are copper.",
+    "status": "accepted"
+   },
+   "approver": "who:bob"
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "detect_gaps",
+      "cue": "loop_hint/detect_gaps",
+      "type": "owed"
+     },
+     {
+      "args": {
+       "budget_chars": 4000,
+       "name": "detect-and-ask"
+      },
+      "call": "get_skill",
+      "cue": "loop_hint/get_skill:detect-and-ask",
+      "size_chars": 27885,
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands",
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "node_id": "dec:b",
+   "node_type": "Decision",
+   "properties": {
+    "decision": "Pipes are copper.",
+    "name": "Pipes are copper",
+    "status": "accepted"
+   }
+  },
+  "design": "owner"
+ },
+ {
+  "label": "o requirement accepted unsigned",
+  "tool": "create_node",
+  "args": {
+   "node_type": "Requirement",
+   "id": "req:a",
+   "props": {
+    "name": "No leaks",
+    "statement": "No joint leaks.",
+    "status": "accepted"
+   }
+  },
+  "refused": "`create_node` will not record a settle (Requirement req:a status=accepted) with nobody's name on it: pass `approver` — the Contributor whose word this is — in the same call, and the signature is drawn as AUTHORED_BY role=approver. Or omit the status and let it land at the default; an agent may draft and recommend without limit, but moving intent past its landing status is the owner's act (rule:design-intent-moves-only-on-the-owners-word). Which arguments settle this tool is declared on it, under _meta[\"reflow2/settles\"]. Nothing was written.",
+  "design": "owner"
+ },
+ {
+  "label": "o requirement proposed",
+  "tool": "create_node",
+  "args": {
+   "node_type": "Requirement",
+   "id": "req:b",
+   "props": {
+    "name": "Quiet valves",
+    "statement": "Valves are quiet.",
+    "status": "proposed"
+   }
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "detect_gaps",
+      "cue": "loop_hint/detect_gaps",
+      "type": "owed"
+     },
+     {
+      "args": {
+       "budget_chars": 4000,
+       "name": "detect-and-ask"
+      },
+      "call": "get_skill",
+      "cue": "loop_hint/get_skill:detect-and-ask",
+      "size_chars": 27885,
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands",
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "node_id": "req:b",
+   "node_type": "Requirement",
+   "properties": {
+    "lineage": "original",
+    "name": "Quiet valves",
+    "priority": "medium",
+    "provenance": "authored",
+    "statement": "Valves are quiet.",
+    "status": "proposed"
+   }
+  },
+  "design": "owner"
+ },
+ {
+  "label": "o approver on a non-settle",
+  "tool": "create_node",
+  "args": {
+   "node_type": "Requirement",
+   "id": "req:b",
+   "props": {
+    "priority": "high"
+   },
+   "approver": "who:alice"
+  },
+  "reply": {
+   "cues": {
+    "items": [
+     {
+      "args": {
+       "budget_chars": 4000
+      },
+      "call": "detect_gaps",
+      "cue": "loop_hint/detect_gaps",
+      "type": "owed"
+     },
+     {
+      "args": {
+       "budget_chars": 4000,
+       "name": "detect-and-ask"
+      },
+      "call": "get_skill",
+      "cue": "loop_hint/get_skill:detect-and-ask",
+      "size_chars": 27885,
+      "type": "owed"
+     }
+    ],
+    "left_out": 0
+   },
+   "graph_id": "<design>",
+   "loop_hint": "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands",
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "node_id": "req:b",
+   "node_type": "Requirement",
+   "properties": {
+    "lineage": "original",
+    "name": "Quiet valves",
+    "priority": "high",
+    "provenance": "authored",
+    "statement": "Valves are quiet.",
+    "status": "proposed"
+   },
+   "revision": {
+    "added": [],
+    "changed": true,
+    "edges_changed": 0,
+    "note": "⚠️ THIS CALL REMOVED 2 CHARACTER(S) OF TEXT: `priority` 6 → 4 chars (−2). That may be exactly what you meant. It is reported because a rewrite that drops a paragraph and one that does not used to produce the same reply, and two paragraphs were lost that way in one session before anybody noticed. The prior value of each field is in `replaced` above. This call REPLACED 1 property on a node that already existed — and the state it replaced IS PRESERVED, in `snap:epoch:preserved-on-write:req:b`. Nothing is lost and the history is right, so there is nothing to do about it.",
+    "prior_content_hash": "sha256:e73f48d90d9f63101cdb8c91c954f1c5ce1a528f2244577e626e18e2db14fdb2",
+    "prior_state_preserved_in": "snap:epoch:preserved-on-write:req:b",
+    "replaced": [
+     {
+      "after_chars": 4,
+      "field": "priority",
+      "prior": "medium",
+      "prior_chars": 6
+     }
+    ],
+    "shortened": [
+     {
+      "after_chars": 4,
+      "before_chars": 6,
+      "field": "priority",
+      "removed_chars": 2
+     }
+    ]
+   }
+  },
+  "design": "owner"
+ },
+ {
+  "label": "o approver display name",
+  "tool": "create_node",
+  "args": {
+   "node_type": "Decision",
+   "id": "dec:c",
+   "props": {
+    "name": "Taps are chrome",
+    "decision": "Taps are chrome.",
+    "status": "accepted"
+   },
+   "approver": "Alice"
+  },
+  "refused": "`create_node`: no Contributor has the id `Alice` in this design, so nothing was written. `Alice` is the display name of Contributor `who:alice`: pass its id, `who:alice`. A Contributor is named by its id, never by its display name, so that the record names one person for certain.",
+  "design": "owner"
+ },
+ {
+  "label": "b two new",
+  "tool": "create_nodes",
+  "args": {
+   "nodes": [
+    {
+     "node_type": "EnvironmentRule",
+     "id": "env:a",
+     "props": {
+      "name": "Building models are IFC",
+      "rule_type": "standard",
+      "statement": "Every building model is an IFC 4 file."
+     }
+    },
+    {
+     "node_type": "Actor",
+     "id": "act:visitor",
+     "props": {
+      "name": "Visitor"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "graph_id": "<design>",
+     "node_id": "env:a",
+     "node_type": "EnvironmentRule",
+     "properties": {
+      "mandatory": true,
+      "name": "Building models are IFC",
+      "rule_type": "standard",
+      "statement": "Every building model is an IFC 4 file."
+     }
+    },
+    {
+     "graph_id": "<design>",
+     "node_id": "act:visitor",
+     "node_type": "Actor",
+     "properties": {
+      "actor_type": "user",
+      "name": "Visitor"
+     }
+    }
+   ],
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "written": 2
+  },
+  "design": "many"
+ },
+ {
+  "label": "get b a",
+  "tool": "get_node",
+  "args": {
+   "id": "env:a"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "env:a",
+    "node_type": "EnvironmentRule",
+    "properties": {
+     "mandatory": true,
+     "name": "Building models are IFC",
+     "rule_type": "standard",
+     "statement": "Every building model is an IFC 4 file."
+    }
+   }
+  },
+  "design": "many"
+ },
+ {
+  "label": "b revise one",
+  "tool": "create_nodes",
+  "args": {
+   "nodes": [
+    {
+     "node_type": "EnvironmentRule",
+     "id": "env:a",
+     "props": {
+      "authority": "ISO"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "graph_id": "<design>",
+     "node_id": "env:a",
+     "node_type": "EnvironmentRule",
+     "properties": {
+      "authority": "ISO",
+      "mandatory": true,
+      "name": "Building models are IFC",
+      "rule_type": "standard",
+      "statement": "Every building model is an IFC 4 file."
+     }
+    }
+   ],
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "written": 1
+  },
+  "design": "many"
+ },
+ {
+  "label": "b one bad of three",
+  "tool": "create_nodes",
+  "args": {
+   "nodes": [
+    {
+     "node_type": "Actor",
+     "id": "act:one",
+     "props": {
+      "name": "One"
+     }
+    },
+    {
+     "node_type": "Gizmo",
+     "id": "giz:a",
+     "props": {
+      "name": "A"
+     }
+    },
+    {
+     "node_type": "EnvironmentRule",
+     "id": "env:half",
+     "props": {
+      "name": "Half"
+     }
+    }
+   ]
+  },
+  "refused": "nothing was written — 2 of the items failed and a bulk write is all or nothing, so the valid items were discarded too: fix the listed items and send the WHOLE batch again (or send it with `check_only: true` first to validate without writing). Every failure is listed so you can fix them together: [1] giz:a: Unknown node type: Gizmo; [2] env:half: Validation error on EnvironmentRule.statement: required property is missing",
+  "design": "many"
+ },
+ {
+  "label": "get not written",
+  "tool": "get_node",
+  "args": {
+   "id": "act:one"
+  },
+  "reply": {
+   "empty_because": "no node with id \"act:one\" exists under ANY declared type, so this is \"not in this design\" rather than \"present and blank\". Check the id, or find it by its words with search_design.",
+   "node": null
+  },
+  "design": "many"
+ },
+ {
+  "label": "b check only good",
+  "tool": "create_nodes",
+  "args": {
+   "check_only": true,
+   "nodes": [
+    {
+     "node_type": "Actor",
+     "id": "act:two",
+     "props": {
+      "name": "Two"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "check_only": true,
+   "checked": 1,
+   "failures": [],
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "note": "every item validated; send the same batch without check_only to write it",
+   "would_apply": true
+  },
+  "design": "many"
+ },
+ {
+  "label": "get after check only",
+  "tool": "get_node",
+  "args": {
+   "id": "act:two"
+  },
+  "reply": {
+   "empty_because": "no node with id \"act:two\" exists under ANY declared type, so this is \"not in this design\" rather than \"present and blank\". Check the id, or find it by its words with search_design.",
+   "node": null
+  },
+  "design": "many"
+ },
+ {
+  "label": "b check only bad",
+  "tool": "create_nodes",
+  "args": {
+   "check_only": true,
+   "nodes": [
+    {
+     "node_type": "Actor",
+     "id": "act:two",
+     "props": {}
+    }
+   ]
+  },
+  "reply": {
+   "applied": false,
+   "check_only": true,
+   "checked": 1,
+   "failures": [
+    {
+     "error": "Validation error on Actor.name: required property is missing",
+     "id": "act:two",
+     "index": 0
+    }
+   ],
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "note": "fix the listed items and send the WHOLE batch again — a bulk write is all or nothing, so the valid items are not written until every item passes",
+   "would_apply": false
+  },
+  "design": "many"
+ },
+ {
+  "label": "b empty",
+  "tool": "create_nodes",
+  "args": {
+   "nodes": []
+  },
+  "reply": {
+   "applied": true,
+   "items": [],
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "written": 0
+  },
+  "design": "many"
+ },
+ {
+  "label": "b same id twice",
+  "tool": "create_nodes",
+  "args": {
+   "nodes": [
+    {
+     "node_type": "Actor",
+     "id": "act:dup",
+     "props": {
+      "name": "First"
+     }
+    },
+    {
+     "node_type": "Actor",
+     "id": "act:dup",
+     "props": {
+      "description": "Second"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "graph_id": "<design>",
+     "node_id": "act:dup",
+     "node_type": "Actor",
+     "properties": {
+      "actor_type": "user",
+      "name": "First"
+     }
+    },
+    {
+     "graph_id": "<design>",
+     "node_id": "act:dup",
+     "node_type": "Actor",
+     "properties": {
+      "actor_type": "user",
+      "description": "Second",
+      "name": "First"
+     }
+    }
+   ],
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "written": 2
+  },
+  "design": "many"
+ },
+ {
+  "label": "get dup",
+  "tool": "get_node",
+  "args": {
+   "id": "act:dup"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "act:dup",
+    "node_type": "Actor",
+    "properties": {
+     "actor_type": "user",
+     "description": "Second",
+     "name": "First"
+    }
+   }
+  },
+  "design": "many"
+ },
+ {
+  "label": "b settle unsigned",
+  "tool": "create_nodes",
+  "args": {
+   "nodes": [
+    {
+     "node_type": "Decision",
+     "id": "dec:x",
+     "props": {
+      "name": "X",
+      "decision": "X.",
+      "status": "accepted"
+     }
+    },
+    {
+     "node_type": "Actor",
+     "id": "act:three",
+     "props": {
+      "name": "Three"
+     }
+    }
+   ]
+  },
+  "refused": "1 item(s) would settle intent with nobody's name on them, and NOTHING                      was written:\n  - nodes[0]: `create_nodes` will not record a settle (Decision dec:x status=accepted) with nobody's name on it: pass `approver` — the Contributor whose word this is — in the same call, and the signature is drawn as AUTHORED_BY role=approver. Or omit the status and let it land at the default; an agent may draft and recommend without limit, but moving intent past its landing status is the owner's act (rule:design-intent-moves-only-on-the-owners-word). Which arguments settle this tool is declared on it, under _meta[\"reflow2/settles\"]. Nothing was written.",
+  "design": "many"
+ },
+ {
+  "label": "b settle signed",
+  "tool": "create_nodes",
+  "args": {
+   "nodes": [
+    {
+     "node_type": "Decision",
+     "id": "dec:x",
+     "props": {
+      "name": "X",
+      "decision": "X.",
+      "status": "accepted"
+     },
+     "approver": "who:alice",
+     "acted_at": "2026-12-11"
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "graph_id": "<design>",
+     "node_id": "dec:x",
+     "node_type": "Decision",
+     "properties": {
+      "decision": "X.",
+      "name": "X",
+      "status": "accepted"
+     }
+    }
+   ],
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "written": 1
+  },
+  "design": "many"
+ },
+ {
+  "label": "get dec x",
+  "tool": "get_node",
+  "args": {
+   "id": "dec:x",
+   "include_edges": {
+    "direction": "out"
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "AUTHORED_BY": {
+      "in": 0,
+      "out": 1
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "out",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:x",
+      "other": {
+       "name": "Alice",
+       "node_id": "who:alice",
+       "node_type": "Contributor"
+      },
+      "properties": {
+       "approved_at": "2026-12-11",
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:alice"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 1,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "dec:x",
+    "node_type": "Decision",
+    "properties": {
+     "decision": "X.",
+     "name": "X",
+     "status": "accepted"
+    }
+   }
+  },
+  "design": "many"
+ },
+ {
+  "label": "b unknown approver",
+  "tool": "create_nodes",
+  "args": {
+   "nodes": [
+    {
+     "node_type": "Decision",
+     "id": "dec:y",
+     "props": {
+      "name": "Y",
+      "decision": "Y.",
+      "status": "accepted"
+     },
+     "approver": "who:nobody"
+    }
+   ]
+  },
+  "refused": "1 item(s) would settle intent with nobody's name on them, and NOTHING                      was written:\n  - nodes[0]: `create_nodes`: no Contributor `who:nobody` in this design, so nothing was written. An approver who does not exist would attach the owner's authority to a name nobody can check. Create them with add_contributor first, or check the id.",
+  "design": "many"
+ },
+ {
+  "label": "b null props",
+  "tool": "create_nodes",
+  "args": {
+   "nodes": [
+    {
+     "node_type": "Actor",
+     "id": "act:dup",
+     "props": null
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "graph_id": "<design>",
+     "node_id": "act:dup",
+     "node_type": "Actor",
+     "properties": {
+      "actor_type": "user",
+      "description": "Second",
+      "name": "First"
+     }
+    }
+   ],
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "written": 1
+  },
+  "design": "many"
+ },
+ {
+  "label": "b alias properties",
+  "tool": "create_nodes",
+  "args": {
+   "nodes": [
+    {
+     "node_type": "Actor",
+     "id": "act:four",
+     "properties": {
+      "name": "Four"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "graph_id": "<design>",
+     "node_id": "act:four",
+     "node_type": "Actor",
+     "properties": {
+      "actor_type": "user",
+      "name": "Four"
+     }
+    }
+   ],
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "written": 1
+  },
+  "design": "many"
+ },
+ {
+  "label": "b undeclared",
+  "tool": "create_nodes",
+  "args": {
+   "nodes": [
+    {
+     "node_type": "Actor",
+     "id": "act:dup",
+     "props": {
+      "colour": "red"
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "graph_id": "<design>",
+     "node_id": "act:dup",
+     "node_type": "Actor",
+     "properties": {
+      "actor_type": "user",
+      "colour": "red",
+      "description": "Second",
+      "name": "First"
+     }
+    }
+   ],
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "written": 1
+  },
+  "design": "many"
+ },
+ {
+  "label": "b unset",
+  "tool": "create_nodes",
+  "args": {
+   "nodes": [
+    {
+     "node_type": "Actor",
+     "id": "act:dup",
+     "props": {
+      "description": null
+     }
+    }
+   ]
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "graph_id": "<design>",
+     "node_id": "act:dup",
+     "node_type": "Actor",
+     "properties": {
+      "actor_type": "user",
+      "colour": "red",
+      "description": null,
+      "name": "First"
+     }
+    }
+   ],
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "written": 1
+  },
+  "design": "many"
+ },
+ {
+  "label": "b echo node",
+  "tool": "create_nodes",
+  "args": {
+   "nodes": [
+    {
+     "node_type": "Actor",
+     "id": "act:five",
+     "props": {
+      "name": "Five"
+     }
+    }
+   ],
+   "echo": "node"
+  },
+  "reply": {
+   "applied": true,
+   "items": [
+    {
+     "graph_id": "<design>",
+     "node_id": "act:five",
+     "node_type": "Actor",
+     "properties": {
+      "actor_type": "user",
+      "name": "Five"
+     }
+    }
+   ],
+   "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+   "written": 1
+  },
+  "design": "many"
+ },
+ {
+  "label": "b unknown arg",
+  "tool": "create_nodes",
+  "args": {
+   "nodes": [],
+   "urgency": "high"
+  },
+  "refused": "`create_nodes` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `urgency` is not a parameter of this tool; it takes `check_only`, `echo`, `nodes`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+  "design": "many"
+ },
+ {
+  "label": "b item unknown field",
+  "tool": "create_nodes",
+  "args": {
+   "nodes": [
+    {
+     "node_type": "Actor",
+     "id": "act:six",
+     "props": {
+      "name": "Six"
+     },
+     "x": 1
+    }
+   ]
+  },
+  "refused": "`create_nodes` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `nodes[0].x` is not a parameter at `nodes[0]`; the names there are `acted_at`, `approver`, `id`, `node_type`, `props`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+  "design": "many"
+ },
+ {
+  "label": "b no nodes",
+  "tool": "create_nodes",
+  "args": {
+   "check_only": false
+  },
+  "refused": "`create_nodes` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `nodes` is required and was not given: a list, each item an object with `node_type`, `id`. — The nodes to create in one write — each `{node_type, id, properties}`, the same shape `create_node` takes. Applied together; an id naming an existing node REVISES it.\n",
+  "design": "many"
+ }
+]

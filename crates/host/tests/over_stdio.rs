@@ -132,6 +132,8 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
             "ask_question",
             "authored_by",
             "create_edge",
+            "create_node",
+            "create_nodes",
             "describe_schema",
             "draw_edges",
             "export_graph",

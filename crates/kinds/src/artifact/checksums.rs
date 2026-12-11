@@ -15,10 +15,11 @@
 //!   with a fresh set, losing what an earlier acceptance put there, and wrote `modified` over `added`.
 
 use graph::{Batch, GraphError, Link, Properties, Reader as _, Record, Value};
-use serde::{Deserialize, Serialize};
+use serde::Deserialize;
 
 use crate::Refused;
 use crate::change_event::{BASELINE_ESTABLISHED, CHANGE_EVENT, CHANGE_TYPES};
+pub use crate::common::bulk::{Failure, rejected_words};
 use crate::common::fields::revise_or_create;
 use crate::epoch::parse_enum;
 
@@ -482,14 +483,6 @@ pub struct Accept {
     pub at: Option<String>,
 }
 
-/// An item that was not accepted (reflow2's `BulkFailure`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Failure {
-    pub index: usize,
-    pub id: String,
-    pub error: String,
-}
-
 /// An item accepted: the file as written and the change event carrying the acceptance.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Accepted {
@@ -597,21 +590,6 @@ pub fn set_artifact_checksums(batch: &mut Batch, args: SetChecksums) -> Result<C
         set_checksum_basis(batch, id, "asserted")?;
     }
     Ok(Checksums::Applied { items, measured })
-}
-
-/// reflow2's refusal of a bulk write with a failure in it, every failure listed (`bulk_result`).
-pub fn rejected_words(failures: &[Failure]) -> String {
-    let summary: Vec<String> = failures
-        .iter()
-        .map(|f| format!("[{}] {}: {}", f.index, f.id, f.error))
-        .collect();
-    format!(
-        "nothing was written — {} of the items failed and a bulk write is all or nothing, so the valid items were \
-         discarded too: fix the listed items and send the WHOLE batch again (or send it with `check_only: true` \
-         first to validate without writing). Every failure is listed so you can fix them together: {}",
-        failures.len(),
-        summary.join("; ")
-    )
 }
 
 #[cfg(test)]
