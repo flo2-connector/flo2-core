@@ -389,6 +389,20 @@ report, and its checklist is built in the handler from reflow2's steps, each too
 not keep, once `create_node`, `detect_gaps` and `gap_to_prompt` are served. `set_closure_criterion` answers the
 Project as stored. With these two, `describe_schema` names both as the tools that write a Project.
 
+Also on 2026-12-11 the writes of a record of any type were served, `create_node` and `create_nodes`
+(`on_graph::records`, the first of `on_graph.rs`'s writes; `create_edge`'s handler stays in `on_links.rs`, where
+build 2 put it). Their work is `graph`'s: the record is read, revised or made in the call's batch and checked by the
+schema, and a null unsets a property. What the owner's word asks of a settle among the properties is `kinds`',
+asked of its one table before anything is written (`common/owners_word.rs`, `newly_settles` and `gate`), and the
+signature is drawn once the record is written; `create_node` keeps what a revise replaced (`common/keep_prior.rs`)
+and, with `expected_content_hash`, writes only over the record the caller read. `create_nodes` writes every item
+in one batch, goes back to a mark taken before the first when any item fails, and names every failure in the words
+`set_artifact_checksums` uses, now one copy in `kinds`' `common/bulk.rs`. The owner settled two differences from
+reflow2 the same day: `create_nodes` reads a null as `create_node` does, and its refusal of items the owner's word
+blocks loses reflow2's stray run of spaces and says "were refused" when an item names an approver the design does
+not hold (interface 10, section 8). With `create_node` served, `describe_schema` says `no_typed_writer` as reflow2
+does, `genesis`'s checklist names it, and the import's note on removed values offers `create_nodes` again.
+
 On 2026-12-08 the owner also settled what `describe_schema` asked about one tool says of lessons until build 6 of 8
 brings them: reflow2's shape (`count` 0, `items` empty), with `none_because` saying this build does not read a
 design's lessons yet, so none is listed whether or not the design holds one. The difference is listed in interface 10,

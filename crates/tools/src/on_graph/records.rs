@@ -1,0 +1,537 @@
+//! `create_node` and `create_nodes`: a record of any type the schema declares, written through an ordinary batch
+//! with the schema's checks and the owner's word (detailed design 11).
+//!
+//! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/tools/query.rs` (`create_node`, `create_nodes`,
+//! `generic_settle`), `service.rs` (`split_null_props`, `parse_props`, `node_error`, `NO_NEAR_MATCH_CHECK`,
+//! `bulk_result_noting`) and reflow2-core `graph.rs` (`upsert_node`, `upsert_node_if_unchanged`, `refuse_if_moved`,
+//! `remove_properties`, `undeclared_properties`) and `bulk.rs` (`create_nodes_with`).
+//!
+//! An id the design holds under the type is revised: what the call sends overwrites, and what it leaves out is
+//! kept. A null unsets a property, a required one refused. A settle among the properties is held to the owner's
+//! word as the typed tools hold it, read before anything is written (`kinds`' `common/owners_word.rs`), and signed
+//! once written. `create_node` keeps what a revise replaced (`kinds`' `common/keep_prior.rs`), says what moved, and
+//! with `expected_content_hash` writes only over what the caller read. `create_nodes` writes every item in one
+//! batch and goes back to where it started when any item fails, naming every failure.
+//!
+//! Where flo2-core answers differently, each decided:
+//!
+//! - `create_nodes` reads a null as `create_node` does, and an item's reply names what it unset; reflow2 stored the
+//!   null as a value (owner's word of 2026-12-11).
+//! - `create_nodes`' refusal of items the owner's word blocks has no run of spaces in its first line, and says the
+//!   items "were refused" when an item names an approver the design does not hold (owner's word of 2026-12-11).
+//! - The note on the near-match check does not point to `relation_candidates`, which flo2-core does not keep, and
+//!   the loop hint, which names `detect_gaps`, is given only once it is served (interface 10, rule 7).
+
+use graph::{Batch, GraphError, Properties, Reader as _, Record};
+use kinds::common::bulk::{Failure, checked_note, rejected_words};
+use kinds::common::drawn::Drawn;
+use kinds::common::fields::revise_or_create;
+use kinds::common::keep_prior::{preserve_prior, revision_of};
+use kinds::common::owners_word::{
+    Unsigned, approver_must_exist, gate, newly_settles, settles_intent, sign_as_approver,
+};
+use serde_json::{Map, Value, json};
+
+use crate::answer::Answer;
+use crate::on_kinds::Named;
+use crate::served::Given;
+
+/// How many properties a refusal lists before it gives the count only (reflow2's `MAX_SUGGESTIONS`).
+const MAX_SUGGESTIONS: usize = 12;
+
+/// What a generic write says about the near-match check it does not run (reflow2's `NO_NEAR_MATCH_CHECK`, without
+/// its last sentence, which points to `relation_candidates`: interface 10, rule 7).
+pub const NO_NEAR_MATCH_CHECK: &str = "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so \
+     nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check \
+     before writing, search_design each item's name (no read checks a whole list at once yet), or write the item \
+     through its typed tool (add_requirement, add_decision ...), which runs the check.";
+
+/// `create_node`'s hint, given only while every tool it names is served (`Named::put`).
+pub const LOOP_HINT: &str = "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands";
+
+fn text<'a>(given: &'a Given<'_>, name: &str) -> Option<&'a str> {
+    given.args.get(name).and_then(Value::as_str)
+}
+
+/// A failure below the schema's checks: the store, a busy design, or a stop.
+fn below(e: &GraphError) -> bool {
+    matches!(
+        e,
+        GraphError::Storage(_) | GraphError::Busy { .. } | GraphError::Stopped
+    )
+}
+
+/// reflow2's `node_error`: a refused write, then what its type accepts, required first, or, for a type the schema
+/// does not declare, the types it does; then the pointer to `describe_schema` while it is served.
+pub fn node_error(record_type: &str, refused: &str) -> String {
+    let schema = schema::the_schema();
+    let pointer = crate::writers::is_served("describe_schema");
+    let detail = match schema.describe_record_type(record_type) {
+        Ok(d) => {
+            let mut s = format!("\n\n{record_type} accepts:");
+            for p in d.spec.properties.iter().take(MAX_SUGGESTIONS) {
+                let required = if p.required { " (required)" } else { "" };
+                let values = match &p.values {
+                    Some(v) => format!(" — one of: {}", v.join(", ")),
+                    None => String::new(),
+                };
+                s.push_str(&format!(
+                    "\n  {}: {}{required}{values}",
+                    p.name, p.prop_type
+                ));
+            }
+            if d.spec.properties.len() > MAX_SUGGESTIONS {
+                let more = d.spec.properties.len() - MAX_SUGGESTIONS;
+                if pointer {
+                    s.push_str(&format!("\n  … and {more} more — call `describe_schema`."));
+                } else {
+                    s.push_str(&format!("\n  … and {more} more."));
+                }
+            }
+            s
+        }
+        Err(_) => {
+            let known: Vec<&str> = schema.record_types().collect();
+            format!("\n\nKnown node types: {}.", known.join(", "))
+        }
+    };
+    let call = if pointer {
+        "\n\nCall `describe_schema` for the full vocabulary."
+    } else {
+        ""
+    };
+    format!("{refused}{detail}{call}")
+}
+
+/// A call's properties as reflow2's `split_null_props` and `parse_props` read them: each null a property to unset,
+/// sorted, and the rest the values to write.
+fn split_nulls(props: Option<&Value>) -> Result<(Properties, Vec<String>), String> {
+    let values = match props {
+        None | Some(Value::Null) => return Ok((Properties::new(), Vec::new())),
+        Some(Value::Object(map)) => map,
+        Some(other) => {
+            return Err(match serde_json::from_value::<Properties>(other.clone()) {
+                Err(e) => format!("invalid props object: {e}"),
+                Ok(_) => "invalid props object: expected an object".to_string(),
+            });
+        }
+    };
+    let mut unset: Vec<String> = values
+        .iter()
+        .filter(|(_, v)| v.is_null())
+        .map(|(k, _)| k.clone())
+        .collect();
+    unset.sort();
+    let kept: Map<String, Value> = values
+        .iter()
+        .filter(|(_, v)| !v.is_null())
+        .map(|(k, v)| (k.clone(), v.clone()))
+        .collect();
+    serde_json::from_value(Value::Object(kept))
+        .map(|set| (set, unset))
+        .map_err(|e| format!("invalid props object: {e}"))
+}
+
+/// The properties sent that the type does not declare, sorted (reflow2's `undeclared_properties`), read from what
+/// the call sent and not from the record, so a caller is not told of what somebody else wrote. None for a type the
+/// schema does not declare: the write refuses it.
+fn undeclared(record_type: &str, set: &Properties) -> Vec<String> {
+    let Some(def) = schema::the_schema().record_type(record_type) else {
+        return Vec::new();
+    };
+    set.keys()
+        .filter(|k| !def.properties.contains_key(k.as_str()))
+        .cloned()
+        .collect()
+}
+
+/// The record as stored, `None` for one not there or a type the schema does not declare (the write refuses that).
+fn stored(batch: &Batch, record_type: &str, id: &str) -> Result<Option<Record>, GraphError> {
+    match batch.record(record_type, id) {
+        Err(GraphError::RecordTypeNotKnown(_)) => Ok(None),
+        other => other,
+    }
+}
+
+/// What a record would hold after the write: what it holds, then what is sent, less what is unset.
+fn overlaid(prior: Option<&Record>, set: &Properties, unset: &[String]) -> Properties {
+    let mut after = prior.map(|p| p.properties.clone()).unwrap_or_default();
+    after.extend(set.clone());
+    for k in unset {
+        after.remove(k);
+    }
+    after
+}
+
+/// The settle a generic write would make, refused in reflow2's words when nobody's name is on it (`generic_settle`
+/// and `settles::gate`).
+fn owners_word(
+    tool: &str,
+    record_type: &str,
+    id: &str,
+    prior: Option<&Record>,
+    set: &Properties,
+    unset: &[String],
+    approver: Option<&str>,
+) -> Result<(), String> {
+    let after = overlaid(prior, set, unset);
+    match newly_settles(record_type, id, prior.map(|p| &p.properties), &after) {
+        Some(settle) => gate(
+            tool,
+            true,
+            approver,
+            &format!("a settle ({settle})"),
+            Unsigned::Refused,
+        )
+        .map(|_| ()),
+        None => Ok(()),
+    }
+}
+
+/// The compare-and-swap (reflow2's `refuse_if_moved`): the record must still hold what the caller read. Refused in
+/// reflow2's words, which `node_error` then completes.
+fn unchanged(
+    record_type: &str,
+    id: &str,
+    prior: Option<&Record>,
+    expected: &str,
+) -> Result<(), String> {
+    let Some(prior) = prior else {
+        return Err(format!(
+            "Validation error on {record_type}.expected_content_hash: refusing the write: '{id}' does not exist, \
+             and you passed an expected content hash, which means you read it and it has since been DELETED. \
+             Creating it again would undo somebody's removal. Re-read, decide whether it should come back, and \
+             write without an expectation if it should."
+        ));
+    };
+    let actual = graph::content_hash(&prior.properties);
+    if actual != expected {
+        return Err(format!(
+            "Validation error on {record_type}.expected_content_hash: refusing the write: '{id}' has changed since \
+             you read it. You expected {expected} and it now holds {actual}. Somebody else's work is in there. \
+             Re-read the node, merge your change on top of what it says NOW, and write again — this refusal is the \
+             only thing standing between that work and a silent overwrite."
+        ));
+    }
+    Ok(())
+}
+
+/// Write `set` onto the record and unset `unset`, as reflow2's `upsert_node` then `remove_properties` do. Answers
+/// the record as it now stands.
+fn write(
+    batch: &mut Batch,
+    record_type: &str,
+    id: &str,
+    set: Properties,
+    unset: &[String],
+) -> Result<Record, GraphError> {
+    revise_or_create(batch, record_type, id, set)?;
+    if !unset.is_empty() {
+        batch.change_record(record_type, id, Properties::new(), unset)?;
+    }
+    batch
+        .record(record_type, id)?
+        .ok_or_else(|| GraphError::DoesNotExist {
+            record_type: Some(record_type.to_string()),
+            id: id.to_string(),
+        })
+}
+
+/// The owner's signature on a record whose stored values settle intent, when an approver is named.
+fn sign(
+    batch: &mut Batch,
+    record: &Record,
+    approver: Option<&str>,
+    acted_at: Option<&str>,
+) -> Result<(), Answer> {
+    if !settles_intent(&record.record_type, &record.properties) {
+        return Ok(());
+    }
+    match sign_as_approver(batch, &record.record_type, &record.id, approver, acted_at) {
+        Ok(Ok(())) => Ok(()),
+        Ok(Err(words)) => Err(Answer::Refusal(words)),
+        Err(e) if below(&e) => Err(Answer::Failure(e.to_string())),
+        Err(e) => Err(Answer::Refusal(e.to_string())),
+    }
+}
+
+/// The handler of `create_node`.
+pub fn create_node(given: &Given<'_>, batch: &mut Batch) -> Answer {
+    let (Some(record_type), Some(id)) = (text(given, "node_type"), text(given, "id")) else {
+        // The argument check refuses a call without these before the handler runs.
+        return Answer::BadArguments("`create_node` needs `node_type` and `id`.".into());
+    };
+    let props = given
+        .args
+        .get("props")
+        .or_else(|| given.args.get("properties"));
+    let (set, unset) = match split_nulls(props) {
+        Ok(split) => split,
+        Err(words) => return Answer::BadArguments(words),
+    };
+    let approver = text(given, "approver");
+    let undeclared = undeclared(record_type, &set);
+    let prior = match stored(batch, record_type, id) {
+        Ok(prior) => prior,
+        Err(e) => return Answer::Failure(e.to_string()),
+    };
+    match approver_must_exist(&*batch, approver, "create_node") {
+        Ok(Ok(())) => {}
+        Ok(Err(words)) => return Answer::Refusal(words),
+        Err(e) => return Answer::Failure(e.to_string()),
+    }
+    if let Err(words) = owners_word(
+        "create_node",
+        record_type,
+        id,
+        prior.as_ref(),
+        &set,
+        &unset,
+        approver,
+    ) {
+        return Answer::Refusal(words);
+    }
+    if let Some(expected) = text(given, "expected_content_hash")
+        && let Err(words) = unchanged(record_type, id, prior.as_ref(), expected)
+    {
+        return Answer::BadArguments(node_error(record_type, &words));
+    }
+    let record = match write(batch, record_type, id, set, &unset) {
+        Ok(record) => record,
+        Err(e) if below(&e) => return Answer::Failure(e.to_string()),
+        Err(e) => return Answer::BadArguments(node_error(record_type, &e.to_string())),
+    };
+    if let Err(answer) = sign(batch, &record, approver, text(given, "acted_at")) {
+        return answer;
+    }
+    let revision = match &prior {
+        Some(prior) => {
+            let kept = preserve_prior(batch, prior, &record.properties)
+                .and_then(|()| revision_of(&*batch, prior, &record.properties));
+            match kept {
+                Ok(revision) => Some(revision),
+                Err(e) => return Answer::Failure(e.to_string()),
+            }
+        }
+        None => None,
+    };
+    let mut reply = crate::record::shape(given.design, &record);
+    if !undeclared.is_empty() {
+        reply.insert("undeclared".into(), json!(undeclared));
+    }
+    reply.insert("near_match_check".into(), json!(NO_NEAR_MATCH_CHECK));
+    Named {
+        unset: &unset,
+        drawn: &Drawn::default(),
+        replaced: &[],
+        judged_distinct: None,
+        approver_not_drawn: None,
+        source_note: None,
+        loop_hint: LOOP_HINT,
+        search_first: None,
+        revision,
+        rebuilt: &[],
+    }
+    .put(&mut reply);
+    Answer::data(Value::Object(reply))
+}
+
+/// One item of `create_nodes`, as the argument check let it through.
+struct Item {
+    record_type: String,
+    id: String,
+    set: Properties,
+    unset: Vec<String>,
+    approver: Option<String>,
+    acted_at: Option<String>,
+}
+
+fn items(given: &Given<'_>) -> Result<Vec<Item>, String> {
+    let Some(Value::Array(nodes)) = given.args.get("nodes") else {
+        // The argument check refuses a call without them before the handler runs.
+        return Err("`create_nodes` needs `nodes`.".into());
+    };
+    let mut out = Vec::with_capacity(nodes.len());
+    for node in nodes {
+        let field = |name: &str| node.get(name).and_then(Value::as_str).map(str::to_string);
+        let (Some(record_type), Some(id)) = (field("node_type"), field("id")) else {
+            return Err("each item of `nodes` needs `node_type` and `id`.".into());
+        };
+        let (set, unset) = split_nulls(node.get("props").or_else(|| node.get("properties")))?;
+        out.push(Item {
+            record_type,
+            id,
+            set,
+            unset,
+            approver: field("approver"),
+            acted_at: field("acted_at"),
+        });
+    }
+    Ok(out)
+}
+
+/// The owner's word on every item, read against the design as the call found it, every refusal named (reflow2's
+/// pre-check in `create_nodes`).
+fn every_items_word(batch: &Batch, items: &[Item]) -> Result<Result<(), String>, GraphError> {
+    let mut refusals = Vec::new();
+    let mut nobody_there = false;
+    for (i, item) in items.iter().enumerate() {
+        if let Err(words) = approver_must_exist(batch, item.approver.as_deref(), "create_nodes")? {
+            nobody_there = true;
+            refusals.push(format!("nodes[{i}]: {words}"));
+            continue;
+        }
+        let prior = stored(batch, &item.record_type, &item.id)?;
+        if let Err(words) = owners_word(
+            "create_nodes",
+            &item.record_type,
+            &item.id,
+            prior.as_ref(),
+            &item.set,
+            &item.unset,
+            item.approver.as_deref(),
+        ) {
+            refusals.push(format!("nodes[{i}]: {words}"));
+        }
+    }
+    if refusals.is_empty() {
+        return Ok(Ok(()));
+    }
+    let heading = if nobody_there {
+        "were refused"
+    } else {
+        "would settle intent with nobody's name on them"
+    };
+    Ok(Err(format!(
+        "{} item(s) {heading}, and NOTHING was written:\n  - {}",
+        refusals.len(),
+        refusals.join("\n  - ")
+    )))
+}
+
+/// The handler of `create_nodes`.
+pub fn create_nodes(given: &Given<'_>, batch: &mut Batch) -> Answer {
+    let items = match items(given) {
+        Ok(items) => items,
+        Err(words) => return Answer::BadArguments(words),
+    };
+    let check_only = given
+        .args
+        .get("check_only")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    match every_items_word(batch, &items) {
+        Ok(Ok(())) => {}
+        Ok(Err(words)) => return Answer::Refusal(words),
+        Err(e) => return Answer::Failure(e.to_string()),
+    }
+    let start = batch.mark();
+    let mut written = Vec::with_capacity(items.len());
+    let mut failures = Vec::new();
+    for (index, item) in items.iter().enumerate() {
+        let mark = batch.mark();
+        match write(
+            batch,
+            &item.record_type,
+            &item.id,
+            item.set.clone(),
+            &item.unset,
+        ) {
+            Ok(record) => written.push((record, item)),
+            Err(e) if below(&e) => return Answer::Failure(e.to_string()),
+            Err(e) => {
+                batch.go_back(&mark);
+                failures.push(Failure {
+                    index,
+                    id: item.id.clone(),
+                    error: e.to_string(),
+                });
+            }
+        }
+    }
+    if check_only {
+        batch.go_back(&start);
+        return Answer::data(json!({
+            "check_only": true,
+            "applied": false,
+            "checked": written.len() + failures.len(),
+            "would_apply": failures.is_empty(),
+            "failures": failures,
+            "note": checked_note(&failures),
+            "near_match_check": NO_NEAR_MATCH_CHECK,
+        }));
+    }
+    if !failures.is_empty() {
+        batch.go_back(&start);
+        return Answer::BadArguments(rejected_words(&failures));
+    }
+    let mut replies = Vec::with_capacity(written.len());
+    for (record, item) in &written {
+        // Signed as the record stands once the whole batch is written, as reflow2 reads it after its commit.
+        let stands = match batch.record(&record.record_type, &record.id) {
+            Ok(Some(now)) => now,
+            Ok(None) => record.clone(),
+            Err(e) => return Answer::Failure(e.to_string()),
+        };
+        if let Err(answer) = sign(
+            batch,
+            &stands,
+            item.approver.as_deref(),
+            item.acted_at.as_deref(),
+        ) {
+            return answer;
+        }
+        let mut reply = crate::record::shape(given.design, record);
+        if !item.unset.is_empty() {
+            reply.insert("unset".into(), json!(item.unset));
+        }
+        replies.push(Value::Object(reply));
+    }
+    Answer::data(json!({
+        "applied": true,
+        "written": replies.len(),
+        "items": replies,
+        "near_match_check": NO_NEAR_MATCH_CHECK,
+    }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_null_is_a_property_to_unset_and_the_rest_are_values() {
+        let (set, unset) = split_nulls(Some(&json!({"b": null, "name": "N", "a": null}))).unwrap();
+        assert_eq!(unset, ["a", "b"]);
+        assert_eq!(set.len(), 1);
+        assert_eq!(set["name"].as_str(), Some("N"));
+        assert!(split_nulls(None).unwrap().0.is_empty());
+        assert!(split_nulls(Some(&Value::Null)).unwrap().1.is_empty());
+        assert!(
+            split_nulls(Some(&json!("name")))
+                .unwrap_err()
+                .starts_with("invalid props object: ")
+        );
+    }
+
+    #[test]
+    fn a_refused_write_names_what_its_type_accepts_or_the_types_there_are() {
+        let words = node_error(
+            "Actor",
+            "Validation error on Actor.name: required property is missing",
+        );
+        assert!(words.starts_with(
+            "Validation error on Actor.name: required property is missing\n\nActor accepts:\n  name: string \
+             (required)"
+        ));
+        let unknown = node_error("Gizmo", "Unknown node type: Gizmo");
+        assert!(unknown.starts_with("Unknown node type: Gizmo\n\nKnown node types: Actor, "));
+    }
+
+    #[test]
+    fn only_the_properties_a_type_does_not_declare_are_undeclared() {
+        let (set, _) = split_nulls(Some(&json!({"name": "N", "colour": "red"}))).unwrap();
+        assert_eq!(undeclared("Actor", &set), ["colour"]);
+        assert!(undeclared("Gizmo", &set).is_empty());
+    }
+}

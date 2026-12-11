@@ -14,7 +14,8 @@
 //! `captured/questions.json` the same for `ask_question` and `answer_question`, on 2026-12-11, in memory, three of
 //! its answers given through an acting agent; and `captured/project_start.json` the same for `genesis` and
 //! `set_closure_criterion`, on 2026-12-11, in memory, on fifteen designs, each started fresh and named in its cases'
-//! `design`. Each call is made here through the argument check and the handler, as `callpath` makes it, each in a batch of its own committed only on a reply, on
+//! `design`; and `captured/create_node.json` the same for `create_node` and `create_nodes`, on 2026-12-11, in memory,
+//! on four designs. Each call is made here through the argument check and the handler, as `callpath` makes it, each in a batch of its own committed only on a reply, on
 //! the same records. The design's id is masked on both sides. Two parts of reflow2's replies come later in
 //! flo2-core and are left out: the `cues` block, and a hint held back because the same batch already gave it (both
 //! come with `callpath`'s hints); a hint here is always given whole.
@@ -40,11 +41,12 @@ const DRAW_EDGES_FIVE: &str = include_str!("captured/draw_edges_five.json");
 const CHECKS_AND_FINDINGS: &str = include_str!("captured/checks_and_findings.json");
 const QUESTIONS: &str = include_str!("captured/questions.json");
 const PROJECT_START: &str = include_str!("captured/project_start.json");
+const CREATE_NODE: &str = include_str!("captured/create_node.json");
 
 /// reflow2's words as flo2-core gives them, where reflow2 points to a tool flo2-core does not keep: a reply names no
 /// such tool (interface 10, rule 7; the owner's word of 2026-12-09). reflow2 points to `add_contributor`,
 /// `add_inference`, `reasoning_report`, `close_increment` (in a description the argument check quotes, edited as
-/// `tools::list::EDITS` edits it) and `satisfies`.
+/// `tools::list::EDITS` edits it), `satisfies` and `relation_candidates`.
 fn kept_tools_only(captured: &str) -> String {
     let mut s = captured
         .replace(
@@ -66,6 +68,10 @@ fn kept_tools_only(captured: &str) -> String {
         .replace(
             "loop: wire satisfies to the requirement",
             "loop: wire SATISFIES to the requirement",
+        )
+        .replace(
+            " After writing, relation_candidates on a node offers the nodes it may duplicate.",
+            "",
         );
     // The argument check quotes a description with its line breaks as spaces.
     for (_, reflow2s, ours) in tools::list::EDITS {
@@ -157,7 +163,7 @@ impl Fixture {
             .unwrap()
     }
 
-    /// A record reflow2's setup made with a tool flo2-core does not serve yet, with the properties it stored.
+    /// A record reflow2's setup made, put directly with the properties it stored.
     fn put(&self, record_type: &str, id: &str, pairs: &[(&str, &str)]) {
         let mut batch = self.batch();
         let properties: Properties = pairs
@@ -795,7 +801,7 @@ fn the_typed_links_and_add_decision_answer_as_reflow2_answered() {
     }
     let captured = serde_json::to_string(&captured).unwrap();
     let out = compare(&f, &captured, &[], |label, f| {
-        // reflow2's setup for the reasoning guards, made with `create_node`, which flo2-core does not serve yet.
+        // reflow2's setup for the reasoning guards, made with `create_node`, put directly here.
         if label == "failed route premise" {
             for (id, name) in [
                 ("st:p", "The pump starts"),
@@ -1035,7 +1041,7 @@ fn draw_edges_runs_the_other_five_as_reflow2_did() {
         json!({"id": "cap:b", "name": "Order the readings",
         "description": "Readings are put in the order taken."}),
     );
-    // reflow2's setup made these with `create_node`, which flo2-core does not serve yet, with these properties.
+    // reflow2's setup made these with `create_node`, with these properties, put directly here.
     for (id, name, level) in [
         ("comp:a", "The frame", None),
         ("comp:b", "The pump", None),
@@ -1476,6 +1482,98 @@ fn the_project_start_tools_answer_as_reflow2_answered() {
         f.call("search_design", &json!({"query": "start"})).unwrap();
         out.extend(
             compare(&f, &captured, &[], project_start_setup)
+                .into_iter()
+                .map(|d| format!("[{design}] {d}")),
+        );
+    }
+    assert!(
+        out.is_empty(),
+        "{} differences:\n{}",
+        out.len(),
+        out.join("\n")
+    );
+}
+
+/// The records reflow2's setup made before each design's first case: two people who may sign.
+fn create_node_setup(label: &str, f: &Fixture) {
+    if matches!(label, "n new" | "o decision proposed" | "b two new") {
+        for (id, name) in [("who:alice", "Alice"), ("who:bob", "Bob")] {
+            f.call(
+                "create_node",
+                &json!({"node_type": "Contributor", "id": id, "props": {"name": name}}),
+            )
+            .unwrap();
+        }
+    }
+}
+
+#[test]
+fn create_node_and_create_nodes_answer_as_reflow2_answered() {
+    let mut cases: Vec<Value> = serde_json::from_str(CREATE_NODE).unwrap();
+    for case in &mut cases {
+        // The sizes of a replaced value are added by the call path's receipt (`callpath::receipt`, whose own tests
+        // hold them), and this fixture calls the handler directly.
+        if let Some(replaced) = case
+            .pointer_mut("/reply/revision/replaced")
+            .and_then(Value::as_array_mut)
+        {
+            for entry in replaced.iter_mut().filter_map(Value::as_object_mut) {
+                entry.remove("prior_chars");
+                entry.remove("after_chars");
+            }
+        }
+        // Two differences decided on the owner's word of 2026-12-11. `create_nodes`' refusal of a settle has no run
+        // of spaces in its first line, and says the items were refused when an item names an approver the design
+        // does not hold.
+        if let Some(Value::String(words)) = case.get_mut("refused") {
+            *words = words.replace(
+                "NOTHING                      was written",
+                "NOTHING was written",
+            );
+            if words
+                .contains("in this design, so nothing was written. An approver who does not exist")
+            {
+                *words = words.replace(
+                    "would settle intent with nobody's name on them, and NOTHING",
+                    "were refused, and NOTHING",
+                );
+            }
+        }
+    }
+    let mut designs: Vec<String> = Vec::new();
+    for case in &cases {
+        let design = case["design"].as_str().unwrap().to_string();
+        if !designs.contains(&design) {
+            designs.push(design);
+        }
+    }
+    assert_eq!(designs, ["one", "cas", "owner", "many"]);
+    // The other: a null sent to `create_nodes` unsets the property, as it does sent to `create_node`, and the item
+    // names it; reflow2 stored the null.
+    let ours = [(
+        "b unset",
+        Ours::Answers(vec![
+            (
+                "/items/0/properties",
+                json!({"actor_type": "user", "colour": "red", "name": "First"}),
+            ),
+            ("/items/0/unset", json!(["description"])),
+        ]),
+    )];
+    let mut out = Vec::new();
+    for design in designs {
+        let these: Vec<Value> = cases
+            .iter()
+            .filter(|c| c["design"] == design.as_str())
+            .cloned()
+            .collect();
+        let captured = serde_json::to_string(&these).unwrap().replace(
+            "this server (0.105.0)",
+            &format!("this server ({})", env!("CARGO_PKG_VERSION")),
+        );
+        let f = Fixture::new();
+        out.extend(
+            compare(&f, &captured, &ours, create_node_setup)
                 .into_iter()
                 .map(|d| format!("[{design}] {d}")),
         );

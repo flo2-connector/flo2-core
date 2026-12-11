@@ -169,11 +169,14 @@ fn one_types_answer_says_its_links_its_properties_and_which_served_tool_writes_i
         ])
     );
 
-    // A type no served tool writes says so with an empty list. reflow2 adds that `create_node` does; that is
-    // said only once `create_node` is served (interface 10, rule 7).
+    // A type no served tool writes says so with an empty list, and that `create_node` does, as reflow2 says it.
     let cmp = ok(json!({"node_type": "Component"}));
     assert_eq!(cmp["written_by"], json!([]));
-    assert!(cmp.get("no_typed_writer").is_none(), "{cmp:#}");
+    assert_eq!(
+        cmp["no_typed_writer"],
+        "No typed tool writes this type; `create_node` does, validated against its properties.",
+        "{cmp:#}"
+    );
     assert!(
         cmp["outgoing"]
             .as_array()
@@ -445,7 +448,7 @@ fn strip_prose(v: &Value) -> Value {
 #[test]
 fn every_tools_brief_form_keeps_every_structural_fact_and_fits_the_budget() {
     let served = tools::served::served();
-    assert_eq!(served.len(), 37);
+    assert_eq!(served.len(), 39);
     let mut failures = Vec::new();
     for tool in served {
         let name = tool.entry.name.as_str();
@@ -539,9 +542,6 @@ fn describe_schema_refuses_a_tool_mixed_with_the_vocabulary_full_alone_and_a_too
         "{e}"
     );
     // A tool flo2-core keeps but does not serve yet is not described either.
-    let e = describe(json!({"tool": "create_node"})).expect_err("refused");
-    assert!(
-        e.starts_with("no tool named `create_node` is served"),
-        "{e}"
-    );
+    let e = describe(json!({"tool": "get_skill"})).expect_err("refused");
+    assert!(e.starts_with("no tool named `get_skill` is served"), "{e}");
 }

@@ -347,9 +347,8 @@ fn provenance_note(doc: &ExportDocument, check_only: bool) -> Option<String> {
     })
 }
 
-/// What an import removed from records the design held (reflow2's words). reflow2 also offers to write the edits
-/// with `create_nodes`, a kept tool not served yet: that part is left out until it is (interface 10, rule 7), and
-/// the check of the tools' words holds this place until then.
+/// What an import removed from records the design held (reflow2's words). The offer to write the edits with
+/// `create_nodes` was left out until that tool was served (interface 10, rule 7); it is served from build 4 of 8.
 fn removed_note(
     removed: &BTreeMap<String, usize>,
     nodes: usize,
@@ -365,7 +364,8 @@ fn removed_note(
              already holds; this was a check, and nothing was removed. A document states each \
              node whole, so what it leaves out is removed. `properties_removed` counts them by \
              Type.property and `removed_from` names a few. If the document is meant to EDIT \
-             those nodes, import it with `merge: true`, which keeps what a call leaves out."
+             those nodes, import it with `merge: true` (or write the edits with create_nodes), \
+             which keeps what a call leaves out."
         ));
     }
     Some(format!(
@@ -374,7 +374,8 @@ fn removed_note(
          an export→import round trip reproduces a design and how a document drops a property. \
          `properties_removed` counts them by Type.property and `removed_from` names a few. If \
          the document was meant to EDIT those nodes, restore them from your last export, then \
-         import with `merge: true`, which keeps what a call leaves out."
+         import with `merge: true` (or write the edits with create_nodes), which keeps what a \
+         call leaves out."
     ))
 }
 

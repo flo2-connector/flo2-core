@@ -507,6 +507,19 @@ fn measure(size: usize) -> Measured {
         "set_closure_criterion",
         json!({"project_id": "proj:valves", "legs": ["traceability", "budgets"], "threshold": 90}),
     );
+    // Build 4's records of any type: a standard recorded, then several records at once, one of them a decision
+    // settled and signed. Its revise is below.
+    write(
+        "create_node",
+        json!({"node_type": "EnvironmentRule", "id": "env:ifc", "props": {"name": "Models are IFC",
+        "rule_type": "standard", "statement": "Every building model is an IFC 4 file."}}),
+    );
+    write(
+        "create_nodes",
+        json!({"nodes": [{"node_type": "Actor", "id": "act:visitor", "props": {"name": "Visitor"}},
+        {"node_type": "Decision", "id": "dec:brass", "props": {"name": "Valves are brass",
+        "decision": "Valves are brass.", "status": "accepted"}, "approver": "who:tester"}]}),
+    );
     held.insert(
         "genesis, already started",
         call(
@@ -514,6 +527,17 @@ fn measure(size: usize) -> Measured {
             &design,
             "genesis",
             json!({"project_id": "proj:other", "name": "Another rig"}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "create_node, a revise",
+        call(
+            &program,
+            &design,
+            "create_node",
+            json!({"node_type": "EnvironmentRule", "id": "env:ifc",
+            "props": {"statement": "Every building model is an IFC 4.3 file.", "authority": "buildingSMART"}}),
             &tester,
         ),
     );

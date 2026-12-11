@@ -4,7 +4,7 @@
 //! adds `scan_nodes`, `describe_schema` and `search_design`; build 4 adds the writing tools, one unit at a time,
 //! starting with the requirement unit, then the capability and constraint units and the decision unit's moves,
 //! the epoch, release, artifact and change-event units, the typed links with `add_decision`, the check and finding
-//! units, the question unit, and the project-start unit.
+//! units, the question unit, the project-start unit, and the writes of a record of any type.
 
 use std::sync::OnceLock;
 
@@ -85,7 +85,7 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 37] = [
+        let handlers: [(&str, Handler); 39] = [
             (
                 "add_capability",
                 Handler::Writes(crate::on_kinds::capability::add_capability),
@@ -115,6 +115,14 @@ pub fn served() -> &'static [Tool] {
                 Handler::Writes(crate::on_kinds::epoch::release_includes_all),
             ),
             ("create_edge", Handler::Writes(crate::on_links::create_edge)),
+            (
+                "create_node",
+                Handler::Writes(crate::on_graph::records::create_node),
+            ),
+            (
+                "create_nodes",
+                Handler::Writes(crate::on_graph::records::create_nodes),
+            ),
             (
                 "describe_schema",
                 Handler::Reads(crate::on_the_rest::describe_schema),
@@ -289,10 +297,12 @@ mod tests {
             "answer_question",
             "genesis",
             "set_closure_criterion",
+            "create_node",
+            "create_nodes",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 37);
+        assert_eq!(names.len(), 39);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) => Access::Reads,
