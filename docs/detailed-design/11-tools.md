@@ -377,6 +377,12 @@ S4), against the fourteen kept skills (`skills::NAMES`) and the 66 kept tools, s
 decided that day; the refusal is reflow2's, naming the nearest of those names, without its pointer to `list_skills`
 (rule 7).
 
+On 2026-12-11 the question tools were served (`on_kinds::question`). `answer_question`'s handler refuses a call that
+names neither `gap_id` nor `question_id` before it asks the question unit, since those words name `open_questions`
+only once it is served; `ask_question`'s `loop` is built from reflow2's parts, each said only while its tool is
+served, so it is reflow2's sentence once `open_questions` and `loop_status` are (`loop_sentence`). With these two,
+`describe_schema` names both as the tools that write a question.
+
 On 2026-12-08 the owner also settled what `describe_schema` asked about one tool says of lessons until build 6 of 8
 brings them: reflow2's shape (`count` 0, `items` empty), with `none_because` saying this build does not read a
 design's lessons yet, so none is listed whether or not the design holds one. The difference is listed in interface 10,

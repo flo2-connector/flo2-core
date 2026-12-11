@@ -1,0 +1,1180 @@
+[
+ {
+  "label": "a none at all",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:none",
+   "answer": "Nobody asked."
+  },
+  "refused": "no recorded question for question:none; this design has no questions at all"
+ },
+ {
+  "label": "q minimal",
+  "tool": "ask_question",
+  "args": {
+   "question": "Which foundations do you take as given?",
+   "asked_of": "who:alice",
+   "about": [
+    "cap:a"
+   ]
+  },
+  "reply": {
+   "about": [
+    "cap:a"
+   ],
+   "asked_of": "who:alice",
+   "loop": "it waits like any question put to a person: open_questions lists it, loop_status counts it, and answer_question with `answered_by` closes it",
+   "origin": "asker",
+   "question_id": "question:asked-which-foundations-do-you-take-as-given-f0b59f",
+   "status": "asked"
+  }
+ },
+ {
+  "label": "q whole",
+  "tool": "ask_question",
+  "args": {
+   "id": "question:keep",
+   "question": "How long is a reading kept?",
+   "asked_of": "who:alice",
+   "about": [
+    "cap:a",
+    "req:a"
+   ],
+   "context_setter": "The store keeps every reading.",
+   "batch": "round-1",
+   "asked_at": "2026-12-10T09:00:00Z"
+  },
+  "reply": {
+   "about": [
+    "cap:a",
+    "req:a"
+   ],
+   "asked_of": "who:alice",
+   "batch": "round-1",
+   "batch_position": 1,
+   "loop": "it waits like any question put to a person: open_questions lists it, loop_status counts it, and answer_question with `answered_by` closes it",
+   "origin": "asker",
+   "question_id": "question:keep",
+   "status": "asked"
+  }
+ },
+ {
+  "label": "q second in batch",
+  "tool": "ask_question",
+  "args": {
+   "id": "question:units",
+   "question": "In which units is a reading kept?",
+   "asked_of": "who:bob",
+   "about": [
+    "req:a"
+   ],
+   "batch": "round-1"
+  },
+  "reply": {
+   "about": [
+    "req:a"
+   ],
+   "asked_of": "who:bob",
+   "batch": "round-1",
+   "batch_position": 2,
+   "loop": "it waits like any question put to a person: open_questions lists it, loop_status counts it, and answer_question with `answered_by` closes it",
+   "origin": "asker",
+   "question_id": "question:units",
+   "status": "asked"
+  }
+ },
+ {
+  "label": "q again same batch",
+  "tool": "ask_question",
+  "args": {
+   "id": "question:keep",
+   "question": "How long is a reading kept?",
+   "asked_of": "who:alice",
+   "about": [
+    "cap:a"
+   ],
+   "batch": "round-1"
+  },
+  "reply": {
+   "about": [
+    "cap:a"
+   ],
+   "asked_of": "who:alice",
+   "batch": "round-1",
+   "batch_position": 1,
+   "loop": "it waits like any question put to a person: open_questions lists it, loop_status counts it, and answer_question with `answered_by` closes it",
+   "origin": "asker",
+   "question_id": "question:keep",
+   "status": "asked"
+  }
+ },
+ {
+  "label": "q again new batch",
+  "tool": "ask_question",
+  "args": {
+   "id": "question:keep",
+   "question": "How long is a reading kept?",
+   "asked_of": "who:bob",
+   "about": [
+    "cap:a"
+   ],
+   "batch": "round-2"
+  },
+  "reply": {
+   "about": [
+    "cap:a"
+   ],
+   "asked_of": "who:bob",
+   "batch": "round-2",
+   "batch_position": 1,
+   "loop": "it waits like any question put to a person: open_questions lists it, loop_status counts it, and answer_question with `answered_by` closes it",
+   "origin": "asker",
+   "question_id": "question:keep",
+   "status": "asked"
+  }
+ },
+ {
+  "label": "q again no batch",
+  "tool": "ask_question",
+  "args": {
+   "id": "question:keep",
+   "question": "How long is a reading kept?",
+   "asked_of": "who:bob",
+   "about": [
+    "cap:a"
+   ]
+  },
+  "reply": {
+   "about": [
+    "cap:a"
+   ],
+   "asked_of": "who:bob",
+   "batch": "round-2",
+   "batch_position": 1,
+   "loop": "it waits like any question put to a person: open_questions lists it, loop_status counts it, and answer_question with `answered_by` closes it",
+   "origin": "asker",
+   "question_id": "question:keep",
+   "status": "asked"
+  }
+ },
+ {
+  "label": "q other words",
+  "tool": "ask_question",
+  "args": {
+   "id": "question:keep",
+   "question": "How long are readings kept?",
+   "asked_of": "who:alice",
+   "about": [
+    "cap:a"
+   ]
+  },
+  "refused": "Validation error on Question.question: 'question:keep' was put in other words (\"How long is a reading kept?\"), and a question's wording never changes once asked — its answer was given to those words. Ask the new question under an id of its own, and withdraw the old one (withdraw_question) if events overtook it."
+ },
+ {
+  "label": "q empty",
+  "tool": "ask_question",
+  "args": {
+   "question": "   ",
+   "asked_of": "who:alice",
+   "about": [
+    "cap:a"
+   ]
+  },
+  "refused": "Validation error on Question.question: the question is empty: say what you are asking, in the words the person will read"
+ },
+ {
+  "label": "q nobody",
+  "tool": "ask_question",
+  "args": {
+   "question": "Who reads it?",
+   "asked_of": "who:carol",
+   "about": [
+    "cap:a"
+   ]
+  },
+  "refused": "Validation error on Contributor.contributor_id: no Contributor 'who:carol' exists yet, so there is nobody to put the question to. CALL `add_contributor` FIRST with id 'who:carol', then call `ask_question` again. (reflow2 will not invent the person: authorship nobody declared is a name no colleague can ask about.)"
+ },
+ {
+  "label": "q actor",
+  "tool": "ask_question",
+  "args": {
+   "question": "Who reads it?",
+   "asked_of": "act:visitor",
+   "about": [
+    "cap:a"
+   ]
+  },
+  "refused": "Validation error on Contributor.contributor_id: 'act:visitor' EXISTS BUT IS AN Actor, and `ask_question` needs a Contributor — so this is a wrong TYPE, not a wrong id, and looking for a better id will not find one. The two are different on purpose: an Actor is a role the DESIGNED SYSTEM interacts with, a Contributor is a person who works on the design. To put the question to, call `add_contributor` for the human (its id may differ from 'act:visitor'), then call `ask_question` again with that id."
+ },
+ {
+  "label": "q display name",
+  "tool": "ask_question",
+  "args": {
+   "question": "Who reads it?",
+   "asked_of": "Alice",
+   "about": [
+    "cap:a"
+   ]
+  },
+  "refused": "Validation error on Contributor.contributor_id: no Contributor has the id 'Alice', so there is nobody to put the question to. `Alice` is the display name of Contributor `who:alice`: pass its id, `who:alice`. A Contributor is named by its id, never by its display name, so that the record names one person for certain."
+ },
+ {
+  "label": "q about empty",
+  "tool": "ask_question",
+  "args": {
+   "question": "Who reads it?",
+   "asked_of": "who:alice",
+   "about": []
+  },
+  "refused": "Validation error on Question.about: a question of your own is ABOUT something in the design: name at least one node it concerns, so the person can open what it asks about and the question is found from that node"
+ },
+ {
+  "label": "q about unknown",
+  "tool": "ask_question",
+  "args": {
+   "question": "Who reads it?",
+   "asked_of": "who:alice",
+   "about": [
+    "cap:a",
+    "cap:none"
+   ]
+  },
+  "refused": "Validation error on Question.about: 'cap:none' names no node in this design, so the question cannot be linked to it. Check the id (search_design finds a node by what it says). Nothing was recorded."
+ },
+ {
+  "label": "q gap id",
+  "tool": "ask_question",
+  "args": {
+   "id": "question:gap-one",
+   "question": "Is a reading kept after a restart?",
+   "asked_of": "who:alice",
+   "about": [
+    "cap:a"
+   ]
+  },
+  "refused": "Validation error on Question.id: 'question:gap-one' is a question a gap raised; give your own question an id of its own"
+ },
+ {
+  "label": "q blank id",
+  "tool": "ask_question",
+  "args": {
+   "id": "  ",
+   "question": "Is the store backed up?",
+   "asked_of": "who:alice",
+   "about": [
+    "cap:a"
+   ]
+  },
+  "reply": {
+   "about": [
+    "cap:a"
+   ],
+   "asked_of": "who:alice",
+   "loop": "it waits like any question put to a person: open_questions lists it, loop_status counts it, and answer_question with `answered_by` closes it",
+   "origin": "asker",
+   "question_id": "question:asked-is-the-store-backed-up-094bc1",
+   "status": "asked"
+  }
+ },
+ {
+  "label": "q trimmed",
+  "tool": "ask_question",
+  "args": {
+   "question": "  Is the store mirrored?  ",
+   "asked_of": "who:alice",
+   "about": [
+    "cap:a"
+   ]
+  },
+  "reply": {
+   "about": [
+    "cap:a"
+   ],
+   "asked_of": "who:alice",
+   "loop": "it waits like any question put to a person: open_questions lists it, loop_status counts it, and answer_question with `answered_by` closes it",
+   "origin": "asker",
+   "question_id": "question:asked-is-the-store-mirrored-ccdccc",
+   "status": "asked"
+  }
+ },
+ {
+  "label": "q trimmed id",
+  "tool": "ask_question",
+  "args": {
+   "id": " question:mirror ",
+   "question": "Is the store mirrored twice?",
+   "asked_of": "who:alice",
+   "about": [
+    "cap:a"
+   ]
+  },
+  "reply": {
+   "about": [
+    "cap:a"
+   ],
+   "asked_of": "who:alice",
+   "loop": "it waits like any question put to a person: open_questions lists it, loop_status counts it, and answer_question with `answered_by` closes it",
+   "origin": "asker",
+   "question_id": "question:mirror",
+   "status": "asked"
+  }
+ },
+ {
+  "label": "q about twice",
+  "tool": "ask_question",
+  "args": {
+   "id": "question:twice",
+   "question": "Twice about one?",
+   "asked_of": "who:alice",
+   "about": [
+    "cap:a",
+    "cap:a"
+   ]
+  },
+  "reply": {
+   "about": [
+    "cap:a",
+    "cap:a"
+   ],
+   "asked_of": "who:alice",
+   "loop": "it waits like any question put to a person: open_questions lists it, loop_status counts it, and answer_question with `answered_by` closes it",
+   "origin": "asker",
+   "question_id": "question:twice",
+   "status": "asked"
+  }
+ },
+ {
+  "label": "q null batch",
+  "tool": "ask_question",
+  "args": {
+   "id": "question:nullb",
+   "question": "A null batch?",
+   "asked_of": "who:alice",
+   "about": [
+    "cap:a"
+   ],
+   "batch": null
+  },
+  "reply": {
+   "about": [
+    "cap:a"
+   ],
+   "asked_of": "who:alice",
+   "loop": "it waits like any question put to a person: open_questions lists it, loop_status counts it, and answer_question with `answered_by` closes it",
+   "origin": "asker",
+   "question_id": "question:nullb",
+   "status": "asked"
+  }
+ },
+ {
+  "label": "q echo node",
+  "tool": "ask_question",
+  "args": {
+   "id": "question:echo",
+   "question": "Echoed whole?",
+   "asked_of": "who:alice",
+   "about": [
+    "cap:a"
+   ],
+   "echo": "node"
+  },
+  "reply": {
+   "about": [
+    "cap:a"
+   ],
+   "asked_of": "who:alice",
+   "loop": "it waits like any question put to a person: open_questions lists it, loop_status counts it, and answer_question with `answered_by` closes it",
+   "origin": "asker",
+   "question_id": "question:echo",
+   "status": "asked"
+  }
+ },
+ {
+  "label": "q unknown arg",
+  "tool": "ask_question",
+  "args": {
+   "question": "Unknown?",
+   "asked_of": "who:alice",
+   "about": [
+    "cap:a"
+   ],
+   "urgency": "high"
+  },
+  "refused": "`ask_question` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `urgency` is not a parameter of this tool; it takes `about`, `asked_at`, `asked_of`, `batch`, `context_setter`, `echo`, `id`, `question`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n"
+ },
+ {
+  "label": "q no about",
+  "tool": "ask_question",
+  "args": {
+   "question": "No about?",
+   "asked_of": "who:alice"
+  },
+  "refused": "`ask_question` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `about` is required and was not given: a list, each item a string. — The nodes it is about, by id — at least one. Each is linked (ASKS_ABOUT), so the person opens what the question concerns and the question is found from it. An id the design does not hold is refused.\nAlready passed: `question`, `asked_of`.\n"
+ },
+ {
+  "label": "q about a string",
+  "tool": "ask_question",
+  "args": {
+   "question": "A string about?",
+   "asked_of": "who:alice",
+   "about": "cap:a"
+  },
+  "refused": "`ask_question` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `about`: expected a list, each item a string; got the string \"cap:a\". — The nodes it is about, by id — at least one. Each is linked (ASKS_ABOUT), so the person opens what the question concerns and the question is found from it. An id the design does not hold is refused.\n"
+ },
+ {
+  "label": "q long words",
+  "tool": "ask_question",
+  "args": {
+   "question": "Which of the many foundations that the readings rest on, one by one and in order, do you take as given without proof?",
+   "asked_of": "who:alice",
+   "about": [
+    "cap:a"
+   ]
+  },
+  "reply": {
+   "about": [
+    "cap:a"
+   ],
+   "asked_of": "who:alice",
+   "loop": "it waits like any question put to a person: open_questions lists it, loop_status counts it, and answer_question with `answered_by` closes it",
+   "origin": "asker",
+   "question_id": "question:asked-which-of-the-many-foundations-that-the-readings-f4b171",
+   "status": "asked"
+  }
+ },
+ {
+  "label": "get keep",
+  "tool": "get_node",
+  "args": {
+   "id": "question:keep",
+   "include_edges": {
+    "direction": "out"
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "ASKS_ABOUT": {
+      "in": 0,
+      "out": 2
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "out",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "ASKS_ABOUT",
+      "from_id": "question:keep",
+      "other": {
+       "name": "Store each reading",
+       "node_id": "cap:a",
+       "node_type": "Capability"
+      },
+      "properties": {
+       "note": "what the asker's own question is about"
+      },
+      "to_id": "cap:a"
+     },
+     {
+      "direction": "out",
+      "edge_type": "ASKS_ABOUT",
+      "from_id": "question:keep",
+      "other": {
+       "name": "No reading is lost",
+       "node_id": "req:a",
+       "node_type": "Requirement"
+      },
+      "properties": {
+       "note": "what the asker's own question is about"
+      },
+      "to_id": "req:a"
+     }
+    ],
+    "matched": 2,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 2,
+    "total": 2,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "question:keep",
+    "node_type": "Question",
+    "properties": {
+     "asked_at": "2026-12-10T09:00:00Z",
+     "asked_of": "who:bob",
+     "batch": "round-2",
+     "batch_position": 1,
+     "question": "How long is a reading kept?",
+     "rephrase_degraded": false,
+     "status": "asked"
+    }
+   }
+  }
+ },
+ {
+  "label": "a no id",
+  "tool": "answer_question",
+  "args": {
+   "answer": "Yes."
+  },
+  "refused": "answer_question needs `gap_id` or `question_id` — open_questions returns both on every item; pass either."
+ },
+ {
+  "label": "a minimal",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:units",
+   "answer": "In millivolts."
+  },
+  "reply": {
+   "answered": true,
+   "answered_by_note": "this answer carries nobody's name: no `answered_by` was passed, so the record says nobody said who answered, rather than crediting the chat user. Pass `answered_by` (a Contributor) when you know whose answer it is.",
+   "question": "question:units",
+   "record_note": "no `record` was named, so this answer reached the design as text only. When it becomes a Decision, Requirement or Capability, pass that id as `record` here (or draw `answers` from it) so a later session can tell it was written in."
+  }
+ },
+ {
+  "label": "a by gap",
+  "tool": "answer_question",
+  "args": {
+   "gap_id": "gap:gap-one",
+   "answer": "Yes, it is.",
+   "answered_by": "who:alice"
+  },
+  "reply": {
+   "answered": true,
+   "answered_by": "who:alice",
+   "question": "gap:gap-one",
+   "record_note": "no `record` was named, so this answer reached the design as text only. When it becomes a Decision, Requirement or Capability, pass that id as `record` here (or draw `answers` from it) so a later session can tell it was written in."
+  }
+ },
+ {
+  "label": "a gap id holds the question id",
+  "tool": "answer_question",
+  "args": {
+   "gap_id": "question:twice",
+   "answer": "Once is enough.",
+   "answered_by": "who:bob",
+   "answered_at": "2026-12-10"
+  },
+  "reply": {
+   "answered": true,
+   "answered_by": "who:bob",
+   "question": "question:twice",
+   "record_note": "no `record` was named, so this answer reached the design as text only. When it becomes a Decision, Requirement or Capability, pass that id as `record` here (or draw `answers` from it) so a later session can tell it was written in."
+  }
+ },
+ {
+  "label": "a unknown",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:none",
+   "answer": "Nobody asked."
+  },
+  "refused": "no recorded question for question:none; known question id(s): question:asked-is-the-store-backed-up-094bc1, question:asked-is-the-store-mirrored-ccdccc, question:asked-which-foundations-do-you-take-as-given-f0b59f, question:asked-which-of-the-many-foundations-that-the-readings-f4b171, question:echo, question:gap-one, question:keep, question:mirror, question:nullb, question:twice, question:units"
+ },
+ {
+  "label": "a unknown gap",
+  "tool": "answer_question",
+  "args": {
+   "gap_id": "gap:none",
+   "answer": "Nobody asked."
+  },
+  "refused": "no recorded question for gap:none; known question id(s): question:asked-is-the-store-backed-up-094bc1, question:asked-is-the-store-mirrored-ccdccc, question:asked-which-foundations-do-you-take-as-given-f0b59f, question:asked-which-of-the-many-foundations-that-the-readings-f4b171, question:echo, question:gap-one, question:keep, question:mirror, question:nullb, question:twice, question:units"
+ },
+ {
+  "label": "a by nobody",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:keep",
+   "answer": "A year.",
+   "answered_by": "who:carol"
+  },
+  "refused": "Validation error on Contributor.contributor_id: no Contributor 'who:carol' exists yet, so there is nobody to record as the answerer. CALL `add_contributor` FIRST with id 'who:carol', then call `answered_by` again. (reflow2 will not invent the person: authorship nobody declared is a name no colleague can ask about.)"
+ },
+ {
+  "label": "a by actor",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:keep",
+   "answer": "A year.",
+   "answered_by": "act:visitor"
+  },
+  "refused": "Validation error on Contributor.contributor_id: 'act:visitor' EXISTS BUT IS AN Actor, and `answered_by` needs a Contributor — so this is a wrong TYPE, not a wrong id, and looking for a better id will not find one. The two are different on purpose: an Actor is a role the DESIGNED SYSTEM interacts with, a Contributor is a person who works on the design. To record as the answerer, call `add_contributor` for the human (its id may differ from 'act:visitor'), then call `answered_by` again with that id."
+ },
+ {
+  "label": "a by display name",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:keep",
+   "answer": "A year.",
+   "answered_by": "Alice"
+  },
+  "refused": "Validation error on Contributor.contributor_id: no Contributor has the id 'Alice', so there is nobody to record as the answerer. `Alice` is the display name of Contributor `who:alice`: pass its id, `who:alice`. A Contributor is named by its id, never by its display name, so that the record names one person for certain."
+ },
+ {
+  "label": "a record unknown",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:keep",
+   "answer": "A year.",
+   "record": "dec:none"
+  },
+  "refused": "no node with id \"dec:none\" exists under any type, so `record_type` cannot be resolved from it. Check the id; if you meant to CREATE this node, use its constructor."
+ },
+ {
+  "label": "a record unknown typed",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:keep",
+   "answer": "A year.",
+   "record": "dec:none",
+   "record_type": "Decision"
+  },
+  "refused": "Validation error on Question.record: no Decision 'dec:none' in this design, so the answer was NOT recorded: the record it became has to exist before it can say it answered the question. Create it first, or omit `record` and draw `answers` later."
+ },
+ {
+  "label": "a record wrong type",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:keep",
+   "answer": "A year.",
+   "record": "dec:a",
+   "record_type": "Requirement"
+  },
+  "refused": "Validation error on Question.record: no Requirement 'dec:a' in this design, so the answer was NOT recorded: the record it became has to exist before it can say it answered the question. Create it first, or omit `record` and draw `answers` later."
+ },
+ {
+  "label": "a record",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:keep",
+   "answer": "A year.",
+   "answered_by": "who:alice",
+   "answered_at": "2026-12-10",
+   "record": "dec:a",
+   "note": "The decision says one year."
+  },
+  "reply": {
+   "answered": true,
+   "answered_by": "who:alice",
+   "answers_drawn_from": "dec:a",
+   "question": "question:keep"
+  }
+ },
+ {
+  "label": "a also",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:keep",
+   "answer": "A year, and the store says so.",
+   "answered_by": "who:alice",
+   "record": "dec:a",
+   "also_records": [
+    "req:a",
+    "cap:a"
+   ],
+   "note": "Each holds the year."
+  },
+  "reply": {
+   "answered": true,
+   "answered_by": "who:alice",
+   "answers_also_drawn_from": [
+    "req:a",
+    "cap:a"
+   ],
+   "answers_drawn_from": "dec:a",
+   "question": "question:keep"
+  }
+ },
+ {
+  "label": "a also unknown",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:keep",
+   "answer": "A year.",
+   "also_records": [
+    "req:a",
+    "req:none"
+   ]
+  },
+  "refused": "no node with id \"req:none\" exists under any type, so `also_records` cannot be resolved from it. Check the id; if you meant to CREATE this node, use its constructor."
+ },
+ {
+  "label": "get keep answered",
+  "tool": "get_node",
+  "args": {
+   "id": "question:keep",
+   "include_edges": {
+    "direction": "in",
+    "edge_types": [
+     "ANSWERS"
+    ]
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "ANSWERS": {
+      "in": 3,
+      "out": 0
+     },
+     "ASKS_ABOUT": {
+      "in": 0,
+      "out": 2
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "in",
+     "edge_types": [
+      "ANSWERS"
+     ],
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 2,
+    "items": [
+     {
+      "direction": "in",
+      "edge_type": "ANSWERS",
+      "from_id": "cap:a",
+      "other": {
+       "name": "Store each reading",
+       "node_id": "cap:a",
+       "node_type": "Capability"
+      },
+      "properties": {
+       "note": "Each holds the year."
+      },
+      "to_id": "question:keep"
+     },
+     {
+      "direction": "in",
+      "edge_type": "ANSWERS",
+      "from_id": "dec:a",
+      "other": {
+       "name": "Readings are kept a year",
+       "node_id": "dec:a",
+       "node_type": "Decision"
+      },
+      "properties": {
+       "note": "Each holds the year."
+      },
+      "to_id": "question:keep"
+     },
+     {
+      "direction": "in",
+      "edge_type": "ANSWERS",
+      "from_id": "req:a",
+      "other": {
+       "name": "No reading is lost",
+       "node_id": "req:a",
+       "node_type": "Requirement"
+      },
+      "properties": {
+       "note": "Each holds the year."
+      },
+      "to_id": "question:keep"
+     }
+    ],
+    "matched": 3,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 3,
+    "total": 5,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "question:keep",
+    "node_type": "Question",
+    "properties": {
+     "answer": "A year, and the store says so.",
+     "answered_by": "who:alice",
+     "asked_at": "2026-12-10T09:00:00Z",
+     "asked_of": "who:bob",
+     "batch": "round-2",
+     "batch_position": 1,
+     "question": "How long is a reading kept?",
+     "rephrase_degraded": false,
+     "status": "answered"
+    }
+   }
+  }
+ },
+ {
+  "label": "a again nobody",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:keep",
+   "answer": "Two years now."
+  },
+  "reply": {
+   "answered": true,
+   "answered_by_note": "this answer carries nobody's name: no `answered_by` was passed, so the record says nobody said who answered, rather than crediting the chat user. Pass `answered_by` (a Contributor) when you know whose answer it is.",
+   "question": "question:keep",
+   "record_note": "no `record` was named, so this answer reached the design as text only. When it becomes a Decision, Requirement or Capability, pass that id as `record` here (or draw `answers` from it) so a later session can tell it was written in."
+  }
+ },
+ {
+  "label": "get keep cleared",
+  "tool": "get_node",
+  "args": {
+   "id": "question:keep"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "question:keep",
+    "node_type": "Question",
+    "properties": {
+     "answer": "Two years now.",
+     "asked_at": "2026-12-10T09:00:00Z",
+     "asked_of": "who:bob",
+     "batch": "round-2",
+     "batch_position": 1,
+     "question": "How long is a reading kept?",
+     "rephrase_degraded": false,
+     "status": "answered"
+    }
+   }
+  }
+ },
+ {
+  "label": "a when without who",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:mirror",
+   "answer": "Yes.",
+   "answered_at": "2026-12-11"
+  },
+  "reply": {
+   "answered": true,
+   "answered_by_note": "this answer carries nobody's name: no `answered_by` was passed, so the record says nobody said who answered, rather than crediting the chat user. Pass `answered_by` (a Contributor) when you know whose answer it is.",
+   "question": "question:mirror",
+   "record_note": "no `record` was named, so this answer reached the design as text only. When it becomes a Decision, Requirement or Capability, pass that id as `record` here (or draw `answers` from it) so a later session can tell it was written in."
+  }
+ },
+ {
+  "label": "a both ids",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:mirror",
+   "gap_id": "gap:none",
+   "answer": "Yes, twice."
+  },
+  "reply": {
+   "answered": true,
+   "answered_by_note": "this answer carries nobody's name: no `answered_by` was passed, so the record says nobody said who answered, rather than crediting the chat user. Pass `answered_by` (a Contributor) when you know whose answer it is.",
+   "question": "question:mirror",
+   "record_note": "no `record` was named, so this answer reached the design as text only. When it becomes a Decision, Requirement or Capability, pass that id as `record` here (or draw `answers` from it) so a later session can tell it was written in."
+  }
+ },
+ {
+  "label": "a empty answer",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:nullb",
+   "answer": ""
+  },
+  "reply": {
+   "answered": true,
+   "answered_by_note": "this answer carries nobody's name: no `answered_by` was passed, so the record says nobody said who answered, rather than crediting the chat user. Pass `answered_by` (a Contributor) when you know whose answer it is.",
+   "question": "question:nullb",
+   "record_note": "no `record` was named, so this answer reached the design as text only. When it becomes a Decision, Requirement or Capability, pass that id as `record` here (or draw `answers` from it) so a later session can tell it was written in."
+  }
+ },
+ {
+  "label": "a no answer",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:nullb"
+  },
+  "refused": "`answer_question` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `answer` is required and was not given: a string. — What was said in reply, in the answerer's own words.\n"
+ },
+ {
+  "label": "a unknown arg",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:nullb",
+   "answer": "x",
+   "urgency": "high"
+  },
+  "refused": "`answer_question` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `urgency` is not a parameter of this tool; it takes `also_records`, `answer`, `answered_at`, `answered_by`, `echo`, `gap_id`, `note`, `question_id`, `record`, `record_type`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n"
+ },
+ {
+  "label": "a echo node",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:echo",
+   "answer": "Whole.",
+   "echo": "node"
+  },
+  "reply": {
+   "answered": true,
+   "answered_by_note": "this answer carries nobody's name: no `answered_by` was passed, so the record says nobody said who answered, rather than crediting the chat user. Pass `answered_by` (a Contributor) when you know whose answer it is.",
+   "question": "question:echo",
+   "record_note": "no `record` was named, so this answer reached the design as text only. When it becomes a Decision, Requirement or Capability, pass that id as `record` here (or draw `answers` from it) so a later session can tell it was written in."
+  }
+ },
+ {
+  "label": "a record no note",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:twice",
+   "answer": "Once.",
+   "record": "req:a"
+  },
+  "reply": {
+   "answered": true,
+   "answered_by_note": "this answer carries nobody's name: no `answered_by` was passed, so the record says nobody said who answered, rather than crediting the chat user. Pass `answered_by` (a Contributor) when you know whose answer it is.",
+   "answers_drawn_from": "req:a",
+   "question": "question:twice"
+  }
+ },
+ {
+  "label": "a also only",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:mirror",
+   "answer": "Twice.",
+   "also_records": [
+    "cap:a"
+   ]
+  },
+  "reply": {
+   "answered": true,
+   "answered_by_note": "this answer carries nobody's name: no `answered_by` was passed, so the record says nobody said who answered, rather than crediting the chat user. Pass `answered_by` (a Contributor) when you know whose answer it is.",
+   "answers_also_drawn_from": [
+    "cap:a"
+   ],
+   "question": "question:mirror",
+   "record_note": "no `record` was named, so this answer reached the design as text only. When it becomes a Decision, Requirement or Capability, pass that id as `record` here (or draw `answers` from it) so a later session can tell it was written in."
+  }
+ },
+ {
+  "label": "a also empty",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:mirror",
+   "answer": "Twice again.",
+   "also_records": []
+  },
+  "reply": {
+   "answered": true,
+   "answered_by_note": "this answer carries nobody's name: no `answered_by` was passed, so the record says nobody said who answered, rather than crediting the chat user. Pass `answered_by` (a Contributor) when you know whose answer it is.",
+   "question": "question:mirror",
+   "record_note": "no `record` was named, so this answer reached the design as text only. When it becomes a Decision, Requirement or Capability, pass that id as `record` here (or draw `answers` from it) so a later session can tell it was written in."
+  }
+ },
+ {
+  "label": "a through an agent",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:nullb",
+   "answer": "Through the agent.",
+   "answered_by": "who:alice"
+  },
+  "meta": {
+   "reflow2/acting_agent": "who:bot"
+  },
+  "reply": {
+   "answered": true,
+   "answered_by": "who:alice",
+   "question": "question:nullb",
+   "record_note": "no `record` was named, so this answer reached the design as text only. When it becomes a Decision, Requirement or Capability, pass that id as `record` here (or draw `answers` from it) so a later session can tell it was written in."
+  }
+ },
+ {
+  "label": "get bot",
+  "tool": "get_node",
+  "args": {
+   "id": "who:bot",
+   "include_edges": {
+    "direction": "out",
+    "edge_types": [
+     "ACTS_FOR"
+    ]
+   }
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "ACTS_FOR": {
+      "in": 0,
+      "out": 1
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "out",
+     "edge_types": [
+      "ACTS_FOR"
+     ],
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "ACTS_FOR",
+      "from_id": "who:bot",
+      "other": {
+       "name": "Alice",
+       "node_id": "who:alice",
+       "node_type": "Contributor"
+      },
+      "properties": {
+       "route": "request"
+      },
+      "to_id": "who:alice"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 1,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "who:bot",
+    "node_type": "Contributor",
+    "properties": {
+     "kind": "automated_agent",
+     "name": "An agent"
+    }
+   }
+  }
+ },
+ {
+  "label": "get nullb",
+  "tool": "get_node",
+  "args": {
+   "id": "question:nullb"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "question:nullb",
+    "node_type": "Question",
+    "properties": {
+     "answer": "Through the agent.",
+     "answered_by": "who:alice",
+     "answered_via": "who:bot",
+     "asked_of": "who:alice",
+     "question": "A null batch?",
+     "rephrase_degraded": false,
+     "status": "answered"
+    }
+   }
+  }
+ },
+ {
+  "label": "a agent answers itself",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:echo",
+   "answer": "Myself.",
+   "answered_by": "who:bot"
+  },
+  "meta": {
+   "reflow2/acting_agent": "who:bot"
+  },
+  "reply": {
+   "answered": true,
+   "answered_by": "who:bot",
+   "question": "question:echo",
+   "record_note": "no `record` was named, so this answer reached the design as text only. When it becomes a Decision, Requirement or Capability, pass that id as `record` here (or draw `answers` from it) so a later session can tell it was written in."
+  }
+ },
+ {
+  "label": "a agent, nobody named",
+  "tool": "answer_question",
+  "args": {
+   "question_id": "question:twice",
+   "answer": "Unsigned."
+  },
+  "meta": {
+   "reflow2/acting_agent": "who:bot"
+  },
+  "reply": {
+   "answered": true,
+   "answered_by_note": "this answer carries nobody's name: no `answered_by` was passed, so the record says nobody said who answered, rather than crediting the chat user. Pass `answered_by` (a Contributor) when you know whose answer it is.",
+   "question": "question:twice",
+   "record_note": "no `record` was named, so this answer reached the design as text only. When it becomes a Decision, Requirement or Capability, pass that id as `record` here (or draw `answers` from it) so a later session can tell it was written in."
+  }
+ },
+ {
+  "label": "get twice",
+  "tool": "get_node",
+  "args": {
+   "id": "question:twice"
+  },
+  "reply": {
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "question:twice",
+    "node_type": "Question",
+    "properties": {
+     "answer": "Unsigned.",
+     "answered_via": "who:bot",
+     "asked_of": "who:alice",
+     "question": "Twice about one?",
+     "rephrase_degraded": false,
+     "status": "answered"
+    }
+   }
+  }
+ },
+ {
+  "label": "q again after answer",
+  "tool": "ask_question",
+  "args": {
+   "id": "question:keep",
+   "question": "How long is a reading kept?",
+   "asked_of": "who:alice",
+   "about": [
+    "req:a"
+   ],
+   "batch": "round-3"
+  },
+  "reply": {
+   "about": [
+    "req:a"
+   ],
+   "answer": "Two years now.",
+   "asked_of": "who:alice",
+   "batch": "round-3",
+   "batch_position": 1,
+   "loop": "it waits like any question put to a person: open_questions lists it, loop_status counts it, and answer_question with `answered_by` closes it",
+   "origin": "asker",
+   "question_id": "question:keep",
+   "status": "answered"
+  }
+ }
+]

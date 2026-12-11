@@ -18,6 +18,7 @@ pub mod constraint;
 pub mod decision;
 pub mod epoch;
 pub mod finding;
+pub mod question;
 pub mod requirement;
 pub mod typed_links;
 pub mod verification;

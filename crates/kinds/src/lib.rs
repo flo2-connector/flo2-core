@@ -13,6 +13,7 @@ pub mod constraint;
 pub mod decision;
 pub mod epoch;
 pub mod finding;
+pub mod question;
 pub mod requirement;
 #[cfg(test)]
 pub(crate) mod testing;

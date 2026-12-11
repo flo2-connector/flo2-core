@@ -69,8 +69,13 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
     ),
     (
         "kinds/src/decision/add.rs",
-        "the word \"answers\"; `ask_question`, said only while it is served (`ask_question_served`)",
-        &[("answers", 1), ("ask_question", 1)],
+        "the word \"answers\"",
+        &[("answers", 1)],
+    ),
+    (
+        "kinds/src/question.rs",
+        "`answers`, drawn as a `draw_edges` item, as the words say",
+        &[("answers", 1)],
     ),
     (
         "kinds/src/requirement.rs",
@@ -164,9 +169,10 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("answers", 1)],
     ),
     (
-        "tools/src/on_kinds/decision.rs",
-        "asks whether `ask_question` is served",
-        &[("ask_question", 1)],
+        "tools/src/on_kinds/question.rs",
+        "`answers`, drawn as a `draw_edges` item, as the words say; `open_questions` and `loop_status`, each said \
+         only while it is served (`loop_sentence`, `no_question_named`)",
+        &[("answers", 1), ("loop_status", 2), ("open_questions", 4)],
     ),
     (
         "tools/src/on_kinds/verification.rs",
@@ -184,8 +190,6 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
          them only while it is served",
         &[
             ("acknowledge_gaps", 1),
-            ("answer_question", 1),
-            ("ask_question", 1),
             ("create_node", 1),
             ("external_dependency", 1),
             ("gap_to_prompt", 1),

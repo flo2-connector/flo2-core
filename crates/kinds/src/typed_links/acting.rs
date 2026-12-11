@@ -95,15 +95,24 @@ pub fn record_the_agent(
     let through_the_agent = ["authored_via", "reviewed_via", "approved_via"]
         .iter()
         .any(|k| list_of_strings(stored.get(*k)).iter().any(|a| a == agent));
-    if through_the_agent && batch.link(ACTS_FOR, agent, &link.to)?.is_none() {
+    if through_the_agent {
+        draw_acts_for(batch, agent, &link.to)?;
+    }
+    Ok(Vec::new())
+}
+
+/// Draw the agent as acting for the person, if it is not yet (reflow2's `record_acts_for`): the first route that drew
+/// it is kept. Also drawn by `answer_question`, for an answer given through an agent.
+pub fn draw_acts_for(batch: &mut Batch, agent: &str, person: &str) -> Result<(), GraphError> {
+    if batch.link(ACTS_FOR, agent, person)?.is_none() {
         batch.put_link(
             ACTS_FOR,
             "Contributor",
             agent,
             "Contributor",
-            &link.to,
+            person,
             Properties::from_iter([("route".to_string(), Value::String(ROUTE.into()))]),
         )?;
     }
-    Ok(Vec::new())
+    Ok(())
 }
