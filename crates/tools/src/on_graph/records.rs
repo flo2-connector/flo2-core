@@ -1,10 +1,11 @@
-//! `create_node` and `create_nodes`: a record of any type the schema declares, written through an ordinary batch
-//! with the schema's checks and the owner's word (detailed design 11).
+//! `create_node`, `create_nodes` and `delete_node`: a record of any type the schema declares, written through an
+//! ordinary batch with the schema's checks and the owner's word, or deleted with its links (detailed design 11).
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/tools/query.rs` (`create_node`, `create_nodes`,
-//! `generic_settle`), `service.rs` (`split_null_props`, `parse_props`, `node_error`, `NO_NEAR_MATCH_CHECK`,
-//! `bulk_result_noting`) and reflow2-core `graph.rs` (`upsert_node`, `upsert_node_if_unchanged`, `refuse_if_moved`,
-//! `remove_properties`, `undeclared_properties`) and `bulk.rs` (`create_nodes_with`).
+//! `generic_settle`, `delete_node`, `delete_type_from_prefix`), `service.rs` (`split_null_props`, `parse_props`,
+//! `node_error`, `NO_NEAR_MATCH_CHECK`, `bulk_result_noting`, `TypedIdReq`) and reflow2-core `graph.rs`
+//! (`upsert_node`, `upsert_node_if_unchanged`, `refuse_if_moved`, `remove_properties`, `undeclared_properties`,
+//! `delete_node`) and `bulk.rs` (`create_nodes_with`).
 //!
 //! An id the design holds under the type is revised: what the call sends overwrites, and what it leaves out is
 //! kept. A null unsets a property, a required one refused. A settle among the properties is held to the owner's
@@ -13,8 +14,17 @@
 //! with `expected_content_hash` writes only over what the caller read. `create_nodes` writes every item in one
 //! batch and goes back to where it started when any item fails, naming every failure.
 //!
+//! `delete_node` deletes the record of the type named, with every link out of it and into it; the rules `kinds`
+//! registers before a record is deleted guard it, so a plan that is not on the record is not lost. With no type,
+//! the id's prefix is taken as the type the caller means (`kinds`' `common/resolve.rs`, reflow2's typed-id
+//! convention), and the record is deleted only when the one type holding the id is that type; otherwise nothing is
+//! deleted and the refusal names what the id holds.
+//!
 //! Where flo2-core answers differently, each decided:
 //!
+//! - `delete_node` with a type the id is not held under deletes nothing; reflow2 answers the same
+//!   `deleted: false` and has deleted the record's links. An unknown record type is refused in reflow2's own words
+//!   ("Unknown node type: X"), where reflow2 answers `deleted: false` (owner's word of 2026-12-11).
 //! - `create_nodes` reads a null as `create_node` does, and an item's reply names what it unset; reflow2 stored the
 //!   null as a value (owner's word of 2026-12-11).
 //! - `create_nodes`' refusal of items the owner's word blocks has no run of spaces in its first line, and says the
@@ -493,6 +503,76 @@ pub fn create_nodes(given: &Given<'_>, batch: &mut Batch) -> Answer {
         "items": replies,
         "near_match_check": NO_NEAR_MATCH_CHECK,
     }))
+}
+
+/// The type `delete_node` deletes when none is passed: the one type holding `id`, and only when it is the type its
+/// prefix names by convention; `None` when no record holds the id. Every other case is refused, naming what the id
+/// holds and the way through (reflow2's `delete_type_from_prefix`, with its words).
+fn type_from_prefix(batch: &Batch, id: &str) -> Result<Option<String>, Answer> {
+    let failed = |e: GraphError| Answer::Failure(e.to_string());
+    let held = match batch.record_by_id(id).map_err(failed)? {
+        graph::ById::Absent => return Ok(None),
+        graph::ById::One(record) => record.record_type,
+        graph::ById::Several(types) => {
+            return Err(Answer::BadArguments(format!(
+                "{id:?} is held by MORE THAN ONE node type ({}), so a bare id cannot say which to delete. Nothing \
+                 was deleted. Pass node_type to name the one you mean.",
+                types.join(", ")
+            )));
+        }
+    };
+    let links = batch.links_out(id, None).map_err(failed)?.count()
+        + batch.links_in(id, None).map_err(failed)?.count();
+    let refused = match kinds::common::resolve::type_named_by_prefix(id) {
+        Some((_, Some(named))) if named == held => return Ok(Some(held)),
+        Some((prefix, Some(named))) => format!(
+            "{id:?} is a {held} with {links} edge(s), but its prefix `{prefix}:` names a {named} by convention, so \
+             the id does not say you mean this {held}. Nothing was deleted. If you do, pass node_type: \"{held}\"."
+        ),
+        Some((prefix, None)) => format!(
+            "{id:?} is a {held} with {links} edge(s), and its prefix `{prefix}:` names no type by convention, so \
+             the id does not say which type you mean to delete. Nothing was deleted. To delete it, pass node_type: \
+             \"{held}\"."
+        ),
+        None => format!(
+            "{id:?} is a {held} with {links} edge(s), and it has no `<prefix>:` naming a type, so the id does not \
+             say which type you mean to delete. Nothing was deleted. To delete it, pass node_type: \"{held}\"."
+        ),
+    };
+    Err(Answer::BadArguments(refused))
+}
+
+/// The handler of `delete_node`.
+pub fn delete_node(given: &Given<'_>, batch: &mut Batch) -> Answer {
+    let Some(id) = text(given, "id") else {
+        // The argument check refuses a call without it before the handler runs.
+        return Answer::BadArguments("`delete_node` needs `id`.".into());
+    };
+    let deleted = |batch: &mut Batch, record_type: &str| match batch.delete_record(record_type, id)
+    {
+        Ok(deleted) => Ok(deleted),
+        Err(e) if below(&e) || matches!(e, GraphError::RuleFailed { .. }) => {
+            Err(Answer::Failure(e.to_string()))
+        }
+        Err(e) => Err(Answer::BadArguments(e.to_string())),
+    };
+    if let Some(record_type) = text(given, "node_type") {
+        return match deleted(batch, record_type) {
+            Ok(deleted) => Answer::data(json!({ "deleted": deleted })),
+            Err(answer) => answer,
+        };
+    }
+    // The type left out: the id's prefix is the caller's stated type, and the one type holding the id must be it.
+    let record_type = match type_from_prefix(batch, id) {
+        Ok(Some(t)) => t,
+        // Nothing holds the id: reported, not refused, as with a type.
+        Ok(None) => return Answer::data(json!({ "deleted": false })),
+        Err(answer) => return answer,
+    };
+    match deleted(batch, &record_type) {
+        Ok(deleted) => Answer::data(json!({ "deleted": deleted, "node_type": record_type })),
+        Err(answer) => answer,
+    }
 }
 
 #[cfg(test)]

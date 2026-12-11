@@ -4,7 +4,8 @@
 //! adds `scan_nodes`, `describe_schema` and `search_design`; build 4 adds the writing tools, one unit at a time,
 //! starting with the requirement unit, then the capability and constraint units and the decision unit's moves,
 //! the epoch, release, artifact and change-event units, the typed links with `add_decision`, the check and finding
-//! units, the question unit, the project-start unit, and the writes of a record of any type.
+//! units, the question unit, the project-start unit, the writes of a record of any type, and the writes of
+//! many links and the deletes.
 
 use std::sync::OnceLock;
 
@@ -85,7 +86,7 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 39] = [
+        let handlers: [(&str, Handler); 42] = [
             (
                 "add_capability",
                 Handler::Writes(crate::on_kinds::capability::add_capability),
@@ -122,6 +123,18 @@ pub fn served() -> &'static [Tool] {
             (
                 "create_nodes",
                 Handler::Writes(crate::on_graph::records::create_nodes),
+            ),
+            (
+                "create_edges",
+                Handler::Writes(crate::on_graph::links::create_edges),
+            ),
+            (
+                "delete_edge",
+                Handler::Writes(crate::on_graph::links::delete_edge),
+            ),
+            (
+                "delete_node",
+                Handler::Writes(crate::on_graph::records::delete_node),
             ),
             (
                 "describe_schema",
@@ -299,10 +312,13 @@ mod tests {
             "set_closure_criterion",
             "create_node",
             "create_nodes",
+            "create_edges",
+            "delete_edge",
+            "delete_node",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 39);
+        assert_eq!(names.len(), 42);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) => Access::Reads,

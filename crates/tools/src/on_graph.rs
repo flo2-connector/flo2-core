@@ -1,5 +1,6 @@
-//! The handlers whose work is `graph`'s (detailed design 11): `get_node` and `scan_nodes` here, and the writes of a
-//! record of any type, `create_node` and `create_nodes`, in [`records`].
+//! The handlers whose work is `graph`'s (detailed design 11): `get_node` and `scan_nodes` here; the writes of a
+//! record of any type, `create_node` and `create_nodes`, and `delete_node`, in [`records`]; and `create_edges` and
+//! `delete_edge` in [`links`] (`create_edge` stays in `on_links.rs`, where build 2 put it).
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/tools/query.rs` (`get_node`, `scan_nodes`) and
 //! `service.rs` (`ok_read_bounded`, `SCAN_REPLY_RESERVE_CHARS`). `get_node` reads a record by its id, its
@@ -17,9 +18,10 @@ use serde_json::{Map, Value, json};
 
 use crate::answer::Answer;
 use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply};
-use crate::links::{self, EdgesError};
+use crate::links::{self as read_links, EdgesError};
 use crate::served::Given;
 
+pub mod links;
 pub mod records;
 
 /// What a bounded `get_node` says to read the record whole.
@@ -61,7 +63,7 @@ pub fn get_node(given: &Given<'_>, view: &graph::View) -> Answer {
         Some(Value::String(id)) => id.clone(),
         _ => return Answer::BadArguments("`get_node` needs `id`.".into()),
     };
-    let edges_asked = match links::asked(given.args.get("include_edges")) {
+    let edges_asked = match read_links::asked(given.args.get("include_edges")) {
         Ok(asked) => asked,
         Err(why) => return Answer::BadArguments(why),
     };
@@ -137,7 +139,7 @@ pub fn get_node(given: &Given<'_>, view: &graph::View) -> Answer {
     let edge_budget = given
         .budget_chars
         .map_or(edge_budget, |b| to_usize(b).min(edge_budget));
-    match links::node_edges(view, &found, &query, edge_budget, spent_chars) {
+    match read_links::node_edges(view, &found, &query, edge_budget, spent_chars) {
         Ok(edges) => bounded(json!({ "node": node, "edges": edges }), given.budget_chars),
         Err(EdgesError::Refused(why)) => Answer::Refusal(why),
         Err(EdgesError::Read(e)) => Answer::Failure(e.to_string()),

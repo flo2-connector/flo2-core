@@ -8,8 +8,8 @@
 //! write, as a second call would. A failed item leaves nothing of its own behind. If any item failed, or the call
 //! asked only to check, the batch goes back to where it was.
 //!
-//! flo2-core runs all 30 of reflow2's typed link tools ([`RUNS`]). reflow2's refusal of a name it does not run ends
-//! by pointing to `create_edges`; that sentence waits for the tool to be served (interface 10, rule 7). The two
+//! flo2-core runs all 30 of reflow2's typed link tools ([`RUNS`]). Its refusal of a name it does not run ends, as
+//! reflow2's does, by pointing to `create_edges` (back on 2026-12-11, when it was served: interface 10, rule 7). The two
 //! retired link tools reflow2 still answers for (`verifies`, `gate_on`) were never flo2-core's, and are refused as
 //! any other name it does not run. Whether a write turned a claim refuted is not watched: that needs the reasoning
 //! evaluator (decided on 2026-12-03).
@@ -201,7 +201,8 @@ pub fn draw_one(batch: &mut Batch, tool: &str, arguments: &Json) -> Result<Drew,
         "schedule_for" => linked(schedule_for(batch, parse(tool, arguments)?)),
         "violates_rule" => linked(tools::violates_rule(batch, parse(tool, arguments)?)),
         other => Err(Refused::Refusal(format!(
-            "`{other}` is not a typed edge helper `draw_edges` runs. It runs: {}.",
+            "`{other}` is not a typed edge helper `draw_edges` runs. It runs: {}. For an edge no typed helper \
+             draws, use `create_edges`.",
             RUNS.join(", ")
         ))),
     }

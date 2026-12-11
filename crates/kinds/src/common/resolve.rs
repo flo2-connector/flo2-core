@@ -5,8 +5,56 @@
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/service.rs` (`resolve_node_type`, `resolve_node_type_or`),
 //! with its words. A given type is used as it is; one type holding the id is the answer; none, or several, is
 //! refused, naming the argument that says which.
+//!
+//! Beside it, reflow2's typed-id convention (reflow2-core `nodes.rs`, `ID_PREFIXES` and `type_named_by_prefix`): the
+//! prefix before an id's first `:` and the record type it names. A convention, not a rule: an id may be written
+//! under any type. `delete_node` reads it, taking the prefix as the type the caller means when none is passed.
 
 use graph::{ById, GraphError, Reader};
+
+/// The prefix before an id's first `:`, and the record type it names by convention (reflow2's `ID_PREFIXES`).
+pub const ID_PREFIXES: &[(&str, &str)] = &[
+    ("proj", "Project"),
+    ("req", "Requirement"),
+    ("con", "Constraint"),
+    ("rule", "DesignRule"),
+    ("question", "Question"),
+    ("who", "Contributor"),
+    ("cap", "Capability"),
+    ("flow", "Flow"),
+    ("actor", "Actor"),
+    ("cmp", "Component"),
+    ("sub", "Component"),
+    ("sys", "Component"),
+    ("ifc", "Interface"),
+    ("dec", "Decision"),
+    ("art", "Artifact"),
+    ("frag", "Fragment"),
+    ("ver", "Verification"),
+    ("drift", "DriftEvent"),
+    ("rel", "Release"),
+    ("env", "Environment"),
+    ("envrule", "EnvironmentRule"),
+    ("res", "Resource"),
+    ("xref", "Resource"),
+    ("epoch", "DesignEpoch"),
+    ("fact", "TemporalFact"),
+    ("snap", "Snapshot"),
+    ("chg", "ChangeEvent"),
+    ("rdy", "ReadinessAssessment"),
+    ("inf", "Inference"),
+];
+
+/// The type an id's prefix names by [`ID_PREFIXES`], with the prefix read: `(prefix, None)` when the prefix names
+/// no type, and `None` when the id has no `:` at all (reflow2's `type_named_by_prefix`).
+pub fn type_named_by_prefix(id: &str) -> Option<(&str, Option<&'static str>)> {
+    let (prefix, _) = id.split_once(':')?;
+    let named = ID_PREFIXES
+        .iter()
+        .find(|(p, _)| *p == prefix)
+        .map(|(_, t)| *t);
+    Some((prefix, named))
+}
 
 /// Why no type came back.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -165,5 +213,25 @@ mod tests {
             resolve_or(&view, None, "x:both", "to_type", "Requirement"),
             Err(Unresolved::Refusal(_))
         ));
+    }
+
+    #[test]
+    fn a_prefix_names_a_type_by_convention_and_every_type_it_names_is_the_schemas() {
+        assert_eq!(
+            type_named_by_prefix("req:a:b"),
+            Some(("req", Some("Requirement")))
+        );
+        assert_eq!(
+            type_named_by_prefix("sys:x"),
+            Some(("sys", Some("Component")))
+        );
+        assert_eq!(type_named_by_prefix("zz:q"), Some(("zz", None)));
+        assert_eq!(type_named_by_prefix("plain"), None);
+        for (prefix, record_type) in ID_PREFIXES {
+            assert!(
+                schema::the_schema().record_type(record_type).is_some(),
+                "{prefix}: {record_type}"
+            );
+        }
     }
 }

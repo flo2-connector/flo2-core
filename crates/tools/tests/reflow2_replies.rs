@@ -42,6 +42,8 @@ const CHECKS_AND_FINDINGS: &str = include_str!("captured/checks_and_findings.jso
 const QUESTIONS: &str = include_str!("captured/questions.json");
 const PROJECT_START: &str = include_str!("captured/project_start.json");
 const CREATE_NODE: &str = include_str!("captured/create_node.json");
+const LINKS_AND_DELETES: &str = include_str!("captured/links_and_deletes.json");
+const LINKS_AND_DELETES_SETUP: &str = include_str!("captured/links_and_deletes_setup.json");
 
 /// reflow2's words as flo2-core gives them, where reflow2 points to a tool flo2-core does not keep: a reply names no
 /// such tool (interface 10, rule 7; the owner's word of 2026-12-09). reflow2 points to `add_contributor`,
@@ -1494,6 +1496,96 @@ fn the_project_start_tools_answer_as_reflow2_answered() {
     );
 }
 
+/// The calls reflow2's setup made before a case of `create_edges`, `delete_edge` and `delete_node`, by the case's
+/// label, made here as they were made there.
+fn links_and_deletes_setup(label: &str, f: &Fixture) {
+    let setup: Map<String, Value> = serde_json::from_str(LINKS_AND_DELETES_SETUP).unwrap();
+    for call in setup
+        .get(label)
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let tool = call[0].as_str().unwrap();
+        if let Err(words) = f.call(tool, &call[1]) {
+            panic!("{label}: the setup's {tool} was refused: {words}");
+        }
+    }
+}
+
+#[test]
+fn create_edges_delete_edge_and_delete_node_answer_as_reflow2_answered() {
+    let mut cases: Vec<Value> = serde_json::from_str(LINKS_AND_DELETES).unwrap();
+    // A record that takes part in a line of reasoning reads with flo2-core's note in place of reflow2's readings of
+    // the line, which need the reasoning evaluator (decided on 2026-12-03).
+    for case in &mut cases {
+        let in_a_line = [
+            "get req a out after",
+            "get inf s",
+            "get inf s after",
+            "get req a after the deletes",
+            "get req a out once req b went",
+            "get inf s before",
+            "get inf s after the premise went",
+        ];
+        if !in_a_line.contains(&case["label"].as_str().unwrap()) {
+            continue;
+        }
+        let node = case
+            .pointer_mut("/reply/node")
+            .and_then(Value::as_object_mut)
+            .unwrap();
+        node.remove("inference_reading");
+        node.insert(
+            "reasoning_note".into(),
+            json!(kinds::typed_links::reasoning::NOTE),
+        );
+    }
+    let mut designs: Vec<String> = Vec::new();
+    for case in &cases {
+        let design = case["design"].as_str().unwrap().to_string();
+        if !designs.contains(&design) {
+            designs.push(design);
+        }
+    }
+    assert_eq!(designs, ["many", "gone", "drop"]);
+    // The differences decided on the owner's word of 2026-12-11: an unknown type is refused in reflow2's own words,
+    // and a delete of a record under a type it is not held as deletes nothing, so the link reflow2 lost is there to
+    // delete after it.
+    let ours = [
+        ("d unknown type", Ours::Refuses("Unknown edge type: FOO")),
+        ("x unknown type", Ours::Refuses("Unknown node type: Gizmo")),
+        (
+            "x wrong type left the link",
+            Ours::Answers(vec![("/deleted", json!(true))]),
+        ),
+    ];
+    let mut out = Vec::new();
+    for design in designs {
+        let these: Vec<Value> = cases
+            .iter()
+            .filter(|c| c["design"] == design.as_str())
+            .cloned()
+            .collect();
+        let captured = serde_json::to_string(&these).unwrap().replace(
+            "this server (0.105.0)",
+            &format!("this server ({})", env!("CARGO_PKG_VERSION")),
+        );
+        let f = Fixture::new();
+        out.extend(
+            compare(&f, &captured, &ours, links_and_deletes_setup)
+                .into_iter()
+                .map(|d| format!("[{design}] {d}")),
+        );
+    }
+    assert!(
+        out.is_empty(),
+        "{} differences:\n{}",
+        out.len(),
+        out.join("\n")
+    );
+}
+
 /// The records reflow2's setup made before each design's first case: two people who may sign.
 fn create_node_setup(label: &str, f: &Fixture) {
     if matches!(label, "n new" | "o decision proposed" | "b two new") {
@@ -1592,7 +1684,10 @@ fn create_node_and_create_nodes_answer_as_reflow2_answered() {
 fn draw_edges_here(captured: &str) -> String {
     let runs = kinds::typed_links::draw::RUNS.join(", ");
     let not_a_helper = |tool: &str| {
-        format!("`{tool}` is not a typed edge helper `draw_edges` runs. It runs: {runs}.")
+        format!(
+            "`{tool}` is not a typed edge helper `draw_edges` runs. It runs: {runs}. For an edge no typed helper \
+             draws, use `create_edges`."
+        )
     };
     let served = captured
         .replace(
@@ -1667,7 +1762,7 @@ fn draw_edges_here(captured: &str) -> String {
             let ours = if ["verifies", "gate_on"].contains(&tool.as_str())
                 || error.contains("is not a typed edge helper")
             {
-                // flo2-core points to `create_edges` once it is served (interface 10, rule 7).
+                // flo2-core names the helpers it runs; its pointer to `create_edges` is reflow2's.
                 not_a_helper(&tool)
             } else {
                 as_an_item_here(&error, &tool)

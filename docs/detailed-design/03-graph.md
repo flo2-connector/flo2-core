@@ -182,7 +182,7 @@ so each ask of `graph` means one thing (decided 2026-12-08).
 
 **Putting a link in an ordinary batch:** the link type must be known; both ends must exist under the record types
 the caller names (read through the batch), and one that does not is refused in reflow2's words, "Node not found:
-T id"; the schema's check of the link with both end types; a property naming a record must name one the design
+T id", a type the schema does not declare included, as reflow2 refuses it (2026-12-11); the schema's check of the link with both end types; a property naming a record must name one the design
 holds; a link the schema says may not join a record to itself is refused when both ends are one record; a link
 that is the paired copy of a property is refused where it disagrees with the property, and goes on where it agrees
 (interface 3, rule 8, as reworded on 2026-12-06); then the "before a link is put" rules, handed both end records,
@@ -199,8 +199,10 @@ out with `kinds`' `common/resolve.rs` before asking. An imported link's end type
 as reflow2's import finds them (detailed design 8). A paired copy's named end keeps reflow2's way: the sibling
 property that names its type, else the first type holding the id (decided 2026-12-08).
 
-**Deleting a record** runs the "before a record is deleted" rules, then deletes each of its links out and in
-(each through "before a link is deleted"), its `index` entries, its `id_types` key and its record key. Finding its
+**Deleting a record** runs the "before a record is deleted" rules, then deletes each of its links out and in, its
+`index` entries, its `id_types` key and its record key. A link deleted with its record does not go through "before a
+link is deleted": the record's own rules guard it, as reflow2 guards it (owner's word of 2026-12-11; a plan kept on a
+schedule link is guarded by the rule `kinds` registers for each type such a link joins). Finding its
 links is two prefix scans under its own id, so the cost follows the record's own links and not the design's size.
 
 **An import batch** is the same with steps 6 and 9 and the link rules left out, the stamps it is given kept, and

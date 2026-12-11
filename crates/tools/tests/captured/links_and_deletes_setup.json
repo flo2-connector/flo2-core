@@ -1,0 +1,476 @@
+{
+ "e two": [
+  [
+   "create_nodes",
+   {
+    "nodes": [
+     {
+      "node_type": "Requirement",
+      "id": "req:a",
+      "props": {
+       "name": "A",
+       "statement": "A holds."
+      }
+     },
+     {
+      "node_type": "Requirement",
+      "id": "req:b",
+      "props": {
+       "name": "B",
+       "statement": "B holds."
+      }
+     },
+     {
+      "node_type": "Requirement",
+      "id": "req:c",
+      "props": {
+       "name": "C",
+       "statement": "C holds."
+      }
+     },
+     {
+      "node_type": "Capability",
+      "id": "cap:x",
+      "props": {
+       "name": "X",
+       "description": "X."
+      }
+     },
+     {
+      "node_type": "Component",
+      "id": "cmp:y",
+      "props": {
+       "name": "Y",
+       "purpose": "Runs X."
+      }
+     },
+     {
+      "node_type": "Contributor",
+      "id": "who:alice",
+      "props": {
+       "name": "Alice"
+      }
+     },
+     {
+      "node_type": "TemporalFact",
+      "id": "fact:1",
+      "props": {
+       "subject_id": "req:a"
+      }
+     },
+     {
+      "node_type": "Requirement",
+      "id": "dup:x",
+      "props": {
+       "name": "Dup",
+       "statement": "Dup holds."
+      }
+     },
+     {
+      "node_type": "Capability",
+      "id": "dup:x",
+      "props": {
+       "name": "Dup",
+       "description": "Dup."
+      }
+     }
+    ]
+   }
+  ]
+ ],
+ "d one": [
+  [
+   "create_nodes",
+   {
+    "nodes": [
+     {
+      "node_type": "Requirement",
+      "id": "req:a",
+      "props": {
+       "name": "A",
+       "statement": "A holds."
+      }
+     },
+     {
+      "node_type": "Requirement",
+      "id": "req:b",
+      "props": {
+       "name": "B",
+       "statement": "B holds."
+      }
+     },
+     {
+      "node_type": "Capability",
+      "id": "cap:x",
+      "props": {
+       "name": "X",
+       "description": "X."
+      }
+     },
+     {
+      "node_type": "Contributor",
+      "id": "who:alice",
+      "props": {
+       "name": "Alice"
+      }
+     },
+     {
+      "node_type": "TemporalFact",
+      "id": "fact:1",
+      "props": {
+       "subject_id": "req:a"
+      }
+     },
+     {
+      "node_type": "Inference",
+      "id": "inf:s",
+      "props": {}
+     }
+    ]
+   }
+  ],
+  [
+   "create_edge",
+   {
+    "edge_type": "SATISFIES",
+    "from_id": "cap:x",
+    "to_id": "req:a"
+   }
+  ],
+  [
+   "create_edge",
+   {
+    "edge_type": "DEPENDS_ON",
+    "from_id": "req:a",
+    "to_id": "req:b"
+   }
+  ],
+  [
+   "create_edge",
+   {
+    "edge_type": "AUTHORED_BY",
+    "from_id": "req:a",
+    "to_id": "who:alice",
+    "props": {
+     "roles": [
+      "author"
+     ]
+    }
+   }
+  ],
+  [
+   "create_edge",
+   {
+    "edge_type": "PREMISE_OF",
+    "from_id": "req:a",
+    "to_id": "inf:s"
+   }
+  ],
+  [
+   "create_edge",
+   {
+    "edge_type": "PREMISE_OF",
+    "from_id": "req:b",
+    "to_id": "inf:s"
+   }
+  ]
+ ],
+ "d scheduled unrecorded": [
+  [
+   "add_epoch",
+   {
+    "id": "epoch:a",
+    "name": "Build one",
+    "epoch_type": "milestone",
+    "sequence": 10
+   }
+  ],
+  [
+   "plan_epoch",
+   {
+    "id": "epoch:p",
+    "name": "Build two",
+    "epoch_type": "milestone",
+    "sequence": 20
+   }
+  ],
+  [
+   "draw_edges",
+   {
+    "edges": [
+     {
+      "tool": "schedule_for",
+      "arguments": {
+       "item_id": "req:a",
+       "target_id": "epoch:p"
+      }
+     },
+     {
+      "tool": "schedule_for",
+      "arguments": {
+       "item_id": "req:b",
+       "target_id": "epoch:p"
+      }
+     }
+    ]
+   }
+  ]
+ ],
+ "d scheduled recorded": [
+  [
+   "snapshot_before_change",
+   {
+    "epoch_id": "epoch:a",
+    "change_event_id": "chg:a",
+    "name": "Build two's plan moves",
+    "target_id": "epoch:p",
+    "change_type": "scope_change",
+    "action": "modified"
+   }
+  ]
+ ],
+ "x typed": [
+  [
+   "create_nodes",
+   {
+    "nodes": [
+     {
+      "node_type": "Requirement",
+      "id": "req:a",
+      "props": {
+       "name": "A",
+       "statement": "A holds."
+      }
+     },
+     {
+      "node_type": "Requirement",
+      "id": "req:b",
+      "props": {
+       "name": "B",
+       "statement": "B holds."
+      }
+     },
+     {
+      "node_type": "Capability",
+      "id": "cap:x",
+      "props": {
+       "name": "X",
+       "description": "X."
+      }
+     },
+     {
+      "node_type": "Component",
+      "id": "cmp:y",
+      "props": {
+       "name": "Y",
+       "purpose": "Runs X."
+      }
+     },
+     {
+      "node_type": "Requirement",
+      "id": "dup:x",
+      "props": {
+       "name": "Dup",
+       "statement": "Dup holds."
+      }
+     },
+     {
+      "node_type": "Capability",
+      "id": "dup:x",
+      "props": {
+       "name": "Dup",
+       "description": "Dup."
+      }
+     },
+     {
+      "node_type": "Requirement",
+      "id": "zz:q",
+      "props": {
+       "name": "Q",
+       "statement": "Q holds."
+      }
+     },
+     {
+      "node_type": "Requirement",
+      "id": "plain",
+      "props": {
+       "name": "Plain",
+       "statement": "Plain holds."
+      }
+     },
+     {
+      "node_type": "Capability",
+      "id": "req:cap",
+      "props": {
+       "name": "Odd",
+       "description": "Odd."
+      }
+     },
+     {
+      "node_type": "Requirement",
+      "id": "req:s",
+      "props": {
+       "name": "S",
+       "statement": "S holds."
+      }
+     },
+     {
+      "node_type": "Requirement",
+      "id": "req:t",
+      "props": {
+       "name": "T",
+       "statement": "T holds."
+      }
+     },
+     {
+      "node_type": "Inference",
+      "id": "inf:s",
+      "props": {}
+     },
+     {
+      "node_type": "Requirement",
+      "id": "req:p",
+      "props": {
+       "name": "P",
+       "statement": "P holds."
+      }
+     },
+     {
+      "node_type": "Requirement",
+      "id": "req:w",
+      "props": {
+       "name": "W",
+       "statement": "W holds."
+      }
+     },
+     {
+      "node_type": "Requirement",
+      "id": "req:v",
+      "props": {
+       "name": "V",
+       "statement": "V holds."
+      }
+     },
+     {
+      "node_type": "Requirement",
+      "id": "req:u",
+      "props": {
+       "name": "U",
+       "statement": "U holds."
+      }
+     }
+    ]
+   }
+  ],
+  [
+   "create_edge",
+   {
+    "edge_type": "SATISFIES",
+    "from_id": "cap:x",
+    "to_id": "req:a"
+   }
+  ],
+  [
+   "create_edge",
+   {
+    "edge_type": "DEPENDS_ON",
+    "from_id": "req:a",
+    "to_id": "req:b"
+   }
+  ],
+  [
+   "create_edge",
+   {
+    "edge_type": "ALLOCATED_TO",
+    "from_id": "cap:x",
+    "to_id": "cmp:y"
+   }
+  ],
+  [
+   "create_edge",
+   {
+    "edge_type": "PREMISE_OF",
+    "from_id": "req:a",
+    "to_id": "inf:s"
+   }
+  ],
+  [
+   "create_edge",
+   {
+    "edge_type": "PREMISE_OF",
+    "from_id": "req:p",
+    "to_id": "inf:s"
+   }
+  ],
+  [
+   "create_edge",
+   {
+    "edge_type": "DEPENDS_ON",
+    "from_id": "req:w",
+    "to_id": "req:v"
+   }
+  ],
+  [
+   "create_edge",
+   {
+    "edge_type": "DEPENDS_ON",
+    "from_id": "req:u",
+    "to_id": "req:v"
+   }
+  ]
+ ],
+ "x scheduled item": [
+  [
+   "add_epoch",
+   {
+    "id": "epoch:a",
+    "name": "Build one",
+    "epoch_type": "milestone",
+    "sequence": 10
+   }
+  ],
+  [
+   "plan_epoch",
+   {
+    "id": "epoch:p",
+    "name": "Build two",
+    "epoch_type": "milestone",
+    "sequence": 20
+   }
+  ],
+  [
+   "draw_edges",
+   {
+    "edges": [
+     {
+      "tool": "schedule_for",
+      "arguments": {
+       "item_id": "req:s",
+       "target_id": "epoch:p"
+      }
+     },
+     {
+      "tool": "schedule_for",
+      "arguments": {
+       "item_id": "req:t",
+       "target_id": "epoch:p"
+      }
+     }
+    ]
+   }
+  ]
+ ],
+ "x scheduled moment recorded": [
+  [
+   "snapshot_before_change",
+   {
+    "epoch_id": "epoch:a",
+    "change_event_id": "chg:a",
+    "name": "Build two's plan moves",
+    "target_id": "epoch:p",
+    "change_type": "scope_change",
+    "action": "modified"
+   }
+  ]
+ ]
+}

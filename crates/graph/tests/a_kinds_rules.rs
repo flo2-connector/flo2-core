@@ -201,8 +201,10 @@ fn a_write_made_by_an_after_rule_starts_no_after_rule_of_its_own() {
     assert_eq!(b.records_named().len(), 2);
 }
 
+/// A record's own rules guard the links deleted with it; a link's rules run when the link alone is deleted (owner's
+/// word of 2026-12-11, as reflow2 guards them).
 #[test]
-fn the_rules_before_a_delete_run_for_the_record_and_for_each_of_its_links() {
+fn the_rules_before_a_delete_run_for_the_record_and_its_links_go_with_it() {
     let design = design();
     let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
     let log = Arc::clone(&seen);
@@ -261,11 +263,20 @@ fn the_rules_before_a_delete_run_for_the_record_and_for_each_of_its_links() {
         props! {},
     )
     .unwrap();
+    b.put_link(
+        "DEPENDS_ON",
+        "Requirement",
+        "req:kept",
+        "Requirement",
+        "req:b",
+        props! {},
+    )
+    .unwrap();
     assert!(b.delete_record("Requirement", "req:a").unwrap());
-    assert_eq!(
-        *seen.lock().unwrap(),
-        ["DEPENDS_ON req:a -> req:b", "DEPENDS_ON req:kept -> req:a"]
-    );
+    assert!(seen.lock().unwrap().is_empty());
+    assert!(b.link("DEPENDS_ON", "req:kept", "req:a").unwrap().is_none());
+    assert!(b.delete_link("DEPENDS_ON", "req:kept", "req:b").unwrap());
+    assert_eq!(*seen.lock().unwrap(), ["DEPENDS_ON req:kept -> req:b"]);
     assert_eq!(
         b.delete_record("Requirement", "req:kept")
             .unwrap_err()
