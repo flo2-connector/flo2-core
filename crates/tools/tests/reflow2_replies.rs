@@ -12,7 +12,9 @@
 //! `captured/draw_edges_five.json` for the other five, on 2026-12-09, in memory; `captured/checks_and_findings.json`
 //! the same for `add_verification`, `set_verification_status` and `record_finding`, on 2026-12-10, in memory; and
 //! `captured/questions.json` the same for `ask_question` and `answer_question`, on 2026-12-11, in memory, three of
-//! its answers given through an acting agent. Each call is made here through the argument check and the handler, as `callpath` makes it, each in a batch of its own committed only on a reply, on
+//! its answers given through an acting agent; and `captured/project_start.json` the same for `genesis` and
+//! `set_closure_criterion`, on 2026-12-11, in memory, on fifteen designs, each started fresh and named in its cases'
+//! `design`. Each call is made here through the argument check and the handler, as `callpath` makes it, each in a batch of its own committed only on a reply, on
 //! the same records. The design's id is masked on both sides. Two parts of reflow2's replies come later in
 //! flo2-core and are left out: the `cues` block, and a hint held back because the same batch already gave it (both
 //! come with `callpath`'s hints); a hint here is always given whole.
@@ -37,6 +39,7 @@ const DRAW_EDGES: &str = include_str!("captured/draw_edges.json");
 const DRAW_EDGES_FIVE: &str = include_str!("captured/draw_edges_five.json");
 const CHECKS_AND_FINDINGS: &str = include_str!("captured/checks_and_findings.json");
 const QUESTIONS: &str = include_str!("captured/questions.json");
+const PROJECT_START: &str = include_str!("captured/project_start.json");
 
 /// reflow2's words as flo2-core gives them, where reflow2 points to a tool flo2-core does not keep: a reply names no
 /// such tool (interface 10, rule 7; the owner's word of 2026-12-09). reflow2 points to `add_contributor`,
@@ -1345,6 +1348,138 @@ fn the_question_tools_answer_as_reflow2_answered() {
         );
     }
     let out = compare(&f, &captured, &[], |_, _| {});
+    assert!(
+        out.is_empty(),
+        "{} differences:\n{}",
+        out.len(),
+        out.join("\n")
+    );
+}
+
+/// `genesis`'s next steps in a captured case as flo2-core gives them (interface 10, rule 7): both links the first
+/// step names are said to be drawn with `draw_edges`, and so is `complies_with`; where reflow2 names
+/// `add_environment_rule`, which flo2-core does not keep, `create_node` with the record type while it is served and
+/// the record type alone until then; the pointer to the establish-taxonomy skill is left out; and `detect_gaps` and
+/// `gap_to_prompt` are named only while served.
+fn next_steps_here(case: &mut Value) {
+    let served = |tool: &str| find(tool).is_some();
+    let Some(steps) = case
+        .pointer_mut("/reply/next_steps")
+        .and_then(Value::as_array_mut)
+    else {
+        return;
+    };
+    let record = if served("create_node") {
+        "create_node with type `EnvironmentRule`"
+    } else {
+        "an EnvironmentRule"
+    };
+    let mut here = Vec::new();
+    for step in steps.iter() {
+        let words = step.as_str().unwrap();
+        if words.starts_with("Run detect_gaps") {
+            match (served("detect_gaps"), served("gap_to_prompt")) {
+                (true, true) => here.push(step.clone()),
+                (false, false) => {}
+                _ => {
+                    panic!("put the step here as `detect_step` gives it with one of the two served")
+                }
+            }
+            continue;
+        }
+        let mut words = words
+            .replace(
+                "with contains). Do NOT",
+                "with contains; draw both links with draw_edges). Do NOT",
+            )
+            .replace(
+                "add_environment_rule with rule_type",
+                &format!("{record} with rule_type"),
+            )
+            .replace(
+                "from the Project. `None known",
+                "from the Project, drawn with draw_edges. `None known",
+            )
+            .replace(" (the establish-taxonomy skill)", "");
+        if !served("detect_gaps") {
+            words = words.replace(
+                "Skip scaffolding and run detect_gaps to see what to work on next.",
+                "Skip scaffolding.",
+            );
+        }
+        here.push(Value::String(words));
+    }
+    *steps = here;
+}
+
+/// What each design of the capture held before a case, made here as reflow2's was: through a served tool where one
+/// writes it, and put directly where only `create_node` did.
+fn project_start_setup(label: &str, f: &Fixture) {
+    let a_requirement = |id: &str, name: &str, statement: &str| {
+        f.call(
+            "add_requirement",
+            &json!({"id": id, "name": name, "statement": statement}),
+        )
+        .unwrap();
+    };
+    match label {
+        "c not a project" => a_requirement(
+            "req:a",
+            "No reading is lost",
+            "Every reading reaches the store.",
+        ),
+        "g id held by another type" => a_requirement("req:x", "A need", "Something is needed."),
+        "g over an epoch" => {
+            f.call(
+                "add_epoch",
+                &json!({"id": "epoch:genesis", "name": "Made first", "epoch_type": "milestone",
+                "sequence": 3}),
+            )
+            .unwrap();
+        }
+        "g over a hand-made project" => f.put(
+            "Project",
+            "proj:made",
+            &[("name", "Made by hand"), ("mode", "rigid")],
+        ),
+        "get hand-made project" => {
+            f.put("Project", "proj:z", &[("name", "Z"), ("status", "active")])
+        }
+        _ => {}
+    }
+}
+
+#[test]
+fn the_project_start_tools_answer_as_reflow2_answered() {
+    let cases: Vec<Value> = serde_json::from_str(PROJECT_START).unwrap();
+    let mut designs: Vec<&str> = Vec::new();
+    for case in &cases {
+        let design = case["design"].as_str().unwrap();
+        if !designs.contains(&design) {
+            designs.push(design);
+        }
+    }
+    assert_eq!(designs.len(), 15);
+    let mut out = Vec::new();
+    for design in designs {
+        let mut these: Vec<Value> = cases
+            .iter()
+            .filter(|c| c["design"] == design)
+            .cloned()
+            .collect();
+        these.iter_mut().for_each(next_steps_here);
+        let captured = serde_json::to_string(&these).unwrap().replace(
+            "this server (0.105.0)",
+            &format!("this server ({})", env!("CARGO_PKG_VERSION")),
+        );
+        let f = Fixture::new();
+        f.call("search_design", &json!({"query": "start"})).unwrap();
+        out.extend(
+            compare(&f, &captured, &[], project_start_setup)
+                .into_iter()
+                .map(|d| format!("[{design}] {d}")),
+        );
+    }
     assert!(
         out.is_empty(),
         "{} differences:\n{}",

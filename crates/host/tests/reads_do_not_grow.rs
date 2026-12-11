@@ -497,6 +497,26 @@ fn measure(size: usize) -> Measured {
         json!({"question_id": "question:valve-time", "answer": "Yes, as the power decision says.",
         "answered_by": "who:tester", "record": "dec:power", "note": "The decision holds the limit."}),
     );
+    // Build 4's project start: the design started, what closure means for it declared, and a second start, which
+    // finds the Project there and writes nothing.
+    write(
+        "genesis",
+        json!({"project_id": "proj:valves", "name": "The valve rig", "domain": "hardware"}),
+    );
+    write(
+        "set_closure_criterion",
+        json!({"project_id": "proj:valves", "legs": ["traceability", "budgets"], "threshold": 90}),
+    );
+    held.insert(
+        "genesis, already started",
+        call(
+            &program,
+            &design,
+            "genesis",
+            json!({"project_id": "proj:other", "name": "Another rig"}),
+            &tester,
+        ),
+    );
     held.insert(
         "draw_edges moving a plan",
         call(
