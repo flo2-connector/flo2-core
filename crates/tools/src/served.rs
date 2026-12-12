@@ -348,4 +348,16 @@ mod tests {
             assert_eq!(handler_access, tool.access(), "{}", tool.entry.name);
         }
     }
+
+    /// Interface 7, section 9: only the handler of `import_graph` is handed an open design (rule 4). The types hold
+    /// the rest: a read is handed a view and a write a batch, and `Given` carries no design, only its identity.
+    #[test]
+    fn only_import_graph_is_handed_an_open_design() {
+        let handed: Vec<&str> = served()
+            .iter()
+            .filter(|tool| matches!(tool.handler, Handler::Imports(_)))
+            .map(|tool| tool.entry.name.as_str())
+            .collect();
+        assert_eq!(handed, ["import_graph"]);
+    }
 }

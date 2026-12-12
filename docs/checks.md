@@ -93,7 +93,7 @@ set for the interface. It is not copied here, so that it is written in one place
 | 10 | [The tools as a client sees them](interfaces/10-the-tools-as-a-client-sees-them.md) | integration | 6 | section 10 |
 | 11 | [The import and export file](interfaces/11-the-import-and-export-file.md) | integration | 10 | section 9 |
 | 12 | [What the gateway sends](interfaces/12-what-the-gateway-sends.md) | integration | 8 | section 10 |
-| 13 | [What a kind offers](interfaces/13-what-a-kind-offers.md) | integration | 5 | section 8 |
+| 13 | [What a kind offers](interfaces/13-what-a-kind-offers.md) | integration | 7 | section 8 |
 | 14 | [Derived results](interfaces/14-derived-results.md) | integration | 5 | section 8 |
 | 15 | [Text search](interfaces/15-text-search.md) | integration | 5 | section 8 |
 | 16 | [The skill texts](interfaces/16-the-skill-texts.md) | integration | 4 | section 8 |

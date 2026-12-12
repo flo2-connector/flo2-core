@@ -6,6 +6,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError, RwLock};
 use std::time::Duration;
 
@@ -93,6 +94,9 @@ pub(crate) struct Shared {
     /// The one writer: whether a batch is open, and the signal that it closed.
     writer_open: Mutex<bool>,
     writer_closed: Condvar,
+    /// How many batches have been opened, ordinary and import: what a check reads to show that a call was refused
+    /// before any batch was opened (interface 13, section 8).
+    batches_opened: AtomicU64,
     pub(crate) meta: Mutex<Meta>,
     pub(crate) rules: Arc<OnceLock<RuleSet>>,
     setup: Mutex<Option<Setup>>,
@@ -267,6 +271,7 @@ impl Design {
                 current: Mutex::new(current),
                 writer_open: Mutex::new(false),
                 writer_closed: Condvar::new(),
+                batches_opened: AtomicU64::new(0),
                 meta: Mutex::new(meta),
                 rules,
                 setup: Mutex::new(Some(Setup::default())),
@@ -356,6 +361,7 @@ impl Design {
     ) -> Result<Batch, GraphError> {
         self.seal();
         let guard = self.take_writer(wait)?;
+        self.shared.batches_opened.fetch_add(1, Ordering::Relaxed);
         // The writer is held: no commit is under way, so a view behind the store is taken again from it.
         let base = self.catch_up();
         Ok(Batch::new(
@@ -499,6 +505,18 @@ impl Design {
     /// What the store reports of itself: views held, and values copied out (for the checks counted at the store).
     pub fn store_stats(&self) -> StoreStats {
         self.shared.store.stats()
+    }
+
+    /// The number of the design's last commit, as its store holds it: what a check reads to show that a call
+    /// changed nothing (interface 7, section 9).
+    pub fn commit_number(&self) -> CommitNumber {
+        CommitNumber::from(self.shared.store.last_commit_number())
+    }
+
+    /// How many batches, ordinary and import, have been opened on this design since it was opened: for the check
+    /// that a write is refused before its batch is opened (interface 13, section 8).
+    pub fn batches_opened(&self) -> u64 {
+        self.shared.batches_opened.load(Ordering::Relaxed)
     }
 
     /// Close the design and hand its store back, to close it or open it again. Refused (the design is handed back)

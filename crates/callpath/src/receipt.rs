@@ -89,7 +89,12 @@ const NOTE: &str = "A write replies with a receipt: stored values over 200 chara
 /// Anything but the two values is refused, before the handler runs, naming
 /// both.
 pub fn take_echo(args: Option<&mut JsonObject>) -> Result<Echo, String> {
-    let Some(raw) = args.and_then(|a| a.remove(ECHO)) else {
+    echo_of(args.and_then(|a| a.remove(ECHO)))
+}
+
+/// What an `echo` argument asks for, taken out of the arguments already: none sent is a receipt.
+pub fn echo_of(raw: Option<Value>) -> Result<Echo, String> {
+    let Some(raw) = raw else {
         return Ok(Echo::Receipt);
     };
     match raw.as_str() {

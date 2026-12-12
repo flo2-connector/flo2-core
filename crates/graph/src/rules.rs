@@ -305,6 +305,22 @@ impl RuleSet {
         self.rules.is_empty()
     }
 
+    /// Every rule registered, in the order registered: its name, the point it runs at (in `graph`'s words, as
+    /// "before a link is put"), and the type it is for, or `None` for every type. What a check lists the rules by,
+    /// so a rule registered later is not missed by it (interface 4, section 10).
+    pub fn listed(&self) -> Vec<(&str, &'static str, Option<&str>)> {
+        self.rules
+            .iter()
+            .map(|rule| {
+                let scope = match &rule.scope {
+                    Scope::Type(name) => Some(name.as_str()),
+                    Scope::EveryType => None,
+                };
+                (rule.name.as_str(), rule.point.name(), scope)
+            })
+            .collect()
+    }
+
     /// How many times the rule of this name has run since the design was opened (interface 4, section 10: counted
     /// where the rules are run).
     pub fn runs(&self, name: &str) -> u64 {

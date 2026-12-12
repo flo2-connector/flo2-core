@@ -171,18 +171,8 @@ fn a_near_duplicate_is_refused_and_both_routes_are_named() {
     );
 }
 
-/// The refusal in reflow2's words, whole: the record listed with its type and name, and the three ways on.
-#[test]
-fn the_refusal_is_in_reflow2s_words_and_names_the_three_ways_on() {
-    let f = seeded_with_idea_a();
-    let msg = f
-        .add(req(
-            "req:cumulative-totals",
-            "Lost readings heal themselves",
-            IDEA_B,
-        ))
-        .unwrap_err();
-    let expected = "The design already says something close to this, so `req:cumulative-totals` was NOT \
+/// reflow2 0.105.0's refusal of `req:cumulative-totals` when `req:offline-sync` reads alike, word for word.
+const REFUSED_AS_NEAR_OFFLINE_SYNC: &str = "The design already says something close to this, so `req:cumulative-totals` was NOT \
          created. Read these and decide — sharpening an existing node, starting a new one and replacing an old \
          one are different acts, and this is the moment to choose:\n\n  req:offline-sync (Requirement) — The \
          reading store heals a lost reading\n\nTHREE WAYS ON, all deliberate, and whichever you take is kept on \
@@ -195,7 +185,19 @@ fn the_refusal_is_in_reflow2s_words_and_names_the_three_ways_on() {
          recorded, and this one OBSOLETES it — so the old node no longer reads as work nobody replaced.\n\nThis \
          is not a duplicate accusation. Saying the same thing twice in different words is sometimes real \
          signal, which is why more than one route exists and why nothing was merged for you.";
-    assert_eq!(msg, expected);
+
+/// The refusal in reflow2's words, whole: the record listed with its type and name, and the three ways on.
+#[test]
+fn the_refusal_is_in_reflow2s_words_and_names_the_three_ways_on() {
+    let f = seeded_with_idea_a();
+    let msg = f
+        .add(req(
+            "req:cumulative-totals",
+            "Lost readings heal themselves",
+            IDEA_B,
+        ))
+        .unwrap_err();
+    assert_eq!(msg, REFUSED_AS_NEAR_OFFLINE_SYNC);
 }
 
 #[test]
@@ -532,7 +534,8 @@ fn a_near_duplicate_of_a_record_written_earlier_in_the_same_batch_is_refused() {
             ),
         )
         .unwrap_err();
-    assert!(msg.contains("  req:offline-sync (Requirement)"), "{msg}");
+    // The same words as across two batches (interface 4, section 10).
+    assert_eq!(msg, REFUSED_AS_NEAR_OFFLINE_SYNC);
     assert!(
         batch
             .record("Requirement", "req:offline-sync")
