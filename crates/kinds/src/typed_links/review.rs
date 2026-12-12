@@ -16,13 +16,13 @@
 
 use serde::{Deserialize, Serialize};
 
-use graph::{Batch, Expect, GraphError, Properties, Reader, Value};
+use graph::{Batch, Expect, Properties, Reader, Value};
 use schema::{PropertyDef, ValueKind};
 
 use crate::Refused;
 use crate::common::fields::not_found;
 use crate::common::resolve::{Unresolved, resolve};
-use crate::typed_links::{DESIGN_NODE_REFERENCE, RESOURCE};
+use crate::typed_links::RESOURCE;
 
 /// The relations a review may draw (reflow2's `REVIEW_RELATIONS`).
 pub const REVIEW_RELATIONS: [&str; 13] = [
@@ -278,92 +278,6 @@ fn check_against_stored(batch: &Batch, node_id: &str, l: &Relation) -> Result<()
     Ok(())
 }
 
-/// The fingerprint of `design` as this design last pinned it, when a dependency on it is declared (reflow2's
-/// `declared_dependencies`, read for the reference's `design_fingerprint_at_link`).
-fn fingerprint(batch: &Batch, design: &str) -> Result<Option<String>, GraphError> {
-    let text = |p: &Properties, k: &str| match p.get(k) {
-        Some(Value::String(s)) => Some(s.clone()),
-        _ => None,
-    };
-    for r in batch.records_by_property(
-        RESOURCE,
-        "resource_type",
-        &Value::String("design-dependency".into()),
-    )? {
-        let p = r?.properties;
-        if text(&p, "dependency_graph_id").as_deref() == Some(design) {
-            return Ok(text(&p, "design_address_hash")
-                .or_else(|| text(&p, "design_export_hash"))
-                .filter(|h| !h.trim().is_empty()));
-        }
-    }
-    Ok(None)
-}
-
-/// The reference this design keeps for `node_id` in `design`, written or refreshed (reflow2's
-/// `ensure_design_reference`); its id.
-fn ensure_reference(
-    batch: &mut Batch,
-    this_design: &str,
-    design: &str,
-    node_id: &str,
-    node_type: Option<&str>,
-    name: Option<&str>,
-) -> Result<String, Refused> {
-    let (design, node_id) = (design.trim(), node_id.trim());
-    if design.is_empty() || node_id.is_empty() {
-        return Err(validation(
-            RESOURCE,
-            "other_design",
-            "a link into another design needs that design's id and the node's id there",
-        ));
-    }
-    if design == this_design {
-        return Err(validation(
-            RESOURCE,
-            "other_design",
-            format!(
-                "'{design}' is THIS design. Link to {node_id} directly, without other_design: a reference stands in \
-                 only for a node another design holds"
-            ),
-        ));
-    }
-    let id = format!("xref:{design}:{node_id}");
-    let fingerprint = fingerprint(batch, design)?;
-    let mut props = batch
-        .record(RESOURCE, &id)?
-        .map(|r| r.properties)
-        .unwrap_or_default();
-    let stored_name = match props.get("name") {
-        Some(Value::String(s)) if !s.trim().is_empty() => Some(s.clone()),
-        _ => None,
-    };
-    let shown = name
-        .map(str::trim)
-        .filter(|n| !n.is_empty())
-        .map(str::to_string)
-        .or(stored_name)
-        .unwrap_or_else(|| format!("{node_id} (in design {design})"));
-    let mut put = |k: &str, v: &str| props.insert(k.to_string(), Value::String(v.to_string()));
-    put("name", &shown);
-    put("resource_type", DESIGN_NODE_REFERENCE);
-    put("design_graph_id", design);
-    put("design_node_id", node_id);
-    if let Some(t) = node_type.map(str::trim).filter(|t| !t.is_empty()) {
-        put("design_node_type", t);
-    }
-    match fingerprint {
-        Some(f) => {
-            props.insert("design_fingerprint_at_link".into(), Value::String(f));
-        }
-        None => {
-            props.remove("design_fingerprint_at_link");
-        }
-    }
-    batch.put_record(RESOURCE, &id, props, Expect::Either)?;
-    Ok(id)
-}
-
 /// A link to a record in this design, its other end resolved (reflow2's handler, before the core).
 pub(crate) fn local(batch: &Batch, l: ReviewLink) -> Result<Relation, Refused> {
     let other_type = resolved(batch, l.other_type.as_deref(), &l.other_id, "other_type")?;
@@ -386,7 +300,7 @@ pub(crate) fn across(
     l: ReviewLink,
 ) -> Result<Relation, Refused> {
     let properties = l.properties();
-    let id = ensure_reference(
+    let id = crate::common::design_reference::ensure_reference(
         batch,
         this_design,
         l.other_design.as_deref().unwrap_or_default(),

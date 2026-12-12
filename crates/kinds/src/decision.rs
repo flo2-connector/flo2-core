@@ -7,7 +7,9 @@
 //! `common/definitions.rs` (choice V1), and `views` keeps the withdrawn set current. The status move and the quality
 //! target are drawn from `crates/reflow2-mcp/src/tools/exchange.rs` (`set_decision_status`, `set_quality_target`),
 //! `service.rs` (`SetDecisionStatusReq`, `SetQualityTargetReq`) and reflow2-core `alternatives.rs`
-//! (`DECISION_STATUSES`, `QUALITY_TARGETS`, `set_decision_status`, `set_quality_target`).
+//! (`DECISION_STATUSES`, `QUALITY_TARGETS`, `set_decision_status`, `set_quality_target`). The sending design's
+//! side of a decision handed to another design, `send_to_design` with `derived` ([`send`]), shares the requirement
+//! unit's hand-off ([`crate::requirement::handoff`]).
 
 use graph::{Batch, Properties, Reader as _, Record, Value, View};
 use serde::Deserialize;
@@ -22,6 +24,34 @@ use crate::common::prose::{
     open_prose, prior_status, settled_question_block,
 };
 use crate::{Refused, checked};
+
+/// In the sending design: record that a decision was sent as the requirements it forces there (reflow2's
+/// `send_to_design` with `derived`): the reference here for the requirement there, governed by the decision. Any
+/// other hand-off is the requirement unit's.
+pub fn send(
+    batch: &mut Batch,
+    this_design: &str,
+    args: crate::requirement::handoff::SendToDesign,
+) -> Result<crate::requirement::handoff::Sent, Refused> {
+    use crate::requirement::handoff::{
+        Handoff, may_send, record_sent, record_where_it_went, sent_reply,
+    };
+    if args.kind != Handoff::Derived {
+        return crate::requirement::handoff::send(batch, this_design, args);
+    }
+    may_send(batch, &args)?;
+    let sent = record_sent(batch, &args)?;
+    let reference = record_where_it_went(batch, this_design, &args, &sent)?;
+    batch.put_link(
+        "GOVERNED_BY",
+        crate::typed_links::RESOURCE,
+        &reference,
+        DECISION,
+        &args.node_id,
+        Properties::new(),
+    )?;
+    Ok(sent_reply(&args, reference))
+}
 
 /// The record type of a decision.
 pub const DECISION: &str = "Decision";
