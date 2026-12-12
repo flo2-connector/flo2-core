@@ -1,0 +1,326 @@
+//! Interface 4 (`docs/interfaces/04-a-kinds-rules.md`), section 10: the same refusal comes back whether a record or a
+//! link is made through its own tool or through `create_node` and `create_edge`, for each rule registered to run
+//! before a record or a link is put.
+//!
+//! `graph` runs those rules on every put of an ordinary batch, whichever tool asked for it. This holds it for every
+//! such rule the design has registered, read from its rule set, so a rule registered later without a case here
+//! fails the test: the rule's own words, from a plain put through a batch, must come back whole from each route,
+//! and nothing is written. `kinds` registers none before a record is put (a record's guards, the owner's word and
+//! the near-match check, are its units' code, and reflow2 words those with each tool's own name; the replay of
+//! reflow2's captures holds them) and six before a link is put.
+
+use std::time::Duration;
+
+use graph::{Established, Expect, Properties, Reader as _, WriterFacts, props};
+use serde_json::{Value, json};
+use store::{OpenMode, Place, Store};
+use tools::answer::{Answer, Reply};
+use tools::assemble::{Assembled, key_spaces, put_together};
+use tools::served::{Files, Given, Handler, find};
+
+const SIGNATURE_RULE: &str = kinds::typed_links::signature::SIGNATURE_RULE;
+
+/// A design with every kind's rules registered, as the program puts one together, holding the records the cases
+/// write between: a requirement, two contributors, and a line of reasoning with a failed route beside it.
+fn design() -> Assembled {
+    let store = Store::open(&Place::Memory, &key_spaces(), OpenMode::MakeNew).unwrap();
+    let design = put_together(
+        &Place::Memory,
+        store,
+        Some(("4444444444444444".into(), "every route".into())),
+    )
+    .unwrap();
+    let mut batch = design
+        .design()
+        .batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
+        .unwrap();
+    let statement = |name: &str, kind: &str| -> Properties {
+        props! {"name" => name, "statement" => format!("{name}."), "statement_kind" => kind}
+    };
+    for (record_type, id, properties) in [
+        (
+            "Requirement",
+            "req:a",
+            props! {"name" => "The pump starts", "statement" => "The pump starts within two seconds."},
+        ),
+        ("Contributor", "who:ann", props! {"name" => "Ann"}),
+        ("Contributor", "who:bob", props! {"name" => "Bob"}),
+        (
+            "Requirement",
+            "st:p",
+            statement("The pump runs", "proposition"),
+        ),
+        (
+            "Requirement",
+            "st:c",
+            statement("Water flows", "proposition"),
+        ),
+        (
+            "Requirement",
+            "st:d",
+            statement("The tank fills", "proposition"),
+        ),
+        (
+            "Inference",
+            "inf:s",
+            props! {"name" => "all of 1 premise(s) support st:c", "rule" => "all"},
+        ),
+        (
+            "Inference",
+            "inf:t",
+            props! {"name" => "a step with no premise yet", "rule" => "all"},
+        ),
+        (
+            "Requirement",
+            "st:f",
+            props! {"name" => "Pumping by hand", "statement" => "Pumping by hand fills the tank.",
+            "statement_kind" => "failed_route", "route_to" => "st:d"},
+        ),
+    ] {
+        batch
+            .put_record(record_type, id, properties, Expect::New)
+            .unwrap();
+    }
+    batch
+        .put_link(
+            "PREMISE_OF",
+            "Requirement",
+            "st:p",
+            "Inference",
+            "inf:s",
+            Properties::new(),
+        )
+        .unwrap();
+    batch
+        .put_link(
+            "CONCLUDES",
+            "Inference",
+            "inf:s",
+            "Requirement",
+            "st:c",
+            Properties::new(),
+        )
+        .unwrap();
+    batch.commit().unwrap();
+    design
+}
+
+/// A caller the trusted gateway named: the only way the signature rule refuses (interface 9).
+fn ann_through_the_gateway() -> WriterFacts {
+    WriterFacts {
+        writes_for: Some("who:ann".into()),
+        established: Established::Gateway,
+        acting_agent: None,
+    }
+}
+
+fn nobody() -> WriterFacts {
+    WriterFacts::nobody("a test")
+}
+
+/// The call as `callpath` runs a write: a batch with the writer's facts, the handler, then commit on a reply and
+/// discard otherwise.
+fn write(design: &Assembled, tool: &str, args: Value, facts: &WriterFacts) -> Answer {
+    let identity = design.design().identity();
+    let given = Given {
+        args: args.as_object().cloned().unwrap(),
+        design: &identity,
+        views: design.views(),
+        search: design.search(),
+        budget_chars: None,
+        files: Files::Served,
+        today: "2026-12-12".into(),
+        transport: tools::arguments::Transport::Session,
+    };
+    let Handler::Writes(handler) = find(tool).expect("a served tool").handler else {
+        panic!("`{tool}` writes through a batch");
+    };
+    let mut batch = design
+        .design()
+        .batch(Duration::from_secs(10), facts.clone())
+        .unwrap();
+    let answer = handler(&given, &mut batch);
+    if answer.commits() {
+        batch.commit().unwrap();
+    } else {
+        batch.discard();
+    }
+    answer
+}
+
+/// Whether any text of the answer holds these words whole.
+fn carries(answer: &Answer, words: &str) -> bool {
+    fn within(value: &Value, words: &str) -> bool {
+        match value {
+            Value::String(s) => s.contains(words),
+            Value::Array(items) => items.iter().any(|v| within(v, words)),
+            Value::Object(map) => map.values().any(|v| within(v, words)),
+            _ => false,
+        }
+    }
+    match answer {
+        Answer::Refusal(s) | Answer::BadArguments(s) | Answer::Failure(s) => s.contains(words),
+        Answer::Reply(Reply::Data(map)) => map.values().any(|v| within(v, words)),
+        Answer::Reply(_) => false,
+    }
+}
+
+/// A link: its type, then the type and id of each end.
+type LinkEnds = (
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+    &'static str,
+);
+
+/// One link a rule refuses, and the tools that can be asked to draw it.
+struct Case {
+    rule: String,
+    link: LinkEnds,
+    properties: Value,
+    facts: WriterFacts,
+    routes: Vec<(&'static str, Value)>,
+}
+
+/// The routes every link has: one link, and several at once.
+fn generic_routes(link: LinkEnds, properties: &Value) -> Vec<(&'static str, Value)> {
+    let (link_type, from_type, from, to_type, to) = link;
+    let one = json!({"edge_type": link_type, "from_type": from_type, "from_id": from,
+                     "to_type": to_type, "to_id": to, "props": properties});
+    vec![
+        ("create_edge", one.clone()),
+        ("create_edges", json!({"edges": [one]})),
+    ]
+}
+
+fn cases() -> Vec<Case> {
+    let mut cases = Vec::new();
+    // A signature in someone else's name: through `authored_by`, `draw_edges`' `authored_by`, and the two
+    // generic tools.
+    let link = (
+        "AUTHORED_BY",
+        "Requirement",
+        "req:a",
+        "Contributor",
+        "who:bob",
+    );
+    let properties = json!({"roles": ["author"]});
+    let mut routes = vec![
+        (
+            "authored_by",
+            json!({"from_id": "req:a", "contributor_id": "who:bob", "role": "author"}),
+        ),
+        (
+            "draw_edges",
+            json!({"edges": [{"tool": "authored_by",
+                              "arguments": {"from_id": "req:a", "contributor_id": "who:bob", "role": "author"}}]}),
+        ),
+    ];
+    routes.extend(generic_routes(link, &properties));
+    cases.push(Case {
+        rule: SIGNATURE_RULE.to_string(),
+        link,
+        properties,
+        facts: ann_through_the_gateway(),
+        routes,
+    });
+    // The reasoning guards: no circle, one conclusion to a step, and a failed route supports nothing. None of them
+    // has a typed tool among those kept; `create_edge` and `create_edges` reach them.
+    let reasoning: [(&str, LinkEnds); 5] = [
+        (
+            "a line of reasoning has no circle, and a step one conclusion (PREMISE_OF)",
+            ("PREMISE_OF", "Requirement", "st:c", "Inference", "inf:s"),
+        ),
+        (
+            "a line of reasoning has no circle, and a step one conclusion (CONCLUDES)",
+            ("CONCLUDES", "Inference", "inf:s", "Requirement", "st:d"),
+        ),
+        (
+            "a failed route supports nothing (PREMISE_OF)",
+            ("PREMISE_OF", "Requirement", "st:f", "Inference", "inf:s"),
+        ),
+        (
+            "a failed route supports nothing (CONCLUDES)",
+            ("CONCLUDES", "Inference", "inf:t", "Requirement", "st:f"),
+        ),
+        (
+            "a failed route supports nothing (CONTRADICTS)",
+            ("CONTRADICTS", "Requirement", "st:f", "Requirement", "st:c"),
+        ),
+    ];
+    for (rule, link) in reasoning {
+        let properties = json!({});
+        cases.push(Case {
+            rule: rule.to_string(),
+            routes: generic_routes(link, &properties),
+            link,
+            properties,
+            facts: nobody(),
+        });
+    }
+    cases
+}
+
+#[test]
+fn each_rule_run_before_a_put_refuses_in_the_same_words_on_every_route() {
+    let design = design();
+    let rules = design.design().rules().expect("the rules are sealed");
+    let registered: Vec<&str> = rules
+        .listed()
+        .into_iter()
+        .filter(|(_, point, _)| {
+            *point == "before a record is put" || *point == "before a link is put"
+        })
+        .map(|(name, _, _)| name)
+        .collect();
+    let cases = cases();
+    let covered: Vec<&str> = cases.iter().map(|c| c.rule.as_str()).collect();
+    for name in &registered {
+        assert!(
+            covered.contains(name),
+            "the rule `{name}` runs before a put and has no case here"
+        );
+    }
+    for name in &covered {
+        assert!(
+            registered.contains(name),
+            "a case names `{name}`, which is not registered to run before a put"
+        );
+    }
+
+    for case in &cases {
+        let (link_type, from_type, from, to_type, to) = case.link;
+        // The rule's own words: a plain put through a batch.
+        let mut batch = design
+            .design()
+            .batch(Duration::from_secs(10), case.facts.clone())
+            .unwrap();
+        let properties: Properties = serde_json::from_value(case.properties.clone()).unwrap();
+        let words = batch
+            .put_link(link_type, from_type, from, to_type, to, properties)
+            .expect_err(&format!("`{}` refuses the link", case.rule))
+            .to_string();
+        batch.discard();
+        let ran_before = rules.runs(&case.rule);
+
+        for (tool, args) in &case.routes {
+            let answer = write(&design, tool, args.clone(), &case.facts);
+            assert!(
+                carries(&answer, &words),
+                "`{tool}` did not give `{}`'s words whole.\nThe rule's words:\n{words}\nThe answer:\n{answer:?}",
+                case.rule
+            );
+            let view = design.design().view();
+            assert!(
+                view.link(link_type, from, to).unwrap().is_none(),
+                "`{tool}` left the link {from} {link_type} {to} behind"
+            );
+        }
+        assert!(
+            rules.runs(&case.rule) >= ran_before + case.routes.len() as u64,
+            "`{}` ran on each route",
+            case.rule
+        );
+    }
+}

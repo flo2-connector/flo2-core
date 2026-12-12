@@ -169,9 +169,18 @@ For step 4.
 - A write naming a writer the design does not hold is refused before its batch is opened, and the read counter
   shows no read of every contributor.
 - A question `checks` asks of a kind leaves the commit number as it was, and stays within a number of reads set
-  for it (read counter).
-- An acknowledgement recorded by a report tool on a call with nobody established is refused in reflow2's words;
-  with a caller established and no approver named, it is recorded with reflow2's note.
+  for it (read counter). *Checked with build 5, which brings `checks`.*
+- An acknowledgement recorded by a report tool on a call with nobody established is refused in reflow2's words
+  (*checked with build 5, which brings the report tools*); with a caller established and no approver named, it is
+  recorded with reflow2's note (*checked with build 7, where a caller is established*).
 - No source of `hub` writes a requirement, a decision or another kind's record straight through the batch (read
   from the crate).
-- The sources of `kinds` name no session, connection or gateway (read from the crate).
+- `kinds` uses no code of a session, a connection or a gateway: no such crate, module or type (read from its
+  dependencies and its imports). Quoting reflow2's words about the gateway, and reading how a writer was
+  established, are not such code.
+
+*Changed on the owner's word of 2026-12-12* (build 4's check sets): the last point said "The sources of `kinds` name
+no session, connection or gateway (read from the crate)". As worded it would fail on what is allowed: `kinds`
+quotes reflow2's refusal words about the trusted gateway, and its signature rule reads whether the gateway named
+the caller, a fact `graph` hands in, not a session. The fourth and fifth points moved to builds 5 and 7 the same
+day, since what they check comes with those builds.

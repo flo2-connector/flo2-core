@@ -43,7 +43,7 @@ The public types:
 
 | Type | What it is |
 |---|---|
-| `Design` | an open design. Holds the store, the schema, the registered rules, the consumers and the current view |
+| `Design` | an open design. Holds the store, the schema, the registered rules, the consumers and the current view. For the checks it also says its last commit number and how many batches have been opened on it (added with build 4's checks, 2026-12-12) |
 | `View` | the design as of one commit number, with every in-step consumer's state attached. Can go to any thread |
 | `Batch` | the one write batch of a design, ordinary or import, with the writer's facts |
 | `Record`, `Link` | a record (type, id, properties) and a link (type, both ends, properties) |
@@ -51,7 +51,7 @@ The public types:
 | `Mark` | a point in a batch to go back to |
 | `Receipt` | what a commit answers: the commit number, the list of changes, the undeclared properties met |
 | `ChangeList` | one commit's list of changes (interface 5) |
-| `RuleSet` | the registered rules, fixed once the design is put together |
+| `RuleSet` | the registered rules, fixed once the design is put together; for the checks, how many times each has run, and the list of them with each one's point and type |
 | `WriterFacts` | the three facts about the writer, kept with the batch and never read by `graph` |
 | `GraphError` | the failures of section 5 |
 

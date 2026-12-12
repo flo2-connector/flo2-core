@@ -283,6 +283,18 @@ with `tools` over designs in the in-memory store. Its own tests:
 - each failure of section 5 has its shape and reflow2's words;
 - the crate opens no file, and its sources do not name `skills` (interface 16, rule 6).
 
+As built with build 4's checks (2026-12-12). Each stage is its own function in `stages.rs`. The two stages marked
+"step 4" that are built, 3 and 8, can be left out with `Program::leaving_out`, for rule 9's check; the program runs
+`Program::new`, every stage kept. Stage 3's note of what was cleaned is attached on its own, so it does not ride on
+stage 8. A stage walks the arguments only through `Arguments::walk`, which counts the pass, and handing them to the
+handler is stage 6's pass. A call can be run with a `Trace` (`prepare_traced`, `run_traced`): the stages run, the
+passes over the arguments, the credits asked, the commits and discards, and what the store read while the handler
+ran. Every call with `check_only` true is discarded by the call path, whatever its handler answered (interface 7,
+rule 5). The checks are `host`'s tests `the_stages.rs` (interface 7, section 9; interface 13, section 8) and
+`reads_do_not_grow.rs` (what a call reads outside its handler, at 1,000 and at 10,000 records: the same at both
+sizes for each of the 57 calls measured, at most 21 stored items, by `set_artifact_checksums`, held to at most 32);
+the read counter is the store's, as `reads_do_not_grow.rs` already used it.
+
 ## 9. Changes this asks of interface documents
 
 All seven were made on the owner's word of 2026-12-05.

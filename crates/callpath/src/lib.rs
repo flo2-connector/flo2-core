@@ -11,4 +11,6 @@ pub mod receipt;
 pub mod reply;
 pub mod stages;
 
-pub use stages::{OpenDesign, Program, Ready, Stage, VERSION, key_spaces, put_together};
+pub use stages::{
+    OpenDesign, Program, Ready, Stage, StepFour, Trace, VERSION, key_spaces, put_together,
+};

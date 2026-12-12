@@ -21,10 +21,11 @@
 //! cost is printed beside the others, not held, so the time it takes on flo2.io's largest design can be set by
 //! measurement.
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 
-use callpath::Program;
 use callpath::session::{Allows, CallFacts, Connection, Counts, Established, Named, WayOfRunning};
+use callpath::{Program, Stage, Trace};
 use serde_json::{Map, Value, json};
 use store::{OpenMode, Place, Store};
 
@@ -104,6 +105,17 @@ fn args(v: Value) -> Option<Map<String, Value>> {
     }
 }
 
+/// The most stored items a call may read outside its handler: the stages around it, the commit, and the text index
+/// taking in what it wrote (interface 7, section 9: "a fixed, small number"). The largest measured on 2026-12-12 was
+/// 21, by `set_artifact_checksums`, over the 57 calls measured, the same at 1,000 and at 10,000 records; it is
+/// printed beside this bound on each run.
+const OUTSIDE_THE_HANDLER: u64 = 32;
+
+thread_local! {
+    /// Each call measured, in order, with what it read outside its handler.
+    static OUTSIDE: RefCell<Vec<(String, u64)>> = const { RefCell::new(Vec::new()) };
+}
+
 /// What the store has read so far: values copied out and keys passed over.
 fn read_so_far(design: &callpath::OpenDesign) -> u64 {
     let stats = design.design().store_stats();
@@ -144,19 +156,35 @@ fn run(
     to_be_refused: bool,
 ) -> u64 {
     let before = read_so_far(design);
-    let result = program.run_call(
-        design,
+    let mut trace = Trace::default();
+    let result = match program.prepare_traced(
         name,
         args(a),
         &connection(),
-        facts,
         &Counts::default(),
-    );
+        &mut trace,
+    ) {
+        Stage::Ready(ready) => program.run_traced(design, ready, facts, &mut trace),
+        Stage::Answered(answer) => answer,
+    };
     design
         .search()
         .wait_confirmed()
         .expect("the index confirmed");
     let read = read_so_far(design) - before;
+    // Interface 7, rule 11, and interface 13: on every call measured, no stage walks the arguments twice, and the
+    // credit is asked once for each batch committed.
+    assert!(
+        trace.argument_passes.iter().all(|&n| n <= 1),
+        "{name}: {:?}",
+        trace.argument_passes
+    );
+    assert_eq!(trace.credits_asked, trace.commits, "{name}");
+    OUTSIDE.with(|outside| {
+        outside
+            .borrow_mut()
+            .push((name.to_string(), read - trace.handler_reads));
+    });
     let was_refused = match &result {
         Err(_) => true,
         Ok(r) => r.is_error == Some(true),
@@ -738,7 +766,9 @@ fn opening_on_disk(size: usize) -> u64 {
 #[test]
 fn the_same_calls_read_the_same_number_of_stored_items_on_a_design_ten_times_larger() {
     let small = measure(1_000);
+    let small_outside = OUTSIDE.with(|o| std::mem::take(&mut *o.borrow_mut()));
     let large = measure(10_000);
+    let large_outside = OUTSIDE.with(|o| std::mem::take(&mut *o.borrow_mut()));
     println!("{:<36} {:>10} {:>10}", "call", "1,000", "10,000");
     for (name, n) in &small.held {
         println!("{name:<36} {n:>10} {:>10}", large.held[name]);
@@ -770,5 +800,40 @@ fn the_same_calls_read_the_same_number_of_stored_items_on_a_design_ten_times_lar
         grew.is_empty(),
         "reads grew with the design:\n{}",
         grew.join("\n")
+    );
+
+    // Interface 7, section 9: a call on a design of 10,000 records reads a fixed, small number of stored items
+    // outside its handler. The same calls are made in the same order at both sizes.
+    assert_eq!(
+        small_outside.iter().map(|(n, _)| n).collect::<Vec<_>>(),
+        large_outside.iter().map(|(n, _)| n).collect::<Vec<_>>(),
+        "the same calls at both sizes"
+    );
+    let outside_grew: Vec<String> = small_outside
+        .iter()
+        .zip(&large_outside)
+        .filter(|((_, a), (_, b))| a != b)
+        .map(|((name, a), (_, b))| format!("{name}: {a} at 1,000 records, {b} at 10,000"))
+        .collect();
+    assert!(
+        outside_grew.is_empty(),
+        "reads outside the handler grew with the design:\n{}",
+        outside_grew.join("\n")
+    );
+    let most = large_outside
+        .iter()
+        .max_by_key(|(_, n)| *n)
+        .expect("calls were measured");
+    println!(
+        "most read outside a handler: {} ({}), of {OUTSIDE_THE_HANDLER} allowed, over {} calls",
+        most.1,
+        most.0,
+        large_outside.len()
+    );
+    assert!(
+        most.1 <= OUTSIDE_THE_HANDLER,
+        "{} read {} stored items outside its handler",
+        most.0,
+        most.1
     );
 }

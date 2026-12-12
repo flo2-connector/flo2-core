@@ -229,7 +229,15 @@ For step 4.
 - An import batch stores a record that a registered rule would refuse, unless that rule is registered to run on an
   import too; an imported author link in someone else's name is refused.
 - Two near-alike records made in one batch: the second is refused, in reflow2's words.
-- No rule reads every record of a type (held with the read counter, at 1,000 and at 10,000 records).
+- No rule reads every record of a type (held with the read counter, at 1,000 and at 10,000 records). *Checked with
+  build 5, with the kinds' rules part of "reads do not grow" (moved on the owner's word of 2026-12-12).*
 - A record and its author link are both present after a commit, and both absent after a discard.
 - A read of one record gives the same extra fields as reflow2 0.105.0 gives for the same record of the same
   design.
+
+How the second point is checked, as built (2026-12-12): `kinds` registers no rule to run before a record is put. A
+record's guards, the owner's word and the near-match check, are its units' code, and reflow2 words them with each
+tool's own name; the replay of reflow2's captures holds those words for each tool. The six rules it registers to run
+before a link is put (the signature is the caller's own, and the reasoning guards) are checked the same way the
+point says: each rule's own words, from a plain put, come back whole from every tool that can draw that link, read
+from the design's rule set so a rule registered later without a case fails the check.
