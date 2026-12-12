@@ -20,9 +20,10 @@ use serde_json::{Map, Value};
 ///
 /// Where reflow2 says a report reads a line of reasoning (`reasoning_report`, and `loop_status` and `detect_gaps`
 /// reading a foundation), the sentence is removed: flo2-core stores a line of reasoning and does not evaluate it
-/// (interface 10, section 8). Where it says only `close_increment` closes an increment, it says flo2-core does not
-/// close one without its arrival yet, and an epoch's status is moved with `add_epoch` (the owner's words of
-/// 2026-12-09).
+/// (interface 10, section 8); so is `propagate_from`'s sentence that the steps a change breaks are followed to the
+/// end of their reasoning, with their list's name (added 2026-12-12). Where it says only `close_increment` closes an
+/// increment, it says flo2-core does not close one without its arrival yet, and an epoch's status is moved with
+/// `add_epoch` (the owner's words of 2026-12-09).
 pub const EDITS: &[(&str, &str, &str)] = &[
     (
         "acknowledge_gaps",
@@ -216,6 +217,13 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "plan_epoch",
         "A close (deferred, dropped, superseded) is close_increment's alone.",
         "flo2-core does not close an increment without its arrival (deferred, dropped, superseded) yet.",
+    ),
+    (
+        "propagate_from",
+        "`max_depth` bounds the walk, not the reply: the steps a change breaks\nare followed to the end of their \
+         reasoning however deep. Over budget,\nwhole rows are withheld from the end of `inferences`, `impacted`,",
+        "`max_depth` bounds the walk, not the reply. Over budget,\nwhole rows are withheld from the end of \
+         `impacted`,",
     ),
     (
         "realizes",

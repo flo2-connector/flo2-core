@@ -2,6 +2,8 @@
 //! twelve tools over in parts; until `detect_gaps` is served, the findings are reached through [`findings`], which
 //! the comparison with reflow2 0.105.0 (`examples/findings.rs`, `tests/reflow2_findings.rs`) reads.
 
+pub mod propagate;
+
 use checks::{Finding, Found, NotComputed, Until, run_checks, set_acknowledged_apart};
 use graph::View;
 use views::Views;

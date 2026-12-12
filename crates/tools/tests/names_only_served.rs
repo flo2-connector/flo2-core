@@ -44,6 +44,17 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("loop_status", 1)],
     ),
     (
+        "checks/src/reports/propagate/redo.rs",
+        "the word, in the redo list's reasons (\"{id} documents it\", \"it documents {id}\")",
+        &[("documents", 2)],
+    ),
+    (
+        "checks/src/reports/propagate/walk.rs",
+        "an arrival's reason names `require_resource` as a `draw_edges` item: an item to send, not a tool to \
+         call",
+        &[("require_resource", 1)],
+    ),
+    (
         "exchange/src/conversions.rs",
         "the word: \"a check verifies only ...\"",
         &[("verifies", 2)],
