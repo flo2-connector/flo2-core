@@ -1,0 +1,1868 @@
+{
+ "stamp": {
+  "edge_type_names": [
+   "ABOUT_ENTITY",
+   "ACTS_FOR",
+   "ALLOCATED_TO",
+   "ANNOTATES",
+   "ANSWERS",
+   "ANTICIPATES",
+   "ASKS_ABOUT",
+   "ASSESSED_ON",
+   "AT_EPOCH",
+   "AUTHORED_BY",
+   "BLOCKS",
+   "CALIBRATED_AGAINST",
+   "CAUSES",
+   "CHANGED",
+   "CLAIMS",
+   "CLOSES",
+   "COMPLEMENTS",
+   "COMPLIES_WITH",
+   "CONCLUDES",
+   "CONSTRAINS",
+   "CONSUMES",
+   "CONTAINS",
+   "CONTAINS_EPOCH",
+   "CONTRADICTS",
+   "DECOMPOSES",
+   "DEPENDS_ON",
+   "DEPLOYED_TO",
+   "DOCUMENTS",
+   "DUPLICATES",
+   "EQUIVALENT_TO",
+   "EVOLVES_INTO",
+   "GATED_ON",
+   "GOVERNED_BY",
+   "HAS_OBSERVATION",
+   "HAS_READINESS",
+   "HAS_SNAPSHOT",
+   "HAS_TEMPORAL_FACT",
+   "IMPLEMENTS",
+   "IMPOSES",
+   "INCLUDES",
+   "INTERACTS_WITH",
+   "INVALIDATES",
+   "MASKS",
+   "MITIGATES",
+   "OBSERVED_IN",
+   "OBSOLETES",
+   "OCCURS_DURING",
+   "OPERATES_IN",
+   "OWNED_BY",
+   "PART_OF_FLOW",
+   "PERFORMED_IN",
+   "PRECEDES",
+   "PREMISE_OF",
+   "PRODUCES",
+   "PROVIDES",
+   "PUTS_TOGETHER",
+   "REALIZES",
+   "REQUIRES_RESOURCE",
+   "RISKS",
+   "SATISFIES",
+   "SCHEDULED_FOR",
+   "SPECIFIES",
+   "SUPERSEDES",
+   "SUPPLEMENTS",
+   "TRIGGERS",
+   "VALID_FROM",
+   "VALID_TO",
+   "VERIFIES",
+   "VIOLATES",
+   "VIOLATES_RULE",
+   "YIELDED"
+  ],
+  "edge_types": 71,
+  "enum_values": {
+   "Actor.actor_type": [
+    "device",
+    "external_system",
+    "operator",
+    "service",
+    "stakeholder",
+    "user"
+   ],
+   "Artifact.artifact_type": [
+    "asset",
+    "binary",
+    "code",
+    "config",
+    "data",
+    "diagram",
+    "document",
+    "drawing",
+    "model",
+    "spec",
+    "test",
+    "test_result"
+   ],
+   "Artifact.audience": [
+    "consumer",
+    "internal"
+   ],
+   "Artifact.granularity": [
+    "atomic",
+    "opaque",
+    "pending_expansion"
+   ],
+   "Artifact.information_credibility": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "Artifact.source_reliability": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+   ],
+   "Artifact.status": [
+    "in_progress",
+    "planned",
+    "realized",
+    "verified"
+   ],
+   "Artifact.volatility": [
+    "append_only",
+    "living",
+    "stable"
+   ],
+   "Capability.delivery": [
+    "artifact",
+    "model"
+   ],
+   "Capability.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Capability.status": [
+    "in_progress",
+    "planned",
+    "realized",
+    "verified"
+   ],
+   "Capability.tier": [
+    "operational",
+    "strategic",
+    "tactical"
+   ],
+   "ChangeEvent.change_type": [
+    "baseline_established",
+    "constraint_change",
+    "decision_settled",
+    "defect_fix",
+    "deprecation",
+    "documentation",
+    "environment_change",
+    "new_feature",
+    "performance_optimization",
+    "refactor",
+    "requirement_creep",
+    "resync",
+    "scope_change",
+    "test_failure_fix"
+   ],
+   "ChangeEvent.rationale_basis": [
+    "contemporaneous",
+    "recalled",
+    "unknown"
+   ],
+   "ChangeEvent.repair": [
+    "contained_symptom",
+    "corrected_cause"
+   ],
+   "ChangeEvent.subject": [
+    "record",
+    "system"
+   ],
+   "Component.kind": [
+    "assembly",
+    "layer",
+    "module",
+    "part",
+    "section",
+    "service",
+    "subsystem"
+   ],
+   "Component.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Component.status": [
+    "in_progress",
+    "planned",
+    "realized",
+    "verified"
+   ],
+   "Component.tier": [
+    "operational",
+    "strategic",
+    "tactical"
+   ],
+   "Constraint.category": [
+    "budget",
+    "business",
+    "kpp",
+    "operational",
+    "physical",
+    "regulatory",
+    "schedule",
+    "technical"
+   ],
+   "Constraint.composition": [
+    "each",
+    "path",
+    "sum"
+   ],
+   "Constraint.concern": [
+    "core",
+    "cost",
+    "environmental",
+    "logistics",
+    "manufacturability",
+    "other",
+    "safety",
+    "schedule",
+    "security",
+    "sustainment",
+    "usability"
+   ],
+   "Constraint.confidence": [
+    "high",
+    "low",
+    "moderate"
+   ],
+   "Constraint.direction": [
+    "maximum",
+    "minimum",
+    "setpoint"
+   ],
+   "Constraint.information_credibility": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "Constraint.limit_basis": [
+    "asserted",
+    "computed",
+    "measured"
+   ],
+   "Constraint.priority": [
+    "critical",
+    "high",
+    "low",
+    "medium"
+   ],
+   "Constraint.source_reliability": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+   ],
+   "Constraint.statement_kind": [
+    "axiom",
+    "bridge",
+    "conjecture",
+    "corollary",
+    "definition",
+    "evidence",
+    "falsum",
+    "hypothesis",
+    "judgement",
+    "lemma",
+    "method_rule",
+    "objection",
+    "proposition",
+    "reply",
+    "theorem",
+    "unstated_premise"
+   ],
+   "Contributor.kind": [
+    "automated_agent",
+    "organization",
+    "person"
+   ],
+   "Decision.closing_it": [
+    "closes",
+    "narrows",
+    "restates"
+   ],
+   "Decision.kind": [
+    "choice",
+    "exploratory"
+   ],
+   "Decision.quality_target": [
+    "coupling",
+    "maintainability",
+    "maturity",
+    "observability",
+    "performance",
+    "reliability",
+    "scalability",
+    "security",
+    "testability"
+   ],
+   "Decision.status": [
+    "accepted",
+    "contested",
+    "deferred",
+    "proposed",
+    "rejected",
+    "superseded"
+   ],
+   "DesignEpoch.epoch_type": [
+    "baseline",
+    "incident_response",
+    "milestone",
+    "release_cut",
+    "revision"
+   ],
+   "DesignEpoch.status": [
+    "arrived",
+    "deferred",
+    "dropped",
+    "planned",
+    "superseded"
+   ],
+   "DimensionAssessment.dimension": [
+    "coupling",
+    "maintainability",
+    "maturity",
+    "observability",
+    "performance",
+    "reliability",
+    "scalability",
+    "security",
+    "testability"
+   ],
+   "DimensionObservation.dimension": [
+    "coupling",
+    "maintainability",
+    "maturity",
+    "observability",
+    "performance",
+    "reliability",
+    "scalability",
+    "security",
+    "testability"
+   ],
+   "DriftEvent.drift_type": [
+    "checksum_change",
+    "deployment_contradicted",
+    "deployment_missing",
+    "deployment_undeclared",
+    "missing_artifact",
+    "spec_mismatch",
+    "status_mismatch",
+    "undocumented_addition"
+   ],
+   "DriftEvent.severity": [
+    "critical",
+    "high",
+    "low",
+    "medium"
+   ],
+   "Environment.env_type": [
+    "development",
+    "field",
+    "lab",
+    "physical_site",
+    "production",
+    "simulation",
+    "staging"
+   ],
+   "EnvironmentRule.rule_type": [
+    "building_code",
+    "constraint",
+    "environmental",
+    "interface",
+    "physical_law",
+    "regulatory",
+    "safety",
+    "standard",
+    "zoning"
+   ],
+   "Flow.flow_type": [
+    "assembly",
+    "capture",
+    "control_flow",
+    "data_flow",
+    "decision_flow",
+    "generation",
+    "process",
+    "retrieval"
+   ],
+   "Flow.tier": [
+    "cross_cutting",
+    "operational",
+    "strategic",
+    "tactical"
+   ],
+   "Fragment.fragment_type": [
+    "bug_fix",
+    "config",
+    "design",
+    "documentation",
+    "feedback",
+    "implementation",
+    "note",
+    "pseudocode",
+    "refactor",
+    "review",
+    "spec",
+    "test"
+   ],
+   "Fragment.note_kind": [
+    "author",
+    "director",
+    "reviewer"
+   ],
+   "Fragment.phase": [
+    "P0",
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "PM"
+   ],
+   "Fragment.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Fragment.status": [
+    "ingested",
+    "integrated",
+    "superseded"
+   ],
+   "Inference.conclusion_form": [
+    "biconditional",
+    "conjunction"
+   ],
+   "Inference.confirmed_how": [
+    "checker",
+    "person",
+    "unconfirmed"
+   ],
+   "Inference.establishes": [
+    "derivability",
+    "entailment"
+   ],
+   "Inference.rule": [
+    "all",
+    "any",
+    "immediate",
+    "k_of_n"
+   ],
+   "Interface.auth": [
+    "api_key",
+    "basic",
+    "jwt",
+    "kerberos",
+    "mtls",
+    "none",
+    "oauth2",
+    "physical",
+    "signature",
+    "unspecified"
+   ],
+   "Interface.designation": [
+    "both",
+    "internal",
+    "published",
+    "required"
+   ],
+   "Interface.medium": [
+    "REST",
+    "cli",
+    "data",
+    "electrical",
+    "event",
+    "gRPC",
+    "graphql",
+    "human",
+    "json_rpc",
+    "library",
+    "mechanical",
+    "procedural",
+    "unspecified"
+   ],
+   "Interface.paradigm": [
+    "asynchronous",
+    "batch",
+    "streaming",
+    "synchronous",
+    "unspecified"
+   ],
+   "Interface.payload_format": [
+    "avro",
+    "binary",
+    "csv",
+    "form",
+    "json",
+    "msgpack",
+    "none",
+    "protobuf",
+    "text",
+    "unspecified",
+    "xml"
+   ],
+   "Interface.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Interface.transport_security": [
+    "air_gapped",
+    "ipsec",
+    "mtls",
+    "none",
+    "physical",
+    "tls",
+    "unspecified",
+    "vpn"
+   ],
+   "Project.mode": [
+    "flexible",
+    "rigid"
+   ],
+   "Project.status": [
+    "active",
+    "archived",
+    "paused"
+   ],
+   "Question.status": [
+    "answered",
+    "asked",
+    "withdrawn"
+   ],
+   "ReadinessAssessment.kind": [
+    "MRL",
+    "TRL"
+   ],
+   "Release.status": [
+    "built",
+    "deployed",
+    "planned",
+    "retired"
+   ],
+   "Release.unit_type": [
+    "binary",
+    "bundle",
+    "container",
+    "package",
+    "physical_build",
+    "publication"
+   ],
+   "Requirement.concern": [
+    "core",
+    "cost",
+    "environmental",
+    "logistics",
+    "manufacturability",
+    "other",
+    "safety",
+    "schedule",
+    "security",
+    "sustainment",
+    "usability"
+   ],
+   "Requirement.confidence": [
+    "high",
+    "low",
+    "moderate"
+   ],
+   "Requirement.designation": [
+    "internal",
+    "published"
+   ],
+   "Requirement.information_credibility": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "Requirement.kind": [
+    "business",
+    "functional",
+    "nonfunctional",
+    "quality"
+   ],
+   "Requirement.lineage": [
+    "decomposed",
+    "derived",
+    "original"
+   ],
+   "Requirement.priority": [
+    "critical",
+    "high",
+    "low",
+    "medium"
+   ],
+   "Requirement.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Requirement.source_reliability": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+   ],
+   "Requirement.statement_kind": [
+    "axiom",
+    "bridge",
+    "conjecture",
+    "corollary",
+    "definition",
+    "evidence",
+    "failed_route",
+    "falsum",
+    "hypothesis",
+    "judgement",
+    "lemma",
+    "method_rule",
+    "objection",
+    "proposition",
+    "reply",
+    "theorem",
+    "unstated_premise"
+   ],
+   "Requirement.status": [
+    "accepted",
+    "deferred",
+    "dropped",
+    "met",
+    "proposed"
+   ],
+   "TemporalFact.basis": [
+    "forecast",
+    "measured"
+   ],
+   "Verification.kind": [
+    "validation",
+    "verification"
+   ],
+   "Verification.last_reconciled_outcome": [
+    "blocked",
+    "failed",
+    "passed",
+    "skipped"
+   ],
+   "Verification.level": [
+    "acceptance",
+    "integration",
+    "system",
+    "unit"
+   ],
+   "Verification.method": [
+    "analysis",
+    "demonstration",
+    "inspection",
+    "measurement",
+    "observation",
+    "review",
+    "simulation",
+    "test"
+   ],
+   "Verification.status": [
+    "blocked",
+    "failing",
+    "passing",
+    "planned",
+    "skipped",
+    "superseded"
+   ]
+  },
+  "node_type_names": [
+   "Actor",
+   "Artifact",
+   "Capability",
+   "ChangeEvent",
+   "Component",
+   "Constraint",
+   "Contributor",
+   "Decision",
+   "DesignEpoch",
+   "DesignRule",
+   "DimensionAssessment",
+   "DimensionObservation",
+   "DriftEvent",
+   "Environment",
+   "EnvironmentRule",
+   "Flow",
+   "Fragment",
+   "Inference",
+   "Interface",
+   "Project",
+   "Question",
+   "ReadinessAssessment",
+   "Release",
+   "Requirement",
+   "Resource",
+   "Snapshot",
+   "TemporalFact",
+   "Verification"
+  ],
+  "node_types": 28,
+  "reflow2_version": "0.105.0",
+  "schema_version": 1
+ },
+ "designs": [
+  {
+   "design": "empty",
+   "export": {
+    "content_hash": "sha256:84cc865a7524a50bdc05a5ffe9ab8f1bc854b4428545edb5734a4b3b25cb1f1c",
+    "edges": [],
+    "graph_id": "reflow2",
+    "nodes": []
+   },
+   "detect_gaps": {
+    "budget": {
+     "budget_chars": 10000000,
+     "chars": 2,
+     "detail": "full",
+     "listed": 0,
+     "of": 0
+    },
+    "by_source": {},
+    "count": 0,
+    "empty_because": "no open gap: every anchored gap has been put to the user or accepted — or the design holds nothing yet to have a gap about",
+    "items": []
+   }
+  },
+  {
+   "design": "structure only",
+   "export": {
+    "content_hash": "sha256:1512aee4aef5aa9f3c744d7a94970eb4c2878523c216fbbabff8b11b79ee3d7c",
+    "edges": [],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "cap:a",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:a.",
+       "name": "Does cap:a",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:a",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:a",
+       "provenance": "authored",
+       "purpose": "Holds cmp:a.",
+       "status": "planned"
+      }
+     }
+    ]
+   },
+   "detect_gaps": {
+    "budget": {
+     "budget_chars": 10000000,
+     "chars": 5450,
+     "detail": "full",
+     "listed": 7,
+     "of": 7
+    },
+    "by_source": {
+     "build_without_verification": 1,
+     "design_without_build": 1,
+     "design_without_intent": 1,
+     "no_deploy_operate": 1,
+     "quality_target_unstated": 1,
+     "unallocated_capability": 1,
+     "unallocated_component": 1
+    },
+    "count": 7,
+    "items": [
+     {
+      "affected_ids": [
+       "cap:a"
+      ],
+      "affected_total": 1,
+      "description": "“Does cap:a” isn't allocated to a component that will provide it — which part owns it?",
+      "evidence": "Capability 'cap:a' has 0 outgoing ALLOCATED_TO and 0 PART_OF_FLOW; project has 1 component(s) and 0 flow(s).",
+      "gap_source": "unallocated_capability",
+      "id": "gap:9a6b72ede09902d7",
+      "scope": "capability",
+      "severity": 0.5,
+      "suggested_depth": 2,
+      "title": "Capability “Does cap:a” isn't assigned to any part"
+     },
+     {
+      "affected_ids": [
+       "cmp:a"
+      ],
+      "affected_total": 1,
+      "description": "1 leaf component(s) have no capability allocated to them, so the design says these parts exist but not what any of them is FOR. Nothing in this design is allocated at all, which usually means the step was deferred and never picked back up. ASK WHAT THIS SYSTEM IS FOR BEFORE ALLOCATING: the quality attribute it is built for decides which grouping is right, and they disagree — performance wants least chatter across boundaries, reliability wants no single part everything depends on and may deliberately put the same function in two places, maintainability wants what changes together to live together, security wants boundaries following trust rather than coupling. Allocating without asking silently picks performance. Then allocate what the answer implies, or acknowledge this once if these boxes are namespaces rather than functional parts. `propose_allocation` mechanises the PERFORMANCE answer only, and clusters capability-to-capability `DEPENDS_ON`, which most designs have never declared — check it has edges to work with before trusting it, and `evaluate_allocation` reports `modularity: null` when it has nothing to run on.",
+      "evidence": "1 of 1 leaf Component(s) carry 0 incoming ALLOCATED_TO (1 total component(s), 1 capability(ies)). Parents are excluded: a component holding child components is allocated through them. Sample: cmp:a.",
+      "gap_source": "unallocated_component",
+      "id": "gap:29071c77a6906784",
+      "parks": true,
+      "scope": "component",
+      "severity": 0.45,
+      "suggested_depth": 2,
+      "title": "Nothing in this design is allocated to anything — the allocation step looks undone (1 parts)"
+     },
+     {
+      "affected_ids": [],
+      "affected_total": 0,
+      "description": "The graph knows what this system has and does, but not one requirement says what it is for or what must be true of it. Record intent from sources outside the implementation — what people asked for, READMEs, tests, issues, configs — so the structure has something to be checked against.",
+      "evidence": "1 capability(ies) + 1 component(s) exist; 0 Requirements.",
+      "gap_source": "design_without_intent",
+      "id": "gap:b71699b15436f3d1",
+      "scope": "phase",
+      "severity": 0.72,
+      "suggested_depth": 3,
+      "title": "Structure recorded, but no stated intent"
+     },
+     {
+      "affected_ids": [],
+      "affected_total": 0,
+      "description": "There's a design/build, but no way to confirm any of it actually works.",
+      "evidence": "0 artifact(s) + 1 capability(ies) exist; 0 Verifications.",
+      "gap_source": "build_without_verification",
+      "id": "gap:bc81dfeb33d59e0e",
+      "scope": "phase",
+      "severity": 0.65,
+      "suggested_depth": 2,
+      "title": "Nothing confirms it works"
+     },
+     {
+      "affected_ids": [],
+      "affected_total": 0,
+      "description": "Your design is laid out, but nothing actually gets built to realize it.",
+      "evidence": "1 Component(s) exist; 0 Artifacts.",
+      "gap_source": "design_without_build",
+      "id": "gap:3c1047d61967bbf1",
+      "scope": "phase",
+      "severity": 0.6,
+      "suggested_depth": 3,
+      "title": "Design laid out, but nothing built yet"
+     },
+     {
+      "affected_ids": [],
+      "affected_total": 0,
+      "description": "No accepted decision records which quality attribute this system is built for, and the answer changes how it should be structured. Ask it EARLY — asking is cheap, and the cost of asking late is reworking services that are already built. The four pull apart: performance wants the least chatter across boundaries; reliability wants no single part everything depends on, and may deliberately put the same function in two places; maintainability wants the things that change together to live together; security wants boundaries that follow trust and data classification rather than coupling. Grouping the parts without answering this silently optimises for performance. Record the answer with `set_quality_target` on the decision that says so, accept that decision, and link what it shapes with `governed_by`. 🛑 NOT KNOWING YET IS A FINE ANSWER, and the way to record it is a PROPOSED decision naming the candidate you lean toward — never `acknowledge_gaps`, which silences this permanently and for every capability added afterwards, so a deferral accepted that way never comes back.",
+      "evidence": "0 accepted Decision(s) carry a `quality_target`; 0 proposed one(s) do. Project has 1 capability(ies) and 0 requirement(s). The property has NO DEFAULT, so absence counts designs nobody asked rather than designs that answered; a proposed target counts as WEIGHED BUT NOT SETTLED, which is why this reads differently from silence.",
+      "gap_source": "quality_target_unstated",
+      "id": "gap:5e690a94ea4c365c",
+      "scope": "project",
+      "severity": 0.55,
+      "suggested_depth": 3,
+      "title": "Nothing says what this design is FOR — the quality attribute is unstated"
+     },
+     {
+      "affected_ids": [],
+      "affected_total": 0,
+      "description": "You have a concept and design — but nothing about how to deploy and operate it.",
+      "evidence": "1 component(s) + 0 artifact(s) exist; 0 Release/Environment/Resource.",
+      "gap_source": "no_deploy_operate",
+      "id": "gap:3c0d949e1e45b37d",
+      "scope": "phase",
+      "severity": 0.5,
+      "suggested_depth": 4,
+      "title": "No plan to deploy and operate it"
+     }
+    ],
+    "parks_route": "IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole."
+   }
+  },
+  {
+   "design": "concept only",
+   "export": {
+    "content_hash": "sha256:21415b39acf2e06a22f128805e14af78b96b51055d46d82971d60eb70963d887",
+    "edges": [],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "cap:a",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:a.",
+       "name": "Does cap:a",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "req:a",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:a",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:a.",
+       "status": "proposed"
+      }
+     }
+    ]
+   },
+   "detect_gaps": {
+    "budget": {
+     "budget_chars": 10000000,
+     "chars": 3346,
+     "detail": "full",
+     "listed": 5,
+     "of": 5
+    },
+    "by_source": {
+     "build_without_verification": 1,
+     "concept_without_design": 1,
+     "quality_target_unstated": 1,
+     "unmotivated_capability": 1,
+     "unsatisfied_requirement": 1
+    },
+    "count": 5,
+    "items": [
+     {
+      "affected_ids": [
+       "req:a"
+      ],
+      "affected_total": 1,
+      "description": "The requirement “Need req:a” has no capability delivering it — is it covered, deferred, or dropped?",
+      "evidence": "Requirement 'req:a' (status=proposed, priority=medium) has 0 incoming SATISFIES; project has 1 capability(ies).",
+      "gap_source": "unsatisfied_requirement",
+      "id": "gap:8c854463bd860a47",
+      "parks": true,
+      "scope": "project",
+      "severity": 0.6,
+      "suggested_depth": 2,
+      "title": "Nothing satisfies requirement “Need req:a”"
+     },
+     {
+      "affected_ids": [
+       "cap:a"
+      ],
+      "affected_total": 1,
+      "description": "“Does cap:a” satisfies no requirement — what need does it serve, or should it go?",
+      "evidence": "Capability 'cap:a' (provenance=authored) has 0 outgoing SATISFIES; project has 1 requirement(s).",
+      "gap_source": "unmotivated_capability",
+      "id": "gap:2162b7e90991393d",
+      "scope": "capability",
+      "severity": 0.55,
+      "suggested_depth": 2,
+      "title": "Nothing asked for capability “Does cap:a”"
+     },
+     {
+      "affected_ids": [],
+      "affected_total": 0,
+      "description": "You've defined what it does, but nothing about how it's structured into buildable parts.",
+      "evidence": "1 requirement(s) + 1 capability(ies) exist; 0 Components, 0 Flows.",
+      "gap_source": "concept_without_design",
+      "id": "gap:2d737d76ea63d8f1",
+      "scope": "phase",
+      "severity": 0.7,
+      "suggested_depth": 3,
+      "title": "Concept defined, but no structure yet"
+     },
+     {
+      "affected_ids": [],
+      "affected_total": 0,
+      "description": "There's a design/build, but no way to confirm any of it actually works.",
+      "evidence": "0 artifact(s) + 1 capability(ies) exist; 0 Verifications.",
+      "gap_source": "build_without_verification",
+      "id": "gap:bc81dfeb33d59e0e",
+      "scope": "phase",
+      "severity": 0.65,
+      "suggested_depth": 2,
+      "title": "Nothing confirms it works"
+     },
+     {
+      "affected_ids": [],
+      "affected_total": 0,
+      "description": "No accepted decision records which quality attribute this system is built for, and the answer changes how it should be structured. Ask it EARLY — asking is cheap, and the cost of asking late is reworking services that are already built. The four pull apart: performance wants the least chatter across boundaries; reliability wants no single part everything depends on, and may deliberately put the same function in two places; maintainability wants the things that change together to live together; security wants boundaries that follow trust and data classification rather than coupling. Grouping the parts without answering this silently optimises for performance. Record the answer with `set_quality_target` on the decision that says so, accept that decision, and link what it shapes with `governed_by`. 🛑 NOT KNOWING YET IS A FINE ANSWER, and the way to record it is a PROPOSED decision naming the candidate you lean toward — never `acknowledge_gaps`, which silences this permanently and for every capability added afterwards, so a deferral accepted that way never comes back.",
+      "evidence": "0 accepted Decision(s) carry a `quality_target`; 0 proposed one(s) do. Project has 1 capability(ies) and 1 requirement(s). The property has NO DEFAULT, so absence counts designs nobody asked rather than designs that answered; a proposed target counts as WEIGHED BUT NOT SETTLED, which is why this reads differently from silence.",
+      "gap_source": "quality_target_unstated",
+      "id": "gap:5e690a94ea4c365c",
+      "scope": "project",
+      "severity": 0.55,
+      "suggested_depth": 3,
+      "title": "Nothing says what this design is FOR — the quality attribute is unstated"
+     }
+    ],
+    "parks_route": "IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole."
+   }
+  },
+  {
+   "design": "built, no conventions",
+   "export": {
+    "content_hash": "sha256:73ee54a1431a35f607ef7bfffb783d04a7a0b4930b38317c1d4c29f733d4a902",
+    "edges": [],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "art:a",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/art:a.rs",
+       "name": "File art:a"
+      }
+     },
+     {
+      "node_id": "cmp:a",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:a",
+       "provenance": "authored",
+       "purpose": "Holds cmp:a.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "req:a",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:a",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:a.",
+       "status": "proposed"
+      }
+     }
+    ]
+   },
+   "detect_gaps": {
+    "budget": {
+     "budget_chars": 10000000,
+     "chars": 3054,
+     "detail": "full",
+     "listed": 4,
+     "of": 4
+    },
+    "by_source": {
+     "build_without_governance": 1,
+     "build_without_verification": 1,
+     "no_deploy_operate": 1,
+     "quality_target_unstated": 1
+    },
+    "count": 4,
+    "items": [
+     {
+      "affected_ids": [],
+      "affected_total": 0,
+      "description": "There's a design/build, but no way to confirm any of it actually works.",
+      "evidence": "1 artifact(s) + 0 capability(ies) exist; 0 Verifications.",
+      "gap_source": "build_without_verification",
+      "id": "gap:bc81dfeb33d59e0e",
+      "scope": "phase",
+      "severity": 0.65,
+      "suggested_depth": 2,
+      "title": "Nothing confirms it works"
+     },
+     {
+      "affected_ids": [],
+      "affected_total": 0,
+      "description": "No accepted decision records which quality attribute this system is built for, and the answer changes how it should be structured. Ask it EARLY — asking is cheap, and the cost of asking late is reworking services that are already built. The four pull apart: performance wants the least chatter across boundaries; reliability wants no single part everything depends on, and may deliberately put the same function in two places; maintainability wants the things that change together to live together; security wants boundaries that follow trust and data classification rather than coupling. Grouping the parts without answering this silently optimises for performance. Record the answer with `set_quality_target` on the decision that says so, accept that decision, and link what it shapes with `governed_by`. 🛑 NOT KNOWING YET IS A FINE ANSWER, and the way to record it is a PROPOSED decision naming the candidate you lean toward — never `acknowledge_gaps`, which silences this permanently and for every capability added afterwards, so a deferral accepted that way never comes back.",
+      "evidence": "0 accepted Decision(s) carry a `quality_target`; 0 proposed one(s) do. Project has 0 capability(ies) and 1 requirement(s). The property has NO DEFAULT, so absence counts designs nobody asked rather than designs that answered; a proposed target counts as WEIGHED BUT NOT SETTLED, which is why this reads differently from silence.",
+      "gap_source": "quality_target_unstated",
+      "id": "gap:5e690a94ea4c365c",
+      "scope": "project",
+      "severity": 0.55,
+      "suggested_depth": 3,
+      "title": "Nothing says what this design is FOR — the quality attribute is unstated"
+     },
+     {
+      "affected_ids": [],
+      "affected_total": 0,
+      "description": "You have a concept and design — but nothing about how to deploy and operate it.",
+      "evidence": "1 component(s) + 1 artifact(s) exist; 0 Release/Environment/Resource.",
+      "gap_source": "no_deploy_operate",
+      "id": "gap:3c0d949e1e45b37d",
+      "scope": "phase",
+      "severity": 0.5,
+      "suggested_depth": 4,
+      "title": "No plan to deploy and operate it"
+     },
+     {
+      "affected_ids": [],
+      "affected_total": 0,
+      "description": "Real files exist, so this build already follows conventions — a branching rule, a review step, a house style — but the design records none of them. Which ones has it adopted, and should breaking any of them stop the build?",
+      "evidence": "1 artifact(s) exist; 0 DesignRules. Note `enforced` defaults to TRUE, so a rule recorded without a word about enforcement is claiming to be gate-blocking.",
+      "gap_source": "build_without_governance",
+      "id": "gap:78e6c0558f11bcc7",
+      "scope": "phase",
+      "severity": 0.45,
+      "suggested_depth": 3,
+      "title": "Nothing records the conventions this build follows"
+     }
+    ]
+   }
+  },
+  {
+   "design": "every phase",
+   "export": {
+    "content_hash": "sha256:fc431b0bc5f4a0cf1d9743215bc297fdb5c1c115c913cca3e5f9253f0f8c9157",
+    "edges": [],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "art:a",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/art:a.rs",
+       "name": "File art:a"
+      }
+     },
+     {
+      "node_id": "cap:a",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:a.",
+       "name": "Does cap:a",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:a",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:a",
+       "provenance": "authored",
+       "purpose": "Holds cmp:a.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "rule:a",
+      "node_type": "DesignRule",
+      "properties": {
+       "name": "Rule rule:a",
+       "statement": "Always rule:a."
+      }
+     },
+     {
+      "node_id": "rel:a",
+      "node_type": "Release",
+      "properties": {
+       "name": "Release rel:a",
+       "status": "planned",
+       "version": "1.0.0"
+      }
+     },
+     {
+      "node_id": "req:a",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:a",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:a.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "ver:a",
+      "node_type": "Verification",
+      "properties": {
+       "kind": "verification",
+       "name": "Check ver:a",
+       "status": "planned"
+      }
+     }
+    ]
+   },
+   "detect_gaps": {
+    "budget": {
+     "budget_chars": 10000000,
+     "chars": 6329,
+     "detail": "full",
+     "listed": 7,
+     "of": 7
+    },
+    "by_source": {
+     "quality_target_unstated": 1,
+     "unallocated_capability": 1,
+     "unallocated_component": 1,
+     "unmotivated_capability": 1,
+     "unrealized_capability": 1,
+     "unsatisfied_requirement": 1,
+     "unstated_rule_enforcement": 1
+    },
+    "count": 7,
+    "items": [
+     {
+      "affected_ids": [
+       "req:a"
+      ],
+      "affected_total": 1,
+      "description": "The requirement “Need req:a” has no capability delivering it — is it covered, deferred, or dropped?",
+      "evidence": "Requirement 'req:a' (status=proposed, priority=medium) has 0 incoming SATISFIES; project has 1 capability(ies).",
+      "gap_source": "unsatisfied_requirement",
+      "id": "gap:8c854463bd860a47",
+      "parks": true,
+      "scope": "project",
+      "severity": 0.6,
+      "suggested_depth": 2,
+      "title": "Nothing satisfies requirement “Need req:a”"
+     },
+     {
+      "affected_ids": [
+       "cap:a"
+      ],
+      "affected_total": 1,
+      "description": "“Does cap:a” satisfies no requirement — what need does it serve, or should it go?",
+      "evidence": "Capability 'cap:a' (provenance=authored) has 0 outgoing SATISFIES; project has 1 requirement(s).",
+      "gap_source": "unmotivated_capability",
+      "id": "gap:2162b7e90991393d",
+      "scope": "capability",
+      "severity": 0.55,
+      "suggested_depth": 2,
+      "title": "Nothing asked for capability “Does cap:a”"
+     },
+     {
+      "affected_ids": [
+       "cap:a"
+      ],
+      "affected_total": 1,
+      "description": "“Does cap:a” isn't allocated to a component that will provide it — which part owns it? SHARES A CAUSE with gap:58f927bca8fa0912 on 'cap:a': these are one missing edge seen from more than one angle. One `allocate` call (this capability -> its component) clears them together; the artifacts already realize the component, which is why the unrealized finding fires.",
+      "evidence": "Capability 'cap:a' has 0 outgoing ALLOCATED_TO and 0 PART_OF_FLOW; project has 1 component(s) and 0 flow(s).",
+      "gap_source": "unallocated_capability",
+      "id": "gap:9a6b72ede09902d7",
+      "scope": "capability",
+      "severity": 0.5,
+      "suggested_depth": 2,
+      "title": "Capability “Does cap:a” isn't assigned to any part"
+     },
+     {
+      "affected_ids": [
+       "cmp:a"
+      ],
+      "affected_total": 1,
+      "description": "1 leaf component(s) have no capability allocated to them, so the design says these parts exist but not what any of them is FOR. Nothing in this design is allocated at all, which usually means the step was deferred and never picked back up. ASK WHAT THIS SYSTEM IS FOR BEFORE ALLOCATING: the quality attribute it is built for decides which grouping is right, and they disagree — performance wants least chatter across boundaries, reliability wants no single part everything depends on and may deliberately put the same function in two places, maintainability wants what changes together to live together, security wants boundaries following trust rather than coupling. Allocating without asking silently picks performance. Then allocate what the answer implies, or acknowledge this once if these boxes are namespaces rather than functional parts. `propose_allocation` mechanises the PERFORMANCE answer only, and clusters capability-to-capability `DEPENDS_ON`, which most designs have never declared — check it has edges to work with before trusting it, and `evaluate_allocation` reports `modularity: null` when it has nothing to run on.",
+      "evidence": "1 of 1 leaf Component(s) carry 0 incoming ALLOCATED_TO (1 total component(s), 1 capability(ies)). Parents are excluded: a component holding child components is allocated through them. Sample: cmp:a.",
+      "gap_source": "unallocated_component",
+      "id": "gap:29071c77a6906784",
+      "parks": true,
+      "scope": "component",
+      "severity": 0.45,
+      "suggested_depth": 2,
+      "title": "Nothing in this design is allocated to anything — the allocation step looks undone (1 parts)"
+     },
+     {
+      "affected_ids": [
+       "cap:a"
+      ],
+      "affected_total": 1,
+      "description": "“Does cap:a” has no artifact realizing it — what actually gets built for it? SHARES A CAUSE with gap:9a6b72ede09902d7 on 'cap:a': these are one missing edge seen from more than one angle. One `allocate` call (this capability -> its component) clears them together; the artifacts already realize the component, which is why the unrealized finding fires.",
+      "evidence": "Capability 'cap:a' has 0 incoming REALIZES, and no artifact realizes any component it is allocated to; project has 1 artifact(s).",
+      "gap_source": "unrealized_capability",
+      "id": "gap:58f927bca8fa0912",
+      "scope": "capability",
+      "severity": 0.45,
+      "suggested_depth": 2,
+      "title": "Nothing builds capability “Does cap:a”"
+     },
+     {
+      "affected_ids": [
+       "rule:a"
+      ],
+      "affected_total": 1,
+      "description": "The rule “Rule rule:a” does not say whether its violations are gate-blocking. Absent is not read as either answer — is breaking this rule something that should stop the build, or is it advice?",
+      "evidence": "DesignRule 'rule:a' has no `enforced` property. It is neither billed for a detector nor treated as advisory until somebody says which.",
+      "gap_source": "unstated_rule_enforcement",
+      "id": "gap:221f11c195de167c",
+      "scope": "project",
+      "severity": 0.4,
+      "suggested_depth": 2,
+      "title": "“Rule rule:a” does not say whether breaking it stops the build"
+     },
+     {
+      "affected_ids": [],
+      "affected_total": 0,
+      "description": "No accepted decision records which quality attribute this system is built for, and the answer changes how it should be structured. Ask it EARLY — asking is cheap, and the cost of asking late is reworking services that are already built. The four pull apart: performance wants the least chatter across boundaries; reliability wants no single part everything depends on, and may deliberately put the same function in two places; maintainability wants the things that change together to live together; security wants boundaries that follow trust and data classification rather than coupling. Grouping the parts without answering this silently optimises for performance. Record the answer with `set_quality_target` on the decision that says so, accept that decision, and link what it shapes with `governed_by`. 🛑 NOT KNOWING YET IS A FINE ANSWER, and the way to record it is a PROPOSED decision naming the candidate you lean toward — never `acknowledge_gaps`, which silences this permanently and for every capability added afterwards, so a deferral accepted that way never comes back.",
+      "evidence": "0 accepted Decision(s) carry a `quality_target`; 0 proposed one(s) do. Project has 1 capability(ies) and 1 requirement(s). The property has NO DEFAULT, so absence counts designs nobody asked rather than designs that answered; a proposed target counts as WEIGHED BUT NOT SETTLED, which is why this reads differently from silence.",
+      "gap_source": "quality_target_unstated",
+      "id": "gap:5e690a94ea4c365c",
+      "scope": "project",
+      "severity": 0.55,
+      "suggested_depth": 3,
+      "title": "Nothing says what this design is FOR — the quality attribute is unstated"
+     }
+    ],
+    "parks_route": "IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole."
+   }
+  },
+  {
+   "design": "a flow is structure",
+   "export": {
+    "content_hash": "sha256:5216b3946886f2cedaf412fb97e753871a0e83f04c838f3d4ce364e34d9c299d",
+    "edges": [],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "flow:a",
+      "node_type": "Flow",
+      "properties": {
+       "flow_type": "process",
+       "name": "Flow a",
+       "tier": "operational"
+      }
+     },
+     {
+      "node_id": "req:a",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:a",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:a.",
+       "status": "proposed"
+      }
+     }
+    ]
+   },
+   "detect_gaps": {
+    "budget": {
+     "budget_chars": 10000000,
+     "chars": 1692,
+     "detail": "full",
+     "listed": 1,
+     "of": 1
+    },
+    "by_source": {
+     "quality_target_unstated": 1
+    },
+    "count": 1,
+    "items": [
+     {
+      "affected_ids": [],
+      "affected_total": 0,
+      "description": "No accepted decision records which quality attribute this system is built for, and the answer changes how it should be structured. Ask it EARLY — asking is cheap, and the cost of asking late is reworking services that are already built. The four pull apart: performance wants the least chatter across boundaries; reliability wants no single part everything depends on, and may deliberately put the same function in two places; maintainability wants the things that change together to live together; security wants boundaries that follow trust and data classification rather than coupling. Grouping the parts without answering this silently optimises for performance. Record the answer with `set_quality_target` on the decision that says so, accept that decision, and link what it shapes with `governed_by`. 🛑 NOT KNOWING YET IS A FINE ANSWER, and the way to record it is a PROPOSED decision naming the candidate you lean toward — never `acknowledge_gaps`, which silences this permanently and for every capability added afterwards, so a deferral accepted that way never comes back.",
+      "evidence": "0 accepted Decision(s) carry a `quality_target`; 0 proposed one(s) do. Project has 0 capability(ies) and 1 requirement(s). The property has NO DEFAULT, so absence counts designs nobody asked rather than designs that answered; a proposed target counts as WEIGHED BUT NOT SETTLED, which is why this reads differently from silence.",
+      "gap_source": "quality_target_unstated",
+      "id": "gap:5e690a94ea4c365c",
+      "scope": "project",
+      "severity": 0.55,
+      "suggested_depth": 3,
+      "title": "Nothing says what this design is FOR — the quality attribute is unstated"
+     }
+    ]
+   }
+  },
+  {
+   "design": "reasoning by its steps",
+   "export": {
+    "content_hash": "sha256:3c83f83e1862ecd699e613409757fcbd78e1b2e8a17846d5db69a0dbd8434f80",
+    "edges": [
+     {
+      "edge_type": "CONCLUDES",
+      "from_id": "inf:s",
+      "properties": {},
+      "to_id": "req:c"
+     },
+     {
+      "edge_type": "PREMISE_OF",
+      "from_id": "req:p",
+      "properties": {},
+      "to_id": "inf:s"
+     }
+    ],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "inf:s",
+      "node_type": "Inference",
+      "properties": {
+       "confirmed_how": "unconfirmed",
+       "name": "Step s",
+       "rule": "all"
+      }
+     },
+     {
+      "node_id": "req:c",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:c",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:c.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:p",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:p",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:p.",
+       "status": "proposed"
+      }
+     }
+    ]
+   },
+   "detect_gaps": {
+    "budget": {
+     "budget_chars": 10000000,
+     "chars": 1226,
+     "detail": "full",
+     "listed": 1,
+     "of": 1
+    },
+    "by_source": {
+     "unconfirmed_reasoning": 1
+    },
+    "count": 1,
+    "items": [
+     {
+      "affected_ids": [
+       "inf:s",
+       "req:p"
+      ],
+      "affected_total": 2,
+      "description": "A line of reasoning is recorded, and parts of it rest on nobody's word yet. Each step is confirmed by a person or a checker (add_inference with `confirmed_by` and `confirmed_how` — the owner's word, never an agent's); each premise it rests on cites its source (an Artifact that DOCUMENTS it) or, for a definition or axiom, is marked taken as given (`taken_as_given`). A result cited from elsewhere is checked against its source by registering that source with a checksum and drawing DOCUMENTS from it; until then it reads `cited_unverified` and what rests on it reads conditional. A claim reads `proven` only when every step under one holding line is confirmed. reasoning_report reads each one.",
+      "evidence": "1 of 1 step(s) unconfirmed (inf:s); 1 uncited premise(s) (req:p); 0 claim(s) shown but not proven (); 0 unverified citation(s) (); 0 premise(s) taken as given. Lists name at most 20 id(s) each.",
+      "gap_source": "unconfirmed_reasoning",
+      "id": "gap:8692b7d4a429b64f",
+      "scope": "project",
+      "severity": 0.2,
+      "suggested_depth": 2,
+      "title": "The reasoning owes: 1 unconfirmed step(s), 1 uncited premise(s), 0 claim(s) shown but not proven, 0 unverified citation(s)"
+     }
+    ]
+   }
+  },
+  {
+   "design": "reasoning by its domain",
+   "export": {
+    "content_hash": "sha256:ebe2bbd58021c2182f1101dea2d21537d9626b22bd6b685e32e48f2cc23cbb97",
+    "edges": [],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "inf:s",
+      "node_type": "Inference",
+      "properties": {
+       "confirmed_how": "unconfirmed",
+       "name": "Step s",
+       "rule": "all"
+      }
+     },
+     {
+      "node_id": "prj:p",
+      "node_type": "Project",
+      "properties": {
+       "domain": "A proof of the lemma",
+       "mode": "flexible",
+       "name": "P",
+       "status": "active"
+      }
+     },
+     {
+      "node_id": "req:x",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:x",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:x.",
+       "status": "proposed"
+      }
+     }
+    ]
+   },
+   "detect_gaps": {
+    "budget": {
+     "budget_chars": 10000000,
+     "chars": 1213,
+     "detail": "full",
+     "listed": 1,
+     "of": 1
+    },
+    "by_source": {
+     "unconfirmed_reasoning": 1
+    },
+    "count": 1,
+    "items": [
+     {
+      "affected_ids": [
+       "inf:s"
+      ],
+      "affected_total": 1,
+      "description": "A line of reasoning is recorded, and parts of it rest on nobody's word yet. Each step is confirmed by a person or a checker (add_inference with `confirmed_by` and `confirmed_how` — the owner's word, never an agent's); each premise it rests on cites its source (an Artifact that DOCUMENTS it) or, for a definition or axiom, is marked taken as given (`taken_as_given`). A result cited from elsewhere is checked against its source by registering that source with a checksum and drawing DOCUMENTS from it; until then it reads `cited_unverified` and what rests on it reads conditional. A claim reads `proven` only when every step under one holding line is confirmed. reasoning_report reads each one.",
+      "evidence": "1 of 1 step(s) unconfirmed (inf:s); 0 uncited premise(s) (); 0 claim(s) shown but not proven (); 0 unverified citation(s) (); 0 premise(s) taken as given. Lists name at most 20 id(s) each.",
+      "gap_source": "unconfirmed_reasoning",
+      "id": "gap:8692b7d4a429b64f",
+      "scope": "project",
+      "severity": 0.2,
+      "suggested_depth": 2,
+      "title": "The reasoning owes: 1 unconfirmed step(s), 0 uncited premise(s), 0 claim(s) shown but not proven, 0 unverified citation(s)"
+     }
+    ]
+   }
+  },
+  {
+   "design": "reasoning domain, but a capability",
+   "export": {
+    "content_hash": "sha256:6cbf9a09eb960b3333205a4243d0934a0aff8301e980fdbc52d448c3d902aa29",
+    "edges": [],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "cap:a",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:a.",
+       "name": "Does cap:a",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "inf:s",
+      "node_type": "Inference",
+      "properties": {
+       "confirmed_how": "unconfirmed",
+       "name": "Step s",
+       "rule": "all"
+      }
+     },
+     {
+      "node_id": "prj:p",
+      "node_type": "Project",
+      "properties": {
+       "domain": "reasoning",
+       "mode": "flexible",
+       "name": "P",
+       "status": "active"
+      }
+     },
+     {
+      "node_id": "req:x",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:x",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:x.",
+       "status": "proposed"
+      }
+     }
+    ]
+   },
+   "detect_gaps": {
+    "budget": {
+     "budget_chars": 10000000,
+     "chars": 6874,
+     "detail": "full",
+     "listed": 8,
+     "of": 8
+    },
+    "by_source": {
+     "artifact_standard_undeclared": 1,
+     "build_without_verification": 1,
+     "closure_criterion_undeclared": 1,
+     "concept_without_design": 1,
+     "quality_target_unstated": 1,
+     "unconfirmed_reasoning": 1,
+     "unmotivated_capability": 1,
+     "unsatisfied_requirement": 1
+    },
+    "count": 8,
+    "items": [
+     {
+      "affected_ids": [
+       "req:x"
+      ],
+      "affected_total": 1,
+      "description": "The requirement “Need req:x” has no capability delivering it — is it covered, deferred, or dropped?",
+      "evidence": "Requirement 'req:x' (status=proposed, priority=medium) has 0 incoming SATISFIES; project has 1 capability(ies).",
+      "gap_source": "unsatisfied_requirement",
+      "id": "gap:8c852b63bd85dfcc",
+      "parks": true,
+      "scope": "project",
+      "severity": 0.6,
+      "suggested_depth": 2,
+      "title": "Nothing satisfies requirement “Need req:x”"
+     },
+     {
+      "affected_ids": [
+       "cap:a"
+      ],
+      "affected_total": 1,
+      "description": "“Does cap:a” satisfies no requirement — what need does it serve, or should it go?",
+      "evidence": "Capability 'cap:a' (provenance=authored) has 0 outgoing SATISFIES; project has 1 requirement(s).",
+      "gap_source": "unmotivated_capability",
+      "id": "gap:2162b7e90991393d",
+      "scope": "capability",
+      "severity": 0.55,
+      "suggested_depth": 2,
+      "title": "Nothing asked for capability “Does cap:a”"
+     },
+     {
+      "affected_ids": [
+       "prj:p"
+      ],
+      "affected_total": 1,
+      "description": "Ask the owner what closure means for this design and record it with set_closure_criterion: which legs count — traceability (every live requirement traced to a built, passing capability), budgets (every limit met with its declared margin), seams (every coupling specified on both sides), decisions (no scheduled work governed by an open decision), provenance (no number without a source) — and the share of each that must close. 100 is a legal answer and so is 'traceability and budgets only'. Until then closure_report reads 'no closure criterion stated' and offers no verdict; it never closes on silence and never supplies a default. Closure is a report, not a gate.",
+      "evidence": "1 live requirement(s); 1 Project(s), none carrying closure_legs and closure_threshold.",
+      "gap_source": "closure_criterion_undeclared",
+      "id": "gap:370522915672b06d",
+      "scope": "project",
+      "severity": 0.4,
+      "suggested_depth": 1,
+      "title": "This design carries 1 live requirement(s) and has not said what DONE means"
+     },
+     {
+      "affected_ids": [
+       "prj:p"
+      ],
+      "affected_total": 1,
+      "description": "Nothing in the design says what form its drawings, models or part files must take, and the answer decides the pipeline before anyone draws. Ask what recognized standard the domain exchanges and checks its design artifacts in — IFC for a building model, STEP for a machined part, Gerber for a board, SysML for a systems model — who issues it, and what tool checks a file against it. Record it with add_environment_rule (rule_type `standard`, with `authority`, `reference` and `checker`) and say the Project complies_with it. 🛑 “THERE IS NO RECOGNIZED STANDARD FOR THIS” IS A REAL ANSWER: record it by acknowledging this finding with that reason. Silence is the one thing that must not stand in for it — a design that never said is one where whatever the agent produces is, by default, the standard.",
+      "evidence": "Project 'prj:p' has 0 outgoing COMPLIES_WITH to an EnvironmentRule with rule_type=standard (0 such rule(s) exist in the design); 0 live Artifact(s) of type drawing/model.",
+      "gap_source": "artifact_standard_undeclared",
+      "id": "gap:3f6d8ee554b71149",
+      "scope": "project",
+      "severity": 0.35,
+      "suggested_depth": 2,
+      "title": "“P” (reasoning) has not said what standard its design artifacts must be in"
+     },
+     {
+      "affected_ids": [
+       "inf:s"
+      ],
+      "affected_total": 1,
+      "description": "A line of reasoning is recorded, and parts of it rest on nobody's word yet. Each step is confirmed by a person or a checker (add_inference with `confirmed_by` and `confirmed_how` — the owner's word, never an agent's); each premise it rests on cites its source (an Artifact that DOCUMENTS it) or, for a definition or axiom, is marked taken as given (`taken_as_given`). A result cited from elsewhere is checked against its source by registering that source with a checksum and drawing DOCUMENTS from it; until then it reads `cited_unverified` and what rests on it reads conditional. A claim reads `proven` only when every step under one holding line is confirmed. reasoning_report reads each one.",
+      "evidence": "1 of 1 step(s) unconfirmed (inf:s); 0 uncited premise(s) (); 0 claim(s) shown but not proven (); 0 unverified citation(s) (); 0 premise(s) taken as given. Lists name at most 20 id(s) each.",
+      "gap_source": "unconfirmed_reasoning",
+      "id": "gap:8692b7d4a429b64f",
+      "scope": "project",
+      "severity": 0.2,
+      "suggested_depth": 2,
+      "title": "The reasoning owes: 1 unconfirmed step(s), 0 uncited premise(s), 0 claim(s) shown but not proven, 0 unverified citation(s)"
+     },
+     {
+      "affected_ids": [],
+      "affected_total": 0,
+      "description": "You've defined what it does, but nothing about how it's structured into buildable parts.",
+      "evidence": "1 requirement(s) + 1 capability(ies) exist; 0 Components, 0 Flows.",
+      "gap_source": "concept_without_design",
+      "id": "gap:2d737d76ea63d8f1",
+      "scope": "phase",
+      "severity": 0.7,
+      "suggested_depth": 3,
+      "title": "Concept defined, but no structure yet"
+     },
+     {
+      "affected_ids": [],
+      "affected_total": 0,
+      "description": "There's a design/build, but no way to confirm any of it actually works.",
+      "evidence": "0 artifact(s) + 1 capability(ies) exist; 0 Verifications.",
+      "gap_source": "build_without_verification",
+      "id": "gap:bc81dfeb33d59e0e",
+      "scope": "phase",
+      "severity": 0.65,
+      "suggested_depth": 2,
+      "title": "Nothing confirms it works"
+     },
+     {
+      "affected_ids": [],
+      "affected_total": 0,
+      "description": "No accepted decision records which quality attribute this system is built for, and the answer changes how it should be structured. Ask it EARLY — asking is cheap, and the cost of asking late is reworking services that are already built. The four pull apart: performance wants the least chatter across boundaries; reliability wants no single part everything depends on, and may deliberately put the same function in two places; maintainability wants the things that change together to live together; security wants boundaries that follow trust and data classification rather than coupling. Grouping the parts without answering this silently optimises for performance. Record the answer with `set_quality_target` on the decision that says so, accept that decision, and link what it shapes with `governed_by`. 🛑 NOT KNOWING YET IS A FINE ANSWER, and the way to record it is a PROPOSED decision naming the candidate you lean toward — never `acknowledge_gaps`, which silences this permanently and for every capability added afterwards, so a deferral accepted that way never comes back.",
+      "evidence": "0 accepted Decision(s) carry a `quality_target`; 0 proposed one(s) do. Project has 1 capability(ies) and 1 requirement(s). The property has NO DEFAULT, so absence counts designs nobody asked rather than designs that answered; a proposed target counts as WEIGHED BUT NOT SETTLED, which is why this reads differently from silence.",
+      "gap_source": "quality_target_unstated",
+      "id": "gap:5e690a94ea4c365c",
+      "scope": "project",
+      "severity": 0.55,
+      "suggested_depth": 3,
+      "title": "Nothing says what this design is FOR — the quality attribute is unstated"
+     }
+    ],
+    "parks_route": "IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole."
+   }
+  },
+  {
+   "design": "acknowledged",
+   "export": {
+    "content_hash": "sha256:63cdc6bba123b935b3d5148e189aa342315164edf957c0cf2fbcfd46d0ab370b",
+    "edges": [],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "cap:a",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:a.",
+       "name": "Does cap:a",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:a",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:a",
+       "provenance": "authored",
+       "purpose": "Holds cmp:a.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "decision:ack:3c1047d61967bbf1",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "Accepted the gap gap:3c1047d61967bbf1.",
+       "name": "Reviewed: gap:3c1047d61967bbf1",
+       "rationale": "Nothing is built here on purpose.",
+       "status": "accepted"
+      }
+     }
+    ]
+   },
+   "detect_gaps": {
+    "budget": {
+     "budget_chars": 10000000,
+     "chars": 5111,
+     "detail": "full",
+     "listed": 6,
+     "of": 6
+    },
+    "by_source": {
+     "build_without_verification": 1,
+     "design_without_intent": 1,
+     "no_deploy_operate": 1,
+     "quality_target_unstated": 1,
+     "unallocated_capability": 1,
+     "unallocated_component": 1
+    },
+    "count": 6,
+    "items": [
+     {
+      "affected_ids": [
+       "cap:a"
+      ],
+      "affected_total": 1,
+      "description": "“Does cap:a” isn't allocated to a component that will provide it — which part owns it?",
+      "evidence": "Capability 'cap:a' has 0 outgoing ALLOCATED_TO and 0 PART_OF_FLOW; project has 1 component(s) and 0 flow(s).",
+      "gap_source": "unallocated_capability",
+      "id": "gap:9a6b72ede09902d7",
+      "scope": "capability",
+      "severity": 0.5,
+      "suggested_depth": 2,
+      "title": "Capability “Does cap:a” isn't assigned to any part"
+     },
+     {
+      "affected_ids": [
+       "cmp:a"
+      ],
+      "affected_total": 1,
+      "description": "1 leaf component(s) have no capability allocated to them, so the design says these parts exist but not what any of them is FOR. Nothing in this design is allocated at all, which usually means the step was deferred and never picked back up. ASK WHAT THIS SYSTEM IS FOR BEFORE ALLOCATING: the quality attribute it is built for decides which grouping is right, and they disagree — performance wants least chatter across boundaries, reliability wants no single part everything depends on and may deliberately put the same function in two places, maintainability wants what changes together to live together, security wants boundaries following trust rather than coupling. Allocating without asking silently picks performance. Then allocate what the answer implies, or acknowledge this once if these boxes are namespaces rather than functional parts. `propose_allocation` mechanises the PERFORMANCE answer only, and clusters capability-to-capability `DEPENDS_ON`, which most designs have never declared — check it has edges to work with before trusting it, and `evaluate_allocation` reports `modularity: null` when it has nothing to run on.",
+      "evidence": "1 of 1 leaf Component(s) carry 0 incoming ALLOCATED_TO (1 total component(s), 1 capability(ies)). Parents are excluded: a component holding child components is allocated through them. Sample: cmp:a.",
+      "gap_source": "unallocated_component",
+      "id": "gap:29071c77a6906784",
+      "parks": true,
+      "scope": "component",
+      "severity": 0.45,
+      "suggested_depth": 2,
+      "title": "Nothing in this design is allocated to anything — the allocation step looks undone (1 parts)"
+     },
+     {
+      "affected_ids": [],
+      "affected_total": 0,
+      "description": "The graph knows what this system has and does, but not one requirement says what it is for or what must be true of it. Record intent from sources outside the implementation — what people asked for, READMEs, tests, issues, configs — so the structure has something to be checked against.",
+      "evidence": "1 capability(ies) + 1 component(s) exist; 0 Requirements.",
+      "gap_source": "design_without_intent",
+      "id": "gap:b71699b15436f3d1",
+      "scope": "phase",
+      "severity": 0.72,
+      "suggested_depth": 3,
+      "title": "Structure recorded, but no stated intent"
+     },
+     {
+      "affected_ids": [],
+      "affected_total": 0,
+      "description": "There's a design/build, but no way to confirm any of it actually works.",
+      "evidence": "0 artifact(s) + 1 capability(ies) exist; 0 Verifications.",
+      "gap_source": "build_without_verification",
+      "id": "gap:bc81dfeb33d59e0e",
+      "scope": "phase",
+      "severity": 0.65,
+      "suggested_depth": 2,
+      "title": "Nothing confirms it works"
+     },
+     {
+      "affected_ids": [],
+      "affected_total": 0,
+      "description": "No accepted decision records which quality attribute this system is built for, and the answer changes how it should be structured. Ask it EARLY — asking is cheap, and the cost of asking late is reworking services that are already built. The four pull apart: performance wants the least chatter across boundaries; reliability wants no single part everything depends on, and may deliberately put the same function in two places; maintainability wants the things that change together to live together; security wants boundaries that follow trust and data classification rather than coupling. Grouping the parts without answering this silently optimises for performance. Record the answer with `set_quality_target` on the decision that says so, accept that decision, and link what it shapes with `governed_by`. 🛑 NOT KNOWING YET IS A FINE ANSWER, and the way to record it is a PROPOSED decision naming the candidate you lean toward — never `acknowledge_gaps`, which silences this permanently and for every capability added afterwards, so a deferral accepted that way never comes back.",
+      "evidence": "0 accepted Decision(s) carry a `quality_target`; 0 proposed one(s) do. Project has 1 capability(ies) and 0 requirement(s). The property has NO DEFAULT, so absence counts designs nobody asked rather than designs that answered; a proposed target counts as WEIGHED BUT NOT SETTLED, which is why this reads differently from silence.",
+      "gap_source": "quality_target_unstated",
+      "id": "gap:5e690a94ea4c365c",
+      "scope": "project",
+      "severity": 0.55,
+      "suggested_depth": 3,
+      "title": "Nothing says what this design is FOR — the quality attribute is unstated"
+     },
+     {
+      "affected_ids": [],
+      "affected_total": 0,
+      "description": "You have a concept and design — but nothing about how to deploy and operate it.",
+      "evidence": "1 component(s) + 0 artifact(s) exist; 0 Release/Environment/Resource.",
+      "gap_source": "no_deploy_operate",
+      "id": "gap:3c0d949e1e45b37d",
+      "scope": "phase",
+      "severity": 0.5,
+      "suggested_depth": 4,
+      "title": "No plan to deploy and operate it"
+     }
+    ],
+    "parks_route": "IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole."
+   }
+  }
+ ]
+}

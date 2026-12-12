@@ -1,0 +1,49 @@
+//! The reports of `checks`, as the report tools' handlers ask for them (interface 6, section 3). Build 5 brings the
+//! twelve tools over in parts; until `detect_gaps` is served, the findings are reached through [`findings`], which
+//! the comparison with reflow2 0.105.0 (`examples/findings.rs`, `tests/reflow2_findings.rs`) reads.
+
+use checks::{Finding, Found, NotComputed, Until, run_checks, set_acknowledged_apart};
+use graph::View;
+use views::Views;
+
+/// What the gap checks brought over so far find on `view`: the open findings in reflow2's order, the acknowledged
+/// ones set apart, and what was not computed.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Findings {
+    /// Open: no accepted acknowledgement exists for them.
+    pub open: Vec<Finding>,
+    /// Acknowledged, with the decision that records it.
+    pub acknowledged: Vec<(Finding, String)>,
+    /// The checks that did not run or finish.
+    pub not_computed: Vec<NotComputed>,
+}
+
+/// Run the gap checks on `view`, with no time limit.
+pub fn findings(view: &View, views: &Views) -> Result<Findings, checks::ChecksError> {
+    let Found {
+        findings,
+        not_computed,
+    } = run_checks(view, views, checks::gaps::ALL, Until::none(), "detect_gaps")?;
+    let apart = set_acknowledged_apart(view, findings)?;
+    Ok(Findings {
+        open: apart.open,
+        acknowledged: apart
+            .acknowledged
+            .into_iter()
+            .map(|(f, a)| (f, a.decision_id))
+            .collect(),
+        not_computed,
+    })
+}
+
+/// The names the gap checks brought over so far can raise: what a comparison with reflow2 0.105.0 reads its replies
+/// for, until all 48 are here.
+pub fn names_raised() -> Vec<checks::FindingName> {
+    let mut names: Vec<checks::FindingName> = checks::gaps::ALL
+        .iter()
+        .flat_map(|c| c.raises().iter().copied())
+        .collect();
+    names.sort();
+    names.dedup();
+    names
+}

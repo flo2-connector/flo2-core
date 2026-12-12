@@ -142,6 +142,36 @@ K6), and with nothing sent it gives reflow2's answer for a server that does not 
 `unclaimed_findings` are carried as reflow2 has them, reading through the view, with the exceptions of choices C4
 and C6.
 
+### As built, build 5 of 8
+
+Built in parts, one pull request each, every check compared with reflow2 0.105.0 (the plan is on build 5's record
+in the design).
+
+**The groundwork (first part, 2026-12-12).** `names.rs` holds reflow2's 74 finding names, generated from
+`GapSource::as_str` and `is_aggregate` (18 count a whole population); `finding.rs` the finding, its id (FNV-1a), the
+ids of the records that acknowledge it and that record it was asked, reflow2's order and its post-pass for findings
+with a shared cause; `size.rs` the cutting to size; `check.rs` the `Check` trait (its name, the names it raises, the
+shared results it needs, the record types it applies when, and `run`); `shared.rs` one run's shared results (the
+population, read from `views`' counts, and whether the design is a line of reasoning); `not_computed.rs` reflow2's
+entry for what was not computed, which here can also name a single check (`why` `failed`); and `run.rs` the run: the
+checks in order, each asking first whether the call was stopped or its time used, a stopped or failed check named
+and the rest carried on, a storage failure failing the run, then the acknowledged findings set apart. The finding
+set kept with the view comes with the first report served (`detect_gaps`), with the region.
+
+The first check is phase coverage (six findings about the whole design). Two of reflow2's sentences name tools
+flo2-core does not keep, and are said otherwise, each a row of interface 10, section 8: the note on findings with a
+shared cause names `allocate` as a `draw_edges` item, and the note of a list cut to size no longer points to
+`design_regions`.
+
+**How each check is compared.** `crates/tools/tests/reflow2_findings.rs` imports designs made for the purpose, each
+as reflow2 0.105.0 exported it, runs the checks brought over so far, and compares the open findings with reflow2's
+`detect_gaps` reply on the same design, row for row, on the names the checks here raise; reflow2's words that
+flo2-core says otherwise are applied to its rows first (`SAID_OTHERWISE`). `tools/compare-findings.py` does the same
+on any export file through `crates/tools/examples/findings.rs`, printing counts only, so it runs on flo2.io's real
+designs from the nightly backup as the round trip did (decided 2026-12-06). On the backup of 04:13 UTC on
+2026-12-12 (82 designs), phase coverage found 89 findings in 47 designs, each equal to reflow2's row for row and in
+the same order, with nothing left uncomputed.
+
 ## 4. Choices
 
 Each recommendation below was taken by the owner on 2026-12-05, and is what is decided.

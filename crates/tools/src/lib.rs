@@ -9,6 +9,7 @@ pub mod arguments;
 pub mod assemble;
 pub mod link_tools;
 pub mod links;
+pub mod on_checks;
 pub mod on_exchange;
 pub mod on_graph;
 pub mod on_hub;
