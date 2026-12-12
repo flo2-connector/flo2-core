@@ -172,6 +172,29 @@ designs from the nightly backup as the round trip did (decided 2026-12-06). On t
 2026-12-12 (82 designs), phase coverage found 89 findings in 47 designs, each equal to reflow2's row for row and in
 the same order, with nothing left uncomputed.
 
+**`propagate_from` (second part, 2026-12-12).** `reports/propagate/` holds the walk and the tool's reading of it:
+`direction.rs`, reflow2's table of the 21 link types a change crosses and which way, the five risk links, and the
+schema's inference links, walked both ways; `walk.rs`, the walk in reflow2's steps, with its pruning rules along a line
+of reasoning, the ranking, which design each row is and where the change goes on, a change carried on from another
+design (`arriving_from`) and a recorded change's seeds; `pins.rs`, this design's pins of others; `radius.rs`, the
+reply's rows and reflow2's summary of them; `redo.rs`, the redo list; and `stale_wording.rs`, the links whose notes
+still use words a changed record dropped since its latest snapshot, read beside one recorded change's spread. The
+handler, `tools/src/on_checks/propagate.rs`, is reflow2's: the three ways in, the summary unless `full`, pages of
+`impacted`, and the reply held to its size by whole rows.
+
+reflow2 builds a record's links from one scan of its links keyed (from, type, to): out of a record by type then the
+record at the other end, into it by the record at the other end then type. `views` keeps links into a record by type
+first, so the walk sorts each record's links itself; the first path found to a record, and the link it names, are
+then reflow2's. `crates/tools/tests/reflow2_propagate.rs` imports five designs reflow2 0.105.0 made for the purpose
+and compares 59 replies, refusals and replies held to a small size among them, field for field; five of reflow2's
+carry the reasoning fields, which are left out of the comparison (interface 10, section 8). On the backup of 04:13
+UTC on 2026-12-12 (82 designs), 8,781 calls asked of both programs over stdio (each of 30 records alone, in summary,
+in full and to depth 2; pairs; replies held to their default and to a small size; pages; up to three recorded changes
+alone and among other seeds; a change carried on from each design a pin names, and from none), 8,560 answered the
+same, field for field. The other 221 are replies held to a size, each where reflow2's reply carried the reasoning
+fields: with room spent on them it holds back more rows and shortens more sentences. Asked with room for everything,
+every walk, every redo list and every recorded change's stale wording was the same.
+
 ## 4. Choices
 
 Each recommendation below was taken by the owner on 2026-12-05, and is what is decided.

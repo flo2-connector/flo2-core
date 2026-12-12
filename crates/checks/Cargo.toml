@@ -8,12 +8,11 @@ description = "flo2-core: The reports that read a whole design, one check per un
 
 [dependencies]
 graph = { path = "../graph" }
+schema = { path = "../schema" }
 views = { path = "../views" }
+kinds = { path = "../kinds" }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 
 [lints]
 workspace = true
-
-[dev-dependencies]
-kinds = { path = "../kinds" }

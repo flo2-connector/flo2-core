@@ -8,6 +8,7 @@ pub mod finding;
 pub mod gaps;
 pub mod names;
 pub mod not_computed;
+pub mod reports;
 pub mod run;
 pub mod shared;
 pub mod size;

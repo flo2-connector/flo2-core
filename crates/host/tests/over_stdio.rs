@@ -147,6 +147,7 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
             "import_graph",
             "link_artifact",
             "plan_epoch",
+            "propagate_from",
             "realizes",
             "receive_from_design",
             "record_finding",

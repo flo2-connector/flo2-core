@@ -6,7 +6,7 @@
 //! the epoch, release, artifact and change-event units, the typed links with `add_decision`, the check and finding
 //! units, the question unit, the project-start unit, the writes of a record of any type, the writes of many
 //! links and the deletes, a record's text edited in place with the design's identity, and intent handed between
-//! designs.
+//! designs; build 5 adds the report tools, starting with `propagate_from`.
 
 use std::sync::OnceLock;
 
@@ -87,7 +87,7 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 46] = [
+        let handlers: [(&str, Handler); 47] = [
             (
                 "add_capability",
                 Handler::Writes(crate::on_kinds::capability::add_capability),
@@ -170,6 +170,10 @@ pub fn served() -> &'static [Tool] {
             (
                 "search_design",
                 Handler::Reads(crate::on_the_rest::search_design::search_design),
+            ),
+            (
+                "propagate_from",
+                Handler::Reads(crate::on_checks::propagate::propagate_from),
             ),
             (
                 "snapshot_before_change",
@@ -336,10 +340,11 @@ mod tests {
             "design_identity",
             "receive_from_design",
             "send_to_design",
+            "propagate_from",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 46);
+        assert_eq!(names.len(), 47);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) => Access::Reads,

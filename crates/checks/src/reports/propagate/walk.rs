@@ -1,0 +1,591 @@
+//! The walk (reflow2 0.105.0 `crates/reflow2-core/src/propagate.rs`, `propagate_from`, `owning_design`,
+//! `arrival_seeds`, `propagate_arriving`, `propagate_change`), in reflow2's steps and order.
+//!
+//! Breadth first from the seeds. A record's links are taken out first, by link type then the id at the other end,
+//! then in, by the id at the other end then link type: the order of reflow2's adjacency, which it builds from one
+//! scan of its links keyed by (from, type, to), so the first path found to a record, and the link it names, are
+//! reflow2's. A record is listed once, by its first (shortest) path; it is walked on again the first time another
+//! way along a line of reasoning reaches it, so a pruning rule never hides what lies past it.
+//!
+//! Three pruning rules, reflow2's, read links only:
+//!
+//! - along a line of reasoning (PREMISE_OF, CONCLUDES), a path that went down to what rests on a statement never
+//!   turns up to grounds, nor the other way, and a path gone up never crosses a CONTRADICTS;
+//! - a path that set out from a statement of a line of reasoning and climbed a DECOMPOSES to its parent never goes
+//!   back down to the parent's other parts;
+//! - a path that left a check for what it checks (VERIFIES, upstream) never crosses a GOVERNED_BY.
+
+use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
+
+use graph::{ById, Link, Reader, Value, View};
+
+use super::direction::{ImpactDirection, RISK_LINKS, direction_for, inference_links};
+use super::pins::{Pin, members};
+use super::radius::{Arrival, BlastRadius, Continuation, Hop, ImpactedNode};
+use super::redo::redo_list;
+use crate::ChecksError;
+
+/// The depth a walk is held to unless asked (reflow2's `PropagateOptions::default`).
+pub const DEFAULT_DEPTH: usize = 5;
+
+/// Which way a path has gone along a line of reasoning: not at all, up to the grounds, or down to what rests on
+/// them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Way {
+    Neither,
+    Up,
+    Down,
+}
+
+/// One path of the walk.
+struct Item {
+    id: String,
+    depth: usize,
+    via: Vec<Hop>,
+    crosses_risk: bool,
+    crosses_boundary: bool,
+    way: Way,
+    /// Whether the path set out from a statement of a line of reasoning.
+    reasoned: bool,
+    /// Whether it has climbed a DECOMPOSES since.
+    climbed: bool,
+}
+
+/// The type each id is held under, read once per id (reflow2's `node_type_index`: on an id held under several
+/// types, the first in the order of their names).
+pub(crate) struct Types<'a> {
+    view: &'a View,
+    known: HashMap<String, Option<String>>,
+}
+
+impl<'a> Types<'a> {
+    pub(crate) fn new(view: &'a View) -> Self {
+        Types {
+            view,
+            known: HashMap::new(),
+        }
+    }
+
+    pub(crate) fn of(&mut self, id: &str) -> Result<Option<String>, ChecksError> {
+        if let Some(t) = self.known.get(id) {
+            return Ok(t.clone());
+        }
+        let t = match self.view.record_by_id(id)? {
+            ById::Absent => None,
+            ById::One(record) => Some(record.record_type),
+            ById::Several(types) => types.into_iter().next(),
+        };
+        self.known.insert(id.to_string(), t.clone());
+        Ok(t)
+    }
+}
+
+/// A record's links in reflow2's adjacency order: out by (type, to), then in by (from, type).
+pub(crate) fn links_in_reflow2s_order(
+    view: &View,
+    id: &str,
+) -> Result<(Vec<Link>, Vec<Link>), ChecksError> {
+    let mut out: Vec<Link> = view.links_out(id, None)?.collect::<Result<_, _>>()?;
+    out.sort_by(|a, b| (&a.link_type, &a.to).cmp(&(&b.link_type, &b.to)));
+    let mut inn: Vec<Link> = view.links_in(id, None)?.collect::<Result<_, _>>()?;
+    inn.sort_by(|a, b| (&a.from, &a.link_type).cmp(&(&b.from, &b.link_type)));
+    Ok((out, inn))
+}
+
+/// The links a change crosses out of `id`, each with the record at its other end.
+fn impact_neighbours(
+    view: &View,
+    id: &str,
+    inference: &[String],
+) -> Result<Vec<(String, Hop)>, ChecksError> {
+    let (out, inn) = links_in_reflow2s_order(view, id)?;
+    let mut found = Vec::new();
+    for (links, forward) in [(out, true), (inn, false)] {
+        for l in links {
+            if let Some(direction) = direction_for(&l.link_type, forward, inference) {
+                let other = if forward {
+                    l.to.clone()
+                } else {
+                    l.from.clone()
+                };
+                found.push((
+                    other,
+                    Hop {
+                        is_risk: RISK_LINKS.contains(&l.link_type.as_str()),
+                        edge_type: l.link_type,
+                        direction,
+                        from_id: l.from,
+                        to_id: l.to,
+                    },
+                ));
+            }
+        }
+    }
+    Ok(found)
+}
+
+/// The published interfaces, by id: designated `published` or `both`, an interface with no designation read as
+/// `internal` (reflow2's `published_interfaces`).
+fn published_interfaces(view: &View) -> Result<BTreeSet<String>, ChecksError> {
+    let mut out = BTreeSet::new();
+    for record in view.records_of_type("Interface")? {
+        let record = record?;
+        let d = record
+            .properties
+            .get("designation")
+            .and_then(Value::as_str)
+            .unwrap_or("internal");
+        if d == "published" || d == "both" {
+            out.insert(record.id);
+        }
+    }
+    Ok(out)
+}
+
+/// What a change to `seeds` reaches, to `max_depth` links (reflow2's `propagate_from`). `here` is the design's own
+/// id, which the reply names.
+pub fn propagate_from(
+    view: &View,
+    views: &views::Views,
+    here: &str,
+    seeds: &[String],
+    max_depth: usize,
+) -> Result<BlastRadius, ChecksError> {
+    let inference = inference_links();
+    let mut types = Types::new(view);
+    let seed_set: HashSet<&str> = seeds.iter().map(String::as_str).collect();
+    let mut unknown_seeds = Vec::new();
+    for s in seeds {
+        if types.of(s)?.is_none() {
+            unknown_seeds.push(s.clone());
+        }
+    }
+    let published = published_interfaces(view)?;
+    let mut boundary_crossings: BTreeSet<String> = BTreeSet::new();
+    let mut visited: HashMap<String, ImpactedNode> = HashMap::new();
+    let mut queue: VecDeque<Item> = VecDeque::new();
+    let mut walked_ways: HashMap<String, Vec<Way>> = HashMap::new();
+    let mut beyond_depth: HashSet<String> = HashSet::new();
+
+    for s in seeds {
+        if types.of(s)?.is_some() {
+            queue.push_back(Item {
+                id: s.clone(),
+                depth: 0,
+                via: Vec::new(),
+                crosses_risk: false,
+                crosses_boundary: false,
+                way: Way::Neither,
+                reasoned: crate::shared::takes_part_in_reasoning(view, s)?,
+                climbed: false,
+            });
+        }
+    }
+
+    while let Some(item) = queue.pop_front() {
+        for (other, hop) in impact_neighbours(view, &item.id, &inference)? {
+            let Some(node_type) = types.of(&other)? else {
+                continue;
+            };
+            if seed_set.contains(other.as_str()) {
+                continue;
+            }
+            let reasoning_hop = hop.edge_type == "PREMISE_OF" || hop.edge_type == "CONCLUDES";
+            let next_way = if reasoning_hop {
+                match (item.way, hop.direction) {
+                    (Way::Up, ImpactDirection::Downstream)
+                    | (Way::Down, ImpactDirection::Upstream) => continue,
+                    (_, ImpactDirection::Upstream) => Way::Up,
+                    (_, _) => Way::Down,
+                }
+            } else if hop.edge_type == "CONTRADICTS" && item.way == Way::Up {
+                continue;
+            } else {
+                item.way
+            };
+            let decomposes = hop.edge_type == "DECOMPOSES";
+            if item.reasoned
+                && item.climbed
+                && decomposes
+                && hop.direction == ImpactDirection::Downstream
+            {
+                continue;
+            }
+            let next_climbed =
+                item.climbed || (decomposes && hop.direction == ImpactDirection::Upstream);
+            if hop.edge_type == "GOVERNED_BY"
+                && item
+                    .via
+                    .iter()
+                    .any(|h| h.edge_type == "VERIFIES" && h.direction == ImpactDirection::Upstream)
+            {
+                continue;
+            }
+            if let Some(seen) = visited.get(&other) {
+                let ways = walked_ways.entry(other.clone()).or_default();
+                if !ways.contains(&next_way) {
+                    ways.push(next_way);
+                    queue.push_back(Item {
+                        id: other.clone(),
+                        depth: seen.distance,
+                        via: seen.via.clone(),
+                        crosses_risk: seen.crosses_risk_edge,
+                        crosses_boundary: seen.crosses_published_boundary,
+                        way: next_way,
+                        reasoned: item.reasoned,
+                        climbed: next_climbed,
+                    });
+                }
+                continue;
+            }
+            let next_depth = item.depth + 1;
+            let next_crosses = item.crosses_risk || hop.is_risk;
+            if next_depth > max_depth {
+                beyond_depth.insert(other);
+                continue;
+            }
+            let at_boundary = published.contains(&other);
+            if at_boundary {
+                boundary_crossings.insert(other.clone());
+            }
+            let next_boundary = item.crosses_boundary || at_boundary;
+            let direction = hop.direction;
+            let mut next_via = item.via.clone();
+            next_via.push(hop);
+            visited.insert(
+                other.clone(),
+                ImpactedNode {
+                    node_id: other.clone(),
+                    node_type,
+                    distance: next_depth,
+                    direction,
+                    via: next_via.clone(),
+                    crosses_risk_edge: next_crosses,
+                    crosses_published_boundary: next_boundary,
+                    centrality: 0.0,
+                    design: None,
+                },
+            );
+            walked_ways.entry(other.clone()).or_default().push(next_way);
+            queue.push_back(Item {
+                id: other,
+                depth: next_depth,
+                via: next_via,
+                crosses_risk: next_crosses,
+                crosses_boundary: next_boundary,
+                way: next_way,
+                reasoned: item.reasoned,
+                climbed: next_climbed,
+            });
+        }
+    }
+
+    beyond_depth.retain(|id| !visited.contains_key(id));
+
+    let centrality = views.centrality(view)?;
+    for node in visited.values_mut() {
+        node.centrality = centrality.of(&node.node_id).unwrap_or(0.0);
+    }
+    let mut impacted: Vec<ImpactedNode> = visited.into_values().collect();
+    impacted.sort_by(|a, b| {
+        a.distance
+            .cmp(&b.distance)
+            .then(b.crosses_risk_edge.cmp(&a.crosses_risk_edge))
+            .then(
+                b.centrality
+                    .partial_cmp(&a.centrality)
+                    .unwrap_or(std::cmp::Ordering::Equal),
+            )
+            .then(a.node_id.cmp(&b.node_id))
+    });
+
+    // Which design each row is, and where the change goes on, from this design's own pins.
+    let members = members(view)?;
+    let mut used_interface_owner: HashMap<&str, &str> = HashMap::new();
+    for m in &members {
+        if m.is("uses") {
+            let gid = m.graph_id.as_deref().unwrap_or_default();
+            for i in &m.interfaces {
+                used_interface_owner.insert(i.as_str(), gid);
+            }
+        }
+    }
+    for n in impacted.iter_mut() {
+        n.design = owning_design(view, &n.node_id, &n.node_type, &used_interface_owner)?
+            .filter(|d| d != here);
+    }
+    let mut interfaces_reached: BTreeSet<String> = BTreeSet::new();
+    for s in seeds {
+        if types.of(s)?.as_deref() == Some("Interface") {
+            interfaces_reached.insert(s.clone());
+        }
+    }
+    for n in &impacted {
+        if n.node_type == "Interface" {
+            interfaces_reached.insert(n.node_id.clone());
+        }
+    }
+    let interfaces_reached: Vec<String> = interfaces_reached.into_iter().collect();
+    let mut continue_in = Vec::new();
+    for m in &members {
+        continue_in.extend(continuations(
+            view,
+            &mut types,
+            m,
+            seeds,
+            &impacted,
+            &interfaces_reached,
+        )?);
+    }
+
+    Ok(BlastRadius {
+        seeds: seeds.to_vec(),
+        unknown_seeds,
+        impacted,
+        max_depth,
+        truncated_beyond_depth: beyond_depth.len(),
+        boundary_crossings: boundary_crossings.into_iter().collect(),
+        design: here.to_string(),
+        interfaces_reached,
+        continue_in,
+        redo_list: redo_list(view, seeds)?,
+    })
+}
+
+/// Where the change goes on into the member `m` names, if it does.
+fn continuations(
+    view: &View,
+    types: &mut Types<'_>,
+    m: &Pin,
+    seeds: &[String],
+    impacted: &[ImpactedNode],
+    interfaces_reached: &[String],
+) -> Result<Vec<Continuation>, ChecksError> {
+    let gid = m.graph_id.as_deref().unwrap_or_default();
+    // A reference reached here starts the walk there at the record it stands for, not at its own id.
+    let mut theirs: BTreeSet<String> = BTreeSet::new();
+    for n in impacted.iter().filter(|n| n.design.as_deref() == Some(gid)) {
+        theirs.insert(
+            match kinds::typed_links::reference_target(view, &n.node_id) {
+                Ok(Some((_, far))) => far,
+                _ => n.node_id.clone(),
+            },
+        );
+    }
+    for i in m
+        .interfaces
+        .iter()
+        .filter(|i| interfaces_reached.contains(i))
+    {
+        theirs.insert(i.clone());
+    }
+    let theirs: Vec<String> = theirs.into_iter().collect();
+    let continuation =
+        |relation: &str, direction: &'static str, seeds: Vec<String>, why: String| Continuation {
+            design: gid.to_string(),
+            name: m.name.clone(),
+            dependency: m.id.clone(),
+            relation: relation.to_string(),
+            direction,
+            seeds,
+            why,
+        };
+    let mut out = Vec::new();
+    if m.is("uses") && !theirs.is_empty() {
+        out.push(continuation(
+            "uses",
+            "across",
+            theirs.clone(),
+            format!(
+                "The radius reached what this design uses of '{}' ({}). Carry it on there from the \
+                 same ids.",
+                m.name,
+                theirs.join(", ")
+            ),
+        ));
+    }
+    // The pin counts only when the walk reached it directly: every pin hangs off the design's Project, so a walk
+    // that reached the Project reaches every pin through it.
+    let mut pin_reached = seeds.iter().any(|s| s == &m.id);
+    if !pin_reached {
+        for n in impacted.iter().filter(|n| n.node_id == m.id) {
+            if let Some(h) = n.via.last()
+                && types.of(&h.from_id)?.as_deref() != Some("Project")
+            {
+                pin_reached = true;
+            }
+        }
+    }
+    if m.is("part_of") && (pin_reached || !theirs.is_empty()) {
+        let why = if theirs.is_empty() {
+            format!(
+                "The radius reached this design's pin of its part '{}', and nothing mirrored from it is \
+                 here to seed with. In '{}', propagate from what the change touches there.",
+                m.name, m.name
+            )
+        } else {
+            format!(
+                "The radius reached what this design holds of its part '{}'. Carry it on there from the \
+                 same ids.",
+                m.name
+            )
+        };
+        out.push(continuation("part_of", "down", theirs, why));
+    }
+    Ok(out)
+}
+
+/// The design a record belongs to, when that can be said: an interface a `uses` pin names belongs to that
+/// member; a reference to a record in another design is that design's; a mirrored record says where it came from.
+/// `None` reads as this design's own (reflow2's `owning_design`).
+fn owning_design(
+    view: &View,
+    id: &str,
+    record_type: &str,
+    used_interface_owner: &HashMap<&str, &str>,
+) -> Result<Option<String>, ChecksError> {
+    if record_type == "Interface"
+        && let Some(g) = used_interface_owner.get(id)
+    {
+        return Ok(Some((*g).to_string()));
+    }
+    let Some(record) = view.record(record_type, id)? else {
+        return Ok(None);
+    };
+    let text = |k: &str| record.properties.get(k).and_then(Value::as_str);
+    if text("resource_type") == Some(kinds::typed_links::DESIGN_NODE_REFERENCE) {
+        return Ok(text("design_graph_id").map(str::to_string));
+    }
+    Ok(text("mirrored_from")
+        .or_else(|| text("mirror_of"))
+        .filter(|s| !s.trim().is_empty())
+        .map(str::to_string))
+}
+
+/// A walk carried on from another design, and how it entered.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Arriving {
+    /// The ways in, from this design's pins of the other.
+    pub arrivals: Vec<Arrival>,
+    /// The walk from there.
+    pub radius: BlastRadius,
+}
+
+/// Where a change from the design `from` enters this one, read from this design's own pins of it (reflow2's
+/// `arrival_seeds`): across each interface a `uses` pin names that the change reached there and this design holds;
+/// up through the pin when `from` is a part of this design, from what here requires it. reflow2's sentence for a part
+/// nothing here requires points to `require_resource`, which flo2-core runs only as a `draw_edges` item, so it says
+/// so (interface 10, rule 7 and section 8).
+fn arrival_seeds(
+    view: &View,
+    from: &str,
+    interfaces: &[String],
+) -> Result<Vec<Arrival>, ChecksError> {
+    let mut types = Types::new(view);
+    let mut out = Vec::new();
+    for d in super::pins::pins(view)? {
+        if d.graph_id.as_deref() != Some(from) {
+            continue;
+        }
+        if d.is("uses") {
+            let mut seeds = Vec::new();
+            for i in d.interfaces.iter().filter(|i| interfaces.contains(i)) {
+                if view.record("Interface", i)?.is_some() {
+                    seeds.push(i.clone());
+                }
+            }
+            if !seeds.is_empty() {
+                out.push(Arrival {
+                    dependency: d.id.clone(),
+                    name: d.name.clone(),
+                    relation: "uses".into(),
+                    direction: "across",
+                    why: format!(
+                        "This design uses '{}' across {}, which the change there reached.",
+                        d.name,
+                        seeds.join(", ")
+                    ),
+                    seeds,
+                });
+            }
+        }
+        if d.is("part_of") {
+            let mut requirers: BTreeSet<String> = BTreeSet::new();
+            for l in view.links_in(&d.id, Some("REQUIRES_RESOURCE"))? {
+                let l = l?;
+                if types.of(&l.from)?.as_deref() != Some("Project") {
+                    requirers.insert(l.from);
+                }
+            }
+            let requirers: Vec<String> = requirers.into_iter().collect();
+            let (seeds, why) = if requirers.is_empty() {
+                (
+                    vec![d.id.clone()],
+                    format!(
+                        "'{}' is a part of this design, and nothing here records what requires it \
+                         (a `draw_edges` item `require_resource`), so the radius starts at this design's \
+                         pin of it.",
+                        d.name
+                    ),
+                )
+            } else {
+                (
+                    requirers.clone(),
+                    format!(
+                        "'{}' is a part of this design, so a change in it reaches what here requires it: \
+                         {}.",
+                        d.name,
+                        requirers.join(", ")
+                    ),
+                )
+            };
+            out.push(Arrival {
+                dependency: d.id.clone(),
+                name: d.name.clone(),
+                relation: "part_of".into(),
+                direction: "up",
+                seeds,
+                why,
+            });
+        }
+    }
+    Ok(out)
+}
+
+/// A change from the design `from` carried on into this one (reflow2's `propagate_arriving`); `None` when nothing
+/// here names `from`. The walk's own `continue_in` leaves out `from`, which the change has already been in.
+pub fn propagate_arriving(
+    view: &View,
+    views: &views::Views,
+    here: &str,
+    from: &str,
+    interfaces: &[String],
+    max_depth: usize,
+) -> Result<Option<Arriving>, ChecksError> {
+    let arrivals = arrival_seeds(view, from, interfaces)?;
+    if arrivals.is_empty() {
+        return Ok(None);
+    }
+    let seeds: Vec<String> = arrivals
+        .iter()
+        .flat_map(|a| a.seeds.iter().cloned())
+        .collect::<BTreeSet<String>>()
+        .into_iter()
+        .collect();
+    let mut radius = propagate_from(view, views, here, &seeds, max_depth)?;
+    radius.continue_in.retain(|c| c.design != from);
+    Ok(Some(Arriving { arrivals, radius }))
+}
+
+/// The records a recorded change CHANGED, in the order its links are read: the seeds of its spread (reflow2's
+/// `propagate_change`). `None` when no ChangeEvent has the id.
+pub fn change_seeds(view: &View, change: &str) -> Result<Option<Vec<String>>, ChecksError> {
+    if view.record("ChangeEvent", change)?.is_none() {
+        return Ok(None);
+    }
+    let mut out = Vec::new();
+    for l in view.links_out(change, Some("CHANGED"))? {
+        out.push(l?.to);
+    }
+    Ok(Some(out))
+}
