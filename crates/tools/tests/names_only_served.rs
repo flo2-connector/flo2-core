@@ -33,6 +33,17 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("find_tools", 2)],
     ),
     (
+        "checks/src/finding.rs",
+        "the note on findings with a shared cause names `allocate` as a `draw_edges` item: an item to send, not a tool \
+         to call",
+        &[("allocate", 1)],
+    ),
+    (
+        "checks/src/not_computed.rs",
+        "the sentence `loop_status` gives for a section it did not compute, said only by `loop_status`",
+        &[("loop_status", 1)],
+    ),
+    (
         "exchange/src/conversions.rs",
         "the word: \"a check verifies only ...\"",
         &[("verifies", 2)],
@@ -152,6 +163,12 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
             ("graph_report", 2),
             ("loop_status", 2),
         ],
+    ),
+    (
+        "tools/src/on_checks.rs",
+        "the call a report names in what it did not compute, said only in the reply of `detect_gaps` once it is \
+         served",
+        &[("detect_gaps", 1)],
     ),
     (
         "tools/src/on_exchange.rs",

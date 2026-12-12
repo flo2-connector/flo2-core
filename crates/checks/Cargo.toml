@@ -7,6 +7,13 @@ publish = false
 description = "flo2-core: The reports that read a whole design, one check per unit"
 
 [dependencies]
+graph = { path = "../graph" }
+views = { path = "../views" }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["float_roundtrip"] }
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+kinds = { path = "../kinds" }

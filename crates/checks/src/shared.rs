@@ -1,0 +1,210 @@
+//! The shared results of one run (interface 6, rule 8; detailed design 7, section 3): what several checks need and
+//! none should work out twice, each worked out on first ask and kept for the rest of the run. Counts come from
+//! `views`, which keeps them current; the rest is worked out here from the view.
+//!
+//! Drawn from reflow2 0.105.0's `detect.rs` (`Population`, `population`, `is_a_reasoning_design`,
+//! `every_live_requirement_takes_part`, `is_a_statement`, `names_a_line_of_reasoning`) and `inference.rs`
+//! (`takes_part_in_reasoning`, `inferences_concluding`): one-link reads, carried with the checks that ask them.
+
+use std::sync::OnceLock;
+
+use graph::{Properties, Reader, Record, View};
+use views::{Count, Views};
+
+use crate::check::ChecksError;
+
+/// The shared results a check may ask for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SharedResult {
+    /// How many records of each kind the checks compare against.
+    Population,
+    /// Whether the design is a line of reasoning (a proof, an argument) with nothing to build.
+    ReasoningOnly,
+}
+
+/// How many records of each kind the checks compare against: reflow2's `Population`. Every record counts, withdrawn
+/// or not, as reflow2's `count_nodes` counts them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Population {
+    /// Requirements.
+    pub requirements: u64,
+    /// Capabilities.
+    pub capabilities: u64,
+    /// Components.
+    pub components: u64,
+    /// Interfaces.
+    pub interfaces: u64,
+    /// Flows.
+    pub flows: u64,
+    /// Files.
+    pub artifacts: u64,
+    /// Checks.
+    pub verifications: u64,
+    /// Releases, environments and resources together: what says how it is run.
+    pub operate: u64,
+    /// The conventions adopted.
+    pub design_rules: u64,
+    /// Whether the design is a line of reasoning with nothing to build.
+    pub reasoning_only: bool,
+}
+
+/// The shared results of one run, each worked out at most once.
+#[derive(Debug, Default)]
+pub struct Shared {
+    population: OnceLock<Population>,
+    reasoning_only: OnceLock<bool>,
+}
+
+impl Shared {
+    /// A run's results, none worked out yet.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// How many records of each kind there are.
+    pub fn population(&self, view: &View, views: &Views) -> Result<Population, ChecksError> {
+        if let Some(p) = self.population.get() {
+            return Ok(*p);
+        }
+        let reasoning_only = self.reasoning_only(view, views)?;
+        let count = |t: &str| views.count(view, Count::Records(t));
+        let p = Population {
+            requirements: count("Requirement")?,
+            capabilities: count("Capability")?,
+            components: count("Component")?,
+            interfaces: count("Interface")?,
+            flows: count("Flow")?,
+            artifacts: count("Artifact")?,
+            verifications: count("Verification")?,
+            operate: count("Release")? + count("Environment")? + count("Resource")?,
+            design_rules: count("DesignRule")?,
+            reasoning_only,
+        };
+        Ok(*self.population.get_or_init(|| p))
+    }
+
+    /// Whether the design is a line of reasoning, a proof or an argument, with nothing to build: it holds a step of
+    /// reasoning and no capability, component or flow, and either every live requirement takes part in the
+    /// reasoning, or a live project's domain names a line of reasoning.
+    pub fn reasoning_only(&self, view: &View, views: &Views) -> Result<bool, ChecksError> {
+        if let Some(r) = self.reasoning_only.get() {
+            return Ok(*r);
+        }
+        let r = is_a_reasoning_design(view, views)?;
+        Ok(*self.reasoning_only.get_or_init(|| r))
+    }
+}
+
+/// The live records of a type: those no accepted decision has withdrawn (reflow2's `scan_live_nodes`).
+pub fn live_records(
+    view: &View,
+    views: &Views,
+    record_type: &str,
+) -> Result<Vec<Record>, ChecksError> {
+    let mut live = Vec::new();
+    for record in view.records_of_type(record_type)? {
+        let record = record?;
+        if !views.is_withdrawn(view, &record.id)? {
+            live.push(record);
+        }
+    }
+    Ok(live)
+}
+
+/// Whether a record takes part in a line of reasoning: a step concludes it, or it is a premise of a step.
+pub fn takes_part_in_reasoning(view: &View, id: &str) -> Result<bool, ChecksError> {
+    if view
+        .links_in(id, Some("CONCLUDES"))?
+        .next()
+        .transpose()?
+        .is_some()
+    {
+        return Ok(true);
+    }
+    Ok(view
+        .links_out(id, Some("PREMISE_OF"))?
+        .next()
+        .transpose()?
+        .is_some())
+}
+
+/// Whether a record says of itself that it is a statement of a line of reasoning: a `statement_kind`, or
+/// `taken_as_given`.
+pub fn is_a_statement(properties: &Properties) -> bool {
+    properties
+        .get("statement_kind")
+        .and_then(|v| v.as_str())
+        .is_some_and(|k| !k.trim().is_empty())
+        || properties.contains_key("taken_as_given")
+}
+
+/// Whether a project's `domain` names a line of reasoning, by whole word.
+pub fn names_a_line_of_reasoning(domain: &str) -> bool {
+    domain
+        .to_lowercase()
+        .split(|c: char| !c.is_alphanumeric())
+        .any(|w| {
+            matches!(
+                w,
+                "argument" | "arguments" | "proof" | "proofs" | "reasoning"
+            )
+        })
+}
+
+fn is_a_reasoning_design(view: &View, views: &Views) -> Result<bool, ChecksError> {
+    let count = |t: &str| views.count(view, Count::Records(t));
+    if count("Inference")? == 0
+        || count("Capability")? > 0
+        || count("Component")? > 0
+        || count("Flow")? > 0
+    {
+        return Ok(false);
+    }
+    if every_live_requirement_takes_part(view, views)? {
+        return Ok(true);
+    }
+    for project in live_records(view, views, "Project")? {
+        if project
+            .properties
+            .get("domain")
+            .and_then(|v| v.as_str())
+            .is_some_and(names_a_line_of_reasoning)
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// There is at least one live requirement not dropped, and each is a statement, takes part in the reasoning, or is
+/// joined by a contradiction to a record that does.
+fn every_live_requirement_takes_part(view: &View, views: &Views) -> Result<bool, ChecksError> {
+    let mut any = false;
+    for r in live_records(view, views, "Requirement")? {
+        if r.properties.get("status").and_then(|v| v.as_str()) == Some("dropped") {
+            continue;
+        }
+        any = true;
+        if is_a_statement(&r.properties) || takes_part_in_reasoning(view, &r.id)? {
+            continue;
+        }
+        let mut joined = false;
+        let mut others = Vec::new();
+        for l in view.links_in(&r.id, Some("CONTRADICTS"))? {
+            others.push(l?.from);
+        }
+        for l in view.links_out(&r.id, Some("CONTRADICTS"))? {
+            others.push(l?.to);
+        }
+        for other in others {
+            if takes_part_in_reasoning(view, &other)? {
+                joined = true;
+                break;
+            }
+        }
+        if !joined {
+            return Ok(false);
+        }
+    }
+    Ok(any)
+}
