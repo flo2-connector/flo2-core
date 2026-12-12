@@ -1,0 +1,1281 @@
+[
+ {
+  "label": "r piece",
+  "tool": "receive_from_design",
+  "args": {
+   "id": "req:r-piece",
+   "name": "The valve opens in 2 s",
+   "statement": "The valve this part holds opens in 2 s.",
+   "from_design": "a1b2c3d4e5f60718",
+   "from_node_id": "req:top",
+   "from_name": "The plant starts in 10 s",
+   "kind": "piece",
+   "sender": "who:bob"
+  },
+  "reply": {
+   "from_design": "a1b2c3d4e5f60718",
+   "from_node_id": "req:top",
+   "kind": "piece",
+   "name": "The valve opens in 2 s",
+   "requirement_id": "req:r-piece",
+   "status": "proposed"
+  },
+  "design": "receiver"
+ },
+ {
+  "label": "r derived",
+  "tool": "receive_from_design",
+  "args": {
+   "id": "req:r-derived",
+   "name": "Brass fittings",
+   "statement": "Every fitting here is brass.",
+   "from_design": "a1b2c3d4e5f60718",
+   "from_node_id": "dec:brass",
+   "kind": "derived"
+  },
+  "reply": {
+   "from_design": "a1b2c3d4e5f60718",
+   "from_node_id": "dec:brass",
+   "kind": "derived",
+   "name": "Brass fittings",
+   "requirement_id": "req:r-derived",
+   "status": "proposed"
+  },
+  "design": "receiver"
+ },
+ {
+  "label": "r moved",
+  "tool": "receive_from_design",
+  "args": {
+   "id": "req:r-moved",
+   "name": "The panel shows the flow",
+   "statement": "The panel shows the flow in l/min.",
+   "from_design": "a1b2c3d4e5f60718",
+   "from_node_id": "req:panel",
+   "from_name": "Panel flow",
+   "kind": "moved",
+   "sender": "who:bob"
+  },
+  "reply": {
+   "from_design": "a1b2c3d4e5f60718",
+   "from_node_id": "req:panel",
+   "kind": "moved",
+   "name": "The panel shows the flow",
+   "requirement_id": "req:r-moved",
+   "status": "proposed"
+  },
+  "design": "receiver"
+ },
+ {
+  "label": "r again while proposed",
+  "tool": "receive_from_design",
+  "args": {
+   "id": "req:r-piece",
+   "name": "The valve opens in 3 s",
+   "statement": "The valve this part holds opens in 3 s.",
+   "from_design": "a1b2c3d4e5f60718",
+   "from_node_id": "req:top",
+   "kind": "piece"
+  },
+  "reply": {
+   "from_design": "a1b2c3d4e5f60718",
+   "from_node_id": "req:top",
+   "kind": "piece",
+   "name": "The valve opens in 3 s",
+   "requirement_id": "req:r-piece",
+   "status": "proposed"
+  },
+  "design": "receiver"
+ },
+ {
+  "label": "r over a requirement of its own",
+  "tool": "receive_from_design",
+  "args": {
+   "id": "req:kept",
+   "name": "Kept, as sent",
+   "statement": "It holds, as sent.",
+   "from_design": "a1b2c3d4e5f60718",
+   "from_node_id": "req:other",
+   "kind": "moved"
+  },
+  "reply": {
+   "from_design": "a1b2c3d4e5f60718",
+   "from_node_id": "req:other",
+   "kind": "moved",
+   "name": "Kept, as sent",
+   "requirement_id": "req:kept",
+   "status": "proposed"
+  },
+  "design": "receiver"
+ },
+ {
+  "label": "r once ruled on",
+  "tool": "receive_from_design",
+  "args": {
+   "id": "req:ruled",
+   "name": "Ruled again",
+   "statement": "Sent again.",
+   "from_design": "a1b2c3d4e5f60718",
+   "from_node_id": "req:other",
+   "kind": "piece"
+  },
+  "refused": "Validation error on Requirement.status: 'req:ruled' is already accepted here: this design's owner has ruled on it, so a sender cannot rewrite it. Send it as a new requirement, or ask the owner to reopen it",
+  "design": "receiver"
+ },
+ {
+  "label": "r from a pinned design",
+  "tool": "receive_from_design",
+  "args": {
+   "id": "req:r-pinned",
+   "name": "Pinned",
+   "statement": "From the pinned design.",
+   "from_design": "0f1e2d3c4b5a6978",
+   "from_node_id": "req:far",
+   "kind": "piece"
+  },
+  "reply": {
+   "from_design": "0f1e2d3c4b5a6978",
+   "from_node_id": "req:far",
+   "kind": "piece",
+   "name": "Pinned",
+   "requirement_id": "req:r-pinned",
+   "status": "proposed"
+  },
+  "design": "receiver"
+ },
+ {
+  "label": "r sender unknown",
+  "tool": "receive_from_design",
+  "args": {
+   "id": "req:r-x",
+   "name": "X",
+   "statement": "X.",
+   "from_design": "a1b2c3d4e5f60718",
+   "from_node_id": "req:x",
+   "kind": "piece",
+   "sender": "who:nobody"
+  },
+  "refused": "`receive_from_design`: no Contributor `who:nobody` in this design, so nothing was written. An approver who does not exist would attach the owner's authority to a name nobody can check. Create them with add_contributor first, or check the id.",
+  "design": "receiver"
+ },
+ {
+  "label": "r sender empty",
+  "tool": "receive_from_design",
+  "args": {
+   "id": "req:r-empty-sender",
+   "name": "Empty sender",
+   "statement": "No sender named.",
+   "from_design": "a1b2c3d4e5f60718",
+   "from_node_id": "req:y",
+   "kind": "piece",
+   "sender": ""
+  },
+  "refused": "`receive_from_design`: no Contributor `` in this design, so nothing was written. An approver who does not exist would attach the owner's authority to a name nobody can check. Create them with add_contributor first, or check the id.",
+  "design": "receiver"
+ },
+ {
+  "label": "r from this design",
+  "tool": "receive_from_design",
+  "args": {
+   "id": "req:r-self",
+   "name": "Self",
+   "statement": "From here.",
+   "from_design": "<this design>",
+   "from_node_id": "req:kept",
+   "kind": "piece"
+  },
+  "refused": "Validation error on Resource.other_design: '<this design>' is THIS design. Link to req:kept directly, without other_design: a reference stands in only for a node another design holds",
+  "design": "receiver"
+ },
+ {
+  "label": "r an id a decision holds",
+  "tool": "receive_from_design",
+  "args": {
+   "id": "dec:here",
+   "name": "As a requirement",
+   "statement": "Held by a decision.",
+   "from_design": "a1b2c3d4e5f60718",
+   "from_node_id": "req:z",
+   "kind": "piece"
+  },
+  "reply": {
+   "from_design": "a1b2c3d4e5f60718",
+   "from_node_id": "req:z",
+   "kind": "piece",
+   "name": "As a requirement",
+   "requirement_id": "dec:here",
+   "status": "proposed"
+  },
+  "design": "receiver"
+ },
+ {
+  "label": "r kind not known",
+  "tool": "receive_from_design",
+  "args": {
+   "id": "req:r-k",
+   "name": "K",
+   "statement": "K.",
+   "from_design": "a1b2c3d4e5f60718",
+   "from_node_id": "req:k",
+   "kind": "copied"
+  },
+  "refused": "`receive_from_design` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `kind`: expected one of `moved`, `piece`, `derived`; got the string \"copied\". — How it travels: `moved`, `piece` or `derived` (see `send_to_design`).\n",
+  "design": "receiver"
+ },
+ {
+  "label": "r statement missing",
+  "tool": "receive_from_design",
+  "args": {
+   "id": "req:r-s",
+   "name": "S",
+   "from_design": "a1b2c3d4e5f60718",
+   "from_node_id": "req:s",
+   "kind": "piece"
+  },
+  "refused": "`receive_from_design` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `statement` is required and was not given: a string. — What this design must do, in its own words. For a piece, the part of the sender's requirement that falls to this design, not the whole.\nAlready passed: `id`, `name`, `from_design`, `from_node_id`, `kind`.\n",
+  "design": "receiver"
+ },
+ {
+  "label": "r unknown arg",
+  "tool": "receive_from_design",
+  "args": {
+   "id": "req:r-u",
+   "name": "U",
+   "statement": "U.",
+   "from_design": "a1b2c3d4e5f60718",
+   "from_node_id": "req:u",
+   "kind": "piece",
+   "colour": 1
+  },
+  "refused": "`receive_from_design` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `colour` is not a parameter of this tool; it takes `echo`, `from_design`, `from_name`, `from_node_id`, `id`, `kind`, `name`, `sender`, `statement`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+  "design": "receiver"
+ },
+ {
+  "label": "r empty from design",
+  "tool": "receive_from_design",
+  "args": {
+   "id": "req:r-e",
+   "name": "E",
+   "statement": "E.",
+   "from_design": "",
+   "from_node_id": "req:e",
+   "kind": "piece"
+  },
+  "refused": "Validation error on Resource.other_design: a link into another design needs that design's id and the node's id there",
+  "design": "receiver"
+ },
+ {
+  "label": "r: get the piece",
+  "tool": "get_node",
+  "args": {
+   "id": "req:r-piece",
+   "include_edges": true
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "AUTHORED_BY": {
+      "in": 0,
+      "out": 1
+     },
+     "DECOMPOSES": {
+      "in": 0,
+      "out": 1
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "AUTHORED_BY",
+      "from_id": "req:r-piece",
+      "other": {
+       "name": "Bob",
+       "node_id": "who:bob",
+       "node_type": "Contributor"
+      },
+      "properties": {
+       "roles": [
+        "author"
+       ]
+      },
+      "to_id": "who:bob"
+     },
+     {
+      "direction": "out",
+      "edge_type": "DECOMPOSES",
+      "from_id": "req:r-piece",
+      "other": {
+       "name": "The plant starts in 10 s",
+       "node_id": "xref:a1b2c3d4e5f60718:req:top",
+       "node_type": "Resource"
+      },
+      "properties": {},
+      "to_id": "xref:a1b2c3d4e5f60718:req:top"
+     }
+    ],
+    "matched": 2,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 2,
+    "total": 2,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "req:r-piece",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "decomposed",
+     "name": "The valve opens in 3 s",
+     "priority": "medium",
+     "provenance": "imported",
+     "received_from_design": "a1b2c3d4e5f60718",
+     "received_from_node": "req:top",
+     "received_kind": "piece",
+     "statement": "The valve this part holds opens in 3 s.",
+     "status": "proposed"
+    }
+   }
+  },
+  "design": "receiver"
+ },
+ {
+  "label": "r: get the moved",
+  "tool": "get_node",
+  "args": {
+   "id": "req:r-moved",
+   "include_edges": true
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "AUTHORED_BY": {
+      "in": 0,
+      "out": 1
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "AUTHORED_BY",
+      "from_id": "req:r-moved",
+      "other": {
+       "name": "Bob",
+       "node_id": "who:bob",
+       "node_type": "Contributor"
+      },
+      "properties": {
+       "roles": [
+        "author"
+       ]
+      },
+      "to_id": "who:bob"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 1,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "req:r-moved",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "original",
+     "name": "The panel shows the flow",
+     "priority": "medium",
+     "provenance": "imported",
+     "received_from_design": "a1b2c3d4e5f60718",
+     "received_from_node": "req:panel",
+     "received_kind": "moved",
+     "statement": "The panel shows the flow in l/min.",
+     "status": "proposed"
+    }
+   }
+  },
+  "design": "receiver"
+ },
+ {
+  "label": "r: get the kept",
+  "tool": "get_node",
+  "args": {
+   "id": "req:kept",
+   "include_edges": true
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {},
+    "capped_by": null,
+    "empty_because": "This node has no edges at all, in either direction: nothing links to it and it links to nothing. That is the whole answer, not a filter or a bound.",
+    "filter": {
+     "direction": "both",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [],
+    "matched": 0,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 0,
+    "total": 0,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "req:kept",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "original",
+     "name": "Kept, as sent",
+     "priority": "high",
+     "provenance": "imported",
+     "rationale": "Said by the owner.",
+     "received_from_design": "a1b2c3d4e5f60718",
+     "received_from_node": "req:other",
+     "received_kind": "moved",
+     "statement": "It holds, as sent.",
+     "status": "proposed"
+    }
+   }
+  },
+  "design": "receiver"
+ },
+ {
+  "label": "r: get the reference of the piece",
+  "tool": "get_node",
+  "args": {
+   "id": "xref:a1b2c3d4e5f60718:req:top",
+   "include_edges": true
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "DECOMPOSES": {
+      "in": 1,
+      "out": 0
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "in",
+      "edge_type": "DECOMPOSES",
+      "from_id": "req:r-piece",
+      "other": {
+       "name": "The valve opens in 3 s",
+       "node_id": "req:r-piece",
+       "node_type": "Requirement"
+      },
+      "properties": {},
+      "to_id": "xref:a1b2c3d4e5f60718:req:top"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 1,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "xref:a1b2c3d4e5f60718:req:top",
+    "node_type": "Resource",
+    "properties": {
+     "design_graph_id": "a1b2c3d4e5f60718",
+     "design_node_id": "req:top",
+     "design_node_type": "Requirement",
+     "name": "The plant starts in 10 s",
+     "resource_type": "design-node-reference"
+    }
+   }
+  },
+  "design": "receiver"
+ },
+ {
+  "label": "r: get the reference of the derived",
+  "tool": "get_node",
+  "args": {
+   "id": "xref:a1b2c3d4e5f60718:dec:brass",
+   "include_edges": true
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "GOVERNED_BY": {
+      "in": 1,
+      "out": 0
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "in",
+      "edge_type": "GOVERNED_BY",
+      "from_id": "req:r-derived",
+      "other": {
+       "name": "Brass fittings",
+       "node_id": "req:r-derived",
+       "node_type": "Requirement"
+      },
+      "properties": {},
+      "to_id": "xref:a1b2c3d4e5f60718:dec:brass"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 1,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "xref:a1b2c3d4e5f60718:dec:brass",
+    "node_type": "Resource",
+    "properties": {
+     "design_graph_id": "a1b2c3d4e5f60718",
+     "design_node_id": "dec:brass",
+     "design_node_type": "Decision",
+     "name": "dec:brass (in design a1b2c3d4e5f60718)",
+     "resource_type": "design-node-reference"
+    }
+   }
+  },
+  "design": "receiver"
+ },
+ {
+  "label": "r: get the reference of the pinned",
+  "tool": "get_node",
+  "args": {
+   "id": "xref:0f1e2d3c4b5a6978:req:far",
+   "include_edges": true
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "DECOMPOSES": {
+      "in": 1,
+      "out": 0
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "in",
+      "edge_type": "DECOMPOSES",
+      "from_id": "req:r-pinned",
+      "other": {
+       "name": "Pinned",
+       "node_id": "req:r-pinned",
+       "node_type": "Requirement"
+      },
+      "properties": {},
+      "to_id": "xref:0f1e2d3c4b5a6978:req:far"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 1,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "xref:0f1e2d3c4b5a6978:req:far",
+    "node_type": "Resource",
+    "properties": {
+     "design_fingerprint_at_link": "sha256:abc123",
+     "design_graph_id": "0f1e2d3c4b5a6978",
+     "design_node_id": "req:far",
+     "design_node_type": "Requirement",
+     "name": "req:far (in design 0f1e2d3c4b5a6978)",
+     "resource_type": "design-node-reference"
+    }
+   }
+  },
+  "design": "receiver"
+ },
+ {
+  "label": "s piece",
+  "tool": "send_to_design",
+  "args": {
+   "node_id": "req:top",
+   "to_design": "a1b2c3d4e5f60718",
+   "to_node_id": "req:r-piece",
+   "to_name": "The valve opens in 2 s",
+   "kind": "piece"
+  },
+  "reply": {
+   "kind": "piece",
+   "node_id": "req:top",
+   "reference": "xref:a1b2c3d4e5f60718:req:r-piece",
+   "to_design": "a1b2c3d4e5f60718",
+   "to_node_id": "req:r-piece"
+  },
+  "design": "sender"
+ },
+ {
+  "label": "s piece again, no name",
+  "tool": "send_to_design",
+  "args": {
+   "node_id": "req:top",
+   "to_design": "a1b2c3d4e5f60718",
+   "to_node_id": "req:r-piece",
+   "kind": "piece"
+  },
+  "reply": {
+   "kind": "piece",
+   "node_id": "req:top",
+   "reference": "xref:a1b2c3d4e5f60718:req:r-piece",
+   "to_design": "a1b2c3d4e5f60718",
+   "to_node_id": "req:r-piece"
+  },
+  "design": "sender"
+ },
+ {
+  "label": "s piece, a second part",
+  "tool": "send_to_design",
+  "args": {
+   "node_id": "req:top",
+   "to_design": "0f1e2d3c4b5a6978",
+   "to_node_id": "req:r-other",
+   "kind": "piece"
+  },
+  "reply": {
+   "kind": "piece",
+   "node_id": "req:top",
+   "reference": "xref:0f1e2d3c4b5a6978:req:r-other",
+   "to_design": "0f1e2d3c4b5a6978",
+   "to_node_id": "req:r-other"
+  },
+  "design": "sender"
+ },
+ {
+  "label": "s derived",
+  "tool": "send_to_design",
+  "args": {
+   "node_id": "dec:brass",
+   "to_design": "a1b2c3d4e5f60718",
+   "to_node_id": "req:r-derived",
+   "kind": "derived"
+  },
+  "reply": {
+   "kind": "derived",
+   "node_id": "dec:brass",
+   "reference": "xref:a1b2c3d4e5f60718:req:r-derived",
+   "to_design": "a1b2c3d4e5f60718",
+   "to_node_id": "req:r-derived"
+  },
+  "design": "sender"
+ },
+ {
+  "label": "s moved without approver",
+  "tool": "send_to_design",
+  "args": {
+   "node_id": "req:whole",
+   "to_design": "a1b2c3d4e5f60718",
+   "to_node_id": "req:r-moved",
+   "kind": "moved"
+  },
+  "refused": "`send_to_design` will not record a requirement moved out of this design with nobody's name on it: pass `approver` — the Contributor whose word this is — in the same call, and the signature is drawn as AUTHORED_BY role=approver. Or omit the status and let it land at the default; an agent may draft and recommend without limit, but moving intent past its landing status is the owner's act (rule:design-intent-moves-only-on-the-owners-word). Which arguments settle this tool is declared on it, under _meta[\"reflow2/settles\"]. Nothing was written.",
+  "design": "sender"
+ },
+ {
+  "label": "s moved approver unknown",
+  "tool": "send_to_design",
+  "args": {
+   "node_id": "req:whole",
+   "to_design": "a1b2c3d4e5f60718",
+   "to_node_id": "req:r-moved",
+   "kind": "moved",
+   "approver": "who:nobody"
+  },
+  "refused": "`send_to_design`: no Contributor `who:nobody` in this design, so nothing was written. An approver who does not exist would attach the owner's authority to a name nobody can check. Create them with add_contributor first, or check the id.",
+  "design": "sender"
+ },
+ {
+  "label": "s moved while satisfied",
+  "tool": "send_to_design",
+  "args": {
+   "node_id": "req:sat",
+   "to_design": "a1b2c3d4e5f60718",
+   "to_node_id": "req:r-sat",
+   "kind": "moved",
+   "approver": "who:alice"
+  },
+  "refused": "Validation error on Requirement.kind: 'req:sat' is still satisfied here by cap:meter, so it is not wholly the receiver's. Re-home those capabilities first, or send it as a `piece` and keep it here",
+  "design": "sender"
+ },
+ {
+  "label": "s moved",
+  "tool": "send_to_design",
+  "args": {
+   "node_id": "req:whole",
+   "to_design": "a1b2c3d4e5f60718",
+   "to_node_id": "req:r-moved",
+   "to_name": "Panel flow",
+   "kind": "moved",
+   "approver": "who:alice"
+  },
+  "reply": {
+   "kind": "moved",
+   "node_id": "req:whole",
+   "reference": "xref:a1b2c3d4e5f60718:req:r-moved",
+   "to_design": "a1b2c3d4e5f60718",
+   "to_node_id": "req:r-moved"
+  },
+  "design": "sender"
+ },
+ {
+  "label": "s moved again",
+  "tool": "send_to_design",
+  "args": {
+   "node_id": "req:whole",
+   "to_design": "a1b2c3d4e5f60718",
+   "to_node_id": "req:r-moved",
+   "kind": "moved",
+   "approver": "who:alice"
+  },
+  "reply": {
+   "kind": "moved",
+   "node_id": "req:whole",
+   "reference": "xref:a1b2c3d4e5f60718:req:r-moved",
+   "to_design": "a1b2c3d4e5f60718",
+   "to_node_id": "req:r-moved"
+  },
+  "design": "sender"
+ },
+ {
+  "label": "s piece with approver",
+  "tool": "send_to_design",
+  "args": {
+   "node_id": "req:top",
+   "to_design": "a1b2c3d4e5f60718",
+   "to_node_id": "req:r-piece",
+   "kind": "piece",
+   "approver": "who:alice"
+  },
+  "reply": {
+   "kind": "piece",
+   "node_id": "req:top",
+   "reference": "xref:a1b2c3d4e5f60718:req:r-piece",
+   "to_design": "a1b2c3d4e5f60718",
+   "to_node_id": "req:r-piece"
+  },
+  "design": "sender"
+ },
+ {
+  "label": "s piece of nothing",
+  "tool": "send_to_design",
+  "args": {
+   "node_id": "req:none",
+   "to_design": "a1b2c3d4e5f60718",
+   "to_node_id": "req:r",
+   "kind": "piece"
+  },
+  "refused": "Node not found: Requirement req:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart.",
+  "design": "sender"
+ },
+ {
+  "label": "s derived of a requirement",
+  "tool": "send_to_design",
+  "args": {
+   "node_id": "req:top",
+   "to_design": "a1b2c3d4e5f60718",
+   "to_node_id": "req:r",
+   "kind": "derived"
+  },
+  "refused": "Node not found: Decision req:top. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart.",
+  "design": "sender"
+ },
+ {
+  "label": "s piece of a decision",
+  "tool": "send_to_design",
+  "args": {
+   "node_id": "dec:brass",
+   "to_design": "a1b2c3d4e5f60718",
+   "to_node_id": "req:r",
+   "kind": "piece"
+  },
+  "refused": "Node not found: Requirement dec:brass. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart.",
+  "design": "sender"
+ },
+ {
+  "label": "s to this design",
+  "tool": "send_to_design",
+  "args": {
+   "node_id": "req:top",
+   "to_design": "<this design>",
+   "to_node_id": "req:sat",
+   "kind": "piece"
+  },
+  "refused": "Validation error on Resource.other_design: '<this design>' is THIS design. Link to req:sat directly, without other_design: a reference stands in only for a node another design holds",
+  "design": "sender"
+ },
+ {
+  "label": "s empty to design",
+  "tool": "send_to_design",
+  "args": {
+   "node_id": "req:top",
+   "to_design": "",
+   "to_node_id": "req:r",
+   "kind": "piece"
+  },
+  "refused": "Validation error on Resource.other_design: a link into another design needs that design's id and the node's id there",
+  "design": "sender"
+ },
+ {
+  "label": "s kind not known",
+  "tool": "send_to_design",
+  "args": {
+   "node_id": "req:top",
+   "to_design": "a1b2c3d4e5f60718",
+   "to_node_id": "req:r",
+   "kind": "copied"
+  },
+  "refused": "`send_to_design` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `kind`: expected one of `moved`, `piece`, `derived`; got the string \"copied\". — `moved`: wholly the receiver's, so it leaves this design (refused while a capability here still satisfies it). `piece`: the receiver's part of a requirement that stays here. `derived`: what the receiver must do because of a decision that stays here.\n",
+  "design": "sender"
+ },
+ {
+  "label": "s to node missing",
+  "tool": "send_to_design",
+  "args": {
+   "node_id": "req:top",
+   "to_design": "a1b2c3d4e5f60718",
+   "kind": "piece"
+  },
+  "refused": "`send_to_design` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `to_node_id` is required and was not given: a string. — The Requirement's id THERE, in the receiving design: the requirement `receive_from_design` created. It is not a node of this design.\nAlready passed: `node_id`, `to_design`, `kind`.\n",
+  "design": "sender"
+ },
+ {
+  "label": "s unknown arg",
+  "tool": "send_to_design",
+  "args": {
+   "node_id": "req:top",
+   "to_design": "a1b2c3d4e5f60718",
+   "to_node_id": "req:r",
+   "kind": "piece",
+   "colour": 1
+  },
+  "refused": "`send_to_design` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `colour` is not a parameter of this tool; it takes `approver`, `echo`, `kind`, `node_id`, `to_design`, `to_name`, `to_node_id`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+  "design": "sender"
+ },
+ {
+  "label": "s: get the moved",
+  "tool": "get_node",
+  "args": {
+   "id": "req:whole",
+   "include_edges": true
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "AUTHORED_BY": {
+      "in": 0,
+      "out": 1
+     },
+     "OBSOLETES": {
+      "in": 1,
+      "out": 0
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "AUTHORED_BY",
+      "from_id": "req:whole",
+      "other": {
+       "name": "Alice",
+       "node_id": "who:alice",
+       "node_type": "Contributor"
+      },
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:alice"
+     },
+     {
+      "direction": "in",
+      "edge_type": "OBSOLETES",
+      "from_id": "xref:a1b2c3d4e5f60718:req:r-moved",
+      "other": {
+       "name": "The panel shows the flow",
+       "node_id": "xref:a1b2c3d4e5f60718:req:r-moved",
+       "node_type": "Resource"
+      },
+      "properties": {
+       "evidence": "moved to req:r-moved in design a1b2c3d4e5f60718"
+      },
+      "to_id": "req:whole"
+     }
+    ],
+    "matched": 2,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 2,
+    "total": 2,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "req:whole",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "original",
+     "moved_to_design": "a1b2c3d4e5f60718",
+     "moved_to_node": "req:r-moved",
+     "name": "The panel shows the flow",
+     "priority": "medium",
+     "provenance": "authored",
+     "statement": "The panel shows the flow.",
+     "status": "dropped"
+    }
+   }
+  },
+  "design": "sender"
+ },
+ {
+  "label": "s: get the top",
+  "tool": "get_node",
+  "args": {
+   "id": "req:top",
+   "include_edges": true
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "DECOMPOSES": {
+      "in": 2,
+      "out": 0
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "in",
+      "edge_type": "DECOMPOSES",
+      "from_id": "xref:0f1e2d3c4b5a6978:req:r-other",
+      "other": {
+       "name": "The plant starts in 10 s",
+       "node_id": "xref:0f1e2d3c4b5a6978:req:r-other",
+       "node_type": "Resource"
+      },
+      "properties": {},
+      "to_id": "req:top"
+     },
+     {
+      "direction": "in",
+      "edge_type": "DECOMPOSES",
+      "from_id": "xref:a1b2c3d4e5f60718:req:r-piece",
+      "other": {
+       "name": "The plant starts in 10 s",
+       "node_id": "xref:a1b2c3d4e5f60718:req:r-piece",
+       "node_type": "Resource"
+      },
+      "properties": {},
+      "to_id": "req:top"
+     }
+    ],
+    "matched": 2,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 2,
+    "total": 2,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "req:top",
+    "node_type": "Requirement",
+    "properties": {
+     "lineage": "original",
+     "name": "The plant starts in 10 s",
+     "priority": "medium",
+     "provenance": "authored",
+     "statement": "The plant starts in 10 s.",
+     "status": "proposed"
+    }
+   }
+  },
+  "design": "sender"
+ },
+ {
+  "label": "s: get the reference of the move",
+  "tool": "get_node",
+  "args": {
+   "id": "xref:a1b2c3d4e5f60718:req:r-moved",
+   "include_edges": true
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "OBSOLETES": {
+      "in": 0,
+      "out": 1
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "OBSOLETES",
+      "from_id": "xref:a1b2c3d4e5f60718:req:r-moved",
+      "other": {
+       "name": "The panel shows the flow",
+       "node_id": "req:whole",
+       "node_type": "Requirement"
+      },
+      "properties": {
+       "evidence": "moved to req:r-moved in design a1b2c3d4e5f60718"
+      },
+      "to_id": "req:whole"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 1,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "xref:a1b2c3d4e5f60718:req:r-moved",
+    "node_type": "Resource",
+    "properties": {
+     "design_graph_id": "a1b2c3d4e5f60718",
+     "design_node_id": "req:r-moved",
+     "design_node_type": "Requirement",
+     "name": "The panel shows the flow",
+     "resource_type": "design-node-reference",
+     "sent_from_node": "req:whole",
+     "sent_kind": "moved"
+    }
+   }
+  },
+  "design": "sender"
+ },
+ {
+  "label": "s: get the reference of the piece",
+  "tool": "get_node",
+  "args": {
+   "id": "xref:a1b2c3d4e5f60718:req:r-piece",
+   "include_edges": true
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "DECOMPOSES": {
+      "in": 0,
+      "out": 1
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "DECOMPOSES",
+      "from_id": "xref:a1b2c3d4e5f60718:req:r-piece",
+      "other": {
+       "name": "The plant starts in 10 s",
+       "node_id": "req:top",
+       "node_type": "Requirement"
+      },
+      "properties": {},
+      "to_id": "req:top"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 1,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "xref:a1b2c3d4e5f60718:req:r-piece",
+    "node_type": "Resource",
+    "properties": {
+     "design_graph_id": "a1b2c3d4e5f60718",
+     "design_node_id": "req:r-piece",
+     "design_node_type": "Requirement",
+     "name": "The plant starts in 10 s",
+     "resource_type": "design-node-reference",
+     "sent_from_node": "req:top",
+     "sent_kind": "piece"
+    }
+   }
+  },
+  "design": "sender"
+ },
+ {
+  "label": "s: get the reference of the derived",
+  "tool": "get_node",
+  "args": {
+   "id": "xref:a1b2c3d4e5f60718:req:r-derived",
+   "include_edges": true
+  },
+  "reply": {
+   "edges": {
+    "budget_chars": 30000,
+    "by_type": {
+     "GOVERNED_BY": {
+      "in": 0,
+      "out": 1
+     }
+    },
+    "capped_by": null,
+    "filter": {
+     "direction": "both",
+     "edge_types": null,
+     "limit": 50,
+     "offset": 0
+    },
+    "filtered_out": 0,
+    "items": [
+     {
+      "direction": "out",
+      "edge_type": "GOVERNED_BY",
+      "from_id": "xref:a1b2c3d4e5f60718:req:r-derived",
+      "other": {
+       "name": "Brass",
+       "node_id": "dec:brass",
+       "node_type": "Decision"
+      },
+      "properties": {},
+      "to_id": "dec:brass"
+     }
+    ],
+    "matched": 1,
+    "next_offset": null,
+    "omitted": 0,
+    "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+    "returned": 1,
+    "total": 1,
+    "twins": 0
+   },
+   "node": {
+    "discontinued": false,
+    "graph_id": "<design>",
+    "node_id": "xref:a1b2c3d4e5f60718:req:r-derived",
+    "node_type": "Resource",
+    "properties": {
+     "design_graph_id": "a1b2c3d4e5f60718",
+     "design_node_id": "req:r-derived",
+     "design_node_type": "Requirement",
+     "name": "Brass",
+     "resource_type": "design-node-reference",
+     "sent_from_node": "dec:brass",
+     "sent_kind": "derived"
+    }
+   }
+  },
+  "design": "sender"
+ }
+]

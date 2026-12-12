@@ -11,6 +11,7 @@ pub mod link_tools;
 pub mod links;
 pub mod on_exchange;
 pub mod on_graph;
+pub mod on_hub;
 pub mod on_kinds;
 pub mod on_links;
 pub mod on_the_rest;

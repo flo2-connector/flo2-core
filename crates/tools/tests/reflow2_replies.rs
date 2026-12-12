@@ -46,6 +46,8 @@ const LINKS_AND_DELETES: &str = include_str!("captured/links_and_deletes.json");
 const LINKS_AND_DELETES_SETUP: &str = include_str!("captured/links_and_deletes_setup.json");
 const TEXT_AND_IDENTITY: &str = include_str!("captured/text_and_identity.json");
 const TEXT_AND_IDENTITY_SETUP: &str = include_str!("captured/text_and_identity_setup.json");
+const SEND_AND_RECEIVE: &str = include_str!("captured/send_and_receive.json");
+const SEND_AND_RECEIVE_SETUP: &str = include_str!("captured/send_and_receive_setup.json");
 
 /// reflow2's words as flo2-core gives them, where reflow2 points to a tool flo2-core does not keep: a reply names no
 /// such tool (interface 10, rule 7; the owner's word of 2026-12-09). reflow2 points to `add_contributor`,
@@ -1651,6 +1653,48 @@ fn replace_text_and_design_identity_answer_as_reflow2_answered() {
         let f = Fixture::new();
         out.extend(
             compare(&f, &captured, &[], captured_setup(TEXT_AND_IDENTITY_SETUP))
+                .into_iter()
+                .map(|d| format!("[{design}] {d}")),
+        );
+    }
+    assert!(
+        out.is_empty(),
+        "{} differences:\n{}",
+        out.len(),
+        out.join("\n")
+    );
+}
+
+#[test]
+fn receive_from_design_and_send_to_design_answer_as_reflow2_answered() {
+    let cases: Vec<Value> = serde_json::from_str(SEND_AND_RECEIVE).unwrap();
+    let mut designs: Vec<String> = Vec::new();
+    for case in &cases {
+        let design = case["design"].as_str().unwrap().to_string();
+        if !designs.contains(&design) {
+            designs.push(design);
+        }
+    }
+    assert_eq!(designs, ["receiver", "sender"]);
+    let mut out = Vec::new();
+    for design in designs {
+        let these: Vec<Value> = cases
+            .iter()
+            .filter(|c| c["design"] == design.as_str())
+            .cloned()
+            .collect();
+        // The design's own id, which two cases name to be refused, was masked in the capture; this fixture's is
+        // "9999999999999999".
+        let captured = serde_json::to_string(&these)
+            .unwrap()
+            .replace(
+                "this server (0.105.0)",
+                &format!("this server ({})", env!("CARGO_PKG_VERSION")),
+            )
+            .replace("<this design>", "9999999999999999");
+        let f = Fixture::new();
+        out.extend(
+            compare(&f, &captured, &[], captured_setup(SEND_AND_RECEIVE_SETUP))
                 .into_iter()
                 .map(|d| format!("[{design}] {d}")),
         );

@@ -5,7 +5,8 @@
 //! starting with the requirement unit, then the capability and constraint units and the decision unit's moves,
 //! the epoch, release, artifact and change-event units, the typed links with `add_decision`, the check and finding
 //! units, the question unit, the project-start unit, the writes of a record of any type, the writes of many
-//! links and the deletes, and a record's text edited in place with the design's identity.
+//! links and the deletes, a record's text edited in place with the design's identity, and intent handed between
+//! designs.
 
 use std::sync::OnceLock;
 
@@ -86,7 +87,7 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 44] = [
+        let handlers: [(&str, Handler); 46] = [
             (
                 "add_capability",
                 Handler::Writes(crate::on_kinds::capability::add_capability),
@@ -143,6 +144,14 @@ pub fn served() -> &'static [Tool] {
             (
                 "design_identity",
                 Handler::Writes(crate::on_graph::identity::design_identity),
+            ),
+            (
+                "receive_from_design",
+                Handler::Writes(crate::on_hub::receive_from_design),
+            ),
+            (
+                "send_to_design",
+                Handler::Writes(crate::on_hub::send_to_design),
             ),
             (
                 "describe_schema",
@@ -325,10 +334,12 @@ mod tests {
             "delete_node",
             "replace_text",
             "design_identity",
+            "receive_from_design",
+            "send_to_design",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 44);
+        assert_eq!(names.len(), 46);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) => Access::Reads,

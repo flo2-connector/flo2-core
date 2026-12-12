@@ -432,6 +432,19 @@ the name in the call's batch (L6). The owner settled its difference from reflow2
 for which reflow2 answers a note, is not carried (detailed design 13; interface 10, section 8). With `replace_text`
 served, the note on an accepted decision whose name still reads open offers to rename it with `replace_text` again.
 
+Last on 2026-12-11 `receive_from_design` and `send_to_design` were served (`on_hub.rs`), the last two of build 4's
+38, as plain writes that read no other design (decided 2026-12-08). They are the first code of `hub`
+(`hub::flowdown`), which sends a hand-off to the unit of the record it hands over, and the writes are those of the
+requirement and decision units of `kinds` (detailed design 9, choice H1), in reflow2's words and order.
+`receive_from_design` refuses a sender who is not a contributor and a requirement here already ruled on, writes
+the reference to the record it came from (`kinds`' `common/design_reference.rs`, now one copy with the review
+links'), then the requirement at `proposed`, imported, with where it came from, its link for a piece or a derived
+requirement, and the sender's author link. `send_to_design` refuses a move with no approver, an approver who is not
+a contributor, a record not of the type the hand-off sends, and a move of a requirement still satisfied here; it
+writes the reference to the requirement there, marked with the hand-off, and its link: a move obsoletes the
+requirement here, which is dropped and carries the approver's signature; a piece decomposes it; a decision governs
+it. Each replies with what it recorded, as reflow2 does. No difference from reflow2 0.105.0 was found.
+
 On 2026-12-08 the owner also settled what `describe_schema` asked about one tool says of lessons until build 6 of 8
 brings them: reflow2's shape (`count` 0, `items` empty), with `none_because` saying this build does not read a
 design's lessons yet, so none is listed whether or not the design holds one. The difference is listed in interface 10,

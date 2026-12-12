@@ -581,6 +581,41 @@ fn measure(size: usize) -> Measured {
         "design_identity, read",
         call(&program, &design, "design_identity", json!({}), &tester),
     );
+    // Build 4's intent handed between designs: a piece received from another design, and a requirement and a
+    // decision of this one sent there.
+    held.insert(
+        "receive_from_design",
+        call(
+            &program,
+            &design,
+            "receive_from_design",
+            json!({"id": "req:a-valve-part", "name": "The valve's part", "statement": "The valve opens in 2 s.",
+            "from_design": "a1b2c3d4e5f60718", "from_node_id": "req:the-plant", "kind": "piece"}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "send_to_design",
+        call(
+            &program,
+            &design,
+            "send_to_design",
+            json!({"node_id": "req:the-pump", "to_design": "a1b2c3d4e5f60718", "to_node_id": "req:the-pump-part",
+            "kind": "piece"}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "send_to_design, a decision",
+        call(
+            &program,
+            &design,
+            "send_to_design",
+            json!({"node_id": "dec:power", "to_design": "a1b2c3d4e5f60718", "to_node_id": "req:the-power-rule",
+            "kind": "derived"}),
+            &tester,
+        ),
+    );
     held.insert(
         "genesis, already started",
         call(

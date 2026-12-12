@@ -1,0 +1,136 @@
+{
+ "r piece": [
+  [
+   "create_node",
+   {
+    "node_type": "Contributor",
+    "id": "who:bob",
+    "props": {
+     "name": "Bob"
+    }
+   }
+  ],
+  [
+   "create_node",
+   {
+    "node_type": "Contributor",
+    "id": "who:carol",
+    "props": {
+     "name": "Carol"
+    }
+   }
+  ],
+  [
+   "create_nodes",
+   {
+    "nodes": [
+     {
+      "node_type": "Requirement",
+      "id": "req:kept",
+      "props": {
+       "name": "Kept words",
+       "statement": "It holds.",
+       "priority": "high",
+       "rationale": "Said by the owner."
+      }
+     },
+     {
+      "node_type": "Requirement",
+      "id": "req:ruled",
+      "props": {
+       "name": "Ruled",
+       "statement": "It was ruled on.",
+       "status": "accepted"
+      },
+      "approver": "who:carol"
+     },
+     {
+      "node_type": "Decision",
+      "id": "dec:here",
+      "props": {
+       "name": "A decision here",
+       "decision": "Brass."
+      }
+     },
+     {
+      "node_type": "Resource",
+      "id": "res:pin",
+      "props": {
+       "name": "The pinned design",
+       "resource_type": "design-dependency",
+       "dependency_graph_id": "0f1e2d3c4b5a6978",
+       "design_address_hash": "sha256:abc123"
+      }
+     }
+    ]
+   }
+  ]
+ ],
+ "s piece": [
+  [
+   "create_node",
+   {
+    "node_type": "Contributor",
+    "id": "who:alice",
+    "props": {
+     "name": "Alice"
+    }
+   }
+  ],
+  [
+   "create_nodes",
+   {
+    "nodes": [
+     {
+      "node_type": "Requirement",
+      "id": "req:top",
+      "props": {
+       "name": "The plant starts in 10 s",
+       "statement": "The plant starts in 10 s."
+      }
+     },
+     {
+      "node_type": "Requirement",
+      "id": "req:whole",
+      "props": {
+       "name": "The panel shows the flow",
+       "statement": "The panel shows the flow."
+      }
+     },
+     {
+      "node_type": "Requirement",
+      "id": "req:sat",
+      "props": {
+       "name": "Satisfied here",
+       "statement": "Held here."
+      }
+     },
+     {
+      "node_type": "Capability",
+      "id": "cap:meter",
+      "props": {
+       "name": "Meter",
+       "description": "A meter."
+      }
+     },
+     {
+      "node_type": "Decision",
+      "id": "dec:brass",
+      "props": {
+       "name": "Brass",
+       "decision": "Brass fittings."
+      }
+     }
+    ]
+   }
+  ],
+  [
+   "create_edge",
+   {
+    "edge_type": "SATISFIES",
+    "from_id": "cap:meter",
+    "to_id": "req:sat"
+   }
+  ]
+ ]
+}

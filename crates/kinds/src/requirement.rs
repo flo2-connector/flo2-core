@@ -1,5 +1,6 @@
 //! The requirement unit (detailed design 6, section 2): the work of `add_requirement`, `set_requirement_status` and
-//! `set_requirement_lineage`.
+//! `set_requirement_lineage`; and the writes of intent handed between designs, for `receive_from_design` and
+//! `send_to_design` ([`handoff`], decided 2026-12-05, detailed design 9, choice H1).
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/tools/capture.rs` (`add_requirement`,
 //! `failed_route_fields_must_fit`, `set_requirement_status`, `set_requirement_lineage`, `with_approval_note`) and
@@ -32,6 +33,8 @@ use crate::common::owners_word::{
     Unsigned, approver_has_a_status_to_sign, approver_must_exist, gate, sign_as_approver,
     status_must_be_known,
 };
+
+pub mod handoff;
 
 /// The record type this unit writes.
 pub const REQUIREMENT: &str = "Requirement";
