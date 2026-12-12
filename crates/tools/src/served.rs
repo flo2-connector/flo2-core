@@ -4,8 +4,8 @@
 //! adds `scan_nodes`, `describe_schema` and `search_design`; build 4 adds the writing tools, one unit at a time,
 //! starting with the requirement unit, then the capability and constraint units and the decision unit's moves,
 //! the epoch, release, artifact and change-event units, the typed links with `add_decision`, the check and finding
-//! units, the question unit, the project-start unit, the writes of a record of any type, and the writes of
-//! many links and the deletes.
+//! units, the question unit, the project-start unit, the writes of a record of any type, the writes of many
+//! links and the deletes, and a record's text edited in place with the design's identity.
 
 use std::sync::OnceLock;
 
@@ -86,7 +86,7 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 42] = [
+        let handlers: [(&str, Handler); 44] = [
             (
                 "add_capability",
                 Handler::Writes(crate::on_kinds::capability::add_capability),
@@ -135,6 +135,14 @@ pub fn served() -> &'static [Tool] {
             (
                 "delete_node",
                 Handler::Writes(crate::on_graph::records::delete_node),
+            ),
+            (
+                "replace_text",
+                Handler::Writes(crate::on_graph::text::replace_text),
+            ),
+            (
+                "design_identity",
+                Handler::Writes(crate::on_graph::identity::design_identity),
             ),
             (
                 "describe_schema",
@@ -315,10 +323,12 @@ mod tests {
             "create_edges",
             "delete_edge",
             "delete_node",
+            "replace_text",
+            "design_identity",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 42);
+        assert_eq!(names.len(), 44);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) => Access::Reads,

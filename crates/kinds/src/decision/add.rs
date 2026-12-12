@@ -185,25 +185,6 @@ fn hole_fields_must_fit<R: Reader + ?Sized>(
     Ok(Ok(()))
 }
 
-/// Whether this call can give the design owner's word (reflow2's `call_can_give_the_owners_word`): with no writer
-/// named, on a person's own machine, it can; a writer named can when the design names no owner, or names them.
-/// Advisory: nothing is refused on it.
-fn owner_can_settle(batch: &Batch) -> Result<bool, GraphError> {
-    let Some(who) = given(batch.writer_facts().writes_for.as_deref()) else {
-        return Ok(true);
-    };
-    let mut owners = Vec::new();
-    for project in batch.records_of_type("Project")? {
-        for link in batch.links_out(&project?.id, Some("OWNED_BY"))? {
-            owners.push(link?.to);
-        }
-    }
-    Ok(owners.is_empty()
-        || owners
-            .iter()
-            .any(|o| *o == who || who.ends_with(&format!(":{o}"))))
-}
-
 /// Where the decision landed, as the reply's `loop_hint` says it (reflow2's `decision_landing_hint`). By
 /// interface 10's rule 7 the first names `ask_question` only when it is served.
 pub fn landing_hint(
@@ -500,7 +481,7 @@ pub fn add(
         landed.as_deref(),
     );
     Ok(DecisionAdded {
-        owner_can_settle: owner_can_settle(batch)?,
+        owner_can_settle: crate::common::owners_word::owner_can_settle(batch)?,
         name_still_reads_open: name_open,
         absorbed_markup: absorbed_markup(&[
             ("name", Some(&name)),

@@ -164,6 +164,12 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("detect_gaps", 1)],
     ),
     (
+        "tools/src/on_graph/text.rs",
+        "`replace_text`'s hint, whole, given only while every tool it names is served \
+         (`writers::names_only_served`)",
+        &[("loop_status", 2)],
+    ),
+    (
         "tools/src/on_kinds/change_event.rs",
         "`add_change_event`'s argument `answers`",
         &[("answers", 1)],
@@ -224,10 +230,7 @@ const NOT_READ: &[(&str, &str)] = &[
 
 /// Where reflow2's words name a kept tool that flo2-core leaves out until the tool is served (interface 10, rule 7).
 /// Once the tool is served, its words go back in and the entry comes out.
-const PENDING: &[(&str, &str)] = &[
-    ("kinds/src/common/prose.rs", "replace_text"),
-    ("kinds/src/common/prose.rs", "what_next"),
-];
+const PENDING: &[(&str, &str)] = &[("kinds/src/common/prose.rs", "what_next")];
 
 /// The names among the 200 that flo2-core does not keep and that a served description uses as a word or as an
 /// argument: why, then each tool whose description holds it and how many times.

@@ -51,7 +51,7 @@ The shared part, `common`:
 | File | Holds | Drawn from |
 |---|---|---|
 | `fields.rs` | a field required to create and optional to revise; a null that unsets a field, and the fields that cannot be unset; the optional-field setters; the revise-or-create write (decided 2026-12-08): in one batch, read the record, and if it is there keep its stored fields and lay the call's over them, else put it as new | `service.rs` `RequiredFields`, `nulls.rs`, `capture.rs` setters; `graph.rs` `upsert_node` |
-| `owners_word.rs` | the table of which statuses settle intent; whether a write settles intent anew (added 2026-12-11, for `create_node` and `create_nodes`); an approver who must exist; signing as approver; the note when a status move carries nobody's name | `settles.rs`, `capture.rs` approver helpers, `intent.rs` (`newly_settles`) |
+| `owners_word.rs` | the table of which statuses settle intent; whether a write settles intent anew (added 2026-12-11, for `create_node` and `create_nodes`, and read by `replace_text`); whether a call can give the owner's word (moved here from the decision unit on 2026-12-11, for `replace_text`); an approver who must exist; signing as approver; the note when a status move carries nobody's name | `settles.rs`, `capture.rs` approver helpers, `intent.rs` (`newly_settles`), `service.rs` (`call_can_give_the_owners_word`) |
 | `near_match.rs` | the near-match check: the four numbers, which hits may refuse, the three ways on (sharpen, `distinct_from`, `replaces`), and the refusal in reflow2's words (choice K2) | `capture.rs` `search_first`, `refuse_unless_deliberate`, `check_replaces`, `keep_the_choice`; `supersede.rs` |
 | `keep_prior.rs` | keeping a revised record's earlier content as a snapshot, when no snapshot already holds it (choice K3); a record's snapshots, oldest first | `temporal.rs` `preserve_prior_state`, `prior_state_coverage`, `snapshots_of`; `capture.rs` `revision_of` |
 | `prose.rs` | a status that has moved past its prose; a settled question whose prose still reads open; a name that still reads open | `prose_currency.rs` |
@@ -469,8 +469,10 @@ words naming it come back: the note on an accepted decision whose name still rea
 `replace_text`), the words when a null would unset a check's status (`set_verification_status`), and the import's
 notes (`create_nodes`, `delete_edge`); the check fails once one is served, until its words are back. The words on a
 check's status came back on 2026-12-10, when `set_verification_status` was served, the import's offer to write the
-edits with `create_nodes` on 2026-12-11, when it was, and the import's pointer to `delete_edge` for a link from a
-record to itself later that day, when it was.
+edits with `create_nodes` on 2026-12-11, when it was, the import's pointer to `delete_edge` for a link from a
+record to itself later that day, when it was, and the note's offer to rename the decision with `replace_text` the
+same day, when it was; the note waits now for `what_next` alone. Whether a call can give the owner's word, which
+`add_decision`'s hint reads, moved into `common/owners_word.rs` that day, where `replace_text`'s hint reads it too.
 
 The question tools, built on 2026-12-11, follow the same rule. `ask_question`'s refusal of a question in other words
 says to withdraw the old one without naming `withdraw_question`, which is not kept. Where reflow2 says to draw

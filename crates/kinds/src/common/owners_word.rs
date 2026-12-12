@@ -9,7 +9,8 @@
 //! `crates/reflow2-mcp/src/tools/capture.rs` (`status_must_be_known`, `approver_has_a_status_to_sign`,
 //! `approver_must_exist`, `sign_as_approver`) and `crates/reflow2-core/src/graph.rs` (`authored_by`,
 //! `AUTHORED_ROLES`, `role_date_key`, `role_via_key`, `stamp_via`, `roles_value`, `normalize_authored_by_props`,
-//! `contributors_named`, `contributor_name_hint`, `require_contributor`).
+//! `contributors_named`, `contributor_name_hint`, `require_contributor`), and `crates/reflow2-mcp/src/service.rs`
+//! (`call_can_give_the_owners_word`, read by `add_decision`'s and `replace_text`'s hints).
 //!
 //! A signature in someone else's name is refused, and the acting agent recorded beside the person it acted for
 //! (`ACTS_FOR`), by the typed-links unit's registered rules (`crate::typed_links::signature`, `acting`), which run
@@ -18,6 +19,31 @@
 //! does from build 7 of 8; its rule comes with the requirement unit's.
 
 use graph::{Batch, GraphError, Properties, Reader, Value, WriterFacts};
+
+/// Whether this call can give the design owner's word (reflow2's `call_can_give_the_owners_word`): with no writer
+/// named, on a person's own machine, it can; a writer named can when the design names no owner, or names them.
+/// Advisory: nothing is refused on it; `add_decision`'s and `replace_text`'s hints are worded by it.
+pub fn owner_can_settle(batch: &Batch) -> Result<bool, GraphError> {
+    let Some(who) = batch
+        .writer_facts()
+        .writes_for
+        .as_deref()
+        .map(str::trim)
+        .filter(|w| !w.is_empty())
+    else {
+        return Ok(true);
+    };
+    let mut owners = Vec::new();
+    for project in batch.records_of_type("Project")? {
+        for link in batch.links_out(&project?.id, Some("OWNED_BY"))? {
+            owners.push(link?.to);
+        }
+    }
+    Ok(owners.is_empty()
+        || owners
+            .iter()
+            .any(|o| o == who || who.ends_with(&format!(":{o}"))))
+}
 
 /// When a stored value settles intent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

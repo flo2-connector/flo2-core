@@ -545,6 +545,42 @@ fn measure(size: usize) -> Measured {
             &tester,
         ),
     );
+    // Build 4's text edited in place and the design's identity: one sentence of the standard replaced, a dated line
+    // added to it, the design renamed, and its identity read.
+    held.insert(
+        "replace_text",
+        call(
+            &program,
+            &design,
+            "replace_text",
+            json!({"node_id": "env:ifc", "field": "statement", "old": "an IFC 4 file", "new": "an IFC 4 file or later"}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "replace_text, an addition",
+        call(
+            &program,
+            &design,
+            "replace_text",
+            json!({"node_id": "env:ifc", "field": "statement", "new": "2026-12-11: checked."}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "design_identity",
+        call(
+            &program,
+            &design,
+            "design_identity",
+            json!({"label": "The valve rig"}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "design_identity, read",
+        call(&program, &design, "design_identity", json!({}), &tester),
+    );
     held.insert(
         "genesis, already started",
         call(
