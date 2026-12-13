@@ -39,6 +39,48 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("allocate", 1)],
     ),
     (
+        "checks/src/gaps/artifact_standard.rs",
+        "the standard finding names `complies_with` and `violates_rule` as `draw_edges` items: items to send, not \
+         tools to call",
+        &[("complies_with", 2), ("violates_rule", 1)],
+    ),
+    (
+        "checks/src/gaps/compliance_gaps.rs",
+        "the compliance finding names `complies_with` and `violates_rule` as `draw_edges` items: items to send, not \
+         tools to call",
+        &[("complies_with", 1), ("violates_rule", 1)],
+    ),
+    (
+        "checks/src/gaps/quality_target_unstated.rs",
+        "said only in a finding, and a finding is given only by `detect_gaps`, served with `acknowledge_gaps`",
+        &[("acknowledge_gaps", 1)],
+    ),
+    (
+        "checks/src/gaps/unallocated_components.rs",
+        "the word: \"Then allocate what the answer implies\"",
+        &[("allocate", 1)],
+    ),
+    (
+        "checks/src/gaps/unit_sweep.rs",
+        "the unit finding names `constrains` as a `draw_edges` item, and the word \"two answers\"",
+        &[("answers", 1), ("constrains", 1)],
+    ),
+    (
+        "checks/src/gaps/unmotivated_capabilities.rs",
+        "the word: \"satisfies no requirement\"",
+        &[("satisfies", 1)],
+    ),
+    (
+        "checks/src/gaps/unsatisfied_requirements.rs",
+        "the word: \"Nothing satisfies requirement\", \"nothing satisfies it\"",
+        &[("satisfies", 2)],
+    ),
+    (
+        "checks/src/gaps/unverified_capabilities.rs",
+        "the word: \"Nothing verifies\"",
+        &[("verifies", 1)],
+    ),
+    (
         "checks/src/not_computed.rs",
         "the sentence `loop_status` gives for a section it did not compute, said only by `loop_status`",
         &[("loop_status", 1)],
