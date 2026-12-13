@@ -6,8 +6,9 @@
 //! run on it, the acknowledged findings set apart, and the open ones cut to the same size; reflow2's reply, kept to
 //! the names the checks here can raise, must equal it row for row. Each later part of build 5 adds its checks and its
 //! designs: `captured/findings_unsatisfied_to_unit_sweep.json` holds part 3's twenty-eight, and
-//! `captured/findings_quantity_provenance_to_interface_pairing.json` part 4's twenty-nine, each captured the same way
-//! on 2026-12-12.
+//! `captured/findings_quantity_provenance_to_interface_pairing.json` part 4's twenty-nine, captured the same way on
+//! 2026-12-12, and `captured/findings_undeclared_seams_to_incomplete_published_contracts.json` part 5's twenty-seven,
+//! captured the same way on 2026-12-13.
 
 use std::time::Duration;
 
@@ -22,6 +23,8 @@ const UNSATISFIED_TO_UNIT_SWEEP: &str =
     include_str!("captured/findings_unsatisfied_to_unit_sweep.json");
 const QUANTITY_PROVENANCE_TO_INTERFACE_PAIRING: &str =
     include_str!("captured/findings_quantity_provenance_to_interface_pairing.json");
+const UNDECLARED_SEAMS_TO_INCOMPLETE_PUBLISHED_CONTRACTS: &str =
+    include_str!("captured/findings_undeclared_seams_to_incomplete_published_contracts.json");
 
 /// reflow2's words that flo2-core says otherwise in a finding, each a named difference (interface 10, section 8),
 /// applied to reflow2's rows before they are compared.
@@ -152,6 +155,77 @@ const SAID_OTHERWISE: &[(&str, &str)] = &[
     (
         "Move each one with `add_component` — its id and `status`",
         "Move each one with `create_node` — type `Component`, its id and `status`",
+    ), // `add_interface` is not kept: an interface is recorded with `create_node`, its links with `draw_edges` items.
+    (
+        "Record it with add_interface plus provides/consumes, or",
+        "Record it with create_node (type `Interface`) and the `draw_edges` items `provides` and `consumes`, or",
+    ),
+    // `contains` is run here only as a `draw_edges` item.
+    (
+        "contain it under the Project with `contains` —",
+        "contain it under the Project with a `draw_edges` item `contains` —",
+    ),
+    // `analyze_alternatives` and `collapse_decision` are not kept (the owner's word of 2026-12-13).
+    (
+        "Compare them with analyze_alternatives, then collapse_decision to settle it.",
+        "Compare them, then settle it: set_decision_status to accepted, and draw OBSOLETES from the chosen alternative to each other one with review_relations.",
+    ),
+    // The link-ideas skill and `relation_candidates` are not kept (the owner's word of 2026-12-13).
+    (
+        "with the link-ideas skill (relation_candidates, then review_relations),",
+        "with review_relations,",
+    ),
+    // `budget_report` is not kept.
+    ("budget_report('", "The budget of '"),
+    ("') = Exceeded:", "' reads Exceeded:"),
+    // `invalidates` is run here only as a `draw_edges` item.
+    (
+        "(the `invalidates` tool)",
+        "(a `draw_edges` item `invalidates`)",
+    ),
+    (
+        "— the `invalidates` tool —",
+        "— a `draw_edges` item `invalidates` —",
+    ),
+    // `set_violation_status` is not kept: the link is written again with `create_edge` (the owner's word of 2026-12-13).
+    (
+        "call `set_violation_status` with `status` `rejected` and `resolved_at` (the date it was fixed):",
+        "write the VIOLATES_RULE link again with `create_edge`, its `props` carrying `status` `rejected` and `resolved_at` (the date it was fixed) beside every property it already has, since a link written again keeps none it is not given:",
+    ),
+    (
+        "`set_violation_status` `confirmed` records",
+        "`status` `confirmed` written the same way records",
+    ),
+    // `what_next` is kept and not served yet: it is left out until it is.
+    (
+        "(search results, what_next, a hub,",
+        "(search results, a hub,",
+    ),
+    // `constrains` is run here only as a `draw_edges` item.
+    (
+        "a Constraint can `constrains` what it binds",
+        "a Constraint can CONSTRAIN what it binds",
+    ),
+    (
+        "and draw `constrains` to what it binds",
+        "and join it to what it binds with a `draw_edges` item `constrains`",
+    ),
+    // `set_artifact_intent`, `set_interface_designation` and `set_interface_spec` are not kept: the property is set with `create_node`.
+    (
+        "`set_artifact_intent(audience: consumer)`",
+        "`create_node` (type `Artifact`, its id, `audience: consumer`)",
+    ),
+    (
+        "with set_interface_designation, or",
+        "with create_node (type `Interface`, its id, `designation: published`), or",
+    ),
+    (
+        "published surface, set_interface_designation says so.",
+        "published surface, create_node (type `Interface`, its id, `designation: internal`) says so.",
+    ),
+    (
+        "with set_interface_spec.",
+        "with create_node (type `Interface`, its id, and each axis).",
     ),
 ];
 
@@ -280,7 +354,7 @@ fn the_checks_from_unsatisfied_requirements_to_the_unit_sweep_find_what_reflow2_
     // Twenty-eight designs, a few for each of the thirteen checks, made to reach each of their branches: what is
     // left alone (met, dropped, parked, concluded, withdrawn, deferred, a statement of reasoning, a mirror), what
     // a check waits for before it asks, and each wording of each finding.
-    assert_eq!(compare(UNSATISFIED_TO_UNIT_SWEEP), 167);
+    assert_eq!(compare(UNSATISFIED_TO_UNIT_SWEEP), 177);
 }
 
 #[test]
@@ -289,5 +363,18 @@ fn the_checks_from_quantity_provenance_to_interface_pairing_find_what_reflow2_fi
     // alone (sourced, governed, said, delivered, registered, resolved, shipped, pinned, concluded, withdrawn,
     // required from outside, a mirror, a line of reasoning), what a check waits for before it asks, each way a
     // test's criteria can move after its data, and each wording of each finding.
-    assert_eq!(compare(QUANTITY_PROVENANCE_TO_INTERFACE_PAIRING), 200);
+    assert_eq!(compare(QUANTITY_PROVENANCE_TO_INTERFACE_PAIRING), 216);
+}
+
+#[test]
+fn the_checks_from_undeclared_seams_to_incomplete_published_contracts_find_what_reflow2_finds() {
+    // Twenty-seven designs, a few for each of the nineteen checks, made to reach each of their branches: what is
+    // left alone (declared, stable, sound, noted, parked, related, linked, validated, within, closed, judged,
+    // resolved, waived, withdrawn, not yet taken up, lower-case, constrained, consumer-facing, verified, complete),
+    // what a check waits for before it asks, each way a budget is judged, each way a change is offered as a defect's
+    // fix or set aside, and each wording of each finding.
+    assert_eq!(
+        compare(UNDECLARED_SEAMS_TO_INCOMPLETE_PUBLISHED_CONTRACTS),
+        266
+    );
 }

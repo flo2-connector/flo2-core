@@ -1,0 +1,172 @@
+//! An idea still open after what it became was taken up: a proposed decision that EVOLVES_INTO a live record that
+//! has arrived on its own terms. One finding for each.
+//!
+//! Drawn from reflow2 0.105.0's `detect.rs` (`detect_decision_overtaken_by_promotion`,
+//! `ideas_whose_promotion_landed`) and `arrival.rs` (`arrival`, `promotion_has_landed`, `finding_arrival`), with its
+//! words and severity. Whether a requirement has arrived by being delivered is read through its satisfying and
+//! decomposing links only (`delivery`; detailed design 7, choice C1, a named difference).
+
+use super::common::{into, is_parked, name_of, out_of, text};
+use super::delivery::requirement_is_delivered;
+use super::fix_sweep::{asserts_a_link, finding_is_closed, type_of};
+use crate::check::{Check, ChecksError, Ran, Reading};
+use crate::finding::{Finding, Scope};
+use crate::names::FindingName;
+use crate::shared::{SharedResult, live_records};
+use graph::{Reader, Record, View};
+use kinds::artifact::is_built_status;
+
+/// The decision-overtaken check.
+#[derive(Debug)]
+pub struct DecisionOvertakenByPromotion;
+
+/// Whether a finding has arrived: closed, answered by a change or an accepted decision, or led on to a decision, a
+/// change or a requirement (reflow2's `finding_arrival`).
+fn finding_arrived(view: &View, fact: &Record) -> Result<bool, ChecksError> {
+    if finding_is_closed(view, fact)? {
+        return Ok(true);
+    }
+    for l in into(view, &fact.id, "MITIGATES")? {
+        let answered = match type_of(view, &l.from)?.as_deref() {
+            Some("ChangeEvent") => true,
+            Some("Decision") => view
+                .record("Decision", &l.from)?
+                .is_some_and(|d| text(&d.properties, "status") == Some("accepted")),
+            _ => false,
+        };
+        if answered {
+            return Ok(true);
+        }
+    }
+    for t in ["CAUSES", "TRIGGERS"] {
+        for l in out_of(view, &fact.id, t)? {
+            if matches!(
+                type_of(view, &l.to)?.as_deref(),
+                Some("Decision" | "ChangeEvent" | "Requirement")
+            ) && asserts_a_link(&l)
+            {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
+}
+
+/// Whether the record of type `ty` has arrived on its own type's terms (reflow2's `arrival`, as a yes or no).
+fn has_arrived(view: &View, ty: &str, n: &Record) -> Result<bool, ChecksError> {
+    let status = text(&n.properties, "status");
+    Ok(match ty {
+        "Decision" => status == Some("accepted"),
+        "Capability" | "Component" | "Artifact" => is_built_status(status),
+        "Requirement" => match status {
+            Some("met") => true,
+            Some("dropped") => false,
+            _ => requirement_is_delivered(view, &n.id)?,
+        },
+        "DesignEpoch" => status == Some("arrived"),
+        "ChangeEvent" | "DesignRule" => true,
+        "TemporalFact" => finding_arrived(view, n)?,
+        _ => false,
+    })
+}
+
+/// Whether what an idea became has landed: it has arrived, or it is a requirement accepted (reflow2's
+/// `promotion_has_landed`).
+fn promotion_has_landed(view: &View, ty: &str, n: &Record) -> Result<bool, ChecksError> {
+    if has_arrived(view, ty, n)? {
+        return Ok(true);
+    }
+    Ok(ty == "Requirement" && text(&n.properties, "status") == Some("accepted"))
+}
+
+impl Check for DecisionOvertakenByPromotion {
+    fn name(&self) -> &'static str {
+        "decision_overtaken_by_promotion"
+    }
+
+    fn raises(&self) -> &'static [FindingName] {
+        &[FindingName::DecisionOvertakenByPromotion]
+    }
+
+    fn needs(&self) -> &'static [SharedResult] {
+        &[]
+    }
+
+    fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
+        let (view, views) = (reading.view, reading.views);
+        let mut proposed = 0usize;
+        let mut open: Vec<(Record, Vec<(String, String)>)> = Vec::new();
+        for dec in live_records(view, views, "Decision")? {
+            if text(&dec.properties, "status") != Some("proposed") {
+                continue;
+            }
+            proposed += 1;
+            if is_parked(view, &dec.id)? {
+                continue;
+            }
+            let mut taken_up: Vec<(String, String)> = Vec::new();
+            for l in out_of(view, &dec.id, "EVOLVES_INTO")? {
+                let Some(ty) = type_of(view, &l.to)? else {
+                    continue;
+                };
+                if views.is_withdrawn(view, &l.to)? {
+                    continue;
+                }
+                let Some(target) = view.record(&ty, &l.to)? else {
+                    continue;
+                };
+                if promotion_has_landed(view, &ty, &target)? {
+                    taken_up.push((l.to.clone(), name_of(&target)));
+                }
+            }
+            if !taken_up.is_empty() {
+                taken_up.sort();
+                taken_up.dedup();
+                open.push((dec, taken_up));
+            }
+        }
+        let overtaken = open.len();
+        let mut found = Vec::new();
+        for (dec, taken_up) in open {
+            let name = name_of(&dec);
+            let n = taken_up.len();
+            let became: Vec<String> = taken_up
+                .iter()
+                .map(|(id, nm)| format!("“{nm}” ({id})"))
+                .collect();
+            let mut affected = vec![dec.id.clone()];
+            affected.extend(taken_up.iter().map(|(id, _)| id.clone()));
+            affected.sort();
+            found.push(Finding::new(
+                FindingName::DecisionOvertakenByPromotion,
+                Scope::Project,
+                0.4,
+                format!("“{name}” still reads open, and the {n} thing(s) it became have been taken up"),
+                format!(
+                    "The decision “{name}” is still at status `proposed`, yet it EVOLVES_INTO {}, which the design \
+                     has already accepted, realized or recorded. The question was answered by the thing it became \
+                     and nobody went back to close it — so it goes on being offered as open work, and the design \
+                     reads as holding more open questions than it has. If that promotion IS the answer, \
+                     `set_decision_status` to `accepted` with the `approver` whose word it is, saying in the \
+                     rationale what answered it. If the question is genuinely still open despite the promotion — \
+                     what was built was only part of it — acknowledge this once; a further promotion off the same \
+                     decision will ask again. Closing it is the owner's word, never yours.",
+                    became.join(", ")
+                ),
+                affected,
+                1,
+                format!(
+                    "Decision '{}' has status=proposed and {n} outgoing EVOLVES_INTO edge(s) to a live node that has \
+                     arrived (an accepted Decision; a realized or verified Capability, Component or Artifact; a \
+                     delivered, met or accepted Requirement; an arrived epoch; a finding closed, answered or acted \
+                     on) or to a ChangeEvent or DesignRule (both status-free, counted on existence); {} of \
+                     {proposed} proposed Decision(s) in the design are in this state. Parked decisions are skipped. \
+                     Only promotions that DREW the edge are reachable: an idea answered by work nobody linked back is \
+                     invisible here, and on this design that was 2 of the 7 found by hand on 2026-09-14.",
+                    dec.id, overtaken
+                ),
+            ));
+        }
+        Ok(Ran::Findings(found))
+    }
+}

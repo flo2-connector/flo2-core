@@ -51,14 +51,56 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("complies_with", 1), ("violates_rule", 1)],
     ),
     (
+        "checks/src/gaps/decomposition_coverage.rs",
+        "said only in a finding, and a finding is given only by `detect_gaps`, served with `acknowledge_gaps`",
+        &[("acknowledge_gaps", 1)],
+    ),
+    (
+        "checks/src/gaps/defect_overtaken_by_change.rs",
+        "the defect finding names `invalidates` as a `draw_edges` item: an item to send, not a tool to call",
+        &[("invalidates", 1)],
+    ),
+    (
         "checks/src/gaps/encoding_undecided.rs",
         "said only in a finding, and a finding is given only by `detect_gaps`, served with `acknowledge_gaps`",
         &[("acknowledge_gaps", 1)],
     ),
     (
+        "checks/src/gaps/fix_without_recorded_cause.rs",
+        "the fix finding names `invalidates` as a `draw_edges` item: an item to send, not a tool to call",
+        &[("invalidates", 1)],
+    ),
+    (
+        "checks/src/gaps/hierarchy_gaps.rs",
+        "the words \"directly contains\", \"contains nothing below it\", \"nothing contains it\", \"satisfies this \
+         rule\" and \"give different answers\", the relation a finding's id is made from (`contains`, `depends_on`), \
+         and `contains` named as a `draw_edges` item: an item to send, not a tool to call",
+        &[
+            ("answers", 1),
+            ("contains", 8),
+            ("depends_on", 1),
+            ("satisfies", 1),
+        ],
+    ),
+    (
         "checks/src/gaps/interface_pairing.rs",
         "the word: \"no part of the design provides it\"",
         &[("provides", 1)],
+    ),
+    (
+        "checks/src/gaps/kpp_violations.rs",
+        "the word: \"it constrains no part of the design\"",
+        &[("constrains", 1)],
+    ),
+    (
+        "checks/src/gaps/open_breaches.rs",
+        "the breach finding names `invalidates` as a `draw_edges` item: an item to send, not a tool to call",
+        &[("invalidates", 1)],
+    ),
+    (
+        "checks/src/gaps/prohibitions_in_prose.rs",
+        "the prohibition finding names `constrains` as a `draw_edges` item: an item to send, not a tool to call",
+        &[("constrains", 1)],
     ),
     (
         "checks/src/gaps/quality_target_unstated.rs",
@@ -96,6 +138,11 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("allocate", 1)],
     ),
     (
+        "checks/src/gaps/undeclared_seams.rs",
+        "the seam finding names `provides` and `consumes` as `draw_edges` items: items to send, not tools to call",
+        &[("consumes", 1), ("provides", 1)],
+    ),
+    (
         "checks/src/gaps/understated_statuses.rs",
         "said only in a finding, and a finding is given only by `detect_gaps`, served with \
          `acknowledge_gaps`; and the words \"a passing check verifies it\"",
@@ -124,6 +171,11 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
     (
         "checks/src/gaps/unverified_capabilities.rs",
         "the word: \"Nothing verifies\"",
+        &[("verifies", 1)],
+    ),
+    (
+        "checks/src/gaps/unverified_published_contracts.rs",
+        "the word: \"no passing check verifies it\"",
         &[("verifies", 1)],
     ),
     (
@@ -349,6 +401,10 @@ const NOT_READ: &[(&str, &str)] = &[
 const PENDING: &[(&str, &str)] = &[
     ("checks/src/gaps/closure_criterion.rs", "closure_report"),
     ("checks/src/gaps/repo_know_how.rs", "reconcile_artifacts"),
+    (
+        "checks/src/gaps/settled_decision_named_open.rs",
+        "what_next",
+    ),
     ("kinds/src/common/prose.rs", "what_next"),
 ];
 

@@ -5,7 +5,7 @@
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_status_contradictions`) and `verify.rs`
 //! (`capability_verification`), with their words and severities.
 
-use super::common::{has_passing_verification, into, is_concluded, name_of, out_of, text};
+use super::common::{checked_somewhere, into, is_concluded, name_of, text};
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
@@ -14,20 +14,6 @@ use crate::shared::{SharedResult, live_records};
 /// The status-contradictions check.
 #[derive(Debug)]
 pub struct StatusContradictions;
-
-/// Whether a passing check verifies the capability, or a component it is allocated to (reflow2's
-/// `capability_verification` reading other than `Unchecked`).
-fn checked_somewhere(view: &graph::View, cap: &str) -> Result<bool, ChecksError> {
-    if has_passing_verification(view, cap)? {
-        return Ok(true);
-    }
-    for l in out_of(view, cap, "ALLOCATED_TO")? {
-        if has_passing_verification(view, &l.to)? {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
 
 impl Check for StatusContradictions {
     fn name(&self) -> &'static str {
