@@ -4,7 +4,7 @@
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/tools/built.rs` (`add_artifact`, `link_artifact`,
 //! `realizes_on`), `tools/capture.rs` (`set_description`, `set_optional_props`, `set_optional_bool`,
 //! `set_promise_rank`), `crates/reflow2-core/src/artifact.rs` (`add_artifact`, `set_artifact_baseline`,
-//! `link_artifact`, `write_artifact_link`, `realizes`, `realizes_target_hint`) and `owed.rs`
+//! `link_artifact`, `write_artifact_link`, `realizes`; `realizes_target_hint` is `schema::hints`') and `owed.rs`
 //! (`set_artifact_inputs`). reflow2's order of steps is kept. Differences, each decided:
 //!
 //! - Nothing is measured (choice K6): `link_artifact` answers as reflow2 does on a server that does not hold the
@@ -30,31 +30,7 @@ use crate::common::fields::{
 pub const LINK_LOOP_HINT: &str = "loop: as-built moved — reconcile_artifacts confirms the design still describes \
      what's on disk; loop_status says what else is owed";
 
-/// The types a file may realize (reflow2's `REALIZES_TARGETS`).
-pub const REALIZES_TARGETS: &[&str] = &["Capability", "Component", "Interface"];
-
-/// For a target a file may not realize, the link that says what was meant; `None` for the three it may (reflow2's
-/// `realizes_target_hint`).
-pub fn realizes_target_hint(target_type: &str) -> Option<String> {
-    if REALIZES_TARGETS.contains(&target_type) {
-        return None;
-    }
-    Some(match target_type {
-        "Verification" => {
-            "a file that IS a check IMPLEMENTS it (link_artifact draws that for a Verification)".to_string()
-        }
-        "ChangeEvent" => "a file does not realize a change — the change records the files it touched with CHANGED \
-                          (change → artifact; add_change_event's `affected`)"
-            .to_string(),
-        "Requirement" => "a file does not realize a requirement — code REALIZES the Capability that SATISFIES it, \
-                          and a test IMPLEMENTS a Verification that VERIFIES it"
-            .to_string(),
-        other => format!(
-            "a file realizes only a Capability, a Component or an Interface; a file that describes a {other} \
-             DOCUMENTS it"
-        ),
-    })
-}
+pub use schema::hints::{REALIZES_TARGETS, realizes_target_hint};
 
 fn check(record_type: &str, set: &Properties) -> Result<(), Refused> {
     let schema = schema::the_schema();

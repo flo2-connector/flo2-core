@@ -119,7 +119,7 @@ impl Fixture {
     fn refused(&self, args: Value) -> String {
         let before = self.commit();
         let words = match self.create_edge(args) {
-            Answer::BadArguments(w) | Answer::Refusal(w) => w,
+            Answer::BadArguments(w) | Answer::BadArgumentsWithData(w, _) | Answer::Refusal(w) => w,
             other => panic!("not refused: {other:?}"),
         };
         assert_eq!(self.commit(), before, "nothing was written");

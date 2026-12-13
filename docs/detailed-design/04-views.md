@@ -31,7 +31,7 @@ One crate, `views`, with no optional parts.
 | `neighbours.rs` | a record's neighbours, read from the view (choice V2) |
 | `counts.rs` | records per type and links per type |
 | `discontinued.rs` | the set of records a rule says are withdrawn, from the definition `kinds` hands in (choice V1) |
-| `network.rs` | the design network, from the definition `kinds` hands in (choice V3) |
+| `network.rs` | the design network, from the definition `kinds` hands in (choice V3); and a network of any other definition, built on the ask and not kept (`Network::build`, public since build 5 step 7, for `checks`' network of a design's parts) |
 | `centrality.rs` | reflow2's betweenness centrality over the design network, unchanged (choice V5) |
 
 The public types:

@@ -6,6 +6,7 @@
 //! `every_live_requirement_takes_part`, `is_a_statement`, `names_a_line_of_reasoning`) and `inference.rs`
 //! (`takes_part_in_reasoning`, `inferences_concluding`): one-link reads, carried with the checks that ask them.
 
+use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 use graph::{Properties, Reader, Record, View};
@@ -53,6 +54,7 @@ pub struct Population {
 pub struct Shared {
     population: OnceLock<Population>,
     reasoning_only: OnceLock<bool>,
+    index: OnceLock<BTreeMap<String, String>>,
 }
 
 impl Shared {
@@ -81,6 +83,24 @@ impl Shared {
             reasoning_only,
         };
         Ok(*self.population.get_or_init(|| p))
+    }
+
+    /// The type of every record, by id (reflow2's `node_type_index`): one pass over every record of every type the
+    /// schema names. An id held by records of several types is under the first in the order of their names, as
+    /// [`crate::gaps`]' `record_by_id` reads it.
+    pub fn index(&self, view: &View) -> Result<&BTreeMap<String, String>, ChecksError> {
+        if let Some(i) = self.index.get() {
+            return Ok(i);
+        }
+        let mut index = BTreeMap::new();
+        for record_type in schema::the_schema().record_types() {
+            for record in view.records_of_type(record_type)? {
+                index
+                    .entry(record?.id)
+                    .or_insert_with(|| record_type.to_string());
+            }
+        }
+        Ok(self.index.get_or_init(|| index))
     }
 
     /// Whether the design is a line of reasoning, a proof or an argument, with nothing to build: it holds a step of

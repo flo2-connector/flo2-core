@@ -276,6 +276,12 @@ fn a_check_only_call_changes_nothing() {
     declaring.sort();
     let cases = [
         (
+            "acknowledge_gaps",
+            json!({"check_only": true, "gaps": [
+                {"gap_id": "gap:00000000000000ff", "affected_ids": ["req:a"], "reason": "Met elsewhere.",
+                 "approver": "who:tester"}]}),
+        ),
+        (
             "create_edges",
             json!({"check_only": true, "edges": [
                 {"edge_type": "DEPENDS_ON", "from_id": "req:a", "to_id": "req:b"}]}),

@@ -1,12 +1,12 @@
-// From reflow2 0.105.0 crates/reflow2-core/src/graph.rs (`widen_ints_for_float_props`, `declared_node_refs`,
-// `refuse_dangling_node_refs`, `dangling_node_ref_error`) and src/twins.rs (`twin_edge_refusal`, `keep_twins_on_write`'s
+// From reflow2 0.105.0 crates/reflow2-core/src/graph.rs (`refuse_dangling_node_refs`, `dangling_node_ref_error`;
+// the widening and the reference reader are `schema::hints`') and src/twins.rs (`twin_edge_refusal`, `keep_twins_on_write`'s
 // reading of a pair), kept in meaning and in their words.
 //! The checks every ordinary write passes that belong to no kind: a reserved stamp name, widening a whole number, a
 //! record-naming property, and a paired link (detailed design 3, section 3).
 
 use std::collections::BTreeMap;
 
-use schema::{PairedLink, PropertyDef, TwinEnd, ValueKind};
+use schema::{PairedLink, PropertyDef, TwinEnd};
 
 use crate::stamps::STAMP_NAMES;
 use crate::view::Ctx;
@@ -28,33 +28,11 @@ pub(crate) fn refuse_stamp_names<'n>(
     Ok(())
 }
 
-/// Widen a whole number to a number where the schema declares the property a number, and only where a number holds
-/// it exactly (within 2^53): reflow2's rule, since JSON clients write `confidence: 1`.
-pub(crate) fn widen(defs: &BTreeMap<String, PropertyDef>, properties: &mut Properties) {
-    for (name, value) in properties.iter_mut() {
-        if let Value::Int(i) = value
-            && defs.get(name).is_some_and(|d| d.kind == ValueKind::Float)
-            && i.unsigned_abs() <= (1u64 << 53)
-        {
-            *value = Value::Float(*i as f64);
-        }
-    }
-}
+/// Widen a whole number where the schema declares a number (`schema::hints`, which every module that checks reads).
+pub(crate) use schema::hints::widen_whole_numbers as widen;
 
-/// The properties a type declares as naming a record, with the id each names here, sorted. An absent or empty
-/// value names nothing and is not returned.
-pub(crate) fn named_ids(
-    defs: &BTreeMap<String, PropertyDef>,
-    properties: &Properties,
-) -> Vec<(String, String)> {
-    defs.iter()
-        .filter(|(_, def)| def.node_ref)
-        .filter_map(|(name, _)| match properties.get(name) {
-            Some(Value::String(id)) if !id.is_empty() => Some((name.clone(), id.clone())),
-            _ => None,
-        })
-        .collect()
-}
+/// The properties a type declares as naming a record, with the id each names here, sorted (`schema::hints`).
+pub(crate) use schema::hints::declared_refs as named_ids;
 
 /// The first record-naming property that names no record this design holds, read through the batch (a record put
 /// earlier in the same batch counts).

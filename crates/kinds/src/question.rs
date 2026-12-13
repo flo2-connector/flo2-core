@@ -335,6 +335,140 @@ pub fn ask(batch: &mut Batch, args: AskQuestion) -> Result<Asked, Refused> {
     Ok(Asked { id, record })
 }
 
+/// The note on each `ASKS_ABOUT` link to evidence the asker attached to a question put for a finding.
+const EVIDENCE_NOTE: &str = "evidence the asker attached";
+
+/// A finding put to someone as a question, in the words they read (reflow2's `AskedQuestion` with the finding's id,
+/// affected records and wording).
+#[derive(Debug, Clone, Default)]
+pub struct PutForFinding {
+    /// The finding's id.
+    pub gap_id: String,
+    /// The records it is about.
+    pub affected_ids: Vec<String>,
+    /// The question, as phrased.
+    pub question: String,
+    /// The prompt it was phrased from, when one is named.
+    pub prompt_id: Option<String>,
+    /// One or two sentences placing the person back in the design.
+    pub context_setter: Option<String>,
+    /// When it was put.
+    pub asked_at: Option<String>,
+    /// Whether the phrasing fell back to the finding's own words.
+    pub rephrase_degraded: bool,
+    /// The contributor it was put to, when named.
+    pub asked_of: Option<String>,
+    /// The batch it travels in, when named.
+    pub batch: Option<String>,
+    /// The records the asker attached as evidence.
+    pub evidence: Vec<String>,
+}
+
+/// Record that a finding was put to someone, and in what words (reflow2's `record_asked_question`): the question at
+/// the id made from the finding's, linked to its evidence and to the records the finding is about. Asked again, the
+/// wording is replaced and an answer already given is kept. Everything named is checked before anything is written.
+/// Answers the question's id.
+pub fn record_put_for_finding(batch: &mut Batch, put: &PutForFinding) -> Result<String, Refused> {
+    let id = asked_question_id(&put.gap_id);
+    if let Some(who) = put.asked_of.as_deref() {
+        contributor(batch, who, "asked_of", "put the question to")?;
+    }
+    let mut evidence: Vec<(String, String)> = Vec::new();
+    for e in &put.evidence {
+        match first_type_holding(&*batch, e)? {
+            Some(record_type) => evidence.push((record_type, e.clone())),
+            None => {
+                return Err(invalid(
+                    "evidence",
+                    format!(
+                        "'{e}' names no node in this design, so it cannot travel with the question as evidence: a \
+                         link the addressee cannot open is not evidence. Check the id, or record the finding or file \
+                         first (record_finding, add_artifact). Nothing was recorded."
+                    ),
+                ));
+            }
+        }
+    }
+    let prior = batch.record(QUESTION, &id)?;
+    let prior = prior.as_ref();
+    let mut set = Properties::new();
+    set.insert("question".into(), Value::String(put.question.clone()));
+    set.insert("gap_id".into(), Value::String(put.gap_id.clone()));
+    set.insert(
+        "rephrase_degraded".into(),
+        Value::Bool(put.rephrase_degraded),
+    );
+    for (field, value) in [
+        ("prompt_id", &put.prompt_id),
+        ("context_setter", &put.context_setter),
+        ("asked_at", &put.asked_at),
+    ] {
+        if let Some(v) = value {
+            set.insert(field.into(), Value::String(v.clone()));
+        }
+    }
+    if kept(prior, "status").as_ref().and_then(Value::as_str) == Some("answered") {
+        set.insert("status".into(), Value::String("answered".into()));
+        let answer = kept(prior, "answer")
+            .and_then(|v| v.as_str().map(str::to_string))
+            .unwrap_or_default();
+        set.insert("answer".into(), Value::String(answer));
+        for field in ["answered_by", "answered_at", "answered_via"] {
+            if let Some(v) = kept(prior, field) {
+                set.insert(field.into(), v);
+            }
+        }
+    } else {
+        set.insert("status".into(), Value::String("asked".into()));
+    }
+    if let Some(who) = put
+        .asked_of
+        .clone()
+        .map(Value::String)
+        .or_else(|| kept(prior, "asked_of"))
+    {
+        set.insert("asked_of".into(), who);
+    }
+    let old_batch = kept(prior, "batch").and_then(|v| v.as_str().map(str::to_string));
+    if let Some(name) = put.batch.clone().or_else(|| old_batch.clone()) {
+        let position = match (
+            kept(prior, "batch_position").and_then(|v| v.as_i64()),
+            &old_batch,
+        ) {
+            (Some(p), Some(old)) if *old == name => p,
+            _ => next_batch_position(batch, &name)?,
+        };
+        set.insert("batch".into(), Value::String(name));
+        set.insert("batch_position".into(), Value::Int(position));
+    }
+    batch.put_record(QUESTION, &id, set, Expect::Either)?;
+    for (record_type, e) in &evidence {
+        batch.put_link(
+            ASKS_ABOUT,
+            QUESTION,
+            &id,
+            record_type,
+            e,
+            Properties::from_iter([("note".to_string(), Value::String(EVIDENCE_NOTE.into()))]),
+        )?;
+    }
+    for target in &put.affected_ids {
+        // The finding outlived the record: there is nothing to attach to.
+        let Some(record_type) = first_type_holding(&*batch, target)? else {
+            continue;
+        };
+        batch.put_link(
+            ASKS_ABOUT,
+            QUESTION,
+            &id,
+            &record_type,
+            target,
+            Properties::new(),
+        )?;
+    }
+    Ok(id)
+}
+
 /// Record what someone said in reply to a question, who said it and what record it became, closing it (reflow2's
 /// `answer_question` over `answer_question_by`). `named` is the id the call names the question by.
 pub fn answer(batch: &mut Batch, named: &str, args: AnswerQuestion) -> Result<Answered, Refused> {

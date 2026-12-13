@@ -100,6 +100,7 @@ Two things can be put around a view by whoever holds it:
 | Go back to a mark | a mark | every write since the mark is undone |
 | Commit | nothing | a receipt: the new commit number, the list of changes (interface 5), the undeclared properties met |
 | Discard | nothing | nothing is written |
+| The view the batch writes over | nothing | a read view of the commit the batch was opened on, without any of the batch's writes, so a write tool that first runs a report reads the design as it stood (added 2026-12-13, for `acknowledge_gaps` and `gap_to_prompt`, which run the checks before they write) |
 | The records this batch named | nothing | every record a put, change or delete named so far, changed or not, for the writer's credit (added 2026-12-05, detailed design 3, choice G3) |
 | Set the design's name | the name | done; written into `meta` with the commit, beside the design's id (added 2026-12-05, [detailed design 11](../detailed-design/11-tools.md), choice L6, for `design_identity` with `label`) |
 

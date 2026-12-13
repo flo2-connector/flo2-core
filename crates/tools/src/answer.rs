@@ -68,6 +68,9 @@ pub enum Answer {
     Refusal(String),
     /// The arguments passed the check and still make no sense together. The batch is discarded.
     BadArguments(String),
+    /// Bad arguments, with data beside the words that a client can branch on without reading them, as reflow2's
+    /// refusal carries it (`gap_to_prompt`'s `reason: gap_closed`). The batch is discarded.
+    BadArgumentsWithData(String, Value),
     /// Something below failed. The batch is discarded.
     Failure(String),
 }

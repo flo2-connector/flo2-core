@@ -159,7 +159,10 @@ fn carries(answer: &Answer, words: &str) -> bool {
         }
     }
     match answer {
-        Answer::Refusal(s) | Answer::BadArguments(s) | Answer::Failure(s) => s.contains(words),
+        Answer::Refusal(s)
+        | Answer::BadArguments(s)
+        | Answer::BadArgumentsWithData(s, _)
+        | Answer::Failure(s) => s.contains(words),
         Answer::Reply(Reply::Data(map)) => map.values().any(|v| within(v, words)),
         Answer::Reply(_) => false,
     }

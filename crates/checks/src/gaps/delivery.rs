@@ -40,7 +40,7 @@ fn capability_is_realized(view: &View, cap: &str) -> Result<bool, ChecksError> {
 }
 
 /// Whether the requirement is delivered (reflow2's `requirement_is_delivered`).
-pub(super) fn requirement_is_delivered(view: &View, id: &str) -> Result<bool, ChecksError> {
+pub(crate) fn requirement_is_delivered(view: &View, id: &str) -> Result<bool, ChecksError> {
     delivered_within(view, id, DEPTH)
 }
 

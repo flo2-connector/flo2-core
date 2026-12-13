@@ -1,7 +1,8 @@
 // From reflow2 0.105.0: crates/reflow2-core/src/narrowing.rs (`EDGE_REWRITES`, `edge_rewrite_for`,
-// `named_replacement`, `verifies_target_hint`, `retired_node_type_hint`), artifact.rs (`realizes_target_hint`),
-// graph.rs (`normalize_authored_by_props`, `widen_ints_for_float_props`, `declared_node_refs`), export.rs
-// (`fill_accepted_checksum`) and twins.rs (`repair_stored_twins`, `RETIRED_PROPERTIES`, `TwinRepairs`).
+// `retired_node_type_hint`), graph.rs (`normalize_authored_by_props`), export.rs (`fill_accepted_checksum`) and
+// twins.rs (`repair_stored_twins`, `RETIRED_PROPERTIES`, `TwinRepairs`). The widening, the reference reader and the
+// replacement hints are `schema::hints`' since build 5 step 7, which the defect checks read too; they are named here
+// for the import.
 //! The one-time conversions of older forms, done as a file is read and never when a design is opened (detailed
 //! design 8, file `conversions.rs`; interface 11, section 4, rule 4).
 //!
@@ -14,7 +15,7 @@
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use graph::{Batch, GraphError, Properties, Reader as _, Value, View};
-use schema::{PairedLink, PropertyDef, TwinEnd, ValueKind};
+use schema::{PairedLink, TwinEnd};
 use serde::Serialize;
 
 /// The author link's type.
@@ -80,62 +81,10 @@ pub fn retired_node_type_hint(node_type: &str) -> Option<String> {
         })
 }
 
-/// What a fault on a link says the link should have been, for the two link types whose misuse has a named fit.
-pub fn named_replacement(edge_type: &str, _from_type: &str, to_type: &str) -> Option<String> {
-    match edge_type {
-        "REALIZES" => realizes_target_hint(to_type),
-        "VERIFIES" => verifies_target_hint(to_type),
-        _ => None,
-    }
-}
-
-fn realizes_target_hint(target_type: &str) -> Option<String> {
-    if ["Capability", "Component", "Interface"].contains(&target_type) {
-        return None;
-    }
-    Some(match target_type {
-        "Verification" => {
-            "a file that IS a check IMPLEMENTS it (link_artifact draws that for a Verification)"
-                .to_string()
-        }
-        "ChangeEvent" => "a file does not realize a change — the change records \
-             the files it touched with CHANGED (change → artifact; add_change_event's `affected`)"
-            .to_string(),
-        "Requirement" => "a file does not realize a requirement — code REALIZES the \
-             Capability that SATISFIES it, and a test IMPLEMENTS a Verification that VERIFIES it"
-            .to_string(),
-        other => format!(
-            "a file realizes only a Capability, a Component or an Interface; a file that \
-             describes a {other} DOCUMENTS it"
-        ),
-    })
-}
-
-fn verifies_target_hint(to_type: &str) -> Option<String> {
-    let def = schema::the_schema().link_type("VERIFIES")?;
-    if def.to.accepts(to_type) {
-        return None;
-    }
-    let mut may: Vec<String> = def.to.names().to_vec();
-    if may.iter().any(|t| t == schema::Ends::WILDCARD) {
-        may = vec![schema::Ends::WILDCARD.to_string()];
-    }
-    may.sort();
-    may.dedup();
-    let may = may.join(", ");
-    Some(match to_type {
-        "Decision" => "a check on a ruling is GOVERNED_BY the Decision (governed_by) \
-             rather than a VERIFIES of it"
-            .to_string(),
-        "Project" => format!(
-            "a check on the whole design is evidence for something in it — VERIFIES the \
-             Requirement or Capability it actually checks (a check verifies only {may})"
-        ),
-        other => format!(
-            "a check verifies only {may}; a check about a {other} is evidence for one of \
-             those — VERIFIES the one it actually checks"
-        ),
-    })
+/// What a fault on a link says the link should have been, for the two link types whose misuse has a named fit
+/// (`schema::hints`, where every module that checks reads it).
+pub fn named_replacement(edge_type: &str, from_type: &str, to_type: &str) -> Option<String> {
+    schema::hints::named_replacement(schema::the_schema(), edge_type, from_type, to_type)
 }
 
 fn list_of_strings(v: Option<&Value>) -> Vec<String> {
@@ -209,37 +158,7 @@ pub fn authored_roles(props: &Properties) -> Vec<String> {
     ]
 }
 
-/// Write a whole number in a property declared as a fraction as a fraction, when a fraction holds it exactly.
-pub fn widen_whole_numbers(defs: &BTreeMap<String, PropertyDef>, props: &mut Properties) {
-    for (name, value) in props.iter_mut() {
-        if let Value::Int(i) = value
-            && defs.get(name).is_some_and(|d| d.kind == ValueKind::Float)
-            && i.unsigned_abs() <= (1u64 << 53)
-        {
-            *value = Value::Float(*i as f64);
-        }
-    }
-}
-
-/// The properties a definition declares as naming a record, with the id each names, sorted. An absent or empty
-/// value names nothing.
-pub fn declared_refs(
-    defs: &BTreeMap<String, PropertyDef>,
-    props: &Properties,
-) -> Vec<(String, String)> {
-    let mut out: Vec<(String, String)> = defs
-        .iter()
-        .filter(|(_, d)| d.node_ref)
-        .filter_map(|(name, _)| match props.get(name) {
-            Some(Value::String(target)) if !target.is_empty() => {
-                Some((name.clone(), target.clone()))
-            }
-            _ => None,
-        })
-        .collect();
-    out.sort();
-    out
-}
+pub use schema::hints::{declared_refs, widen_whole_numbers};
 
 /// Put back the `checksum` (and its `checksum_basis`) an export left off an artifact because its current
 /// acceptance carries it. A value the record states is never overridden. Answers whether it filled.

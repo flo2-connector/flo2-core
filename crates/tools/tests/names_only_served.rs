@@ -33,6 +33,17 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("find_tools", 2)],
     ),
     (
+        "checks/src/defects/orphan_node.rs",
+        "the words: a component \"provides and consumes no interface\"; a provenance record \"documents no part of the \
+         design\"",
+        &[("consumes", 1), ("documents", 1), ("provides", 1)],
+    ),
+    (
+        "checks/src/defects/unresolved_setup.rs",
+        "the word: \"a realized capability whose check passes satisfies it\"",
+        &[("satisfies", 1)],
+    ),
+    (
         "checks/src/finding.rs",
         "the note on findings with a shared cause names `allocate` as a `draw_edges` item: an item to send, not a tool \
          to call",
@@ -51,19 +62,9 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("complies_with", 1), ("violates_rule", 1)],
     ),
     (
-        "checks/src/gaps/decomposition_coverage.rs",
-        "said only in a finding, and a finding is given only by `detect_gaps`, served with `acknowledge_gaps`",
-        &[("acknowledge_gaps", 1)],
-    ),
-    (
         "checks/src/gaps/defect_overtaken_by_change.rs",
         "the defect finding names `invalidates` as a `draw_edges` item: an item to send, not a tool to call",
         &[("invalidates", 1)],
-    ),
-    (
-        "checks/src/gaps/encoding_undecided.rs",
-        "said only in a finding, and a finding is given only by `detect_gaps`, served with `acknowledge_gaps`",
-        &[("acknowledge_gaps", 1)],
     ),
     (
         "checks/src/gaps/fix_without_recorded_cause.rs",
@@ -103,11 +104,6 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("constrains", 1)],
     ),
     (
-        "checks/src/gaps/quality_target_unstated.rs",
-        "said only in a finding, and a finding is given only by `detect_gaps`, served with `acknowledge_gaps`",
-        &[("acknowledge_gaps", 1)],
-    ),
-    (
         "checks/src/gaps/quantity_provenance.rs",
         "the word \"are all real answers\", and `constrains` named as a `draw_edges` item: an item to send, \
          not a tool to call",
@@ -120,11 +116,10 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
     ),
     (
         "checks/src/gaps/repo_know_how.rs",
-        "said only in a finding, and a finding is given only by `detect_gaps`, served with \
-         `acknowledge_gaps`; `documents` named as a `draw_edges` item; and `get_skill`, kept and served in a \
+        "`documents` named as a `draw_edges` item; and `get_skill`, kept and served in a \
          later build, named as the way a convention's steps reach an agent, flo2-core's way said now (the \
          owner's word of 2026-12-12)",
-        &[("acknowledge_gaps", 2), ("documents", 1), ("get_skill", 1)],
+        &[("documents", 1), ("get_skill", 1)],
     ),
     (
         "checks/src/gaps/status_contradictions.rs",
@@ -144,9 +139,8 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
     ),
     (
         "checks/src/gaps/understated_statuses.rs",
-        "said only in a finding, and a finding is given only by `detect_gaps`, served with \
-         `acknowledge_gaps`; and the words \"a passing check verifies it\"",
-        &[("acknowledge_gaps", 3), ("verifies", 2)],
+        "the words \"a passing check verifies it\"",
+        &[("verifies", 2)],
     ),
     (
         "checks/src/gaps/unit_sweep.rs",
@@ -195,7 +189,7 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("require_resource", 1)],
     ),
     (
-        "exchange/src/conversions.rs",
+        "schema/src/hints.rs",
         "the word: \"a check verifies only ...\"",
         &[("verifies", 2)],
     ),
@@ -210,11 +204,6 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("loop_status", 1), ("reconcile_artifacts", 1)],
     ),
     (
-        "kinds/src/capability.rs",
-        "the hints, given only while every tool they name is served (`writers::names_only_served`)",
-        &[("detect_gaps", 2)],
-    ),
-    (
         "kinds/src/change_event.rs",
         "`add_change_event`'s argument `answers`, and the word",
         &[("answers", 5)],
@@ -226,8 +215,8 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
     ),
     (
         "kinds/src/constraint.rs",
-        "`add_constraint`'s argument `constrains`; the hint, given only while every tool it names is served",
-        &[("constrains", 1), ("detect_gaps", 1)],
+        "`add_constraint`'s argument `constrains`",
+        &[("constrains", 1)],
     ),
     (
         "kinds/src/decision/add.rs",
@@ -242,7 +231,7 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
     (
         "kinds/src/requirement.rs",
         "the hint, given only while every tool it names is served (`writers::names_only_served`)",
-        &[("detect_gaps", 1), ("loop_status", 1)],
+        &[("loop_status", 1)],
     ),
     (
         "kinds/src/typed_links/draw.rs",
@@ -316,20 +305,9 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         ],
     ),
     (
-        "tools/src/on_checks.rs",
-        "the call a report names in what it did not compute, said only in the reply of `detect_gaps` once it is \
-         served",
-        &[("detect_gaps", 1)],
-    ),
-    (
         "tools/src/on_exchange.rs",
         "the word: \"your design contains everything\"",
         &[("contains", 1)],
-    ),
-    (
-        "tools/src/on_graph/records.rs",
-        "`create_node`'s hint, given only while every tool it names is served (`writers::names_only_served`)",
-        &[("detect_gaps", 1)],
     ),
     (
         "tools/src/on_graph/text.rs",
@@ -344,15 +322,8 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
     ),
     (
         "tools/src/on_kinds/project_start.rs",
-        "`satisfies`, `contains` and `complies_with`, drawn as `draw_edges` items, as the words say; `detect_gaps` \
-         and `gap_to_prompt`, each said only while it is served (`detect_step`, `already_started`)",
-        &[
-            ("complies_with", 1),
-            ("contains", 1),
-            ("detect_gaps", 4),
-            ("gap_to_prompt", 2),
-            ("satisfies", 1),
-        ],
+        "`satisfies`, `contains` and `complies_with`, drawn as `draw_edges` items, as the words say",
+        &[("complies_with", 1), ("contains", 1), ("satisfies", 1)],
     ),
     (
         "tools/src/on_kinds/question.rs",
@@ -366,6 +337,11 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("verifies", 1)],
     ),
     (
+        "tools/src/on_checks/gaps.rs",
+        "`gap_to_prompt`'s argument `answers`, the agent's answers to its prompts",
+        &[("answers", 1)],
+    ),
+    (
         "tools/src/on_the_rest.rs",
         "said only while it is served (`not_served`)",
         &[("find_tools", 3)],
@@ -374,12 +350,7 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         "tools/src/writers.rs",
         "reflow2's map of which kept tool writes which record type: a tool is named from it only while it is \
          served",
-        &[
-            ("acknowledge_gaps", 1),
-            ("external_dependency", 1),
-            ("gap_to_prompt", 1),
-            ("reconcile_artifacts", 1),
-        ],
+        &[("external_dependency", 1), ("reconcile_artifacts", 1)],
     ),
 ];
 
@@ -401,6 +372,8 @@ const NOT_READ: &[(&str, &str)] = &[
 const PENDING: &[(&str, &str)] = &[
     ("checks/src/gaps/closure_criterion.rs", "closure_report"),
     ("checks/src/gaps/repo_know_how.rs", "reconcile_artifacts"),
+    // The parking sentence's clause on closure_report's traceability leg (the owner's word of 2026-12-13).
+    ("checks/src/reports/gaps.rs", "closure_report"),
     (
         "checks/src/gaps/settled_decision_named_open.rs",
         "what_next",

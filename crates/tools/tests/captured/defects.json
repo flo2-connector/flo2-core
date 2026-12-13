@@ -1,0 +1,5466 @@
+{
+ "stamp": {
+  "edge_type_names": [
+   "ABOUT_ENTITY",
+   "ACTS_FOR",
+   "ALLOCATED_TO",
+   "ANNOTATES",
+   "ANSWERS",
+   "ANTICIPATES",
+   "ASKS_ABOUT",
+   "ASSESSED_ON",
+   "AT_EPOCH",
+   "AUTHORED_BY",
+   "BLOCKS",
+   "CALIBRATED_AGAINST",
+   "CAUSES",
+   "CHANGED",
+   "CLAIMS",
+   "CLOSES",
+   "COMPLEMENTS",
+   "COMPLIES_WITH",
+   "CONCLUDES",
+   "CONSTRAINS",
+   "CONSUMES",
+   "CONTAINS",
+   "CONTAINS_EPOCH",
+   "CONTRADICTS",
+   "DECOMPOSES",
+   "DEPENDS_ON",
+   "DEPLOYED_TO",
+   "DOCUMENTS",
+   "DUPLICATES",
+   "EQUIVALENT_TO",
+   "EVOLVES_INTO",
+   "GATED_ON",
+   "GOVERNED_BY",
+   "HAS_OBSERVATION",
+   "HAS_READINESS",
+   "HAS_SNAPSHOT",
+   "HAS_TEMPORAL_FACT",
+   "IMPLEMENTS",
+   "IMPOSES",
+   "INCLUDES",
+   "INTERACTS_WITH",
+   "INVALIDATES",
+   "MASKS",
+   "MITIGATES",
+   "OBSERVED_IN",
+   "OBSOLETES",
+   "OCCURS_DURING",
+   "OPERATES_IN",
+   "OWNED_BY",
+   "PART_OF_FLOW",
+   "PERFORMED_IN",
+   "PRECEDES",
+   "PREMISE_OF",
+   "PRODUCES",
+   "PROVIDES",
+   "PUTS_TOGETHER",
+   "REALIZES",
+   "REQUIRES_RESOURCE",
+   "RISKS",
+   "SATISFIES",
+   "SCHEDULED_FOR",
+   "SPECIFIES",
+   "SUPERSEDES",
+   "SUPPLEMENTS",
+   "TRIGGERS",
+   "VALID_FROM",
+   "VALID_TO",
+   "VERIFIES",
+   "VIOLATES",
+   "VIOLATES_RULE",
+   "YIELDED"
+  ],
+  "edge_types": 71,
+  "enum_values": {
+   "Actor.actor_type": [
+    "device",
+    "external_system",
+    "operator",
+    "service",
+    "stakeholder",
+    "user"
+   ],
+   "Artifact.artifact_type": [
+    "asset",
+    "binary",
+    "code",
+    "config",
+    "data",
+    "diagram",
+    "document",
+    "drawing",
+    "model",
+    "spec",
+    "test",
+    "test_result"
+   ],
+   "Artifact.audience": [
+    "consumer",
+    "internal"
+   ],
+   "Artifact.granularity": [
+    "atomic",
+    "opaque",
+    "pending_expansion"
+   ],
+   "Artifact.information_credibility": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "Artifact.source_reliability": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+   ],
+   "Artifact.status": [
+    "in_progress",
+    "planned",
+    "realized",
+    "verified"
+   ],
+   "Artifact.volatility": [
+    "append_only",
+    "living",
+    "stable"
+   ],
+   "Capability.delivery": [
+    "artifact",
+    "model"
+   ],
+   "Capability.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Capability.status": [
+    "in_progress",
+    "planned",
+    "realized",
+    "verified"
+   ],
+   "Capability.tier": [
+    "operational",
+    "strategic",
+    "tactical"
+   ],
+   "ChangeEvent.change_type": [
+    "baseline_established",
+    "constraint_change",
+    "decision_settled",
+    "defect_fix",
+    "deprecation",
+    "documentation",
+    "environment_change",
+    "new_feature",
+    "performance_optimization",
+    "refactor",
+    "requirement_creep",
+    "resync",
+    "scope_change",
+    "test_failure_fix"
+   ],
+   "ChangeEvent.rationale_basis": [
+    "contemporaneous",
+    "recalled",
+    "unknown"
+   ],
+   "ChangeEvent.repair": [
+    "contained_symptom",
+    "corrected_cause"
+   ],
+   "ChangeEvent.subject": [
+    "record",
+    "system"
+   ],
+   "Component.kind": [
+    "assembly",
+    "layer",
+    "module",
+    "part",
+    "section",
+    "service",
+    "subsystem"
+   ],
+   "Component.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Component.status": [
+    "in_progress",
+    "planned",
+    "realized",
+    "verified"
+   ],
+   "Component.tier": [
+    "operational",
+    "strategic",
+    "tactical"
+   ],
+   "Constraint.category": [
+    "budget",
+    "business",
+    "kpp",
+    "operational",
+    "physical",
+    "regulatory",
+    "schedule",
+    "technical"
+   ],
+   "Constraint.composition": [
+    "each",
+    "path",
+    "sum"
+   ],
+   "Constraint.concern": [
+    "core",
+    "cost",
+    "environmental",
+    "logistics",
+    "manufacturability",
+    "other",
+    "safety",
+    "schedule",
+    "security",
+    "sustainment",
+    "usability"
+   ],
+   "Constraint.confidence": [
+    "high",
+    "low",
+    "moderate"
+   ],
+   "Constraint.direction": [
+    "maximum",
+    "minimum",
+    "setpoint"
+   ],
+   "Constraint.information_credibility": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "Constraint.limit_basis": [
+    "asserted",
+    "computed",
+    "measured"
+   ],
+   "Constraint.priority": [
+    "critical",
+    "high",
+    "low",
+    "medium"
+   ],
+   "Constraint.source_reliability": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+   ],
+   "Constraint.statement_kind": [
+    "axiom",
+    "bridge",
+    "conjecture",
+    "corollary",
+    "definition",
+    "evidence",
+    "falsum",
+    "hypothesis",
+    "judgement",
+    "lemma",
+    "method_rule",
+    "objection",
+    "proposition",
+    "reply",
+    "theorem",
+    "unstated_premise"
+   ],
+   "Contributor.kind": [
+    "automated_agent",
+    "organization",
+    "person"
+   ],
+   "Decision.closing_it": [
+    "closes",
+    "narrows",
+    "restates"
+   ],
+   "Decision.kind": [
+    "choice",
+    "exploratory"
+   ],
+   "Decision.quality_target": [
+    "coupling",
+    "maintainability",
+    "maturity",
+    "observability",
+    "performance",
+    "reliability",
+    "scalability",
+    "security",
+    "testability"
+   ],
+   "Decision.status": [
+    "accepted",
+    "contested",
+    "deferred",
+    "proposed",
+    "rejected",
+    "superseded"
+   ],
+   "DesignEpoch.epoch_type": [
+    "baseline",
+    "incident_response",
+    "milestone",
+    "release_cut",
+    "revision"
+   ],
+   "DesignEpoch.status": [
+    "arrived",
+    "deferred",
+    "dropped",
+    "planned",
+    "superseded"
+   ],
+   "DimensionAssessment.dimension": [
+    "coupling",
+    "maintainability",
+    "maturity",
+    "observability",
+    "performance",
+    "reliability",
+    "scalability",
+    "security",
+    "testability"
+   ],
+   "DimensionObservation.dimension": [
+    "coupling",
+    "maintainability",
+    "maturity",
+    "observability",
+    "performance",
+    "reliability",
+    "scalability",
+    "security",
+    "testability"
+   ],
+   "DriftEvent.drift_type": [
+    "checksum_change",
+    "deployment_contradicted",
+    "deployment_missing",
+    "deployment_undeclared",
+    "missing_artifact",
+    "spec_mismatch",
+    "status_mismatch",
+    "undocumented_addition"
+   ],
+   "DriftEvent.severity": [
+    "critical",
+    "high",
+    "low",
+    "medium"
+   ],
+   "Environment.env_type": [
+    "development",
+    "field",
+    "lab",
+    "physical_site",
+    "production",
+    "simulation",
+    "staging"
+   ],
+   "EnvironmentRule.rule_type": [
+    "building_code",
+    "constraint",
+    "environmental",
+    "interface",
+    "physical_law",
+    "regulatory",
+    "safety",
+    "standard",
+    "zoning"
+   ],
+   "Flow.flow_type": [
+    "assembly",
+    "capture",
+    "control_flow",
+    "data_flow",
+    "decision_flow",
+    "generation",
+    "process",
+    "retrieval"
+   ],
+   "Flow.tier": [
+    "cross_cutting",
+    "operational",
+    "strategic",
+    "tactical"
+   ],
+   "Fragment.fragment_type": [
+    "bug_fix",
+    "config",
+    "design",
+    "documentation",
+    "feedback",
+    "implementation",
+    "note",
+    "pseudocode",
+    "refactor",
+    "review",
+    "spec",
+    "test"
+   ],
+   "Fragment.note_kind": [
+    "author",
+    "director",
+    "reviewer"
+   ],
+   "Fragment.phase": [
+    "P0",
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "PM"
+   ],
+   "Fragment.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Fragment.status": [
+    "ingested",
+    "integrated",
+    "superseded"
+   ],
+   "Inference.conclusion_form": [
+    "biconditional",
+    "conjunction"
+   ],
+   "Inference.confirmed_how": [
+    "checker",
+    "person",
+    "unconfirmed"
+   ],
+   "Inference.establishes": [
+    "derivability",
+    "entailment"
+   ],
+   "Inference.rule": [
+    "all",
+    "any",
+    "immediate",
+    "k_of_n"
+   ],
+   "Interface.auth": [
+    "api_key",
+    "basic",
+    "jwt",
+    "kerberos",
+    "mtls",
+    "none",
+    "oauth2",
+    "physical",
+    "signature",
+    "unspecified"
+   ],
+   "Interface.designation": [
+    "both",
+    "internal",
+    "published",
+    "required"
+   ],
+   "Interface.medium": [
+    "REST",
+    "cli",
+    "data",
+    "electrical",
+    "event",
+    "gRPC",
+    "graphql",
+    "human",
+    "json_rpc",
+    "library",
+    "mechanical",
+    "procedural",
+    "unspecified"
+   ],
+   "Interface.paradigm": [
+    "asynchronous",
+    "batch",
+    "streaming",
+    "synchronous",
+    "unspecified"
+   ],
+   "Interface.payload_format": [
+    "avro",
+    "binary",
+    "csv",
+    "form",
+    "json",
+    "msgpack",
+    "none",
+    "protobuf",
+    "text",
+    "unspecified",
+    "xml"
+   ],
+   "Interface.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Interface.transport_security": [
+    "air_gapped",
+    "ipsec",
+    "mtls",
+    "none",
+    "physical",
+    "tls",
+    "unspecified",
+    "vpn"
+   ],
+   "Project.mode": [
+    "flexible",
+    "rigid"
+   ],
+   "Project.status": [
+    "active",
+    "archived",
+    "paused"
+   ],
+   "Question.status": [
+    "answered",
+    "asked",
+    "withdrawn"
+   ],
+   "ReadinessAssessment.kind": [
+    "MRL",
+    "TRL"
+   ],
+   "Release.status": [
+    "built",
+    "deployed",
+    "planned",
+    "retired"
+   ],
+   "Release.unit_type": [
+    "binary",
+    "bundle",
+    "container",
+    "package",
+    "physical_build",
+    "publication"
+   ],
+   "Requirement.concern": [
+    "core",
+    "cost",
+    "environmental",
+    "logistics",
+    "manufacturability",
+    "other",
+    "safety",
+    "schedule",
+    "security",
+    "sustainment",
+    "usability"
+   ],
+   "Requirement.confidence": [
+    "high",
+    "low",
+    "moderate"
+   ],
+   "Requirement.designation": [
+    "internal",
+    "published"
+   ],
+   "Requirement.information_credibility": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "Requirement.kind": [
+    "business",
+    "functional",
+    "nonfunctional",
+    "quality"
+   ],
+   "Requirement.lineage": [
+    "decomposed",
+    "derived",
+    "original"
+   ],
+   "Requirement.priority": [
+    "critical",
+    "high",
+    "low",
+    "medium"
+   ],
+   "Requirement.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Requirement.source_reliability": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+   ],
+   "Requirement.statement_kind": [
+    "axiom",
+    "bridge",
+    "conjecture",
+    "corollary",
+    "definition",
+    "evidence",
+    "failed_route",
+    "falsum",
+    "hypothesis",
+    "judgement",
+    "lemma",
+    "method_rule",
+    "objection",
+    "proposition",
+    "reply",
+    "theorem",
+    "unstated_premise"
+   ],
+   "Requirement.status": [
+    "accepted",
+    "deferred",
+    "dropped",
+    "met",
+    "proposed"
+   ],
+   "TemporalFact.basis": [
+    "forecast",
+    "measured"
+   ],
+   "Verification.kind": [
+    "validation",
+    "verification"
+   ],
+   "Verification.last_reconciled_outcome": [
+    "blocked",
+    "failed",
+    "passed",
+    "skipped"
+   ],
+   "Verification.level": [
+    "acceptance",
+    "integration",
+    "system",
+    "unit"
+   ],
+   "Verification.method": [
+    "analysis",
+    "demonstration",
+    "inspection",
+    "measurement",
+    "observation",
+    "review",
+    "simulation",
+    "test"
+   ],
+   "Verification.status": [
+    "blocked",
+    "failing",
+    "passing",
+    "planned",
+    "skipped",
+    "superseded"
+   ]
+  },
+  "node_type_names": [
+   "Actor",
+   "Artifact",
+   "Capability",
+   "ChangeEvent",
+   "Component",
+   "Constraint",
+   "Contributor",
+   "Decision",
+   "DesignEpoch",
+   "DesignRule",
+   "DimensionAssessment",
+   "DimensionObservation",
+   "DriftEvent",
+   "Environment",
+   "EnvironmentRule",
+   "Flow",
+   "Fragment",
+   "Inference",
+   "Interface",
+   "Project",
+   "Question",
+   "ReadinessAssessment",
+   "Release",
+   "Requirement",
+   "Resource",
+   "Snapshot",
+   "TemporalFact",
+   "Verification"
+  ],
+  "node_types": 28,
+  "reflow2_version": "0.105.0",
+  "schema_version": 1
+ },
+ "designs": [
+  {
+   "design": "orphans",
+   "export": {
+    "content_hash": "sha256:d5427ef7008880c07f1c4de920ca538b01c74824e30d84055906a9993833386b",
+    "edges": [
+     {
+      "edge_type": "ABOUT_ENTITY",
+      "from_id": "tf:lost",
+      "properties": {},
+      "to_id": "cmp:lonely"
+     },
+     {
+      "edge_type": "ASKS_ABOUT",
+      "from_id": "q:asked",
+      "properties": {},
+      "to_id": "req:argued"
+     },
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:park",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "CAUSES",
+      "from_id": "art:triaged",
+      "properties": {
+       "basis": "correlational",
+       "validation_status": "unvalidated"
+      },
+      "to_id": "req:argued"
+     },
+     {
+      "edge_type": "DOCUMENTS",
+      "from_id": "art:documents",
+      "properties": {},
+      "to_id": "dec:park"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "art:half-parked",
+      "properties": {
+       "ruling": "parks"
+      },
+      "to_id": "dec:musing"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "art:parked",
+      "properties": {
+       "ruling": "parks"
+      },
+      "to_id": "dec:park"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "art:report",
+      "properties": {},
+      "to_id": "rule:method"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "art:triaged",
+      "properties": {},
+      "to_id": "rule:method"
+     },
+     {
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "cmp:lonely",
+      "properties": {},
+      "to_id": "tf:about"
+     },
+     {
+      "edge_type": "INCLUDES",
+      "from_id": "rel:a",
+      "properties": {},
+      "to_id": "art:released"
+     },
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:argued",
+      "properties": {
+       "argued_by": "req:ghost"
+      },
+      "to_id": "req:argued"
+     }
+    ],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "act:lonely",
+      "node_type": "Actor",
+      "properties": {
+       "actor_type": "user",
+       "name": "Actor lonely"
+      }
+     },
+     {
+      "node_id": "art:bare",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/art:bare",
+       "name": "File art:bare"
+      }
+     },
+     {
+      "node_id": "art:documents",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/art:documents",
+       "name": "File art:documents"
+      }
+     },
+     {
+      "node_id": "art:half-parked",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/art:half-parked",
+       "name": "File art:half-parked"
+      }
+     },
+     {
+      "node_id": "art:parked",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/art:parked",
+       "name": "File art:parked"
+      }
+     },
+     {
+      "node_id": "art:released",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/art:released",
+       "name": "File art:released"
+      }
+     },
+     {
+      "node_id": "art:report",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "document",
+       "location": "src/art:report",
+       "name": "File art:report"
+      }
+     },
+     {
+      "node_id": "art:triaged",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "document",
+       "location": "src/art:triaged",
+       "name": "File art:triaged"
+      }
+     },
+     {
+      "node_id": "cap:argued",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:argued.",
+       "name": "Does cap:argued",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:lonely",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:lonely",
+       "provenance": "authored",
+       "purpose": "Holds cmp:lonely.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "who:other",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Other"
+      }
+     },
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Owner"
+      }
+     },
+     {
+      "node_id": "dec:alone",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:alone.",
+       "name": "Chose dec:alone",
+       "status": "accepted"
+      }
+     },
+     {
+      "node_id": "dec:idea",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:idea.",
+       "kind": "exploratory",
+       "name": "Chose dec:idea",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:musing",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:musing.",
+       "kind": "exploratory",
+       "name": "Chose dec:musing",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:park",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:park.",
+       "name": "Chose dec:park",
+       "rationale": "Kept aside.",
+       "status": "accepted"
+      }
+     },
+     {
+      "node_id": "epo:lonely",
+      "node_type": "DesignEpoch",
+      "properties": {
+       "epoch_type": "revision",
+       "name": "Epoch lonely",
+       "status": "arrived"
+      }
+     },
+     {
+      "node_id": "rule:lonely",
+      "node_type": "DesignRule",
+      "properties": {
+       "category": "naming",
+       "name": "Rule lonely",
+       "statement": "Keep it."
+      }
+     },
+     {
+      "node_id": "rule:method",
+      "node_type": "DesignRule",
+      "properties": {
+       "category": "methodology",
+       "name": "Rule method",
+       "statement": "Triage reports."
+      }
+     },
+     {
+      "node_id": "frag:lonely",
+      "node_type": "Fragment",
+      "properties": {
+       "content": "A note.",
+       "fragment_type": "note",
+       "provenance": "authored",
+       "status": "ingested",
+       "title": "Fragment lonely"
+      }
+     },
+     {
+      "node_id": "prj:lonely",
+      "node_type": "Project",
+      "properties": {
+       "mode": "flexible",
+       "name": "Project lonely",
+       "status": "active"
+      }
+     },
+     {
+      "node_id": "q:asked",
+      "node_type": "Question",
+      "properties": {
+       "asked_of": "who:ghost",
+       "question": "Where?",
+       "rephrase_degraded": false,
+       "status": "asked"
+      }
+     },
+     {
+      "node_id": "q:lost",
+      "node_type": "Question",
+      "properties": {
+       "asked_of": "who:ghost",
+       "question": "Which?",
+       "rephrase_degraded": false,
+       "status": "asked"
+      }
+     },
+     {
+      "node_id": "rel:a",
+      "node_type": "Release",
+      "properties": {
+       "name": "Release a",
+       "status": "planned",
+       "version": "1.0.0"
+      }
+     },
+     {
+      "node_id": "req:argued",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:argued",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:argued.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:lonely",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:lonely",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:lonely.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "tf:about",
+      "node_type": "TemporalFact",
+      "properties": {
+       "basis": "measured",
+       "fact_type": "observation",
+       "name": "Fact about",
+       "subject_id": "cmp:lonely",
+       "valid_from": "2026-12-01"
+      }
+     },
+     {
+      "node_id": "tf:lost",
+      "node_type": "TemporalFact",
+      "properties": {
+       "basis": "measured",
+       "fact_type": "observation",
+       "name": "Fact lost",
+       "subject_id": "cmp:gone",
+       "valid_from": "2026-12-01"
+      }
+     },
+     {
+      "node_id": "ver:lonely",
+      "node_type": "Verification",
+      "properties": {
+       "kind": "verification",
+       "method": "test",
+       "name": "Check lonely",
+       "status": "planned"
+      }
+     }
+    ]
+   },
+   "import": {
+    "dangling_node_refs": [
+     "q:asked.asked_of -> who:ghost (names no node in the document or the graph)",
+     "q:lost.asked_of -> who:ghost (names no node in the document or the graph)",
+     "tf:lost.subject_id -> cmp:gone (names no node in the document or the graph)",
+     "SATISFIES cap:argued -> req:argued.argued_by -> req:ghost (names no node in the document or the graph)"
+    ],
+    "skipped_edges": [],
+    "self_loops_kept": null,
+    "faults": null
+   },
+   "detect_defects": {
+    "reply": {
+     "defects": [
+      {
+       "affected_ids": [
+        "cap:argued",
+        "req:argued"
+       ],
+       "category": "dangling_reference",
+       "id": "heal:028be5140dd8abbb",
+       "message": "The SATISFIES edge 'cap:argued' -> 'req:argued' has `argued_by: req:ghost`, and 'req:ghost' names no node in this design — so the edge names an argument the design does not have.",
+       "repair_is_a_judgement": "No mechanical repair: the claim was retired, renamed or never recorded, and only a person can say which. Re-draw the edge naming the claim that argues for it now, or record that claim again.",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "who:other"
+       ],
+       "category": "orphan_node",
+       "id": "heal:170de5f340c1d640",
+       "message": "Contributor 'who:other' is attached to nothing — nobody owns, authors or approves anything through them, so the design cannot say what this person is here for",
+       "severity": "info"
+      },
+      {
+       "affected_ids": [
+        "art:released",
+        "rel:a"
+       ],
+       "category": "unthreaded_cluster",
+       "id": "heal:2c0dd6693e1d80de",
+       "message": "2 nodes form a cluster with no traceability edge to the main body. SCOPE OF THIS CHECK: it walked 24 of 29 nodes — Project, epochs, snapshots, change events, facts, fragments, drift events, dimension records and review records are not in the walk, and CONTAINS is not a traceability edge — so these nodes may still be reachable through links it does not follow, and \"cut off here\" is not \"unreachable in the graph\". THE EDGES THAT THREAD, and the only ones: ALLOCATED_TO, CALIBRATED_AGAINST, CLOSES, CONCLUDES, CONSTRAINS, CONSUMES, DECOMPOSES, DEPENDS_ON, DEPLOYED_TO, GATED_ON, GOVERNED_BY, INCLUDES, PART_OF_FLOW, PREMISE_OF, PROVIDES, PUTS_TOGETHER, REALIZES, REQUIRES_RESOURCE, SATISFIES, SCHEDULED_FOR, VERIFIES. A relation drawn with any other edge — CAUSES, CONTRADICTS, EVOLVES_INTO, AUTHORED_BY, DOCUMENTS — joins these records without threading them; a Decision that shapes why one of them exists threads it through GOVERNED_BY",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "epo:lonely"
+       ],
+       "category": "orphan_node",
+       "id": "heal:322dd4669739ca8f",
+       "message": "DesignEpoch 'epo:lonely' is attached to nothing — no snapshot, change or node is recorded against it, so it marks a moment in which, as far as the graph can tell, nothing happened",
+       "severity": "info"
+      },
+      {
+       "affected_ids": [
+        "act:lonely"
+       ],
+       "category": "orphan_node",
+       "id": "heal:47db4f9c8cee7455",
+       "message": "Actor 'act:lonely' is attached to nothing — no edge connects it to any other part of the design, so it cannot be reached by propagation or appear in any impact analysis",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "cmp:lonely"
+       ],
+       "category": "dead_end",
+       "id": "heal:535fcbe381d3e29a",
+       "message": "component 'cmp:lonely' is not connected to anything",
+       "repair_is_a_judgement": "No mechanical repair. Wiring this component to something would invent a coupling; whether it is genuinely standalone or was left unwired by mistake is a judgement.",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "art:released"
+       ],
+       "category": "orphan_node",
+       "id": "heal:564ad7266989c582",
+       "message": "Artifact 'art:released' is attached to nothing — no edge says what it is for (REALIZES / DOCUMENTS / SPECIFIES / PRODUCES / SATISFIES); release, change, provenance and epoch links do not count",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "art:half-parked"
+       ],
+       "category": "orphan_node",
+       "id": "heal:5e4d4a87e2b9e3e2",
+       "message": "Artifact 'art:half-parked' is attached to nothing — no edge says what it is for (REALIZES / DOCUMENTS / SPECIFIES / PRODUCES / SATISFIES); release, change, provenance and epoch links do not count",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "art:half-parked",
+        "dec:musing"
+       ],
+       "category": "unthreaded_cluster",
+       "id": "heal:5eab39dea36c2d17",
+       "message": "2 nodes form a cluster with no traceability edge to the main body. SCOPE OF THIS CHECK: it walked 24 of 29 nodes — Project, epochs, snapshots, change events, facts, fragments, drift events, dimension records and review records are not in the walk, and CONTAINS is not a traceability edge — so these nodes may still be reachable through links it does not follow, and \"cut off here\" is not \"unreachable in the graph\". THE EDGES THAT THREAD, and the only ones: ALLOCATED_TO, CALIBRATED_AGAINST, CLOSES, CONCLUDES, CONSTRAINS, CONSUMES, DECOMPOSES, DEPENDS_ON, DEPLOYED_TO, GATED_ON, GOVERNED_BY, INCLUDES, PART_OF_FLOW, PREMISE_OF, PROVIDES, PUTS_TOGETHER, REALIZES, REQUIRES_RESOURCE, SATISFIES, SCHEDULED_FOR, VERIFIES. A relation drawn with any other edge — CAUSES, CONTRADICTS, EVOLVES_INTO, AUTHORED_BY, DOCUMENTS — joins these records without threading them; a Decision that shapes why one of them exists threads it through GOVERNED_BY",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "dec:alone"
+       ],
+       "category": "orphan_node",
+       "id": "heal:6057c11d9ae5463d",
+       "message": "Decision 'dec:alone' is accepted but governs nothing — nothing links to it, so it shapes no part of the design, cannot appear in any impact analysis, and if it is a disposition it can never expire",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "cap:argued",
+        "req:argued"
+       ],
+       "category": "unthreaded_cluster",
+       "id": "heal:6a07d06bdc5aa0da",
+       "message": "2 nodes form a cluster with no traceability edge to the main body. SCOPE OF THIS CHECK: it walked 24 of 29 nodes — Project, epochs, snapshots, change events, facts, fragments, drift events, dimension records and review records are not in the walk, and CONTAINS is not a traceability edge — so these nodes may still be reachable through links it does not follow, and \"cut off here\" is not \"unreachable in the graph\". THE EDGES THAT THREAD, and the only ones: ALLOCATED_TO, CALIBRATED_AGAINST, CLOSES, CONCLUDES, CONSTRAINS, CONSUMES, DECOMPOSES, DEPENDS_ON, DEPLOYED_TO, GATED_ON, GOVERNED_BY, INCLUDES, PART_OF_FLOW, PREMISE_OF, PROVIDES, PUTS_TOGETHER, REALIZES, REQUIRES_RESOURCE, SATISFIES, SCHEDULED_FOR, VERIFIES. A relation drawn with any other edge — CAUSES, CONTRADICTS, EVOLVES_INTO, AUTHORED_BY, DOCUMENTS — joins these records without threading them; a Decision that shapes why one of them exists threads it through GOVERNED_BY",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "dec:idea"
+       ],
+       "category": "orphan_node",
+       "id": "heal:78076db795f9198d",
+       "message": "Decision 'dec:idea' has no links yet — a parked decision point, recorded but governing nothing",
+       "severity": "info"
+      },
+      {
+       "affected_ids": [
+        "art:bare"
+       ],
+       "category": "orphan_node",
+       "id": "heal:b6a4df9f4e5ece01",
+       "message": "Artifact 'art:bare' is attached to nothing — no edge says what it is for (REALIZES / DOCUMENTS / SPECIFIES / PRODUCES / SATISFIES); release, change, provenance and epoch links do not count",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "q:lost"
+       ],
+       "category": "dangling_reference",
+       "id": "heal:c092193f60b570b0",
+       "message": "Question 'q:lost' has `asked_of: who:ghost`, and 'who:ghost' names                          no node in this design — so this record is about something the design                          does not have. Reported whatever else the node is linked to: a broken                          pointer on a well-connected node is read down MORE paths than one on                          an isolated node, not fewer.",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "tf:lost"
+       ],
+       "category": "dangling_reference",
+       "id": "heal:c1ec7c06faedb135",
+       "message": "TemporalFact 'tf:lost' has `subject_id: cmp:gone`, and 'cmp:gone' names                          no node in this design — so this record is about something the design                          does not have. Reported whatever else the node is linked to: a broken                          pointer on a well-connected node is read down MORE paths than one on                          an isolated node, not fewer.",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "frag:lonely"
+       ],
+       "category": "orphan_node",
+       "id": "heal:c2c46063f91981c5",
+       "message": "Fragment 'frag:lonely' is attached to nothing — nothing says which artifact or corpus it came from, so it cannot be traced back to its source",
+       "severity": "info"
+      },
+      {
+       "affected_ids": [
+        "q:asked"
+       ],
+       "category": "dangling_reference",
+       "id": "heal:cadb43b853875c2e",
+       "message": "Question 'q:asked' has `asked_of: who:ghost`, and 'who:ghost' names                          no node in this design — so this record is about something the design                          does not have. Reported whatever else the node is linked to: a broken                          pointer on a well-connected node is read down MORE paths than one on                          an isolated node, not fewer.",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "ver:lonely"
+       ],
+       "category": "orphan_node",
+       "id": "heal:cff6657d4eeadb2e",
+       "message": "Verification 'ver:lonely' checks nothing — no VERIFIES edge says what it is a check OF, so whatever it reports is counted among the passing and credited to no capability",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "art:parked",
+        "dec:park"
+       ],
+       "category": "unthreaded_cluster",
+       "id": "heal:d53885e070c2c168",
+       "message": "2 nodes form a cluster with no traceability edge to the main body. SCOPE OF THIS CHECK: it walked 24 of 29 nodes — Project, epochs, snapshots, change events, facts, fragments, drift events, dimension records and review records are not in the walk, and CONTAINS is not a traceability edge — so these nodes may still be reachable through links it does not follow, and \"cut off here\" is not \"unreachable in the graph\". THE EDGES THAT THREAD, and the only ones: ALLOCATED_TO, CALIBRATED_AGAINST, CLOSES, CONCLUDES, CONSTRAINS, CONSUMES, DECOMPOSES, DEPENDS_ON, DEPLOYED_TO, GATED_ON, GOVERNED_BY, INCLUDES, PART_OF_FLOW, PREMISE_OF, PROVIDES, PUTS_TOGETHER, REALIZES, REQUIRES_RESOURCE, SATISFIES, SCHEDULED_FOR, VERIFIES. A relation drawn with any other edge — CAUSES, CONTRADICTS, EVOLVES_INTO, AUTHORED_BY, DOCUMENTS — joins these records without threading them; a Decision that shapes why one of them exists threads it through GOVERNED_BY",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "art:report"
+       ],
+       "category": "untriaged_report",
+       "id": "heal:d89f9e561d0888a0",
+       "message": "Artifact 'art:report' is governed by a methodology rule and has no CAUSES edge, so nothing in the design records that reading it produced a finding. A registered report and a triaged one look identical without that edge. REPORTED, NEVER BLOCKING: the rule this checks is advisory.",
+       "repair_is_a_judgement": "Nothing mechanical can fix this and inventing an edge would be worse than the gap: a CAUSES edge to a finding nobody took would assert that the report was triaged. Two outcomes are both possible and only a reader of the document can tell them apart — it was never triaged (run the triage, and draw the edge as part of it), or it WAS triaged and the back-edge was never drawn (find the findings that came from it and link them, which is the commoner case here: measured 2026-09-09, one edge across seventeen reports).",
+       "severity": "info"
+      }
+     ],
+     "repair_is_a_judgement": {
+      "dangling_reference": "No mechanical repair, and guessing would manufacture the exact kind of                          false record this rule exists to find. Three outcomes are all possible                          and only a person can tell them apart: the id is a TYPO for a node that                          exists (repoint it), the target was RETIRED and the record is now about                          nothing (repoint or retire the record), or the id was WRONG WHEN                          WRITTEN and never named anything (repoint it, and the right target is                          not recoverable from the id). A close-spelling match is not evidence —                          on reflow2's own graph the four capability references repaired                          2026-08-29 were settled by reading each record and asking which node                          OWNED what it was about, and one of the four was decided by a VERIFIES                          edge rather than by any resemblance in the words.",
+      "orphan_node": "No mechanical repair. Linking this node to something would assert a relationship nobody drew — whether it belongs somewhere, or is a parked thought that correctly governs nothing yet, is a judgement. Deleting the node to clear this finding is the one repair that looks clean and loses the most. IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole. It does not quiet `unthreaded_cluster`, and it does not cover the unproven-capability loop debt.",
+      "unthreaded_cluster": "No mechanical repair. Connecting this cluster would assert relationships nobody stated, which is worse than the finding: whether the separation is an accident or deliberate is a judgement, and only a person holds it."
+     },
+     "repair_note_is_per_category": "`repair_is_a_judgement` above is keyed by `category` and is sent ONCE rather than repeated on every finding — on this design that field was over half the reply, 3 distinct paragraphs across 50 rows. Read it as `row.repair_is_a_judgement ?? repair_is_a_judgement[row.category]`: a row keeps its own text whenever that text differs from the one its category holds, so the fallback is never wrong. NOTHING IS WITHHELD HERE — no list shortened, no prose truncated; the same words are simply not sent fifty times.",
+     "swept": {
+      "coupling_by_level": [
+       {
+        "components": 1,
+        "coupled_pairs": 0,
+        "level": "component"
+       }
+      ],
+      "coverage_note": "4 rule(s) had NOTHING TO EXAMINE and their silence means only that: contradiction, duplicate, unresolved_setup, circular_dependency. Read `rule_populations` and `coupling_by_level` for what was actually walked.",
+      "design_network_nodes": 24,
+      "expected_at_this_phase": [],
+      "isolated_in_walk": 13,
+      "nodes": 29,
+      "parked": [
+       "art:parked"
+      ],
+      "rule_populations": [
+       {
+        "examined": 29,
+        "rule": "orphan_node",
+        "unit": "nodes in the graph"
+       },
+       {
+        "examined": 0,
+        "rule": "contradiction",
+        "unit": "CONTRADICTS edges"
+       },
+       {
+        "examined": 0,
+        "rule": "duplicate",
+        "unit": "DUPLICATES edges"
+       },
+       {
+        "examined": 0,
+        "rule": "unresolved_setup",
+        "unit": "ANTICIPATES edges"
+       },
+       {
+        "examined": 24,
+        "rule": "unthreaded_cluster",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 24,
+        "rule": "single_point_of_failure",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 24,
+        "rule": "dead_end",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 0,
+        "rule": "circular_dependency",
+        "unit": "dependency pairs"
+       },
+       {
+        "examined": 5,
+        "rule": "dangling_reference",
+        "unit": "declared node references"
+       },
+       {
+        "examined": 2,
+        "rule": "untriaged_report",
+        "unit": "documents governed by a methodology rule"
+       },
+       {
+        "examined": 41,
+        "rule": "refused_by_schema",
+        "unit": "stored nodes and edges judged by the current schema"
+       }
+      ],
+      "rules": [
+       "orphan_node",
+       "contradiction",
+       "duplicate",
+       "unresolved_setup",
+       "unthreaded_cluster",
+       "single_point_of_failure",
+       "dead_end",
+       "circular_dependency",
+       "dangling_reference",
+       "untriaged_report",
+       "refused_by_schema"
+      ],
+      "suppressed_by_held_open": {},
+      "suppressed_by_parked_idea": {},
+      "suppressed_by_resolution": {}
+     }
+    }
+   }
+  },
+  {
+   "design": "relations",
+   "export": {
+    "content_hash": "sha256:82a94c71d110d02238e978326f8cff681b699413d39810c98e46825ae7e5594f",
+    "edges": [
+     {
+      "edge_type": "ANTICIPATES",
+      "from_id": "dec:i1",
+      "properties": {},
+      "to_id": "cap:planned2"
+     },
+     {
+      "edge_type": "ANTICIPATES",
+      "from_id": "dec:seed",
+      "properties": {},
+      "to_id": "cap:built"
+     },
+     {
+      "edge_type": "ANTICIPATES",
+      "from_id": "dec:seed",
+      "properties": {},
+      "to_id": "cap:planned"
+     },
+     {
+      "edge_type": "ANTICIPATES",
+      "from_id": "dec:seed",
+      "properties": {},
+      "to_id": "chg:x"
+     },
+     {
+      "edge_type": "ANTICIPATES",
+      "from_id": "dec:seed",
+      "properties": {},
+      "to_id": "dec:acc"
+     },
+     {
+      "edge_type": "ANTICIPATES",
+      "from_id": "dec:seed",
+      "properties": {},
+      "to_id": "epo:planned"
+     },
+     {
+      "edge_type": "ANTICIPATES",
+      "from_id": "dec:seed",
+      "properties": {},
+      "to_id": "ifc:x"
+     },
+     {
+      "edge_type": "ANTICIPATES",
+      "from_id": "dec:seed",
+      "properties": {},
+      "to_id": "req:evolving"
+     },
+     {
+      "edge_type": "ANTICIPATES",
+      "from_id": "dec:seed",
+      "properties": {},
+      "to_id": "req:met"
+     },
+     {
+      "edge_type": "ANTICIPATES",
+      "from_id": "dec:seed",
+      "properties": {},
+      "to_id": "tf:closed"
+     },
+     {
+      "edge_type": "ANTICIPATES",
+      "from_id": "dec:seed",
+      "properties": {},
+      "to_id": "tf:open"
+     },
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:acc",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:open",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:settle",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "req:met",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "req:s1-settled",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "req:w1",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "CONTRADICTS",
+      "from_id": "dec:faced",
+      "properties": {
+       "alignment": "opposing"
+      },
+      "to_id": "dec:i2"
+     },
+     {
+      "edge_type": "CONTRADICTS",
+      "from_id": "dec:i1",
+      "properties": {
+       "alignment": "opposing"
+      },
+      "to_id": "dec:i2"
+     },
+     {
+      "edge_type": "CONTRADICTS",
+      "from_id": "dec:i1",
+      "properties": {
+       "alignment": "opposing"
+      },
+      "to_id": "req:c7"
+     },
+     {
+      "edge_type": "CONTRADICTS",
+      "from_id": "dec:r1",
+      "properties": {
+       "alignment": "opposing"
+      },
+      "to_id": "req:c6"
+     },
+     {
+      "edge_type": "CONTRADICTS",
+      "from_id": "req:c1",
+      "properties": {
+       "alignment": "opposing"
+      },
+      "to_id": "req:c2"
+     },
+     {
+      "edge_type": "CONTRADICTS",
+      "from_id": "req:c10",
+      "properties": {
+       "alignment": "opposing"
+      },
+      "to_id": "req:c11"
+     },
+     {
+      "edge_type": "CONTRADICTS",
+      "from_id": "req:c12",
+      "properties": {
+       "alignment": "opposing"
+      },
+      "to_id": "req:c13"
+     },
+     {
+      "edge_type": "CONTRADICTS",
+      "from_id": "req:c13",
+      "properties": {
+       "alignment": "opposing"
+      },
+      "to_id": "req:c12"
+     },
+     {
+      "edge_type": "CONTRADICTS",
+      "from_id": "req:c14",
+      "properties": {
+       "alignment": "opposing"
+      },
+      "to_id": "req:c14"
+     },
+     {
+      "edge_type": "CONTRADICTS",
+      "from_id": "req:c3",
+      "properties": {
+       "alignment": "supporting"
+      },
+      "to_id": "req:c4"
+     },
+     {
+      "edge_type": "CONTRADICTS",
+      "from_id": "req:c8",
+      "properties": {
+       "alignment": "opposing"
+      },
+      "to_id": "req:c9"
+     },
+     {
+      "edge_type": "CONTRADICTS",
+      "from_id": "req:o1",
+      "properties": {
+       "alignment": "opposing",
+       "evidence": "It fails for n = 3."
+      },
+      "to_id": "req:o2"
+     },
+     {
+      "edge_type": "CONTRADICTS",
+      "from_id": "req:o3",
+      "properties": {
+       "alignment": "opposing"
+      },
+      "to_id": "req:o4"
+     },
+     {
+      "edge_type": "CONTRADICTS",
+      "from_id": "req:o5",
+      "properties": {
+       "alignment": "opposing",
+       "evidence": "They cannot both hold."
+      },
+      "to_id": "req:o6"
+     },
+     {
+      "edge_type": "DUPLICATES",
+      "from_id": "cap:p1",
+      "properties": {
+       "basis": "asserted"
+      },
+      "to_id": "cap:p2"
+     },
+     {
+      "edge_type": "DUPLICATES",
+      "from_id": "req:d1",
+      "properties": {
+       "basis": "asserted",
+       "confidence": 0.83
+      },
+      "to_id": "req:d2"
+     },
+     {
+      "edge_type": "DUPLICATES",
+      "from_id": "req:d3",
+      "properties": {
+       "basis": "suspected"
+      },
+      "to_id": "req:d4"
+     },
+     {
+      "edge_type": "DUPLICATES",
+      "from_id": "req:d5",
+      "properties": {
+       "basis": "asserted"
+      },
+      "to_id": "req:d6"
+     },
+     {
+      "edge_type": "DUPLICATES",
+      "from_id": "req:k2",
+      "properties": {
+       "basis": "asserted"
+      },
+      "to_id": "req:k1"
+     },
+     {
+      "edge_type": "DUPLICATES",
+      "from_id": "req:pr1",
+      "properties": {
+       "basis": "asserted"
+      },
+      "to_id": "req:pr2"
+     },
+     {
+      "edge_type": "DUPLICATES",
+      "from_id": "req:s2",
+      "properties": {
+       "basis": "asserted"
+      },
+      "to_id": "req:s1-settled"
+     },
+     {
+      "edge_type": "DUPLICATES",
+      "from_id": "req:t2",
+      "properties": {
+       "basis": "asserted"
+      },
+      "to_id": "req:t1"
+     },
+     {
+      "edge_type": "DUPLICATES",
+      "from_id": "req:w2",
+      "properties": {
+       "basis": "asserted"
+      },
+      "to_id": "req:w1"
+     },
+     {
+      "edge_type": "EQUIVALENT_TO",
+      "from_id": "req:d6",
+      "properties": {},
+      "to_id": "req:d5"
+     },
+     {
+      "edge_type": "EVOLVES_INTO",
+      "from_id": "req:evolving",
+      "properties": {},
+      "to_id": "req:grown"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "req:c10",
+      "properties": {},
+      "to_id": "dec:open"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "req:c11",
+      "properties": {},
+      "to_id": "dec:open"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "req:c8",
+      "properties": {},
+      "to_id": "dec:settle"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "req:c9",
+      "properties": {},
+      "to_id": "dec:settle"
+     },
+     {
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "cap:planned",
+      "properties": {},
+      "to_id": "tf:closed"
+     },
+     {
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "cap:planned",
+      "properties": {},
+      "to_id": "tf:open"
+     },
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:k",
+      "properties": {},
+      "to_id": "req:k1"
+     }
+    ],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "cap:built",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:built.",
+       "name": "Does cap:built",
+       "provenance": "authored",
+       "status": "realized"
+      }
+     },
+     {
+      "node_id": "cap:k",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:k.",
+       "name": "Does cap:k",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cap:p1",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:p1.",
+       "name": "Does cap:p1",
+       "provenance": "inferred",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cap:p2",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:p2.",
+       "name": "Does cap:p2",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cap:planned",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:planned.",
+       "name": "Does cap:planned",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cap:planned2",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:planned2.",
+       "name": "Does cap:planned2",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "chg:x",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "refactor",
+       "name": "Change x",
+       "rationale": "Tidied."
+      }
+     },
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Owner"
+      }
+     },
+     {
+      "node_id": "dec:acc",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:acc.",
+       "name": "Chose dec:acc",
+       "status": "accepted"
+      }
+     },
+     {
+      "node_id": "dec:faced",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:faced.",
+       "kind": "choice",
+       "name": "Chose dec:faced",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:i1",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:i1.",
+       "kind": "exploratory",
+       "name": "Chose dec:i1",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:i2",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:i2.",
+       "kind": "exploratory",
+       "name": "Chose dec:i2",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:open",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:open.",
+       "name": "Chose dec:open",
+       "status": "contested"
+      }
+     },
+     {
+      "node_id": "dec:r1",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:r1.",
+       "name": "Chose dec:r1",
+       "status": "rejected"
+      }
+     },
+     {
+      "node_id": "dec:seed",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:seed.",
+       "kind": "choice",
+       "name": "Chose dec:seed",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:settle",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:settle.",
+       "name": "Chose dec:settle",
+       "status": "accepted"
+      }
+     },
+     {
+      "node_id": "epo:planned",
+      "node_type": "DesignEpoch",
+      "properties": {
+       "epoch_type": "revision",
+       "name": "Epoch planned",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "ifc:x",
+      "node_type": "Interface",
+      "properties": {
+       "auth": "unspecified",
+       "description": "Carries ifc:x.",
+       "designation": "internal",
+       "medium": "unspecified",
+       "name": "Contract ifc:x",
+       "paradigm": "unspecified",
+       "payload_format": "unspecified",
+       "provenance": "authored",
+       "transport_security": "unspecified"
+      }
+     },
+     {
+      "node_id": "req:c1",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:c1",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:c1.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:c10",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:c10",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:c10.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:c11",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:c11",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:c11.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:c12",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:c12",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:c12.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:c13",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:c13",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:c13.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:c14",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:c14",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:c14.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:c2",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:c2",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:c2.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:c3",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:c3",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:c3.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:c4",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:c4",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:c4.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:c6",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:c6",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:c6.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:c7",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:c7",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:c7.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:c8",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:c8",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:c8.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:c9",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:c9",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:c9.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:d1",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:d1",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:d1.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:d2",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:d2",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:d2.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:d3",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:d3",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:d3.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:d4",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:d4",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:d4.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:d5",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:d5",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:d5.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:d6",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:d6",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:d6.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:evolving",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:evolving",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:evolving.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:grown",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:grown",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:grown.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:k1",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:k1",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:k1.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:k2",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:k2",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:k2.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:met",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:met",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:met.",
+       "status": "met"
+      }
+     },
+     {
+      "node_id": "req:o1",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:o1",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:o1.",
+       "statement_kind": "objection",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:o2",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:o2",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:o2.",
+       "statement_kind": "proposition",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:o3",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:o3",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:o3.",
+       "statement_kind": "objection",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:o4",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:o4",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:o4.",
+       "statement_kind": "proposition",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:o5",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:o5",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:o5.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:o6",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:o6",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:o6.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:pr1",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:pr1",
+       "priority": "low",
+       "provenance": "authored",
+       "statement": "It holds for req:pr1.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:pr2",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:pr2",
+       "priority": "high",
+       "provenance": "authored",
+       "statement": "It holds for req:pr2.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:s1",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:s1",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:s1.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:s1-settled",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:s1-settled",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:s1-settled.",
+       "status": "accepted"
+      }
+     },
+     {
+      "node_id": "req:s2",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:s2",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:s2.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:t1",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:t1",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:t1.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:t2",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:t2",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:t2.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:w1",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:w1",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:w1.",
+       "status": "dropped"
+      }
+     },
+     {
+      "node_id": "req:w2",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:w2",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:w2.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "tf:closed",
+      "node_type": "TemporalFact",
+      "properties": {
+       "basis": "measured",
+       "fact_type": "observation",
+       "name": "Closed",
+       "subject_id": "cap:planned",
+       "valid_from": "2026-12-01",
+       "valid_to": "2026-12-02"
+      }
+     },
+     {
+      "node_id": "tf:open",
+      "node_type": "TemporalFact",
+      "properties": {
+       "basis": "measured",
+       "fact_type": "observation",
+       "name": "Open",
+       "subject_id": "cap:planned",
+       "valid_from": "2026-12-01"
+      }
+     }
+    ]
+   },
+   "import": {
+    "dangling_node_refs": null,
+    "skipped_edges": [],
+    "self_loops_kept": [
+     "CONTRADICTS req:c14 -> req:c14 (a relation that cannot hold from a node to itself, kept as the document holds it; remove it with delete_edge)"
+    ],
+    "faults": null
+   },
+   "detect_defects": {
+    "reply": {
+     "defects": [
+      {
+       "affected_ids": [
+        "dec:seed",
+        "epo:planned"
+       ],
+       "category": "unresolved_setup",
+       "hubs": [
+        {
+         "in_findings": 4,
+         "node_id": "dec:seed"
+        }
+       ],
+       "id": "heal:074e3dc7ee4f2055",
+       "message": "'dec:seed' anticipates 'epo:planned' but nothing follows through: 'epo:planned' has evolved into nothing and has not arrived (an epoch arrives when it is `arrived`)",
+       "severity": "info",
+       "suggested_fix_type": "generate_entity"
+      },
+      {
+       "affected_ids": [
+        "req:c1",
+        "req:c2"
+       ],
+       "category": "contradiction",
+       "id": "heal:1a67dcc06f721833",
+       "message": "'req:c1' and 'req:c2' contradict each other",
+       "severity": "warning",
+       "suggested_fix_type": "generate_decision"
+      },
+      {
+       "affected_ids": [
+        "req:d1",
+        "req:d2"
+       ],
+       "category": "duplicate",
+       "id": "heal:1f50e36d65ad1e75",
+       "message": "'req:d1' and 'req:d2' cover the same ground (asserted; name similarity 83%)",
+       "severity": "warning",
+       "suggested_fix_type": "merge"
+      },
+      {
+       "affected_ids": [
+        "dec:seed",
+        "ifc:x"
+       ],
+       "category": "unresolved_setup",
+       "hubs": [
+        {
+         "in_findings": 4,
+         "node_id": "dec:seed"
+        }
+       ],
+       "id": "heal:2ed5285a9e360e25",
+       "message": "'dec:seed' anticipates 'ifc:x' but nothing follows through: 'ifc:x' has evolved into nothing and has not arrived (a Interface has no way to arrive of its own, so only evolving counts)",
+       "severity": "info",
+       "suggested_fix_type": "generate_entity"
+      },
+      {
+       "affected_ids": [
+        "dec:faced",
+        "dec:i2"
+       ],
+       "category": "contradiction",
+       "id": "heal:31335694503e3400",
+       "message": "'dec:faced' and 'dec:i2' contradict each other",
+       "severity": "warning",
+       "suggested_fix_type": "generate_decision"
+      },
+      {
+       "affected_ids": [
+        "req:k1",
+        "req:k2"
+       ],
+       "category": "duplicate",
+       "id": "heal:3bfeb6957cfaf197",
+       "message": "'req:k2' and 'req:k1' cover the same ground (asserted)",
+       "severity": "warning",
+       "suggested_fix_type": "merge"
+      },
+      {
+       "affected_ids": [
+        "req:o3",
+        "req:o4"
+       ],
+       "category": "contradiction",
+       "id": "heal:3c92ea2cb69b2d43",
+       "message": "'req:o3' and 'req:o4' contradict each other",
+       "severity": "warning",
+       "suggested_fix_type": "generate_decision"
+      },
+      {
+       "affected_ids": [
+        "req:w2",
+        "req:w1"
+       ],
+       "category": "duplicate",
+       "id": "heal:53412d4d38b1c19f",
+       "message": "'req:w2' and 'req:w1' cover the same ground (asserted)",
+       "severity": "warning",
+       "suggested_fix_type": "merge"
+      },
+      {
+       "affected_ids": [
+        "req:o5",
+        "req:o6"
+       ],
+       "category": "contradiction",
+       "id": "heal:54fcd54722f00ee3",
+       "message": "'req:o5' and 'req:o6' contradict each other",
+       "severity": "warning",
+       "suggested_fix_type": "generate_decision"
+      },
+      {
+       "affected_ids": [
+        "req:c12",
+        "req:c13"
+       ],
+       "category": "contradiction",
+       "hubs": [
+        {
+         "in_findings": 2,
+         "node_id": "req:c12"
+        },
+        {
+         "in_findings": 2,
+         "node_id": "req:c13"
+        }
+       ],
+       "id": "heal:59dbab07b469e3ed",
+       "message": "'req:c12' and 'req:c13' contradict each other",
+       "severity": "warning",
+       "suggested_fix_type": "generate_decision"
+      },
+      {
+       "affected_ids": [
+        "req:c13",
+        "req:c12"
+       ],
+       "category": "contradiction",
+       "hubs": [
+        {
+         "in_findings": 2,
+         "node_id": "req:c12"
+        },
+        {
+         "in_findings": 2,
+         "node_id": "req:c13"
+        }
+       ],
+       "id": "heal:59dbab07b469e3ed",
+       "message": "'req:c13' and 'req:c12' contradict each other",
+       "severity": "warning",
+       "suggested_fix_type": "generate_decision"
+      },
+      {
+       "affected_ids": [
+        "cap:p2",
+        "cap:p1"
+       ],
+       "category": "duplicate",
+       "id": "heal:63b669d923af037d",
+       "message": "'cap:p1' and 'cap:p2' cover the same ground (asserted)",
+       "severity": "warning",
+       "suggested_fix_type": "merge"
+      },
+      {
+       "affected_ids": [
+        "req:t1",
+        "req:t2"
+       ],
+       "category": "duplicate",
+       "id": "heal:6c4b15ce773ed1b5",
+       "message": "'req:t2' and 'req:t1' cover the same ground (asserted)",
+       "severity": "warning",
+       "suggested_fix_type": "merge"
+      },
+      {
+       "affected_ids": [
+        "dec:i1",
+        "req:c7"
+       ],
+       "category": "contradiction",
+       "id": "heal:76f2234c28db8f3e",
+       "message": "'dec:i1' and 'req:c7' contradict each other",
+       "severity": "warning",
+       "suggested_fix_type": "generate_decision"
+      },
+      {
+       "affected_ids": [
+        "req:pr2",
+        "req:pr1"
+       ],
+       "category": "duplicate",
+       "id": "heal:7d50ee822908246f",
+       "message": "'req:pr1' and 'req:pr2' cover the same ground (asserted)",
+       "severity": "warning",
+       "suggested_fix_type": "merge"
+      },
+      {
+       "affected_ids": [
+        "req:c14",
+        "req:c14"
+       ],
+       "category": "contradiction",
+       "id": "heal:8e9d92bae49c38ea",
+       "message": "'req:c14' is recorded as contradicting itself: CONTRADICTS cannot hold from a node to itself, so the edge means nothing and nothing rests on it. It was written before the store refused one; remove it with delete_edge (CONTRADICTS, from and to 'req:c14').",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "dec:seed",
+        "tf:open"
+       ],
+       "category": "unresolved_setup",
+       "hubs": [
+        {
+         "in_findings": 4,
+         "node_id": "dec:seed"
+        }
+       ],
+       "id": "heal:93a3afa0bfa38803",
+       "message": "'dec:seed' anticipates 'tf:open' but nothing follows through: 'tf:open' has evolved into nothing and has not arrived (a finding arrives when it is closed (a `valid_to`, or INVALIDATES from a change), answered (MITIGATES from an accepted Decision or a change), or has led to a decision, change or requirement (CAUSES or TRIGGERS))",
+       "severity": "info",
+       "suggested_fix_type": "generate_entity"
+      },
+      {
+       "affected_ids": [
+        "req:s1-settled",
+        "req:s2"
+       ],
+       "category": "duplicate",
+       "id": "heal:a13a340340e82023",
+       "message": "'req:s2' and 'req:s1-settled' cover the same ground (asserted)",
+       "severity": "warning",
+       "suggested_fix_type": "merge"
+      },
+      {
+       "affected_ids": [
+        "dec:seed",
+        "cap:planned"
+       ],
+       "category": "unresolved_setup",
+       "hubs": [
+        {
+         "in_findings": 4,
+         "node_id": "dec:seed"
+        }
+       ],
+       "id": "heal:a8f4c7372dc43ef7",
+       "message": "'dec:seed' anticipates 'cap:planned' but nothing follows through: 'cap:planned' has evolved into nothing and has not arrived (a Capability arrives when it is `realized` or `verified`)",
+       "severity": "info",
+       "suggested_fix_type": "generate_entity"
+      }
+     ],
+     "swept": {
+      "coupling_by_level": [],
+      "coverage_note": "2 rule(s) had NOTHING TO EXAMINE and their silence means only that: circular_dependency, untriaged_report. Read `rule_populations` and `coupling_by_level` for what was actually walked.",
+      "design_network_nodes": 55,
+      "expected_at_this_phase": [
+       "cap:k",
+       "dec:settle",
+       "req:c8",
+       "req:c9",
+       "req:k1"
+      ],
+      "isolated_in_walk": 47,
+      "nodes": 59,
+      "parked": [],
+      "rule_populations": [
+       {
+        "examined": 59,
+        "rule": "orphan_node",
+        "unit": "nodes in the graph"
+       },
+       {
+        "examined": 14,
+        "rule": "contradiction",
+        "unit": "CONTRADICTS edges"
+       },
+       {
+        "examined": 9,
+        "rule": "duplicate",
+        "unit": "DUPLICATES edges"
+       },
+       {
+        "examined": 11,
+        "rule": "unresolved_setup",
+        "unit": "ANTICIPATES edges"
+       },
+       {
+        "examined": 55,
+        "rule": "unthreaded_cluster",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 55,
+        "rule": "single_point_of_failure",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 55,
+        "rule": "dead_end",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 0,
+        "rule": "circular_dependency",
+        "unit": "dependency pairs"
+       },
+       {
+        "examined": 2,
+        "rule": "dangling_reference",
+        "unit": "declared node references"
+       },
+       {
+        "examined": 0,
+        "rule": "untriaged_report",
+        "unit": "documents governed by a methodology rule"
+       },
+       {
+        "examined": 108,
+        "rule": "refused_by_schema",
+        "unit": "stored nodes and edges judged by the current schema"
+       }
+      ],
+      "rules": [
+       "orphan_node",
+       "contradiction",
+       "duplicate",
+       "unresolved_setup",
+       "unthreaded_cluster",
+       "single_point_of_failure",
+       "dead_end",
+       "circular_dependency",
+       "dangling_reference",
+       "untriaged_report",
+       "refused_by_schema"
+      ],
+      "suppressed_as_equivalent": {
+       "duplicate": 1
+      },
+      "suppressed_as_objection": {
+       "contradiction": 1
+      },
+      "suppressed_by_held_open": {
+       "contradiction": 1
+      },
+      "suppressed_by_parked_idea": {
+       "contradiction": 1,
+       "unresolved_setup": 1
+      },
+      "suppressed_by_resolution": {
+       "contradiction": 1,
+       "unresolved_setup": 6
+      }
+     }
+    }
+   }
+  },
+  {
+   "design": "acknowledged",
+   "export": {
+    "content_hash": "sha256:34b2887b92b2c5fd23af5944cc785d1c8761dbfe6ac2b29ae68fd08ff7edcc24",
+    "edges": [
+     {
+      "edge_type": "CONTRADICTS",
+      "from_id": "req:a",
+      "properties": {
+       "alignment": "opposing"
+      },
+      "to_id": "req:b"
+     },
+     {
+      "edge_type": "CONTRADICTS",
+      "from_id": "req:x",
+      "properties": {
+       "alignment": "opposing"
+      },
+      "to_id": "req:y"
+     }
+    ],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Owner"
+      }
+     },
+     {
+      "node_id": "decision:ack:heal:fcada8ab290babdb",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "Accepted as it is.",
+       "name": "Acknowledged",
+       "rationale": "They disagree on purpose.",
+       "status": "accepted"
+      }
+     },
+     {
+      "node_id": "req:a",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:a",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:a.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:b",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:b",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:b.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:x",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:x",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:x.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:y",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:y",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:y.",
+       "status": "proposed"
+      }
+     }
+    ]
+   },
+   "import": {
+    "dangling_node_refs": null,
+    "skipped_edges": [],
+    "self_loops_kept": null,
+    "faults": null
+   },
+   "detect_defects": {
+    "reply": {
+     "defects": [
+      {
+       "affected_ids": [
+        "req:x",
+        "req:y"
+       ],
+       "category": "contradiction",
+       "id": "heal:9f35693bdd064bb1",
+       "message": "'req:x' and 'req:y' contradict each other",
+       "severity": "warning",
+       "suggested_fix_type": "generate_decision"
+      },
+      {
+       "affected_ids": [
+        "who:owner"
+       ],
+       "category": "orphan_node",
+       "id": "heal:f68e83daaaceaddd",
+       "message": "Contributor 'who:owner' is attached to nothing — nobody owns, authors or approves anything through them, so the design cannot say what this person is here for",
+       "repair_is_a_judgement": "No mechanical repair. Linking this node to something would assert a relationship nobody drew — whether it belongs somewhere, or is a parked thought that correctly governs nothing yet, is a judgement. Deleting the node to clear this finding is the one repair that looks clean and loses the most. IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole. It does not quiet `unthreaded_cluster`, and it does not cover the unproven-capability loop debt.",
+       "severity": "info"
+      }
+     ],
+     "swept": {
+      "coupling_by_level": [],
+      "coverage_note": "5 rule(s) had NOTHING TO EXAMINE and their silence means only that: duplicate, unresolved_setup, circular_dependency, dangling_reference, untriaged_report. Read `rule_populations` and `coupling_by_level` for what was actually walked.",
+      "design_network_nodes": 5,
+      "expected_at_this_phase": [],
+      "isolated_in_walk": 5,
+      "nodes": 6,
+      "parked": [],
+      "rule_populations": [
+       {
+        "examined": 6,
+        "rule": "orphan_node",
+        "unit": "nodes in the graph"
+       },
+       {
+        "examined": 2,
+        "rule": "contradiction",
+        "unit": "CONTRADICTS edges"
+       },
+       {
+        "examined": 0,
+        "rule": "duplicate",
+        "unit": "DUPLICATES edges"
+       },
+       {
+        "examined": 0,
+        "rule": "unresolved_setup",
+        "unit": "ANTICIPATES edges"
+       },
+       {
+        "examined": 5,
+        "rule": "unthreaded_cluster",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 5,
+        "rule": "single_point_of_failure",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 5,
+        "rule": "dead_end",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 0,
+        "rule": "circular_dependency",
+        "unit": "dependency pairs"
+       },
+       {
+        "examined": 0,
+        "rule": "dangling_reference",
+        "unit": "declared node references"
+       },
+       {
+        "examined": 0,
+        "rule": "untriaged_report",
+        "unit": "documents governed by a methodology rule"
+       },
+       {
+        "examined": 8,
+        "rule": "refused_by_schema",
+        "unit": "stored nodes and edges judged by the current schema"
+       }
+      ],
+      "rules": [
+       "orphan_node",
+       "contradiction",
+       "duplicate",
+       "unresolved_setup",
+       "unthreaded_cluster",
+       "single_point_of_failure",
+       "dead_end",
+       "circular_dependency",
+       "dangling_reference",
+       "untriaged_report",
+       "refused_by_schema"
+      ],
+      "suppressed_by_held_open": {},
+      "suppressed_by_parked_idea": {},
+      "suppressed_by_resolution": {}
+     }
+    }
+   }
+  },
+  {
+   "design": "empty",
+   "export": {
+    "content_hash": "sha256:cc4f00384d2d139546a962fa61a514e55c24c5ec6c74931f45966873b988dd44",
+    "edges": [],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Owner"
+      }
+     }
+    ]
+   },
+   "import": {
+    "dangling_node_refs": null,
+    "skipped_edges": [],
+    "self_loops_kept": null,
+    "faults": null
+   },
+   "detect_defects": {
+    "reply": {
+     "defects": [
+      {
+       "affected_ids": [
+        "who:owner"
+       ],
+       "category": "orphan_node",
+       "id": "heal:f68e83daaaceaddd",
+       "message": "Contributor 'who:owner' is attached to nothing — nobody owns, authors or approves anything through them, so the design cannot say what this person is here for",
+       "repair_is_a_judgement": "No mechanical repair. Linking this node to something would assert a relationship nobody drew — whether it belongs somewhere, or is a parked thought that correctly governs nothing yet, is a judgement. Deleting the node to clear this finding is the one repair that looks clean and loses the most. IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole. It does not quiet `unthreaded_cluster`, and it does not cover the unproven-capability loop debt.",
+       "severity": "info"
+      }
+     ],
+     "swept": {
+      "coupling_by_level": [],
+      "coverage_note": "6 rule(s) had NOTHING TO EXAMINE and their silence means only that: contradiction, duplicate, unresolved_setup, circular_dependency, dangling_reference, untriaged_report. Read `rule_populations` and `coupling_by_level` for what was actually walked.",
+      "design_network_nodes": 1,
+      "expected_at_this_phase": [],
+      "isolated_in_walk": 1,
+      "nodes": 1,
+      "parked": [],
+      "rule_populations": [
+       {
+        "examined": 1,
+        "rule": "orphan_node",
+        "unit": "nodes in the graph"
+       },
+       {
+        "examined": 0,
+        "rule": "contradiction",
+        "unit": "CONTRADICTS edges"
+       },
+       {
+        "examined": 0,
+        "rule": "duplicate",
+        "unit": "DUPLICATES edges"
+       },
+       {
+        "examined": 0,
+        "rule": "unresolved_setup",
+        "unit": "ANTICIPATES edges"
+       },
+       {
+        "examined": 1,
+        "rule": "unthreaded_cluster",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 1,
+        "rule": "single_point_of_failure",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 1,
+        "rule": "dead_end",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 0,
+        "rule": "circular_dependency",
+        "unit": "dependency pairs"
+       },
+       {
+        "examined": 0,
+        "rule": "dangling_reference",
+        "unit": "declared node references"
+       },
+       {
+        "examined": 0,
+        "rule": "untriaged_report",
+        "unit": "documents governed by a methodology rule"
+       },
+       {
+        "examined": 1,
+        "rule": "refused_by_schema",
+        "unit": "stored nodes and edges judged by the current schema"
+       }
+      ],
+      "rules": [
+       "orphan_node",
+       "contradiction",
+       "duplicate",
+       "unresolved_setup",
+       "unthreaded_cluster",
+       "single_point_of_failure",
+       "dead_end",
+       "circular_dependency",
+       "dangling_reference",
+       "untriaged_report",
+       "refused_by_schema"
+      ],
+      "suppressed_by_held_open": {},
+      "suppressed_by_parked_idea": {},
+      "suppressed_by_resolution": {}
+     }
+    }
+   }
+  },
+  {
+   "design": "islands",
+   "export": {
+    "content_hash": "sha256:4cbfab6e29d6b2f461b52451ba05ee454b1a909ea300ea7a359a343c5eac404e",
+    "edges": [
+     {
+      "edge_type": "CONTAINS",
+      "from_id": "cmp:asm",
+      "properties": {},
+      "to_id": "cmp:b2"
+     },
+     {
+      "edge_type": "CONTAINS",
+      "from_id": "cmp:asm2",
+      "properties": {},
+      "to_id": "req:x"
+     },
+     {
+      "edge_type": "CONTAINS",
+      "from_id": "cmp:b1",
+      "properties": {},
+      "to_id": "cmp:g1"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "cmp:b1",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "cmp:b2"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "cmp:b2",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "cmp:b3"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "cmp:b3",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "cmp:b4"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "cmp:g1",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "cmp:g2"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "dec:p1",
+      "properties": {},
+      "to_id": "dec:p2"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "req:i5",
+      "properties": {},
+      "to_id": "dec:p3"
+     },
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:i1",
+      "properties": {},
+      "to_id": "req:i1"
+     },
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:i2b",
+      "properties": {},
+      "to_id": "req:i2a"
+     },
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:i2c",
+      "properties": {},
+      "to_id": "req:i2a"
+     },
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:t2",
+      "properties": {},
+      "to_id": "req:t1"
+     },
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:t3",
+      "properties": {},
+      "to_id": "req:t1"
+     },
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:t4",
+      "properties": {},
+      "to_id": "req:t1"
+     }
+    ],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "cap:i1",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:i1.",
+       "name": "Does cap:i1",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cap:i2b",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:i2b.",
+       "name": "Does cap:i2b",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cap:i2c",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:i2c.",
+       "name": "Does cap:i2c",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cap:t2",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:t2.",
+       "name": "Does cap:t2",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cap:t3",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:t3.",
+       "name": "Does cap:t3",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cap:t4",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:t4.",
+       "name": "Does cap:t4",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:asm",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:asm",
+       "provenance": "authored",
+       "purpose": "Holds cmp:asm.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:asm2",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:asm2",
+       "provenance": "authored",
+       "purpose": "Holds cmp:asm2.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:b1",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:b1",
+       "provenance": "authored",
+       "purpose": "Holds cmp:b1.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:b2",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:b2",
+       "provenance": "authored",
+       "purpose": "Holds cmp:b2.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:b3",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:b3",
+       "provenance": "authored",
+       "purpose": "Holds cmp:b3.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:b4",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:b4",
+       "provenance": "authored",
+       "purpose": "Holds cmp:b4.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:g1",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:g1",
+       "provenance": "authored",
+       "purpose": "Holds cmp:g1.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:g2",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:g2",
+       "provenance": "authored",
+       "purpose": "Holds cmp:g2.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:lone",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:lone",
+       "provenance": "authored",
+       "purpose": "Holds cmp:lone.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Owner"
+      }
+     },
+     {
+      "node_id": "dec:p1",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:p1.",
+       "name": "Chose dec:p1",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:p2",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:p2.",
+       "name": "Chose dec:p2",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:p3",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:p3.",
+       "name": "Chose dec:p3",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:i1",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:i1",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:i1.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:i2a",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:i2a",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:i2a.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:i5",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:i5",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:i5.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:t1",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:t1",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:t1.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:x",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:x",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:x.",
+       "status": "proposed"
+      }
+     }
+    ]
+   },
+   "import": {
+    "dangling_node_refs": null,
+    "skipped_edges": [],
+    "self_loops_kept": null,
+    "faults": null
+   },
+   "detect_defects": {
+    "reply": {
+     "defects": [
+      {
+       "affected_ids": [
+        "cmp:g1",
+        "cmp:g2"
+       ],
+       "category": "unthreaded_cluster",
+       "id": "heal:6dc408bbfa3b464b",
+       "message": "2 nodes form a cluster with no traceability edge to the main body. SCOPE OF THIS CHECK: it walked 24 of 24 nodes — Project, epochs, snapshots, change events, facts, fragments, drift events, dimension records and review records are not in the walk, and CONTAINS is not a traceability edge — so these nodes may still be reachable through links it does not follow, and \"cut off here\" is not \"unreachable in the graph\". THE EDGES THAT THREAD, and the only ones: ALLOCATED_TO, CALIBRATED_AGAINST, CLOSES, CONCLUDES, CONSTRAINS, CONSUMES, DECOMPOSES, DEPENDS_ON, DEPLOYED_TO, GATED_ON, GOVERNED_BY, INCLUDES, PART_OF_FLOW, PREMISE_OF, PROVIDES, PUTS_TOGETHER, REALIZES, REQUIRES_RESOURCE, SATISFIES, SCHEDULED_FOR, VERIFIES. A relation drawn with any other edge — CAUSES, CONTRADICTS, EVOLVES_INTO, AUTHORED_BY, DOCUMENTS — joins these records without threading them; a Decision that shapes why one of them exists threads it through GOVERNED_BY",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "cap:i2b",
+        "cap:i2c",
+        "req:i2a"
+       ],
+       "category": "unthreaded_cluster",
+       "id": "heal:96b935f5ca65ab9d",
+       "message": "3 nodes form a cluster with no traceability edge to the main body. SCOPE OF THIS CHECK: it walked 24 of 24 nodes — Project, epochs, snapshots, change events, facts, fragments, drift events, dimension records and review records are not in the walk, and CONTAINS is not a traceability edge — so these nodes may still be reachable through links it does not follow, and \"cut off here\" is not \"unreachable in the graph\". THE EDGES THAT THREAD, and the only ones: ALLOCATED_TO, CALIBRATED_AGAINST, CLOSES, CONCLUDES, CONSTRAINS, CONSUMES, DECOMPOSES, DEPENDS_ON, DEPLOYED_TO, GATED_ON, GOVERNED_BY, INCLUDES, PART_OF_FLOW, PREMISE_OF, PROVIDES, PUTS_TOGETHER, REALIZES, REQUIRES_RESOURCE, SATISFIES, SCHEDULED_FOR, VERIFIES. A relation drawn with any other edge — CAUSES, CONTRADICTS, EVOLVES_INTO, AUTHORED_BY, DOCUMENTS — joins these records without threading them; a Decision that shapes why one of them exists threads it through GOVERNED_BY",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "cap:i1",
+        "req:i1"
+       ],
+       "category": "unthreaded_cluster",
+       "id": "heal:a7207c2caf75402a",
+       "message": "2 nodes form a cluster with no traceability edge to the main body. SCOPE OF THIS CHECK: it walked 24 of 24 nodes — Project, epochs, snapshots, change events, facts, fragments, drift events, dimension records and review records are not in the walk, and CONTAINS is not a traceability edge — so these nodes may still be reachable through links it does not follow, and \"cut off here\" is not \"unreachable in the graph\". THE EDGES THAT THREAD, and the only ones: ALLOCATED_TO, CALIBRATED_AGAINST, CLOSES, CONCLUDES, CONSTRAINS, CONSUMES, DECOMPOSES, DEPENDS_ON, DEPLOYED_TO, GATED_ON, GOVERNED_BY, INCLUDES, PART_OF_FLOW, PREMISE_OF, PROVIDES, PUTS_TOGETHER, REALIZES, REQUIRES_RESOURCE, SATISFIES, SCHEDULED_FOR, VERIFIES. A relation drawn with any other edge — CAUSES, CONTRADICTS, EVOLVES_INTO, AUTHORED_BY, DOCUMENTS — joins these records without threading them; a Decision that shapes why one of them exists threads it through GOVERNED_BY",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "cmp:asm2"
+       ],
+       "category": "dead_end",
+       "id": "heal:cd8fa3536361454e",
+       "message": "component 'cmp:asm2' is not connected to anything",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "dec:p3",
+        "req:i5"
+       ],
+       "category": "unthreaded_cluster",
+       "id": "heal:d1616b5d988be4bb",
+       "message": "2 nodes form a cluster with no traceability edge to the main body. SCOPE OF THIS CHECK: it walked 24 of 24 nodes — Project, epochs, snapshots, change events, facts, fragments, drift events, dimension records and review records are not in the walk, and CONTAINS is not a traceability edge — so these nodes may still be reachable through links it does not follow, and \"cut off here\" is not \"unreachable in the graph\". THE EDGES THAT THREAD, and the only ones: ALLOCATED_TO, CALIBRATED_AGAINST, CLOSES, CONCLUDES, CONSTRAINS, CONSUMES, DECOMPOSES, DEPENDS_ON, DEPLOYED_TO, GATED_ON, GOVERNED_BY, INCLUDES, PART_OF_FLOW, PREMISE_OF, PROVIDES, PUTS_TOGETHER, REALIZES, REQUIRES_RESOURCE, SATISFIES, SCHEDULED_FOR, VERIFIES. A relation drawn with any other edge — CAUSES, CONTRADICTS, EVOLVES_INTO, AUTHORED_BY, DOCUMENTS — joins these records without threading them; a Decision that shapes why one of them exists threads it through GOVERNED_BY",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "cmp:b1",
+        "cmp:b2",
+        "cmp:b3",
+        "cmp:b4"
+       ],
+       "category": "unthreaded_cluster",
+       "id": "heal:e392c9d93fd44fb6",
+       "message": "4 nodes form a cluster with no traceability edge to the main body. SCOPE OF THIS CHECK: it walked 24 of 24 nodes — Project, epochs, snapshots, change events, facts, fragments, drift events, dimension records and review records are not in the walk, and CONTAINS is not a traceability edge — so these nodes may still be reachable through links it does not follow, and \"cut off here\" is not \"unreachable in the graph\". THE EDGES THAT THREAD, and the only ones: ALLOCATED_TO, CALIBRATED_AGAINST, CLOSES, CONCLUDES, CONSTRAINS, CONSUMES, DECOMPOSES, DEPENDS_ON, DEPLOYED_TO, GATED_ON, GOVERNED_BY, INCLUDES, PART_OF_FLOW, PREMISE_OF, PROVIDES, PUTS_TOGETHER, REALIZES, REQUIRES_RESOURCE, SATISFIES, SCHEDULED_FOR, VERIFIES. A relation drawn with any other edge — CAUSES, CONTRADICTS, EVOLVES_INTO, AUTHORED_BY, DOCUMENTS — joins these records without threading them; a Decision that shapes why one of them exists threads it through GOVERNED_BY",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "cmp:lone"
+       ],
+       "category": "orphan_node",
+       "id": "heal:e60d54e860322a2e",
+       "message": "Component 'cmp:lone' is attached to nothing — it holds no capability, provides and consumes no interface, and sits in no containment, so it is a part of nothing",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "cmp:lone"
+       ],
+       "category": "dead_end",
+       "id": "heal:eda58df9f37aceb1",
+       "message": "component 'cmp:lone' is not connected to anything",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "who:owner"
+       ],
+       "category": "orphan_node",
+       "id": "heal:f68e83daaaceaddd",
+       "message": "Contributor 'who:owner' is attached to nothing — nobody owns, authors or approves anything through them, so the design cannot say what this person is here for",
+       "severity": "info"
+      }
+     ],
+     "repair_is_a_judgement": {
+      "dead_end": "No mechanical repair. Wiring this component to something would invent a coupling; whether it is genuinely standalone or was left unwired by mistake is a judgement.",
+      "orphan_node": "No mechanical repair. Linking this node to something would assert a relationship nobody drew — whether it belongs somewhere, or is a parked thought that correctly governs nothing yet, is a judgement. Deleting the node to clear this finding is the one repair that looks clean and loses the most. IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole. It does not quiet `unthreaded_cluster`, and it does not cover the unproven-capability loop debt.",
+      "unthreaded_cluster": "No mechanical repair. Connecting this cluster would assert relationships nobody stated, which is worse than the finding: whether the separation is an accident or deliberate is a judgement, and only a person holds it."
+     },
+     "repair_note_is_per_category": "`repair_is_a_judgement` above is keyed by `category` and is sent ONCE rather than repeated on every finding — on this design that field was over half the reply, 3 distinct paragraphs across 50 rows. Read it as `row.repair_is_a_judgement ?? repair_is_a_judgement[row.category]`: a row keeps its own text whenever that text differs from the one its category holds, so the fallback is never wrong. NOTHING IS WITHHELD HERE — no list shortened, no prose truncated; the same words are simply not sent fifty times.",
+     "swept": {
+      "coupling_by_level": [
+       {
+        "components": 9,
+        "coupled_pairs": 4,
+        "level": "component"
+       }
+      ],
+      "coverage_note": "5 rule(s) had NOTHING TO EXAMINE and their silence means only that: contradiction, duplicate, unresolved_setup, dangling_reference, untriaged_report. Read `rule_populations` and `coupling_by_level` for what was actually walked.",
+      "design_network_nodes": 24,
+      "expected_at_this_phase": [],
+      "isolated_in_walk": 5,
+      "nodes": 24,
+      "parked": [],
+      "rule_populations": [
+       {
+        "examined": 24,
+        "rule": "orphan_node",
+        "unit": "nodes in the graph"
+       },
+       {
+        "examined": 0,
+        "rule": "contradiction",
+        "unit": "CONTRADICTS edges"
+       },
+       {
+        "examined": 0,
+        "rule": "duplicate",
+        "unit": "DUPLICATES edges"
+       },
+       {
+        "examined": 0,
+        "rule": "unresolved_setup",
+        "unit": "ANTICIPATES edges"
+       },
+       {
+        "examined": 24,
+        "rule": "unthreaded_cluster",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 24,
+        "rule": "single_point_of_failure",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 24,
+        "rule": "dead_end",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 4,
+        "rule": "circular_dependency",
+        "unit": "dependency pairs"
+       },
+       {
+        "examined": 0,
+        "rule": "dangling_reference",
+        "unit": "declared node references"
+       },
+       {
+        "examined": 0,
+        "rule": "untriaged_report",
+        "unit": "documents governed by a methodology rule"
+       },
+       {
+        "examined": 39,
+        "rule": "refused_by_schema",
+        "unit": "stored nodes and edges judged by the current schema"
+       }
+      ],
+      "rules": [
+       "orphan_node",
+       "contradiction",
+       "duplicate",
+       "unresolved_setup",
+       "unthreaded_cluster",
+       "single_point_of_failure",
+       "dead_end",
+       "circular_dependency",
+       "dangling_reference",
+       "untriaged_report",
+       "refused_by_schema"
+      ],
+      "suppressed_by_held_open": {},
+      "suppressed_by_parked_idea": {
+       "unthreaded_cluster": 1
+      },
+      "suppressed_by_resolution": {}
+     }
+    }
+   }
+  },
+  {
+   "design": "parts",
+   "export": {
+    "content_hash": "sha256:e63e7f22a1486d674cd9205ba7f4f7d7f7e98a6c195336a7ba70aa72d08bf1e5",
+    "edges": [
+     {
+      "edge_type": "CONSUMES",
+      "from_id": "cmp:b",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "ifc:r"
+     },
+     {
+      "edge_type": "CONSUMES",
+      "from_id": "cmp:d",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "ifc:lib"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "cmp:x",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "cmp:hub"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "cmp:x2",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "cmp:hub2"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "cmp:y",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "cmp:hub"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "cmp:y2",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "cmp:hub2"
+     },
+     {
+      "edge_type": "PROVIDES",
+      "from_id": "cmp:a",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "ifc:r"
+     },
+     {
+      "edge_type": "PROVIDES",
+      "from_id": "cmp:c",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "ifc:lib"
+     },
+     {
+      "edge_type": "PROVIDES",
+      "from_id": "cmp:hub",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "ifc:lib2"
+     },
+     {
+      "edge_type": "REALIZES",
+      "from_id": "art:a",
+      "properties": {
+       "conformance": "unchecked"
+      },
+      "to_id": "cmp:a"
+     },
+     {
+      "edge_type": "REALIZES",
+      "from_id": "art:b",
+      "properties": {
+       "conformance": "unchecked"
+      },
+      "to_id": "cmp:b"
+     },
+     {
+      "edge_type": "REALIZES",
+      "from_id": "art:c",
+      "properties": {
+       "conformance": "unchecked"
+      },
+      "to_id": "cmp:c"
+     },
+     {
+      "edge_type": "REALIZES",
+      "from_id": "art:d",
+      "properties": {
+       "conformance": "unchecked"
+      },
+      "to_id": "cmp:d"
+     },
+     {
+      "edge_type": "REALIZES",
+      "from_id": "art:j",
+      "properties": {
+       "conformance": "unchecked"
+      },
+      "to_id": "cmp:j1"
+     },
+     {
+      "edge_type": "REALIZES",
+      "from_id": "art:j",
+      "properties": {
+       "conformance": "unchecked"
+      },
+      "to_id": "cmp:j2"
+     },
+     {
+      "edge_type": "REALIZES",
+      "from_id": "art:j1",
+      "properties": {
+       "conformance": "unchecked"
+      },
+      "to_id": "cmp:j1"
+     },
+     {
+      "edge_type": "REALIZES",
+      "from_id": "art:j2",
+      "properties": {
+       "conformance": "unchecked"
+      },
+      "to_id": "cmp:j2"
+     },
+     {
+      "edge_type": "REALIZES",
+      "from_id": "art:q1",
+      "properties": {
+       "conformance": "unchecked"
+      },
+      "to_id": "cmp:q1"
+     },
+     {
+      "edge_type": "REALIZES",
+      "from_id": "art:q2",
+      "properties": {
+       "conformance": "unchecked"
+      },
+      "to_id": "cmp:q2"
+     },
+     {
+      "edge_type": "REALIZES",
+      "from_id": "art:x",
+      "properties": {
+       "conformance": "unchecked"
+      },
+      "to_id": "cmp:x"
+     },
+     {
+      "edge_type": "REALIZES",
+      "from_id": "art:x2",
+      "properties": {
+       "conformance": "unchecked"
+      },
+      "to_id": "cmp:x2"
+     },
+     {
+      "edge_type": "REALIZES",
+      "from_id": "art:y",
+      "properties": {
+       "conformance": "unchecked"
+      },
+      "to_id": "cmp:y"
+     },
+     {
+      "edge_type": "REALIZES",
+      "from_id": "art:y2",
+      "properties": {
+       "conformance": "unchecked"
+      },
+      "to_id": "cmp:y2"
+     },
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cmp:q1",
+      "properties": {},
+      "to_id": "req:q"
+     },
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cmp:q2",
+      "properties": {},
+      "to_id": "req:q"
+     }
+    ],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "art:a",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/art:a",
+       "name": "File art:a"
+      }
+     },
+     {
+      "node_id": "art:b",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/art:b",
+       "name": "File art:b"
+      }
+     },
+     {
+      "node_id": "art:c",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/art:c",
+       "name": "File art:c"
+      }
+     },
+     {
+      "node_id": "art:d",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/art:d",
+       "name": "File art:d"
+      }
+     },
+     {
+      "node_id": "art:j",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/art:j",
+       "name": "File art:j"
+      }
+     },
+     {
+      "node_id": "art:j1",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/art:j1",
+       "name": "File art:j1"
+      }
+     },
+     {
+      "node_id": "art:j2",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/art:j2",
+       "name": "File art:j2"
+      }
+     },
+     {
+      "node_id": "art:q1",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/art:q1",
+       "name": "File art:q1"
+      }
+     },
+     {
+      "node_id": "art:q2",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/art:q2",
+       "name": "File art:q2"
+      }
+     },
+     {
+      "node_id": "art:x",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/art:x",
+       "name": "File art:x"
+      }
+     },
+     {
+      "node_id": "art:x2",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/art:x2",
+       "name": "File art:x2"
+      }
+     },
+     {
+      "node_id": "art:y",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/art:y",
+       "name": "File art:y"
+      }
+     },
+     {
+      "node_id": "art:y2",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/art:y2",
+       "name": "File art:y2"
+      }
+     },
+     {
+      "node_id": "cmp:a",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:a",
+       "provenance": "authored",
+       "purpose": "Holds cmp:a.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:b",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:b",
+       "provenance": "authored",
+       "purpose": "Holds cmp:b.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:c",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:c",
+       "provenance": "authored",
+       "purpose": "Holds cmp:c.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:d",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:d",
+       "provenance": "authored",
+       "purpose": "Holds cmp:d.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:hub",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:hub",
+       "provenance": "authored",
+       "purpose": "Holds cmp:hub.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:hub2",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:hub2",
+       "provenance": "authored",
+       "purpose": "Holds cmp:hub2.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:j1",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:j1",
+       "provenance": "authored",
+       "purpose": "Holds cmp:j1.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:j2",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:j2",
+       "provenance": "authored",
+       "purpose": "Holds cmp:j2.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:q1",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:q1",
+       "provenance": "authored",
+       "purpose": "Holds cmp:q1.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:q2",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:q2",
+       "provenance": "authored",
+       "purpose": "Holds cmp:q2.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:x",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:x",
+       "provenance": "authored",
+       "purpose": "Holds cmp:x.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:x2",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:x2",
+       "provenance": "authored",
+       "purpose": "Holds cmp:x2.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:y",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:y",
+       "provenance": "authored",
+       "purpose": "Holds cmp:y.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:y2",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:y2",
+       "provenance": "authored",
+       "purpose": "Holds cmp:y2.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Owner"
+      }
+     },
+     {
+      "node_id": "ifc:lib",
+      "node_type": "Interface",
+      "properties": {
+       "auth": "unspecified",
+       "description": "Carries ifc:lib.",
+       "designation": "internal",
+       "medium": "library",
+       "name": "Contract ifc:lib",
+       "paradigm": "unspecified",
+       "payload_format": "unspecified",
+       "provenance": "authored",
+       "transport_security": "unspecified"
+      }
+     },
+     {
+      "node_id": "ifc:lib2",
+      "node_type": "Interface",
+      "properties": {
+       "auth": "unspecified",
+       "description": "Carries ifc:lib2.",
+       "designation": "internal",
+       "medium": "data",
+       "name": "Contract ifc:lib2",
+       "paradigm": "unspecified",
+       "payload_format": "unspecified",
+       "provenance": "authored",
+       "transport_security": "unspecified"
+      }
+     },
+     {
+      "node_id": "ifc:r",
+      "node_type": "Interface",
+      "properties": {
+       "auth": "unspecified",
+       "description": "Carries ifc:r.",
+       "designation": "internal",
+       "medium": "unspecified",
+       "name": "Contract ifc:r",
+       "paradigm": "unspecified",
+       "payload_format": "unspecified",
+       "provenance": "authored",
+       "transport_security": "unspecified"
+      }
+     },
+     {
+      "node_id": "req:q",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:q",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:q.",
+       "status": "proposed"
+      }
+     }
+    ]
+   },
+   "import": {
+    "dangling_node_refs": null,
+    "skipped_edges": [],
+    "self_loops_kept": null,
+    "faults": null
+   },
+   "detect_defects": {
+    "reply": {
+     "defects": [
+      {
+       "affected_ids": [
+        "art:q1",
+        "art:q2",
+        "cmp:q1",
+        "cmp:q2",
+        "req:q"
+       ],
+       "category": "unthreaded_cluster",
+       "id": "heal:0c0bd2dbe429ca71",
+       "message": "5 nodes form a cluster with no traceability edge to the main body. SCOPE OF THIS CHECK: it walked 32 of 32 nodes — Project, epochs, snapshots, change events, facts, fragments, drift events, dimension records and review records are not in the walk, and CONTAINS is not a traceability edge — so these nodes may still be reachable through links it does not follow, and \"cut off here\" is not \"unreachable in the graph\". THE EDGES THAT THREAD, and the only ones: ALLOCATED_TO, CALIBRATED_AGAINST, CLOSES, CONCLUDES, CONSTRAINS, CONSUMES, DECOMPOSES, DEPENDS_ON, DEPLOYED_TO, GATED_ON, GOVERNED_BY, INCLUDES, PART_OF_FLOW, PREMISE_OF, PROVIDES, PUTS_TOGETHER, REALIZES, REQUIRES_RESOURCE, SATISFIES, SCHEDULED_FOR, VERIFIES. A relation drawn with any other edge — CAUSES, CONTRADICTS, EVOLVES_INTO, AUTHORED_BY, DOCUMENTS — joins these records without threading them; a Decision that shapes why one of them exists threads it through GOVERNED_BY",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "art:j",
+        "art:j1",
+        "art:j2",
+        "cmp:j1",
+        "cmp:j2"
+       ],
+       "category": "unthreaded_cluster",
+       "id": "heal:12a865e6953ed82d",
+       "message": "5 nodes form a cluster with no traceability edge to the main body. SCOPE OF THIS CHECK: it walked 32 of 32 nodes — Project, epochs, snapshots, change events, facts, fragments, drift events, dimension records and review records are not in the walk, and CONTAINS is not a traceability edge — so these nodes may still be reachable through links it does not follow, and \"cut off here\" is not \"unreachable in the graph\". THE EDGES THAT THREAD, and the only ones: ALLOCATED_TO, CALIBRATED_AGAINST, CLOSES, CONCLUDES, CONSTRAINS, CONSUMES, DECOMPOSES, DEPENDS_ON, DEPLOYED_TO, GATED_ON, GOVERNED_BY, INCLUDES, PART_OF_FLOW, PREMISE_OF, PROVIDES, PUTS_TOGETHER, REALIZES, REQUIRES_RESOURCE, SATISFIES, SCHEDULED_FOR, VERIFIES. A relation drawn with any other edge — CAUSES, CONTRADICTS, EVOLVES_INTO, AUTHORED_BY, DOCUMENTS — joins these records without threading them; a Decision that shapes why one of them exists threads it through GOVERNED_BY",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "art:c",
+        "art:d",
+        "cmp:c",
+        "cmp:d",
+        "ifc:lib"
+       ],
+       "category": "unthreaded_cluster",
+       "id": "heal:69f757635d4c2807",
+       "message": "5 nodes form a cluster with no traceability edge to the main body. SCOPE OF THIS CHECK: it walked 32 of 32 nodes — Project, epochs, snapshots, change events, facts, fragments, drift events, dimension records and review records are not in the walk, and CONTAINS is not a traceability edge — so these nodes may still be reachable through links it does not follow, and \"cut off here\" is not \"unreachable in the graph\". THE EDGES THAT THREAD, and the only ones: ALLOCATED_TO, CALIBRATED_AGAINST, CLOSES, CONCLUDES, CONSTRAINS, CONSUMES, DECOMPOSES, DEPENDS_ON, DEPLOYED_TO, GATED_ON, GOVERNED_BY, INCLUDES, PART_OF_FLOW, PREMISE_OF, PROVIDES, PUTS_TOGETHER, REALIZES, REQUIRES_RESOURCE, SATISFIES, SCHEDULED_FOR, VERIFIES. A relation drawn with any other edge — CAUSES, CONTRADICTS, EVOLVES_INTO, AUTHORED_BY, DOCUMENTS — joins these records without threading them; a Decision that shapes why one of them exists threads it through GOVERNED_BY",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "art:x2",
+        "art:y2",
+        "cmp:hub2",
+        "cmp:x2",
+        "cmp:y2"
+       ],
+       "category": "unthreaded_cluster",
+       "id": "heal:b36085536a266e2f",
+       "message": "5 nodes form a cluster with no traceability edge to the main body. SCOPE OF THIS CHECK: it walked 32 of 32 nodes — Project, epochs, snapshots, change events, facts, fragments, drift events, dimension records and review records are not in the walk, and CONTAINS is not a traceability edge — so these nodes may still be reachable through links it does not follow, and \"cut off here\" is not \"unreachable in the graph\". THE EDGES THAT THREAD, and the only ones: ALLOCATED_TO, CALIBRATED_AGAINST, CLOSES, CONCLUDES, CONSTRAINS, CONSUMES, DECOMPOSES, DEPENDS_ON, DEPLOYED_TO, GATED_ON, GOVERNED_BY, INCLUDES, PART_OF_FLOW, PREMISE_OF, PROVIDES, PUTS_TOGETHER, REALIZES, REQUIRES_RESOURCE, SATISFIES, SCHEDULED_FOR, VERIFIES. A relation drawn with any other edge — CAUSES, CONTRADICTS, EVOLVES_INTO, AUTHORED_BY, DOCUMENTS — joins these records without threading them; a Decision that shapes why one of them exists threads it through GOVERNED_BY",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "cmp:hub2"
+       ],
+       "category": "single_point_of_failure",
+       "id": "heal:c14cc7c160490e1a",
+       "message": "every path between subsystems routes through 'cmp:hub2' — a single point of failure",
+       "severity": "warning",
+       "suggested_fix_type": "add_redundancy"
+      },
+      {
+       "affected_ids": [
+        "art:a",
+        "art:b",
+        "cmp:a",
+        "cmp:b",
+        "ifc:r"
+       ],
+       "category": "unthreaded_cluster",
+       "id": "heal:df2aeb70747a723a",
+       "message": "5 nodes form a cluster with no traceability edge to the main body. SCOPE OF THIS CHECK: it walked 32 of 32 nodes — Project, epochs, snapshots, change events, facts, fragments, drift events, dimension records and review records are not in the walk, and CONTAINS is not a traceability edge — so these nodes may still be reachable through links it does not follow, and \"cut off here\" is not \"unreachable in the graph\". THE EDGES THAT THREAD, and the only ones: ALLOCATED_TO, CALIBRATED_AGAINST, CLOSES, CONCLUDES, CONSTRAINS, CONSUMES, DECOMPOSES, DEPENDS_ON, DEPLOYED_TO, GATED_ON, GOVERNED_BY, INCLUDES, PART_OF_FLOW, PREMISE_OF, PROVIDES, PUTS_TOGETHER, REALIZES, REQUIRES_RESOURCE, SATISFIES, SCHEDULED_FOR, VERIFIES. A relation drawn with any other edge — CAUSES, CONTRADICTS, EVOLVES_INTO, AUTHORED_BY, DOCUMENTS — joins these records without threading them; a Decision that shapes why one of them exists threads it through GOVERNED_BY",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "ifc:r"
+       ],
+       "category": "single_point_of_failure",
+       "id": "heal:f324f477ce8d8481",
+       "message": "every path between subsystems routes through 'ifc:r' — a single point of failure",
+       "severity": "warning",
+       "suggested_fix_type": "add_redundancy"
+      },
+      {
+       "affected_ids": [
+        "who:owner"
+       ],
+       "category": "orphan_node",
+       "id": "heal:f68e83daaaceaddd",
+       "message": "Contributor 'who:owner' is attached to nothing — nobody owns, authors or approves anything through them, so the design cannot say what this person is here for",
+       "repair_is_a_judgement": "No mechanical repair. Linking this node to something would assert a relationship nobody drew — whether it belongs somewhere, or is a parked thought that correctly governs nothing yet, is a judgement. Deleting the node to clear this finding is the one repair that looks clean and loses the most. IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole. It does not quiet `unthreaded_cluster`, and it does not cover the unproven-capability loop debt.",
+       "severity": "info"
+      }
+     ],
+     "repair_is_a_judgement": {
+      "unthreaded_cluster": "No mechanical repair. Connecting this cluster would assert relationships nobody stated, which is worse than the finding: whether the separation is an accident or deliberate is a judgement, and only a person holds it."
+     },
+     "repair_note_is_per_category": "`repair_is_a_judgement` above is keyed by `category` and is sent ONCE rather than repeated on every finding — on this design that field was over half the reply, 3 distinct paragraphs across 50 rows. Read it as `row.repair_is_a_judgement ?? repair_is_a_judgement[row.category]`: a row keeps its own text whenever that text differs from the one its category holds, so the fallback is never wrong. NOTHING IS WITHHELD HERE — no list shortened, no prose truncated; the same words are simply not sent fifty times.",
+     "swept": {
+      "coupling_by_level": [
+       {
+        "components": 14,
+        "coupled_pairs": 6,
+        "level": "component"
+       }
+      ],
+      "coverage_note": "5 rule(s) had NOTHING TO EXAMINE and their silence means only that: contradiction, duplicate, unresolved_setup, dangling_reference, untriaged_report. Read `rule_populations` and `coupling_by_level` for what was actually walked.",
+      "design_network_nodes": 32,
+      "expected_at_this_phase": [],
+      "isolated_in_walk": 1,
+      "nodes": 32,
+      "parked": [],
+      "rule_populations": [
+       {
+        "examined": 32,
+        "rule": "orphan_node",
+        "unit": "nodes in the graph"
+       },
+       {
+        "examined": 0,
+        "rule": "contradiction",
+        "unit": "CONTRADICTS edges"
+       },
+       {
+        "examined": 0,
+        "rule": "duplicate",
+        "unit": "DUPLICATES edges"
+       },
+       {
+        "examined": 0,
+        "rule": "unresolved_setup",
+        "unit": "ANTICIPATES edges"
+       },
+       {
+        "examined": 32,
+        "rule": "unthreaded_cluster",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 32,
+        "rule": "single_point_of_failure",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 32,
+        "rule": "dead_end",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 6,
+        "rule": "circular_dependency",
+        "unit": "dependency pairs"
+       },
+       {
+        "examined": 0,
+        "rule": "dangling_reference",
+        "unit": "declared node references"
+       },
+       {
+        "examined": 0,
+        "rule": "untriaged_report",
+        "unit": "documents governed by a methodology rule"
+       },
+       {
+        "examined": 57,
+        "rule": "refused_by_schema",
+        "unit": "stored nodes and edges judged by the current schema"
+       }
+      ],
+      "rules": [
+       "orphan_node",
+       "contradiction",
+       "duplicate",
+       "unresolved_setup",
+       "unthreaded_cluster",
+       "single_point_of_failure",
+       "dead_end",
+       "circular_dependency",
+       "dangling_reference",
+       "untriaged_report",
+       "refused_by_schema"
+      ],
+      "suppressed_by_held_open": {},
+      "suppressed_by_parked_idea": {},
+      "suppressed_by_resolution": {}
+     }
+    }
+   }
+  },
+  {
+   "design": "loops",
+   "export": {
+    "content_hash": "sha256:8f07181f27bf5f8eb7fdbfb9103b5030c3d650de6eccb2f1c101ae928557a979",
+    "edges": [
+     {
+      "edge_type": "CONSUMES",
+      "from_id": "cmp:m1",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "ifc:midi"
+     },
+     {
+      "edge_type": "CONSUMES",
+      "from_id": "cmp:m2",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "ifc:midi"
+     },
+     {
+      "edge_type": "CONSUMES",
+      "from_id": "cmp:r",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "ifc:mid"
+     },
+     {
+      "edge_type": "CONSUMES",
+      "from_id": "cmp:s1",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "ifc:api2"
+     },
+     {
+      "edge_type": "CONSUMES",
+      "from_id": "cmp:s2",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "ifc:api1"
+     },
+     {
+      "edge_type": "CONSUMES",
+      "from_id": "cmp:t",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "ifc:wav"
+     },
+     {
+      "edge_type": "CONSUMES",
+      "from_id": "cmp:x2",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "ifc:q"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "cap:c1",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "cap:c2"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "cap:c2",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "cap:c1"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "cmp:d1",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "cmp:d2"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "cmp:d2",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "cmp:d1"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "cmp:d2",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "cmp:d3"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "cmp:d3",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "cmp:d1"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "cmp:e1",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "cmp:e2"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "cmp:e1",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "cmp:e3"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "cmp:e2",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "cmp:e3"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "cmp:e3",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "cmp:e1"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "cmp:e3",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "cmp:e2"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "cmp:self",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "cmp:self"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "cmp:x1",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "cmp:x2"
+     },
+     {
+      "edge_type": "PROVIDES",
+      "from_id": "cmp:m1",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "ifc:midi"
+     },
+     {
+      "edge_type": "PROVIDES",
+      "from_id": "cmp:m2",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "ifc:midi"
+     },
+     {
+      "edge_type": "PROVIDES",
+      "from_id": "cmp:r",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "ifc:wav"
+     },
+     {
+      "edge_type": "PROVIDES",
+      "from_id": "cmp:s1",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "ifc:api1"
+     },
+     {
+      "edge_type": "PROVIDES",
+      "from_id": "cmp:s2",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "ifc:api2"
+     },
+     {
+      "edge_type": "PROVIDES",
+      "from_id": "cmp:t",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "ifc:mid"
+     },
+     {
+      "edge_type": "PROVIDES",
+      "from_id": "cmp:x1",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "ifc:q"
+     }
+    ],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "cap:c1",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:c1.",
+       "name": "Does cap:c1",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cap:c2",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:c2.",
+       "name": "Does cap:c2",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:d1",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:d1",
+       "provenance": "authored",
+       "purpose": "Holds cmp:d1.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:d2",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:d2",
+       "provenance": "authored",
+       "purpose": "Holds cmp:d2.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:d3",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:d3",
+       "provenance": "authored",
+       "purpose": "Holds cmp:d3.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:e1",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:e1",
+       "provenance": "authored",
+       "purpose": "Holds cmp:e1.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:e2",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:e2",
+       "provenance": "authored",
+       "purpose": "Holds cmp:e2.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:e3",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:e3",
+       "provenance": "authored",
+       "purpose": "Holds cmp:e3.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:m1",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:m1",
+       "provenance": "authored",
+       "purpose": "Holds cmp:m1.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:m2",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:m2",
+       "provenance": "authored",
+       "purpose": "Holds cmp:m2.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:r",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:r",
+       "provenance": "authored",
+       "purpose": "Holds cmp:r.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:s1",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:s1",
+       "provenance": "authored",
+       "purpose": "Holds cmp:s1.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:s2",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:s2",
+       "provenance": "authored",
+       "purpose": "Holds cmp:s2.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:self",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:self",
+       "provenance": "authored",
+       "purpose": "Holds cmp:self.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:t",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:t",
+       "provenance": "authored",
+       "purpose": "Holds cmp:t.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:x1",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:x1",
+       "provenance": "authored",
+       "purpose": "Holds cmp:x1.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:x2",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:x2",
+       "provenance": "authored",
+       "purpose": "Holds cmp:x2.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Owner"
+      }
+     },
+     {
+      "node_id": "ifc:api1",
+      "node_type": "Interface",
+      "properties": {
+       "auth": "unspecified",
+       "description": "Carries ifc:api1.",
+       "designation": "internal",
+       "medium": "REST",
+       "name": "Contract ifc:api1",
+       "paradigm": "unspecified",
+       "payload_format": "unspecified",
+       "provenance": "authored",
+       "transport_security": "unspecified"
+      }
+     },
+     {
+      "node_id": "ifc:api2",
+      "node_type": "Interface",
+      "properties": {
+       "auth": "unspecified",
+       "description": "Carries ifc:api2.",
+       "designation": "internal",
+       "medium": "unspecified",
+       "name": "Contract ifc:api2",
+       "paradigm": "unspecified",
+       "payload_format": "unspecified",
+       "provenance": "authored",
+       "transport_security": "unspecified"
+      }
+     },
+     {
+      "node_id": "ifc:mid",
+      "node_type": "Interface",
+      "properties": {
+       "auth": "unspecified",
+       "description": "Carries ifc:mid.",
+       "designation": "internal",
+       "medium": "library",
+       "name": "Contract ifc:mid",
+       "paradigm": "unspecified",
+       "payload_format": "unspecified",
+       "provenance": "authored",
+       "transport_security": "unspecified"
+      }
+     },
+     {
+      "node_id": "ifc:midi",
+      "node_type": "Interface",
+      "properties": {
+       "auth": "unspecified",
+       "description": "Carries ifc:midi.",
+       "designation": "internal",
+       "medium": "data",
+       "name": "Contract ifc:midi",
+       "paradigm": "unspecified",
+       "payload_format": "unspecified",
+       "provenance": "authored",
+       "transport_security": "unspecified"
+      }
+     },
+     {
+      "node_id": "ifc:q",
+      "node_type": "Interface",
+      "properties": {
+       "auth": "unspecified",
+       "description": "Carries ifc:q.",
+       "designation": "internal",
+       "medium": "data",
+       "name": "Contract ifc:q",
+       "paradigm": "unspecified",
+       "payload_format": "unspecified",
+       "provenance": "authored",
+       "transport_security": "unspecified"
+      }
+     },
+     {
+      "node_id": "ifc:wav",
+      "node_type": "Interface",
+      "properties": {
+       "auth": "unspecified",
+       "description": "Carries ifc:wav.",
+       "designation": "internal",
+       "medium": "data",
+       "name": "Contract ifc:wav",
+       "paradigm": "unspecified",
+       "payload_format": "unspecified",
+       "provenance": "authored",
+       "transport_security": "unspecified"
+      }
+     }
+    ]
+   },
+   "import": {
+    "dangling_node_refs": null,
+    "skipped_edges": [],
+    "self_loops_kept": [
+     "DEPENDS_ON cmp:self -> cmp:self (a relation that cannot hold from a node to itself, kept as the document holds it; remove it with delete_edge)"
+    ],
+    "faults": null
+   },
+   "detect_defects": {
+    "reply": {
+     "defects": [
+      {
+       "affected_ids": [
+        "cmp:x1",
+        "cmp:x2"
+       ],
+       "category": "circular_dependency",
+       "id": "heal:01d59455e77867df",
+       "message": "circular dependency: cmp:x1 → cmp:x2 → cmp:x1 — mixed: direct DEPENDS_ON edges and contracts via ifc:q",
+       "severity": "critical",
+       "suggested_fix_type": "break_cycle"
+      },
+      {
+       "affected_ids": [
+        "cmp:self"
+       ],
+       "category": "circular_dependency",
+       "id": "heal:01f6e2d9385ef8cc",
+       "message": "circular dependency: 'cmp:self' depends on itself — every hop is a direct DEPENDS_ON edge",
+       "severity": "critical",
+       "suggested_fix_type": "break_cycle"
+      },
+      {
+       "affected_ids": [
+        "cmp:x1",
+        "cmp:x2",
+        "ifc:q"
+       ],
+       "category": "unthreaded_cluster",
+       "id": "heal:0307dbeb5a49d44c",
+       "message": "3 nodes form a cluster with no traceability edge to the main body. SCOPE OF THIS CHECK: it walked 24 of 24 nodes — Project, epochs, snapshots, change events, facts, fragments, drift events, dimension records and review records are not in the walk, and CONTAINS is not a traceability edge — so these nodes may still be reachable through links it does not follow, and \"cut off here\" is not \"unreachable in the graph\". THE EDGES THAT THREAD, and the only ones: ALLOCATED_TO, CALIBRATED_AGAINST, CLOSES, CONCLUDES, CONSTRAINS, CONSUMES, DECOMPOSES, DEPENDS_ON, DEPLOYED_TO, GATED_ON, GOVERNED_BY, INCLUDES, PART_OF_FLOW, PREMISE_OF, PROVIDES, PUTS_TOGETHER, REALIZES, REQUIRES_RESOURCE, SATISFIES, SCHEDULED_FOR, VERIFIES. A relation drawn with any other edge — CAUSES, CONTRADICTS, EVOLVES_INTO, AUTHORED_BY, DOCUMENTS — joins these records without threading them; a Decision that shapes why one of them exists threads it through GOVERNED_BY",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "cmp:s1",
+        "cmp:s2"
+       ],
+       "category": "circular_dependency",
+       "id": "heal:1f4ee2079368b509",
+       "message": "circular dependency: cmp:s1 → cmp:s2 → cmp:s1 — every hop is a contract via ifc:api1, ifc:api2; no DEPENDS_ON edge is involved",
+       "severity": "critical",
+       "suggested_fix_type": "break_cycle"
+      },
+      {
+       "affected_ids": [
+        "cap:c1",
+        "cap:c2"
+       ],
+       "category": "circular_dependency",
+       "id": "heal:585e787287ccbbb9",
+       "message": "circular dependency: cap:c1 → cap:c2 → cap:c1 — every hop is a direct DEPENDS_ON edge",
+       "severity": "critical",
+       "suggested_fix_type": "break_cycle"
+      },
+      {
+       "affected_ids": [
+        "cmp:m1",
+        "cmp:m2",
+        "ifc:midi"
+       ],
+       "category": "unthreaded_cluster",
+       "id": "heal:5c5c3ef79610376a",
+       "message": "3 nodes form a cluster with no traceability edge to the main body. SCOPE OF THIS CHECK: it walked 24 of 24 nodes — Project, epochs, snapshots, change events, facts, fragments, drift events, dimension records and review records are not in the walk, and CONTAINS is not a traceability edge — so these nodes may still be reachable through links it does not follow, and \"cut off here\" is not \"unreachable in the graph\". THE EDGES THAT THREAD, and the only ones: ALLOCATED_TO, CALIBRATED_AGAINST, CLOSES, CONCLUDES, CONSTRAINS, CONSUMES, DECOMPOSES, DEPENDS_ON, DEPLOYED_TO, GATED_ON, GOVERNED_BY, INCLUDES, PART_OF_FLOW, PREMISE_OF, PROVIDES, PUTS_TOGETHER, REALIZES, REQUIRES_RESOURCE, SATISFIES, SCHEDULED_FOR, VERIFIES. A relation drawn with any other edge — CAUSES, CONTRADICTS, EVOLVES_INTO, AUTHORED_BY, DOCUMENTS — joins these records without threading them; a Decision that shapes why one of them exists threads it through GOVERNED_BY",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "cmp:e1",
+        "cmp:e2",
+        "cmp:e3"
+       ],
+       "category": "unthreaded_cluster",
+       "id": "heal:7cfe6ab58559966b",
+       "message": "3 nodes form a cluster with no traceability edge to the main body. SCOPE OF THIS CHECK: it walked 24 of 24 nodes — Project, epochs, snapshots, change events, facts, fragments, drift events, dimension records and review records are not in the walk, and CONTAINS is not a traceability edge — so these nodes may still be reachable through links it does not follow, and \"cut off here\" is not \"unreachable in the graph\". THE EDGES THAT THREAD, and the only ones: ALLOCATED_TO, CALIBRATED_AGAINST, CLOSES, CONCLUDES, CONSTRAINS, CONSUMES, DECOMPOSES, DEPENDS_ON, DEPLOYED_TO, GATED_ON, GOVERNED_BY, INCLUDES, PART_OF_FLOW, PREMISE_OF, PROVIDES, PUTS_TOGETHER, REALIZES, REQUIRES_RESOURCE, SATISFIES, SCHEDULED_FOR, VERIFIES. A relation drawn with any other edge — CAUSES, CONTRADICTS, EVOLVES_INTO, AUTHORED_BY, DOCUMENTS — joins these records without threading them; a Decision that shapes why one of them exists threads it through GOVERNED_BY",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "cmp:self"
+       ],
+       "category": "dead_end",
+       "id": "heal:964437e93077218f",
+       "message": "component 'cmp:self' is not connected to anything",
+       "repair_is_a_judgement": "No mechanical repair. Wiring this component to something would invent a coupling; whether it is genuinely standalone or was left unwired by mistake is a judgement.",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "cmp:r",
+        "cmp:t"
+       ],
+       "category": "circular_dependency",
+       "id": "heal:9e4e24d166fe928e",
+       "message": "circular dependency: cmp:r → cmp:t → cmp:r — every hop is a contract via ifc:mid, ifc:wav, and EVERY ONE is a library/data medium — something read or linked against, not called across at run time. Two parts that read and write the same formats form this loop without depending on each other at run time. No DEPENDS_ON edge is involved",
+       "severity": "warning",
+       "suggested_fix_type": "break_cycle"
+      },
+      {
+       "affected_ids": [
+        "cmp:m1",
+        "cmp:m2"
+       ],
+       "category": "circular_dependency",
+       "id": "heal:bb0abb213655cb15",
+       "message": "circular dependency: cmp:m1 → cmp:m2 → cmp:m1 — every hop runs through the SAME contract, 'ifc:midi', and no DEPENDS_ON edge is involved. One Interface standing for two contracts (what is read vs what is written) produces this shape without any code depending on anything — check the model before changing code",
+       "severity": "warning",
+       "suggested_fix_type": "break_cycle"
+      },
+      {
+       "affected_ids": [
+        "cmp:d1",
+        "cmp:d2",
+        "cmp:d3"
+       ],
+       "category": "unthreaded_cluster",
+       "id": "heal:bc5c3327aea08974",
+       "message": "3 nodes form a cluster with no traceability edge to the main body. SCOPE OF THIS CHECK: it walked 24 of 24 nodes — Project, epochs, snapshots, change events, facts, fragments, drift events, dimension records and review records are not in the walk, and CONTAINS is not a traceability edge — so these nodes may still be reachable through links it does not follow, and \"cut off here\" is not \"unreachable in the graph\". THE EDGES THAT THREAD, and the only ones: ALLOCATED_TO, CALIBRATED_AGAINST, CLOSES, CONCLUDES, CONSTRAINS, CONSUMES, DECOMPOSES, DEPENDS_ON, DEPLOYED_TO, GATED_ON, GOVERNED_BY, INCLUDES, PART_OF_FLOW, PREMISE_OF, PROVIDES, PUTS_TOGETHER, REALIZES, REQUIRES_RESOURCE, SATISFIES, SCHEDULED_FOR, VERIFIES. A relation drawn with any other edge — CAUSES, CONTRADICTS, EVOLVES_INTO, AUTHORED_BY, DOCUMENTS — joins these records without threading them; a Decision that shapes why one of them exists threads it through GOVERNED_BY",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "cmp:e1",
+        "cmp:e2",
+        "cmp:e3"
+       ],
+       "category": "circular_dependency",
+       "id": "heal:c2bf4b1c43cdc5b9",
+       "message": "circular dependency: cmp:e1 → cmp:e2 → cmp:e3 → cmp:e1 — every hop is a direct DEPENDS_ON edge",
+       "severity": "critical",
+       "suggested_fix_type": "break_cycle"
+      },
+      {
+       "affected_ids": [
+        "cmp:s1",
+        "cmp:s2",
+        "ifc:api1",
+        "ifc:api2"
+       ],
+       "category": "unthreaded_cluster",
+       "id": "heal:c6160c0fe46e683c",
+       "message": "4 nodes form a cluster with no traceability edge to the main body. SCOPE OF THIS CHECK: it walked 24 of 24 nodes — Project, epochs, snapshots, change events, facts, fragments, drift events, dimension records and review records are not in the walk, and CONTAINS is not a traceability edge — so these nodes may still be reachable through links it does not follow, and \"cut off here\" is not \"unreachable in the graph\". THE EDGES THAT THREAD, and the only ones: ALLOCATED_TO, CALIBRATED_AGAINST, CLOSES, CONCLUDES, CONSTRAINS, CONSUMES, DECOMPOSES, DEPENDS_ON, DEPLOYED_TO, GATED_ON, GOVERNED_BY, INCLUDES, PART_OF_FLOW, PREMISE_OF, PROVIDES, PUTS_TOGETHER, REALIZES, REQUIRES_RESOURCE, SATISFIES, SCHEDULED_FOR, VERIFIES. A relation drawn with any other edge — CAUSES, CONTRADICTS, EVOLVES_INTO, AUTHORED_BY, DOCUMENTS — joins these records without threading them; a Decision that shapes why one of them exists threads it through GOVERNED_BY",
+       "severity": "warning"
+      },
+      {
+       "affected_ids": [
+        "cmp:d1",
+        "cmp:d2"
+       ],
+       "category": "circular_dependency",
+       "id": "heal:d6f5490c0e3ccedf",
+       "message": "circular dependency: cmp:d1 → cmp:d2 → cmp:d1 — every hop is a direct DEPENDS_ON edge",
+       "severity": "critical",
+       "suggested_fix_type": "break_cycle"
+      },
+      {
+       "affected_ids": [
+        "who:owner"
+       ],
+       "category": "orphan_node",
+       "id": "heal:f68e83daaaceaddd",
+       "message": "Contributor 'who:owner' is attached to nothing — nobody owns, authors or approves anything through them, so the design cannot say what this person is here for",
+       "repair_is_a_judgement": "No mechanical repair. Linking this node to something would assert a relationship nobody drew — whether it belongs somewhere, or is a parked thought that correctly governs nothing yet, is a judgement. Deleting the node to clear this finding is the one repair that looks clean and loses the most. IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole. It does not quiet `unthreaded_cluster`, and it does not cover the unproven-capability loop debt.",
+       "severity": "info"
+      },
+      {
+       "affected_ids": [
+        "cap:c1",
+        "cap:c2"
+       ],
+       "category": "unthreaded_cluster",
+       "id": "heal:f74920e15a842483",
+       "message": "2 nodes form a cluster with no traceability edge to the main body. SCOPE OF THIS CHECK: it walked 24 of 24 nodes — Project, epochs, snapshots, change events, facts, fragments, drift events, dimension records and review records are not in the walk, and CONTAINS is not a traceability edge — so these nodes may still be reachable through links it does not follow, and \"cut off here\" is not \"unreachable in the graph\". THE EDGES THAT THREAD, and the only ones: ALLOCATED_TO, CALIBRATED_AGAINST, CLOSES, CONCLUDES, CONSTRAINS, CONSUMES, DECOMPOSES, DEPENDS_ON, DEPLOYED_TO, GATED_ON, GOVERNED_BY, INCLUDES, PART_OF_FLOW, PREMISE_OF, PROVIDES, PUTS_TOGETHER, REALIZES, REQUIRES_RESOURCE, SATISFIES, SCHEDULED_FOR, VERIFIES. A relation drawn with any other edge — CAUSES, CONTRADICTS, EVOLVES_INTO, AUTHORED_BY, DOCUMENTS — joins these records without threading them; a Decision that shapes why one of them exists threads it through GOVERNED_BY",
+       "severity": "warning"
+      }
+     ],
+     "repair_is_a_judgement": {
+      "unthreaded_cluster": "No mechanical repair. Connecting this cluster would assert relationships nobody stated, which is worse than the finding: whether the separation is an accident or deliberate is a judgement, and only a person holds it."
+     },
+     "repair_note_is_per_category": "`repair_is_a_judgement` above is keyed by `category` and is sent ONCE rather than repeated on every finding — on this design that field was over half the reply, 3 distinct paragraphs across 50 rows. Read it as `row.repair_is_a_judgement ?? repair_is_a_judgement[row.category]`: a row keeps its own text whenever that text differs from the one its category holds, so the fallback is never wrong. NOTHING IS WITHHELD HERE — no list shortened, no prose truncated; the same words are simply not sent fifty times.",
+     "swept": {
+      "coupling_by_level": [
+       {
+        "components": 15,
+        "coupled_pairs": 18,
+        "level": "component"
+       }
+      ],
+      "coverage_note": "5 rule(s) had NOTHING TO EXAMINE and their silence means only that: contradiction, duplicate, unresolved_setup, dangling_reference, untriaged_report. Read `rule_populations` and `coupling_by_level` for what was actually walked.",
+      "design_network_nodes": 24,
+      "expected_at_this_phase": [],
+      "isolated_in_walk": 2,
+      "nodes": 24,
+      "parked": [],
+      "rule_populations": [
+       {
+        "examined": 24,
+        "rule": "orphan_node",
+        "unit": "nodes in the graph"
+       },
+       {
+        "examined": 0,
+        "rule": "contradiction",
+        "unit": "CONTRADICTS edges"
+       },
+       {
+        "examined": 0,
+        "rule": "duplicate",
+        "unit": "DUPLICATES edges"
+       },
+       {
+        "examined": 0,
+        "rule": "unresolved_setup",
+        "unit": "ANTICIPATES edges"
+       },
+       {
+        "examined": 24,
+        "rule": "unthreaded_cluster",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 24,
+        "rule": "single_point_of_failure",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 24,
+        "rule": "dead_end",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 20,
+        "rule": "circular_dependency",
+        "unit": "dependency pairs"
+       },
+       {
+        "examined": 0,
+        "rule": "dangling_reference",
+        "unit": "declared node references"
+       },
+       {
+        "examined": 0,
+        "rule": "untriaged_report",
+        "unit": "documents governed by a methodology rule"
+       },
+       {
+        "examined": 51,
+        "rule": "refused_by_schema",
+        "unit": "stored nodes and edges judged by the current schema"
+       }
+      ],
+      "rules": [
+       "orphan_node",
+       "contradiction",
+       "duplicate",
+       "unresolved_setup",
+       "unthreaded_cluster",
+       "single_point_of_failure",
+       "dead_end",
+       "circular_dependency",
+       "dangling_reference",
+       "untriaged_report",
+       "refused_by_schema"
+      ],
+      "suppressed_by_held_open": {},
+      "suppressed_by_parked_idea": {},
+      "suppressed_by_resolution": {}
+     }
+    }
+   }
+  },
+  {
+   "design": "genesis",
+   "export": {
+    "content_hash": "sha256:f2eab292f128e0d636bded3aaba645d90cf09e771e9e31ab0969702500bf0967",
+    "edges": [
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:g1",
+      "properties": {},
+      "to_id": "req:g1"
+     },
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:g2",
+      "properties": {},
+      "to_id": "req:g2"
+     }
+    ],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "cap:g1",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:g1.",
+       "name": "Does cap:g1",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cap:g2",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:g2.",
+       "name": "Does cap:g2",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Owner"
+      }
+     },
+     {
+      "node_id": "req:g1",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:g1",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:g1.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:g2",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:g2",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:g2.",
+       "status": "proposed"
+      }
+     }
+    ]
+   },
+   "import": {
+    "dangling_node_refs": null,
+    "skipped_edges": [],
+    "self_loops_kept": null,
+    "faults": null
+   },
+   "detect_defects": {
+    "reply": {
+     "defects": [
+      {
+       "affected_ids": [
+        "who:owner"
+       ],
+       "category": "orphan_node",
+       "id": "heal:f68e83daaaceaddd",
+       "message": "Contributor 'who:owner' is attached to nothing — nobody owns, authors or approves anything through them, so the design cannot say what this person is here for",
+       "repair_is_a_judgement": "No mechanical repair. Linking this node to something would assert a relationship nobody drew — whether it belongs somewhere, or is a parked thought that correctly governs nothing yet, is a judgement. Deleting the node to clear this finding is the one repair that looks clean and loses the most. IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole. It does not quiet `unthreaded_cluster`, and it does not cover the unproven-capability loop debt.",
+       "severity": "info"
+      }
+     ],
+     "swept": {
+      "coupling_by_level": [],
+      "coverage_note": "6 rule(s) had NOTHING TO EXAMINE and their silence means only that: contradiction, duplicate, unresolved_setup, circular_dependency, dangling_reference, untriaged_report. Read `rule_populations` and `coupling_by_level` for what was actually walked.",
+      "design_network_nodes": 5,
+      "expected_at_this_phase": [
+       "cap:g2",
+       "req:g2"
+      ],
+      "isolated_in_walk": 1,
+      "nodes": 5,
+      "parked": [],
+      "rule_populations": [
+       {
+        "examined": 5,
+        "rule": "orphan_node",
+        "unit": "nodes in the graph"
+       },
+       {
+        "examined": 0,
+        "rule": "contradiction",
+        "unit": "CONTRADICTS edges"
+       },
+       {
+        "examined": 0,
+        "rule": "duplicate",
+        "unit": "DUPLICATES edges"
+       },
+       {
+        "examined": 0,
+        "rule": "unresolved_setup",
+        "unit": "ANTICIPATES edges"
+       },
+       {
+        "examined": 5,
+        "rule": "unthreaded_cluster",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 5,
+        "rule": "single_point_of_failure",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 5,
+        "rule": "dead_end",
+        "unit": "nodes in the design network"
+       },
+       {
+        "examined": 0,
+        "rule": "circular_dependency",
+        "unit": "dependency pairs"
+       },
+       {
+        "examined": 0,
+        "rule": "dangling_reference",
+        "unit": "declared node references"
+       },
+       {
+        "examined": 0,
+        "rule": "untriaged_report",
+        "unit": "documents governed by a methodology rule"
+       },
+       {
+        "examined": 7,
+        "rule": "refused_by_schema",
+        "unit": "stored nodes and edges judged by the current schema"
+       }
+      ],
+      "rules": [
+       "orphan_node",
+       "contradiction",
+       "duplicate",
+       "unresolved_setup",
+       "unthreaded_cluster",
+       "single_point_of_failure",
+       "dead_end",
+       "circular_dependency",
+       "dangling_reference",
+       "untriaged_report",
+       "refused_by_schema"
+      ],
+      "suppressed_by_held_open": {},
+      "suppressed_by_parked_idea": {},
+      "suppressed_by_resolution": {}
+     }
+    }
+   }
+  }
+ ]
+}

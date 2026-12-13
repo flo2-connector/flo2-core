@@ -34,7 +34,7 @@ One crate, `checks`.
 | `finding.rs` | the finding and its fields; its id (FNV-1a of the check's name and the sorted affected ids, or `|aggregate` for the 18 finding names that count a whole population); the order (findings with affected records first, then severity, then id); cutting to size | `detect.rs` types, `gap_id`, `budget_gaps` |
 | `shared.rs` | the shared results of one run (section 3) | `detect.rs` `population`, `breaches_not_closed`; the memo of `graph.rs` |
 | `gaps/` | one unit for each of the 48 gap checks that come over (choice C1), in reflow2's order | the 51 detecting functions of `detect.rs` and the helpers they call |
-| `defects/` | the defect checks, each a unit whose finding carries the defect's fields (decided 2026-12-02) | `heal.rs` |
+| `defects/` | the defect checks, each a unit (`DefectCheck`) whose finding carries the defect's fields (decided 2026-12-02), their run (`run_defects`) and which are open | `heal.rs`, and `narrowing.rs`'s recheck of stored items |
 | `reports/` | the twelve reports: `detect_gaps` (with region), `loop_status` (floor and five sections), `what_next`, `graph_report` (JSON and markdown), `propagate_from` (the walk and the redo list), `arrival_delta`, `closure_report`, `open_questions`, `unclaimed_findings`, `reconcile_artifacts`, and the read halves of `acknowledge_gaps` and `gap_to_prompt` | `report.rs`, `scope.rs`, `propagate.rs`, `owed.rs`, `confirm.rs`, `loop_closure.rs`, `open_increments.rs`, `closure.rs`, `drift.rs`, `temporal.rs` |
 | `communities.rs` | reflow2's Leiden communities, used by the surprising-couplings part of `graph_report` (decided 2026-12-02) | `graphalg/communities.rs`, `surprises.rs` |
 
@@ -43,7 +43,8 @@ The public types:
 | Type | What it is |
 |---|---|
 | `Check` | a unit: what it is (its name, the finding names it raises, the shared results it needs, the record types it applies to) and `run` |
-| `Finding` | the fields of interface 6, section 2, with a defect's own fields when it is one |
+| `Finding` | the fields of interface 6, section 2 |
+| `Defect` | a defect check's finding: reflow2's defect fields (kind, severity, words, the repair or why it is a judgement, the records, the records other defects of its kind share, and a stored item the schema refuses) |
 | `Report` | a report's reply content and its list of what was not computed |
 | `NotComputed` | which section or check, what it would have said, which call gives it, why, and whether it had started |
 | `ChecksError` | the failures of section 5 |
@@ -89,7 +90,9 @@ unrealized finding on one capability runs, and the set is sorted.
 
 A finding with an accepted acknowledgement (the decision `decision:ack:` and the finding's id without `gap:`) is
 taken out of the set, as reflow2 does. Parking is read by the checks that honour it, from the record's governing
-link, and the ten finding names reflow2 lists as readers of parking get the parking sentence.
+link. reflow2 lists eleven names as readers of parking, ten gap checks' and the defect check `orphan_node`'s;
+`detect_gaps` marks their rows `parks: true` and gives the parking sentence once, and `gap_to_prompt` phrases such
+a finding from its description with the sentence after it.
 
 ### The shared results of one run
 
@@ -111,7 +114,11 @@ time is left (20 seconds unless asked, counted from when the call arrived). The 
 ### `detect_gaps` with a region
 
 reflow2 works out the region as the seed's contained records, and what `propagate_from` reaches from them to the
-depth asked. Choice C2 keeps that set and drops the ranking it does not use.
+depth asked, 2 unless asked. For a Project seed the records include the lines of reasoning it holds: every step,
+its premises and conclusion, and what contradicts any of them, but for those another Project contains. Choice C2
+keeps that set and drops the ranking it does not use (`reports::propagate::reached`). A finding is in the region
+when any record it is about is; the reply counts what was left out, says when the region holds over half of the
+findings that could be in any region, and says when the seed has no links, as reflow2's does.
 
 ### `propagate_from`
 
@@ -129,7 +136,7 @@ exactly what reflow2 writes (choice C3):
 
 | Tool | Unit | What is written, as reflow2 writes it |
 |---|---|---|
-| `acknowledge_gaps` | decision | for each finding: the accepted decision `decision:ack:<hex>`, named "Reviewed: {gap id}", with the reason; a governing link from each affected record that exists; the approver's signature when named. All or none. Unsigned: refused when the call has nobody established, and otherwise recorded with a note, as reflow2 does |
+| `acknowledge_gaps` | decision | for each finding: the accepted decision `decision:ack:<hex>`, named "Reviewed: {gap id}", with the reason; a governing link from each affected record that exists; the approver's signature when named. All or none. Unsigned: recorded with a note on a person's own machine, and refused when the design is served for others and the gateway names nobody, as reflow2 does (corrected on the owner's word of 2026-12-13) |
 | `gap_to_prompt`, its second pass | question and answer | the question `question:<hex>` with the finding's id, the wording, who it was put to and its place in a batch; links to the evidence and the affected records |
 | `reconcile_artifacts`, when asked to record | artifact and checksums | for each drifted artifact, the drift event `drift:<hex>` once, with its link to the artifact; the date an artifact was last confirmed, when a date is given |
 
@@ -268,6 +275,69 @@ of these: carrying the budget verdict, the decision-point and linked-intent word
 rows), and on the earlier parts' designs (37, 177 and 216 rows, now that more names are raised). On the backup of
 04:16 UTC on 2026-12-13 (82 designs), the forty-eight checks found 2,755 findings in 68 designs, each equal to
 reflow2's in place, with nothing left uncomputed.
+
+**`detect_gaps`, `acknowledge_gaps` and `gap_to_prompt` (step 6, 2026-12-13).** `reports/gaps.rs` holds the region
+(the seed's contained records, the reasoning a Project holds, and `propagate_from`'s walk without its ranking,
+`reports::propagate::reached`), the scoped reply with reflow2's counts and notes, the eleven parking readers and the
+parking sentence. The handlers are `tools`' `on_checks/gaps.rs`. The two writes run the checks on the commit their
+batch writes over (`graph`'s batch now hands that view out, interface 3) and write through `kinds`: the decision
+unit's `acknowledge::record_acknowledgement` and the question unit's `record_put_for_finding`, as reflow2's
+`acknowledge_gap_by` and `record_asked_question` write. A refusal can now carry data beside its words, as reflow2's
+does (`reason: gap_closed`, interface 7). Every check runs on each call: the finding set kept with the view is not
+built yet. On the owner's word of 2026-12-13: an acknowledgement naming nobody is recorded with reflow2's note on a
+person's own machine, and its refusal when served for others comes with build 7 (interface 13 corrected); the
+parking sentence leaves out `swept.parked`, a field of `detect_defects`, which is not kept, and holds its clause on
+`closure_report` until that tool is served; the read limits of the questions `checks` asks of `kinds` come with
+step 11. `crates/tools/tests/reflow2_gaps.rs` makes reflow2's 86 calls on five designs made for the purpose
+(regions of two projects at four depths and three budgets, acknowledgements and questions in every case reflow2
+distinguishes) and answers each as reflow2 did, but for the named differences of interface 10, section 8.
+On the backup of 04:16 UTC on 2026-12-13 (82 designs), every Project and Component, 1,334 seeds in all, was asked
+at depth 2 on both sides (`tools/compare-regions.py`, counts only): each region was the size of reflow2's and held
+the same findings in the same order, with nothing left uncomputed (the owner's word of 2026-12-13).
+
+**The defect checks, part 1 (step 7, 2026-12-13).** `defects/` holds seven of reflow2's eleven kinds, in its order:
+dangling references (of a record and of a link), stored items the schema refuses, untriaged reports, orphans,
+contradictions, duplicates and set-ups nothing followed through. The four that read the design's networks are part 2 (the
+owner's word of 2026-12-13). A
+defect check is a `DefectCheck`, and its finding is a `Defect`, with reflow2's fields; `run_defects` runs them as
+`run_checks` runs the gap checks (a check stopped, out of time or failed is named under `defects` and the rest go on),
+then marks the records each defect shares with others of its kind and sorts by id; `open` sets the acknowledged apart
+by the same `decision:ack:` record a finding's acknowledgement is. The shared results gained the type of every record
+by id (reflow2's index), read by six of the seven. The stored-item recheck is carried now (the owner's word of
+2026-12-13): each record and link is judged by the schema's own checks after the widening an import gives it; the
+import already stores the older author link and link type in their newer forms, so those two steps of reflow2's
+preparation find nothing here, and a link from a record to itself is not judged, as reflow2's recheck does not judge
+it. The widening, the reader of record-naming properties and the replacement hints, which `graph`, `kinds` and
+`exchange` each held a copy of, are now `schema`'s `hints.rs`, read by all four (detailed design 2). A contradiction
+between records of which either is in a line of reasoning (a step concludes it, it is a premise of one, or it is a
+statement) and whose link states its reason is left alone, as reflow2 leaves it, without the evaluator; what the
+evaluator itself decides (a standing refutation, an attack that does not stand) is the named difference of
+2026-12-03. `crates/tools/tests/reflow2_defects.rs` compares the open defects with reflow2's `detect_defects` on four
+designs made to reach each branch, some through an edited export for what reflow2's writes refuse (37 rows of these kinds). On the
+backup of 04:16 UTC on 2026-12-13 (82 designs), `tools/compare-defects.py` (counts only) found all 344 of reflow2's
+open defects of these kinds, equal field for field, and one more, explained: a set-up whose requirement reflow2 counts
+as delivered through a line of reasoning (choice C1). reflow2 shortens its rows' words to fit the reply's budget, so
+the comparison asks it for room for everything.
+
+**The defect checks, part 2 (step 7, 2026-12-13).** The four that read the design's networks complete `defects/`:
+islands (`unthreaded_cluster`, once the design has a Component, leaving out an island a containment link joins to
+the main body or one of parked ideas only), single points of failure, loops of dependency and dead ends. Islands and
+dead ends read the design network `views` keeps. A single point of failure is measured on the network of a design's
+parts (`kinds`' `part_network_definition`: Component, Interface, Resource, Environment and the files that make them),
+built by `checks` on each run and not kept (the owner's choice of 2026-12-13), through `views`' `Network::build`, now
+public (detailed design 4). A loop is found on who depends on whom, through DEPENDS_ON or a contract one provides and
+the other consumes. `defects/structure.rs` holds the walks, ported step for step from reflow2's `graphalg`
+(the groups of a network, the records whose loss cuts it, the groups that reach each other, the first cycle a walk
+meets), because which cycle names a loop, and so its words, follows the order each walk takes. A single point of a
+line of reasoning is the evaluator's (decided 2026-12-03). `crates/tools/tests/reflow2_defects.rs` now compares all
+eleven kinds on eight designs (76 rows); four reach every branch of these four (islands that tie the body's size,
+contained, parked or mixed; a contract left alone for being a library or data medium, a part that provides only such
+contracts, a file that cuts; loops through one contract, two foundation contracts, two run-time ones, direct links,
+mixed, and a part depending on itself). reflow2 sends a kind's repair once when its rows share it; a row that offers a
+fix never has one, so the comparisons put the kind's repair back only on a row that offers none. On the backup of
+04:16 UTC on 2026-12-13 (82 designs), `tools/compare-defects.py` found 1,204 of reflow2's 1,213 open defects equal
+field for field; the other nine are single points of a line of reasoning, and flo2-core's one more is part 1's
+explained set-up, so nothing differs unexplained.
 
 ## 4. Choices
 

@@ -1,0 +1,423 @@
+//! The handlers of `detect_gaps`, `acknowledge_gaps` and `gap_to_prompt` (reflow2 0.105.0
+//! `crates/reflow2-mcp/src/tools/coherence.rs`, `detect_gaps`, `acknowledge_gaps` and `lift_parks_route`;
+//! `tools/ask.rs`, `gap_to_prompt`, `rehydrate_gaps`, `gap_is_gone`, `with_parks_route` and `replayed_gap_id`;
+//! `crates/reflow2-core/src/detect.rs`, `GapPrompt` and `GapCandidate::to_prompt`; `agent.rs`, `prompt_id`,
+//! `PromptCollector` and `AgentBackend`).
+//!
+//! `detect_gaps` reads; the other two write through the kinds' units (detailed design 7, choice C3) and first run
+//! the checks on the commit their batch writes over. `gap_to_prompt` runs them on every call and reads only the `id`
+//! of the finding it is handed (an echo, not an input): its first pass hands back the prompt an agent fills, and its
+//! second phrases the question from the agent's answer and records that it was put.
+//!
+//! A finding a `parks` ruling can clear is marked `parks: true` in `detect_gaps`' reply, which carries the parking
+//! sentence once; the finding `gap_to_prompt` phrases from carries it in its description, on both passes, so the
+//! prompt ids still match.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use checks::reports::gaps::{DEFAULT_SCOPE_DEPTH, holds, in_scope, parks, parks_route, region};
+use checks::size::{DEFAULT_REPLY_BUDGET_CHARS, NARROW_WITH_SCOPE, cut_to_size};
+use checks::{Finding, NotComputed};
+use graph::{Batch, View};
+use kinds::Refused;
+use kinds::common::bulk::{Failure, checked_note, rejected_words};
+use kinds::decision::acknowledge::{Acknowledge, record_acknowledgement};
+use kinds::question::{PutForFinding, record_put_for_finding};
+use serde::Serialize;
+use serde_json::{Map, Value, json};
+
+use crate::answer::Answer;
+use crate::served::Given;
+
+/// What `detect_gaps` says when nothing is open.
+const NOTHING_OPEN: &str = "no open gap: every anchored gap has been put to the user or accepted — or the design \
+     holds nothing yet to have a gap about";
+
+/// The note on acknowledgements that carry nobody's name. reflow2's also says `check_intent_authority` will report
+/// them, a tool flo2-core does not keep, so that clause is left out (interface 10, rule 7 and section 8).
+const NOBODYS_NAME: &str = "These acknowledgements carry NOBODY'S NAME. Each mints an accepted Decision — settled \
+     intent — and `rule:design-intent-moves-only-on-the-owners-word` says that needs a name. Pass `approver` on each \
+     item (the Contributor whose judgement it is) to record it. Recorded anyway rather than refused, as the single-gap \
+     form does.";
+
+fn to_usize(n: u64) -> usize {
+    usize::try_from(n).unwrap_or(usize::MAX)
+}
+
+fn failed(e: impl std::fmt::Display) -> Answer {
+    Answer::Failure(e.to_string())
+}
+
+/// Mark every finding a `parks` ruling can clear, anywhere in the reply, and add the sentence saying how once when
+/// any is marked (reflow2's `lift_parks_route`).
+fn lift_parks_route(mut out: Value) -> Value {
+    fn mark(v: &mut Value, marked: &mut usize) {
+        match v {
+            Value::Object(m) => {
+                if m.get("gap_source")
+                    .and_then(Value::as_str)
+                    .is_some_and(parks)
+                {
+                    m.insert("parks".into(), Value::Bool(true));
+                    *marked += 1;
+                }
+                for x in m.values_mut() {
+                    mark(x, marked);
+                }
+            }
+            Value::Array(a) => {
+                for x in a {
+                    mark(x, marked);
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut marked = 0usize;
+    mark(&mut out, &mut marked);
+    if marked > 0
+        && let Some(obj) = out.as_object_mut()
+    {
+        obj.insert("parks_route".into(), Value::String(parks_route().into()));
+    }
+    out
+}
+
+/// The open findings of `view`, and the checks that did not run or finish.
+fn open_findings(
+    view: &View,
+    views: &views::Views,
+) -> Result<(Vec<Finding>, Vec<NotComputed>), checks::ChecksError> {
+    let found = crate::on_checks::findings(view, views)?;
+    Ok((found.open, found.not_computed))
+}
+
+/// A check that stopped or failed is named in the reply, so a shorter list is never read as a quieter design
+/// (interface 6, rule 3). reflow2 fails the whole call instead; the field is absent when every check ran.
+fn with_not_computed(mut v: Value, not_computed: Vec<NotComputed>) -> Value {
+    if !not_computed.is_empty()
+        && let Some(obj) = v.as_object_mut()
+    {
+        obj.insert("not_computed".into(), json!(not_computed));
+    }
+    v
+}
+
+/// `detect_gaps`: the open findings of the whole design, or of one part of it.
+pub fn detect_gaps(given: &Given<'_>, view: &View) -> Answer {
+    let budget = given
+        .budget_chars
+        .map_or(DEFAULT_REPLY_BUDGET_CHARS, to_usize);
+    let scope = given
+        .args
+        .get("scope")
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    let depth = given
+        .args
+        .get("depth")
+        .and_then(Value::as_u64)
+        .map_or(DEFAULT_SCOPE_DEPTH, to_usize);
+    if let Some(seed) = &scope {
+        match holds(view, seed) {
+            Ok(true) => {}
+            Ok(false) => {
+                return Answer::BadArguments(kinds::common::fields::not_found("any", seed));
+            }
+            Err(e) => return failed(e),
+        }
+    }
+    let (open, not_computed) = match open_findings(view, given.views) {
+        Ok(found) => found,
+        Err(e) => return failed(e),
+    };
+    match scope {
+        None => {
+            let list = cut_to_size(open, budget, NARROW_WITH_SCOPE);
+            let v = match serde_json::to_value(&list) {
+                Ok(v) => v,
+                Err(e) => return failed(e),
+            };
+            Answer::data_or_why(
+                with_not_computed(lift_parks_route(v), not_computed),
+                NOTHING_OPEN,
+            )
+        }
+        Some(seed) => {
+            let region = match region(view, &seed, depth) {
+                Ok(r) => r,
+                Err(e) => return failed(e),
+            };
+            let scoped = in_scope(open, &seed, depth, &region, budget);
+            match serde_json::to_value(&scoped) {
+                Ok(v) => Answer::data(with_not_computed(lift_parks_route(v), not_computed)),
+                Err(e) => failed(e),
+            }
+        }
+    }
+}
+
+/// The text of an optional argument, when given.
+fn text(args: &Map<String, Value>, field: &str) -> Option<String> {
+    args.get(field).and_then(Value::as_str).map(str::to_string)
+}
+
+fn strings(v: Option<&Value>) -> Vec<String> {
+    v.and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter_map(Value::as_str)
+                .map(str::to_string)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// `acknowledge_gaps`: accept findings the person judged fine, each with its own reason; all of it or none of it.
+pub fn acknowledge_gaps(given: &Given<'_>, batch: &mut Batch) -> Answer {
+    let items: Vec<Acknowledge> = given
+        .args
+        .get("gaps")
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter_map(Value::as_object)
+                .map(|g| Acknowledge {
+                    gap_id: text(g, "gap_id").unwrap_or_default(),
+                    affected_ids: strings(g.get("affected_ids")),
+                    reason: text(g, "reason").unwrap_or_default(),
+                    approver: text(g, "approver"),
+                    acted_at: text(g, "acted_at"),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let check_only = given
+        .args
+        .get("check_only")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    // An acknowledgement settles by being made; one that names nobody is recorded and said, never refused, on a
+    // person's own machine (the owner's word of 2026-12-13).
+    let unsigned: Vec<String> = items
+        .iter()
+        .filter(|i| i.approver.is_none())
+        .map(|i| i.gap_id.clone())
+        .collect();
+    let start = batch.mark();
+    let mut written = Vec::with_capacity(items.len());
+    let mut failures = Vec::new();
+    for (index, item) in items.iter().enumerate() {
+        let mark = batch.mark();
+        match record_acknowledgement(batch, item) {
+            Ok(id) => written.push(id),
+            Err(Refused::Failure(words)) => return Answer::Failure(words),
+            Err(Refused::Refusal(error)) => {
+                batch.go_back(&mark);
+                failures.push(Failure {
+                    index,
+                    id: item.gap_id.clone(),
+                    error,
+                });
+            }
+        }
+    }
+    if check_only {
+        batch.go_back(&start);
+        return Answer::data(json!({
+            "check_only": true,
+            "applied": false,
+            "checked": written.len() + failures.len(),
+            "would_apply": failures.is_empty(),
+            "failures": failures,
+            "note": checked_note(&failures),
+        }));
+    }
+    if !failures.is_empty() {
+        batch.go_back(&start);
+        return Answer::BadArgumentsWithData(
+            rejected_words(&failures),
+            json!({ "failures": failures }),
+        );
+    }
+    let rows: Vec<Value> = written
+        .iter()
+        .map(|id| json!({ "decision_id": id }))
+        .collect();
+    let mut reply = json!({ "applied": true, "written": rows.len(), "items": rows });
+    if !unsigned.is_empty() {
+        reply["unattributed"] = json!({ "gap_ids": unsigned, "note": NOBODYS_NAME });
+    }
+    Answer::data(reply)
+}
+
+/// The system framing of the request a finding is phrased by.
+const SYSTEM: &str = "You help a designer fill gaps in their design by asking clear, constructive questions grounded in \
+     their own work, in the register they work in.";
+
+/// The request a finding is phrased by (reflow2's `GapCandidate::to_prompt`), with its words.
+fn prompt_for(f: &Finding) -> String {
+    format!(
+        "Rewrite this design gap as one question the reader can answer, in THEIR vocabulary. Match their domain: keep \
+         the words their field uses — a systems engineer wants `interface` and `verification` kept, a clinician wants \
+         theirs. Drop only reflow2's own internal vocabulary (gap-source names, node and edge types), because that is \
+         jargon nobody outside this tool shares. Swapping vocabulary is not simplifying, and simplifying is not what \
+         is wanted here. Return only the question.\n\nGap: {}\nWhy it matters: {}",
+        f.title, f.description
+    )
+}
+
+/// A prompt's id: a hash of its system framing, its text and whether it expects JSON (reflow2's `prompt_id`).
+fn prompt_id(system: &str, prompt: &str, expect_json: bool) -> String {
+    format!(
+        "{:016x}",
+        checks::finding::fnv1a(&format!("{system}\u{1f}{prompt}\u{1f}{expect_json}"))
+    )
+}
+
+/// One prompt the agent is asked to fill (reflow2's `AgentPrompt`).
+#[derive(Debug, Serialize)]
+struct AgentPrompt {
+    id: String,
+    system: Option<String>,
+    prompt: String,
+    expect_json: bool,
+}
+
+/// A finding phrased as a question (reflow2's `GapPrompt`).
+#[derive(Debug, Serialize)]
+struct GapPrompt {
+    context_setter: String,
+    question: String,
+    hints: Vec<String>,
+    candidate_id: String,
+    rephrase_degraded: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    degrade_reason: Option<String>,
+}
+
+/// The refusal of a finding no longer open, with the reason as data a client can branch on (reflow2's
+/// `gap_is_gone`).
+fn gap_is_gone(gap_id: &str) -> Answer {
+    Answer::BadArgumentsWithData(
+        format!(
+            "no open gap has the id {gap_id}. The gap you replayed is resolved by ID against a fresh detect_gaps — the \
+             text you send back is an echo and is not read — so this means the gap itself was CLOSED or ACKNOWLEDGED \
+             since you took it, not that your payload was wrong. Re-run detect_gaps and ask about what is still open."
+        ),
+        json!({ "reason": "gap_closed", "gap_id": gap_id }),
+    )
+}
+
+/// `gap_to_prompt`: a finding phrased as a plain question, in two passes, the second recording that it was put.
+pub fn gap_to_prompt(given: &Given<'_>, batch: &mut Batch) -> Answer {
+    let args = &given.args;
+    let gap_id = match args
+        .get("gap")
+        .and_then(Value::as_object)
+        .and_then(|g| g.get("id"))
+        .and_then(Value::as_str)
+    {
+        Some(id) if !id.trim().is_empty() => id.to_string(),
+        _ => {
+            return Answer::BadArguments(
+                "`gap` needs the gap's `id` (`gap:…`, as detect_gaps returned it) — it is the only field read; the \
+                 server resolves the rest afresh. Pass the row as detect_gaps gave it, or just {\"id\": \"gap:…\"}."
+                    .into(),
+            );
+        }
+    };
+    let open = match open_findings(batch.view_before_writes(), given.views) {
+        Ok((open, _)) => open,
+        Err(e) => return failed(e),
+    };
+    let Some(mut gap) = open.into_iter().find(|f| f.id == gap_id) else {
+        return gap_is_gone(&gap_id);
+    };
+    if parks(gap.gap_source.as_str()) {
+        gap.description = format!("{} {}", gap.description, parks_route());
+    }
+    let prompt = prompt_for(&gap);
+    let id = prompt_id(SYSTEM, &prompt, false);
+    let answers: BTreeMap<String, String> = args
+        .get("answers")
+        .and_then(Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter_map(Value::as_object)
+                .filter_map(|x| Some((text(x, "id")?, text(x, "text")?)))
+                .collect()
+        })
+        .unwrap_or_default();
+    if answers.is_empty() {
+        return Answer::data(json!({
+            "status": "needs_llm",
+            "prompts": [AgentPrompt {
+                id,
+                system: Some(SYSTEM.into()),
+                prompt,
+                expect_json: false,
+            }],
+            "gap": { "id": gap.id, "title": gap.title, "why": gap.description },
+        }));
+    }
+    let phrased = match answers.get(&id) {
+        Some(answer) => GapPrompt {
+            context_setter: gap.title.clone(),
+            question: answer.trim().to_string(),
+            hints: Vec::new(),
+            candidate_id: gap.id.clone(),
+            rephrase_degraded: false,
+            degrade_reason: None,
+        },
+        None => GapPrompt {
+            context_setter: gap.title.clone(),
+            question: gap.description.clone(),
+            hints: Vec::new(),
+            candidate_id: gap.id.clone(),
+            rephrase_degraded: true,
+            degrade_reason: Some(format!(
+                "LLM backend error: no ambient-agent answer for prompt id {id}: prepare/serve desync (the op issued a \
+                 prompt the agent was not asked to fill). The commonest cause is EDITING THE PAYLOAD BETWEEN THE TWO \
+                 PASSES: the id is a hash of the prompt text, the prompt text is built from the gap's own title and \
+                 description, so trimming either one re-keys every answer you are sending back. Replay the object \
+                 from the prepare pass unchanged."
+            )),
+        },
+    };
+    let unused: Vec<String> = answers
+        .keys()
+        .filter(|k| **k != id)
+        .cloned()
+        .collect::<BTreeSet<String>>()
+        .into_iter()
+        .collect();
+    let put = PutForFinding {
+        gap_id: gap.id.clone(),
+        affected_ids: gap.affected_ids.clone(),
+        question: phrased.question.clone(),
+        prompt_id: None,
+        context_setter: Some(phrased.context_setter.clone()),
+        asked_at: text(args, "asked_at"),
+        rephrase_degraded: phrased.rephrase_degraded,
+        asked_of: text(args, "asked_of"),
+        batch: text(args, "batch"),
+        evidence: strings(args.get("evidence")),
+    };
+    let question_id = match record_put_for_finding(batch, &put) {
+        Ok(id) => id,
+        Err(Refused::Refusal(words)) => return Answer::BadArguments(words),
+        Err(Refused::Failure(words)) => return Answer::Failure(words),
+    };
+    let mut reply = json!({ "status": "ok", "prompt": phrased, "question_id": question_id });
+    if !unused.is_empty() {
+        reply["unused_answers_note"] = json!(format!(
+            "{} answer(s) you supplied were never requested by this gap. An answer is matched by an id hashed from \
+             the prompt text, and that text is built from the gap's own title and description — so an edited gap \
+             re-keys every answer. Replay the gap object from the prepare pass unchanged.",
+            unused.len()
+        ));
+        reply["unused_answers"] = json!(unused);
+    }
+    Answer::data(reply)
+}

@@ -27,6 +27,7 @@ One crate, `schema`.
 | `lib.rs` | `the_schema()`, which hands every caller the one schema of the program; the public types |
 | `load.rs` | reads the 11 files, joins them, checks they agree, and builds the lookup tables of section 3 |
 | `check.rs` | the three checks (a record, a link, one value) |
+| `hints.rs` | what a check says beyond yes or no, held once for every module that checks: a whole number widened where a number is declared, the properties that name a record, what a refused link should have been, the link types modelled for a pair (build 5 step 7: before it, `graph`, `kinds` and `exchange` held copies) |
 | `describe.rs` | the data `describe_schema` replies with |
 | `value.rs` | the value of a property |
 | `dates.rs` | calendar arithmetic on the dates a property holds |
@@ -148,6 +149,7 @@ No ask fails after start. A check that refuses is an answer, not a failure.
 | `foundation/core/error.rs`: one error type for everything | not kept: `schema` has the two failures of section 5 |
 | `nodes.rs`: type names and a small property builder | the names kept as constants (S5); the builder goes with the code that uses it |
 | `dates.rs` | kept |
+| `graph.rs` (`widen_ints_for_float_props`, `declared_node_refs`, `declared_edge_node_refs`), `artifact.rs` (`realizes_target_hint`), `narrowing.rs` (`named_replacement`, `verifies_target_hint`, `modelled_fits`) | `hints.rs`, read by `graph`, `kinds`, `exchange` and `checks` (build 5 step 7) |
 | `schema/derived/*.yaml` | not here: they are not among the 11. One is read by reflow2's derived-relation code, the other only by a test |
 
 ## 8. Tests

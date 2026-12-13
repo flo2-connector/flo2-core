@@ -109,7 +109,9 @@ impl Fixture {
         };
         match handler(&given, &self.design.view()) {
             Answer::Reply(Reply::Data(map)) => Ok(Value::Object(map)),
-            Answer::Refusal(w) | Answer::BadArguments(w) => Err(w),
+            Answer::Refusal(w) | Answer::BadArguments(w) | Answer::BadArgumentsWithData(w, _) => {
+                Err(w)
+            }
             other => panic!("{tool}: {other:?}"),
         }
     }

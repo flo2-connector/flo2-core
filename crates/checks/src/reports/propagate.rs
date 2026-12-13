@@ -26,4 +26,6 @@ pub use direction::ImpactDirection;
 pub use radius::{BlastRadius, Hop, ImpactedNode, Summary};
 pub use redo::{RedoList, RedoRow};
 pub use stale_wording::{EdgeProseReport, NO_PRIOR_STATE, StaleEdgeEvidence};
-pub use walk::{Arriving, DEFAULT_DEPTH, change_seeds, propagate_arriving, propagate_from};
+pub use walk::{
+    Arriving, DEFAULT_DEPTH, change_seeds, propagate_arriving, propagate_from, reached,
+};

@@ -15,7 +15,7 @@ use graph::{Link, Reader, Record, View};
 use views::Views;
 
 /// Whether a finding is closed: a `valid_to`, or an INVALIDATES link from anything (reflow2's `finding_is_closed`).
-pub(super) fn finding_is_closed(view: &View, fact: &Record) -> Result<bool, ChecksError> {
+pub(crate) fn finding_is_closed(view: &View, fact: &Record) -> Result<bool, ChecksError> {
     if text(&fact.properties, "valid_to").is_some_and(|s| !s.is_empty()) {
         return Ok(true);
     }
@@ -23,7 +23,7 @@ pub(super) fn finding_is_closed(view: &View, fact: &Record) -> Result<bool, Chec
 }
 
 /// Whether a link still asserts what it says: not refuted, and not marked spurious (reflow2's `asserts_a_link`).
-pub(super) fn asserts_a_link(l: &Link) -> bool {
+pub(crate) fn asserts_a_link(l: &Link) -> bool {
     text(&l.properties, "validation_status") != Some("refuted")
         && text(&l.properties, "basis") != Some("spurious")
 }

@@ -80,6 +80,7 @@ One entry in the tool list per tool. `callpath` reads the entry; it never reads 
 | A reply | the content, and optional notes beside it | commits the batch, if there is one |
 | A refusal | the call was understood and is not done, in the tool's own words | discards the batch |
 | Bad arguments | the arguments passed the check and still make no sense together | discards the batch |
+| Bad arguments, with data | the same, with data beside the words that a client can act on without reading them, as reflow2's refusal carries it (added 2026-12-13: `gap_to_prompt`'s `reason: gap_closed` and `acknowledge_gaps`' failures) | discards the batch; the data goes in the protocol error's `data` |
 | A failure | something below failed | discards the batch |
 
 How each answer is shown to a client is interface 10's.

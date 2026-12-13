@@ -17,6 +17,7 @@
 mod check;
 pub mod dates;
 mod describe;
+pub mod hints;
 mod load;
 pub mod names;
 mod value;

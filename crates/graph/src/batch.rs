@@ -235,6 +235,13 @@ impl Batch {
         &self.facts
     }
 
+    /// The view of the commit this batch writes over: what the design held when the batch was opened, without any of
+    /// the batch's writes. A write tool that first runs a report on the design as it stands (`acknowledge_gaps`,
+    /// `gap_to_prompt`) reads it here, so the report and the write see the same commit (interface 3, section 3).
+    pub fn view_before_writes(&self) -> &View {
+        &self.base
+    }
+
     /// Whether this is an import batch.
     pub fn is_import(&self) -> bool {
         self.import.is_some()
