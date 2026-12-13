@@ -240,6 +240,35 @@ reflow2's rows), and on the earlier parts' designs (37 and 167 rows, now that mo
 04:13 UTC on 2026-12-12 (82 designs), the twenty-nine checks found 1,794 findings in 67 designs, each
 equal to reflow2's in place, with nothing left uncomputed.
 
+**Nineteen gap checks, from undeclared seams to incomplete published contracts (fifth part, 2026-12-13).** One unit
+each in `gaps/`, after interface pairing and in reflow2's order: `undeclared_seams`, `declining_dimensions`,
+`hierarchy_gaps`, `undecided_decision_points`, `unreviewed_ideas`, `unlinked_intent`, `unvalidated_capabilities`,
+`kpp_violations`, `decomposition_coverage`, `change_axis_unstated`, `fix_without_recorded_cause`,
+`defect_overtaken_by_change`, `open_breaches`, `decision_overtaken_by_promotion`, `settled_decision_named_open`,
+`prohibitions_in_prose`, `internal_only_delivery`, `unverified_published_contracts` and
+`incomplete_published_contracts`, raising 27 more of the names; with them all 48 gap checks of choice C1 are
+here. Three private units carry what several of them read: `gaps/budget.rs`, the verdict of reflow2's
+`budget_report` and `worst_path` that the key performance parameter and open breaches checks read, without the notes
+the report explains itself with (the owner's word of 2026-12-13); `gaps/delivery.rs`, whether a requirement is
+delivered, read through its satisfying and decomposing links only, which is choice C1's named difference and is read
+by decomposition coverage and decisions overtaken by a promotion, the two gap checks C1 names; and
+`gaps/fix_sweep.rs`, the changes that may have fixed a defect, with those an acknowledgement judged not to be its fix.
+The open breaches check leaves alone the defects the defect-overtaken check asks about, as reflow2's does, by reading
+that check's findings. The ladder of levels is `kinds`' own reading of it, now public, and a name still reading as
+open is `kinds`' `name_leads_with_open`. Where reflow2's words point to a tool, the sentence is said otherwise, each a
+row of interface 10, section 8: `provides`, `consumes`, `contains`, `invalidates` and `constrains` are named as
+`draw_edges` items; an interface, an artifact's audience and an interface's designation and agreement axes are set
+with `create_node`; a decision point is settled with `set_decision_status` and OBSOLETES drawn with
+`review_relations`; intent is linked with `review_relations` alone; a must-fix rule violation is written again with
+`create_edge`; the breach evidence says "the budget of" for `budget_report`; and `what_next` is left out until it is
+served, and the names-only-served check fails then so that it is put back. The owner's word of 2026-12-13 settled four
+of these: carrying the budget verdict, the decision-point and linked-intent words, and the rule-violation words.
+
+`crates/tools/tests/reflow2_findings.rs` compares them on 27 more designs made to reach each branch (266 of reflow2's
+rows), and on the earlier parts' designs (37, 177 and 216 rows, now that more names are raised). On the backup of
+04:16 UTC on 2026-12-13 (82 designs), the forty-eight checks found 2,755 findings in 68 designs, each equal to
+reflow2's in place, with nothing left uncomputed.
+
 ## 4. Choices
 
 Each recommendation below was taken by the owner on 2026-12-05, and is what is decided.

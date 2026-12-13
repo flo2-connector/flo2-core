@@ -91,6 +91,50 @@ SAID_OTHERWISE = [
      "so “does"),
     ("Move each one with `add_component` — its id and `status`",
      "Move each one with `create_node` — type `Component`, its id and `status`"),
+    # `add_interface` is not kept: an interface is recorded with `create_node`, its links with `draw_edges` items.
+    ('Record it with add_interface plus provides/consumes, or',
+     'Record it with create_node (type `Interface`) and the `draw_edges` items `provides` and `consumes`, or'),
+    # `contains` is run here only as a `draw_edges` item.
+    ('contain it under the Project with `contains` —',
+     'contain it under the Project with a `draw_edges` item `contains` —'),
+    # `analyze_alternatives` and `collapse_decision` are not kept (the owner's word of 2026-12-13).
+    ('Compare them with analyze_alternatives, then collapse_decision to settle it.',
+     'Compare them, then settle it: set_decision_status to accepted, and draw OBSOLETES from the chosen alternative to each other one with review_relations.'),
+    # The link-ideas skill and `relation_candidates` are not kept (the owner's word of 2026-12-13).
+    ('with the link-ideas skill (relation_candidates, then review_relations),',
+     'with review_relations,'),
+    # `budget_report` is not kept.
+    ("budget_report('",
+     "The budget of '"),
+    ("') = Exceeded:",
+     "' reads Exceeded:"),
+    # `invalidates` is run here only as a `draw_edges` item.
+    ('(the `invalidates` tool)',
+     '(a `draw_edges` item `invalidates`)'),
+    ('— the `invalidates` tool —',
+     '— a `draw_edges` item `invalidates` —'),
+    # `set_violation_status` is not kept: the link is written again with `create_edge` (the owner's word of 2026-12-13).
+    ('call `set_violation_status` with `status` `rejected` and `resolved_at` (the date it was fixed):',
+     'write the VIOLATES_RULE link again with `create_edge`, its `props` carrying `status` `rejected` and `resolved_at` (the date it was fixed) beside every property it already has, since a link written again keeps none it is not given:'),
+    ('`set_violation_status` `confirmed` records',
+     '`status` `confirmed` written the same way records'),
+    # `what_next` is kept and not served yet: it is left out until it is.
+    ('(search results, what_next, a hub,',
+     '(search results, a hub,'),
+    # `constrains` is run here only as a `draw_edges` item.
+    ('a Constraint can `constrains` what it binds',
+     'a Constraint can CONSTRAIN what it binds'),
+    ('and draw `constrains` to what it binds',
+     'and join it to what it binds with a `draw_edges` item `constrains`'),
+    # `set_artifact_intent`, `set_interface_designation` and `set_interface_spec` are not kept: the property is set with `create_node`.
+    ('`set_artifact_intent(audience: consumer)`',
+     '`create_node` (type `Artifact`, its id, `audience: consumer`)'),
+    ('with set_interface_designation, or',
+     'with create_node (type `Interface`, its id, `designation: published`), or'),
+    ('published surface, set_interface_designation says so.',
+     'published surface, create_node (type `Interface`, its id, `designation: internal`) says so.'),
+    ('with set_interface_spec.',
+     'with create_node (type `Interface`, its id, and each axis).'),
 ]
 
 # The names whose rows reflow2's `detect_gaps` marks `parks: true` (`heal::PARKING_READERS`); the mark is the tool's,

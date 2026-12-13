@@ -66,8 +66,8 @@ pub struct Moved {
 }
 
 /// This design's ladder, bottom first: the first Project by id that declares `decomposition_levels`, or
-/// [`DEFAULT_RUNGS`] (reflow2's `decomposition_ladder`).
-fn ladder<R: Reader + ?Sized>(reader: &R) -> Result<Vec<String>, Refused> {
+/// [`DEFAULT_RUNGS`] (reflow2's `decomposition_ladder`). The hierarchy gap check reads it too.
+pub fn ladder<R: Reader + ?Sized>(reader: &R) -> Result<Vec<String>, graph::GraphError> {
     let mut projects = Vec::new();
     for project in reader.records_of_type("Project")? {
         projects.push(project?);

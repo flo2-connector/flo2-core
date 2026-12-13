@@ -2,8 +2,9 @@
 //!
 //! Drawn from reflow2 0.105.0: `detect.rs` (`node_name`, `priority_bump`, `ordered_pair`, `component_label`),
 //! `heal.rs` (`is_parked`, `parking_ruling_effect`, `all_edges_of_type`), `inference.rs` (`is_concluded`),
-//! `verify.rs` (`has_passing_verification`), `frontier.rs` (`open_deferrals`, `deferred_subjects`) and
-//! `equivalence.rs` (`equivalent_pairs`).
+//! `verify.rs` (`has_passing_verification`, `capability_verification`), `frontier.rs` (`open_deferrals`, `deferred_subjects`),
+//! `equivalence.rs` (`equivalent_pairs`), `alternatives.rs` (`alternatives_for`) and `relate.rs`
+//! (`has_review_relation`).
 
 use std::collections::BTreeSet;
 
@@ -167,4 +168,55 @@ pub fn equivalent_pairs(view: &View) -> Result<BTreeSet<(String, String)>, Check
         .iter()
         .map(|l| ordered_pair(&l.from, &l.to))
         .collect())
+}
+
+/// Whether a link of the type joins the record to anything, either way.
+pub fn linked_either_way(view: &View, id: &str, link_type: &str) -> Result<bool, ChecksError> {
+    Ok(view
+        .links_out(id, Some(link_type))?
+        .next()
+        .transpose()?
+        .is_some()
+        || view
+            .links_in(id, Some(link_type))?
+            .next()
+            .transpose()?
+            .is_some())
+}
+
+/// The alternatives a decision holds open: the Artifacts GOVERNED_BY it, by id (reflow2's `alternatives_for`).
+pub fn alternatives_for(view: &View, decision_id: &str) -> Result<Vec<String>, ChecksError> {
+    let mut out = Vec::new();
+    for l in into(view, decision_id, "GOVERNED_BY")? {
+        if view.record("Artifact", &l.from)?.is_some() {
+            out.push(l.from);
+        }
+    }
+    out.sort();
+    Ok(out)
+}
+
+/// Whether one of the review relations joins the record to anything, either way (reflow2's
+/// `has_review_relation`).
+pub fn has_review_relation(view: &View, id: &str) -> Result<bool, ChecksError> {
+    for r in kinds::common::definitions::REVIEW_RELATIONS {
+        if linked_either_way(view, id, r)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// Whether a passing check verifies the capability, or a component it is allocated to (reflow2's
+/// `capability_verification` reading other than `Unchecked`).
+pub fn checked_somewhere(view: &graph::View, cap: &str) -> Result<bool, ChecksError> {
+    if has_passing_verification(view, cap)? {
+        return Ok(true);
+    }
+    for l in out_of(view, cap, "ALLOCATED_TO")? {
+        if has_passing_verification(view, &l.to)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
