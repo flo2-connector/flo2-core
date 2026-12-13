@@ -5,8 +5,9 @@
 //! with the design in memory (one schema stamp is kept for all ten). Each design is imported here, the gap checks
 //! run on it, the acknowledged findings set apart, and the open ones cut to the same size; reflow2's reply, kept to
 //! the names the checks here can raise, must equal it row for row. Each later part of build 5 adds its checks and its
-//! designs: `captured/findings_unsatisfied_to_unit_sweep.json` holds part 3's twenty-eight, captured the same way on
-//! 2026-12-12.
+//! designs: `captured/findings_unsatisfied_to_unit_sweep.json` holds part 3's twenty-eight, and
+//! `captured/findings_quantity_provenance_to_interface_pairing.json` part 4's twenty-nine, each captured the same way
+//! on 2026-12-12.
 
 use std::time::Duration;
 
@@ -19,6 +20,8 @@ use tools::on_checks::{findings, names_raised};
 const PHASE_COVERAGE: &str = include_str!("captured/findings_phase_coverage.json");
 const UNSATISFIED_TO_UNIT_SWEEP: &str =
     include_str!("captured/findings_unsatisfied_to_unit_sweep.json");
+const QUANTITY_PROVENANCE_TO_INTERFACE_PAIRING: &str =
+    include_str!("captured/findings_quantity_provenance_to_interface_pairing.json");
 
 /// reflow2's words that flo2-core says otherwise in a finding, each a named difference (interface 10, section 8),
 /// applied to reflow2's rows before they are compared.
@@ -66,6 +69,89 @@ const SAID_OTHERWISE: &[(&str, &str)] = &[
         "Triage it with set_violation_status: `confirmed`",
         "Triage it by drawing the link again with create_edge, its `status` set and its other properties sent \
          again: `confirmed`",
+    ),
+    // `constrains`, `documents` and `deploy_to` are run here as `draw_edges` items.
+    (
+        "constrains with `source` beside the contribution",
+        "a `draw_edges` item `constrains` with `source` beside the contribution",
+    ),
+    (
+        "and `documents` to the Project",
+        "and a `draw_edges` item `documents` to the Project",
+    ),
+    (
+        "(deploy_to with the true status)",
+        "(a `draw_edges` item `deploy_to` with the true status)",
+    ),
+    // `closure_report` and `reconcile_artifacts` are kept and not served yet: the sentences naming them are left out
+    // until they are (the owner's word of 2026-12-12, for `closure_report`).
+    (
+        " Until then closure_report reads 'no closure criterion stated' and offers no verdict; it never closes on \
+         silence and never supplies a default.",
+        "",
+    ),
+    (
+        " From then on the design can say the adapter exists and reconcile_artifacts notices when it drifts.",
+        "",
+    ),
+    // `export_surface` and `set_requirement_designation` are not kept: the finding says what holds without them,
+    // and a requirement is marked with `create_node` (the owner's word of 2026-12-12).
+    (
+        "a consumer mirroring this design gets contracts",
+        "a consumer of this design gets contracts",
+    ),
+    (
+        "`export_surface` carries published Interfaces, the artifacts that specify them, published Requirements and \
+         the Project. ",
+        "",
+    ),
+    (
+        "so everything a consumer mirrors is structure",
+        "so what it offers a consumer is structure",
+    ),
+    (
+        " Measured on reflow2 itself 2026-09-22, a real consumer's mirror held 22 nodes and not one Requirement, \
+         Capability or Decision.",
+        "",
+    ),
+    (
+        "with `set_requirement_designation` —",
+        "with `create_node` (type `Requirement`, its id, `designation: published`) —",
+    ),
+    // The establish-taxonomy skill is not kept.
+    (" (the establish-taxonomy skill)", ""),
+    // A rule is delivered by `get_skill` and by `describe_schema` asked about one tool, its steps are set with
+    // `create_node`, and `ci-gate` is not kept (the owner's word of 2026-12-12).
+    (
+        "get_skill and the tool list carry a rule ONLY",
+        "get_skill, and describe_schema asked about one tool, carry a rule ONLY",
+    ),
+    (
+        "(add_design_rule again with the same id)",
+        "(create_node with type `DesignRule` and the same id, which keeps what it does not name)",
+    ),
+    (
+        "adopt, link-artifacts, root-cause, ci-gate —",
+        "adopt, link-artifacts, root-cause —",
+    ),
+    // `reconcile_deployment` and `reconcile_verification` are not kept.
+    (
+        " or fix the deployment, then reconcile_deployment again.",
+        " or fix the deployment.",
+    ),
+    (
+        ", or fix the thing under test, then reconcile_verification again.",
+        ", or fix the thing under test.",
+    ),
+    // `release_report` is not kept (the owner's word of 2026-12-12).
+    (
+        "so release_report answers with an empty manifest and “does",
+        "so “does",
+    ),
+    // `add_component` is not kept: a component's status is moved with `create_node`.
+    (
+        "Move each one with `add_component` — its id and `status`",
+        "Move each one with `create_node` — type `Component`, its id and `status`",
     ),
 ];
 
@@ -185,8 +271,8 @@ fn the_phase_coverage_check_finds_what_reflow2_finds() {
     // Ten designs: empty, structure only, concept only, built without conventions, every phase, a flow as the
     // structure, two lines of reasoning (by their steps, and by a project's domain), a reasoning domain beside a
     // capability, and a finding acknowledged in reflow2.
-    // Every check brought over so far is compared on them: 36 of reflow2's rows carry a name raised here.
-    assert_eq!(compare(PHASE_COVERAGE), 36);
+    // Every check brought over so far is compared on them: 37 of reflow2's rows carry a name raised here.
+    assert_eq!(compare(PHASE_COVERAGE), 37);
 }
 
 #[test]
@@ -194,5 +280,14 @@ fn the_checks_from_unsatisfied_requirements_to_the_unit_sweep_find_what_reflow2_
     // Twenty-eight designs, a few for each of the thirteen checks, made to reach each of their branches: what is
     // left alone (met, dropped, parked, concluded, withdrawn, deferred, a statement of reasoning, a mirror), what
     // a check waits for before it asks, and each wording of each finding.
-    assert_eq!(compare(UNSATISFIED_TO_UNIT_SWEEP), 154);
+    assert_eq!(compare(UNSATISFIED_TO_UNIT_SWEEP), 167);
+}
+
+#[test]
+fn the_checks_from_quantity_provenance_to_interface_pairing_find_what_reflow2_finds() {
+    // Twenty-nine designs, a few for each of the fifteen checks, made to reach each of their branches: what is left
+    // alone (sourced, governed, said, delivered, registered, resolved, shipped, pinned, concluded, withdrawn,
+    // required from outside, a mirror, a line of reasoning), what a check waits for before it asks, each way a
+    // test's criteria can move after its data, and each wording of each finding.
+    assert_eq!(compare(QUANTITY_PROVENANCE_TO_INTERFACE_PAIRING), 200);
 }

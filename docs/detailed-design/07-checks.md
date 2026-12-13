@@ -216,6 +216,30 @@ the backup of 04:13 UTC on 2026-12-12 (82 designs), the fourteen checks found 1,
 equal to reflow2's in place, with nothing left uncomputed. Two findings can share an id, one pair being found by
 both duplicate checks, so `tools/compare-findings.py` now compares rows in place as well as by id.
 
+**Fifteen gap checks, from quantity provenance to interface pairing (fourth part, 2026-12-12).** One unit each in
+`gaps/`, after the unit sweep and in reflow2's order: `quantity_provenance`, `closure_criterion`,
+`published_surface_carries_no_intent`, `encoding_undecided`, `repo_know_how`, `failing_verifications`,
+`blocked_verifications`, `criteria_changed_after_data`, `unresolved_drift`, `unreleased_components`,
+`releases_without_epoch`, `releases_without_manifest`, `status_contradictions`, `understated_statuses` and
+`interface_pairing`, raising 18 more of the names. Quantity provenance carries `closure.rs`'s sweep with it. What a
+statistical test's criteria read is in `gaps/hypothesis.rs`, only what the check needs of reflow2's `hypothesis.rs`:
+the lock taken when the data were attached, the test's own criteria when its record reads, and each record the lock
+names; a record of a type the schema does not know reads as absent, as in reflow2. How built a component reads is
+`kinds`' `component_build`, the reading `get_node` serves. Where reflow2's words point to a tool, the sentence is said
+otherwise or left out, each a row of interface 10, section 8: `constrains`, `documents` and `deploy_to` are named as
+`draw_edges` items; a requirement is marked published, a rule's steps set and a component's status moved with
+`create_node`; the sentences naming `closure_report` and `reconcile_artifacts` are left out until each is served,
+and the names-only-served check fails then so that they are put back; and the words for `export_surface`,
+`set_requirement_designation`, `add_design_rule`, `ci-gate`, `release_report`, the establish-taxonomy skill,
+`reconcile_deployment` and `reconcile_verification` are said otherwise or left out. The owner's word of 2026-12-12
+settled four of these: the published-surface, conventions and manifest findings' words, and holding the
+`closure_report` sentence.
+
+`crates/tools/tests/reflow2_findings.rs` compares them on 29 more designs made to reach each branch (200 of
+reflow2's rows), and on the earlier parts' designs (37 and 167 rows, now that more names are raised). On the backup of
+04:13 UTC on 2026-12-12 (82 designs), the twenty-nine checks found 1,794 findings in 67 designs, each
+equal to reflow2's in place, with nothing left uncomputed.
+
 ## 4. Choices
 
 Each recommendation below was taken by the owner on 2026-12-05, and is what is decided.

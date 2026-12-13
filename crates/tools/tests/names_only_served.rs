@@ -51,14 +51,55 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("complies_with", 1), ("violates_rule", 1)],
     ),
     (
+        "checks/src/gaps/encoding_undecided.rs",
+        "said only in a finding, and a finding is given only by `detect_gaps`, served with `acknowledge_gaps`",
+        &[("acknowledge_gaps", 1)],
+    ),
+    (
+        "checks/src/gaps/interface_pairing.rs",
+        "the word: \"no part of the design provides it\"",
+        &[("provides", 1)],
+    ),
+    (
         "checks/src/gaps/quality_target_unstated.rs",
         "said only in a finding, and a finding is given only by `detect_gaps`, served with `acknowledge_gaps`",
         &[("acknowledge_gaps", 1)],
     ),
     (
+        "checks/src/gaps/quantity_provenance.rs",
+        "the word \"are all real answers\", and `constrains` named as a `draw_edges` item: an item to send, \
+         not a tool to call",
+        &[("answers", 1), ("constrains", 1)],
+    ),
+    (
+        "checks/src/gaps/releases_without_manifest.rs",
+        "the word: \"silently answers\"",
+        &[("answers", 1)],
+    ),
+    (
+        "checks/src/gaps/repo_know_how.rs",
+        "said only in a finding, and a finding is given only by `detect_gaps`, served with \
+         `acknowledge_gaps`; `documents` named as a `draw_edges` item; and `get_skill`, kept and served in a \
+         later build, named as the way a convention's steps reach an agent, flo2-core's way said now (the \
+         owner's word of 2026-12-12)",
+        &[("acknowledge_gaps", 2), ("documents", 1), ("get_skill", 1)],
+    ),
+    (
+        "checks/src/gaps/status_contradictions.rs",
+        "the words: \"nothing satisfies it\", \"no capability satisfies it\", \"no passing check verifies \
+         it\"",
+        &[("satisfies", 2), ("verifies", 1)],
+    ),
+    (
         "checks/src/gaps/unallocated_components.rs",
         "the word: \"Then allocate what the answer implies\"",
         &[("allocate", 1)],
+    ),
+    (
+        "checks/src/gaps/understated_statuses.rs",
+        "said only in a finding, and a finding is given only by `detect_gaps`, served with \
+         `acknowledge_gaps`; and the words \"a passing check verifies it\"",
+        &[("acknowledge_gaps", 3), ("verifies", 2)],
     ),
     (
         "checks/src/gaps/unit_sweep.rs",
@@ -69,6 +110,11 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         "checks/src/gaps/unmotivated_capabilities.rs",
         "the word: \"satisfies no requirement\"",
         &[("satisfies", 1)],
+    ),
+    (
+        "checks/src/gaps/unresolved_drift.rs",
+        "the drift finding names `deploy_to` as a `draw_edges` item: an item to send, not a tool to call",
+        &[("deploy_to", 1)],
     ),
     (
         "checks/src/gaps/unsatisfied_requirements.rs",
@@ -300,7 +346,11 @@ const NOT_READ: &[(&str, &str)] = &[
 
 /// Where reflow2's words name a kept tool that flo2-core leaves out until the tool is served (interface 10, rule 7).
 /// Once the tool is served, its words go back in and the entry comes out.
-const PENDING: &[(&str, &str)] = &[("kinds/src/common/prose.rs", "what_next")];
+const PENDING: &[(&str, &str)] = &[
+    ("checks/src/gaps/closure_criterion.rs", "closure_report"),
+    ("checks/src/gaps/repo_know_how.rs", "reconcile_artifacts"),
+    ("kinds/src/common/prose.rs", "what_next"),
+];
 
 /// The names among the 200 that flo2-core does not keep and that a served description uses as a word or as an
 /// argument: why, then each tool whose description holds it and how many times.
