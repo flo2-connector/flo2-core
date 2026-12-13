@@ -99,7 +99,10 @@ fn data(answer: Answer) -> Map<String, Value> {
 
 fn words(answer: Answer) -> String {
     match answer {
-        Answer::BadArguments(w) | Answer::Refusal(w) | Answer::Failure(w) => w,
+        Answer::BadArguments(w)
+        | Answer::BadArgumentsWithData(w, _)
+        | Answer::Refusal(w)
+        | Answer::Failure(w) => w,
         other => panic!("not refused: {other:?}"),
     }
 }

@@ -119,6 +119,7 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
     assert_eq!(
         names,
         [
+            "acknowledge_gaps",
             "add_artifact",
             "add_capability",
             "add_change_event",
@@ -139,8 +140,10 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
             "delete_node",
             "describe_schema",
             "design_identity",
+            "detect_gaps",
             "draw_edges",
             "export_graph",
+            "gap_to_prompt",
             "genesis",
             "get_node",
             "governed_by",

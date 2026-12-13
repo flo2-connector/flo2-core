@@ -140,6 +140,31 @@ pub fn network_definition() -> NetworkDefinition {
     }
 }
 
+/// The record types of the network of a design's parts, sorted: what runs or holds things (reflow2's
+/// `OPERATIONAL_TYPES`) and the files that make them. Intent is left out, so it neither joins parts nor is counted as
+/// one: a part's loss is measured by what it cuts among parts (reflow2's `is_operational_member`).
+pub const PART_TYPES: [&str; 5] = [
+    "Artifact",
+    "Component",
+    "Environment",
+    "Interface",
+    "Resource",
+];
+
+/// The types among the parts that can fail and so be a single point of failure: every part type but Artifact, whose
+/// failure is its part's (reflow2's `OPERATIONAL_TYPES`).
+pub const OPERATING_TYPES: [&str; 4] = ["Component", "Environment", "Interface", "Resource"];
+
+/// The definition of the network of a design's parts: the part types, linked by the design network's links, review
+/// records left out. Worked out by `checks` on each run and not kept (the owner's choice of 2026-12-13).
+pub fn part_network_definition() -> NetworkDefinition {
+    NetworkDefinition {
+        member_types: PART_TYPES.iter().map(|t| t.to_string()).collect(),
+        coupling_types: COUPLING_LINKS.iter().map(|t| t.to_string()).collect(),
+        review_prefix: REVIEW_PREFIX.to_string(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::time::Duration;

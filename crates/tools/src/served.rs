@@ -6,7 +6,8 @@
 //! the epoch, release, artifact and change-event units, the typed links with `add_decision`, the check and finding
 //! units, the question unit, the project-start unit, the writes of a record of any type, the writes of many
 //! links and the deletes, a record's text edited in place with the design's identity, and intent handed between
-//! designs; build 5 adds the report tools, starting with `propagate_from`.
+//! designs; build 5 adds the report tools, starting with `propagate_from`, then `detect_gaps` with the two writes that run
+//! the checks first, `acknowledge_gaps` and `gap_to_prompt`.
 
 use std::sync::OnceLock;
 
@@ -87,7 +88,7 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 47] = [
+        let handlers: [(&str, Handler); 50] = [
             (
                 "add_capability",
                 Handler::Writes(crate::on_kinds::capability::add_capability),
@@ -174,6 +175,18 @@ pub fn served() -> &'static [Tool] {
             (
                 "propagate_from",
                 Handler::Reads(crate::on_checks::propagate::propagate_from),
+            ),
+            (
+                "detect_gaps",
+                Handler::Reads(crate::on_checks::gaps::detect_gaps),
+            ),
+            (
+                "acknowledge_gaps",
+                Handler::Writes(crate::on_checks::gaps::acknowledge_gaps),
+            ),
+            (
+                "gap_to_prompt",
+                Handler::Writes(crate::on_checks::gaps::gap_to_prompt),
             ),
             (
                 "snapshot_before_change",
@@ -341,10 +354,13 @@ mod tests {
             "receive_from_design",
             "send_to_design",
             "propagate_from",
+            "detect_gaps",
+            "acknowledge_gaps",
+            "gap_to_prompt",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 47);
+        assert_eq!(names.len(), 50);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) => Access::Reads,

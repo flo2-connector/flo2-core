@@ -56,6 +56,7 @@ pub fn send(
 /// The record type of a decision.
 pub const DECISION: &str = "Decision";
 
+pub mod acknowledge;
 pub mod add;
 pub use add::{AddDecision, DecisionAdded, add, landing_hint};
 

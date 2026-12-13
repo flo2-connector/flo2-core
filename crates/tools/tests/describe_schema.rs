@@ -45,7 +45,7 @@ fn describe(args: Value) -> Result<Value, String> {
     };
     match tools::on_the_rest::describe_schema(&given, &design.view()) {
         Answer::Reply(Reply::Data(map)) => Ok(Value::Object(map)),
-        Answer::Refusal(w) | Answer::BadArguments(w) => Err(w),
+        Answer::Refusal(w) | Answer::BadArguments(w) | Answer::BadArgumentsWithData(w, _) => Err(w),
         other => panic!("{other:?}"),
     }
 }
@@ -448,7 +448,7 @@ fn strip_prose(v: &Value) -> Value {
 #[test]
 fn every_tools_brief_form_keeps_every_structural_fact_and_fits_the_budget() {
     let served = tools::served::served();
-    assert_eq!(served.len(), 47);
+    assert_eq!(served.len(), 50);
     let mut failures = Vec::new();
     for tool in served {
         let name = tool.entry.name.as_str();

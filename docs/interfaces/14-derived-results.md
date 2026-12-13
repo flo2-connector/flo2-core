@@ -60,6 +60,7 @@ Every ask is given a read view. `graph` attaches the state of `views` to each vi
 | The withdrawn set | a read view; or a read view and one record | the records an accepted decision withdraws; or whether that one is withdrawn (added 2026-12-05) |
 | The design network | a read view | the records and links that count for structure, records in sorted id order, links undirected (added 2026-12-05) |
 | The centrality measure | a read view | the measure, one number per record of the design network |
+| A network of another definition | a read view; the definition (member types, coupling link types, the review prefix) | that network, built on the ask and not kept: what the network of a design's parts is built from (added 2026-12-13, build 5 step 7, the owner's choice that `checks` works it out on each run) |
 | Another derived result | a read view; which one | that result |
 
 **The list to start is the one above (decided 2026-12-05).** Interface 4, section 9, names one more that the

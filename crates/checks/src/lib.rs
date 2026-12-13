@@ -4,6 +4,7 @@
 //! check takes and returns; detailed design 7 says how this crate keeps it.
 
 pub mod check;
+pub mod defects;
 pub mod finding;
 pub mod gaps;
 pub mod names;
@@ -14,6 +15,7 @@ pub mod shared;
 pub mod size;
 
 pub use check::{Check, ChecksError, Ran, Reading};
+pub use defects::{Defect, DefectCheck, FoundDefects, run_defects};
 pub use finding::{Finding, Scope};
 pub use names::FindingName;
 pub use not_computed::NotComputed;

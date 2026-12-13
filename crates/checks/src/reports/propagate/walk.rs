@@ -142,15 +142,28 @@ fn published_interfaces(view: &View) -> Result<BTreeSet<String>, ChecksError> {
     Ok(out)
 }
 
-/// What a change to `seeds` reaches, to `max_depth` links (reflow2's `propagate_from`). `here` is the design's own
-/// id, which the reply names.
-pub fn propagate_from(
+/// What the breadth-first walk from `seeds` found, before it is ranked.
+struct Walked<'a> {
+    types: Types<'a>,
+    unknown_seeds: Vec<String>,
+    boundary_crossings: BTreeSet<String>,
+    visited: HashMap<String, ImpactedNode>,
+    beyond_depth: HashSet<String>,
+}
+
+/// The ids a change to `seeds` reaches within `max_depth` links, by reflow2's walk and its pruning rules, without
+/// the ranking: the set `detect_gaps` asked for one part of a design keeps (detailed design 7, choice C2). The seeds
+/// themselves are not in it.
+pub fn reached(
     view: &View,
-    views: &views::Views,
-    here: &str,
     seeds: &[String],
     max_depth: usize,
-) -> Result<BlastRadius, ChecksError> {
+) -> Result<BTreeSet<String>, ChecksError> {
+    Ok(walk(view, seeds, max_depth)?.visited.into_keys().collect())
+}
+
+/// The walk itself: breadth first from `seeds`, each record listed once by its first path.
+fn walk<'a>(view: &'a View, seeds: &[String], max_depth: usize) -> Result<Walked<'a>, ChecksError> {
     let inference = inference_links();
     let mut types = Types::new(view);
     let seed_set: HashSet<&str> = seeds.iter().map(String::as_str).collect();
@@ -281,6 +294,31 @@ pub fn propagate_from(
     }
 
     beyond_depth.retain(|id| !visited.contains_key(id));
+    Ok(Walked {
+        types,
+        unknown_seeds,
+        boundary_crossings,
+        visited,
+        beyond_depth,
+    })
+}
+
+/// What a change to `seeds` reaches, to `max_depth` links (reflow2's `propagate_from`). `here` is the design's own
+/// id, which the reply names.
+pub fn propagate_from(
+    view: &View,
+    views: &views::Views,
+    here: &str,
+    seeds: &[String],
+    max_depth: usize,
+) -> Result<BlastRadius, ChecksError> {
+    let Walked {
+        mut types,
+        unknown_seeds,
+        boundary_crossings,
+        mut visited,
+        beyond_depth,
+    } = walk(view, seeds, max_depth)?;
 
     let centrality = views.centrality(view)?;
     for node in visited.values_mut() {

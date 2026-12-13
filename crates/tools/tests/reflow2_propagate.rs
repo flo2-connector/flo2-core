@@ -97,7 +97,10 @@ fn call(open: &Assembled, args: &Value) -> Result<Value, String> {
     };
     match handler(&given, &open.design().view()) {
         Answer::Reply(Reply::Data(map)) => Ok(Value::Object(map)),
-        Answer::Refusal(w) | Answer::BadArguments(w) | Answer::Failure(w) => Err(w),
+        Answer::Refusal(w)
+        | Answer::BadArguments(w)
+        | Answer::BadArgumentsWithData(w, _)
+        | Answer::Failure(w) => Err(w),
         other => panic!("{other:?}"),
     }
 }

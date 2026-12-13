@@ -1,0 +1,155 @@
+//! A record anticipates another, and nothing followed through: the anticipated record has evolved into nothing and
+//! has not arrived, by the arrival its type has. Left alone when either end is an idea not yet settled.
+//!
+//! Drawn from reflow2 0.105.0's `heal.rs` (`all_defects`, its unresolved-setup rule) and `arrival.rs`
+//! (`arrival_condition`, `arrival`, `follows_through`, `has_evolved`, `finding_arrival`, `is_built_status`), with
+//! their words. A requirement is delivered through its satisfying and decomposing links only, as the gap checks read
+//! it: reflow2 also reads a step of reasoning's rule, which needs the evaluator (choice C1, a named difference).
+
+use std::collections::BTreeMap;
+
+use graph::{Reader as _, Record, View};
+
+use super::common::{is_parked_idea, links_from_held, status};
+use super::{Category, Defect, DefectCheck, Severity};
+use crate::check::{ChecksError, Reading};
+use crate::gaps::common::{into, out_of};
+use crate::gaps::delivery::requirement_is_delivered;
+use crate::gaps::fix_sweep::{asserts_a_link, finding_is_closed};
+
+/// The unresolved-setup check.
+#[derive(Debug)]
+pub struct UnresolvedSetup;
+
+impl DefectCheck for UnresolvedSetup {
+    fn name(&self) -> &'static str {
+        "unresolved_setup"
+    }
+
+    fn category(&self) -> Category {
+        Category::UnresolvedSetup
+    }
+
+    fn run(&self, reading: &Reading<'_>) -> Result<Vec<Defect>, ChecksError> {
+        let view = reading.view;
+        let index = reading.shared.index(view)?;
+        let mut found = Vec::new();
+        for e in links_from_held(view, index, "ANTICIPATES")? {
+            if is_parked_idea(view, index, &e.from)? || is_parked_idea(view, index, &e.to)? {
+                continue;
+            }
+            if follows_through(view, index, &e.to)? {
+                continue;
+            }
+            let condition = arrival_condition(index.get(&e.to).map(String::as_str));
+            found.push(Defect::new(
+                Category::UnresolvedSetup,
+                Severity::Info,
+                format!(
+                    "'{}' anticipates '{}' but nothing follows through: '{}' has evolved \
+                     into nothing and has not arrived ({condition})",
+                    e.from, e.to, e.to
+                ),
+                Some("generate_entity"),
+                None,
+                vec![e.from.clone(), e.to.clone()],
+            ));
+        }
+        Ok(found)
+    }
+}
+
+/// How a record of this type arrives, in words (reflow2's `arrival_condition`).
+fn arrival_condition(node_type: Option<&str>) -> String {
+    match node_type {
+        Some("Decision") => "a Decision arrives when it is `accepted`".to_string(),
+        Some(t @ ("Capability" | "Component" | "Artifact")) => {
+            format!("a {t} arrives when it is `realized` or `verified`")
+        }
+        Some("Requirement") => "a Requirement arrives when it is delivered (a realized \
+             capability whose check passes satisfies it) or set `met`"
+            .to_string(),
+        Some("DesignEpoch") => "an epoch arrives when it is `arrived`".to_string(),
+        Some("TemporalFact") => "a finding arrives when it is closed (a `valid_to`, or \
+             INVALIDATES from a change), answered (MITIGATES from an accepted Decision or a \
+             change), or has led to a decision, change or requirement (CAUSES or TRIGGERS)"
+            .to_string(),
+        Some(t) => format!("a {t} has no way to arrive of its own, so only evolving counts"),
+        None => "it names no node in this design".to_string(),
+    }
+}
+
+/// Whether the record evolved into something, or arrived (reflow2's `follows_through`).
+fn follows_through(
+    view: &View,
+    index: &BTreeMap<String, String>,
+    id: &str,
+) -> Result<bool, ChecksError> {
+    if !out_of(view, id, "EVOLVES_INTO")?.is_empty() {
+        return Ok(true);
+    }
+    has_arrived(view, index, id)
+}
+
+/// Whether the record has arrived, by its type (reflow2's `arrival`).
+fn has_arrived(
+    view: &View,
+    index: &BTreeMap<String, String>,
+    id: &str,
+) -> Result<bool, ChecksError> {
+    let Some(node_type) = index.get(id) else {
+        return Ok(false);
+    };
+    let Some(n) = view.record(node_type, id)? else {
+        return Ok(false);
+    };
+    let st = status(&n);
+    Ok(match node_type.as_str() {
+        "Decision" => st == Some("accepted"),
+        "Capability" | "Component" | "Artifact" => matches!(st, Some("realized" | "verified")),
+        "Requirement" => match st {
+            Some("met") => true,
+            Some("dropped") => false,
+            _ => requirement_is_delivered(view, id)?,
+        },
+        "DesignEpoch" => st == Some("arrived"),
+        "ChangeEvent" | "DesignRule" => true,
+        "TemporalFact" => finding_has_arrived(view, index, &n)?,
+        _ => false,
+    })
+}
+
+/// Whether a finding has arrived: closed, answered by an accepted decision or a change, or led on to a decision,
+/// change or requirement by a link that still asserts it (reflow2's `finding_arrival`).
+fn finding_has_arrived(
+    view: &View,
+    index: &BTreeMap<String, String>,
+    fact: &Record,
+) -> Result<bool, ChecksError> {
+    if finding_is_closed(view, fact)? {
+        return Ok(true);
+    }
+    let ty = |id: &str| index.get(id).map(String::as_str);
+    for e in into(view, &fact.id, "MITIGATES")? {
+        let answered = match ty(&e.from) {
+            Some("ChangeEvent") => true,
+            Some("Decision") => view
+                .record("Decision", &e.from)?
+                .is_some_and(|d| status(&d) == Some("accepted")),
+            _ => false,
+        };
+        if answered {
+            return Ok(true);
+        }
+    }
+    for link_type in ["CAUSES", "TRIGGERS"] {
+        for e in out_of(view, &fact.id, link_type)? {
+            if matches!(ty(&e.to), Some("Decision" | "ChangeEvent" | "Requirement"))
+                && asserts_a_link(&e)
+            {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
+}

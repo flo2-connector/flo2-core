@@ -46,7 +46,7 @@ flowchart TB
 | Ask | Given | Answer |
 |---|---|---|
 | Register your rules | the open design being put together | done (interface 4, section 4). Asked once for each unit |
-| The definitions | nothing | the definitions `views` and `search` need, as data: the withdrawn set and the design network for `views`, the link types of a hit's linked records for `search`. `tools` hands them on when it attaches each (added 2026-12-05) |
+| The definitions | nothing | the definitions `views` and `search` need, as data: the withdrawn set and the design network for `views`, the link types of a hit's linked records for `search`. `tools` hands them on when it attaches each (added 2026-12-05); and the network of a design's parts, which `checks` builds through `views` on each run (added 2026-12-13, build 5 step 7) |
 | Make a record of this kind | a write batch, which carries the writer's facts; the tool's arguments | the record, and named fields for the reply; or a refusal in the kind's own words |
 | Move a status | a write batch; the record; the status asked for; the tool's arguments | the same |
 | Draw a typed link | a write batch; both ends; the tool's arguments | the same. For `draw_edges`, every item is checked and nothing is written if one fails |
@@ -88,8 +88,12 @@ registered with `graph` so that `create_node` meets them too, is the table in in
    (interface 4, rule 10 and section 9).
 5. **A question from `checks` writes nothing** (interface 6, rules 1 and 2).
 6. **A write made for a report, or by `hub`, meets the same rules as any other write.** An acknowledgement
-   without the owner's signature is refused when the call has nobody established; when a caller is established and names no approver, it is recorded with a note, as reflow2 records it, by the decision kind, in its own words (interface 6,
-   section 6; corrected 2026-12-05 from "refused"). A requirement `hub` makes meets the registered rules every write meets, and not the near-match check, as in
+   that names no approver is recorded with a note, as reflow2 records it, by the decision kind, in its own words,
+   on a person's own machine; it is refused when the design is served for others and the gateway names nobody,
+   as reflow2 refuses it there (interface 6, section 6; corrected 2026-12-05 from "refused", and on 2026-12-13,
+   on the owner's word, from "refused when the call has nobody established": reflow2 0.105.0 refuses only when
+   it is served for others, and records the acknowledgement with its note on a local design, where no writer is
+   named). A requirement `hub` makes meets the registered rules every write meets, and not the near-match check, as in
    reflow2 (decided on 2026-12-05, [detailed design 9](../detailed-design/09-hub.md), choice H1, changing the 2026-12-04 wording that named the
    near-match check).
 7. **The near-match check is the constructor's.** It asks `search` ([interface 15](15-text-search.md)) and also
@@ -146,7 +150,8 @@ Decided on 2026-12-05, with [detailed design 7](../detailed-design/07-checks.md)
   near-match check, and the received requirement always lands proposed, so it settles nothing; `send_to_design`
   with `moved` needs the owner's signature. The registered rules run on both. This changes the 2026-12-04 point
   above, which named the near-match check.
-- **An unsigned acknowledgement** is refused when the call has nobody established; when a caller is established and names no approver, it is recorded with a note, as reflow2 records it (rule 6).
+- **An unsigned acknowledgement** is recorded with reflow2's note on a person's own machine, and refused when the
+  design is served for others and the gateway names nobody (rule 6, corrected 2026-12-13).
 
 Decided on 2026-12-05, with [detailed design 12](../detailed-design/12-callpath.md):
 
@@ -168,11 +173,13 @@ For step 4.
 - `callpath` asks for the writer's credit exactly once for each batch it commits (counted).
 - A write naming a writer the design does not hold is refused before its batch is opened, and the read counter
   shows no read of every contributor.
-- A question `checks` asks of a kind leaves the commit number as it was, and stays within a number of reads set
-  for it (read counter). *Checked with build 5, which brings `checks`.*
-- An acknowledgement recorded by a report tool on a call with nobody established is refused in reflow2's words
-  (*checked with build 5, which brings the report tools*); with a caller established and no approver named, it is
-  recorded with reflow2's note (*checked with build 7, where a caller is established*).
+- A question `checks` asks of a kind leaves the commit number as it was (*checked with build 5, step 6:
+  `the_checks_leave_the_commit_number_where_it_was`*), and stays within a number of reads set for it (read
+  counter; *with build 5, step 11, the owner's word of 2026-12-13*).
+- An acknowledgement recorded by a report tool with no approver named, on a person's own machine, is recorded
+  with reflow2's note (*checked with build 5, step 6, against reflow2's own replies*); on a design served for
+  others where the gateway names nobody, it is refused in reflow2's words (*checked with build 7, which serves
+  designs for others*). The two were the other way round until 2026-12-13 (the owner's word).
 - No source of `hub` writes a requirement, a decision or another kind's record straight through the batch (read
   from the crate).
 - `kinds` uses no code of a session, a connection or a gateway: no such crate, module or type (read from its

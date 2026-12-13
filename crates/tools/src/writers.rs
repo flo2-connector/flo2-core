@@ -196,8 +196,12 @@ mod tests {
         assert_eq!(node_type_writers("TemporalFact"), vec!["record_finding"]);
         assert_eq!(
             node_type_writers("Question"),
-            vec!["answer_question", "ask_question"],
-            "acknowledge_gaps and gap_to_prompt are not served yet"
+            vec![
+                "acknowledge_gaps",
+                "answer_question",
+                "ask_question",
+                "gap_to_prompt"
+            ]
         );
         assert_eq!(
             node_type_writers("Project"),
