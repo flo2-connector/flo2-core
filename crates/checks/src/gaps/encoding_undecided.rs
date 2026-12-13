@@ -1,0 +1,136 @@
+//! Instances of one category encoded differently, or not at all: of components, boundaries, requirements and checks,
+//! three or more of a type where some say their kind and the rest say nothing under no accepted encoding decision,
+//! or five or more where none says it.
+//!
+//! Drawn from reflow2 0.105.0's `detect.rs` (`detect_encoding_undecided`), with its words and severities, except its
+//! pointer to the establish-taxonomy skill, which flo2-core does not keep and which is left out (interface 10,
+//! rule 7 and section 8).
+
+use graph::Reader;
+
+use super::common::{out_of, text};
+use crate::check::{Check, ChecksError, Ran, Reading};
+use crate::finding::{Finding, Scope};
+use crate::names::FindingName;
+use crate::shared::{SharedResult, live_records};
+
+/// The record types asked, the property that says their kind, and what it says.
+const DISCRIMINATORS: &[(&str, &str, &str)] = &[
+    ("Component", "kind", "what kind of part it is"),
+    ("Interface", "medium", "what medium the contract runs over"),
+    ("Requirement", "kind", "what kind of need it is"),
+    ("Verification", "method", "how the check is done"),
+];
+
+/// The encoding check.
+#[derive(Debug)]
+pub struct EncodingUndecided;
+
+impl Check for EncodingUndecided {
+    fn name(&self) -> &'static str {
+        "encoding_undecided"
+    }
+
+    fn raises(&self) -> &'static [FindingName] {
+        &[FindingName::EncodingUndecided]
+    }
+
+    fn needs(&self) -> &'static [SharedResult] {
+        &[]
+    }
+
+    fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
+        let (view, views) = (reading.view, reading.views);
+        let mut found = Vec::new();
+        for (ty, prop, what) in DISCRIMINATORS {
+            let mut nodes = live_records(view, views, ty)?;
+            nodes.retain(|n| {
+                *ty != "Requirement"
+                    || text(&n.properties, "statement_kind").is_none_or(|k| k.trim().is_empty())
+            });
+            nodes.sort_by(|a, b| a.id.cmp(&b.id));
+            if nodes.len() < 3 {
+                continue;
+            }
+            let mut stated = 0usize;
+            let mut unstated: Vec<String> = Vec::new();
+            for n in &nodes {
+                let said = text(&n.properties, prop)
+                    .map(str::trim)
+                    .is_some_and(|s| !s.is_empty() && s != "unspecified");
+                if said {
+                    stated += 1;
+                } else {
+                    unstated.push(n.id.clone());
+                }
+            }
+            if unstated.is_empty() {
+                continue;
+            }
+            let mut ungoverned: Vec<String> = Vec::new();
+            for id in &unstated {
+                let mut governed = false;
+                for l in out_of(view, id, "GOVERNED_BY")? {
+                    if let Some(d) = view.record("Decision", &l.to)?
+                        && text(&d.properties, "status") == Some("accepted")
+                    {
+                        governed = true;
+                        break;
+                    }
+                }
+                if !governed {
+                    ungoverned.push(id.clone());
+                }
+            }
+            if ungoverned.is_empty() {
+                continue;
+            }
+            let mixed = stated > 0;
+            if !mixed && ungoverned.len() < 5 {
+                continue;
+            }
+            let sample: Vec<String> = ungoverned.iter().take(4).cloned().collect();
+            let title = if mixed {
+                format!(
+                    "{} of {} {}(s) say {what} and {} say nothing, under no encoding decision",
+                    stated,
+                    nodes.len(),
+                    ty,
+                    ungoverned.len()
+                )
+            } else {
+                format!(
+                    "{} {}(s) and none says {what}, under no encoding decision",
+                    nodes.len(),
+                    ty
+                )
+            };
+            found.push(Finding::new(
+                FindingName::EncodingUndecided,
+                Scope::Project,
+                if mixed { 0.45 } else { 0.3 },
+                title,
+                format!(
+                    "Instances of one category are being encoded differently, or not at all. Decide ONCE how a \
+                     {ty} of this kind is recorded — its `{prop}`, the edges every instance carries, its name \
+                     pattern — as an accepted Decision the owner confirms, and draw governed_by from each instance \
+                     to it, so every later capture cites the decision instead of re-deciding. An instance that \
+                     carries its `{prop}` is encoded; one that carries nothing and cites nothing is what this \
+                     names. If this design genuinely uses no `{prop}` on {ty}, say so once with acknowledge_gaps. \
+                     First few: {}.",
+                    sample.join(", ")
+                ),
+                ungoverned,
+                1,
+                format!(
+                    "{} live {ty} node(s): {stated} state `{prop}`, {} state nothing (or `unspecified`), of which \
+                     {} are governed by no accepted Decision.",
+                    nodes.len(),
+                    unstated.len(),
+                    sample.len().max(1)
+                ),
+            ));
+        }
+        Ok(Ran::Findings(found))
+    }
+}
