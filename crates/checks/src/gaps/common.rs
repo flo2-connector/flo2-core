@@ -1,0 +1,170 @@
+//! What several gap checks read, each a few links, carried with the checks that ask them.
+//!
+//! Drawn from reflow2 0.105.0: `detect.rs` (`node_name`, `priority_bump`, `ordered_pair`, `component_label`),
+//! `heal.rs` (`is_parked`, `parking_ruling_effect`, `all_edges_of_type`), `inference.rs` (`is_concluded`),
+//! `verify.rs` (`has_passing_verification`), `frontier.rs` (`open_deferrals`, `deferred_subjects`) and
+//! `equivalence.rs` (`equivalent_pairs`).
+
+use std::collections::BTreeSet;
+
+use graph::{ById, Link, Properties, Reader, Record, Value, View};
+
+use crate::check::ChecksError;
+
+/// A text property, when it is text.
+pub fn text<'a>(properties: &'a Properties, key: &str) -> Option<&'a str> {
+    properties.get(key).and_then(Value::as_str)
+}
+
+/// A record's name, or its id when it has none (reflow2's `node_name`).
+pub fn name_of(record: &Record) -> String {
+    text(&record.properties, "name")
+        .unwrap_or(&record.id)
+        .to_string()
+}
+
+/// A component's name, or its id when there is no such component or it has no name (reflow2's
+/// `component_label`).
+pub fn component_label(view: &View, id: &str) -> String {
+    match view.record("Component", id) {
+        Ok(Some(c)) => name_of(&c),
+        _ => id.to_string(),
+    }
+}
+
+/// The record an id names, under the first of its types in the order of their names, as reflow2's index finds it.
+pub fn record_by_id(view: &View, id: &str) -> Result<Option<Record>, ChecksError> {
+    Ok(match view.record_by_id(id)? {
+        ById::Absent => None,
+        ById::One(record) => Some(record),
+        ById::Several(types) => match types.first() {
+            Some(t) => view.record(t, id)?,
+            None => None,
+        },
+    })
+}
+
+/// What a requirement's priority adds to a finding's severity (reflow2's `priority_bump`).
+pub fn priority_bump(priority: &str) -> f64 {
+    match priority {
+        "critical" => 0.40,
+        "high" => 0.25,
+        "medium" => 0.10,
+        _ => 0.0,
+    }
+}
+
+/// Two ids in order, so `(a, b)` and `(b, a)` are one pair (reflow2's `ordered_pair`).
+pub fn ordered_pair(a: &str, b: &str) -> (String, String) {
+    if a <= b {
+        (a.to_string(), b.to_string())
+    } else {
+        (b.to_string(), a.to_string())
+    }
+}
+
+/// The links of one type out of a record.
+pub fn out_of(view: &View, id: &str, link_type: &str) -> Result<Vec<Link>, ChecksError> {
+    Ok(view
+        .links_out(id, Some(link_type))?
+        .collect::<Result<_, _>>()?)
+}
+
+/// The links of one type into a record.
+pub fn into(view: &View, id: &str, link_type: &str) -> Result<Vec<Link>, ChecksError> {
+    Ok(view
+        .links_in(id, Some(link_type))?
+        .collect::<Result<_, _>>()?)
+}
+
+/// Every link of a type whose first end is a record the design holds (reflow2's `all_edges_of_type`, which reads
+/// the links out of every record it indexes).
+pub fn links_of_type(view: &View, link_type: &str) -> Result<Vec<Link>, ChecksError> {
+    let mut out = Vec::new();
+    for l in view.links_of_type(link_type)? {
+        let l = l?;
+        if !matches!(view.record_by_id(&l.from)?, ById::Absent) {
+            out.push(l);
+        }
+    }
+    Ok(out)
+}
+
+/// Whether an accepted ruling declares the record's unattached or unsatisfied state deliberate: a GOVERNED_BY with
+/// `ruling: parks` to an accepted decision (reflow2's `is_parked`).
+pub fn is_parked(view: &View, id: &str) -> Result<bool, ChecksError> {
+    for l in out_of(view, id, "GOVERNED_BY")? {
+        if text(&l.properties, "ruling") != Some("parks") {
+            continue;
+        }
+        if let Some(d) = view.record("Decision", &l.to)?
+            && text(&d.properties, "status") == Some("accepted")
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// Whether a step of reasoning concludes the record (reflow2's `is_concluded`).
+pub fn is_concluded(view: &View, id: &str) -> Result<bool, ChecksError> {
+    Ok(view
+        .links_in(id, Some("CONCLUDES"))?
+        .next()
+        .transpose()?
+        .is_some())
+}
+
+/// Whether a passing check verifies the record (reflow2's `has_passing_verification`).
+pub fn has_passing_verification(view: &View, id: &str) -> Result<bool, ChecksError> {
+    for l in into(view, id, "VERIFIES")? {
+        if let Some(v) = view.record("Verification", &l.from)?
+            && text(&v.properties, "status") == Some("passing")
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// A text property trimmed, when it is text and not empty (`frontier.rs`'s `prop`).
+fn trimmed<'a>(properties: &'a Properties, key: &str) -> Option<&'a str> {
+    text(properties, key)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+}
+
+/// The records under an open deferral, which the checks about intent leave alone: the subject of every
+/// TemporalFact of `fact_type` `deferred_derivation` with no `valid_to` and nothing INVALIDATING it (reflow2's
+/// `deferred_subjects`).
+pub fn deferred_subjects(view: &View) -> Result<BTreeSet<String>, ChecksError> {
+    let mut out = BTreeSet::new();
+    for n in view.records_of_type("TemporalFact")? {
+        let n = n?;
+        if trimmed(&n.properties, "fact_type") != Some("deferred_derivation")
+            || trimmed(&n.properties, "valid_to").is_some()
+        {
+            continue;
+        }
+        if view
+            .links_in(&n.id, Some("INVALIDATES"))?
+            .next()
+            .transpose()?
+            .is_some()
+        {
+            continue;
+        }
+        if let Some(s) = trimmed(&n.properties, "subject_id") {
+            out.insert(s.to_string());
+        }
+    }
+    Ok(out)
+}
+
+/// The pairs of records recorded equivalent, each pair in order (reflow2's `equivalent_pairs`).
+pub fn equivalent_pairs(view: &View) -> Result<BTreeSet<(String, String)>, ChecksError> {
+    Ok(links_of_type(view, "EQUIVALENT_TO")?
+        .iter()
+        .map(|l| ordered_pair(&l.from, &l.to))
+        .collect())
+}

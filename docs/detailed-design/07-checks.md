@@ -195,6 +195,27 @@ same, field for field. The other 221 are replies held to a size, each where refl
 fields: with room spent on them it holds back more rows and shortens more sentences. Asked with room for everything,
 every walk, every redo list and every recorded change's stale wording was the same.
 
+**Thirteen gap checks, from unsatisfied requirements to the unit sweep (third part, 2026-12-12).** One unit each in
+`gaps/`, after phase coverage and in reflow2's order: `unsatisfied_requirements`, `unmotivated_capabilities`,
+`possible_duplicates`, `suspected_duplicate_edges`, `unallocated_capabilities`, `unallocated_components`,
+`quality_target_unstated`, `unrealized_capabilities`, `unverified_capabilities`, `unverified_enforced_rules`,
+`compliance_gaps`, `artifact_standard` and `unit_sweep`, raising 18 of the names. What several read is in
+`gaps/common.rs`, carried with them from reflow2's other files: whether an accepted ruling parks a record, whether a
+step of reasoning concludes it, whether a passing check verifies it, the records under an open deferral, and the
+pairs recorded equivalent (`equivalence.rs`'s `equivalent_pairs`, the one helper of that file a check needs).
+Where reflow2's words point to a tool, the sentence is said otherwise or left out, each a row of interface 10,
+section 8: `complies_with`, `violates_rule` and `constrains` are named as `draw_edges` items, a standard is recorded
+with `create_node`, the sentence on `propose_allocation` and `evaluate_allocation` is left out, and a violation is
+triaged by drawing its link again with `create_edge` (the owner's word of 2026-12-12). reflow2's `detect_gaps` marks
+the rows of eleven names `parks: true`; the mark is the tool's, so the comparisons check it and take it off, and it
+comes with `detect_gaps`.
+
+`crates/tools/tests/reflow2_findings.rs` compares them on 28 more designs made to reach each branch (154 of
+reflow2's rows), and on part 1's ten (36 rows, now that more names are raised), field for field and in place. On
+the backup of 04:13 UTC on 2026-12-12 (82 designs), the fourteen checks found 1,543 findings in 63 designs, each
+equal to reflow2's in place, with nothing left uncomputed. Two findings can share an id, one pair being found by
+both duplicate checks, so `tools/compare-findings.py` now compares rows in place as well as by id.
+
 ## 4. Choices
 
 Each recommendation below was taken by the owner on 2026-12-05, and is what is decided.

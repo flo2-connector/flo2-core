@@ -6,7 +6,7 @@ room for everything; flo2-core's `findings` example imports it and runs the gap 
 compared on the finding names flo2-core's checks can raise.
 
 It prints COUNTS ONLY, never a record's id or words, so it can be run on real designs: for each file, the first 12
-hex digits of its SHA-256, how many findings each side has, how many rows are equal field for field, how many ids only
+hex digits of its SHA-256, how many findings each side has, how many rows are equal field for field (by id, and whether all are in place), how many ids only
 one side has, and the names of the findings that differ (names of checks, not of anything in the design). It exits 1
 when any row differs.
 
@@ -31,11 +31,43 @@ ROOM = 100_000_000
 SAID_OTHERWISE = [
     ("One `allocate` call (this capability -> its component)",
      "One `draw_edges` item `allocate` (this capability -> its component)"),
+    (" `propose_allocation` mechanises the PERFORMANCE answer only, and clusters capability-to-capability "
+     "`DEPENDS_ON`, which most designs have never declared — check it has edges to work with before trusting "
+     "it, and `evaluate_allocation` reports `modularity: null` when it has nothing to run on.",
+     ""),
+    ("Say which element complies (complies_with, carrying the evidence when it was demonstrated), or flag what "
+     "does not (violates_rule).",
+     "Say which element complies (a `draw_edges` item `complies_with`, carrying the evidence when it was "
+     "demonstrated), or flag what does not (a `draw_edges` item `violates_rule`)."),
+    ("For each, either complies_with the standard",
+     "For each, either a `draw_edges` item `complies_with` to the standard"),
+    ("or violates_rule saying what format",
+     "or a `draw_edges` item `violates_rule` saying what format"),
+    ("constrains with `unit` for a contribution",
+     "a `draw_edges` item `constrains` with `unit` for a contribution"),
+    ("Record it with add_environment_rule (rule_type `standard`, with `authority`, `reference` and `checker`) "
+     "and say the Project complies_with it.",
+     "Record it with create_node with type `EnvironmentRule` (rule_type `standard`, with `authority`, "
+     "`reference` and `checker`) and say the Project complies with it (a `draw_edges` item `complies_with`)."),
+    ("Triage it with set_violation_status: `confirmed`",
+     "Triage it by drawing the link again with create_edge, its `status` set and its other properties sent "
+     "again: `confirmed`"),
 ]
+
+# The names whose rows reflow2's `detect_gaps` marks `parks: true` (`heal::PARKING_READERS`); the mark is the tool's,
+# not a check's, and is taken off before rows are compared. Kept the same as PARKS_MARKED in the test.
+PARKS_MARKED = {
+    "decision_overtaken_by_promotion", "defect_overtaken_by_change", "fix_without_recorded_cause", "open_breach",
+    "orphan_node", "prohibition_in_prose", "settled_decision_named_open", "unallocated_component",
+    "unlinked_intent", "unreviewed_ideas", "unsatisfied_requirement",
+}
 
 
 def as_flo2_core_says(row):
     row = dict(row)
+    marked = row.pop("parks", None) is True
+    if marked != (row.get("gap_source") in PARKS_MARKED):
+        raise SystemExit("a row's parks mark is not as expected; nothing more is printed about it")
     for field in ("title", "description", "evidence"):
         if isinstance(row.get(field), str):
             for theirs, ours in SAID_OTHERWISE:
@@ -125,12 +157,14 @@ def main():
         only_mine = set(by_id_mine) - set(by_id_theirs)
         unequal = [k for k in set(by_id_mine) & set(by_id_theirs) if by_id_mine[k] != by_id_theirs[k]]
         in_order = [i["id"] for i in theirs] == [i["id"] for i in mine]
+        # Rows compared in place too: two findings can share an id (one pair found by both duplicate checks).
+        in_place = len(theirs) == len(mine) and all(a == b for a, b in zip(theirs, mine))
         names_off = Counter(
             [by_id_theirs[k]["gap_source"] for k in only_theirs]
             + [by_id_mine[k]["gap_source"] for k in only_mine]
             + [by_id_mine[k]["gap_source"] for k in unequal]
         )
-        ok = not only_theirs and not only_mine and not unequal and in_order and not ours["not_computed"]
+        ok = in_place and not only_theirs and not only_mine and not unequal and not ours["not_computed"]
         differs |= not ok
         print(json.dumps({
             "file": digest,
@@ -141,6 +175,7 @@ def main():
             "only_flo2_core": len(only_mine),
             "unequal_rows": len(unequal),
             "same_order": in_order,
+            "equal_in_place": in_place,
             "not_computed": len(ours["not_computed"]),
             "names_that_differ": dict(sorted(names_off.items())),
             "match": ok,
