@@ -10,13 +10,12 @@
 //! from a record to itself is not judged, as reflow2's recheck does not judge it (the import keeps one, and the
 //! contradiction check names the one that matters).
 
-use graph::Reader as _;
+use graph::{Reader as _, fnv1a};
 use schema::hints::{named_replacement, widen_whole_numbers};
 use schema::{End, Refusal, RefusalKind, TypeKind};
 
 use super::{Category, Defect, DefectCheck, RefusedBy, RefusedItem, Severity, StoredRefusal};
 use crate::check::{ChecksError, Reading};
-use crate::finding::fnv1a;
 
 /// The refused-by-schema check.
 #[derive(Debug)]

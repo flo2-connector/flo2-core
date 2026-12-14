@@ -89,6 +89,9 @@ that uses `graph` and not `schema` still reads values.
 Calendar arithmetic on the dates a property holds is defined beside it and handed on the same way, so a module
 that may use `graph` and not `schema`, such as `search`, still reaches it (decided on 2026-12-03).
 
+The hash an id is made with (reflow2's 64-bit FNV-1a) is defined beside it too and handed on the same way
+(decided on 2026-12-14), so every module that makes an id from what a record is about uses the one function.
+
 ## 4. Rules that hold
 
 1. **Reading is never checked.** A record or link already in a design is returned as it is stored, whatever today's
