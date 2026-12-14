@@ -3,8 +3,10 @@
 //! says. The key performance parameter check and the open breaches check read it.
 //!
 //! Drawn from reflow2 0.105.0's `budget.rs` (`budget_report` and `worst_path`): the parts of the report those two
-//! checks read, worked out as reflow2 works them out. The notes the report explains itself with are not carried;
-//! no check says them (the owner's word of 2026-12-13).
+//! checks and `closure_report` read, worked out as reflow2 works them out. Of the notes the report explains itself
+//! with, only the one `closure_report` says is carried: why a budget with no total to judge has none
+//! (`cannot_be_judged`), in reflow2's words, its `depends_on` named as the `draw_edges` item it is here (interface 10,
+//! rule 7). The others are not carried; no check says them (the owner's word of 2026-12-13).
 
 use std::collections::BTreeMap;
 
@@ -14,7 +16,7 @@ use graph::{Value, View};
 
 /// How a budget reads (reflow2's `BudgetVerdict`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Verdict {
+pub(crate) enum Verdict {
     Within,
     Exceeded,
     Incomplete,
@@ -23,7 +25,7 @@ pub(super) enum Verdict {
 
 /// One record a budget's Constraint CONSTRAINS, with what the link says it contributes.
 #[derive(Debug, Clone)]
-pub(super) struct Contributor {
+pub(crate) struct Contributor {
     pub node_id: String,
     pub contribution: Option<f64>,
     pub unit: Option<String>,
@@ -33,7 +35,7 @@ pub(super) struct Contributor {
 
 /// What the two checks read of reflow2's `BudgetReport`.
 #[derive(Debug, Clone)]
-pub(super) struct Report {
+pub(crate) struct Report {
     pub limit: Option<f64>,
     pub direction: String,
     /// By node id.
@@ -46,6 +48,12 @@ pub(super) struct Report {
     pub judged_total: Option<f64>,
     /// The worst part, when the budget is judged on each part.
     pub judged_part: Option<String>,
+    /// The contributors that state no contribution, by id.
+    pub unstated: Vec<String>,
+    /// The contributors whose unit is not the budget's, by id.
+    pub unit_mismatched: Vec<String>,
+    /// Why there is no total to judge, when there is none (reflow2's `composition_note` in those three cases).
+    pub cannot_be_judged: Option<String>,
 }
 
 /// A text property of a link or record, owned.
@@ -54,7 +62,7 @@ fn owned(properties: &graph::Properties, key: &str) -> Option<String> {
 }
 
 /// The budget of the Constraint `c` (reflow2's `budget_report`).
-pub(super) fn report(view: &View, c: &graph::Record) -> Result<Report, ChecksError> {
+pub(crate) fn report(view: &View, c: &graph::Record) -> Result<Report, ChecksError> {
     let limit = c.properties.get("limit").and_then(Value::as_f64);
     let direction = owned(&c.properties, "direction").unwrap_or_else(|| "maximum".to_string());
     let mut contributors = Vec::new();
@@ -81,14 +89,18 @@ pub(super) fn report(view: &View, c: &graph::Record) -> Result<Report, ChecksErr
         .cloned()
         .collect();
     let total: f64 = comparable.iter().filter_map(|p| p.contribution).sum();
-    let unstated = contributors.iter().any(|p| p.contribution.is_none());
+    let unstated: Vec<String> = contributors
+        .iter()
+        .filter(|p| p.contribution.is_none())
+        .map(|p| p.node_id.clone())
+        .collect();
     let mut basis_coverage: BTreeMap<String, usize> = BTreeMap::new();
     for p in contributors.iter().filter(|p| p.contribution.is_some()) {
         *basis_coverage
             .entry(p.basis.clone().unwrap_or_else(|| "estimated".to_string()))
             .or_insert(0) += 1;
     }
-    let (worst_path, worst_path_total) = worst_path(view, &comparable, &direction)?;
+    let (worst_path, worst_path_total, path_note) = worst_path(view, &comparable, &direction)?;
     let mut worst_part: Option<(String, f64)> = None;
     for p in &comparable {
         let Some(v) = p.contribution else { continue };
@@ -102,14 +114,44 @@ pub(super) fn report(view: &View, c: &graph::Record) -> Result<Report, ChecksErr
         }
     }
     let composition = owned(&c.properties, "composition");
-    let (judged_on, judged_total) = match composition.as_deref() {
-        Some("each") => ("each", worst_part.as_ref().map(|(_, v)| *v)),
-        Some("path") if direction == "minimum" => ("path", None),
-        Some("path") if worst_path.is_empty() => ("path", None),
-        Some("path") => ("path", Some(worst_path_total)),
-        _ => ("sum", Some(total)),
+    let (judged_on, judged_total, cannot_be_judged) = match composition.as_deref() {
+        Some("each") => match &worst_part {
+            None => (
+                "each",
+                None,
+                Some(
+                    "composition: each — every part meets the limit on its own, and no part has a stated reading \
+                     yet, so there is nothing to judge: the verdict is incomplete, never a breach nobody measured. \
+                     State each part's reading on its CONSTRAINS edge (`contribution`)."
+                        .to_string(),
+                ),
+            ),
+            Some((_, v)) => ("each", Some(*v), None),
+        },
+        Some("path") if direction == "minimum" => (
+            "path",
+            None,
+            Some(
+                "composition: path is declared, but a path total is defined for a MAXIMUM budget only (the \
+                 heaviest dependency path) and this budget is a minimum, so no numeric verdict is honest. Declare \
+                 `composition: sum`, or set `direction: maximum`."
+                    .to_string(),
+            ),
+        ),
+        Some("path") if worst_path.is_empty() => (
+            "path",
+            None,
+            Some(format!(
+                "composition: path is declared, but no path total can be computed: {path_note}. Draw DEPENDS_ON \
+                 among the contributors (a `draw_edges` item `depends_on`) so their chain is known, or declare \
+                 `composition: sum`. No numeric verdict is honest until then: reading unjoined parts as parallel \
+                 branches would take the largest one alone and under-count a maximum."
+            )),
+        ),
+        Some("path") => ("path", Some(worst_path_total), None),
+        _ => ("sum", Some(total), None),
     };
-    let open = unstated || !unit_mismatched.is_empty();
+    let open = !unstated.is_empty() || !unit_mismatched.is_empty();
     let none_stated = !comparable.iter().any(|p| p.contribution.is_some());
     let verdict = match (limit, judged_total) {
         (None, _) => Verdict::Ungated,
@@ -157,19 +199,29 @@ pub(super) fn report(view: &View, c: &graph::Record) -> Result<Report, ChecksErr
         } else {
             None
         },
+        unstated,
+        unit_mismatched,
+        cannot_be_judged,
     })
 }
 
 /// The heaviest dependency path through the contributors of a maximum budget, and its total: DEPENDS_ON between
 /// them, and one that CONSUMES an Interface another PROVIDES depending on that one. Nothing for a minimum or a
-/// setpoint, for contributors joined by no path, or for a cycle (reflow2's `worst_path`).
+/// setpoint, for contributors joined by no path, or for a cycle, each with reflow2's words on why (reflow2's
+/// `worst_path`).
 fn worst_path(
     view: &View,
     contributors: &[Contributor],
     direction: &str,
-) -> Result<(Vec<String>, f64), ChecksError> {
+) -> Result<(Vec<String>, f64, String), ChecksError> {
     if direction == "minimum" || direction == "setpoint" {
-        return Ok((Vec::new(), 0.0));
+        return Ok((
+            Vec::new(),
+            0.0,
+            "path analysis applies to maximum budgets; a minimum budget gates the total only, and a setpoint is \
+             no budget"
+                .into(),
+        ));
     }
     let ids: Vec<&str> = contributors.iter().map(|p| p.node_id.as_str()).collect();
     let member = |id: &str| ids.contains(&id);
@@ -195,7 +247,11 @@ fn worst_path(
     arcs.sort();
     arcs.dedup();
     if arcs.is_empty() {
-        return Ok((Vec::new(), 0.0));
+        return Ok((
+            Vec::new(),
+            0.0,
+            "contributors form no dependency path; the total is the only rollup".into(),
+        ));
     }
     let mut indeg: BTreeMap<&str, usize> = ids.iter().map(|i| (*i, 0)).collect();
     for (_, b) in &arcs {
@@ -225,7 +281,20 @@ fn worst_path(
         }
     }
     if order.len() < ids.len() {
-        return Ok((Vec::new(), 0.0));
+        let stuck: Vec<&str> = ids
+            .iter()
+            .filter(|i| !order.contains(*i))
+            .copied()
+            .collect();
+        return Ok((
+            Vec::new(),
+            0.0,
+            format!(
+                "contributors {} depend on each other in a cycle — a longest path is undefined there, so no path \
+                 claim is made",
+                stuck.join(", ")
+            ),
+        ));
     }
     let mut best: BTreeMap<&str, (f64, Vec<String>)> = BTreeMap::new();
     for n in &order {
@@ -247,5 +316,14 @@ fn worst_path(
         .into_values()
         .max_by(|(a, pa), (b, pb)| a.total_cmp(b).then(pb.cmp(pa)))
         .unwrap_or((0.0, Vec::new()));
-    Ok((path, total))
+    let skipped = ids.iter().filter(|i| !value.contains_key(*i)).count();
+    let note = if skipped > 0 {
+        format!(
+            "{skipped} contributor(s) state no contribution and cannot lie on a scored path — the worst path is \
+             over the stated ones only"
+        )
+    } else {
+        "worst dependency path by stated contribution".to_string()
+    };
+    Ok((path, total, note))
 }

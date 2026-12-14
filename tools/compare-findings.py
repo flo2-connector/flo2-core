@@ -58,9 +58,6 @@ SAID_OTHERWISE = [
      "and a `draw_edges` item `documents` to the Project"),
     ("(deploy_to with the true status)",
      "(a `draw_edges` item `deploy_to` with the true status)"),
-    (" Until then closure_report reads 'no closure criterion stated' and offers no verdict; it never "
-     "closes on silence and never supplies a default.",
-     ""),
     (" From then on the design can say the adapter exists and reconcile_artifacts notices when it drifts.",
      ""),
     ("a consumer mirroring this design gets contracts",

@@ -16,7 +16,7 @@ use graph::View;
 const DEPTH: usize = 64;
 
 /// The requirements this one was split into, by id (reflow2's `decomposed_children`).
-pub(super) fn decomposed_children(view: &View, id: &str) -> Result<Vec<String>, ChecksError> {
+pub(crate) fn decomposed_children(view: &View, id: &str) -> Result<Vec<String>, ChecksError> {
     let mut kids: Vec<String> = into(view, id, "DECOMPOSES")?
         .into_iter()
         .map(|l| l.from)

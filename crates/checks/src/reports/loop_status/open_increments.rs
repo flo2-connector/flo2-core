@@ -12,8 +12,8 @@
 //! `cut_name`, `open_increments_now`, `overtaken_by`, `changes_by_recency`, `what_moves`, `last_change_naming`)
 //! and `temporal.rs` (`scheduled_now`, `scheduled_item`, `item_is_delivered`, `question_status`), with its words.
 //! Only how many items are delivered and withdrawn is read of the schedule, so the outcomes `arrival_delta` tells
-//! apart beyond those two are not worked out. The pointer to the whole list, which names `graph_report`, is left
-//! out until that tool is served (interface 10, rule 7).
+//! apart beyond those two are not worked out. `graph_report` names them by id (`by_id`) and lists them as a
+//! document (`OpenIncrement::line`).
 
 use std::collections::{HashMap, HashSet, VecDeque};
 
@@ -98,6 +98,78 @@ pub struct OpenIncrement {
     pub preceded_by: usize,
 }
 
+impl OpenIncrement {
+    /// The increment in one line, as `graph_report`'s document lists it (reflow2's `line`).
+    pub fn line(&self) -> String {
+        let mut s = format!(
+            "`{}` {}: {} of {} scheduled delivered",
+            self.epoch_id, self.name, self.delivered, self.scheduled
+        );
+        if self.withdrawn > 0 {
+            s.push_str(&format!(", {} withdrawn", self.withdrawn));
+        }
+        for signal in &self.signals {
+            match *signal {
+                DONE_BUT_NOT_CLOSED => s.push_str("; done but not closed"),
+                OVERTAKEN => s.push_str(&format!(
+                    "; overtaken ({} has arrived)",
+                    self.overtaken_by.as_deref().unwrap_or("a later epoch")
+                )),
+                _ => s.push_str(&format!(
+                    "; empty (it precedes {} epoch(s), {} precede it)",
+                    self.precedes, self.preceded_by
+                )),
+            }
+        }
+        match self.changes_since_it_moved {
+            SinceMoved::Changes(n) => s.push_str(&format!(
+                "; {n}{} change(s) since it moved",
+                if self.or_more { " or more" } else { "" }
+            )),
+            SinceMoved::Never => s.push_str("; never moved"),
+        }
+        s
+    }
+}
+
+/// One open increment, named by id (reflow2's `IncrementId`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct IncrementId {
+    /// The planned epoch.
+    pub epoch_id: String,
+}
+
+/// Every count of the open increments, and the oldest few by id only (reflow2's `OpenIncrementsById`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct OpenIncrementsById {
+    /// How many are open.
+    pub open: usize,
+    /// How many are done but not closed.
+    pub done_but_not_closed: usize,
+    /// How many are overtaken.
+    pub overtaken: usize,
+    /// How many are empty.
+    pub empty: usize,
+    /// How many show no signal.
+    pub no_signal: usize,
+    /// How many never moved.
+    pub never_moved: usize,
+    /// How many epochs their owner deferred.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub deferred: usize,
+    /// How many changes the design records.
+    pub changes_recorded: usize,
+    /// How many of those have no recorded time.
+    pub changes_with_no_recorded_time: usize,
+    /// How many open increments have no recorded time.
+    pub increments_with_no_recorded_time: usize,
+    /// The oldest, by id.
+    pub increments: Vec<IncrementId>,
+    /// Where they are listed in full, when any is open.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub full_list: Option<String>,
+}
+
 /// Every open increment, with the counts.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct OpenIncrements {
@@ -143,7 +215,44 @@ impl OpenIncrements {
                 i.name_cut = true;
             }
         }
+        if self.open > view.increments.len() {
+            view.full_list = Some(format!(
+                "graph_report with include_open_increments: true lists all {}.",
+                self.open
+            ));
+        }
         view
+    }
+
+    /// Every count, and the `at_most` oldest by id only: what `graph_report`'s JSON carries unless every one is
+    /// asked for (reflow2's `by_id`).
+    pub fn by_id(&self, at_most: usize) -> OpenIncrementsById {
+        OpenIncrementsById {
+            open: self.open,
+            done_but_not_closed: self.done_but_not_closed,
+            overtaken: self.overtaken,
+            empty: self.empty,
+            no_signal: self.no_signal,
+            never_moved: self.never_moved,
+            deferred: self.deferred,
+            changes_recorded: self.changes_recorded,
+            changes_with_no_recorded_time: self.changes_with_no_recorded_time,
+            increments_with_no_recorded_time: self.increments_with_no_recorded_time,
+            increments: self
+                .increments
+                .iter()
+                .take(at_most)
+                .map(|i| IncrementId {
+                    epoch_id: i.epoch_id.clone(),
+                })
+                .collect(),
+            full_list: (self.open > 0).then(|| {
+                format!(
+                    "graph_report with include_open_increments: true lists all {} in full.",
+                    self.open
+                )
+            }),
+        }
     }
 
     /// The counts, in a line.

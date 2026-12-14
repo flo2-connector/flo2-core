@@ -217,13 +217,6 @@ fn as_flo2_core_says(mut theirs: Value, reasoning: Option<Value>) -> Value {
         .as_object_mut()
         .unwrap()
         .remove("elapsed_ms");
-    o["verifications"]
-        .as_object_mut()
-        .unwrap()
-        .remove("full_list");
-    if let Some(inc) = o["open_increments"].as_object_mut() {
-        inc.remove("full_list");
-    }
     match reasoning {
         Some(r) if o.contains_key("reasoning") => {
             o.insert("reasoning".into(), r);

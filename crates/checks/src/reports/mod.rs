@@ -1,8 +1,11 @@
 //! The reports (detailed design 7, section 2): each reads the view, as reflow2's has it. Build 5 brings them over in
 //! parts, starting with `propagate_from`'s walk, which `detect_gaps`' region is, then `open_questions`,
-//! `unclaimed_findings` and `what_next`, then `loop_status`.
+//! `unclaimed_findings` and `what_next`, then `loop_status`, then `graph_report`.
 
+pub mod arrival;
+pub mod closure;
 pub mod gaps;
+pub mod graph_report;
 pub mod loop_status;
 pub mod propagate;
 pub mod questions;

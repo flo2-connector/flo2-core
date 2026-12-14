@@ -104,6 +104,12 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("constrains", 1)],
     ),
     (
+        "checks/src/gaps/budget.rs",
+        "`depends_on` named as a `draw_edges` item in the words on a path budget with no path: an item to send, \
+         not a tool to call",
+        &[("depends_on", 1)],
+    ),
+    (
         "checks/src/gaps/quantity_provenance.rs",
         "the word \"are all real answers\", and `constrains` named as a `draw_edges` item: an item to send, \
          not a tool to call",
@@ -173,6 +179,24 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("verifies", 1)],
     ),
     (
+        "checks/src/reports/closure.rs",
+        "the word, in why a requirement is not traced for the design: \"'<capability>' satisfies it\", three \
+         times, and \"no capability satisfies it\"",
+        &[("satisfies", 4)],
+    ),
+    (
+        "checks/src/reports/graph_report/markdown.rs",
+        "words of the document: the trajectory's lowest band (`frontier`) and what a delivered requirement's thread \
+         holds (`satisfies`)",
+        &[("frontier", 2), ("satisfies", 1)],
+    ),
+    (
+        "checks/src/reports/graph_report/maturity.rs",
+        "words of the reading: the lowest band (`frontier`) and the two ends of an interface (`provides`, \
+         `consumes`)",
+        &[("consumes", 1), ("frontier", 2), ("provides", 1)],
+    ),
+    (
         "checks/src/reports/loop_status.rs",
         "`answers` and `invalidates`, drawn as `draw_edges` items, as the words say, and `add_change_event`'s \
          argument `answers`; `confirmation_ledger`, the key reflow2 gives the section, in `not_computed`",
@@ -181,6 +205,11 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
             ("confirmation_ledger", 2),
             ("invalidates", 2),
         ],
+    ),
+    (
+        "checks/src/reports/loop_status/open_increments.rs",
+        "a word of an empty increment's line: how many epochs it `precedes`",
+        &[("precedes", 1)],
     ),
     (
         "checks/src/reports/loop_status/owed.rs",
@@ -302,11 +331,7 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
     (
         "tools/src/answer.rs",
         "the sentence beside every reply names each only while it is served (`sentence`)",
-        &[
-            ("get_instructions", 2),
-            ("get_skill", 2),
-            ("graph_report", 2),
-        ],
+        &[("get_instructions", 2), ("get_skill", 2)],
     ),
     (
         "tools/src/on_exchange.rs",
@@ -367,18 +392,9 @@ const NOT_READ: &[(&str, &str)] = &[
 /// Where reflow2's words name a kept tool that flo2-core leaves out until the tool is served (interface 10, rule 7).
 /// Once the tool is served, its words go back in and the entry comes out.
 const PENDING: &[(&str, &str)] = &[
-    ("checks/src/gaps/closure_criterion.rs", "closure_report"),
     ("checks/src/gaps/repo_know_how.rs", "reconcile_artifacts"),
-    // The parking sentence's clause on closure_report's traceability leg (the owner's word of 2026-12-13).
-    ("checks/src/reports/gaps.rs", "closure_report"),
     // `loop_status`' line on the claims never checked against reality points to reconcile_artifacts.
     ("checks/src/reports/loop_status.rs", "reconcile_artifacts"),
-    // The full list of the open increments and of the checks, which `loop_status` says graph_report serves.
-    (
-        "checks/src/reports/loop_status/open_increments.rs",
-        "graph_report",
-    ),
-    ("checks/src/reports/loop_status/recency.rs", "graph_report"),
 ];
 
 /// The names among the 200 that flo2-core does not keep and that a served description uses as a word or as an

@@ -33,15 +33,25 @@ const DIMENSIONS: [&str; 9] = [
 /// A slope smaller than this either way is stable.
 const DRIFT_EPSILON: f64 = 0.01;
 
-/// One record's trend on one dimension.
-struct Drift {
-    target_id: String,
-    dimension: &'static str,
-    observation_count: usize,
-    rollup_score: f64,
-    slope: f64,
-    first_score: f64,
-    last_score: f64,
+/// One record's trend on one dimension (reflow2's `DimensionDrift`).
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct DimensionDrift {
+    /// The record read.
+    pub target_id: String,
+    /// The dimension, by its key.
+    pub dimension: &'static str,
+    /// How many readings it has on it.
+    pub observation_count: usize,
+    /// Their mean.
+    pub rollup_score: f64,
+    /// The least-squares slope over them, in the order they were made.
+    pub slope: f64,
+    /// `improving`, `stable` or `declining`.
+    pub direction: &'static str,
+    /// The first reading.
+    pub first_score: f64,
+    /// The last reading.
+    pub last_score: f64,
 }
 
 /// The least-squares slope of the points, or nothing for fewer than two or no spread (reflow2's
@@ -75,7 +85,7 @@ fn drift(
     view: &graph::View,
     target_id: &str,
     dimension: &'static str,
-) -> Result<Option<Drift>, ChecksError> {
+) -> Result<Option<DimensionDrift>, ChecksError> {
     let mut series: Vec<(String, f64)> = Vec::new();
     for l in out_of(view, target_id, "HAS_OBSERVATION")? {
         let Some(obs) = view.record("DimensionObservation", &l.to)? else {
@@ -103,15 +113,54 @@ fn drift(
         .map(|(i, &s)| (i as f64, s))
         .collect();
     let slope = linear_regression_slope(&points).unwrap_or(0.0);
-    Ok(Some(Drift {
+    let direction = if slope > DRIFT_EPSILON {
+        "improving"
+    } else if slope < -DRIFT_EPSILON {
+        "declining"
+    } else {
+        "stable"
+    };
+    Ok(Some(DimensionDrift {
         target_id: target_id.to_string(),
         dimension,
         observation_count: scores.len(),
         rollup_score,
         slope,
+        direction,
         first_score: scores[0],
         last_score: scores[scores.len() - 1],
     }))
+}
+
+/// Every record's trend on every dimension it has readings on, the steepest fall first, then by record and dimension
+/// (reflow2's `dimension_drifts`).
+pub fn dimension_drifts(view: &graph::View) -> Result<Vec<DimensionDrift>, ChecksError> {
+    let mut seen: BTreeSet<(String, &'static str)> = BTreeSet::new();
+    for obs in view.records_of_type("DimensionObservation")? {
+        let obs = obs?;
+        let (Some(t), Some(d)) = (
+            text(&obs.properties, "target_id"),
+            text(&obs.properties, "dimension")
+                .and_then(|d| DIMENSIONS.into_iter().find(|k| *k == d)),
+        ) else {
+            continue;
+        };
+        seen.insert((t.to_string(), d));
+    }
+    let mut drifts = Vec::new();
+    for (target_id, dimension) in seen {
+        if let Some(d) = drift(view, &target_id, dimension)? {
+            drifts.push(d);
+        }
+    }
+    drifts.sort_by(|a, b| {
+        a.slope
+            .partial_cmp(&b.slope)
+            .unwrap_or(std::cmp::Ordering::Equal)
+            .then(a.target_id.cmp(&b.target_id))
+            .then(a.dimension.cmp(b.dimension))
+    });
+    Ok(drifts)
 }
 
 impl Check for DecliningDimensions {
@@ -128,37 +177,11 @@ impl Check for DecliningDimensions {
     }
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
-        let view = reading.view;
-        let mut seen: BTreeSet<(String, &'static str)> = BTreeSet::new();
-        for obs in view.records_of_type("DimensionObservation")? {
-            let obs = obs?;
-            let (Some(t), Some(d)) = (
-                text(&obs.properties, "target_id"),
-                text(&obs.properties, "dimension")
-                    .and_then(|d| DIMENSIONS.into_iter().find(|k| *k == d)),
-            ) else {
-                continue;
-            };
-            seen.insert((t.to_string(), d));
-        }
-        let mut drifts = Vec::new();
-        for (target_id, dimension) in seen {
-            if let Some(d) = drift(view, &target_id, dimension)? {
-                drifts.push(d);
-            }
-        }
-        drifts.sort_by(|a, b| {
-            a.slope
-                .partial_cmp(&b.slope)
-                .unwrap_or(std::cmp::Ordering::Equal)
-                .then(a.target_id.cmp(&b.target_id))
-                .then(a.dimension.cmp(b.dimension))
-        });
+        let drifts = dimension_drifts(reading.view)?;
         let mut found = Vec::new();
         for d in drifts {
             // As reflow2 reads it: a slope that is not a number is neither improving nor declining.
-            let declining = d.slope < -DRIFT_EPSILON;
-            if !declining {
+            if d.direction != "declining" {
                 continue;
             }
             let dim = d.dimension;

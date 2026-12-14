@@ -1,9 +1,9 @@
 //! What DONE means: a design with live requirements whose project states no closure criterion. One finding for the
 //! whole design; a line of reasoning is not asked.
 //!
-//! Drawn from reflow2 0.105.0's `detect.rs` (`detect_closure_criterion`), with its words and severity, except one
-//! sentence: reflow2's says what `closure_report` reads until a criterion is stated, and is left out until
-//! `closure_report` is served (interface 10, rule 7; the owner's word of 2026-12-12).
+//! Drawn from reflow2 0.105.0's `detect.rs` (`detect_closure_criterion`), with its words and severity. The sentence
+//! on what `closure_report` reads until a criterion is stated was left out until `closure_report` was served, and
+//! is back (build 5 step 9; interface 10, rule 7; the owner's word of 2026-12-12).
 
 use graph::Value;
 
@@ -70,7 +70,8 @@ impl Check for ClosureCriterion {
              (every limit met with its declared margin), seams (every coupling specified on both sides), \
              decisions (no scheduled work governed by an open decision), provenance (no number without a \
              source) — and the share of each that must close. 100 is a legal answer and so is 'traceability and \
-             budgets only'. Closure is a report, not a gate.",
+             budgets only'. Until then closure_report reads 'no closure criterion stated' and offers no verdict; it \
+             never closes on silence and never supplies a default. Closure is a report, not a gate.",
             affected,
             1,
             format!(

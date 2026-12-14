@@ -117,14 +117,11 @@ def said_as_here(s):
 
 
 def common(v):
-    """What both servers say of the design: the blocks of their own, the time and the full-list pointers left out."""
+    """What both servers say of the design: the blocks of their own and the time left out."""
     v = json.loads(json.dumps(v))
     for k in NOT_CARRIED:
         v.pop(k, None)
     v.get("time_budget", {}).pop("elapsed_ms", None)
-    v.get("verifications", {}).pop("full_list", None)
-    if isinstance(v.get("open_increments"), dict):
-        v["open_increments"].pop("full_list", None)
     v.pop("reasoning", None)
     v["next"] = [said_as_here(l) for l in v.get("next", []) if not l.startswith(OWN_LINES)]
     for nc in v.get("not_computed", []):

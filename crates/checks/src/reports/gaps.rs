@@ -45,10 +45,9 @@ pub const PARKING_READERS: [&str; 11] = [
 /// The one sentence that tells a reader how to say a state is deliberate, and which findings the ruling quiets.
 ///
 /// reflow2's sentence also says a parked record "is then counted in `swept.parked`", a field of `detect_defects`'
-/// reply, a tool flo2-core does not keep, so that clause is left out (interface 10, rule 7). It also says the ruling
-/// is read "by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole";
-/// `closure_report` is kept and not served yet, so that clause is held until it is, and the names-only-served check
-/// fails then so that it is put back (rule 7; the owner's word of 2026-12-13).
+/// reply, a tool flo2-core does not keep, so that clause is left out (interface 10, rule 7). The clause on
+/// `closure_report`'s traceability leg was held until that tool was served, and is back (build 5 step 9; the
+/// owner's word of 2026-12-13).
 pub fn parks_route() -> &'static str {
     static ROUTE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
     ROUTE.get_or_init(|| {
@@ -56,7 +55,8 @@ pub fn parks_route() -> &'static str {
             "IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: \
              `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as \
              parked, and it is then no longer listed as open. A proposed Decision cannot park anything — a musing \
-             must not suppress a finding. The same ruling is read by exactly these findings: {}.",
+             must not suppress a finding. The same ruling is read by exactly these findings: {} — and by \
+             closure_report's traceability leg, which counts a parked requirement as parked, never as a hole.",
             PARKING_READERS.join(", ")
         )
     })
@@ -239,12 +239,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_parking_sentence_names_every_reader_and_no_report_that_is_not_served() {
+    fn the_parking_sentence_names_every_reader_and_closure_reports_leg() {
         let s = parks_route();
         for name in PARKING_READERS {
             assert!(s.contains(name), "{name}");
         }
-        assert!(!s.contains("closure_report"));
+        assert!(s.contains("closure_report's traceability leg"));
         assert!(!s.contains("swept.parked"));
         assert!(parks("unsatisfied_requirement"));
         assert!(!parks("unrealized_capability"));

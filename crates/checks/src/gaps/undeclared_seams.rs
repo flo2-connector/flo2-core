@@ -34,7 +34,7 @@ fn pair(a: &str, b: &str) -> (String, String) {
 /// The component pairs coupled by DEPENDS_ON, and those an Interface declares (one provides it, the other consumes
 /// it): reflow2's `seam_sets` at no altitude. Every record counts, withdrawn or not, as reflow2's `scan_nodes` reads.
 #[allow(clippy::type_complexity)]
-fn seam_sets(
+pub(crate) fn seam_sets(
     view: &graph::View,
 ) -> Result<(BTreeSet<(String, String)>, BTreeSet<(String, String)>), ChecksError> {
     let mut provided: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();

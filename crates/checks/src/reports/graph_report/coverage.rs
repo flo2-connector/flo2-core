@@ -1,0 +1,262 @@
+//! How much of the design is confirmed, checked, built and delivered: the certainty of its requirements and its
+//! verification, realization and delivery coverage, each a count, never a finding.
+//!
+//! Drawn from reflow2 0.105.0's `report.rs` (`certainty_of`, `requirement_certainty_breakdown`,
+//! `verification_coverage`, `realization_coverage`, `delivery_coverage`), `verify.rs` (`capability_verification`,
+//! `has_runnable_passing_verification`) and `detect.rs` (`owner_claims_built`). A requirement a step of reasoning
+//! concludes is counted through its satisfying and decomposing links only, as every other one is: reflow2 reads the
+//! step's rule instead, which needs the evaluator (detailed design 7, choice C1).
+
+use graph::{Reader as _, Value, View};
+use serde::Serialize;
+use views::Views;
+
+use crate::ChecksError;
+use crate::gaps::common::{has_passing_verification, into, out_of, text};
+use crate::gaps::delivery::{
+    capability_is_realized, decomposed_children, requirement_is_delivered,
+};
+
+/// How firmly the requirements stand, from each one's status and provenance (reflow2's `CertaintyBreakdown`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct CertaintyBreakdown {
+    /// Accepted or met: the user said yes.
+    pub user_confirmed: usize,
+    /// Stated and not yet confirmed.
+    pub asserted: usize,
+    /// Read back out of an existing system and not yet confirmed.
+    pub recovered: usize,
+    /// Deferred or dropped: decided out.
+    pub settled_out: usize,
+}
+
+/// How much of the design carries its own check (reflow2's `VerificationCoverage`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct VerificationCoverage {
+    /// Every capability.
+    pub capabilities: usize,
+    /// With a passing check of its own.
+    pub capabilities_verified: usize,
+    /// With none of its own, and a component it is allocated to has one.
+    pub capabilities_component_verified: usize,
+    /// Of the verified, how many rest on a check a file implements.
+    pub capabilities_verified_by_runnable_check: usize,
+    /// Every artifact.
+    pub artifacts: usize,
+    /// With a passing check of its own.
+    pub artifacts_verified: usize,
+}
+
+impl VerificationCoverage {
+    /// Whether there is nothing to report.
+    pub fn is_empty(&self) -> bool {
+        self.capabilities == 0 && self.artifacts == 0
+    }
+}
+
+/// How much of the design has something built for it (reflow2's `RealizationCoverage`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct RealizationCoverage {
+    /// Every capability.
+    pub capabilities: usize,
+    /// A file realizes it, or a component it is allocated to.
+    pub realized: usize,
+    /// Not realized, and a component it is allocated to is marked built.
+    pub built_but_unmodelled: usize,
+}
+
+/// How much of the intent is delivered, worked out from its links (reflow2's `DeliveryCoverage`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct DeliveryCoverage {
+    /// Every requirement not dropped.
+    pub requirements: usize,
+    /// With something that satisfies it, or split into requirements.
+    pub satisfied: usize,
+    /// Satisfied by a built and checked capability, or split into requirements all delivered.
+    pub delivered: usize,
+    /// Delivered, but the requirement itself was recovered by inference.
+    pub inferred_only: usize,
+    /// Satisfying links whose coverage says partial or planned.
+    pub partially_satisfied: usize,
+    /// Satisfying links from a capability an accepted decision withdrew.
+    pub satisfied_only_by_discontinued: usize,
+}
+
+/// A requirement's certainty, by its status and then its provenance (reflow2's `certainty_of`).
+fn certainty(properties: &graph::Properties) -> usize {
+    match text(properties, "status").unwrap_or("proposed") {
+        "accepted" | "met" => 0,
+        "deferred" | "dropped" => 3,
+        _ => match text(properties, "provenance").unwrap_or("authored") {
+            "inferred" | "reconciled" | "healed" => 2,
+            _ => 1,
+        },
+    }
+}
+
+/// The certainty of every requirement (reflow2's `requirement_certainty_breakdown`).
+pub fn requirement_certainty(view: &View) -> Result<CertaintyBreakdown, ChecksError> {
+    let mut n = [0usize; 4];
+    for r in view.records_of_type("Requirement")? {
+        n[certainty(&r?.properties)] += 1;
+    }
+    Ok(CertaintyBreakdown {
+        user_confirmed: n[0],
+        asserted: n[1],
+        recovered: n[2],
+        settled_out: n[3],
+    })
+}
+
+/// Whether a passing check verifies the record and a file implements that check (reflow2's
+/// `has_runnable_passing_verification`).
+fn has_runnable_passing_verification(view: &View, id: &str) -> Result<bool, ChecksError> {
+    for l in into(view, id, "VERIFIES")? {
+        let passing = view
+            .record("Verification", &l.from)?
+            .is_some_and(|v| text(&v.properties, "status") == Some("passing"));
+        if passing && !into(view, &l.from, "IMPLEMENTS")?.is_empty() {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// The verification coverage (reflow2's `verification_coverage`).
+pub fn verification_coverage(view: &View) -> Result<VerificationCoverage, ChecksError> {
+    let mut v = VerificationCoverage {
+        capabilities: 0,
+        capabilities_verified: 0,
+        capabilities_component_verified: 0,
+        capabilities_verified_by_runnable_check: 0,
+        artifacts: 0,
+        artifacts_verified: 0,
+    };
+    for cap in view.records_of_type("Capability")? {
+        let cap = cap?;
+        v.capabilities += 1;
+        if has_passing_verification(view, &cap.id)? {
+            v.capabilities_verified += 1;
+            if has_runnable_passing_verification(view, &cap.id)? {
+                v.capabilities_verified_by_runnable_check += 1;
+            }
+            continue;
+        }
+        for l in out_of(view, &cap.id, "ALLOCATED_TO")? {
+            if has_passing_verification(view, &l.to)? {
+                v.capabilities_component_verified += 1;
+                break;
+            }
+        }
+    }
+    for art in view.records_of_type("Artifact")? {
+        let art = art?;
+        v.artifacts += 1;
+        if has_passing_verification(view, &art.id)? {
+            v.artifacts_verified += 1;
+        }
+    }
+    Ok(v)
+}
+
+/// Whether a component the capability is allocated to is marked realized or verified (reflow2's
+/// `owner_claims_built`).
+fn owner_claims_built(view: &View, cap: &str) -> Result<bool, ChecksError> {
+    for l in out_of(view, cap, "ALLOCATED_TO")? {
+        if view
+            .record("Component", &l.to)?
+            .is_some_and(|c| matches!(text(&c.properties, "status"), Some("realized" | "verified")))
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// The realization coverage (reflow2's `realization_coverage`).
+pub fn realization_coverage(view: &View) -> Result<RealizationCoverage, ChecksError> {
+    let mut c = RealizationCoverage {
+        capabilities: 0,
+        realized: 0,
+        built_but_unmodelled: 0,
+    };
+    for cap in view.records_of_type("Capability")? {
+        let cap = cap?;
+        c.capabilities += 1;
+        if capability_is_realized(view, &cap.id)? {
+            c.realized += 1;
+        } else if owner_claims_built(view, &cap.id)? {
+            c.built_but_unmodelled += 1;
+        }
+    }
+    Ok(c)
+}
+
+/// Whether a passing check verifies the capability or a component it is allocated to.
+fn checked(view: &View, cap: &str) -> Result<bool, ChecksError> {
+    crate::gaps::common::checked_somewhere(view, cap)
+}
+
+/// The delivery coverage (reflow2's `delivery_coverage`).
+pub fn delivery_coverage(view: &View, views: &Views) -> Result<DeliveryCoverage, ChecksError> {
+    let mut d = DeliveryCoverage {
+        requirements: 0,
+        satisfied: 0,
+        delivered: 0,
+        inferred_only: 0,
+        partially_satisfied: 0,
+        satisfied_only_by_discontinued: 0,
+    };
+    for req in view.records_of_type("Requirement")? {
+        let req = req?;
+        if text(&req.properties, "status").unwrap_or("proposed") == "dropped" {
+            continue;
+        }
+        d.requirements += 1;
+        let mut satisfiers: Vec<String> = Vec::new();
+        for l in into(view, &req.id, "SATISFIES")? {
+            if views.is_withdrawn(view, &l.from)? {
+                d.satisfied_only_by_discontinued += 1;
+                continue;
+            }
+            if matches!(
+                l.properties.get("coverage").and_then(Value::as_str),
+                Some("partial" | "planned")
+            ) {
+                d.partially_satisfied += 1;
+                continue;
+            }
+            satisfiers.push(l.from);
+        }
+        let children = decomposed_children(view, &req.id)?;
+        if satisfiers.is_empty() && children.is_empty() {
+            continue;
+        }
+        d.satisfied += 1;
+        let mut complete = false;
+        for cap in &satisfiers {
+            if checked(view, cap)? && capability_is_realized(view, cap)? {
+                complete = true;
+                break;
+            }
+        }
+        if !complete && !children.is_empty() {
+            complete = true;
+            for child in &children {
+                if !requirement_is_delivered(view, child)? {
+                    complete = false;
+                    break;
+                }
+            }
+        }
+        if !complete {
+            continue;
+        }
+        if text(&req.properties, "provenance").unwrap_or("authored") == "inferred" {
+            d.inferred_only += 1;
+        } else {
+            d.delivered += 1;
+        }
+    }
+    Ok(d)
+}

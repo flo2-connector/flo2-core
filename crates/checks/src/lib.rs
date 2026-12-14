@@ -4,6 +4,7 @@
 //! check takes and returns; detailed design 7 says how this crate keeps it.
 
 pub mod check;
+pub mod communities;
 pub mod defects;
 pub mod finding;
 pub mod gaps;
