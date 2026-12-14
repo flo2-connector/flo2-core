@@ -36,11 +36,11 @@ pub use tools::assemble::{Assembled as OpenDesign, key_spaces, put_together};
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// How long a write waits for the design before it answers "busy" (choice P1).
-pub const WRITE_WAIT: Duration = Duration::from_secs(10);
+pub(crate) const WRITE_WAIT: Duration = Duration::from_secs(10);
 
 /// reflow2's refusal of a write on a design served for reading only, a protocol error of the kind
 /// "bad request" (interface 10, section 3), with the program's name in place of reflow2's.
-pub const READ_ONLY: &str = "this flo2-core server is READ-ONLY and refuses every write. The design can be \
+pub(crate) const READ_ONLY: &str = "this flo2-core server is READ-ONLY and refuses every write. The design can be \
      read, searched and reported on; nothing can be created, changed or deleted. \
      That is deliberate: a read-only surface bounds the exposure to confidentiality, \
      which is what lets it be reached before any authentication exists. To write, \

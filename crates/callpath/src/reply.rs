@@ -12,7 +12,7 @@ use tools::answer::{Answer, Reply, structured_only};
 /// A handler's answer as the protocol's reply. A reply is data and one sentence of text, or a prose
 /// document; a handler's refusal and bad arguments are a protocol error of the kind "bad
 /// arguments", and a failure below is one of the kind "internal failure" (interface 10, section 3).
-pub fn from_answer(answer: Answer) -> Result<CallToolResult, ErrorData> {
+pub(crate) fn from_answer(answer: Answer) -> Result<CallToolResult, ErrorData> {
     match answer {
         Answer::Reply(Reply::Data(map)) => {
             let mut result = CallToolResult::structured(Value::Object(map));
@@ -41,7 +41,7 @@ pub fn refused_before_running(words: String) -> CallToolResult {
 /// A tool name the list does not hold, in reflow2's words, as a protocol error. reflow2 points to
 /// `find_tools`; while that tool is not served (it comes with build 2 of 8), the served tools are named
 /// instead, so the refusal never points to a tool that is not there.
-pub fn unknown_tool(name: &str) -> ErrorData {
+pub(crate) fn unknown_tool(name: &str) -> ErrorData {
     ErrorData::invalid_params(
         format!(
             "tool not found: no tool named `{name}` is served.{}",

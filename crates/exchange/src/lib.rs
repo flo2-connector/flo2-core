@@ -12,12 +12,10 @@ pub mod import;
 
 use std::fmt;
 
-pub use document::{
-    ExportDocument, ExportedEdge, ExportedNode, READS_AND_WRITES_AS, Stamp, TakenAt, WrittenBy,
-};
+pub use document::{ExportDocument, ExportedEdge, ExportedNode, READS_AND_WRITES_AS};
 pub use export::export;
 pub use import::{
-    ImportOptions, ImportReport, SettleRule, SettleWhen, WouldWrite, import, scan_hidden_characters,
+    ImportOptions, ImportReport, SettleRule, SettleWhen, import, scan_hidden_characters,
 };
 
 /// Why an import or an export did not happen (detailed design 8, section 5). Each says it in reflow2's words.

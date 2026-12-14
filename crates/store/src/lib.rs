@@ -23,7 +23,8 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 /// The format number this program writes into a store it makes, and the highest it opens.
-pub const FORMAT_NUMBER: u64 = 1;
+#[cfg(feature = "rocksdb")]
+pub(crate) const FORMAT_NUMBER: u64 = 1;
 
 /// The memory every store of the process shares when `set_memory_limit` was not called before the first open
 /// (choice C6: reflow2's number, to be set again from the 100-at-once run).
@@ -476,7 +477,8 @@ pub fn set_commit_durability(durability: Durability) {
 }
 
 /// Whether a commit is forced onto the disk before it answers.
-pub fn commit_durability() -> Durability {
+#[cfg(feature = "rocksdb")]
+pub(crate) fn commit_durability() -> Durability {
     if FORCE_EACH_COMMIT.load(Ordering::Relaxed) {
         Durability::ForcedOntoDisk
     } else {

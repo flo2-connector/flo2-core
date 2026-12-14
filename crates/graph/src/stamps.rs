@@ -17,7 +17,7 @@ pub const STAMP_CREATED: &str = "server_created_at";
 pub const STAMP_CHANGED: &str = "server_changed_at";
 /// reflow2's reserved name for the seal over both times. No seal is kept (decided 2026-12-02); the name stays
 /// reserved, so a write naming it is refused as in reflow2.
-pub const STAMP_SEAL: &str = "server_seal";
+pub(crate) const STAMP_SEAL: &str = "server_seal";
 /// Every reserved stamp name.
 pub const STAMP_NAMES: [&str; 3] = [STAMP_CREATED, STAMP_CHANGED, STAMP_SEAL];
 
@@ -55,7 +55,7 @@ pub struct ImportedTimes {
 pub type Clock = Arc<dyn Fn() -> String + Send + Sync>;
 
 /// The system clock, in the stamp format.
-pub fn system_clock() -> Clock {
+pub(crate) fn system_clock() -> Clock {
     Arc::new(|| {
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)

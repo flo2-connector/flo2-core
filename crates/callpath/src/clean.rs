@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 /// Write tools whose arguments are NOT cleaned here, each with its reason.
 /// `import_graph` carries a whole export, which is stored as given and
 /// reported on by [`scan_export`].
-pub const NOT_CLEANED: &[&str] = &["import_graph"];
+pub(crate) const NOT_CLEANED: &[&str] = &["import_graph"];
 
 /// At most this many field paths are named in a reply; the rest are counted.
 const FIELDS_SHOWN: usize = 20;
@@ -95,7 +95,7 @@ fn block(found: &Found, kinds_key: &str, note: &str) -> Value {
 /// Clean a write tool's arguments in place. `Ok(None)`: nothing was hidden.
 /// `Ok(Some(block))`: the `sanitized` block the reply carries. `Err(message)`:
 /// an id held hidden characters, and the call is refused with this message.
-pub fn clean_arguments(
+pub(crate) fn clean_arguments(
     arguments: &mut serde_json::Map<String, Value>,
 ) -> Result<Option<Value>, String> {
     let mut found = Found::default();

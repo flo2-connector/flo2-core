@@ -128,7 +128,7 @@ pub struct ImportReport {
 }
 
 /// How many records that lost values `removed_from` names.
-pub const REMOVED_FROM_SHOWN: usize = 5;
+pub(crate) const REMOVED_FROM_SHOWN: usize = 5;
 
 /// The step type of a line of reasoning.
 const STEP_TYPE: &str = "Inference";
@@ -146,7 +146,7 @@ const HOLDS_A_DESIGN: [&str; 8] = [
 ];
 
 /// reflow2's words for a file written by a later version (`provenance::BEHIND_HAZARD`).
-pub const BEHIND_HAZARD: &str = "Everything in it still reads, but every write THIS binary makes \
+pub(crate) const BEHIND_HAZARD: &str = "Everything in it still reads, but every write THIS binary makes \
      materialises its own schema defaults onto records the newer reflow2 left implicit — measured \
      2026-09-14: an 0.59.0 server wrote `role: author` onto 853 AUTHORED_BY edges of a 0.60.2 \
      record, and nothing said so. Update reflow2 before writing.";
