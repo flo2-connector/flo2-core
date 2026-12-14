@@ -1,0 +1,89 @@
+//! A question marked in the code never merges open (docs/checks.md, section 3).
+//!
+//! When building shows that a design document cannot be followed as written, the builder marks the
+//! place in the code. A mark is where the code and its document are known to differ, so it may
+//! stand in a draft and never on main: the question is settled, by the owner or by what reflow2
+//! 0.105.0 does, and the document is changed in the same pull request as the code.
+//!
+//! Twenty-three marks were written in build 2 and stood three builds later with their documents
+//! unchanged (found on 2026-12-14). This test holds the count: it fails when a mark is added, and it
+//! fails when one is taken out until `ALLOWED` is lowered in the same change, so the number only
+//! goes down. At zero the constant stays and the test says no mark may merge.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+
+/// The marks that stood on 2026-12-14. Lower it in the change that answers one; never raise it.
+const ALLOWED: usize = 23;
+
+fn workspace_root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(2)
+        .expect("crates/host sits two folders below the workspace root")
+        .to_path_buf()
+}
+
+/// The mark, put together here so that this file does not hold one.
+fn mark() -> String {
+    ["DESIGN", "QUESTION"].join("-")
+}
+
+fn rust_files(folder: &Path, out: &mut Vec<PathBuf>) {
+    let entries = fs::read_dir(folder)
+        .unwrap_or_else(|e| panic!("{} cannot be listed: {e}", folder.display()));
+    for entry in entries {
+        let path = entry.expect("a folder entry can be read").path();
+        if path.is_dir() {
+            if path.file_name().is_some_and(|name| name == "target") {
+                continue;
+            }
+            rust_files(&path, out);
+        } else if path.extension().is_some_and(|ext| ext == "rs") {
+            out.push(path);
+        }
+    }
+}
+
+/// How many marks a text holds.
+fn marks_in(text: &str) -> usize {
+    text.matches(mark().as_str()).count()
+}
+
+#[test]
+fn no_question_mark_is_added_and_the_count_only_goes_down() {
+    let root = workspace_root();
+    let mut files = Vec::new();
+    rust_files(&root.join("crates"), &mut files);
+    files.sort();
+    let mut found = Vec::new();
+    let mut total = 0;
+    for file in &files {
+        let text = fs::read_to_string(file)
+            .unwrap_or_else(|e| panic!("{} cannot be read: {e}", file.display()));
+        let count = marks_in(&text);
+        total += count;
+        if count > 0 {
+            let shown = file.strip_prefix(&root).unwrap_or(file);
+            found.push(format!("{count} in {}", shown.display()));
+        }
+    }
+    assert!(
+        total <= ALLOWED,
+        "{total} question marks stand in the code and {ALLOWED} are allowed. A mark never merges: \
+         settle the question and change its document in this pull request.\n{found:#?}"
+    );
+    assert!(
+        total >= ALLOWED,
+        "{total} question marks stand in the code and ALLOWED is still {ALLOWED}: lower ALLOWED to \
+         {total} in this change, so the number cannot go back up."
+    );
+}
+
+#[test]
+fn a_mark_is_counted_wherever_it_stands_in_a_file() {
+    let one = mark();
+    let text = format!("// {one}: first\nfn a() {{}}\n    /// {one} (second), and {one} again\n");
+    assert_eq!(marks_in(&text), 3);
+    assert_eq!(marks_in("// a design question, written out in words"), 0);
+}
