@@ -1,10 +1,10 @@
 //! The tool list (detailed design 11, choices L1 and L2; interface 7, section 2).
 //!
-//! `list.json` is reflow2 0.105.0's served `tools/list` entry for each of the 66 kept tools, captured
-//! once from `reflow2-mcp 0.105.0 --profile full` and identical to reflow2's own snapshots in
-//! `tools/toolsnaps/`. A client is shown what reflow2 showed: name, title, description, marks,
+//! `list.json` is reflow2 0.105.0's served `tools/list` entry for each of the 74 kept tools, captured
+//! from `reflow2-mcp 0.105.0 --profile full` (66 at first, and the eight added on 2026-12-14 the same
+//! way) and identical to reflow2's own snapshots in `tools/toolsnaps/`. A client is shown what reflow2 showed: name, title, description, marks,
 //! arguments and the settling declaration, with one change: where a description names a tool
-//! flo2-core does not keep, it is edited to name only the 66, or the sentence is removed (interface
+//! flo2-core does not keep, it is edited to name only the 74, or the sentence is removed (interface
 //! 10, section 8; `EDITS`). A tool is listed only once its handler is built.
 
 use std::sync::OnceLock;
@@ -16,14 +16,19 @@ use serde_json::{Map, Value};
 /// words, flo2-core's)`, applied to the tool's description and to every description among its arguments. Decided on
 /// 2026-12-02 (interface 10, section 8) and done on the owner's word of 2026-12-09. Each of reflow2's words is found
 /// exactly once in its tool's entry, which this module's tests hold. A tool flo2-core keeps but does not serve yet
-/// stays named here, as reflow2 names it: all 66 are served by build 8 of 8.
+/// stays named here, as reflow2 names it: all 74 are served by build 8 of 8.
 ///
 /// Where reflow2 says a report reads a line of reasoning (`reasoning_report`, and `loop_status` and `detect_gaps`
 /// reading a foundation), the sentence is removed: flo2-core stores a line of reasoning and does not evaluate it
 /// (interface 10, section 8); so is `propagate_from`'s sentence that the steps a change breaks are followed to the
-/// end of their reasoning, with their list's name (added 2026-12-12). Where it says only `close_increment` closes an
-/// increment, it says flo2-core does not close one without its arrival yet, and an epoch's status is moved with
-/// `add_epoch` (the owner's words of 2026-12-09).
+/// end of their reasoning, with their list's name (added 2026-12-12). An epoch's status is moved with `add_epoch`
+/// (the owner's words of 2026-12-09).
+///
+/// `close_increment` and `repair_report` are kept since 2026-12-14 and not served yet. Three edits made while they
+/// were not kept stay until each is served, because their words open a field's description and a refusal quotes
+/// that opening, which is a reply (rule 7): the `status` of `add_epoch` and of `plan_epoch`, which says flo2-core
+/// does not close an increment without its arrival yet, and the `repair` of `add_change_event`. The fourth, deep in
+/// `snapshot_before_change`'s `repair`, is past what a refusal quotes and is taken out: reflow2's words stand.
 pub const EDITS: &[(&str, &str, &str)] = &[
     (
         "acknowledge_gaps",
@@ -45,6 +50,17 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "add_change_event",
         "Same field, same rules as on `snapshot_before_change`;\n`repair_report` reads it back.",
         "Same field, same rules as on `snapshot_before_change`.",
+    ),
+    (
+        "add_component",
+        "then use contain_component to nest it — that pair is what gives hierarchy_issues something to check.",
+        "then nest it with a `contains` item of `draw_edges`.",
+    ),
+    (
+        "add_component",
+        "is really an assembly — `hierarchy_issues` compares the levels either\nside of a containment, so leaving \
+         everything at the default means there\nis no hierarchy to check.",
+        "is really an assembly: leaving everything at the default means there\nis no hierarchy to read.",
     ),
     (
         "add_constraint",
@@ -111,13 +127,19 @@ pub const EDITS: &[(&str, &str, &str)] = &[
     ),
     (
         "add_epoch",
+        "A close (deferred, dropped, superseded) is close_increment's alone.",
+        "flo2-core does not close an increment without its arrival (deferred, dropped, superseded) yet.",
+    ),
+    (
+        "add_epoch",
         "revise prose first, then set_epoch_status.",
         "revise prose first, then move its status with `add_epoch`.",
     ),
     (
-        "add_epoch",
-        "A close (deferred, dropped, superseded) is close_increment's alone.",
-        "flo2-core does not close an increment without its arrival (deferred, dropped, superseded) yet.",
+        "add_interface",
+        "\nSince 2026-09-19 this struct has ONE user, `add_interface`; `add_project`\nhas its own (`ProjectReq`), \
+         because the two types had come to share a\nstruct where half the fields were \"ignored for the other\".",
+        "",
     ),
     (
         "add_requirement",
@@ -137,9 +159,19 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "is allowed, never refused.",
     ),
     (
+        "close_increment",
+        "set_epoch_status reopens it.",
+        "`add_epoch` reopens it.",
+    ),
+    (
         "closure_report",
         "says does_not_close, and release_report carries the verdict beside its own.",
         "says does_not_close.",
+    ),
+    (
+        "coverage_report",
+        "until an artifact declares one (set_artifact_intent) the two",
+        "until an artifact declares one the two",
     ),
     (
         "create_edge",
@@ -205,6 +237,11 @@ pub const EDITS: &[(&str, &str, &str)] = &[
     ),
     (
         "plan_epoch",
+        "A close (deferred, dropped, superseded) is close_increment's alone.",
+        "flo2-core does not close an increment without its arrival (deferred, dropped, superseded) yet.",
+    ),
+    (
+        "plan_epoch",
         "Call set_epoch_status when it arrives.",
         "Send `add_epoch` with `status: arrived` when it arrives.",
     ),
@@ -212,11 +249,6 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "plan_epoch",
         "revise prose first, then set_epoch_status.",
         "revise prose first, then move its status with `add_epoch`.",
-    ),
-    (
-        "plan_epoch",
-        "A close (deferred, dropped, superseded) is close_increment's alone.",
-        "flo2-core does not close an increment without its arrival (deferred, dropped, superseded) yet.",
     ),
     (
         "propagate_from",
@@ -234,6 +266,11 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "realizes",
         "rather than implements, use `documents`.",
         "rather than implements, draw DOCUMENTS with `create_edge`.",
+    ),
+    (
+        "reconcile_verification",
+        "this about the outcomes, reconcile_deployment about what runs.",
+        "this about the outcomes.",
     ),
     (
         "release_claim",
@@ -277,11 +314,6 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "set_requirement_lineage",
         "(a 1:1 split of a parent, normally set for you by `decomposes`)",
         "(a 1:1 split of a parent)",
-    ),
-    (
-        "snapshot_before_change",
-        "forbidden. `repair_report` reads this back.",
-        "forbidden.",
     ),
     (
         "unclaimed_findings",
@@ -415,13 +447,13 @@ struct ListFile {
     tools: Vec<Entry>,
 }
 
-/// Every one of the 66 entries captured from reflow2 0.105.0, in the order it served them, with `EDITS` made.
+/// Every one of the 74 entries captured from reflow2 0.105.0, in the order it served them, with `EDITS` made.
 pub fn captured() -> &'static [Entry] {
     static LIST: OnceLock<Vec<Entry>> = OnceLock::new();
     LIST.get_or_init(|| as_captured().into_iter().map(edited).collect())
 }
 
-/// The 66 entries exactly as list.json holds them.
+/// The 74 entries exactly as list.json holds them.
 fn as_captured() -> Vec<Entry> {
     serde_json::from_str::<ListFile>(LIST_JSON)
         .expect("list.json is reflow2 0.105.0's served list, checked by this crate's tests")
@@ -444,7 +476,7 @@ mod tests {
             let mut entry = reflow2s
                 .iter()
                 .find(|e| e.name == *tool)
-                .unwrap_or_else(|| panic!("{tool} is not one of the 66"))
+                .unwrap_or_else(|| panic!("{tool} is not one of the 74"))
                 .clone();
             let mut texts = vec![&mut entry.description];
             descriptions_in(&mut entry.input_schema, &mut texts);
@@ -494,8 +526,8 @@ mod tests {
     fn the_capture_holds_the_66_kept_tools_once_each() {
         let names: std::collections::BTreeSet<&str> =
             captured().iter().map(|e| e.name.as_str()).collect();
-        assert_eq!(captured().len(), 66);
-        assert_eq!(names.len(), 66);
+        assert_eq!(captured().len(), 74);
+        assert_eq!(names.len(), 74);
         assert!(
             names.contains("add_requirement")
                 && names.contains("get_node")
@@ -517,8 +549,8 @@ mod tests {
             .collect();
         assert_eq!(
             checked.len(),
-            20,
-            "20 of the 66 take an alias or a name that is not a field: {checked:?}"
+            22,
+            "22 of the 74 take an alias or a name that is not a field: {checked:?}"
         );
         assert!(checked.contains(&"get_node"));
         for entry in captured() {

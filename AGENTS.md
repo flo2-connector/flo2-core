@@ -27,7 +27,7 @@ flo2.io backup, search scores and near-duplicate refusals are reflow2 0.105.0's,
 equal scores; every other difference from reflow2 is listed in
 [interface 10](docs/interfaces/10-the-tools-as-a-client-sees-them.md), section 8. A read of one record reads as
 many stored items on a design of 10,000 records as on one of 1,000 (`crates/host/tests/reads_do_not_grow.rs`).
-The thirteen crates under `crates/` are the modules of [docs/modules.md](docs/modules.md); a use between them that
+The fourteen crates under `crates/` are the modules of [docs/modules.md](docs/modules.md); a use between them that
 the module list does not allow fails the build (`crates/host/tests/module_uses.rs`). What a build does not carry yet
 is refused in plain words, naming the build that brings it, never dropped.
 

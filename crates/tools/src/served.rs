@@ -349,7 +349,7 @@ pub fn served() -> &'static [Tool] {
         let mut tools: Vec<Tool> = handlers
             .into_iter()
             .map(|(name, handler)| Tool {
-                entry: captured_entry(name).expect("a served tool is one of the 66"),
+                entry: captured_entry(name).expect("a served tool is one of the 74"),
                 handler,
             })
             .collect();

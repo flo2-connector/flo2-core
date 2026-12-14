@@ -14,7 +14,7 @@ source for this document, and on interfaces [3 (read view and write batch)](03-r
 | Side | Module | What it does at this boundary |
 |---|---|---|
 | Provides | `checks` | the checks, each its own unit, and the reports that are named sets of them |
-| Uses | `tools` | the handlers of the twelve report tools ask for a report |
+| Uses | `tools` | the handlers of the thirteen report tools ask for a report |
 | Uses | `hub` | carries a report or a change's spread from one member of a hub to the next |
 
 A check itself uses `graph` (a read view), `views` (derived results), `schema` (which types exist and how a link
@@ -86,9 +86,12 @@ unit of work in place of checks. The rules in section 5 hold for all of them.
 | Run a report | which report; a read view; the tool's arguments (the size allowed, a region and depth, the time allowed); when the call arrived | the reply's content, and a list of what was not computed and why |
 | Record an acknowledgement | a write batch; the findings' ids; the reason; the owner's signature | done: an accepted decision per finding, a link to it from each record the finding is about, and the signature link, all or none |
 | Record the questions a finding raised | a write batch; the finding; the answers | done: a question and its links |
-| Record artifacts that have drifted | a write batch; the checksums the caller sent | done: one record per drifted artifact, only when the caller asked for records |
 
-## 4. The twelve tools
+## 4. The thirteen tools
+
+Twelve until 2026-12-14. That day the owner moved `reconcile_artifacts` to the module `reconcile` before it was
+built ([interface 17](17-the-design-compared-with-what-the-outside-reports.md)), and added `choices_in_doubt` and
+`repair_report`.
 
 | Tool | Reads or writes | Made of |
 |---|---|---|
@@ -98,13 +101,13 @@ unit of work in place of checks. The rules in section 5 hold for all of them.
 | `propagate_from` | reads | a walk outward from the given records, to a depth (5 unless asked) |
 | `acknowledge_gaps` | writes | records an acknowledgement for each finding it is given |
 | `gap_to_prompt` | writes once answers are supplied | one finding turned into questions |
-| `reconcile_artifacts` | writes only when asked to record | compares checksums the caller sends with the ones recorded |
+| `choices_in_doubt`, `repair_report` | read | their own units, brought over in build 5 step 15; what each is made of is read from the source then |
 
 ## 5. Rules that hold
 
 1. **A check reads through the view it is handed and through nothing else.** It holds nothing a writer waits on,
    so a long report never delays a write.
-2. **A check writes nothing.** The three tools that write do it afterwards, through a write batch and through the
+2. **A check writes nothing.** The two tools that write do it afterwards, through a write batch and through the
    constructors of `kinds` (interface 4), so the owner's-word rule is the same one every other write meets.
 3. **A check that stops or fails loses only itself.** The report carries on, and names the check in what was not
    computed: which section, what it would have said, which call gives it, why it did not run, and whether it had
@@ -153,7 +156,7 @@ Decided on 2026-12-02:
 - **The defects come over as checks of this shape.** `loop_status`'s last section reports defects, of 11
   categories in reflow2 0.105.0, from a separate part of the library, with fields of their own (a suggested fix,
   and whether the repair is a judgement). `detect_defects`, the tool that reports them alone, is not one of the
-  66. They come over as checks whose finding carries the defect's fields, because `loop_status` shows them.
+  74. They come over as checks whose finding carries the defect's fields, because `loop_status` shows them.
 - **A finding set is kept with the view it was worked out on**, and dropped when that view is let go of. Moving
   individual findings forward from the list of changes would be faster and is much harder to get right; it is
   left until a measurement asks for it.

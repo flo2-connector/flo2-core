@@ -17,6 +17,11 @@ On 2026-12-03 the owner settled seven more points (section 5, last table). Four 
 written with them (13 to 16, section 4), so that an allowed use between two modules has a document. No module was
 added and no "may use" list changed.
 
+On 2026-12-14 the owner added a fourteenth module, `reconcile`, for the design compared with what the outside
+reports, and eight tools to the kept ones, which are now 74. `reconcile` takes `reconcile_artifacts` from `checks`
+and two of the eight; two more go to `checks` and four to `kinds`. Its entry was agreed with him in six pieces the
+same day, and one interface document was written with it (17, section 4). Section 5 lists the points.
+
 It is built on [reflow2 as found](reflow2-as-found.md). Each choice below names the finding it answers.
 
 ## 1. The rules of the structure
@@ -38,7 +43,7 @@ not claimed here.
 
 ## 2. The modules
 
-Thirteen modules. An arrow reads "uses".
+Fourteen modules. An arrow reads "uses".
 
 ```mermaid
 flowchart TB
@@ -48,6 +53,7 @@ flowchart TB
   skills["skills: the kept skill texts"]
   hub["hub: working across designs"]
   checks["checks: the whole-design reports, one check per unit"]
+  reconcile["reconcile: the design compared with what the outside reports"]
   exchange["exchange: import and export"]
   kinds["kinds: one unit per kind of record"]
   views["views: derived results, kept current"]
@@ -61,6 +67,7 @@ flowchart TB
   tools --> skills
   tools --> hub
   tools --> checks
+  tools --> reconcile
   tools --> exchange
   tools --> kinds
   hub --> checks
@@ -70,6 +77,7 @@ flowchart TB
   kinds --> views
   kinds --> search
   exchange --> gr
+  reconcile --> gr
   views --> gr
   search --> gr
   search --> views
@@ -140,18 +148,19 @@ list is in each entry below.
 - **May use:** `graph`, `schema`, `views`, `search`.
 - **Units, to start:** requirement, capability, decision, constraint and targets, verification, finding, artifact
   and checksums, change event and snapshot, epoch and release, question and answer, typed links and their review,
-  claims and seats, project start.
+  claims and seats, project start; and, added on 2026-12-14, part and interface.
 - **No unit evaluates a line of reasoning** (decided on 2026-12-03: the evaluator is not carried, to start). The
   guards on a reasoning link and the note that a line is stored and not evaluated are kept here in the unit
   "typed links and their review", and the kept-record rule in the verification unit (decided on 2026-12-03;
   interface 4, section 9).
-- **Does the work for (33 tools):** `add_requirement`, `set_requirement_status`, `set_requirement_lineage`,
+- **Does the work for (37 tools):** `add_requirement`, `set_requirement_status`, `set_requirement_lineage`,
   `add_capability`, `set_capability_status`, `add_decision`, `set_decision_status`, `add_constraint`,
   `set_closure_criterion`, `set_quality_target`, `add_verification`, `set_verification_status`, `record_finding`,
   `add_artifact`, `link_artifact`, `set_artifact_checksums`, `add_change_event`, `snapshot_before_change`,
-  `add_epoch`, `plan_epoch`, `add_release`, `release_includes_all`, `ask_question`, `answer_question`, `genesis`,
-  `draw_edges`, `governed_by`, `realizes`, `authored_by`, `review_relations`, `claim_region`, `release_claim`,
-  `mint_seat`.
+  `add_epoch`, `plan_epoch`, `close_increment`, `add_release`, `release_includes_all`, `ask_question`,
+  `answer_question`, `genesis`, `draw_edges`, `governed_by`, `realizes`, `authored_by`, `review_relations`,
+  `claim_region`, `release_claim`, `mint_seat`, `add_component`, `add_interface`, `set_interface_spec`. Four
+  of them were added on 2026-12-14 (section 5).
 - **Answers:** rule 3. `graph` compiles without `kinds`, and at run time only the rules of the kind being read or
   written are run.
 
@@ -159,13 +168,39 @@ list is in each entry below.
 
 - **Job:** the reports that read a whole design. Each check is its own unit that takes a read view and returns
   findings; a report is a named set of checks. The finding of communities, one of reflow2's graph algorithms,
-  lives here with the report that uses it.
+  lives here with the report that uses it. The comparison of a design with what the outside reports is
+  `reconcile`'s.
 - **May use:** `graph`, `schema`, `views`, `kinds`.
-- **Does the work for (12 tools):** `loop_status`, `graph_report`, `detect_gaps`, `gap_to_prompt`,
+- **Does the work for (13 tools):** `loop_status`, `graph_report`, `detect_gaps`, `gap_to_prompt`,
   `acknowledge_gaps`, `propagate_from`, `arrival_delta`, `closure_report`, `what_next`, `unclaimed_findings`,
-  `reconcile_artifacts`, `open_questions`.
+  `open_questions`, `choices_in_doubt`, `repair_report`. The last two were added on 2026-12-14, when the
+  comparison of the registered files went to the module below (section 5).
 - **How reflow2's code comes over:** one check at a time, each against its own tests. Half of what the starting
   tools reach sits behind four of these tools, so this is where most of the brought-over code lands.
+
+### reconcile
+
+- **Job:** compare one design with what the outside reports about the thing it describes: the checksums of its
+  registered files, the outcomes of a test run, and the list of paths a sweep of the project saw. The caller hands
+  the evidence in. The module reads the design, says where the two differ, and says what is to be recorded. It
+  opens no file, runs no test and reads no clock.
+- **May use:** `graph`.
+- **Why `graph`:** it reads the design through the read view it is handed (interface 3), and uses the record and
+  the link as `graph` defines them. It asks nothing else of `graph`: it opens no batch and writes nothing.
+- **What it is handed in place of using more:** the answers of `kinds` it needs (whether an accepted decision has
+  withdrawn a record; whether two checksums agree) are handed in by the handler, so `kinds`, `views` and `checks`
+  are not on its list. What it finds to record it returns as a list, and the handler in `tools` has `kinds` write
+  it through the batch, as it does for the writes of `checks`
+  ([interface 17](interfaces/17-the-design-compared-with-what-the-outside-reports.md)).
+- **Testable alone:** with a stand-in read view and a stand-in for the two answers, and no store, no other
+  module's code and no file. Interface 17, section 7, lists what each stand-in answers.
+- **Does the work for (3 tools):** `reconcile_artifacts`, `reconcile_verification`, `coverage_report`.
+- **Holds no finding of `checks`.** Its rows have reflow2's own shapes for these three tools, not the shape of a
+  gap. It meets the reports of `checks` in the design's records: a divergence it has recorded is read by the check
+  for drift nobody has answered, and the dates it has stamped are read by `loop_status`.
+- **Draws from:** `drift.rs`, the last part of `verify.rs` (the comparison of a test run) and `coverage.rs` in the
+  library; the three handlers are in `tools/built.rs` and `tools/assure.rs`. Measuring a file on disk
+  (`measure.rs`) is not carried, to start.
 
 ### exchange
 
@@ -218,7 +253,9 @@ list is in each entry below.
 - **Hands on to `callpath`:** the opening instructions, beside the tool list (decided on 2026-12-04).
   `callpath` answers a new connection with them and may not use `skills`.
 - **Does the work for:** `find_tools`.
-- **Tool count:** 66 (the 44 starting tools, the seventeen, the delete tool, and the four hub tools).
+- **Tool count:** 74 (the 44 starting tools, the seventeen, the delete tool, the four hub tools, and the eight
+  added on 2026-12-14: `reconcile_verification`, `coverage_report`, `choices_in_doubt`, `repair_report`,
+  `add_component`, `add_interface`, `set_interface_spec` and `close_increment`).
 
 ### callpath
 
@@ -254,7 +291,7 @@ list is in each entry below.
 
 - **Job:** the files that make flo2-core installable as a plugin, in Claude Code's plugin format and in the Agent
   Plugins spec. They name the built program and say how to start it.
-- **Files, not code.** It is an item beside the thirteen crates, not a fourteenth: it uses no module and no
+- **Files, not code.** It is an item beside the fourteen crates, not a fifteenth: it uses no module and no
   module uses it.
 - **Answers:** the requirement that flo2-core ships as a plugin in both formats.
 - **What the files name** (decided on 2026-12-05, detailed design 13, choice R9): one server, the program
@@ -269,9 +306,12 @@ list is in each entry below.
 | A coding agent on a person's machine | `host` | the protocol over stdio |
 | flo2.io's gateway, on behalf of a signed-in person | `host` | the protocol over HTTP; the gateway names the caller |
 | A design exported from reflow2 | `exchange` | reflow2's export file |
-| The files of the project a design describes | `kinds` (artifact and checksums) | checksums the caller sends, or files read locally |
+| The files and the test runs of the project a design describes | `kinds` (artifact and checksums), where a file is registered and its checksum accepted; `reconcile`, where they are compared with the design | what the caller sends: checksums, a test run's outcomes, a list of paths. flo2-core opens no file of the project, to start (detailed design 6, choice K6) |
 | Another design of the same hub | `hub` | "find a design by its id", provided by `host` |
 | A person installing the plugin | plugin packaging | the plugin files, which start `host` over stdio |
+
+If measuring a project's files is ever carried, it sits above both `kinds` and `reconcile`, on a person's own
+machine only, and hands its result in as evidence marked "measured" (decided on 2026-12-14).
 
 ## 4. The boundaries, each to get one interface document
 
@@ -296,12 +336,19 @@ covered. The owner agreed that they be written. Each says in its status line tha
 15. **Text search:** what `search` offers `kinds` and `tools`.
 16. **The skill texts:** what `skills` offers `tools`.
 
+One more was added on 2026-12-14, with the fourteenth module.
+
+17. **The design compared with what the outside reports:** what `reconcile` offers `tools`.
+
 These four cover twelve of the sixteen. One of the twelve, `hub` with `views`, was covered only by a line saying
 that no document stated the use; on 2026-12-05, when `hub` was designed in detail, it was found unused and taken off
 `hub`'s list. Four
 more uses are a line in an existing document: `tools` with `store` (interface 1, section 1), `tools` with `hub`
 (interface 8, section 1), `tools` with `exchange` and `hub` with `exchange` (interface 11, section 1, for
 both). The last was settled by the owner on 2026-12-04 (section 5).
+
+The fourteenth module adds two allowed uses: `tools` with `reconcile`, which interface 17 covers, and `reconcile`
+with `graph`, which is a line in interface 3 (section 1).
 
 ## 5. Decided after the first pass, and not decided here
 
@@ -362,6 +409,23 @@ raised were put to him, each with a recommendation, and he took each. No "may us
 | Where a finding's steps are checked against the skill names | in the handler of `record_finding` in `tools`, before it calls the finding unit (decided 2026-12-05) | [detailed design 10](detailed-design/10-skills.md), choice S4 |
 | What satisfies "hosted, only the gateway can reach flo2-core's port" | hosted, `host` listens only on the machine's own loopback address unless the operator names another | the `host` entry; interface 12, section 9 |
 | The design's warning that every path between modules runs through `tools` | acknowledged as intended. The modules are linked into one program, so `tools` is not a point where a running system fails. It is the module most touched by any change, and that is watched as it grows | the design |
+
+Settled by the owner on 2026-12-14:
+
+| Point | Decided | Where it shows |
+|---|---|---|
+| A fourteenth module | `reconcile`: the design compared with what the outside reports; three tools | the `reconcile` entry; interface 17 |
+| Eight more kept tools, 74 in all | `reconcile_verification` and `coverage_report` in `reconcile`; `choices_in_doubt` and `repair_report` in `checks`; `add_component`, `add_interface`, `set_interface_spec` and `close_increment` in `kinds` | the three entries; the `tools` entry; interface 10 |
+| `reconcile_artifacts` | moves from `checks` to `reconcile` before it is built | the `checks` and `reconcile` entries; interfaces 6, 13 and 17 |
+| What `reconcile` may use | `graph` alone. What it needs of `kinds` is handed in by the handler; it uses neither `views` nor the finding of `checks` | the `reconcile` entry; interface 17, sections 1 and 3 |
+| Who writes what `reconcile` finds | the handler in `tools`, through four small functions of `kinds`; the module returns a list | the `reconcile` entry; interface 17, section 5; interface 13 |
+| How `reconcile` reads, and how it is tested alone | through a trait of its own that holds only the four reads its three tools make; anything that answers `graph`'s read ask answers it. Its tests use stand-ins and nothing below | interface 17, sections 3 and 7 |
+| What `coverage_report` is | as reflow2 has it: the paths a sweep saw that no registered file claims. It reads no test | the `reconcile` entry; interface 17, section 4 |
+| The project's files, in section 3 | flo2-core opens none, to start; if measuring is ever carried it sits above `kinds` and `reconcile`, on a person's own machine only | section 3 |
+| `reconcile_artifacts` with no observation | refused by the handler in reflow2's words, before `reconcile` is asked; a named difference on a person's own machine, where reflow2 would measure | interface 17, sections 8 and 9; interface 10, section 8 |
+| Where the hash an id is made with is kept | once, in `schema`, handed on by `graph` | the `schema` entry; interface 2 |
+| Three behaviours of reflow2's two `reconcile_` tools | kept: a test run answers earlier drift events even on a look; both are writing tools even for a look; a check named twice in one call is compared twice, to be decided with reflow2's reply in front of the owner | interface 17, sections 6 and 10 |
+| Whether a seam between two modules becomes a trait | decided seam by seam after a trial on `checks`, starting with what `checks` asks of `kinds` and then of `views`; until then a seam stays as it is | interface 17, section 10 |
 
 Not decided here:
 

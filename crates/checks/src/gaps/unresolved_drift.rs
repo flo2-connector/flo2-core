@@ -1,9 +1,9 @@
 //! A divergence recorded and never answered: a drift record that is not resolved.
 //!
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_unresolved_drift`), with its words and severity, except where
-//! they point to a tool: reflow2's `deploy_to` is run here as a `draw_edges` item, and its `reconcile_deployment` and
-//! `reconcile_verification` are not kept, so the advice to run them again is left out (interface 10, rule 7 and
-//! section 8).
+//! they point to a tool: reflow2's `deploy_to` is run here as a `draw_edges` item; its `reconcile_deployment` is not
+//! kept, and its `reconcile_verification` is kept (since 2026-12-14) and not served yet, so the advice to run them
+//! again is left out, for the second until it is served (interface 10, rule 7 and section 8).
 
 use graph::Value;
 

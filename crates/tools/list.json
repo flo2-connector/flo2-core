@@ -720,6 +720,130 @@
    }
   },
   {
+   "name": "add_component",
+   "title": "Add a Component",
+   "description": "Create or revise a Component node. Pass `level` when the part is an assembly rather than a leaf (`subsystem`, `system`, `system_of_systems`, `enterprise`; default `component`), then use contain_component to nest it — that pair is what gives hierarchy_issues something to check. Lands `status: planned` unless you pass one: say `realized` when the part already exists (adopt), so the design does not call a shipped system unbuilt. CONTENT FIELDS ARE REQUIRED TO CREATE AND OPTIONAL TO REVISE: call it again with the same id and only what you are changing — omitted fields keep their stored value, so correcting one never means re-sending a 2 KB field you did not touch.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "description": {
+      "default": null,
+      "description": "What this part is for.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "distinct_from": {
+      "default": null,
+      "description": "Ids you read and judged a DIFFERENT thing from this one, when reflow2\nhas already told you something close exists — one of the THREE answers\nto that check: sharpen the existing node (call with ITS id), say this one\nis different (here), or say it takes an older one's place (`replaces`).\nTHE JUDGEMENT IS KEPT: the ids are written onto the node as\n`distinct_from`, so a later reader can tell a node its writer compared\nfrom one nobody did. Omit it on a first attempt — the refusal, if any,\nlists exactly what to put here.",
+      "items": {
+       "type": "string"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "echo": {
+      "default": "receipt",
+      "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+      "enum": [
+       "receipt",
+       "node"
+      ],
+      "type": "string"
+     },
+     "id": {
+      "description": "The component's id — `cmp:<slug>` by convention, so the prefix names the type wherever the id appears. Calling again with an EXISTING id REVISES that node: what you pass overwrites, what you omit survives. (`sub:` / `sys:` for the higher rungs)",
+      "type": "string"
+     },
+     "kind": {
+      "default": null,
+      "description": "What KIND of part this is — `service`, `module`, `subsystem`, `assembly`,\n`part`, `section`, `layer` — the discriminator a taxonomy decision names\nfor its category (establish-taxonomy). Optional: unset means nobody said,\nand encoding_undecided reports a type where some instances say and some do\nnot. Never defaulted.",
+      "enum": [
+       "service",
+       "module",
+       "subsystem",
+       "assembly",
+       "part",
+       "section",
+       "layer",
+       null
+      ],
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "level": {
+      "default": null,
+      "description": "Axis-Y decomposition rank: `component` (default), `subsystem`,\n`system`, `system_of_systems`, `enterprise`. Set it whenever the part\nis really an assembly — `hierarchy_issues` compares the levels either\nside of a containment, so leaving everything at the default means there\nis no hierarchy to check.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "name": {
+      "default": null,
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "replaces": {
+      "default": null,
+      "description": "Ids of OLDER nodes of this same type that this one TAKES THE PLACE OF —\nthe third answer to the near-match check, for a new node that is neither\na sharper wording of an old one nor a different thing, but its\nsuccessor. For each: the old node's ending is recorded FIRST (a\n`deprecation` ChangeEvent whose snapshot keeps its final state and\nedges), the thread that says what it was FOR moves here (a Capability's\nSATISFIES, a Component's incoming ALLOCATED_TO; a Requirement, Decision\nor DesignRule moves none), and this node OBSOLETES it. Its stored status\ndoes not move. The reply names what moved, what stayed, and what — if\nanything — still withdraws it. Works on a revise too, so a successor\nalready recorded can say so later. An id of another type, one naming\nnothing, or one also in `distinct_from` is REFUSED and nothing is written.",
+      "items": {
+       "type": "string"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "status": {
+      "default": null,
+      "description": "`planned` (the landing status) / `in_progress` / `realized` / `verified`.\nLeave it unset when designing forwards — a new part really is planned.\nSet it when recording a part that ALREADY EXISTS (adopt), so the graph\ndoes not call a shipped system unbuilt. Until 2026-09-19 this\nconstructor refused the field and then returned `status: planned`\n(flo2 F10) — the same contract `add_capability` had, now on every\nconstructor of a type that carries a status. A build status is a\nmeasurement, not settled intent, so there is no `approver` on it.",
+      "enum": [
+       "planned",
+       "in_progress",
+       "realized",
+       "verified",
+       null
+      ],
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "tier": {
+      "default": null,
+      "description": "Where this sits on the strategic / operational / tactical ladder.\nDeclared 2026-09-07: carried by most nodes of this type and settable by\nnothing, one of the fourteen holes the reachability split separated\nfrom the properties an operation writes.",
+      "enum": [
+       "strategic",
+       "operational",
+       "tactical",
+       null
+      ],
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false
+   }
+  },
+  {
    "name": "add_constraint",
    "title": "Add a Constraint",
    "description": "Create or revise a Constraint — a limit or rule the design must respect, vs a Requirement which is a goal to achieve. IT NEED NOT BE NUMERIC: only `name` and `statement` are required, so a prohibition (\"no PII leaves the device\") or a closed set of permitted values (\"status is one of draft/submitted/paid\") belongs here too. Reading this type as budgets-only once cost a design 11 prohibitions left as Requirements that report unsatisfied forever. For a numeric budget set `quantity` (unit-bearing, e.g. mass_kg, latency_ms), `limit`, and `direction` (maximum = stay at or under, the default). Then attach the spenders with `constrains` and read the rollup with `budget_report`; `composition` (sum/path/each) says which rollup its verdict reads. `category: kpp` marks a KEY PERFORMANCE PARAMETER — inviolable intent, a threshold that if missed fails the whole effort — and its violations are computed and ranked above ordinary gaps. On a kpp, `limit` is the threshold and `objective` is what success looks like. Never set kpp on your own reading of the wording: criticality is a claim about consequence, so ask the user first (the kpp-proposal skill). CONTENT FIELDS ARE REQUIRED TO CREATE AND OPTIONAL TO REVISE: call it again with the same id and only what you are changing — omitted fields keep their stored value, so correcting one never means re-sending a 2 KB field you did not touch. Ask for this to record a hard cap, a forbidden value, or a budget figure the design must stay inside.",
@@ -1679,6 +1803,84 @@
    }
   },
   {
+   "name": "add_interface",
+   "title": "Add an Interface",
+   "description": "Create or revise an Interface node — a contract where two parts meet (an API, event, data feed, CLI, library boundary, physical/human connection point, or a procedural contract between institutions). Name its sides with `provided_by` and `consumed_by`: that pairing is what makes a change on one side of a boundary surface the other side. CONTENT FIELDS ARE REQUIRED TO CREATE AND OPTIONAL TO REVISE: call it again with the same id and only what you are changing — omitted fields keep their stored value, so correcting one never means re-sending a 2 KB field you did not touch. Ask for this to record where two parts meet — the contract at the seam.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "consumed_by": {
+      "default": null,
+      "description": "Its consumers, by id (a Component, or an Actor outside the design): each\ndraws CONSUMES in this call, refused and added as `provided_by` is.",
+      "items": {
+       "type": "string"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "description": {
+      "default": null,
+      "description": "WHAT THIS IS, in prose. Added 2026-09-07: an Interface declares\n`description` as the ONLY prose field it has, so until this landed the\nsurface let a caller name an interface and never say what it was\n(`fact:six-constructors-cannot-write-any-prose-because-the-class-was-fixed-one-report-at-a-time-and-never-swept`).\nSince 2026-09-19 this struct has ONE user, `add_interface`; `add_project`\nhas its own (`ProjectReq`), because the two types had come to share a\nstruct where half the fields were \"ignored for the other\".",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "echo": {
+      "default": "receipt",
+      "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+      "enum": [
+       "receipt",
+       "node"
+      ],
+      "type": "string"
+     },
+     "id": {
+      "description": "Stable node id (e.g. `ifc:state`).",
+      "type": "string"
+     },
+     "name": {
+      "default": null,
+      "description": "Human-readable name.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "provided_by": {
+      "default": null,
+      "description": "Components that provide it, by id: each draws PROVIDES in this call. A\nmissing id is refused and nothing is written; a revise only adds.",
+      "items": {
+       "type": "string"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     },
+     "spec": {
+      "default": null,
+      "description": "FREE-TEXT DETAIL the structured fields do not carry: a prose note, a\nlink to an OpenAPI document, a header layout. 13 of 22 interfaces\ncarried one and no tool could set it.",
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "id"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false
+   }
+  },
+  {
    "name": "add_release",
    "title": "Add a Release",
    "description": "Create or revise a Release record — a packaged, operable version: a container image, a published package, a manufactured build. Part of answering the `no_deploy_operate` gap. Lands `status: planned` unless you pass one (`built` or `deployed` once it ships). CONTENT FIELDS ARE REQUIRED TO CREATE AND OPTIONAL TO REVISE: call it again with the same id and only what you are changing — omitted fields keep their stored value, so correcting one never means re-sending a 2 KB field.",
@@ -2621,6 +2823,31 @@
    }
   },
   {
+   "name": "choices_in_doubt",
+   "title": "Choices in Doubt",
+   "description": "Which earlier design choices does bad news now put in doubt? Every failed run, check recorded failing, unresolved drift and open defect finding is walked back along the golden thread to the ACCEPTED choices governing what it reaches, listed with the evidence and its path: a road that may be worth re-opening. No threshold and no ranking: every such choice comes back, in id order, and the owner judges. `held_up` beside each counts what held up under it on a real run, computed now and never stored as a score. Nothing is re-opened; that is the owner's act. News reaching no choice is named too. An empty answer on a design that has never fed a run back is not an all-clear; loop_status's loop_closure says which. Ask for this when something went wrong and you want to know which earlier choice it calls into question.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "budget_chars": {
+      "default": null,
+      "description": "How many characters of JSON this reply may spend before prose is\nwithheld to make it fit (default 30,000).\n\nRAISE IT ONLY IF YOU KNOW THIS CLIENT HAS THE ROOM. The default sits\nbelow the smallest tool-output cap in use, because the failure it\nexists to stop is not a slow call — it is the CLIENT refusing the reply,\nat which point the session sees a wall of harness text and reflow2 never\ngets to suggest narrowing.\n\nEvery trimmed reply says what it withheld, at `budget`; counts and ids\nare never budgeted away, so a shorter answer is never a quieter one.",
+      "format": "uint",
+      "minimum": 0,
+      "type": [
+       "integer",
+       "null"
+      ]
+     }
+    },
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
    "name": "claim_region",
    "title": "Claim a Region",
    "description": "Take a region of the design in hand so colleagues can see it is held: `contributor_id` claims everything within `depth` hops of `seed_id`. ADVISORY, NEVER A LOCK — it does not block anyone, nothing consults it before a write, and a second person who ignores it still gets a correct three-way merge. It is also only as fresh as the last pull, because the design lives as a file in each checkout with no shared server (dec:multi-writer-architecture). Claims reduce collisions; they do not prevent them. The region is COMPUTED from seed+depth rather than stored as a node list, so it follows the design as it changes. Overlapping an existing claim is allowed and reported by claim_report, never refused. Ask for this to mark, flag or claim that you are working on a part, region or subsystem, so nobody else collides with you or edits it at the same time.",
@@ -2692,12 +2919,223 @@
    }
   },
   {
+   "name": "close_increment",
+   "title": "Close an Increment",
+   "description": "CLOSE AN INCREMENT THAT WILL NOT BE FINISHED, on the owner's word: `deferred` (still meant, later), `dropped` (no longer meant; `reason` says why) or `superseded` (by the increment `superseded_by` names). Only an open increment closes. `leftovers` answers for EVERY item scheduled for it and not delivered: each `moves` (to another open increment, `to`), is `dropped` from it (with its `reason`; the item itself keeps its status, so dropping it here retires no intent), or, on a deferral only, `stays`. One missing, doubled or unknown answer refuses the whole call, naming every problem, and nothing is written. When an item leaves and the plan is not on the record yet, `recorded_in` names an epoch that has HAPPENED to file the plan's snapshot in. Writes one ChangeEvent with every fate and reason, linked to what moved. `approver` is REQUIRED: the close is the owner's word. A deferred increment leaves the open-increments list and is counted apart; set_epoch_status reopens it. Ask for this to defer, drop or supersede an increment that is not going to be finished.",
+   "inputSchema": {
+    "$defs": {
+     "LeftoverReq": {
+      "additionalProperties": false,
+      "description": "One unfinished item's answer, for `close_increment`'s `leftovers`.",
+      "properties": {
+       "fate": {
+        "description": "`moves` (to another open increment, named in `to`: a recorded slip),\n`dropped` (from this increment only, with `reason`; the item keeps its\nown status) or `stays` (with a DEFERRED increment only).",
+        "enum": [
+         "stays",
+         "moves",
+         "dropped"
+        ],
+        "type": "string"
+       },
+       "item_id": {
+        "description": "The item scheduled for the increment and not delivered (a Requirement,\nCapability, Question, Verification or Decision id).",
+        "type": "string",
+        "x-reflow2-aliases": [
+         "id"
+        ]
+       },
+       "reason": {
+        "default": null,
+        "description": "With `dropped`: why, in the owner's words. Required there.",
+        "type": [
+         "string",
+         "null"
+        ]
+       },
+       "to": {
+        "default": null,
+        "description": "With `moves`: the open (`planned`) DesignEpoch it moves to.",
+        "type": [
+         "string",
+         "null"
+        ]
+       }
+      },
+      "required": [
+       "item_id",
+       "fate"
+      ],
+      "type": "object"
+     }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "acted_at": {
+      "default": null,
+      "description": "When the owner gave their word, as a plain date: stored on the approver\nedge, dates the close's ChangeEvent, and dates a moved item's new\nschedule.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "approver": {
+      "default": null,
+      "description": "The Contributor whose word closes it — the OWNER'S SIGNATURE. Draws\n`AUTHORED_BY role=approver` on the increment. REQUIRED; an id naming no\nContributor is refused before anything is written.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "echo": {
+      "default": "receipt",
+      "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+      "enum": [
+       "receipt",
+       "node"
+      ],
+      "type": "string"
+     },
+     "epoch_id": {
+      "description": "The open (`planned`) DesignEpoch to close.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "id",
+       "node_id"
+      ]
+     },
+     "how": {
+      "description": "`deferred` (still meant, later), `dropped` (no longer meant; `reason`\nrequired) or `superseded` (by `superseded_by`).",
+      "enum": [
+       "deferred",
+       "dropped",
+       "superseded"
+      ],
+      "type": "string"
+     },
+     "leftovers": {
+      "description": "ONE ANSWER FOR EVERY UNFINISHED ITEM scheduled for it — none is\ndefaulted. Leave out what is delivered. An empty list closes an\nincrement with nothing unfinished.",
+      "items": {
+       "$ref": "#/$defs/LeftoverReq"
+      },
+      "type": "array"
+     },
+     "reason": {
+      "default": null,
+      "description": "Why it closes, in the owner's words. REQUIRED for `dropped`; stored as\nthe epoch's `close_reason` and in the close's ChangeEvent.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "recorded_in": {
+      "default": null,
+      "description": "An ARRIVED epoch to file the plan's snapshot in (and pin the close's\nChangeEvent to), needed when an item moves or is dropped and the plan\nis not on the record yet.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "superseded_by": {
+      "default": null,
+      "description": "With `superseded`: the DesignEpoch that took its place.",
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "epoch_id",
+     "how"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false
+   },
+   "_meta": {
+    "reflow2/settles": {
+     "approver": "approver",
+     "argument": null,
+     "unsigned": "refused",
+     "version": 1,
+     "when": "always"
+    }
+   }
+  },
+  {
    "name": "closure_report",
    "title": "Closure Report",
    "description": "DOES THE DESIGN CLOSE? One read that sums five computations that already exist — the delivery thread, every budget's rollup, seam coverage, the scheduled work still governed by open decisions, and quantity provenance — against the threshold the owner declared with set_closure_criterion. TWO READINGS, EACH NAMING ITS PHASE: the top level is BUILD (delivered, checked, budgets on measured numbers); `design` is DESIGN (traced to an allocated capability with a check planned, budgets on stated estimates) and never stands in for the build verdict. Parked requirements count as parked, not as holes. Each leg says what it SWEPT ('budgets: 1 modelled'), its share, and its worst offender, so a leg with nothing to run on cannot read as clean: a counted leg that swept nothing does not close, and says why. `first_hole` is the first leg in the DECLARED order that fails, with the node that fails it. No declared criterion reads `no_closure_criterion_stated` — the legs are still computed and shown; no default stands in for the owner's word. A REPORT, NEVER A GATE: a release may be cut while this says does_not_close, and release_report carries the verdict beside its own. Pure arithmetic over the graph. Ask for this when you want to know whether the design is done, verified and closed, or what is still open before it can be.",
    "inputSchema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "additionalProperties": false,
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true
+   }
+  },
+  {
+   "name": "coverage_report",
+   "title": "Coverage Report",
+   "description": "What has the design never been told about? You sweep the tree and supply what you saw (reflow2 does no file I/O); this answers with the regions no node claims, rolled up to the shallowest wholly-unclaimed directory and ranked by mass, so the biggest silence sorts first. Every other detector reasons about nodes ALREADY in the graph, so without this a design covering 30% of a system reports the same `0 open gaps` as one covering all of it. Deliberately not a score and never a pass/fail: a registered artifact whose location is a directory claims everything beneath it, so modelling a vendored mass as one opaque unit is correct rather than a hole. THAT SAME RULE IS ALSO HOW THIS GOES FALSELY GREEN, so the answer now says what it is standing on: `opaque_claims` are subtrees claimed ON PURPOSE, `pending_expansion` are PLACEHOLDERS nobody has expanded yet, and until an artifact declares one (set_artifact_intent) the two are indistinguishable — a registration check once read GREEN over 359 individually unreferenceable files. Read them next to `claimed`: that is how you say '53 artifacts, of which 3 stand in for the rest' instead of just 'covered'. Exclusions come back named. Run it at the end of an adopt pass, so a thin pass is measured rather than felt. Ask for this to find what my repository holds that the design has never heard of.",
+   "inputSchema": {
+    "$defs": {
+     "ObservedPathReq": {
+      "additionalProperties": false,
+      "description": "One path your sweep saw.",
+      "properties": {
+       "mass": {
+        "default": 0,
+        "description": "Your own unit — bytes, lines, entries — used only to rank the silences,\nnever compared across sweeps. Omitted, it counts as 0 and ranking falls\nback to how many paths a region holds.",
+        "format": "uint64",
+        "minimum": 0,
+        "type": "integer"
+       },
+       "path": {
+        "description": "The path as the sweep saw it, relative to the project root\n(`src/thing.rs`).",
+        "type": "string"
+       }
+      },
+      "required": [
+       "path"
+      ],
+      "type": "object"
+     }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "exclusions": {
+      "default": [],
+      "description": "Paths (or directory prefixes) you deliberately left out — build output,\nvendored trees, generated code. Each excluded path comes back NAMED with\nthe rule that excluded it, because \"we ignored it\" and \"it is covered\"\nmust never look alike.",
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     "observed": {
+      "description": "What your sweep saw, one entry per path:\n`{ \"path\": \"src/thing.rs\", \"mass\": 1200 }`. `mass` is your own unit —\nbytes, lines, entries — used only to rank the silences; omit it and\nranking falls back to how many paths a region holds.",
+      "items": {
+       "$ref": "#/$defs/ObservedPathReq"
+      },
+      "type": "array"
+     },
+     "swept_at": {
+      "default": null,
+      "description": "When the sweep was taken (reflow2 takes no clock). An undated sweep is\nreported as undated rather than assumed current.",
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "observed"
+    ],
     "type": "object"
    },
    "annotations": {
@@ -4899,6 +5337,113 @@
    }
   },
   {
+   "name": "reconcile_verification",
+   "title": "Reconcile Test Results",
+   "description": "Compare what a real test run REPORTED against what each Verification records — the P4 reconcile, last of the three feedback loops (BL-30): reconcile_artifacts asks about the code, this about the outcomes, reconcile_deployment about what runs. Supply one entry per check the run reached ('passed'/'failed'/'skipped', or 'blocked' when it could not run the check at all). A recorded 'passing' that the run failed is the dangerous direction and sorts first — the design believed proven what is actually broken. With record_events each divergence is a persistent DriftEvent (and unresolved_drift gap), auto-resolved when a later run agrees; the design-side answer is set_verification_status with what the run actually said. Ask for this when you have fresh test results and want the design's checks updated to match them.",
+   "inputSchema": {
+    "$defs": {
+     "ObservedFileReq": {
+      "additionalProperties": false,
+      "properties": {
+       "location": {
+        "description": "The test file, as a path relative to the project root.",
+        "type": "string"
+       },
+       "outcome": {
+        "description": "What the run reported for the whole file: `passed` / `failed` /\n`skipped`, or `blocked` when none of it could run.",
+        "enum": [
+         "passed",
+         "failed",
+         "skipped",
+         "blocked"
+        ],
+        "type": "string"
+       }
+      },
+      "required": [
+       "location",
+       "outcome"
+      ],
+      "type": "object"
+     },
+     "ObservedVerificationReq": {
+      "additionalProperties": false,
+      "properties": {
+       "outcome": {
+        "description": "What the run reported: `passed` / `failed` / `skipped`, or `blocked`\nwhen the run could not run the check at all (a collection error, a test\nfile that did not compile), which says nothing about what it checks.\nAnything else refuses the whole call before anything is recorded,\nnaming the item.",
+        "enum": [
+         "passed",
+         "failed",
+         "skipped",
+         "blocked"
+        ],
+        "type": "string"
+       },
+       "verification_id": {
+        "description": "The Verification (`ver:…`) whose check this run executed.",
+        "type": "string"
+       }
+      },
+      "required": [
+       "verification_id",
+       "outcome"
+      ],
+      "type": "object"
+     }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "detected_at": {
+      "default": null,
+      "description": "Timestamp for recorded events (the server takes no clock).",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "echo": {
+      "default": "receipt",
+      "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+      "enum": [
+       "receipt",
+       "node"
+      ],
+      "type": "string"
+     },
+     "exhaustive": {
+      "default": false,
+      "description": "The run covered every check: recorded passing/failing claims it did\nnot include are reported as unobserved.",
+      "type": "boolean"
+     },
+     "observed": {
+      "description": "One entry per check the run actually executed. Checks not listed are\nnot evidence of anything.",
+      "items": {
+       "$ref": "#/$defs/ObservedVerificationReq"
+      },
+      "type": "array"
+     },
+     "observed_by_file": {
+      "description": "The same run reported BY TEST FILE — the unit a test runner actually\nreports in. Each file resolves to the checks whose `location` is that\nfile or that an Artifact at that file IMPLEMENTS; a check covered by two\nfiles takes the worst outcome. Files the design names no check for come\nback in `unmapped_locations`. `tools/run_to_files.py` turns\ncargo-test output or JUnit XML into this list.",
+      "items": {
+       "$ref": "#/$defs/ObservedFileReq"
+      },
+      "type": "array"
+     },
+     "record_events": {
+      "default": false,
+      "description": "Write a DriftEvent per divergence (off = look before you write).",
+      "type": "boolean"
+     }
+    },
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false
+   }
+  },
+  {
    "name": "record_finding",
    "title": "Record a Finding",
    "description": "Create or revise a dated finding or defect as a TemporalFact — what was observed, about which node, on what date. Use it the moment you have something to write down about how the system actually behaved: a defect met, a measurement taken, an observation that dates. 🛑 IF WHAT YOU ARE ABOUT TO WRITE IS A CAUSE — an explanation for something you did not predict, anything phrased \"because\", \"the problem is\", \"that explains it\" — GET THE `root-cause` SKILL FIRST and follow it, then come back here. That is not a formality: the skill generates candidate causes from the design instead of from memory and forces a measurement that could refute the favourite one, and the first plausible explanation is exactly what it exists to stop. Measured over 91 sessions of a real project, between a fifth and a quarter of sessions doing this work ever opened the skill written for it, which is why this sentence is in the tool rather than only in a rule. `subject_id` MUST RESOLVE: a finding about a node the design does not have is refused, not stored. Pass `caused_by` with `cause_evidence` to draw the CAUSES edge in the same call — the repair is recoverable from the diff and the cause is not. CONTENT FIELDS ARE REQUIRED TO CREATE AND OPTIONAL TO REVISE: call it again with the same id and only what you are changing.",
@@ -5151,6 +5696,19 @@
    "annotations": {
     "readOnlyHint": false,
     "destructiveHint": false
+   }
+  },
+  {
+   "name": "repair_report",
+   "title": "Repair Report",
+   "description": "What still rests on a patch? Counts every recorded repair and splits it                        three ways: the cause was corrected, a symptom was contained, or NOBODY                        SAID. Read `unstated` FIRST — a small `contained_symptom` beside a large                        `unstated` means the design does not know what rests on a patch, not that                        little does, and `note` states which of those an empty answer is. Each                        standing patch comes back with the sentence naming what the proper fix                        would be, which is what turns a workaround from an invisible cost into a                        debt somebody can find; a patch nobody wrote down is indistinguishable                        from a design decision six weeks later. ⚠️ IT REPORTS AND DOES NOT JUDGE:                        a workaround is often the correct call under a deadline, so nothing here                        ranks or flags one — the requirement is that it be VISIBLE, never that it                        be forbidden. And it can only reflect what an author CLAIMED, so it cannot                        detect a patch reported as a correction. Write the disposition with                        `snapshot_before_change`'s `repair` argument. Ask for this when you want to know which fixes were real fixes and which are workarounds still standing in for one.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": true
    }
   },
   {
@@ -6104,6 +6662,187 @@
       ]
      }
     }
+   }
+  },
+  {
+   "name": "set_interface_spec",
+   "title": "Set Interface Spec",
+   "description": "Fill in what a consumer of this contract must AGREE with — the paradigm (sync/async), the payload format, the field-level schema, the endpoint and permitted operations, authentication, transport security, and the error model. Structured rather than prose because prose cannot be compared: two designs can be linked and still not be checkable for disagreement unless the seam is described in comparable terms. Every field is optional and omitting one LEAVES IT ALONE, so a spec can be filled in over time by different people. Unset reads as `unspecified`, never a flattering default — silence about authentication must not read as `none`. Rate limits, timeouts and concurrency do NOT belong here: they are numeric limits with a unit and a direction, so record them as a `Constraint` and point it at this interface with `constrains`.",
+   "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+     "auth": {
+      "default": null,
+      "description": "AUTHENTICATION mechanism — how a caller PROVES WHO IT IS: `none` /\n`api_key` / `oauth2` / `jwt` / `mtls` / `basic` / `signature` /\n`kerberos` / `physical`. Read by seam pairing (a consumer requiring\n`oauth2` must not pair with a provider offering `none`). NOT\nAUTHORIZATION: which role or actor MAY use this interface has no field\nyet (req:vocabulary-covers-personnel, deferred) — record that as an\nActor with INTERACTS_WITH to this Interface, and the role in\n`description`. A role name here is refused as an unknown mechanism.",
+      "enum": [
+       "none",
+       "api_key",
+       "oauth2",
+       "jwt",
+       "mtls",
+       "basic",
+       "signature",
+       "kerberos",
+       "physical",
+       "unspecified",
+       null
+      ],
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "echo": {
+      "default": "receipt",
+      "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+      "enum": [
+       "receipt",
+       "node"
+      ],
+      "type": "string"
+     },
+     "endpoint": {
+      "default": null,
+      "description": "Where a request goes — URL, path, port, queue/topic, address, symbol.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "error_model": {
+      "default": null,
+      "description": "Status vocabulary and the shape of a failure response.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "interface_id": {
+      "description": "The Interface (`ifc:…`) whose contract axes are being stated — medium, paradigm, payload format, auth, transport security, operations, error model, schema.",
+      "type": "string",
+      "x-reflow2-aliases": [
+       "id",
+       "node_id"
+      ]
+     },
+     "medium": {
+      "default": null,
+      "description": "How the contract is CARRIED: `REST` / `gRPC` / `json_rpc` / `event` /\n`graphql` / `cli` / `library` / `data` / `mechanical` / `electrical` /\n`human` / `procedural` (a rule-governed exchange between institutions or\nroles — a legal, contractual or constitutional procedure rather than a\nprotocol or a human-factors touchpoint).\nUnset reads as `unspecified`, which is deliberately not a claim that a\nboundary is REST. Worth setting even when the rest of the spec is\nunknown: two boundaries can only be wired together if their media match,\nand a `library` or `data` foundation is linked into its callers rather\nthan called across, so it cannot fail on its own and the structural\ndetectors need to know that to avoid reporting it as a single point of\nfailure.",
+      "enum": [
+       "REST",
+       "gRPC",
+       "json_rpc",
+       "event",
+       "graphql",
+       "cli",
+       "library",
+       "data",
+       "mechanical",
+       "electrical",
+       "human",
+       "procedural",
+       "unspecified",
+       null
+      ],
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "operations": {
+      "default": null,
+      "description": "Permitted actions — HTTP verbs, RPC methods, read/write commands.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "paradigm": {
+      "default": null,
+      "description": "`synchronous` / `asynchronous` / `streaming` / `batch`.",
+      "enum": [
+       "synchronous",
+       "asynchronous",
+       "streaming",
+       "batch",
+       "unspecified",
+       null
+      ],
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "payload_format": {
+      "default": null,
+      "description": "`json` / `xml` / `protobuf` / `avro` / `msgpack` / `binary` / `text` /\n`csv` / `form` / `none`.",
+      "enum": [
+       "json",
+       "xml",
+       "protobuf",
+       "avro",
+       "msgpack",
+       "binary",
+       "text",
+       "csv",
+       "form",
+       "none",
+       "unspecified",
+       null
+      ],
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "payload_schema": {
+      "default": null,
+      "description": "Where the field-level contract lives, or the contract itself.",
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "transport_security": {
+      "default": null,
+      "description": "`none` / `tls` / `mtls` / `ipsec` / `vpn` / `air_gapped` / `physical`.",
+      "enum": [
+       "none",
+       "tls",
+       "mtls",
+       "ipsec",
+       "vpn",
+       "air_gapped",
+       "physical",
+       "unspecified",
+       null
+      ],
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "units": {
+      "default": null,
+      "description": "THE TENTH AXIS: the unit of each quantity this boundary carries, one entry per quantity\nas `quantity=unit` (`impulse=N·s`, `mass=kg`); the single entry `none` for a boundary\nthat carries no quantity. The seam check compares the two sides quantity by quantity —\nthe Mars Climate Orbiter check — and a published boundary that has not said is reported.",
+      "items": {
+       "type": "string"
+      },
+      "type": [
+       "array",
+       "null"
+      ]
+     }
+    },
+    "required": [
+     "interface_id"
+    ],
+    "type": "object"
+   },
+   "annotations": {
+    "readOnlyHint": false,
+    "destructiveHint": false
    }
   },
   {

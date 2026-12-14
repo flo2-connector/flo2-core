@@ -3,8 +3,9 @@
 //!
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_undeclared_seams`) and `maturity.rs` (`seam_sets`, read with
 //! no altitude), with its severity and most of its words. reflow2's say to record a contract with `add_interface`
-//! plus `provides`/`consumes`; flo2-core keeps no `add_interface`, so the interface is recorded with `create_node`
-//! and the links with `draw_edges` items (interface 10, rule 7 and section 8).
+//! plus `provides`/`consumes`; flo2-core keeps `add_interface` (since 2026-12-14) and does not serve it yet, so until
+//! it does the interface is recorded with `create_node` and the links with `draw_edges` items (interface 10, rule 7
+//! and section 8).
 
 use std::collections::{BTreeMap, BTreeSet};
 

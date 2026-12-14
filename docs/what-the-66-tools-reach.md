@@ -6,6 +6,10 @@ measured again for all 66 kept tools before building starts, and that the files 
 that stay behind are listed. This is that list. reflow2 was read as source only: nothing in it was built, run or
 changed. No flo2-core code exists.
 
+**Since 2026-12-14 the kept tools are 74.** The owner added eight that day. This page is the measurement for the
+66 and is not run again: what the eight reach beyond it is read from the source when each is built (build 5,
+steps 12 to 16).
+
 ## 1. How it was measured, and how far to trust it
 
 The script that made the figures of [reflow2 as found](reflow2-as-found.md), section 4, was run again, unchanged,

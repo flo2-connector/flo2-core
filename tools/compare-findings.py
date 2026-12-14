@@ -88,7 +88,8 @@ SAID_OTHERWISE = [
      "so “does"),
     ("Move each one with `add_component` — its id and `status`",
      "Move each one with `create_node` — type `Component`, its id and `status`"),
-    # `add_interface` is not kept: an interface is recorded with `create_node`, its links with `draw_edges` items.
+    # `add_interface` is kept since 2026-12-14 and not served yet: until it is, an interface is recorded with
+    # `create_node`, its links with `draw_edges` items.
     ('Record it with add_interface plus provides/consumes, or',
      'Record it with create_node (type `Interface`) and the `draw_edges` items `provides` and `consumes`, or'),
     # `contains` is run here only as a `draw_edges` item.
@@ -123,7 +124,8 @@ SAID_OTHERWISE = [
      'a Constraint can CONSTRAIN what it binds'),
     ('and draw `constrains` to what it binds',
      'and join it to what it binds with a `draw_edges` item `constrains`'),
-    # `set_artifact_intent`, `set_interface_designation` and `set_interface_spec` are not kept: the property is set with `create_node`.
+    # `set_artifact_intent` and `set_interface_designation` are not kept, and `set_interface_spec` is kept since
+    # 2026-12-14 and not served yet: the property is set with `create_node`.
     ('`set_artifact_intent(audience: consumer)`',
      '`create_node` (type `Artifact`, its id, `audience: consumer`)'),
     ('with set_interface_designation, or',

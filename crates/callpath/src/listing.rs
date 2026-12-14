@@ -48,7 +48,7 @@ mod tests {
     #[test]
     fn every_captured_entry_reaches_the_client_exactly_as_reflow2_served_it() {
         let listing = Listing::new(tools::list::captured()).unwrap();
-        assert_eq!(listing.tools().len(), 66);
+        assert_eq!(listing.tools().len(), 74);
         for (tool, entry) in listing.tools().iter().zip(tools::list::captured()) {
             assert_eq!(
                 serde_json::to_value(tool).unwrap(),

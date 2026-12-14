@@ -51,7 +51,7 @@ flowchart TB
 | Move a status | a write batch; the record; the status asked for; the tool's arguments | the same |
 | Draw a typed link | a write batch; both ends; the tool's arguments | the same. For `draw_edges`, every item is checked and nothing is written if one fails |
 
-These are the 33 tools the module list gives to `kinds`. Which rules run in a constructor, and which are
+These are the 37 tools the module list gives to `kinds` (33 until 2026-12-14). Which rules run in a constructor, and which are
 registered with `graph` so that `create_node` meets them too, is the table in interface 4, section 7.
 
 ### Asked by `callpath`
@@ -69,7 +69,20 @@ registered with `graph` so that `create_node` meets them too, is the table in in
 | Does this computed check count | a read view; the verification | whether it has its kept record. `kinds` holds the rule, and the checks that use it read it (interface 6, section 8) |
 | Record an acknowledgement | a write batch; the findings' ids and reasons; the approver, if named | done: what reflow2 writes for `acknowledge_gaps`, by the decision unit (decided 2026-12-05, [detailed design 7](../detailed-design/07-checks.md), choice C3) |
 | Record a question put for a finding | a write batch; the finding's id, the question and its evidence | done: what reflow2 writes on `gap_to_prompt`'s second pass, by the question unit (the same) |
-| Record a drift event | a write batch; the artifact and what drifted | done: what reflow2 writes for `reconcile_artifacts` when asked to record, by the artifact unit (the same) |
+
+### Asked by a handler in `tools`, for `reconcile`
+
+`reconcile` may not use `kinds` and writes nothing: it returns what is to be recorded, and the handler asks these
+of `kinds` ([interface 17](17-the-design-compared-with-what-the-outside-reports.md), sections 3 and 5; decided
+2026-12-14). The first was listed under `checks` until `reconcile_artifacts` moved. None is built yet.
+
+| Ask | Given | Answer |
+|---|---|---|
+| Record a drift event | a write batch; the event's id, what it is about and what drifted; the file or check it depends on, if any | done: what reflow2 writes for a divergence, once, with its link, by the artifact unit |
+| Mark a file confirmed | a write batch; the file; the caller's time | done: the date the file was last confirmed, by the artifact unit |
+| Stamp a check as compared | a write batch; the check; the outcome; the caller's time, if given | done: the outcome, the time, and the time of a failed run apart, by the verification unit. The check's status is not touched |
+| Mark a drift event resolved | a write batch; the event | done: the event marked resolved, by the verification unit |
+| Is this record withdrawn; do these two checksums agree | a read view and a record's id; two checksums | the two answers `reconcile` is handed, from the decision kind and the artifact unit |
 
 ### Asked by `hub`
 
@@ -168,7 +181,7 @@ Decided on 2026-12-05, with [detailed design 12](../detailed-design/12-callpath.
 
 For step 4.
 
-- Each of the 33 tools the module list gives to `kinds` reaches its record through a unit of `kinds`; no handler
+- Each of the 37 tools the module list gives to `kinds` reaches its record through a unit of `kinds`; no handler
   writes such a record straight through the batch (read from the crates' sources).
 - `callpath` asks for the writer's credit exactly once for each batch it commits (counted).
 - A write naming a writer the design does not hold is refused before its batch is opened, and the read counter

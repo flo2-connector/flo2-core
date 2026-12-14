@@ -15,6 +15,7 @@ It is built on [reflow2 as found](../reflow2-as-found.md), sections 1, 2, 5 and 
 | Uses | `views`, `search` | read, to build and to answer |
 | Uses | `kinds` | read, and write through a batch |
 | Uses | `checks` | read only |
+| Uses | `reconcile` | read only, through a trait of its own that holds four of the read asks of section 3 (interface 17, section 3; added 2026-12-14) |
 | Uses | `exchange` | read for an export; write through an import batch |
 | Uses | `hub` | read, and write through a batch |
 | Uses | `tools` | hands a view or a batch to the modules that do a tool's work |

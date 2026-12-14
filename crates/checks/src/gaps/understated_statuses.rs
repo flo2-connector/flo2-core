@@ -4,8 +4,8 @@
 //!
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_understated_statuses`, `direct_build_evidence`), with its words
 //! and severities; how built a component reads is `kinds`' (reflow2's `arrival.rs`), as `get_node` serves it. One
-//! pointer is said otherwise: reflow2's `add_component` is not kept, so a component's status is moved with
-//! `create_node` (interface 10, rule 7 and section 8).
+//! pointer is said otherwise: reflow2's `add_component` is kept (since 2026-12-14) and not served yet, so until it
+//! is a component's status is moved with `create_node` (interface 10, rule 7 and section 8).
 
 use graph::{Reader, Record, View};
 use kinds::artifact::{BuildState, component_build, is_built_status};

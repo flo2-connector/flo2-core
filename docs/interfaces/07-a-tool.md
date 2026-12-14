@@ -189,7 +189,7 @@ Decided on 2026-12-03:
   and no file is read or written. It costs two things. A restart forgets the table, so a hint may be offered a
   second time. A caller that sends no seat is offered each hint each time, which is what reflow2 does for a
   design that has no usage file (changed on 2026-12-05, below). `usage_report`, the file's reader, is not one of
-  the 66.
+  the 74.
 - **`callpath` holds stage 9's table, and an entry is dropped when its batch ends** (25 calls or 15 minutes, as
   in reflow2). The table has a fixed largest size. The number, and which entry goes first when the table is
   full, are set when `callpath` is designed in detail (set on 2026-12-05, below).
@@ -202,10 +202,10 @@ Decided on 2026-12-04:
 
 Decided on 2026-12-05, with [detailed design 11](../detailed-design/11-tools.md):
 
-- **What `find_tools` searches**: the 66, with reflow2's scoring, its index built once when the program starts
-  (choice L5). Its reply keeps reflow2's fields (interface 10). Weighing words over 66 descriptions instead of
+- **What `find_tools` searches**: the 74, with reflow2's scoring, its index built once when the program starts
+  (choice L5). Its reply keeps reflow2's fields (interface 10). Weighing words over 74 descriptions instead of
   about 200 changes some scores; for each question reflow2's own tests ask, the tool reflow2 put first among the
-  66 is checked to be first here, and any that is not is listed for the owner.
+  74 is checked to be first here, and any that is not is listed for the owner.
 - **The caller's facts hold three more things** (section 3): the end-of-batch hints held back on this call, so
   a handler words its hint as reflow2 does (choice L3); the design's owners as the host names them, for
   reflow2's wording of an owner's hint; and the running program's version, which `checks` relies on (detailed
@@ -221,7 +221,7 @@ Decided on 2026-12-05, with [detailed design 12](../detailed-design/12-callpath.
   remembered by its connection, as reflow2 remembers one session, so on a person's own machine the hints are
   held back as reflow2 holds them. A caller that makes each call on a new connection is offered each hint each
   time.
-- **The client's name is not among the caller's facts** (choice P4; section 3): no handler of the 66 reads it.
+- **The client's name is not among the caller's facts** (choice P4; section 3): no handler of the 74 reads it.
 - **Which stages run once in a call across a hub's members** (choice P5; section 4, stage 1).
 
 Decided on 2026-12-05, with [detailed design 13](../detailed-design/13-host.md):
