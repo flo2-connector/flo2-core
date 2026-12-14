@@ -73,6 +73,7 @@ two disagree, the design is right and this document is out of date.
 | No module is written before its interfaces and checks are in the design | The review of requirement 13 | review, system |
 | A requirement or decision changes status only on the owner's word | The review of requirement 13 | review, system |
 | A refusal is raised and the guard is not weakened | The review of requirement 13 | review, system |
+| A question marked in the code never merges open: it is settled and its document changed in the same pull request (added 2026-12-14) | A test counts the marks in the code and fails when one is added, or when one is taken out and the allowed number is not lowered with it. 23 stood on 2026-12-14; the number only goes down | test, system |
 
 ## 4. Each interface and its check set
 
