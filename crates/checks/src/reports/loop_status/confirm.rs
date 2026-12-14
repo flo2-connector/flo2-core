@@ -1,12 +1,13 @@
-//! How many built capabilities nobody has ever checked against reality: the confirmation ledger's `unexamined`.
+//! How built capabilities stand against reality: the confirmation ledger's counts. A capability is built when a file
+//! realizes it or a component it is allocated to. It is drifting when a divergence recorded against one of its files
+//! is not resolved; otherwise it is confirmed when anything about its files was recorded (a divergence, an accepted
+//! baseline from a change, a date it was last confirmed) or a change to the capability itself whose reason was given
+//! at the time; otherwise it is unexamined.
 //!
-//! A capability is built when a file realizes it or a component it is allocated to. It is unexamined when nothing
-//! about its files was ever recorded: no divergence, no accepted baseline from a change, no date it was last
-//! confirmed, and no change to the capability itself other than one whose reason was given after the fact.
-//!
-//! Drawn from reflow2 0.105.0's `confirm.rs` (`confirmation_ledger`, `artifact_claims`, `event_claim`, the state
-//! `Unexamined`) and `temporal.rs` (`RationaleBasis`); only the count `loop_status` reads is worked out. Every
-//! Capability is read, a withdrawn one included, as reflow2's scan reads them.
+//! Drawn from reflow2 0.105.0's `confirm.rs` (`confirmation_ledger`, `artifact_claims`, `event_claim`, the states
+//! `Drifting`, `Confirmed` and `Unexamined`) and `temporal.rs` (`RationaleBasis`); only the counts `loop_status` and
+//! `graph_report` read are worked out. Every Capability is read, a withdrawn one included, as reflow2's scan reads
+//! them.
 
 use std::collections::HashMap;
 
@@ -15,18 +16,46 @@ use graph::{Reader, Value, View};
 use crate::ChecksError;
 use crate::gaps::common::{into, out_of, text};
 
-/// Whether anything about an Artifact was recorded that examines it.
+/// What was recorded about one Artifact: whether anything examines it, and whether a divergence recorded against it
+/// is not resolved.
+#[derive(Debug, Clone, Copy)]
+struct ArtifactFacts {
+    examined: bool,
+    unresolved: bool,
+}
+
+/// What was recorded about an Artifact.
+fn artifact_facts(view: &View, art: &str) -> Result<ArtifactFacts, ChecksError> {
+    let mut facts = ArtifactFacts {
+        examined: false,
+        unresolved: false,
+    };
+    for l in into(view, art, "DEPENDS_ON")? {
+        if let Some(ev) = view.record("DriftEvent", &l.from)? {
+            facts.examined = true;
+            if !ev
+                .properties
+                .get("resolved")
+                .and_then(Value::as_bool)
+                .unwrap_or(false)
+            {
+                facts.unresolved = true;
+            }
+        }
+    }
+    if !facts.examined {
+        facts.examined = artifact_examined(view, art)?;
+    }
+    Ok(facts)
+}
+
+/// Whether anything about an Artifact other than a divergence was recorded that examines it.
 fn artifact_examined(view: &View, art: &str) -> Result<bool, ChecksError> {
     if view
         .record("Artifact", art)?
         .is_some_and(|a| text(&a.properties, "last_confirmed_at").is_some())
     {
         return Ok(true);
-    }
-    for l in into(view, art, "DEPENDS_ON")? {
-        if view.record("DriftEvent", &l.from)?.is_some() {
-            return Ok(true);
-        }
     }
     for l in into(view, art, "CHANGED")? {
         let is_claim = l
@@ -51,10 +80,33 @@ fn after_the_fact(view: &View, change: &str) -> Result<bool, ChecksError> {
     }))
 }
 
+/// The confirmation ledger's counts: how many built capabilities are drifting, confirmed and unexamined.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Confirmation {
+    /// A divergence recorded against one of its files is not resolved.
+    pub drifting: usize,
+    /// Something about it was recorded, and nothing it rests on diverges unresolved.
+    pub confirmed: usize,
+    /// Nothing about it was ever recorded.
+    pub unexamined: usize,
+}
+
+impl Confirmation {
+    /// How many built capabilities there are.
+    pub fn claims(&self) -> usize {
+        self.drifting + self.confirmed + self.unexamined
+    }
+}
+
 /// How many built capabilities are unexamined.
 pub fn unexamined(view: &View) -> Result<usize, ChecksError> {
-    let mut examined: HashMap<String, bool> = HashMap::new();
-    let mut count = 0;
+    Ok(confirmation(view)?.unexamined)
+}
+
+/// How built capabilities stand: the confirmation ledger's three counts (reflow2's `confirmation_ledger`).
+pub fn confirmation(view: &View) -> Result<Confirmation, ChecksError> {
+    let mut facts: HashMap<String, ArtifactFacts> = HashMap::new();
+    let mut counts = Confirmation::default();
     for cap in view.records_of_type("Capability")? {
         let cap = cap?;
         let mut artifacts: Vec<String> = into(view, &cap.id, "REALIZES")?
@@ -73,32 +125,35 @@ pub fn unexamined(view: &View) -> Result<usize, ChecksError> {
         if artifacts.is_empty() {
             continue;
         }
-        let mut any = false;
+        let mut examined = false;
+        let mut unresolved = false;
         for art in &artifacts {
-            let seen = match examined.get(art) {
-                Some(seen) => *seen,
+            let f = match facts.get(art) {
+                Some(f) => *f,
                 None => {
-                    let seen = artifact_examined(view, art)?;
-                    examined.insert(art.clone(), seen);
-                    seen
+                    let f = artifact_facts(view, art)?;
+                    facts.insert(art.clone(), f);
+                    f
                 }
             };
-            if seen {
-                any = true;
-                break;
-            }
+            examined |= f.examined;
+            unresolved |= f.unresolved;
         }
-        if !any {
+        if !examined {
             for l in into(view, &cap.id, "CHANGED")? {
                 if !after_the_fact(view, &l.from)? {
-                    any = true;
+                    examined = true;
                     break;
                 }
             }
         }
-        if !any {
-            count += 1;
+        if unresolved {
+            counts.drifting += 1;
+        } else if examined {
+            counts.confirmed += 1;
+        } else {
+            counts.unexamined += 1;
         }
     }
-    Ok(count)
+    Ok(counts)
 }

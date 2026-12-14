@@ -236,7 +236,8 @@ names; a record of a type the schema does not know reads as absent, as in reflow
 otherwise or left out, each a row of interface 10, section 8: `constrains`, `documents` and `deploy_to` are named as
 `draw_edges` items; a requirement is marked published, a rule's steps set and a component's status moved with
 `create_node`; the sentences naming `closure_report` and `reconcile_artifacts` are left out until each is served,
-and the names-only-served check fails then so that they are put back; and the words for `export_surface`,
+and the names-only-served check fails then so that they are put back (those naming `closure_report` went back with
+step 9); and the words for `export_surface`,
 `set_requirement_designation`, `add_design_rule`, `ci-gate`, `release_report`, the establish-taxonomy skill,
 `reconcile_deployment` and `reconcile_verification` are said otherwise or left out. The owner's word of 2026-12-12
 settled four of these: the published-surface, conventions and manifest findings' words, and holding the
@@ -286,8 +287,8 @@ unit's `acknowledge::record_acknowledgement` and the question unit's `record_put
 does (`reason: gap_closed`, interface 7). Every check runs on each call: the finding set kept with the view is not
 built yet. On the owner's word of 2026-12-13: an acknowledgement naming nobody is recorded with reflow2's note on a
 person's own machine, and its refusal when served for others comes with build 7 (interface 13 corrected); the
-parking sentence leaves out `swept.parked`, a field of `detect_defects`, which is not kept, and holds its clause on
-`closure_report` until that tool is served; the read limits of the questions `checks` asks of `kinds` come with
+parking sentence leaves out `swept.parked`, a field of `detect_defects`, which is not kept, and held its clause on
+`closure_report` until that tool was served (step 9); the read limits of the questions `checks` asks of `kinds` come with
 step 11. `crates/tools/tests/reflow2_gaps.rs` makes reflow2's 86 calls on five designs made for the purpose
 (regions of two projects at four depths and three budgets, acknowledgements and questions in every case reflow2
 distinguishes) and answers each as reflow2 did, but for the named differences of interface 10, section 8.
@@ -383,6 +384,62 @@ neither left a section uncomputed: 141 are equal to reflow2's; 138 differ only i
 for its findings on other designs, which flo2-core does not carry, every other field equal; and the 96 on the 26
 designs holding steps of reasoning differ only where the evaluator reads (the gaps and defects it raises and what it
 reads as delivered, and the `clean`, scope and lines that follow from them; choice C1). Nothing differs unexplained.
+
+**`graph_report`, step 9 part 1 (2026-12-14).** `reports/graph_report.rs` gives reflow2's report: what the design
+holds, its open gaps and defects with the gaps to look at first, every check with when it last ran, and the open
+increments, with a module each under `reports/graph_report/` for how the functions are spread over the parts
+(`allocation.rs`), how much is confirmed, checked, built and delivered (`coverage.rs`), the files that hold several
+things the design keeps apart (`granularity.rs`), where the design sits between function and structure
+(`maturity.rs`), the links that join distant parts (`surprises.rs`) and the document a person reads (`markdown.rs`).
+`communities.rs` is reflow2's Leiden, step for step, because which community a record lands in follows the order
+each step takes; no step is random. Every gap and defect check runs to the end, as reflow2's report takes no time
+limit, and a check that fails is named under `not_computed` in place of failing the call (interface 10, section 8).
+The handler adds the checks' digest in place of the whole list unless it is asked for, the open increments by id
+unless asked for, and `served_by` as `loop_status` gives it; what reflow2 reads of a saved copy is not carried
+(choice C4). `loop_status`' two pointers to `graph_report` went back with it.
+`crates/tools/tests/reflow2_graph_report.rs` replays four designs reflow2 answered: 20 answers equal to reflow2's
+once the named differences are applied, 8 documents equal, 8 held to a size equal in their counts and lists'
+lengths, and 12 refusals in reflow2's words. On the backup of 04:15 UTC on 2026-12-14 (83 designs),
+`tools/compare-graph.py` asked both for the report as it comes, with everything it can list, and as the document,
+249 answers: 170 are equal to reflow2's; 78, on the 26 designs holding steps of reasoning, differ only where the
+evaluator reads (the gaps and defects it raises and what it reads as delivered; choice C1); and one differs only in
+the last digit of `allocation.modularity`, where reflow2's own number moves between its own calls on one design
+(interface 10, section 8). Nothing differs unexplained.
+
+**`closure_report` and `arrival_delta`, step 9 parts 2 and 3 (2026-12-14).** `reports/closure.rs` reads the five
+legs twice, for the build and for the design, against the criterion the design's first project declares one on
+(`closure_legs` and `closure_threshold`): traceability from the delivery line's own reading and, for the design,
+from a capability allocated to a part with a check planned; budgets from `gaps/budget.rs`, with the declared margin,
+and measured numbers for the build; seams from the seam sets the undeclared-seams check reads; decisions from what
+is scheduled for a planned increment under a decision still proposed; provenance from the sweep the
+quantity-provenance check makes. With no criterion the legs are shown and no verdict is given; a leg the criterion
+counts with nothing to run on does not close it. The sentences the findings held back until this tool was served are
+back (interface 10, section 8), and the names-only-served check's two entries for them are gone.
+`reports/arrival.rs` reads a moment's plan from `kinds`' two readers, the ones a delete of a schedule is held to:
+the baseline is the moment's first snapshot, or what is scheduled now when the plan never moved, every later
+snapshot is the trail, and each item of the baseline reads delivered, deferred, discontinued or outstanding. It
+refuses an id that names nothing and a record that is neither an increment nor a release, in reflow2's words. One
+note names `create_node` where reflow2 names a tool that is not kept, and the reason a path budget cannot be judged
+names `depends_on` as a `draw_edges` item (interface 10, section 8). Neither tool takes a time limit, and neither
+reply is held to a size, as in reflow2. `crates/tools/tests/reflow2_closure_and_arrival.rs` replays 34 designs
+reflow2 answered, made for the purpose (every leg closing and not, a criterion at four thresholds, a leg with
+nothing to run on, one design for each sentence a hole says, a plan that moved, with questions, a release and an
+increment set aside, and a release held under an id that begins with a pinned design's id): 35 closure reports and
+10 arrival comparisons equal to reflow2's once the named differences are applied, 5 refusals in reflow2's words, and
+the one call reflow2 refuses as aimed at the pinned design, answered here on the release the design holds.
+`tools/compare-closure.py` sets both beside reflow2 on any export and prints counts only; on the 137 designs of the
+repository's captures, as they are and again with a criterion of all five legs at 60 declared on each, 135 closure
+reports, 54 arrival comparisons and 227 refusals are equal and the one call aimed at a pinned design is answered
+here, but for the two designs holding steps of reasoning, which differ only in what the traceability leg reads as
+delivered (choice C1). On the 83 designs of the same backup, each way: 68 closure reports are equal and the 15 on
+designs holding steps of reasoning differ only in that leg; 990 arrival comparisons and 159 refusals are equal; and
+2 arrival comparisons, both on one design, are refused by reflow2 and answered here. Found with the root-cause
+steps, on counts and the shape of reflow2's sentence alone: that design pins another at a server and holds two
+releases under ids that begin with the pinned design's id and a colon; reflow2 reads such an id as a call aimed at
+the pinned design, for every tool and whether or not the design holds the record (its `service/tracked.rs`), and
+with no export file to read it refuses. The routing is not carried here (detailed design 12, section 7), so the
+release is read; the difference is a row of interface 10, section 8, the comparison counts it apart as
+`aimed_at_a_pin`, and the capture's last design pins it. Nothing differs unexplained.
 
 ## 4. Choices
 

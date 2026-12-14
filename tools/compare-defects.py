@@ -33,9 +33,6 @@ import tempfile
 PARKS_HELD = [
     ("records it as parked, and it is then counted in `swept.parked` rather than listed as open.",
      "records it as parked, and it is then no longer listed as open."),
-    ("unlinked_intent, unreviewed_ideas, unsatisfied_requirement \u2014 and by closure_report's traceability leg, which "
-     "counts a parked requirement as parked, never as a hole.",
-     "unlinked_intent, unreviewed_ideas, unsatisfied_requirement."),
 ]
 EVALUATOR_KINDS = {"contradiction", "unresolved_setup"}
 # The words of a single point of failure in a line of reasoning, which reflow2's evaluator finds (not carried).

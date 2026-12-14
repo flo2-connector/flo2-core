@@ -4,7 +4,7 @@
 
 pub mod artifact_standard;
 pub mod blocked_verifications;
-mod budget;
+pub(crate) mod budget;
 pub mod change_axis_unstated;
 pub mod closure_criterion;
 pub(crate) mod common;

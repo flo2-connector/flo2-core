@@ -20,15 +20,17 @@ use crate::shared::{SharedResult, live_records};
 #[derive(Debug)]
 pub struct QuantityProvenance;
 
-/// What the sweep read (reflow2's `QuantityProvenanceSweep`, without the count of quantities no check reads).
+/// What the sweep read (reflow2's `QuantityProvenanceSweep`).
 #[derive(Default)]
-struct Sweep {
+pub(crate) struct Sweep {
     /// Constraints carrying a numeric `limit`.
-    limits: usize,
+    pub limits: usize,
+    /// Every stated number: the limits and the numbered contributions (`closure_report` reads it).
+    pub quantities: usize,
     /// (affected id, what) for each number with no source, in sweep order.
-    unsourced: Vec<(String, String)>,
+    pub unsourced: Vec<(String, String)>,
     /// (check, constraint) for each check on a limit that no file IMPLEMENTS, once per check.
-    checks_without_form: Vec<(String, String)>,
+    pub checks_without_form: Vec<(String, String)>,
 }
 
 /// A source as stated: text, trimmed, not empty.
@@ -36,8 +38,9 @@ fn sourced(properties: &graph::Properties, key: &str) -> bool {
     text(properties, key).is_some_and(|s| !s.trim().is_empty())
 }
 
-fn sweep(reading: &Reading<'_>) -> Result<Sweep, ChecksError> {
-    let (view, views) = (reading.view, reading.views);
+/// The one sweep behind the two findings and `closure_report`'s provenance leg (reflow2's
+/// `quantity_provenance_sweep`).
+pub(crate) fn sweep(view: &graph::View, views: &views::Views) -> Result<Sweep, ChecksError> {
     let mut s = Sweep::default();
     let mut checks_seen = BTreeSet::new();
     for c in live_records(view, views, "Constraint")? {
@@ -45,6 +48,7 @@ fn sweep(reading: &Reading<'_>) -> Result<Sweep, ChecksError> {
             continue;
         }
         s.limits += 1;
+        s.quantities += 1;
         if !sourced(&c.properties, "limit_source") {
             s.unsourced
                 .push((c.id.clone(), format!("the limit of '{}'", c.id)));
@@ -57,6 +61,7 @@ fn sweep(reading: &Reading<'_>) -> Result<Sweep, ChecksError> {
             {
                 continue;
             }
+            s.quantities += 1;
             if !sourced(&l.properties, "source") {
                 s.unsourced.push((
                     l.to.clone(),
@@ -93,7 +98,7 @@ impl Check for QuantityProvenance {
     }
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
-        let s = sweep(reading)?;
+        let s = sweep(reading.view, reading.views)?;
         if s.limits == 0 {
             return Ok(Ran::Findings(Vec::new()));
         }

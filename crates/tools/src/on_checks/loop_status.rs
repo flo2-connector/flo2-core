@@ -126,7 +126,7 @@ fn refused(e: LoopStatusError) -> Answer {
 }
 
 /// The `served_by` block, and the line it puts first in `next` when the program is not known to be current.
-fn served_by(session: &Session) -> (Value, Option<&'static str>) {
+pub(crate) fn served_by(session: &Session) -> (Value, Option<&'static str>) {
     let mut block = json!({
         "flo2_core_version": session.program_version,
         "stale": session.program_stale,

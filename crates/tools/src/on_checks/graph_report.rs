@@ -1,0 +1,101 @@
+//! `graph_report`: the design rolled up in one read, as an agent parses it or, with `format: "markdown"`, as a
+//! document a person reads.
+//!
+//! Drawn from reflow2 0.105.0's `tools/coherence.rs` (`graph_report`, `graph_report_markdown_kept`), with its words.
+//! The whole list of checks is withheld unless `include_verifications` asks for it and the digest `loop_status`
+//! gives stands in its place; the open increments are named by id unless `include_open_increments` asks for them in
+//! full. `served_by` says whether the program is current, as `loop_status`' does. The saved copy's standing
+//! (`export_standing`), the record behind the server (`behind_record`) and, in the document, the note that the
+//! shared record moved are not carried, as `loop_status` does not carry them (interface 10, section 8).
+
+use serde_json::{Value, json};
+
+use checks::reports::graph_report::{GraphReport, graph_report as report_of, markdown::markdown};
+use checks::reports::loop_status::open_increments::{OPEN_INCREMENTS_LISTED, open_increments};
+use checks::reports::loop_status::recency::{digest, invalidated_verifications, needing_attention};
+
+use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply};
+use crate::answer::{Answer, Reply};
+use crate::on_checks::loop_status::served_by;
+use crate::served::Given;
+
+/// What a trimmed reply says survives (reflow2's words).
+const BOUND_HINT: &str = "Every count and id survives trimming; read a section's subject in full with get_node, or \
+                          pass a larger budget_chars.";
+
+/// The refusal of `format: "markdown"` beside an argument that shapes the JSON report (reflow2's words).
+const MARKDOWN_ALONE: &str = "graph_report: `format: \"markdown\"` is the report as a document, which withholds the \
+                              per-check roll, lists the oldest open increments and is not budgeted; \
+                              `include_verifications`, `include_open_increments` and `budget_chars` shape the JSON \
+                              report. Pass any of them, or `format: \"markdown\"` alone. Nothing was read.";
+
+fn failed(e: impl std::fmt::Display) -> Answer {
+    Answer::Failure(e.to_string())
+}
+
+/// Whether the argument is `true`.
+fn flag(given: &Given<'_>, name: &str) -> bool {
+    given
+        .args
+        .get(name)
+        .and_then(Value::as_bool)
+        .unwrap_or(false)
+}
+
+/// `graph_report`.
+pub fn graph_report(given: &Given<'_>, view: &graph::View) -> Answer {
+    let include_verifications = flag(given, "include_verifications");
+    let include_open_increments = flag(given, "include_open_increments");
+    match given.args.get("format").and_then(Value::as_str) {
+        None | Some("json") => {}
+        Some("markdown") => {
+            if include_verifications || include_open_increments || given.budget_chars.is_some() {
+                return Answer::BadArguments(MARKDOWN_ALONE.to_string());
+            }
+            return match report_of(view, given.views) {
+                Ok(r) => Answer::Reply(Reply::Prose(markdown(&r))),
+                Err(e) => failed(e),
+            };
+        }
+        Some(other) => {
+            return Answer::BadArguments(format!(
+                "graph_report: `format` is `json` (the default) or `markdown`; got {other:?}."
+            ));
+        }
+    }
+    let report: GraphReport = match report_of(view, given.views) {
+        Ok(r) => r,
+        Err(e) => return failed(e),
+    };
+    let roll = report.verifications.clone();
+    let mut out = match serde_json::to_value(&report) {
+        Ok(v) => v,
+        Err(e) => return failed(e),
+    };
+    out["verifications"] = if include_verifications {
+        json!(roll)
+    } else {
+        let claimed = match invalidated_verifications(view, &needing_attention(&roll)) {
+            Ok(c) => c,
+            Err(e) => return failed(e),
+        };
+        match digest(&roll, &claimed) {
+            Ok(d) => d,
+            Err(e) => return failed(e),
+        }
+    };
+    let open = match open_increments(view) {
+        Ok(o) => o,
+        Err(e) => return failed(e),
+    };
+    out["open_increments"] = if include_open_increments {
+        json!(open)
+    } else {
+        json!(open.by_id(OPEN_INCREMENTS_LISTED))
+    };
+    out["served_by"] = served_by(&given.session).0;
+    let budget = given.budget_chars.map_or(DEFAULT_REPLY_BUDGET_CHARS, |b| {
+        usize::try_from(b).unwrap_or(usize::MAX)
+    });
+    Answer::data(bound_reply(out, budget, BOUND_HINT))
+}

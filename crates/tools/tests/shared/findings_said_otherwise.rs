@@ -61,13 +61,7 @@ pub const SAID_OTHERWISE: &[(&str, &str)] = &[
         "(deploy_to with the true status)",
         "(a `draw_edges` item `deploy_to` with the true status)",
     ),
-    // `closure_report` and `reconcile_artifacts` are kept and not served yet: the sentences naming them are left out
-    // until they are (the owner's word of 2026-12-12, for `closure_report`).
-    (
-        " Until then closure_report reads 'no closure criterion stated' and offers no verdict; it never closes on \
-         silence and never supplies a default.",
-        "",
-    ),
+    // `reconcile_artifacts` is kept and not served yet: the sentence naming it is left out until it is.
     (
         " From then on the design can say the adapter exists and reconcile_artifacts notices when it drifts.",
         "",

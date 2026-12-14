@@ -228,8 +228,12 @@ mod tests {
             "detect_gaps and loop_status are served"
         );
         assert!(
-            !names_only_served("then graph_report"),
-            "graph_report is not served yet"
+            names_only_served("then graph_report"),
+            "graph_report is served"
+        );
+        assert!(
+            !names_only_served("then reconcile_artifacts"),
+            "reconcile_artifacts is not served yet"
         );
         assert!(
             names_only_served("wire satisfies to it"),

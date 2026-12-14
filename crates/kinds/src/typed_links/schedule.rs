@@ -45,7 +45,7 @@ pub struct ScheduleFor {
 }
 
 /// A moment's plan: each item scheduled for it, as its type, its id and the claim's modality.
-type Plan = BTreeSet<(String, String, String)>;
+pub type Plan = BTreeSet<(String, String, String)>;
 
 /// A claim's modality, `expected` when it states none (reflow2's `modality_of`).
 fn modality_of(modality: Option<&str>) -> String {
@@ -53,8 +53,9 @@ fn modality_of(modality: Option<&str>) -> String {
 }
 
 /// Every SCHEDULED_FOR pointing at `target_id` now; a link from an id no record holds is passed over (reflow2's
-/// `live_schedule`).
-fn live_plan<R: Reader + ?Sized>(reader: &R, target_id: &str) -> Result<Plan, Refused> {
+/// `live_schedule`). `arrival_delta` reads it too, so the plan a delete is held to and the plan the report reads are
+/// one reading.
+pub fn live_plan<R: Reader + ?Sized>(reader: &R, target_id: &str) -> Result<Plan, GraphError> {
     let links: Vec<graph::Link> = reader
         .links_in(target_id, Some("SCHEDULED_FOR"))?
         .collect::<Result<_, _>>()?;
@@ -81,13 +82,13 @@ struct Kept {
 }
 
 /// The plan a snapshot of a moment holds: the SCHEDULED_FOR links into it (reflow2's `snapshot_schedule`). A snapshot
-/// that keeps no links holds an empty plan.
-fn snapshot_plan(snapshot: &Record) -> Result<Plan, Refused> {
+/// that keeps no links holds an empty plan. The failure is the words of a kept list that does not parse.
+pub fn snapshot_plan(snapshot: &Record) -> Result<Plan, String> {
     let Some(edges) = snapshot.properties.get("edges").and_then(Value::as_str) else {
         return Ok(Plan::new());
     };
-    let kept: Vec<Kept> = serde_json::from_str(edges)
-        .map_err(|e| Refused::Failure(format!("parse snapshot edges: {e}")))?;
+    let kept: Vec<Kept> =
+        serde_json::from_str(edges).map_err(|e| format!("parse snapshot edges: {e}"))?;
     Ok(kept
         .into_iter()
         .filter(|k| k.direction == "in" && k.edge_type == "SCHEDULED_FOR")
@@ -109,7 +110,7 @@ fn plan_is_recorded<R: Reader + ?Sized>(reader: &R, target_id: &str) -> Result<b
     let Some(latest) = snapshots.last() else {
         return Ok(false);
     };
-    Ok(snapshot_plan(latest)? == live)
+    Ok(snapshot_plan(latest).map_err(Refused::Failure)? == live)
 }
 
 /// The name of the rule that keeps a delete from losing a plan nobody recorded, at both points it is registered.

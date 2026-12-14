@@ -1,0 +1,318 @@
+//! `arrival_delta`: what was planned for a moment, an increment or a release, against what was delivered.
+//!
+//! Nothing here is stored. The plan is in the moment's snapshots and delivery is worked out from the design. The
+//! baseline is the moment's first snapshot, and every later one is given as the trail of how the plan moved; with no
+//! snapshot the plan never moved, so what is scheduled now is the baseline. Each item of the baseline reads
+//! delivered, deferred (pointed only elsewhere now), discontinued (pointed nowhere, or a question withdrawn) or
+//! outstanding (still pointed here, and not delivered: nobody has said whether it slips or drops).
+//!
+//! Drawn from reflow2 0.105.0's `temporal.rs` (`arrival_delta`, `scheduled_item`, `item_is_delivered`), with its
+//! words. The plans are read by `kinds`' two readers, the ones a delete of a schedule is held to. One note points to
+//! a tool flo2-core does not keep (`set_capability_delivery`); it names `create_node` with the field, as the
+//! finding on an undeclared standard names `create_node` for its record (interface 10, rule 7 and section 8). A
+//! requirement a step of reasoning concludes is read as delivered through its capabilities only (choice C1).
+
+use std::collections::BTreeSet;
+
+use graph::{Reader as _, View};
+use kinds::common::keep_prior::snapshots_of;
+use kinds::epoch::is_closed_status;
+use kinds::typed_links::schedule::{Plan, live_plan, snapshot_plan};
+use serde::Serialize;
+
+use crate::ChecksError;
+use crate::gaps::common::{checked_somewhere, out_of, text};
+use crate::gaps::delivery::{capability_is_realized, requirement_is_delivered};
+
+/// What became of one scheduled item (reflow2's `ScheduleOutcome`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case", tag = "outcome")]
+pub enum ScheduleOutcome {
+    /// The plan held.
+    Delivered,
+    /// Still intended; where it is due now.
+    Deferred {
+        /// The moments it is now due at, in order of id.
+        now_due_at: Vec<String>,
+    },
+    /// No longer scheduled anywhere, or a question withdrawn.
+    Discontinued,
+    /// Still pointed at this moment, and not delivered.
+    Outstanding,
+}
+
+/// One item on a schedule, with what became of it (reflow2's `ScheduledItem`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ScheduledItem {
+    /// The item's type.
+    pub item_type: String,
+    /// The item.
+    pub item_id: String,
+    /// `expected` (a plan) or `required` (an obligation).
+    pub modality: String,
+    /// What became of it.
+    #[serde(flatten)]
+    pub outcome: ScheduleOutcome,
+}
+
+/// One recorded state of a plan (reflow2's `PlanRevision`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct PlanRevision {
+    /// The snapshot it was read from.
+    pub snapshot_id: String,
+    /// The epoch the snapshot is pinned to.
+    pub recorded_in_epoch: Option<String>,
+    /// The items scheduled then, as type and id, in order.
+    pub items: Vec<(String, String)>,
+}
+
+/// Where the baseline came from (reflow2's `BaselineSource`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case", tag = "baseline")]
+pub enum BaselineSource {
+    /// The moment's first snapshot.
+    FirstSnapshot {
+        /// Which.
+        snapshot_id: String,
+    },
+    /// No snapshot: what is scheduled now.
+    LiveEdges,
+}
+
+/// The planned against the delivered (reflow2's `ArrivalDelta`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ArrivalDelta {
+    /// `DesignEpoch` or `Release`.
+    pub target_type: String,
+    /// The moment.
+    pub target_id: String,
+    /// Its status.
+    pub status: Option<String>,
+    /// Where the baseline came from.
+    #[serde(flatten)]
+    pub baseline: BaselineSource,
+    /// The baseline's items, with what became of each.
+    pub items: Vec<ScheduledItem>,
+    /// What was scheduled here after the baseline was taken.
+    pub added_after_baseline: Vec<ScheduledItem>,
+    /// Every recorded state of the plan, oldest first.
+    pub movement: Vec<PlanRevision>,
+    /// The `required` items not delivered.
+    pub missed_obligations: Vec<String>,
+    /// How many items are `required` at all.
+    pub required_count: usize,
+    /// Every `required` item is delivered, and there is at least one.
+    pub ready_to_cut: bool,
+    /// What this reading cannot see, said.
+    pub notes: Vec<String>,
+}
+
+fn failed(why: String) -> ChecksError {
+    ChecksError::Failed {
+        check: "arrival_delta",
+        why,
+    }
+}
+
+/// The delta for the moment `target_id`, a record of `target_type` the caller found (reflow2's `arrival_delta`,
+/// after its two refusals).
+pub fn arrival_delta(
+    view: &View,
+    target_type: &str,
+    target_id: &str,
+) -> Result<ArrivalDelta, ChecksError> {
+    let mut notes: Vec<String> = Vec::new();
+    let status = view
+        .record(target_type, target_id)?
+        .and_then(|n| text(&n.properties, "status").map(str::to_string));
+    if status.as_deref() == Some("planned") {
+        notes.push(format!(
+            "'{target_id}' has not arrived yet — this is a forecast against the plan as it stands, not a delta. \
+             Nothing has been missed until the moment passes."
+        ));
+    }
+    match status.as_deref() {
+        Some("deferred") => notes.push(format!(
+            "'{target_id}' was DEFERRED by its owner: still meant, later. It has not arrived, so what stays with \
+             it is a forecast, not a miss; an item that moved reads deferred to where it went."
+        )),
+        Some(how @ ("dropped" | "superseded")) => notes.push(format!(
+            "'{target_id}' was closed as `{how}` by its owner without arriving. Every item unfinished at the \
+             close was moved (it reads deferred, with where it went) or dropped from it (discontinued here, its \
+             own status untouched); the close's ChangeEvent gives each one's reason."
+        )),
+        _ => {}
+    }
+
+    let snapshots = snapshots_of(view, target_id)?;
+    let mut movement = Vec::new();
+    let mut first: Option<Plan> = None;
+    for snap in &snapshots {
+        let plan = snapshot_plan(snap).map_err(failed)?;
+        let items: BTreeSet<(String, String)> = plan
+            .iter()
+            .map(|(t, i, _)| (t.clone(), i.clone()))
+            .collect();
+        movement.push(PlanRevision {
+            snapshot_id: snap.id.clone(),
+            recorded_in_epoch: out_of(view, &snap.id, "AT_EPOCH")?
+                .into_iter()
+                .next()
+                .map(|l| l.to),
+            items: items.into_iter().collect(),
+        });
+        if first.is_none() {
+            first = Some(plan);
+        }
+    }
+
+    let live = live_plan(view, target_id)?;
+    let (baseline, baseline_source) = match (first, snapshots.first()) {
+        (Some(plan), Some(snap)) => (
+            plan,
+            BaselineSource::FirstSnapshot {
+                snapshot_id: snap.id.clone(),
+            },
+        ),
+        _ => (live.clone(), BaselineSource::LiveEdges),
+    };
+    if baseline.is_empty() && movement.iter().any(|r| !r.items.is_empty()) {
+        notes.push(
+            "the baseline snapshot captured an EMPTY plan, so everything scheduled since reads as added after it. \
+             The first snapshot was taken before this plan was written, not after — read the movement trail \
+             rather than the headline."
+                .to_string(),
+        );
+    }
+
+    let baselined: BTreeSet<&String> = baseline.iter().map(|(_, id, _)| id).collect();
+    let mut items = Vec::new();
+    for (item_type, item_id, modality) in &baseline {
+        items.push(scheduled_item(
+            view, target_id, item_type, item_id, modality,
+        )?);
+    }
+    let mut added_after_baseline = Vec::new();
+    for (item_type, item_id, modality) in &live {
+        if !baselined.contains(item_id) {
+            added_after_baseline.push(scheduled_item(
+                view, target_id, item_type, item_id, modality,
+            )?);
+        }
+    }
+
+    let closed_unarrived = status.as_deref().is_some_and(is_closed_status);
+    let every = || items.iter().chain(added_after_baseline.iter());
+    let missed_obligations: Vec<String> = every()
+        .filter(|i| i.modality == "required" && i.outcome != ScheduleOutcome::Delivered)
+        .filter(|i| !closed_unarrived || i.outcome == ScheduleOutcome::Outstanding)
+        .map(|i| i.item_id.clone())
+        .collect();
+    let required_count = every().filter(|i| i.modality == "required").count();
+
+    let mut checked_but_unbuilt: Vec<&str> = Vec::new();
+    for i in &items {
+        if i.outcome == ScheduleOutcome::Outstanding
+            && i.item_type == "Capability"
+            && checked_somewhere(view, &i.item_id)?
+            && !capability_is_realized(view, &i.item_id)?
+        {
+            checked_but_unbuilt.push(i.item_id.as_str());
+        }
+    }
+    if !checked_but_unbuilt.is_empty() {
+        notes.push(format!(
+            "{} outstanding item(s) have a PASSING CHECK but nothing on disk realizing them: {}. If the \
+             deliverable was a change to the DESIGN rather than a file — a re-decomposition, a retirement, a \
+             governance ruling — say so with create_node (type `Capability`, that id, `props` \
+             `{{\"delivery\": \"model\"}}`) and delivery is computed from the check alone. If it is simply unbuilt, `outstanding` is correct and this note is \
+             not for you.",
+            checked_but_unbuilt.len(),
+            checked_but_unbuilt.join(", ")
+        ));
+    }
+
+    let ready_to_cut = missed_obligations.is_empty() && required_count > 0;
+    if required_count == 0 {
+        notes.push(format!(
+            "nothing is scheduled `required` for '{target_id}', so there is no obligation to miss and it is NOT \
+             ready to cut. An increment that promises nothing has not been scoped; say what must ship for it to \
+             mean anything."
+        ));
+    }
+
+    Ok(ArrivalDelta {
+        target_type: target_type.to_string(),
+        target_id: target_id.to_string(),
+        status,
+        baseline: baseline_source,
+        items,
+        added_after_baseline,
+        movement,
+        missed_obligations,
+        required_count,
+        ready_to_cut,
+        notes,
+    })
+}
+
+/// A question's status, `asked` when it states none.
+fn question_status(view: &View, id: &str) -> Result<String, ChecksError> {
+    Ok(view
+        .record("Question", id)?
+        .and_then(|q| text(&q.properties, "status").map(str::to_string))
+        .unwrap_or_else(|| "asked".to_string()))
+}
+
+/// Whether the item is delivered: a requirement by the delivery line; a capability checked, and built or declared
+/// delivered by the design change itself; a question answered (reflow2's `item_is_delivered`).
+fn item_is_delivered(view: &View, item_type: &str, item_id: &str) -> Result<bool, ChecksError> {
+    Ok(match item_type {
+        "Requirement" => requirement_is_delivered(view, item_id)?,
+        "Capability" => {
+            checked_somewhere(view, item_id)?
+                && (view
+                    .record("Capability", item_id)?
+                    .is_some_and(|c| text(&c.properties, "delivery") == Some("model"))
+                    || capability_is_realized(view, item_id)?)
+        }
+        "Question" => question_status(view, item_id)? == "answered",
+        _ => false,
+    })
+}
+
+/// One scheduled item's outcome; delivery wins over everything (reflow2's `scheduled_item`).
+fn scheduled_item(
+    view: &View,
+    target_id: &str,
+    item_type: &str,
+    item_id: &str,
+    modality: &str,
+) -> Result<ScheduledItem, ChecksError> {
+    let outcome = if item_is_delivered(view, item_type, item_id)? {
+        ScheduleOutcome::Delivered
+    } else if item_type == "Question" && question_status(view, item_id)? == "withdrawn" {
+        ScheduleOutcome::Discontinued
+    } else {
+        let mut elsewhere: Vec<String> = out_of(view, item_id, "SCHEDULED_FOR")?
+            .into_iter()
+            .map(|l| l.to)
+            .collect();
+        elsewhere.sort();
+        if elsewhere.iter().any(|t| t == target_id) {
+            ScheduleOutcome::Outstanding
+        } else if elsewhere.is_empty() {
+            ScheduleOutcome::Discontinued
+        } else {
+            ScheduleOutcome::Deferred {
+                now_due_at: elsewhere,
+            }
+        }
+    };
+    Ok(ScheduledItem {
+        item_type: item_type.to_string(),
+        item_id: item_id.to_string(),
+        modality: modality.to_string(),
+        outcome,
+    })
+}

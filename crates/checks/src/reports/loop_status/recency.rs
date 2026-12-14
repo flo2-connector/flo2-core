@@ -4,9 +4,9 @@
 //!
 //! Drawn from reflow2 0.105.0's `report.rs` (`VerificationRecency`, `verification_recency`), `verify.rs`
 //! (`InvalidationClaim`, `InvalidatedFinding`, `invalidated_verifications`, `invalidated_among`) and
-//! `tools/coherence.rs` (`verification_digest`, `NAME_WORDS_IN_ROLLUP`), with their words. The digest's pointer to
-//! the full list names `graph_report`, and is left out until that tool is served (interface 10, rule 7). Every
-//! Verification is read, a withdrawn one included, as reflow2's scan reads them.
+//! `tools/coherence.rs` (`verification_digest`, `NAME_WORDS_IN_ROLLUP`), with their words, the pointer to the full
+//! list in `graph_report` included. Every Verification is read, a withdrawn one included, as reflow2's scan reads
+//! them.
 
 use std::collections::BTreeMap;
 
@@ -228,6 +228,9 @@ pub fn digest(
         "no_executable_form": no_executable_form,
         "omitted": all.len() - attention.len(),
         "attention": attention,
+        "full_list": "graph_report {\"include_verifications\": true} — every check with its status and last run. \
+                      NAME THE FLAG: that report withholds the roll for the same reason this digest exists, so a \
+                      bare `graph_report` no longer returns it.",
     });
     let obj = out.as_object_mut().expect("an object");
     if !claimed.is_empty() {
