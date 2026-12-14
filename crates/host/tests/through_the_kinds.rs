@@ -67,15 +67,15 @@ fn writes_through_the_batch(files: &[(PathBuf, String)]) -> Vec<String> {
     found
 }
 
-/// The backquoted names of the `kinds` entry's "Does the work for (33 tools)" line in `docs/modules.md`.
+/// The backquoted names of the `kinds` entry's "Does the work for (37 tools)" line in `docs/modules.md`.
 fn kinds_tools(modules_md: &str) -> Vec<String> {
     let start = modules_md
         .find("### kinds")
         .expect("the module list has a kinds entry");
     let entry = &modules_md[start..];
     let line = entry
-        .find("**Does the work for (33 tools):**")
-        .expect("the kinds entry says which 33 tools it does the work for");
+        .find("**Does the work for (37 tools):**")
+        .expect("the kinds entry says which 37 tools it does the work for");
     let rest = &entry[line..];
     let end = rest[2..].find("\n- **").map_or(rest.len(), |i| i + 2);
     rest[..end]
@@ -110,7 +110,7 @@ const ON_KINDS_MAY_CALL: &[&str] = &[
 fn each_tool_the_module_list_gives_kinds_reaches_its_record_through_a_unit_of_kinds() {
     let root = workspace_root();
     let tools = kinds_tools(&read(&root.join("docs/modules.md")));
-    assert_eq!(tools.len(), 33, "the kinds entry names 33 tools: {tools:?}");
+    assert_eq!(tools.len(), 37, "the kinds entry names 37 tools: {tools:?}");
     let served_rs = read(&root.join("crates/tools/src/served.rs"));
     let mut not_yet_served = Vec::new();
     for tool in &tools {
@@ -122,10 +122,19 @@ fn each_tool_the_module_list_gives_kinds_reaches_its_record_through_a_unit_of_ki
             None => not_yet_served.push(tool.as_str()),
         }
     }
-    // The three the module list gives kinds that wait for build 7 (claims and seats).
+    // `close_increment` and the three for a part and an interface were added on 2026-12-14 and wait for their
+    // steps of build 5; the three for claims and seats wait for build 7.
     assert_eq!(
         not_yet_served,
-        ["claim_region", "release_claim", "mint_seat"],
+        [
+            "close_increment",
+            "claim_region",
+            "release_claim",
+            "mint_seat",
+            "add_component",
+            "add_interface",
+            "set_interface_spec"
+        ],
         "the kinds tools not served yet"
     );
 

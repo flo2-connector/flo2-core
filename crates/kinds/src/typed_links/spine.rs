@@ -6,8 +6,9 @@
 //! `MoveOutcome`, `Ladder`, `DEFAULT_RUNGS`, `decomposition_ladder`, `component_level`) and `graph.rs`
 //! (`contain_component`). `contain_component` is a move with its ends the other way round, as in reflow2: a child
 //! has one parent on the spine. How the two levels relate is said, never enforced. Where reflow2's note on the
-//! levels sends the reader to `add_component` or `hierarchy_issues`, tools flo2-core does not keep, it says what is
-//! true and names no tool (interface 10, rule 7; the owner's word of 2026-12-09).
+//! levels sends the reader to `add_component` or `hierarchy_issues`, it says what is true and names no tool:
+//! `hierarchy_issues` is not kept, and `add_component` is kept (since 2026-12-14) and not served yet (interface 10,
+//! rule 7; the owner's word of 2026-12-09).
 
 use serde::Deserialize;
 

@@ -1,7 +1,7 @@
 //! No reply points to a tool that is not served, and no description names a tool flo2-core does not keep
 //! (interface 10, rule 7 and sections 8 and 10; the owner's word of 2026-12-09).
 //!
-//! reflow2 0.105.0 serves 200 tools, whose names `captured/reflow2_tool_names.json` holds. flo2-core keeps 66 and
+//! reflow2 0.105.0 serves 200 tools, whose names `captured/reflow2_tool_names.json` holds. flo2-core keeps 74 and
 //! serves them build by build. Two things are read here:
 //!
 //! - Every string literal in the crates' own code (comments and test modules left out), for a name among the 200
@@ -9,7 +9,7 @@
 //!   not a pointer to a missing tool: a word or an argument that shares a tool's name, or a name said only while
 //!   its tool is served. A new one fails until it is judged.
 //! - Every description the tool list carries, for a name among the 200 that flo2-core does not keep. A kept tool
-//!   that is not served yet stays named there, as reflow2 names it: all 66 are served by build 8 of 8.
+//!   that is not served yet stays named there, as reflow2 names it: all 74 are served by build 8 of 8.
 //!
 //! Where reflow2's words name a kept tool that is left out until it is served, `PENDING` says where, and fails once
 //! the tool is served, so that reflow2's words are put back.
@@ -372,7 +372,15 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         "tools/src/writers.rs",
         "reflow2's map of which kept tool writes which record type: a tool is named from it only while it is \
          served",
-        &[("external_dependency", 1), ("reconcile_artifacts", 1)],
+        &[
+            ("add_component", 1),
+            ("add_interface", 1),
+            ("close_increment", 1),
+            ("external_dependency", 1),
+            ("reconcile_artifacts", 1),
+            ("reconcile_verification", 1),
+            ("set_interface_spec", 1),
+        ],
     ),
 ];
 
@@ -395,6 +403,29 @@ const PENDING: &[(&str, &str)] = &[
     ("checks/src/gaps/repo_know_how.rs", "reconcile_artifacts"),
     // `loop_status`' line on the claims never checked against reality points to reconcile_artifacts.
     ("checks/src/reports/loop_status.rs", "reconcile_artifacts"),
+    // The eight tools kept since 2026-12-14: where reflow2's words point to one, they are said otherwise or left
+    // out until it is served.
+    (
+        "checks/src/reports/loop_status.rs",
+        "reconcile_verification",
+    ),
+    ("checks/src/reports/loop_status/repair.rs", "repair_report"),
+    (
+        "checks/src/reports/graph_report/maturity.rs",
+        "coverage_report",
+    ),
+    (
+        "checks/src/gaps/unresolved_drift.rs",
+        "reconcile_verification",
+    ),
+    ("checks/src/gaps/understated_statuses.rs", "add_component"),
+    ("checks/src/gaps/undeclared_seams.rs", "add_interface"),
+    (
+        "checks/src/gaps/incomplete_published_contracts.rs",
+        "set_interface_spec",
+    ),
+    ("kinds/src/typed_links/spine.rs", "add_component"),
+    ("kinds/src/epoch.rs", "close_increment"),
 ];
 
 /// The names among the 200 that flo2-core does not keep and that a served description uses as a word or as an
@@ -406,8 +437,11 @@ const WORDS_IN_DESCRIPTIONS: &[(&str, &str, Counted)] = &[
         &[
             ("add_capability", 1),
             ("add_change_event", 2),
+            ("add_component", 1),
             ("add_decision", 1),
             ("answer_question", 1),
+            ("close_increment", 1),
+            ("coverage_report", 1),
             ("describe_schema", 1),
             ("gap_to_prompt", 5),
             ("loop_status", 1),
@@ -416,8 +450,14 @@ const WORDS_IN_DESCRIPTIONS: &[(&str, &str, Counted)] = &[
     ),
     (
         "constrains",
-        "`add_constraint`'s argument",
-        &[("add_constraint", 2)],
+        "`add_constraint`'s argument; and in `set_interface_spec`, the `draw_edges` item that points a constraint \
+         at an interface",
+        &[("add_constraint", 2), ("set_interface_spec", 1)],
+    ),
+    (
+        "contains",
+        "in `add_component`, the `draw_edges` item that nests one part in another",
+        &[("add_component", 1)],
     ),
     (
         "documents",
@@ -752,7 +792,7 @@ fn what_is_left_out_until_served_is_put_back_once_it_is() {
     let files = sources();
     for (file, tool) in PENDING {
         assert!(files.contains_key(*file), "{file} is not a source file");
-        assert!(kept.contains(*tool), "`{tool}` is not one of the 66");
+        assert!(kept.contains(*tool), "`{tool}` is not one of the 74");
         assert!(
             !served(tool),
             "`{tool}` is served now: put back reflow2's words naming it in {file}, and take the entry out of \

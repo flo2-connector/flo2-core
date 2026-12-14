@@ -17,6 +17,12 @@ handlers of the 33 tools in `reflow2-mcp/src/tools/` (`capture.rs`, `exchange.rs
 `artifact.rs`, `budget.rs`, `balance.rs`, `operate.rs`, `claims.rs`, `genesis.rs`, `alternatives.rs`, `verify.rs`)
 and the schema files.
 
+**Changed on 2026-12-14.** The owner added four tools to this module's, which are 37: `close_increment`, and
+`add_component`, `add_interface` and `set_interface_spec`, for which a part and an interface become two new units
+(build 5 step 16). The module also gains four small functions a handler calls for `reconcile`
+([interface 13](../interfaces/13-what-a-kind-offers.md), section 2). Where this document says 33 tools or thirteen
+units it is as agreed on 2026-12-05; each addition is designed in detail when it is built.
+
 ## 1. What `kinds` is for
 
 Everything that is particular to one kind of record or link: each kind's constructor and status moves, its
@@ -260,7 +266,7 @@ decided:
   `value`, which is the round's reading.
 - A cause that is not there is refused saying nothing was written (K8).
 - A finding's `steps` are checked by the handler in `tools` (detailed design 10, S4) against the fourteen kept
-  skills and the 66 kept tools, served yet or not (the owner's word of 2026-12-10). The refusal leaves out reflow2's
+  skills and the 74 kept tools, served yet or not (the owner's word of 2026-12-10). The refusal leaves out reflow2's
   pointer to `list_skills`, which is not kept (rule 7).
 
 ### A question and its answer (`ask_question`, `answer_question`)

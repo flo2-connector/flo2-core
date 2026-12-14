@@ -2,8 +2,8 @@
 //! agreement axes unset. One finding for each.
 //!
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_incomplete_published_contracts`), with its severity and most of
-//! its words. reflow2's say to fill the axes in with `set_interface_spec`; flo2-core does not keep it, so they are
-//! set with `create_node` (interface 10, rule 7 and section 8).
+//! its words. reflow2's say to fill the axes in with `set_interface_spec`; flo2-core keeps it (since 2026-12-14) and
+//! does not serve it yet, so until it does they are set with `create_node` (interface 10, rule 7 and section 8).
 
 use super::common::{name_of, text};
 use crate::check::{Check, ChecksError, Ran, Reading};

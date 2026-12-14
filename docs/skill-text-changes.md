@@ -7,6 +7,15 @@ kept skill texts and the opening instructions that changes, before and after. In
 [16 (the skill texts)](interfaces/16-the-skill-texts.md), rule 3, says why: no served text may name a tool that
 is not one of the 66. No code exists.
 
+**To be looked at again, since 2026-12-14.** That day the owner added eight tools to the kept ones, which are now
+74: `reconcile_verification`, `coverage_report`, `choices_in_doubt`, `repair_report`, `add_component`,
+`add_interface`, `set_interface_spec` and `close_increment`. Every change below was made against the 66. Where a
+change removed or reworded a sentence because one of the eight was not kept, the sentence is looked at
+again and put back as reflow2 has it in the step that serves its tool (build 5, steps 13 to 16; decided by the
+owner on 2026-12-14), as a reply's words are. By a count of the lines below that name each:
+`coverage_report` 28, `add_component` 17, `reconcile_verification` 16, `add_interface` 13, `repair_report` 4,
+`choices_in_doubt` 3, `set_interface_spec` 3. No skill text was changed with this note.
+
 ## 1. What was read, and how far to trust it
 
 - **The texts:** reflow2 0.105.0's fourteen kept skills, `getting-started/skills/<name>/SKILL.md`, and its

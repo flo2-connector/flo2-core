@@ -106,7 +106,7 @@ pub const SAID_OTHERWISE: &[(&str, &str)] = &[
         "adopt, link-artifacts, root-cause, ci-gate —",
         "adopt, link-artifacts, root-cause —",
     ),
-    // `reconcile_deployment` and `reconcile_verification` are not kept.
+    // `reconcile_deployment` is not kept; `reconcile_verification` is kept and not served yet.
     (
         " or fix the deployment, then reconcile_deployment again.",
         " or fix the deployment.",
@@ -120,11 +120,11 @@ pub const SAID_OTHERWISE: &[(&str, &str)] = &[
         "so release_report answers with an empty manifest and “does",
         "so “does",
     ),
-    // `add_component` is not kept: a component's status is moved with `create_node`.
+    // `add_component` is kept and not served yet: until it is, a component's status is moved with `create_node`.
     (
         "Move each one with `add_component` — its id and `status`",
         "Move each one with `create_node` — type `Component`, its id and `status`",
-    ), // `add_interface` is not kept: an interface is recorded with `create_node`, its links with `draw_edges` items.
+    ), // `add_interface` is kept and not served yet: until it is, an interface is recorded with `create_node`, its links with `draw_edges` items.
     (
         "Record it with add_interface plus provides/consumes, or",
         "Record it with create_node (type `Interface`) and the `draw_edges` items `provides` and `consumes`, or",
@@ -174,7 +174,7 @@ pub const SAID_OTHERWISE: &[(&str, &str)] = &[
         "and draw `constrains` to what it binds",
         "and join it to what it binds with a `draw_edges` item `constrains`",
     ),
-    // `set_artifact_intent`, `set_interface_designation` and `set_interface_spec` are not kept: the property is set with `create_node`.
+    // `set_artifact_intent` and `set_interface_designation` are not kept, and `set_interface_spec` is kept and not served yet: the property is set with `create_node`.
     (
         "`set_artifact_intent(audience: consumer)`",
         "`create_node` (type `Artifact`, its id, `audience: consumer`)",

@@ -3,7 +3,8 @@
 //!
 //! Drawn from reflow2 0.105.0's `repair.rs` (`REPAIR_CHANGE_TYPES`, `ANSWERED_NONE`, `fixes_answering_nothing`,
 //! `repair_report`'s two counts, `RepairLine`), with its words. Its line points to `repair_report` for the list of
-//! patches; flo2-core does not keep that tool, so the pointer is left out (interface 10, rule 7 and section 8).
+//! patches; flo2-core keeps that tool (since 2026-12-14) and does not serve it yet, so the pointer is left out until
+//! it does (interface 10, rule 7 and section 8).
 
 use graph::{Reader, View};
 use serde::Serialize;

@@ -15,11 +15,16 @@ reflow2 0.105.0's source, read for this document: the handlers of the twelve too
 `loop_closure.rs`, `open_increments.rs`, `closure.rs`, `drift.rs`, `structure.rs`, `surprises.rs` and
 `graphalg/communities.rs`.
 
+**Changed on 2026-12-14.** The owner moved `reconcile_artifacts` to a new module, `reconcile`, before it was built
+([detailed design 14](14-reconcile.md)), and added `choices_in_doubt` and `repair_report` to this module's tools,
+which are thirteen. Sections 1 to 3 below are changed for it. The two added reports are designed in detail when
+they are built (build 5 step 15).
+
 ## 1. What `checks` is for
 
-The reports that read a whole design, for twelve tools: `detect_gaps`, `loop_status`, `what_next`,
+The reports that read a whole design, for thirteen tools: `detect_gaps`, `loop_status`, `what_next`,
 `graph_report`, `propagate_from`, `arrival_delta`, `closure_report`, `open_questions`, `unclaimed_findings`,
-`acknowledge_gaps`, `gap_to_prompt` and `reconcile_artifacts`. A check reads one view and returns findings; a
+`acknowledge_gaps`, `gap_to_prompt`, `choices_in_doubt` and `repair_report`. A check reads one view and returns findings; a
 report is a named set of checks, or a unit of its own.
 
 It provides interface 6. It uses `graph` (a read view), `views` (derived results), `schema` and `kinds` (what a
@@ -35,7 +40,7 @@ One crate, `checks`.
 | `shared.rs` | the shared results of one run (section 3) | `detect.rs` `population`, `breaches_not_closed`; the memo of `graph.rs` |
 | `gaps/` | one unit for each of the 48 gap checks that come over (choice C1), in reflow2's order | the 51 detecting functions of `detect.rs` and the helpers they call |
 | `defects/` | the defect checks, each a unit (`DefectCheck`) whose finding carries the defect's fields (decided 2026-12-02), their run (`run_defects`) and which are open | `heal.rs`, and `narrowing.rs`'s recheck of stored items |
-| `reports/` | the twelve reports: `detect_gaps` (with region), `loop_status` (floor and five sections), `what_next`, `graph_report` (JSON and markdown), `propagate_from` (the walk and the redo list), `arrival_delta`, `closure_report`, `open_questions`, `unclaimed_findings`, `reconcile_artifacts`, and the read halves of `acknowledge_gaps` and `gap_to_prompt` | `report.rs`, `scope.rs`, `propagate.rs`, `owed.rs`, `confirm.rs`, `loop_closure.rs`, `open_increments.rs`, `closure.rs`, `drift.rs`, `temporal.rs` |
+| `reports/` | the reports (twelve as designed; `reconcile_artifacts` among them went to `reconcile` on 2026-12-14, and `choices_in_doubt` and `repair_report` join in step 15): `detect_gaps` (with region), `loop_status` (floor and five sections), `what_next`, `graph_report` (JSON and markdown), `propagate_from` (the walk and the redo list), `arrival_delta`, `closure_report`, `open_questions`, `unclaimed_findings`, `reconcile_artifacts`, and the read halves of `acknowledge_gaps` and `gap_to_prompt` | `report.rs`, `scope.rs`, `propagate.rs`, `owed.rs`, `confirm.rs`, `loop_closure.rs`, `open_increments.rs`, `closure.rs`, `drift.rs`, `temporal.rs` |
 | `communities.rs` | reflow2's Leiden communities, used by the surprising-couplings part of `graph_report` (decided 2026-12-02) | `graphalg/communities.rs`, `surprises.rs` |
 
 The public types:
@@ -54,7 +59,7 @@ flowchart TB
   tools["tools: a report tool's handler"]
   hub["hub: a report on a member"]
   subgraph ck["checks"]
-    reports["reports: twelve"]
+    reports["reports: thirteen"]
     gaps["gap checks: 48"]
     defects["defect checks"]
     shared["shared results of one run"]
@@ -129,7 +134,7 @@ reflow2's second walk with no depth limit. The fields that need the evaluator (i
 checks gone stale, rulings lost, reasons to exist lost, arguments lost, equivalents reached) are not carried
 (decided 2026-12-03). A walk into another design is `hub`'s (interface 8).
 
-### The three writes (`acknowledge_gaps`, `gap_to_prompt`, `reconcile_artifacts`)
+### The two writes (`acknowledge_gaps`, `gap_to_prompt`)
 
 The report reads; the write goes through `kinds` (interface 6, rule 2), in a function of the kind's unit that does
 exactly what reflow2 writes (choice C3):
@@ -138,10 +143,10 @@ exactly what reflow2 writes (choice C3):
 |---|---|---|
 | `acknowledge_gaps` | decision | for each finding: the accepted decision `decision:ack:<hex>`, named "Reviewed: {gap id}", with the reason; a governing link from each affected record that exists; the approver's signature when named. All or none. Unsigned: recorded with a note on a person's own machine, and refused when the design is served for others and the gateway names nobody, as reflow2 does (corrected on the owner's word of 2026-12-13) |
 | `gap_to_prompt`, its second pass | question and answer | the question `question:<hex>` with the finding's id, the wording, who it was put to and its place in a batch; links to the evidence and the affected records |
-| `reconcile_artifacts`, when asked to record | artifact and checksums | for each drifted artifact, the drift event `drift:<hex>` once, with its link to the artifact; the date an artifact was last confirmed, when a date is given |
 
-`reconcile_artifacts` compares the checksums the caller sends; it measures no file (decided 2026-12-05, choice
-K6), and with nothing sent it gives reflow2's answer for a server that does not hold the project's files.
+`reconcile_artifacts` was the third of these writes until 2026-12-14. Its comparison and what it records are now
+`reconcile`'s, written through the same functions of `kinds` by its handler
+([detailed design 14](14-reconcile.md); interface 17).
 
 ### The other reports
 

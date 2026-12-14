@@ -121,8 +121,8 @@ fn every_crate_uses_only_the_modules_its_entry_lists() {
         allowed_uses(&modules_md).into_iter().collect();
     assert_eq!(
         allowed.len(),
-        13,
-        "the module list names thirteen modules: {:?}",
+        14,
+        "the module list names fourteen modules: {:?}",
         allowed.keys()
     );
 
@@ -166,7 +166,16 @@ fn the_rule_is_read_as_the_list_writes_it() {
     assert_eq!(
         allowed["tools"],
         set(&[
-            "store", "schema", "graph", "search", "views", "kinds", "checks", "exchange", "hub",
+            "store",
+            "schema",
+            "graph",
+            "search",
+            "views",
+            "kinds",
+            "checks",
+            "reconcile",
+            "exchange",
+            "hub",
             "skills"
         ])
     );

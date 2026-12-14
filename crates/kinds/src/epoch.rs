@@ -135,8 +135,8 @@ fn refuse_without_a_sequence(batch: &Batch, args: &AddEpoch) -> Result<(), Refus
 /// is reopened before it can arrive. Answers whether the move reopens a closed increment, which clears its close.
 /// Where reflow2's words say to reopen with `set_epoch_status`, which flo2-core does not keep, they say `add_epoch`
 /// (interface 10, rule 7). Where they say only `close_increment` closes an increment without it arriving, they say
-/// plainly that flo2-core does not do that yet: it does not keep `close_increment`, and nothing else closes one so
-/// (the owner's word of 2026-12-09).
+/// plainly that flo2-core does not do that yet: `close_increment` is kept (since 2026-12-14) and not served yet, and
+/// nothing else closes one so (the owner's word of 2026-12-09).
 pub fn status_move(epoch_id: &str, was: &str, to: &str) -> Result<bool, Refused> {
     if is_closed_status(to) {
         return Err(validation(

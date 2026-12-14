@@ -53,7 +53,7 @@ section 3). Decided on 2026-12-04.
 1. **`skills` uses no other module and reads no design.** Its answers are the same for every design and every
    caller (the module list).
 2. **The texts are fixed when the program is built**, as the tool list is (interface 10, section 8).
-3. **No served text names a tool that is not listed.** Each text is edited to name only the 66, or the sentence
+3. **No served text names a tool that is not listed.** Each text is edited to name only the 74, or the sentence
    is removed (interface 10, sections 8 and 10). The build checks it: a backquoted tool name in any text that is
    not a served tool fails the build (decided on 2026-12-05, [detailed design 10](../detailed-design/10-skills.md), choice S2).
    The 30 names `draw_edges` takes as items (`satisfies`, `deploy_to` and the rest) pass, because a text names an
@@ -76,7 +76,7 @@ section 3). Decided on 2026-12-04.
 
 | In reflow2 | Here | Where it is said |
 |---|---|---|
-| The skill texts name tools from all 200 | each is edited to name only the 66 | interface 10, section 8 |
+| The skill texts name tools from all 200 | each is edited to name only the 74 | interface 10, section 8 |
 | More skills are served | fourteen are kept; the three proof and argument skills are among those left out | the module list; [the reasoning rules](../reasoning-rules.md), section 1 |
 | Three kept skills have a step that writes a line of reasoning | that step is changed in each, when the skills are brought over | [the reasoning rules](../reasoning-rules.md), section 5 |
 
@@ -126,7 +126,7 @@ For step 4.
 
 - The skills served are exactly the fourteen names, and each text equals reflow2 0.105.0's apart from the edits
   named for it in [the skill text changes](../skill-text-changes.md) (compared by program).
-- No skill text, and not the opening instructions, names a tool outside the 66, apart from the 30 names `draw_edges` takes
+- No skill text, and not the opening instructions, names a tool outside the 74, apart from the 30 names `draw_edges` takes
   as items (by program).
 - `get_skill` on a design that holds a lesson for that skill returns the text and the lesson; on one that holds
   none, the text alone.
