@@ -171,11 +171,6 @@ pub const SAID_OTHERWISE: &[(&str, &str)] = &[
         "`set_violation_status` `confirmed` records",
         "`status` `confirmed` written the same way records",
     ),
-    // `what_next` is kept and not served yet: it is left out until it is.
-    (
-        "(search results, what_next, a hub,",
-        "(search results, a hub,",
-    ),
     // `constrains` is run here only as a `draw_edges` item.
     (
         "a Constraint can `constrains` what it binds",

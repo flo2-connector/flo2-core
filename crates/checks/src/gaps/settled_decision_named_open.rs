@@ -3,8 +3,8 @@
 //!
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_settled_decision_named_open`), with its severity and most of its
 //! words; the name is read by `kinds`' `name_leads_with_open`, as reflow2's settle reply and this check share one.
-//! reflow2's words also name `what_next` among what lists decisions by name, a kept tool not served yet, so it is
-//! left out until it is (interface 10, rule 7; the owner's word of 2026-12-12).
+//! The words name `what_next` among what lists decisions by name, as reflow2's do, since it was served in build 5
+//! step 8.
 
 use super::common::{is_parked, name_of, text};
 use crate::check::{Check, ChecksError, Ran, Reading};
@@ -66,9 +66,9 @@ impl Check for SettledDecisionNamedOpen {
             format!(
                 "{n} of {accepted} accepted decision(s) have a name that still begins as an open question (\"OPEN — \
                  …\") — the status the brainstorm convention writes into the name, left there when the question \
-                 was settled. Anything that lists decisions by name (search results, a hub, a where-am-i read) \
-                 presents each as an open question, and a reader trusts the heading over the status field. For \
-                 each: retitle it to say what was decided — `replace_text` on field `name`, or \
+                 was settled. Anything that lists decisions by name (search results, what_next, a hub, a \
+                 where-am-i read) presents each as an open question, and a reader trusts the heading over the \
+                 status field. For each: retitle it to say what was decided — `replace_text` on field `name`, or \
                  `set_decision_status` with `name` the next time it is settled. The name is the owner's record, so \
                  nothing is renamed for you. If a name is deliberate, acknowledge this once; a newly stale name will \
                  ask again."

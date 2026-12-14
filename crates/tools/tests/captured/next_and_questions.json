@@ -1,0 +1,5151 @@
+{
+ "stamp": {
+  "edge_type_names": [
+   "ABOUT_ENTITY",
+   "ACTS_FOR",
+   "ALLOCATED_TO",
+   "ANNOTATES",
+   "ANSWERS",
+   "ANTICIPATES",
+   "ASKS_ABOUT",
+   "ASSESSED_ON",
+   "AT_EPOCH",
+   "AUTHORED_BY",
+   "BLOCKS",
+   "CALIBRATED_AGAINST",
+   "CAUSES",
+   "CHANGED",
+   "CLAIMS",
+   "CLOSES",
+   "COMPLEMENTS",
+   "COMPLIES_WITH",
+   "CONCLUDES",
+   "CONSTRAINS",
+   "CONSUMES",
+   "CONTAINS",
+   "CONTAINS_EPOCH",
+   "CONTRADICTS",
+   "DECOMPOSES",
+   "DEPENDS_ON",
+   "DEPLOYED_TO",
+   "DOCUMENTS",
+   "DUPLICATES",
+   "EQUIVALENT_TO",
+   "EVOLVES_INTO",
+   "GATED_ON",
+   "GOVERNED_BY",
+   "HAS_OBSERVATION",
+   "HAS_READINESS",
+   "HAS_SNAPSHOT",
+   "HAS_TEMPORAL_FACT",
+   "IMPLEMENTS",
+   "IMPOSES",
+   "INCLUDES",
+   "INTERACTS_WITH",
+   "INVALIDATES",
+   "MASKS",
+   "MITIGATES",
+   "OBSERVED_IN",
+   "OBSOLETES",
+   "OCCURS_DURING",
+   "OPERATES_IN",
+   "OWNED_BY",
+   "PART_OF_FLOW",
+   "PERFORMED_IN",
+   "PRECEDES",
+   "PREMISE_OF",
+   "PRODUCES",
+   "PROVIDES",
+   "PUTS_TOGETHER",
+   "REALIZES",
+   "REQUIRES_RESOURCE",
+   "RISKS",
+   "SATISFIES",
+   "SCHEDULED_FOR",
+   "SPECIFIES",
+   "SUPERSEDES",
+   "SUPPLEMENTS",
+   "TRIGGERS",
+   "VALID_FROM",
+   "VALID_TO",
+   "VERIFIES",
+   "VIOLATES",
+   "VIOLATES_RULE",
+   "YIELDED"
+  ],
+  "edge_types": 71,
+  "enum_values": {
+   "Actor.actor_type": [
+    "device",
+    "external_system",
+    "operator",
+    "service",
+    "stakeholder",
+    "user"
+   ],
+   "Artifact.artifact_type": [
+    "asset",
+    "binary",
+    "code",
+    "config",
+    "data",
+    "diagram",
+    "document",
+    "drawing",
+    "model",
+    "spec",
+    "test",
+    "test_result"
+   ],
+   "Artifact.audience": [
+    "consumer",
+    "internal"
+   ],
+   "Artifact.granularity": [
+    "atomic",
+    "opaque",
+    "pending_expansion"
+   ],
+   "Artifact.information_credibility": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "Artifact.source_reliability": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+   ],
+   "Artifact.status": [
+    "in_progress",
+    "planned",
+    "realized",
+    "verified"
+   ],
+   "Artifact.volatility": [
+    "append_only",
+    "living",
+    "stable"
+   ],
+   "Capability.delivery": [
+    "artifact",
+    "model"
+   ],
+   "Capability.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Capability.status": [
+    "in_progress",
+    "planned",
+    "realized",
+    "verified"
+   ],
+   "Capability.tier": [
+    "operational",
+    "strategic",
+    "tactical"
+   ],
+   "ChangeEvent.change_type": [
+    "baseline_established",
+    "constraint_change",
+    "decision_settled",
+    "defect_fix",
+    "deprecation",
+    "documentation",
+    "environment_change",
+    "new_feature",
+    "performance_optimization",
+    "refactor",
+    "requirement_creep",
+    "resync",
+    "scope_change",
+    "test_failure_fix"
+   ],
+   "ChangeEvent.rationale_basis": [
+    "contemporaneous",
+    "recalled",
+    "unknown"
+   ],
+   "ChangeEvent.repair": [
+    "contained_symptom",
+    "corrected_cause"
+   ],
+   "ChangeEvent.subject": [
+    "record",
+    "system"
+   ],
+   "Component.kind": [
+    "assembly",
+    "layer",
+    "module",
+    "part",
+    "section",
+    "service",
+    "subsystem"
+   ],
+   "Component.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Component.status": [
+    "in_progress",
+    "planned",
+    "realized",
+    "verified"
+   ],
+   "Component.tier": [
+    "operational",
+    "strategic",
+    "tactical"
+   ],
+   "Constraint.category": [
+    "budget",
+    "business",
+    "kpp",
+    "operational",
+    "physical",
+    "regulatory",
+    "schedule",
+    "technical"
+   ],
+   "Constraint.composition": [
+    "each",
+    "path",
+    "sum"
+   ],
+   "Constraint.concern": [
+    "core",
+    "cost",
+    "environmental",
+    "logistics",
+    "manufacturability",
+    "other",
+    "safety",
+    "schedule",
+    "security",
+    "sustainment",
+    "usability"
+   ],
+   "Constraint.confidence": [
+    "high",
+    "low",
+    "moderate"
+   ],
+   "Constraint.direction": [
+    "maximum",
+    "minimum",
+    "setpoint"
+   ],
+   "Constraint.information_credibility": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "Constraint.limit_basis": [
+    "asserted",
+    "computed",
+    "measured"
+   ],
+   "Constraint.priority": [
+    "critical",
+    "high",
+    "low",
+    "medium"
+   ],
+   "Constraint.source_reliability": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+   ],
+   "Constraint.statement_kind": [
+    "axiom",
+    "bridge",
+    "conjecture",
+    "corollary",
+    "definition",
+    "evidence",
+    "falsum",
+    "hypothesis",
+    "judgement",
+    "lemma",
+    "method_rule",
+    "objection",
+    "proposition",
+    "reply",
+    "theorem",
+    "unstated_premise"
+   ],
+   "Contributor.kind": [
+    "automated_agent",
+    "organization",
+    "person"
+   ],
+   "Decision.closing_it": [
+    "closes",
+    "narrows",
+    "restates"
+   ],
+   "Decision.kind": [
+    "choice",
+    "exploratory"
+   ],
+   "Decision.quality_target": [
+    "coupling",
+    "maintainability",
+    "maturity",
+    "observability",
+    "performance",
+    "reliability",
+    "scalability",
+    "security",
+    "testability"
+   ],
+   "Decision.status": [
+    "accepted",
+    "contested",
+    "deferred",
+    "proposed",
+    "rejected",
+    "superseded"
+   ],
+   "DesignEpoch.epoch_type": [
+    "baseline",
+    "incident_response",
+    "milestone",
+    "release_cut",
+    "revision"
+   ],
+   "DesignEpoch.status": [
+    "arrived",
+    "deferred",
+    "dropped",
+    "planned",
+    "superseded"
+   ],
+   "DimensionAssessment.dimension": [
+    "coupling",
+    "maintainability",
+    "maturity",
+    "observability",
+    "performance",
+    "reliability",
+    "scalability",
+    "security",
+    "testability"
+   ],
+   "DimensionObservation.dimension": [
+    "coupling",
+    "maintainability",
+    "maturity",
+    "observability",
+    "performance",
+    "reliability",
+    "scalability",
+    "security",
+    "testability"
+   ],
+   "DriftEvent.drift_type": [
+    "checksum_change",
+    "deployment_contradicted",
+    "deployment_missing",
+    "deployment_undeclared",
+    "missing_artifact",
+    "spec_mismatch",
+    "status_mismatch",
+    "undocumented_addition"
+   ],
+   "DriftEvent.severity": [
+    "critical",
+    "high",
+    "low",
+    "medium"
+   ],
+   "Environment.env_type": [
+    "development",
+    "field",
+    "lab",
+    "physical_site",
+    "production",
+    "simulation",
+    "staging"
+   ],
+   "EnvironmentRule.rule_type": [
+    "building_code",
+    "constraint",
+    "environmental",
+    "interface",
+    "physical_law",
+    "regulatory",
+    "safety",
+    "standard",
+    "zoning"
+   ],
+   "Flow.flow_type": [
+    "assembly",
+    "capture",
+    "control_flow",
+    "data_flow",
+    "decision_flow",
+    "generation",
+    "process",
+    "retrieval"
+   ],
+   "Flow.tier": [
+    "cross_cutting",
+    "operational",
+    "strategic",
+    "tactical"
+   ],
+   "Fragment.fragment_type": [
+    "bug_fix",
+    "config",
+    "design",
+    "documentation",
+    "feedback",
+    "implementation",
+    "note",
+    "pseudocode",
+    "refactor",
+    "review",
+    "spec",
+    "test"
+   ],
+   "Fragment.note_kind": [
+    "author",
+    "director",
+    "reviewer"
+   ],
+   "Fragment.phase": [
+    "P0",
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "PM"
+   ],
+   "Fragment.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Fragment.status": [
+    "ingested",
+    "integrated",
+    "superseded"
+   ],
+   "Inference.conclusion_form": [
+    "biconditional",
+    "conjunction"
+   ],
+   "Inference.confirmed_how": [
+    "checker",
+    "person",
+    "unconfirmed"
+   ],
+   "Inference.establishes": [
+    "derivability",
+    "entailment"
+   ],
+   "Inference.rule": [
+    "all",
+    "any",
+    "immediate",
+    "k_of_n"
+   ],
+   "Interface.auth": [
+    "api_key",
+    "basic",
+    "jwt",
+    "kerberos",
+    "mtls",
+    "none",
+    "oauth2",
+    "physical",
+    "signature",
+    "unspecified"
+   ],
+   "Interface.designation": [
+    "both",
+    "internal",
+    "published",
+    "required"
+   ],
+   "Interface.medium": [
+    "REST",
+    "cli",
+    "data",
+    "electrical",
+    "event",
+    "gRPC",
+    "graphql",
+    "human",
+    "json_rpc",
+    "library",
+    "mechanical",
+    "procedural",
+    "unspecified"
+   ],
+   "Interface.paradigm": [
+    "asynchronous",
+    "batch",
+    "streaming",
+    "synchronous",
+    "unspecified"
+   ],
+   "Interface.payload_format": [
+    "avro",
+    "binary",
+    "csv",
+    "form",
+    "json",
+    "msgpack",
+    "none",
+    "protobuf",
+    "text",
+    "unspecified",
+    "xml"
+   ],
+   "Interface.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Interface.transport_security": [
+    "air_gapped",
+    "ipsec",
+    "mtls",
+    "none",
+    "physical",
+    "tls",
+    "unspecified",
+    "vpn"
+   ],
+   "Project.mode": [
+    "flexible",
+    "rigid"
+   ],
+   "Project.status": [
+    "active",
+    "archived",
+    "paused"
+   ],
+   "Question.status": [
+    "answered",
+    "asked",
+    "withdrawn"
+   ],
+   "ReadinessAssessment.kind": [
+    "MRL",
+    "TRL"
+   ],
+   "Release.status": [
+    "built",
+    "deployed",
+    "planned",
+    "retired"
+   ],
+   "Release.unit_type": [
+    "binary",
+    "bundle",
+    "container",
+    "package",
+    "physical_build",
+    "publication"
+   ],
+   "Requirement.concern": [
+    "core",
+    "cost",
+    "environmental",
+    "logistics",
+    "manufacturability",
+    "other",
+    "safety",
+    "schedule",
+    "security",
+    "sustainment",
+    "usability"
+   ],
+   "Requirement.confidence": [
+    "high",
+    "low",
+    "moderate"
+   ],
+   "Requirement.designation": [
+    "internal",
+    "published"
+   ],
+   "Requirement.information_credibility": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "Requirement.kind": [
+    "business",
+    "functional",
+    "nonfunctional",
+    "quality"
+   ],
+   "Requirement.lineage": [
+    "decomposed",
+    "derived",
+    "original"
+   ],
+   "Requirement.priority": [
+    "critical",
+    "high",
+    "low",
+    "medium"
+   ],
+   "Requirement.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Requirement.source_reliability": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+   ],
+   "Requirement.statement_kind": [
+    "axiom",
+    "bridge",
+    "conjecture",
+    "corollary",
+    "definition",
+    "evidence",
+    "failed_route",
+    "falsum",
+    "hypothesis",
+    "judgement",
+    "lemma",
+    "method_rule",
+    "objection",
+    "proposition",
+    "reply",
+    "theorem",
+    "unstated_premise"
+   ],
+   "Requirement.status": [
+    "accepted",
+    "deferred",
+    "dropped",
+    "met",
+    "proposed"
+   ],
+   "TemporalFact.basis": [
+    "forecast",
+    "measured"
+   ],
+   "Verification.kind": [
+    "validation",
+    "verification"
+   ],
+   "Verification.last_reconciled_outcome": [
+    "blocked",
+    "failed",
+    "passed",
+    "skipped"
+   ],
+   "Verification.level": [
+    "acceptance",
+    "integration",
+    "system",
+    "unit"
+   ],
+   "Verification.method": [
+    "analysis",
+    "demonstration",
+    "inspection",
+    "measurement",
+    "observation",
+    "review",
+    "simulation",
+    "test"
+   ],
+   "Verification.status": [
+    "blocked",
+    "failing",
+    "passing",
+    "planned",
+    "skipped",
+    "superseded"
+   ]
+  },
+  "node_type_names": [
+   "Actor",
+   "Artifact",
+   "Capability",
+   "ChangeEvent",
+   "Component",
+   "Constraint",
+   "Contributor",
+   "Decision",
+   "DesignEpoch",
+   "DesignRule",
+   "DimensionAssessment",
+   "DimensionObservation",
+   "DriftEvent",
+   "Environment",
+   "EnvironmentRule",
+   "Flow",
+   "Fragment",
+   "Inference",
+   "Interface",
+   "Project",
+   "Question",
+   "ReadinessAssessment",
+   "Release",
+   "Requirement",
+   "Resource",
+   "Snapshot",
+   "TemporalFact",
+   "Verification"
+  ],
+  "node_types": 28,
+  "reflow2_version": "0.105.0",
+  "schema_version": 1
+ },
+ "designs": [
+  {
+   "design": "decisions",
+   "export": {
+    "content_hash": "sha256:1778be629bcb0c265996a2f5ec78c3c968bdf7af3b0e30708ac71cd6ce77289e",
+    "edges": [
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:a1",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:a2",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:a3",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:a4",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "req:deferred",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "req:dropped",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "req:s1",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "req:s2",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "CONTRADICTS",
+      "from_id": "dec:a2",
+      "properties": {
+       "alignment": "opposing",
+       "evidence": "They clash."
+      },
+      "to_id": "dec:p3"
+     },
+     {
+      "edge_type": "CONTRADICTS",
+      "from_id": "dec:p2",
+      "properties": {
+       "alignment": "opposing",
+       "evidence": "They clash."
+      },
+      "to_id": "dec:a1"
+     },
+     {
+      "edge_type": "CONTRADICTS",
+      "from_id": "dec:p4",
+      "properties": {
+       "alignment": "opposing",
+       "evidence": "It goes against the need."
+      },
+      "to_id": "req:s1"
+     },
+     {
+      "edge_type": "CONTRADICTS",
+      "from_id": "dec:p5",
+      "properties": {
+       "alignment": "supporting",
+       "evidence": "They agree."
+      },
+      "to_id": "dec:a1"
+     },
+     {
+      "edge_type": "CONTRADICTS",
+      "from_id": "dec:p6",
+      "properties": {
+       "alignment": "conceding",
+       "evidence": "It grants it."
+      },
+      "to_id": "req:s2"
+     },
+     {
+      "edge_type": "CONTRADICTS",
+      "from_id": "dec:p7",
+      "properties": {
+       "alignment": "opposing",
+       "evidence": "It clashes with a rejected one."
+      },
+      "to_id": "dec:r1"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "cap:g0",
+      "properties": {},
+      "to_id": "dec:a1"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "cap:g0",
+      "properties": {},
+      "to_id": "dec:p1"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "cap:g1",
+      "properties": {},
+      "to_id": "dec:a1"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "cap:g1",
+      "properties": {},
+      "to_id": "dec:p1"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "cap:g2",
+      "properties": {},
+      "to_id": "dec:a3"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "cap:g2",
+      "properties": {},
+      "to_id": "dec:p1"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "cap:g3",
+      "properties": {},
+      "to_id": "dec:a4"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "cap:g3",
+      "properties": {},
+      "to_id": "dec:p2"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "dec:m1",
+      "properties": {},
+      "to_id": "dec:a4"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "dec:p1",
+      "properties": {},
+      "to_id": "dec:a4"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "dec:r1",
+      "properties": {},
+      "to_id": "dec:a2"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "dec:s1",
+      "properties": {},
+      "to_id": "dec:a3"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "req:deferred",
+      "properties": {},
+      "to_id": "dec:a2"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "req:dropped",
+      "properties": {},
+      "to_id": "dec:a1"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "req:open",
+      "properties": {},
+      "to_id": "dec:a1"
+     },
+     {
+      "edge_type": "SCHEDULED_FOR",
+      "from_id": "cap:g0",
+      "properties": {
+       "modality": "expected"
+      },
+      "to_id": "epo:1"
+     }
+    ],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "cap:g0",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:g0.",
+       "name": "Does cap:g0",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cap:g1",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:g1.",
+       "name": "Does cap:g1",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cap:g2",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:g2.",
+       "name": "Does cap:g2",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cap:g3",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:g3.",
+       "name": "Does cap:g3",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "who:agent",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "automated_agent",
+       "name": "Agent"
+      }
+     },
+     {
+      "node_id": "who:other",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Other"
+      }
+     },
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Owner"
+      }
+     },
+     {
+      "node_id": "dec:a1",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:a1.",
+       "name": "Chose dec:a1",
+       "rationale": "Because dec:a1.",
+       "status": "accepted"
+      }
+     },
+     {
+      "node_id": "dec:a2",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:a2.",
+       "name": "Chose dec:a2",
+       "rationale": "Because dec:a2.",
+       "status": "accepted"
+      }
+     },
+     {
+      "node_id": "dec:a3",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:a3.",
+       "name": "Chose dec:a3",
+       "rationale": "Because dec:a3.",
+       "status": "accepted"
+      }
+     },
+     {
+      "node_id": "dec:a4",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:a4.",
+       "name": "Chose dec:a4",
+       "rationale": "Because dec:a4.",
+       "status": "accepted"
+      }
+     },
+     {
+      "node_id": "dec:m1",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:m1.",
+       "name": "Chose dec:m1",
+       "rationale": "Because dec:m1.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:m2",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:m2.",
+       "name": "Chose dec:m2",
+       "rationale": "Because dec:m2.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:p1",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:p1.",
+       "name": "Chose dec:p1",
+       "rationale": "Because dec:p1.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:p2",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:p2.",
+       "name": "Chose dec:p2",
+       "rationale": "Because dec:p2.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:p3",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:p3.",
+       "name": "Chose dec:p3",
+       "rationale": "Because dec:p3.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:p4",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:p4.",
+       "name": "Chose dec:p4",
+       "rationale": "Because dec:p4.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:p5",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:p5.",
+       "name": "Chose dec:p5",
+       "rationale": "Because dec:p5.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:p6",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:p6.",
+       "name": "Chose dec:p6",
+       "rationale": "Because dec:p6.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:p7",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:p7.",
+       "name": "Chose dec:p7",
+       "rationale": "Because dec:p7.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:r1",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:r1.",
+       "name": "Chose dec:r1",
+       "rationale": "Because dec:r1.",
+       "status": "rejected"
+      }
+     },
+     {
+      "node_id": "dec:s1",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:s1.",
+       "name": "Chose dec:s1",
+       "rationale": "Because dec:s1.",
+       "status": "superseded"
+      }
+     },
+     {
+      "node_id": "epo:1",
+      "node_type": "DesignEpoch",
+      "properties": {
+       "epoch_type": "revision",
+       "name": "Epoch epo:1",
+       "status": "arrived"
+      }
+     },
+     {
+      "node_id": "req:deferred",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:deferred",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:deferred.",
+       "status": "deferred"
+      }
+     },
+     {
+      "node_id": "req:dropped",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:dropped",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:dropped.",
+       "status": "dropped"
+      }
+     },
+     {
+      "node_id": "req:open",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:open",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:open.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:s1",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:s1",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:s1.",
+       "status": "accepted"
+      }
+     },
+     {
+      "node_id": "req:s2",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:s2",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:s2.",
+       "status": "accepted"
+      }
+     }
+    ]
+   },
+   "calls": [
+    {
+     "label": "what_next",
+     "tool": "what_next",
+     "args": {},
+     "reply": {
+      "marked": [],
+      "not_shown": 4,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 5 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 9,
+      "ranked": [
+       {
+        "because": [
+         "3 node(s) are governed by it",
+         "1 of them are scheduled into an increment"
+        ],
+        "decision_id": "dec:p1",
+        "name": "Chose dec:p1",
+        "score": 5
+       },
+       {
+        "because": [
+         "1 node(s) are governed by it",
+         "contradicts 1 accepted decision(s) — the design is inconsistent until this is settled"
+        ],
+        "decision_id": "dec:p2",
+        "name": "Chose dec:p2",
+        "score": 3
+       },
+       {
+        "because": [
+         "contradicts 1 accepted decision(s) — the design is inconsistent until this is settled"
+        ],
+        "decision_id": "dec:p3",
+        "name": "Chose dec:p3",
+        "score": 2
+       },
+       {
+        "because": [
+         "contradicts 1 settled requirement(s) — either the requirement is wrong or this is out of scope"
+        ],
+        "decision_id": "dec:p4",
+        "name": "Chose dec:p4",
+        "score": 2
+       }
+      ],
+      "rotation": 4,
+      "shaping": [
+       {
+        "decision_id": "dec:a1",
+        "governs_live": 3,
+        "governs_retired": 1,
+        "name": "Chose dec:a1",
+        "shapes": [
+         "Capability",
+         "Requirement"
+        ]
+       },
+       {
+        "decision_id": "dec:a4",
+        "governs_live": 3,
+        "governs_retired": 0,
+        "name": "Chose dec:a4",
+        "shapes": [
+         "Capability",
+         "Decision"
+        ]
+       },
+       {
+        "decision_id": "dec:a3",
+        "governs_live": 1,
+        "governs_retired": 1,
+        "name": "Chose dec:a3",
+        "shapes": [
+         "Capability"
+        ]
+       }
+      ],
+      "unexplored": {
+       "because": [],
+       "decision_id": "dec:p7",
+       "name": "Chose dec:p7",
+       "score": 0
+      },
+      "unranked_pool": 5
+     }
+    },
+    {
+     "label": "what_next, limit 0",
+     "tool": "what_next",
+     "args": {
+      "limit": 0
+     },
+     "reply": {
+      "marked": [],
+      "not_shown": 8,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 5 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 9,
+      "ranked": [],
+      "rotation": 4,
+      "shaping": [],
+      "unexplored": {
+       "because": [],
+       "decision_id": "dec:p7",
+       "name": "Chose dec:p7",
+       "score": 0
+      },
+      "unranked_pool": 5
+     }
+    },
+    {
+     "label": "what_next, limit 1",
+     "tool": "what_next",
+     "args": {
+      "limit": 1
+     },
+     "reply": {
+      "marked": [],
+      "not_shown": 7,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 5 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 9,
+      "ranked": [
+       {
+        "because": [
+         "3 node(s) are governed by it",
+         "1 of them are scheduled into an increment"
+        ],
+        "decision_id": "dec:p1",
+        "name": "Chose dec:p1",
+        "score": 5
+       }
+      ],
+      "rotation": 4,
+      "shaping": [
+       {
+        "decision_id": "dec:a1",
+        "governs_live": 3,
+        "governs_retired": 1,
+        "name": "Chose dec:a1",
+        "shapes": [
+         "Capability",
+         "Requirement"
+        ]
+       }
+      ],
+      "unexplored": {
+       "because": [],
+       "decision_id": "dec:p7",
+       "name": "Chose dec:p7",
+       "score": 0
+      },
+      "unranked_pool": 5
+     }
+    },
+    {
+     "label": "what_next, limit 2",
+     "tool": "what_next",
+     "args": {
+      "limit": 2
+     },
+     "reply": {
+      "marked": [],
+      "not_shown": 6,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 5 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 9,
+      "ranked": [
+       {
+        "because": [
+         "3 node(s) are governed by it",
+         "1 of them are scheduled into an increment"
+        ],
+        "decision_id": "dec:p1",
+        "name": "Chose dec:p1",
+        "score": 5
+       },
+       {
+        "because": [
+         "1 node(s) are governed by it",
+         "contradicts 1 accepted decision(s) — the design is inconsistent until this is settled"
+        ],
+        "decision_id": "dec:p2",
+        "name": "Chose dec:p2",
+        "score": 3
+       }
+      ],
+      "rotation": 4,
+      "shaping": [
+       {
+        "decision_id": "dec:a1",
+        "governs_live": 3,
+        "governs_retired": 1,
+        "name": "Chose dec:a1",
+        "shapes": [
+         "Capability",
+         "Requirement"
+        ]
+       },
+       {
+        "decision_id": "dec:a4",
+        "governs_live": 3,
+        "governs_retired": 0,
+        "name": "Chose dec:a4",
+        "shapes": [
+         "Capability",
+         "Decision"
+        ]
+       }
+      ],
+      "unexplored": {
+       "because": [],
+       "decision_id": "dec:p7",
+       "name": "Chose dec:p7",
+       "score": 0
+      },
+      "unranked_pool": 5
+     }
+    },
+    {
+     "label": "what_next, limit 10",
+     "tool": "what_next",
+     "args": {
+      "limit": 10
+     },
+     "reply": {
+      "marked": [],
+      "not_shown": 4,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 5 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 9,
+      "ranked": [
+       {
+        "because": [
+         "3 node(s) are governed by it",
+         "1 of them are scheduled into an increment"
+        ],
+        "decision_id": "dec:p1",
+        "name": "Chose dec:p1",
+        "score": 5
+       },
+       {
+        "because": [
+         "1 node(s) are governed by it",
+         "contradicts 1 accepted decision(s) — the design is inconsistent until this is settled"
+        ],
+        "decision_id": "dec:p2",
+        "name": "Chose dec:p2",
+        "score": 3
+       },
+       {
+        "because": [
+         "contradicts 1 accepted decision(s) — the design is inconsistent until this is settled"
+        ],
+        "decision_id": "dec:p3",
+        "name": "Chose dec:p3",
+        "score": 2
+       },
+       {
+        "because": [
+         "contradicts 1 settled requirement(s) — either the requirement is wrong or this is out of scope"
+        ],
+        "decision_id": "dec:p4",
+        "name": "Chose dec:p4",
+        "score": 2
+       }
+      ],
+      "rotation": 4,
+      "shaping": [
+       {
+        "decision_id": "dec:a1",
+        "governs_live": 3,
+        "governs_retired": 1,
+        "name": "Chose dec:a1",
+        "shapes": [
+         "Capability",
+         "Requirement"
+        ]
+       },
+       {
+        "decision_id": "dec:a4",
+        "governs_live": 3,
+        "governs_retired": 0,
+        "name": "Chose dec:a4",
+        "shapes": [
+         "Capability",
+         "Decision"
+        ]
+       },
+       {
+        "decision_id": "dec:a3",
+        "governs_live": 1,
+        "governs_retired": 1,
+        "name": "Chose dec:a3",
+        "shapes": [
+         "Capability"
+        ]
+       }
+      ],
+      "unexplored": {
+       "because": [],
+       "decision_id": "dec:p7",
+       "name": "Chose dec:p7",
+       "score": 0
+      },
+      "unranked_pool": 5
+     }
+    },
+    {
+     "label": "mark m1",
+     "tool": "authored_by",
+     "args": {
+      "from_id": "dec:m1",
+      "contributor_id": "who:owner",
+      "role": "approver"
+     },
+     "reply": {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:m1",
+      "graph_id": "reflow2",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     }
+    },
+    {
+     "label": "mark m2 through an agent",
+     "tool": "create_edge",
+     "args": {
+      "from_id": "dec:m2",
+      "to_id": "who:other",
+      "edge_type": "AUTHORED_BY",
+      "props": {
+       "roles": [
+        "approver"
+       ],
+       "approved_via": [
+        "who:agent"
+       ]
+      }
+     },
+     "reply": {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:m2",
+      "graph_id": "reflow2",
+      "properties": {
+       "approved_via": [
+        "who:agent"
+       ],
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:other"
+     }
+    },
+    {
+     "label": "the mark",
+     "tool": "get_node",
+     "args": {
+      "node_id": "dec:m2"
+     },
+     "reply": {
+      "node": {
+       "discontinued": false,
+       "graph_id": "reflow2",
+       "node_id": "dec:m2",
+       "node_type": "Decision",
+       "properties": {
+        "decision": "We chose dec:m2.",
+        "name": "Chose dec:m2",
+        "rationale": "Because dec:m2.",
+        "status": "proposed"
+       }
+      }
+     }
+    },
+    {
+     "label": "gaps",
+     "tool": "detect_gaps",
+     "args": {
+      "budget_chars": 10000000
+     },
+     "reply": {
+      "budget": {
+       "budget_chars": 10000000,
+       "chars": 7255,
+       "detail": "full",
+       "listed": 12,
+       "of": 12
+      },
+      "by_source": {
+       "build_without_verification": 1,
+       "concept_without_design": 1,
+       "quality_target_unstated": 1,
+       "unmotivated_capability": 4,
+       "unreviewed_ideas": 1,
+       "unsatisfied_requirement": 4
+      },
+      "count": 12,
+      "items": [
+       {
+        "affected_ids": [
+         "req:s1"
+        ],
+        "affected_total": 1,
+        "description": "The requirement “Need req:s1” has no capability delivering it — is it covered, deferred, or dropped?",
+        "evidence": "Requirement 'req:s1' (status=accepted, priority=medium) has 0 incoming SATISFIES; project has 4 capability(ies).",
+        "gap_source": "unsatisfied_requirement",
+        "id": "gap:4c4db77b0a9ab724",
+        "parks": true,
+        "scope": "project",
+        "severity": 0.6,
+        "suggested_depth": 2,
+        "title": "Nothing satisfies requirement “Need req:s1”"
+       },
+       {
+        "affected_ids": [
+         "req:s2"
+        ],
+        "affected_total": 1,
+        "description": "The requirement “Need req:s2” has no capability delivering it — is it covered, deferred, or dropped?",
+        "evidence": "Requirement 'req:s2' (status=accepted, priority=medium) has 0 incoming SATISFIES; project has 4 capability(ies).",
+        "gap_source": "unsatisfied_requirement",
+        "id": "gap:4c4dba7b0a9abc3d",
+        "parks": true,
+        "scope": "project",
+        "severity": 0.6,
+        "suggested_depth": 2,
+        "title": "Nothing satisfies requirement “Need req:s2”"
+       },
+       {
+        "affected_ids": [
+         "req:open"
+        ],
+        "affected_total": 1,
+        "description": "The requirement “Need req:open” has no capability delivering it — is it covered, deferred, or dropped?",
+        "evidence": "Requirement 'req:open' (status=proposed, priority=medium) has 0 incoming SATISFIES; project has 4 capability(ies).",
+        "gap_source": "unsatisfied_requirement",
+        "id": "gap:f8dfc1734bdf0adc",
+        "parks": true,
+        "scope": "project",
+        "severity": 0.6,
+        "suggested_depth": 2,
+        "title": "Nothing satisfies requirement “Need req:open”"
+       },
+       {
+        "affected_ids": [
+         "cap:g3"
+        ],
+        "affected_total": 1,
+        "description": "“Does cap:g3” satisfies no requirement — what need does it serve, or should it go?",
+        "evidence": "Capability 'cap:g3' (provenance=authored) has 0 outgoing SATISFIES; project has 5 requirement(s).",
+        "gap_source": "unmotivated_capability",
+        "id": "gap:4be386fb41b33c28",
+        "scope": "capability",
+        "severity": 0.55,
+        "suggested_depth": 2,
+        "title": "Nothing asked for capability “Does cap:g3”"
+       },
+       {
+        "affected_ids": [
+         "cap:g2"
+        ],
+        "affected_total": 1,
+        "description": "“Does cap:g2” satisfies no requirement — what need does it serve, or should it go?",
+        "evidence": "Capability 'cap:g2' (provenance=authored) has 0 outgoing SATISFIES; project has 5 requirement(s).",
+        "gap_source": "unmotivated_capability",
+        "id": "gap:4be387fb41b33ddb",
+        "scope": "capability",
+        "severity": 0.55,
+        "suggested_depth": 2,
+        "title": "Nothing asked for capability “Does cap:g2”"
+       },
+       {
+        "affected_ids": [
+         "cap:g1"
+        ],
+        "affected_total": 1,
+        "description": "“Does cap:g1” satisfies no requirement — what need does it serve, or should it go?",
+        "evidence": "Capability 'cap:g1' (provenance=authored) has 0 outgoing SATISFIES; project has 5 requirement(s).",
+        "gap_source": "unmotivated_capability",
+        "id": "gap:4be388fb41b33f8e",
+        "scope": "capability",
+        "severity": 0.55,
+        "suggested_depth": 2,
+        "title": "Nothing asked for capability “Does cap:g1”"
+       },
+       {
+        "affected_ids": [
+         "cap:g0"
+        ],
+        "affected_total": 1,
+        "description": "“Does cap:g0” satisfies no requirement — what need does it serve, or should it go?",
+        "evidence": "Capability 'cap:g0' (provenance=authored) has 0 outgoing SATISFIES; project has 5 requirement(s).",
+        "gap_source": "unmotivated_capability",
+        "id": "gap:4be389fb41b34141",
+        "scope": "capability",
+        "severity": 0.55,
+        "suggested_depth": 2,
+        "title": "Nothing asked for capability “Does cap:g0”"
+       },
+       {
+        "affected_ids": [
+         "req:deferred"
+        ],
+        "affected_total": 1,
+        "description": "The requirement “Need req:deferred” is DEFERRED and nothing delivers it. That is consistent rather than contradictory — the parking is why nothing satisfies it. The open question is whether the parking still holds: is it still deferred, or is it time to schedule it?",
+        "evidence": "Requirement 'req:deferred' (status=deferred, priority=medium) has 0 incoming SATISFIES; project has 4 capability(ies).",
+        "gap_source": "unsatisfied_requirement",
+        "id": "gap:4f4a5bc24a8e1277",
+        "parks": true,
+        "scope": "project",
+        "severity": 0.3,
+        "suggested_depth": 2,
+        "title": "Requirement “Need req:deferred” is parked — is it still?"
+       },
+       {
+        "affected_ids": [
+         "dec:m1",
+         "dec:m2",
+         "dec:p1"
+        ],
+        "affected_total": 3,
+        "description": "3 proposed decision(s) carry no relation to any other node and no note saying the relations were reviewed — so a search that lands on one returns it alone, and the reasoning it belongs to is not reachable from it. Relate the ones that are genuinely related with review_relations, and use the same call to record a note where nothing is honestly related. Do NOT draw an edge to clear this finding: a false neighbour is worse than a missing one, because anything that searches by neighbourhood repeats it.",
+        "evidence": "3 of 9 proposed Decision(s) have no inference-layer relation in either direction and no `no_relation_note`; decision points with 2+ registered alternatives and parked nodes are excluded.",
+        "gap_source": "unreviewed_ideas",
+        "id": "gap:baa3d7b03a08dedb",
+        "parks": true,
+        "scope": "project",
+        "severity": 0.3,
+        "suggested_depth": 2,
+        "title": "3 of 9 open idea(s) connect to nothing"
+       },
+       {
+        "affected_ids": [],
+        "affected_total": 0,
+        "description": "You've defined what it does, but nothing about how it's structured into buildable parts.",
+        "evidence": "5 requirement(s) + 4 capability(ies) exist; 0 Components, 0 Flows.",
+        "gap_source": "concept_without_design",
+        "id": "gap:2d737d76ea63d8f1",
+        "scope": "phase",
+        "severity": 0.7,
+        "suggested_depth": 3,
+        "title": "Concept defined, but no structure yet"
+       },
+       {
+        "affected_ids": [],
+        "affected_total": 0,
+        "description": "There's a design/build, but no way to confirm any of it actually works.",
+        "evidence": "0 artifact(s) + 4 capability(ies) exist; 0 Verifications.",
+        "gap_source": "build_without_verification",
+        "id": "gap:bc81dfeb33d59e0e",
+        "scope": "phase",
+        "severity": 0.65,
+        "suggested_depth": 2,
+        "title": "Nothing confirms it works"
+       },
+       {
+        "affected_ids": [],
+        "affected_total": 0,
+        "description": "No accepted decision records which quality attribute this system is built for, and the answer changes how it should be structured. Ask it EARLY — asking is cheap, and the cost of asking late is reworking services that are already built. The four pull apart: performance wants the least chatter across boundaries; reliability wants no single part everything depends on, and may deliberately put the same function in two places; maintainability wants the things that change together to live together; security wants boundaries that follow trust and data classification rather than coupling. Grouping the parts without answering this silently optimises for performance. Record the answer with `set_quality_target` on the decision that says so, accept that decision, and link what it shapes with `governed_by`. 🛑 NOT KNOWING YET IS A FINE ANSWER, and the way to record it is a PROPOSED decision naming the candidate you lean toward — never `acknowledge_gaps`, which silences this permanently and for every capability added afterwards, so a deferral accepted that way never comes back.",
+        "evidence": "0 accepted Decision(s) carry a `quality_target`; 0 proposed one(s) do. Project has 4 capability(ies) and 5 requirement(s). The property has NO DEFAULT, so absence counts designs nobody asked rather than designs that answered; a proposed target counts as WEIGHED BUT NOT SETTLED, which is why this reads differently from silence.",
+        "gap_source": "quality_target_unstated",
+        "id": "gap:5e690a94ea4c365c",
+        "scope": "project",
+        "severity": 0.55,
+        "suggested_depth": 3,
+        "title": "Nothing says what this design is FOR — the quality attribute is unstated"
+       }
+      ],
+      "parks_route": "IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole."
+     }
+    },
+    {
+     "label": "a review record",
+     "tool": "acknowledge_gaps",
+     "args": {
+      "gaps": [
+       {
+        "gap_id": "gap:4c4db77b0a9ab724",
+        "reason": "Deliberate.",
+        "approver": "who:owner"
+       }
+      ]
+     },
+     "reply": {
+      "applied": true,
+      "items": [
+       {
+        "decision_id": "decision:ack:4c4db77b0a9ab724"
+       }
+      ],
+      "written": 1
+     }
+    },
+    {
+     "label": "govern by a review record",
+     "tool": "create_edge",
+     "args": {
+      "from_id": "cap:g3",
+      "to_id": "dec:p1",
+      "edge_type": "GOVERNED_BY"
+     },
+     "reply": {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "cap:g3",
+      "graph_id": "reflow2",
+      "properties": {},
+      "to_id": "dec:p1"
+     }
+    },
+    {
+     "label": "what_next",
+     "tool": "what_next",
+     "args": {},
+     "reply": {
+      "marked": [
+       {
+        "acted_through": [],
+        "acted_through_note": "no agent known",
+        "approver_id": "who:owner",
+        "decision_id": "dec:m1",
+        "name": "Chose dec:m1"
+       },
+       {
+        "acted_through": [
+         "who:agent"
+        ],
+        "approver_id": "who:other",
+        "decision_id": "dec:m2",
+        "name": "Chose dec:m2"
+       }
+      ],
+      "not_shown": 2,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 3 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 9,
+      "ranked": [
+       {
+        "because": [
+         "4 node(s) are governed by it",
+         "1 of them are scheduled into an increment"
+        ],
+        "decision_id": "dec:p1",
+        "name": "Chose dec:p1",
+        "score": 6
+       },
+       {
+        "because": [
+         "1 node(s) are governed by it",
+         "contradicts 1 accepted decision(s) — the design is inconsistent until this is settled"
+        ],
+        "decision_id": "dec:p2",
+        "name": "Chose dec:p2",
+        "score": 3
+       },
+       {
+        "because": [
+         "contradicts 1 accepted decision(s) — the design is inconsistent until this is settled"
+        ],
+        "decision_id": "dec:p3",
+        "name": "Chose dec:p3",
+        "score": 2
+       },
+       {
+        "because": [
+         "contradicts 1 settled requirement(s) — either the requirement is wrong or this is out of scope"
+        ],
+        "decision_id": "dec:p4",
+        "name": "Chose dec:p4",
+        "score": 2
+       }
+      ],
+      "rotation": 4,
+      "shaping": [
+       {
+        "decision_id": "dec:a1",
+        "governs_live": 3,
+        "governs_retired": 1,
+        "name": "Chose dec:a1",
+        "shapes": [
+         "Capability",
+         "Requirement"
+        ]
+       },
+       {
+        "decision_id": "dec:a4",
+        "governs_live": 3,
+        "governs_retired": 0,
+        "name": "Chose dec:a4",
+        "shapes": [
+         "Capability",
+         "Decision"
+        ]
+       },
+       {
+        "decision_id": "dec:a3",
+        "governs_live": 1,
+        "governs_retired": 1,
+        "name": "Chose dec:a3",
+        "shapes": [
+         "Capability"
+        ]
+       }
+      ],
+      "unexplored": {
+       "because": [],
+       "decision_id": "dec:p6",
+       "name": "Chose dec:p6",
+       "score": 0
+      },
+      "unranked_pool": 3
+     }
+    },
+    {
+     "label": "what_next, limit 0",
+     "tool": "what_next",
+     "args": {
+      "limit": 0
+     },
+     "reply": {
+      "marked": [
+       {
+        "acted_through": [],
+        "acted_through_note": "no agent known",
+        "approver_id": "who:owner",
+        "decision_id": "dec:m1",
+        "name": "Chose dec:m1"
+       },
+       {
+        "acted_through": [
+         "who:agent"
+        ],
+        "approver_id": "who:other",
+        "decision_id": "dec:m2",
+        "name": "Chose dec:m2"
+       }
+      ],
+      "not_shown": 6,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 3 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 9,
+      "ranked": [],
+      "rotation": 4,
+      "shaping": [],
+      "unexplored": {
+       "because": [],
+       "decision_id": "dec:p6",
+       "name": "Chose dec:p6",
+       "score": 0
+      },
+      "unranked_pool": 3
+     }
+    },
+    {
+     "label": "what_next, limit 1",
+     "tool": "what_next",
+     "args": {
+      "limit": 1
+     },
+     "reply": {
+      "marked": [
+       {
+        "acted_through": [],
+        "acted_through_note": "no agent known",
+        "approver_id": "who:owner",
+        "decision_id": "dec:m1",
+        "name": "Chose dec:m1"
+       },
+       {
+        "acted_through": [
+         "who:agent"
+        ],
+        "approver_id": "who:other",
+        "decision_id": "dec:m2",
+        "name": "Chose dec:m2"
+       }
+      ],
+      "not_shown": 5,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 3 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 9,
+      "ranked": [
+       {
+        "because": [
+         "4 node(s) are governed by it",
+         "1 of them are scheduled into an increment"
+        ],
+        "decision_id": "dec:p1",
+        "name": "Chose dec:p1",
+        "score": 6
+       }
+      ],
+      "rotation": 4,
+      "shaping": [
+       {
+        "decision_id": "dec:a1",
+        "governs_live": 3,
+        "governs_retired": 1,
+        "name": "Chose dec:a1",
+        "shapes": [
+         "Capability",
+         "Requirement"
+        ]
+       }
+      ],
+      "unexplored": {
+       "because": [],
+       "decision_id": "dec:p6",
+       "name": "Chose dec:p6",
+       "score": 0
+      },
+      "unranked_pool": 3
+     }
+    },
+    {
+     "label": "what_next, limit 2",
+     "tool": "what_next",
+     "args": {
+      "limit": 2
+     },
+     "reply": {
+      "marked": [
+       {
+        "acted_through": [],
+        "acted_through_note": "no agent known",
+        "approver_id": "who:owner",
+        "decision_id": "dec:m1",
+        "name": "Chose dec:m1"
+       },
+       {
+        "acted_through": [
+         "who:agent"
+        ],
+        "approver_id": "who:other",
+        "decision_id": "dec:m2",
+        "name": "Chose dec:m2"
+       }
+      ],
+      "not_shown": 4,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 3 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 9,
+      "ranked": [
+       {
+        "because": [
+         "4 node(s) are governed by it",
+         "1 of them are scheduled into an increment"
+        ],
+        "decision_id": "dec:p1",
+        "name": "Chose dec:p1",
+        "score": 6
+       },
+       {
+        "because": [
+         "1 node(s) are governed by it",
+         "contradicts 1 accepted decision(s) — the design is inconsistent until this is settled"
+        ],
+        "decision_id": "dec:p2",
+        "name": "Chose dec:p2",
+        "score": 3
+       }
+      ],
+      "rotation": 4,
+      "shaping": [
+       {
+        "decision_id": "dec:a1",
+        "governs_live": 3,
+        "governs_retired": 1,
+        "name": "Chose dec:a1",
+        "shapes": [
+         "Capability",
+         "Requirement"
+        ]
+       },
+       {
+        "decision_id": "dec:a4",
+        "governs_live": 3,
+        "governs_retired": 0,
+        "name": "Chose dec:a4",
+        "shapes": [
+         "Capability",
+         "Decision"
+        ]
+       }
+      ],
+      "unexplored": {
+       "because": [],
+       "decision_id": "dec:p6",
+       "name": "Chose dec:p6",
+       "score": 0
+      },
+      "unranked_pool": 3
+     }
+    },
+    {
+     "label": "what_next, limit 10",
+     "tool": "what_next",
+     "args": {
+      "limit": 10
+     },
+     "reply": {
+      "marked": [
+       {
+        "acted_through": [],
+        "acted_through_note": "no agent known",
+        "approver_id": "who:owner",
+        "decision_id": "dec:m1",
+        "name": "Chose dec:m1"
+       },
+       {
+        "acted_through": [
+         "who:agent"
+        ],
+        "approver_id": "who:other",
+        "decision_id": "dec:m2",
+        "name": "Chose dec:m2"
+       }
+      ],
+      "not_shown": 2,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 3 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 9,
+      "ranked": [
+       {
+        "because": [
+         "4 node(s) are governed by it",
+         "1 of them are scheduled into an increment"
+        ],
+        "decision_id": "dec:p1",
+        "name": "Chose dec:p1",
+        "score": 6
+       },
+       {
+        "because": [
+         "1 node(s) are governed by it",
+         "contradicts 1 accepted decision(s) — the design is inconsistent until this is settled"
+        ],
+        "decision_id": "dec:p2",
+        "name": "Chose dec:p2",
+        "score": 3
+       },
+       {
+        "because": [
+         "contradicts 1 accepted decision(s) — the design is inconsistent until this is settled"
+        ],
+        "decision_id": "dec:p3",
+        "name": "Chose dec:p3",
+        "score": 2
+       },
+       {
+        "because": [
+         "contradicts 1 settled requirement(s) — either the requirement is wrong or this is out of scope"
+        ],
+        "decision_id": "dec:p4",
+        "name": "Chose dec:p4",
+        "score": 2
+       }
+      ],
+      "rotation": 4,
+      "shaping": [
+       {
+        "decision_id": "dec:a1",
+        "governs_live": 3,
+        "governs_retired": 1,
+        "name": "Chose dec:a1",
+        "shapes": [
+         "Capability",
+         "Requirement"
+        ]
+       },
+       {
+        "decision_id": "dec:a4",
+        "governs_live": 3,
+        "governs_retired": 0,
+        "name": "Chose dec:a4",
+        "shapes": [
+         "Capability",
+         "Decision"
+        ]
+       },
+       {
+        "decision_id": "dec:a3",
+        "governs_live": 1,
+        "governs_retired": 1,
+        "name": "Chose dec:a3",
+        "shapes": [
+         "Capability"
+        ]
+       }
+      ],
+      "unexplored": {
+       "because": [],
+       "decision_id": "dec:p6",
+       "name": "Chose dec:p6",
+       "score": 0
+      },
+      "unranked_pool": 3
+     }
+    },
+    {
+     "label": "settle a1's rival",
+     "tool": "set_decision_status",
+     "args": {
+      "decision_id": "dec:p7",
+      "status": "accepted",
+      "approver": "who:owner"
+     },
+     "reply": {
+      "graph_id": "reflow2",
+      "node_id": "dec:p7",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:p7.",
+       "name": "Chose dec:p7",
+       "rationale": "Because dec:p7.",
+       "status": "accepted"
+      }
+     }
+    },
+    {
+     "label": "what_next, rotated",
+     "tool": "what_next",
+     "args": {},
+     "reply": {
+      "marked": [
+       {
+        "acted_through": [],
+        "acted_through_note": "no agent known",
+        "approver_id": "who:owner",
+        "decision_id": "dec:m1",
+        "name": "Chose dec:m1"
+       },
+       {
+        "acted_through": [
+         "who:agent"
+        ],
+        "approver_id": "who:other",
+        "decision_id": "dec:m2",
+        "name": "Chose dec:m2"
+       }
+      ],
+      "not_shown": 1,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 2 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 8,
+      "ranked": [
+       {
+        "because": [
+         "4 node(s) are governed by it",
+         "1 of them are scheduled into an increment"
+        ],
+        "decision_id": "dec:p1",
+        "name": "Chose dec:p1",
+        "score": 6
+       },
+       {
+        "because": [
+         "1 node(s) are governed by it",
+         "contradicts 1 accepted decision(s) — the design is inconsistent until this is settled"
+        ],
+        "decision_id": "dec:p2",
+        "name": "Chose dec:p2",
+        "score": 3
+       },
+       {
+        "because": [
+         "contradicts 1 accepted decision(s) — the design is inconsistent until this is settled"
+        ],
+        "decision_id": "dec:p3",
+        "name": "Chose dec:p3",
+        "score": 2
+       },
+       {
+        "because": [
+         "contradicts 1 settled requirement(s) — either the requirement is wrong or this is out of scope"
+        ],
+        "decision_id": "dec:p4",
+        "name": "Chose dec:p4",
+        "score": 2
+       }
+      ],
+      "rotation": 5,
+      "shaping": [
+       {
+        "decision_id": "dec:a1",
+        "governs_live": 3,
+        "governs_retired": 1,
+        "name": "Chose dec:a1",
+        "shapes": [
+         "Capability",
+         "Requirement"
+        ]
+       },
+       {
+        "decision_id": "dec:a4",
+        "governs_live": 3,
+        "governs_retired": 0,
+        "name": "Chose dec:a4",
+        "shapes": [
+         "Capability",
+         "Decision"
+        ]
+       },
+       {
+        "decision_id": "dec:a3",
+        "governs_live": 1,
+        "governs_retired": 1,
+        "name": "Chose dec:a3",
+        "shapes": [
+         "Capability"
+        ]
+       }
+      ],
+      "unexplored": {
+       "because": [],
+       "decision_id": "dec:p6",
+       "name": "Chose dec:p6",
+       "score": 0
+      },
+      "unranked_pool": 2
+     }
+    }
+   ]
+  },
+  {
+   "design": "withdrawn",
+   "export": {
+    "content_hash": "sha256:d91ec173cec1a71c53393f5a948cc8ce5d5bdf4eb0450f1ec00110e63796ef6f",
+    "edges": [
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:a1",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:wa",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:wd",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "CONTRADICTS",
+      "from_id": "dec:p2",
+      "properties": {
+       "alignment": "opposing",
+       "evidence": "They clash."
+      },
+      "to_id": "dec:wa"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "cap:x",
+      "properties": {},
+      "to_id": "dec:a1"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "cap:x",
+      "properties": {},
+      "to_id": "dec:p3"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "cap:x",
+      "properties": {},
+      "to_id": "dec:wa"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "dec:wp",
+      "properties": {},
+      "to_id": "dec:a1"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "dec:wp",
+      "properties": {},
+      "to_id": "dec:p1"
+     },
+     {
+      "edge_type": "OBSOLETES",
+      "from_id": "dec:wd",
+      "properties": {},
+      "to_id": "dec:wa"
+     },
+     {
+      "edge_type": "OBSOLETES",
+      "from_id": "dec:wd",
+      "properties": {},
+      "to_id": "dec:wp"
+     }
+    ],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "cap:x",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:x.",
+       "name": "Does cap:x",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "who:other",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Other"
+      }
+     },
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Owner"
+      }
+     },
+     {
+      "node_id": "dec:a1",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:a1.",
+       "name": "Chose dec:a1",
+       "rationale": "Because dec:a1.",
+       "status": "accepted"
+      }
+     },
+     {
+      "node_id": "dec:p1",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:p1.",
+       "name": "Chose dec:p1",
+       "rationale": "Because dec:p1.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:p2",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:p2.",
+       "name": "Chose dec:p2",
+       "rationale": "Because dec:p2.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:p3",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:p3.",
+       "name": "Chose dec:p3",
+       "rationale": "Because dec:p3.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:p4",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:p4.",
+       "name": "Chose dec:p4",
+       "rationale": "Because dec:p4.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:wa",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:wa.",
+       "name": "Chose dec:wa",
+       "rationale": "Because dec:wa.",
+       "status": "accepted"
+      }
+     },
+     {
+      "node_id": "dec:wd",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:wd.",
+       "name": "Chose dec:wd",
+       "rationale": "Because dec:wd.",
+       "status": "accepted"
+      }
+     },
+     {
+      "node_id": "dec:wp",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:wp.",
+       "name": "Chose dec:wp",
+       "rationale": "Because dec:wp.",
+       "status": "proposed"
+      }
+     }
+    ]
+   },
+   "calls": [
+    {
+     "label": "what_next",
+     "tool": "what_next",
+     "args": {},
+     "reply": {
+      "marked": [],
+      "not_shown": 1,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 2 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 5,
+      "ranked": [
+       {
+        "because": [
+         "contradicts 1 accepted decision(s) — the design is inconsistent until this is settled"
+        ],
+        "decision_id": "dec:p2",
+        "name": "Chose dec:p2",
+        "score": 2
+       },
+       {
+        "because": [
+         "1 node(s) are governed by it"
+        ],
+        "decision_id": "dec:p1",
+        "name": "Chose dec:p1",
+        "score": 1
+       },
+       {
+        "because": [
+         "1 node(s) are governed by it"
+        ],
+        "decision_id": "dec:p3",
+        "name": "Chose dec:p3",
+        "score": 1
+       }
+      ],
+      "rotation": 3,
+      "shaping": [
+       {
+        "decision_id": "dec:a1",
+        "governs_live": 2,
+        "governs_retired": 0,
+        "name": "Chose dec:a1",
+        "shapes": [
+         "Capability",
+         "Decision"
+        ]
+       },
+       {
+        "decision_id": "dec:wa",
+        "governs_live": 1,
+        "governs_retired": 0,
+        "name": "Chose dec:wa",
+        "shapes": [
+         "Capability"
+        ]
+       }
+      ],
+      "unexplored": {
+       "because": [],
+       "decision_id": "dec:wp",
+       "name": "Chose dec:wp",
+       "score": 0
+      },
+      "unranked_pool": 2
+     }
+    },
+    {
+     "label": "what_next, limit 0",
+     "tool": "what_next",
+     "args": {
+      "limit": 0
+     },
+     "reply": {
+      "marked": [],
+      "not_shown": 4,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 2 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 5,
+      "ranked": [],
+      "rotation": 3,
+      "shaping": [],
+      "unexplored": {
+       "because": [],
+       "decision_id": "dec:wp",
+       "name": "Chose dec:wp",
+       "score": 0
+      },
+      "unranked_pool": 2
+     }
+    },
+    {
+     "label": "what_next, limit 1",
+     "tool": "what_next",
+     "args": {
+      "limit": 1
+     },
+     "reply": {
+      "marked": [],
+      "not_shown": 3,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 2 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 5,
+      "ranked": [
+       {
+        "because": [
+         "contradicts 1 accepted decision(s) — the design is inconsistent until this is settled"
+        ],
+        "decision_id": "dec:p2",
+        "name": "Chose dec:p2",
+        "score": 2
+       }
+      ],
+      "rotation": 3,
+      "shaping": [
+       {
+        "decision_id": "dec:a1",
+        "governs_live": 2,
+        "governs_retired": 0,
+        "name": "Chose dec:a1",
+        "shapes": [
+         "Capability",
+         "Decision"
+        ]
+       }
+      ],
+      "unexplored": {
+       "because": [],
+       "decision_id": "dec:wp",
+       "name": "Chose dec:wp",
+       "score": 0
+      },
+      "unranked_pool": 2
+     }
+    },
+    {
+     "label": "what_next, limit 2",
+     "tool": "what_next",
+     "args": {
+      "limit": 2
+     },
+     "reply": {
+      "marked": [],
+      "not_shown": 2,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 2 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 5,
+      "ranked": [
+       {
+        "because": [
+         "contradicts 1 accepted decision(s) — the design is inconsistent until this is settled"
+        ],
+        "decision_id": "dec:p2",
+        "name": "Chose dec:p2",
+        "score": 2
+       },
+       {
+        "because": [
+         "1 node(s) are governed by it"
+        ],
+        "decision_id": "dec:p1",
+        "name": "Chose dec:p1",
+        "score": 1
+       }
+      ],
+      "rotation": 3,
+      "shaping": [
+       {
+        "decision_id": "dec:a1",
+        "governs_live": 2,
+        "governs_retired": 0,
+        "name": "Chose dec:a1",
+        "shapes": [
+         "Capability",
+         "Decision"
+        ]
+       },
+       {
+        "decision_id": "dec:wa",
+        "governs_live": 1,
+        "governs_retired": 0,
+        "name": "Chose dec:wa",
+        "shapes": [
+         "Capability"
+        ]
+       }
+      ],
+      "unexplored": {
+       "because": [],
+       "decision_id": "dec:wp",
+       "name": "Chose dec:wp",
+       "score": 0
+      },
+      "unranked_pool": 2
+     }
+    },
+    {
+     "label": "what_next, limit 10",
+     "tool": "what_next",
+     "args": {
+      "limit": 10
+     },
+     "reply": {
+      "marked": [],
+      "not_shown": 1,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 2 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 5,
+      "ranked": [
+       {
+        "because": [
+         "contradicts 1 accepted decision(s) — the design is inconsistent until this is settled"
+        ],
+        "decision_id": "dec:p2",
+        "name": "Chose dec:p2",
+        "score": 2
+       },
+       {
+        "because": [
+         "1 node(s) are governed by it"
+        ],
+        "decision_id": "dec:p1",
+        "name": "Chose dec:p1",
+        "score": 1
+       },
+       {
+        "because": [
+         "1 node(s) are governed by it"
+        ],
+        "decision_id": "dec:p3",
+        "name": "Chose dec:p3",
+        "score": 1
+       }
+      ],
+      "rotation": 3,
+      "shaping": [
+       {
+        "decision_id": "dec:a1",
+        "governs_live": 2,
+        "governs_retired": 0,
+        "name": "Chose dec:a1",
+        "shapes": [
+         "Capability",
+         "Decision"
+        ]
+       },
+       {
+        "decision_id": "dec:wa",
+        "governs_live": 1,
+        "governs_retired": 0,
+        "name": "Chose dec:wa",
+        "shapes": [
+         "Capability"
+        ]
+       }
+      ],
+      "unexplored": {
+       "because": [],
+       "decision_id": "dec:wp",
+       "name": "Chose dec:wp",
+       "score": 0
+      },
+      "unranked_pool": 2
+     }
+    }
+   ]
+  },
+  {
+   "design": "withdrawn, without them",
+   "export": {
+    "content_hash": "sha256:2ffdb6bfe6ddc9485bcaad1c96d2a42f83db368b422e3f7504227103ea068ae6",
+    "edges": [
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:a1",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:wd",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "cap:x",
+      "properties": {},
+      "to_id": "dec:a1"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "cap:x",
+      "properties": {},
+      "to_id": "dec:p3"
+     }
+    ],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "cap:x",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:x.",
+       "name": "Does cap:x",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "who:other",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Other"
+      }
+     },
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Owner"
+      }
+     },
+     {
+      "node_id": "dec:a1",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:a1.",
+       "name": "Chose dec:a1",
+       "rationale": "Because dec:a1.",
+       "status": "accepted"
+      }
+     },
+     {
+      "node_id": "dec:p1",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:p1.",
+       "name": "Chose dec:p1",
+       "rationale": "Because dec:p1.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:p2",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:p2.",
+       "name": "Chose dec:p2",
+       "rationale": "Because dec:p2.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:p3",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:p3.",
+       "name": "Chose dec:p3",
+       "rationale": "Because dec:p3.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:p4",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:p4.",
+       "name": "Chose dec:p4",
+       "rationale": "Because dec:p4.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:wd",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:wd.",
+       "name": "Chose dec:wd",
+       "rationale": "Because dec:wd.",
+       "status": "accepted"
+      }
+     }
+    ]
+   },
+   "calls": [
+    {
+     "label": "what_next",
+     "tool": "what_next",
+     "args": {},
+     "reply": {
+      "marked": [],
+      "not_shown": 2,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 3 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 4,
+      "ranked": [
+       {
+        "because": [
+         "1 node(s) are governed by it"
+        ],
+        "decision_id": "dec:p3",
+        "name": "Chose dec:p3",
+        "score": 1
+       }
+      ],
+      "rotation": 2,
+      "shaping": [
+       {
+        "decision_id": "dec:a1",
+        "governs_live": 1,
+        "governs_retired": 0,
+        "name": "Chose dec:a1",
+        "shapes": [
+         "Capability"
+        ]
+       }
+      ],
+      "unexplored": {
+       "because": [],
+       "decision_id": "dec:p4",
+       "name": "Chose dec:p4",
+       "score": 0
+      },
+      "unranked_pool": 3
+     }
+    },
+    {
+     "label": "what_next, limit 0",
+     "tool": "what_next",
+     "args": {
+      "limit": 0
+     },
+     "reply": {
+      "marked": [],
+      "not_shown": 3,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 3 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 4,
+      "ranked": [],
+      "rotation": 2,
+      "shaping": [],
+      "unexplored": {
+       "because": [],
+       "decision_id": "dec:p4",
+       "name": "Chose dec:p4",
+       "score": 0
+      },
+      "unranked_pool": 3
+     }
+    },
+    {
+     "label": "what_next, limit 1",
+     "tool": "what_next",
+     "args": {
+      "limit": 1
+     },
+     "reply": {
+      "marked": [],
+      "not_shown": 2,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 3 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 4,
+      "ranked": [
+       {
+        "because": [
+         "1 node(s) are governed by it"
+        ],
+        "decision_id": "dec:p3",
+        "name": "Chose dec:p3",
+        "score": 1
+       }
+      ],
+      "rotation": 2,
+      "shaping": [
+       {
+        "decision_id": "dec:a1",
+        "governs_live": 1,
+        "governs_retired": 0,
+        "name": "Chose dec:a1",
+        "shapes": [
+         "Capability"
+        ]
+       }
+      ],
+      "unexplored": {
+       "because": [],
+       "decision_id": "dec:p4",
+       "name": "Chose dec:p4",
+       "score": 0
+      },
+      "unranked_pool": 3
+     }
+    },
+    {
+     "label": "what_next, limit 2",
+     "tool": "what_next",
+     "args": {
+      "limit": 2
+     },
+     "reply": {
+      "marked": [],
+      "not_shown": 2,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 3 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 4,
+      "ranked": [
+       {
+        "because": [
+         "1 node(s) are governed by it"
+        ],
+        "decision_id": "dec:p3",
+        "name": "Chose dec:p3",
+        "score": 1
+       }
+      ],
+      "rotation": 2,
+      "shaping": [
+       {
+        "decision_id": "dec:a1",
+        "governs_live": 1,
+        "governs_retired": 0,
+        "name": "Chose dec:a1",
+        "shapes": [
+         "Capability"
+        ]
+       }
+      ],
+      "unexplored": {
+       "because": [],
+       "decision_id": "dec:p4",
+       "name": "Chose dec:p4",
+       "score": 0
+      },
+      "unranked_pool": 3
+     }
+    },
+    {
+     "label": "what_next, limit 10",
+     "tool": "what_next",
+     "args": {
+      "limit": 10
+     },
+     "reply": {
+      "marked": [],
+      "not_shown": 2,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 3 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 4,
+      "ranked": [
+       {
+        "because": [
+         "1 node(s) are governed by it"
+        ],
+        "decision_id": "dec:p3",
+        "name": "Chose dec:p3",
+        "score": 1
+       }
+      ],
+      "rotation": 2,
+      "shaping": [
+       {
+        "decision_id": "dec:a1",
+        "governs_live": 1,
+        "governs_retired": 0,
+        "name": "Chose dec:a1",
+        "shapes": [
+         "Capability"
+        ]
+       }
+      ],
+      "unexplored": {
+       "because": [],
+       "decision_id": "dec:p4",
+       "name": "Chose dec:p4",
+       "score": 0
+      },
+      "unranked_pool": 3
+     }
+    }
+   ]
+  },
+  {
+   "design": "empty",
+   "export": {
+    "content_hash": "sha256:ab7286b0a616fa0b80343f6df1103248e0b5bcbf2c832d551b0c5ec3b5c9b8ad",
+    "edges": [],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "who:other",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Other"
+      }
+     },
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Owner"
+      }
+     }
+    ]
+   },
+   "calls": [
+    {
+     "label": "what_next",
+     "tool": "what_next",
+     "args": {},
+     "reply": {
+      "marked": [],
+      "not_shown": 0,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 0 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 0,
+      "ranked": [],
+      "rotation": 0,
+      "shaping": [],
+      "unexplored": null,
+      "unranked_pool": 0
+     }
+    },
+    {
+     "label": "what_next, limit 0",
+     "tool": "what_next",
+     "args": {
+      "limit": 0
+     },
+     "reply": {
+      "marked": [],
+      "not_shown": 0,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 0 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 0,
+      "ranked": [],
+      "rotation": 0,
+      "shaping": [],
+      "unexplored": null,
+      "unranked_pool": 0
+     }
+    },
+    {
+     "label": "what_next, limit 1",
+     "tool": "what_next",
+     "args": {
+      "limit": 1
+     },
+     "reply": {
+      "marked": [],
+      "not_shown": 0,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 0 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 0,
+      "ranked": [],
+      "rotation": 0,
+      "shaping": [],
+      "unexplored": null,
+      "unranked_pool": 0
+     }
+    },
+    {
+     "label": "what_next, limit 2",
+     "tool": "what_next",
+     "args": {
+      "limit": 2
+     },
+     "reply": {
+      "marked": [],
+      "not_shown": 0,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 0 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 0,
+      "ranked": [],
+      "rotation": 0,
+      "shaping": [],
+      "unexplored": null,
+      "unranked_pool": 0
+     }
+    },
+    {
+     "label": "what_next, limit 10",
+     "tool": "what_next",
+     "args": {
+      "limit": 10
+     },
+     "reply": {
+      "marked": [],
+      "not_shown": 0,
+      "note": "`marked` is your own word and is never reordered by the score. `ranked` covers only decisions you have NOT marked, because ranking your own marks back at you says nothing. `unexplored` is a DELIBERATE sample of the 0 open decision(s) that score zero — it is not the least important one, and a decision scoring zero means nothing in the graph points at it yet, never that it does not matter. The score is a rough guide, not a claim.",
+      "open_total": 0,
+      "ranked": [],
+      "rotation": 0,
+      "shaping": [],
+      "unexplored": null,
+      "unranked_pool": 0
+     }
+    }
+   ]
+  },
+  {
+   "design": "unclaimed",
+   "export": {
+    "content_hash": "sha256:ec1a8ff09b48dfeb87388b59269a04cf162f26ad67b9c3454074057f9fada1db",
+    "edges": [
+     {
+      "edge_type": "ABOUT_ENTITY",
+      "from_id": "tf:4",
+      "properties": {},
+      "to_id": "cmp:x"
+     },
+     {
+      "edge_type": "ABOUT_ENTITY",
+      "from_id": "tf:6",
+      "properties": {},
+      "to_id": "req:z"
+     },
+     {
+      "edge_type": "CHANGED",
+      "from_id": "chg:a",
+      "properties": {
+       "accepted_baseline": false
+      },
+      "to_id": "cmp:x"
+     },
+     {
+      "edge_type": "CHANGED",
+      "from_id": "chg:a",
+      "properties": {
+       "accepted_baseline": false
+      },
+      "to_id": "req:z"
+     },
+     {
+      "edge_type": "CHANGED",
+      "from_id": "chg:b",
+      "properties": {
+       "accepted_baseline": false
+      },
+      "to_id": "cmp:y"
+     },
+     {
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "cmp:x",
+      "properties": {},
+      "to_id": "tf:1"
+     },
+     {
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "cmp:x",
+      "properties": {},
+      "to_id": "tf:2"
+     },
+     {
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "cmp:x",
+      "properties": {},
+      "to_id": "tf:5"
+     },
+     {
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "cmp:x",
+      "properties": {},
+      "to_id": "tf:6"
+     },
+     {
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "cmp:y",
+      "properties": {},
+      "to_id": "tf:4"
+     },
+     {
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "cmp:y",
+      "properties": {},
+      "to_id": "tf:7"
+     },
+     {
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "req:z",
+      "properties": {},
+      "to_id": "tf:3"
+     },
+     {
+      "edge_type": "INVALIDATES",
+      "from_id": "chg:b",
+      "properties": {},
+      "to_id": "tf:5"
+     }
+    ],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "chg:a",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "refactor",
+       "description": "Changed x and z.",
+       "name": "Change a",
+       "rationale": "Because."
+      }
+     },
+     {
+      "node_id": "chg:b",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "refactor",
+       "description": "Closed 5.",
+       "name": "Change b",
+       "rationale": "Because."
+      }
+     },
+     {
+      "node_id": "chg:c",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "refactor",
+       "description": "Changed nothing.",
+       "name": "Change c",
+       "rationale": "Because."
+      }
+     },
+     {
+      "node_id": "cmp:x",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:x",
+       "provenance": "authored",
+       "purpose": "Holds cmp:x.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:y",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:y",
+       "provenance": "authored",
+       "purpose": "Holds cmp:y.",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "who:other",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Other"
+      }
+     },
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Owner"
+      }
+     },
+     {
+      "node_id": "req:z",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:z",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:z.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "tf:1",
+      "node_type": "TemporalFact",
+      "properties": {
+       "basis": "measured",
+       "fact_type": "finding",
+       "name": "Seen tf:1",
+       "statement": "It was seen tf:1.",
+       "subject_id": "cmp:x",
+       "valid_from": "2026-12-01"
+      }
+     },
+     {
+      "node_id": "tf:2",
+      "node_type": "TemporalFact",
+      "properties": {
+       "basis": "measured",
+       "fact_type": "finding",
+       "name": "Seen tf:2",
+       "statement": "It was seen tf:2.",
+       "subject_id": "cmp:x",
+       "valid_from": "2026-12-01",
+       "valid_to": "2026-12-05"
+      }
+     },
+     {
+      "node_id": "tf:3",
+      "node_type": "TemporalFact",
+      "properties": {
+       "basis": "measured",
+       "fact_type": "finding",
+       "name": "Seen tf:3",
+       "statement": "It was seen tf:3.",
+       "subject_id": "req:z",
+       "valid_from": "2026-12-02"
+      }
+     },
+     {
+      "node_id": "tf:4",
+      "node_type": "TemporalFact",
+      "properties": {
+       "basis": "measured",
+       "fact_type": "finding",
+       "name": "Seen tf:4",
+       "statement": "It was seen tf:4.",
+       "subject_id": "cmp:y",
+       "valid_from": "2026-12-03"
+      }
+     },
+     {
+      "node_id": "tf:5",
+      "node_type": "TemporalFact",
+      "properties": {
+       "basis": "measured",
+       "fact_type": "finding",
+       "name": "Seen tf:5",
+       "statement": "It was seen tf:5.",
+       "subject_id": "cmp:x",
+       "valid_from": "2026-12-04"
+      }
+     },
+     {
+      "node_id": "tf:6",
+      "node_type": "TemporalFact",
+      "properties": {
+       "basis": "measured",
+       "fact_type": "finding",
+       "name": "Seen tf:6",
+       "statement": "It was seen tf:6.",
+       "subject_id": "cmp:x"
+      }
+     },
+     {
+      "node_id": "tf:7",
+      "node_type": "TemporalFact",
+      "properties": {
+       "basis": "measured",
+       "fact_type": "finding",
+       "name": "Seen tf:7",
+       "statement": "It was seen tf:7.",
+       "subject_id": "cmp:y",
+       "valid_from": "2026-12-06"
+      }
+     }
+    ]
+   },
+   "calls": [
+    {
+     "label": "one change",
+     "tool": "unclaimed_findings",
+     "args": {
+      "change_event_ids": [
+       "chg:a"
+      ]
+     },
+     "reply": {
+      "candidates": [
+       {
+        "finding_id": "tf:1",
+        "name": "Seen tf:1",
+        "reached_via": [
+         "cmp:x"
+        ],
+        "valid_from": "2026-12-01"
+       },
+       {
+        "finding_id": "tf:3",
+        "name": "Seen tf:3",
+        "reached_via": [
+         "req:z"
+        ],
+        "valid_from": "2026-12-02"
+       },
+       {
+        "finding_id": "tf:4",
+        "name": "Seen tf:4",
+        "reached_via": [
+         "cmp:x"
+        ],
+        "valid_from": "2026-12-03"
+       },
+       {
+        "finding_id": "tf:6",
+        "name": "Seen tf:6",
+        "reached_via": [
+         "cmp:x",
+         "req:z"
+        ],
+        "valid_from": null
+       }
+      ],
+      "count": 4,
+      "subjects_examined": 2,
+      "unknown_events": []
+     }
+    },
+    {
+     "label": "two changes",
+     "tool": "unclaimed_findings",
+     "args": {
+      "change_event_ids": [
+       "chg:a",
+       "chg:b"
+      ]
+     },
+     "reply": {
+      "candidates": [
+       {
+        "finding_id": "tf:1",
+        "name": "Seen tf:1",
+        "reached_via": [
+         "cmp:x"
+        ],
+        "valid_from": "2026-12-01"
+       },
+       {
+        "finding_id": "tf:3",
+        "name": "Seen tf:3",
+        "reached_via": [
+         "req:z"
+        ],
+        "valid_from": "2026-12-02"
+       },
+       {
+        "finding_id": "tf:4",
+        "name": "Seen tf:4",
+        "reached_via": [
+         "cmp:x",
+         "cmp:y"
+        ],
+        "valid_from": "2026-12-03"
+       },
+       {
+        "finding_id": "tf:6",
+        "name": "Seen tf:6",
+        "reached_via": [
+         "cmp:x",
+         "req:z"
+        ],
+        "valid_from": null
+       },
+       {
+        "finding_id": "tf:7",
+        "name": "Seen tf:7",
+        "reached_via": [
+         "cmp:y"
+        ],
+        "valid_from": "2026-12-06"
+       }
+      ],
+      "count": 5,
+      "subjects_examined": 3,
+      "unknown_events": []
+     }
+    },
+    {
+     "label": "an unknown id",
+     "tool": "unclaimed_findings",
+     "args": {
+      "change_event_ids": [
+       "chg:a",
+       "chg:none",
+       "cmp:x"
+      ]
+     },
+     "reply": {
+      "candidates": [
+       {
+        "finding_id": "tf:1",
+        "name": "Seen tf:1",
+        "reached_via": [
+         "cmp:x"
+        ],
+        "valid_from": "2026-12-01"
+       },
+       {
+        "finding_id": "tf:3",
+        "name": "Seen tf:3",
+        "reached_via": [
+         "req:z"
+        ],
+        "valid_from": "2026-12-02"
+       },
+       {
+        "finding_id": "tf:4",
+        "name": "Seen tf:4",
+        "reached_via": [
+         "cmp:x"
+        ],
+        "valid_from": "2026-12-03"
+       },
+       {
+        "finding_id": "tf:6",
+        "name": "Seen tf:6",
+        "reached_via": [
+         "cmp:x",
+         "req:z"
+        ],
+        "valid_from": null
+       }
+      ],
+      "count": 4,
+      "subjects_examined": 2,
+      "unknown_events": [
+       "chg:none",
+       "cmp:x"
+      ]
+     }
+    },
+    {
+     "label": "nothing changed",
+     "tool": "unclaimed_findings",
+     "args": {
+      "change_event_ids": [
+       "chg:c"
+      ]
+     },
+     "reply": {
+      "candidates": [],
+      "count": 0,
+      "subjects_examined": 0,
+      "unknown_events": []
+     }
+    },
+    {
+     "label": "none",
+     "tool": "unclaimed_findings",
+     "args": {
+      "change_event_ids": []
+     },
+     "reply": {
+      "candidates": [],
+      "count": 0,
+      "subjects_examined": 0,
+      "unknown_events": []
+     }
+    },
+    {
+     "label": "the same twice",
+     "tool": "unclaimed_findings",
+     "args": {
+      "change_event_ids": [
+       "chg:b",
+       "chg:b"
+      ]
+     },
+     "reply": {
+      "candidates": [
+       {
+        "finding_id": "tf:4",
+        "name": "Seen tf:4",
+        "reached_via": [
+         "cmp:y"
+        ],
+        "valid_from": "2026-12-03"
+       },
+       {
+        "finding_id": "tf:7",
+        "name": "Seen tf:7",
+        "reached_via": [
+         "cmp:y"
+        ],
+        "valid_from": "2026-12-06"
+       }
+      ],
+      "count": 2,
+      "subjects_examined": 1,
+      "unknown_events": []
+     }
+    }
+   ]
+  },
+  {
+   "design": "questions",
+   "export": {
+    "content_hash": "sha256:2d3fc4db0de852c7b62aac487f7c46fdaa02669ce88235e781a256008dce207c",
+    "edges": [],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "act:user",
+      "node_type": "Actor",
+      "properties": {
+       "actor_type": "user",
+       "description": "Uses it.",
+       "name": "User"
+      }
+     },
+     {
+      "node_id": "art:e",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/e",
+       "name": "File e"
+      }
+     },
+     {
+      "node_id": "cap:u",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:u.",
+       "name": "Does cap:u",
+       "provenance": "authored",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "who:other",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Other"
+      }
+     },
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Owner"
+      }
+     },
+     {
+      "node_id": "req:u1",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:u1",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:u1.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:u2",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:u2",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:u2.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:u3",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:u3",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:u3.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:u4",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:u4",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:u4.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:u5",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:u5",
+       "priority": "medium",
+       "provenance": "authored",
+       "statement": "It holds for req:u5.",
+       "status": "proposed"
+      }
+     }
+    ]
+   },
+   "calls": [
+    {
+     "label": "gaps",
+     "tool": "detect_gaps",
+     "args": {
+      "budget_chars": 10000000
+     },
+     "reply": {
+      "budget": {
+       "budget_chars": 10000000,
+       "chars": 7795,
+       "detail": "full",
+       "listed": 13,
+       "of": 13
+      },
+      "by_source": {
+       "build_without_governance": 1,
+       "build_without_verification": 1,
+       "concept_without_design": 1,
+       "encoding_undecided": 1,
+       "no_deploy_operate": 1,
+       "quality_target_unstated": 1,
+       "unmotivated_capability": 1,
+       "unrealized_capability": 1,
+       "unsatisfied_requirement": 5
+      },
+      "count": 13,
+      "items": [
+       {
+        "affected_ids": [
+         "req:u3"
+        ],
+        "affected_total": 1,
+        "description": "The requirement “Need req:u3” has no capability delivering it — is it covered, deferred, or dropped?",
+        "evidence": "Requirement 'req:u3' (status=proposed, priority=medium) has 0 incoming SATISFIES; project has 1 capability(ies).",
+        "gap_source": "unsatisfied_requirement",
+        "id": "gap:4c39b17b0a8a03e8",
+        "parks": true,
+        "scope": "project",
+        "severity": 0.6,
+        "suggested_depth": 2,
+        "title": "Nothing satisfies requirement “Need req:u3”"
+       },
+       {
+        "affected_ids": [
+         "req:u2"
+        ],
+        "affected_total": 1,
+        "description": "The requirement “Need req:u2” has no capability delivering it — is it covered, deferred, or dropped?",
+        "evidence": "Requirement 'req:u2' (status=proposed, priority=medium) has 0 incoming SATISFIES; project has 1 capability(ies).",
+        "gap_source": "unsatisfied_requirement",
+        "id": "gap:4c39b27b0a8a059b",
+        "parks": true,
+        "scope": "project",
+        "severity": 0.6,
+        "suggested_depth": 2,
+        "title": "Nothing satisfies requirement “Need req:u2”"
+       },
+       {
+        "affected_ids": [
+         "req:u1"
+        ],
+        "affected_total": 1,
+        "description": "The requirement “Need req:u1” has no capability delivering it — is it covered, deferred, or dropped?",
+        "evidence": "Requirement 'req:u1' (status=proposed, priority=medium) has 0 incoming SATISFIES; project has 1 capability(ies).",
+        "gap_source": "unsatisfied_requirement",
+        "id": "gap:4c39b37b0a8a074e",
+        "parks": true,
+        "scope": "project",
+        "severity": 0.6,
+        "suggested_depth": 2,
+        "title": "Nothing satisfies requirement “Need req:u1”"
+       },
+       {
+        "affected_ids": [
+         "req:u5"
+        ],
+        "affected_total": 1,
+        "description": "The requirement “Need req:u5” has no capability delivering it — is it covered, deferred, or dropped?",
+        "evidence": "Requirement 'req:u5' (status=proposed, priority=medium) has 0 incoming SATISFIES; project has 1 capability(ies).",
+        "gap_source": "unsatisfied_requirement",
+        "id": "gap:4c39b77b0a8a0e1a",
+        "parks": true,
+        "scope": "project",
+        "severity": 0.6,
+        "suggested_depth": 2,
+        "title": "Nothing satisfies requirement “Need req:u5”"
+       },
+       {
+        "affected_ids": [
+         "req:u4"
+        ],
+        "affected_total": 1,
+        "description": "The requirement “Need req:u4” has no capability delivering it — is it covered, deferred, or dropped?",
+        "evidence": "Requirement 'req:u4' (status=proposed, priority=medium) has 0 incoming SATISFIES; project has 1 capability(ies).",
+        "gap_source": "unsatisfied_requirement",
+        "id": "gap:4c39b87b0a8a0fcd",
+        "parks": true,
+        "scope": "project",
+        "severity": 0.6,
+        "suggested_depth": 2,
+        "title": "Nothing satisfies requirement “Need req:u4”"
+       },
+       {
+        "affected_ids": [
+         "cap:u"
+        ],
+        "affected_total": 1,
+        "description": "“Does cap:u” satisfies no requirement — what need does it serve, or should it go?",
+        "evidence": "Capability 'cap:u' (provenance=authored) has 0 outgoing SATISFIES; project has 5 requirement(s).",
+        "gap_source": "unmotivated_capability",
+        "id": "gap:2162c3e909914da1",
+        "scope": "capability",
+        "severity": 0.55,
+        "suggested_depth": 2,
+        "title": "Nothing asked for capability “Does cap:u”"
+       },
+       {
+        "affected_ids": [
+         "cap:u"
+        ],
+        "affected_total": 1,
+        "description": "“Does cap:u” has no artifact realizing it — what actually gets built for it?",
+        "evidence": "Capability 'cap:u' has 0 incoming REALIZES, and no artifact realizes any component it is allocated to; project has 1 artifact(s).",
+        "gap_source": "unrealized_capability",
+        "id": "gap:58f933bca8fa1d76",
+        "scope": "capability",
+        "severity": 0.45,
+        "suggested_depth": 2,
+        "title": "Nothing builds capability “Does cap:u”"
+       },
+       {
+        "affected_ids": [
+         "req:u1",
+         "req:u2",
+         "req:u3",
+         "req:u4",
+         "req:u5"
+        ],
+        "affected_total": 5,
+        "description": "Instances of one category are being encoded differently, or not at all. Decide ONCE how a Requirement of this kind is recorded — its `kind`, the edges every instance carries, its name pattern — as an accepted Decision the owner confirms, and draw governed_by from each instance to it, so every later capture cites the decision instead of re-deciding (the establish-taxonomy skill). An instance that carries its `kind` is encoded; one that carries nothing and cites nothing is what this names. If this design genuinely uses no `kind` on Requirement, say so once with acknowledge_gaps. First few: req:u1, req:u2, req:u3, req:u4.",
+        "evidence": "5 live Requirement node(s): 0 state `kind`, 5 state nothing (or `unspecified`), of which 4 are governed by no accepted Decision.",
+        "gap_source": "encoding_undecided",
+        "id": "gap:c324b38ba39ad80d",
+        "scope": "project",
+        "severity": 0.3,
+        "suggested_depth": 1,
+        "title": "5 Requirement(s) and none says what kind of need it is, under no encoding decision"
+       },
+       {
+        "affected_ids": [],
+        "affected_total": 0,
+        "description": "You've defined what it does, but nothing about how it's structured into buildable parts.",
+        "evidence": "5 requirement(s) + 1 capability(ies) exist; 0 Components, 0 Flows.",
+        "gap_source": "concept_without_design",
+        "id": "gap:2d737d76ea63d8f1",
+        "scope": "phase",
+        "severity": 0.7,
+        "suggested_depth": 3,
+        "title": "Concept defined, but no structure yet"
+       },
+       {
+        "affected_ids": [],
+        "affected_total": 0,
+        "description": "There's a design/build, but no way to confirm any of it actually works.",
+        "evidence": "1 artifact(s) + 1 capability(ies) exist; 0 Verifications.",
+        "gap_source": "build_without_verification",
+        "id": "gap:bc81dfeb33d59e0e",
+        "scope": "phase",
+        "severity": 0.65,
+        "suggested_depth": 2,
+        "title": "Nothing confirms it works"
+       },
+       {
+        "affected_ids": [],
+        "affected_total": 0,
+        "description": "No accepted decision records which quality attribute this system is built for, and the answer changes how it should be structured. Ask it EARLY — asking is cheap, and the cost of asking late is reworking services that are already built. The four pull apart: performance wants the least chatter across boundaries; reliability wants no single part everything depends on, and may deliberately put the same function in two places; maintainability wants the things that change together to live together; security wants boundaries that follow trust and data classification rather than coupling. Grouping the parts without answering this silently optimises for performance. Record the answer with `set_quality_target` on the decision that says so, accept that decision, and link what it shapes with `governed_by`. 🛑 NOT KNOWING YET IS A FINE ANSWER, and the way to record it is a PROPOSED decision naming the candidate you lean toward — never `acknowledge_gaps`, which silences this permanently and for every capability added afterwards, so a deferral accepted that way never comes back.",
+        "evidence": "0 accepted Decision(s) carry a `quality_target`; 0 proposed one(s) do. Project has 1 capability(ies) and 5 requirement(s). The property has NO DEFAULT, so absence counts designs nobody asked rather than designs that answered; a proposed target counts as WEIGHED BUT NOT SETTLED, which is why this reads differently from silence.",
+        "gap_source": "quality_target_unstated",
+        "id": "gap:5e690a94ea4c365c",
+        "scope": "project",
+        "severity": 0.55,
+        "suggested_depth": 3,
+        "title": "Nothing says what this design is FOR — the quality attribute is unstated"
+       },
+       {
+        "affected_ids": [],
+        "affected_total": 0,
+        "description": "You have a concept and design — but nothing about how to deploy and operate it.",
+        "evidence": "0 component(s) + 1 artifact(s) exist; 0 Release/Environment/Resource.",
+        "gap_source": "no_deploy_operate",
+        "id": "gap:3c0d949e1e45b37d",
+        "scope": "phase",
+        "severity": 0.5,
+        "suggested_depth": 4,
+        "title": "No plan to deploy and operate it"
+       },
+       {
+        "affected_ids": [],
+        "affected_total": 0,
+        "description": "Real files exist, so this build already follows conventions — a branching rule, a review step, a house style — but the design records none of them. Which ones has it adopted, and should breaking any of them stop the build?",
+        "evidence": "1 artifact(s) exist; 0 DesignRules. Note `enforced` defaults to TRUE, so a rule recorded without a word about enforcement is claiming to be gate-blocking.",
+        "gap_source": "build_without_governance",
+        "id": "gap:78e6c0558f11bcc7",
+        "scope": "phase",
+        "severity": 0.45,
+        "suggested_depth": 3,
+        "title": "Nothing records the conventions this build follows"
+       }
+      ],
+      "parks_route": "IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole."
+     }
+    },
+    {
+     "label": "none yet, scoped",
+     "tool": "open_questions",
+     "args": {
+      "asked_of": "who:owner"
+     },
+     "reply": {
+      "asked_of": "who:owner",
+      "count": 0,
+      "cues": {
+       "items": [
+        {
+         "args": {
+          "budget_chars": 4000
+         },
+         "call": "loop_status",
+         "cue": "loop_hint/loop_status",
+         "type": "owed"
+        }
+       ],
+       "left_out": 0
+      },
+      "items": [],
+      "loop_hint": "nothing here, but that is not an all-clear — loop owes: 8 gap(s) never asked, 4 structural defect(s) — run loop_status for the ordered to-do list",
+      "not_put_to_them": 0
+     }
+    },
+    {
+     "label": "pass 1",
+     "tool": "gap_to_prompt",
+     "args": {
+      "gap": {
+       "affected_ids": [
+        "req:u1"
+       ],
+       "affected_total": 1,
+       "description": "The requirement “Need req:u1” has no capability delivering it — is it covered, deferred, or dropped?",
+       "evidence": "Requirement 'req:u1' (status=proposed, priority=medium) has 0 incoming SATISFIES; project has 1 capability(ies).",
+       "gap_source": "unsatisfied_requirement",
+       "id": "gap:4c39b37b0a8a074e",
+       "parks": true,
+       "scope": "project",
+       "severity": 0.6,
+       "suggested_depth": 2,
+       "title": "Nothing satisfies requirement “Need req:u1”"
+      }
+     },
+     "reply": {
+      "gap": {
+       "id": "gap:4c39b37b0a8a074e",
+       "title": "Nothing satisfies requirement “Need req:u1”",
+       "why": "The requirement “Need req:u1” has no capability delivering it — is it covered, deferred, or dropped? IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole."
+      },
+      "prompts": [
+       {
+        "expect_json": false,
+        "id": "68d9b73b57da9c50",
+        "prompt": "Rewrite this design gap as one question the reader can answer, in THEIR vocabulary. Match their domain: keep the words their field uses — a systems engineer wants `interface` and `verification` kept, a clinician wants theirs. Drop only reflow2's own internal vocabulary (gap-source names, node and edge types), because that is jargon nobody outside this tool shares. Swapping vocabulary is not simplifying, and simplifying is not what is wanted here. Return only the question.\n\nGap: Nothing satisfies requirement “Need req:u1”\nWhy it matters: The requirement “Need req:u1” has no capability delivering it — is it covered, deferred, or dropped? IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole.",
+        "system": "You help a designer fill gaps in their design by asking clear, constructive questions grounded in their own work, in the register they work in."
+       }
+      ],
+      "status": "needs_llm"
+     }
+    },
+    {
+     "label": "pass 2",
+     "tool": "gap_to_prompt",
+     "args": {
+      "gap": {
+       "affected_ids": [
+        "req:u1"
+       ],
+       "affected_total": 1,
+       "description": "The requirement “Need req:u1” has no capability delivering it — is it covered, deferred, or dropped?",
+       "evidence": "Requirement 'req:u1' (status=proposed, priority=medium) has 0 incoming SATISFIES; project has 1 capability(ies).",
+       "gap_source": "unsatisfied_requirement",
+       "id": "gap:4c39b37b0a8a074e",
+       "parks": true,
+       "scope": "project",
+       "severity": 0.6,
+       "suggested_depth": 2,
+       "title": "Nothing satisfies requirement “Need req:u1”"
+      },
+      "answers": [
+       {
+        "id": "68d9b73b57da9c50",
+        "text": "What meets u1?"
+       }
+      ],
+      "asked_of": "who:owner",
+      "batch": "b2",
+      "evidence": [
+       "art:e"
+      ]
+     },
+     "reply": {
+      "prompt": {
+       "candidate_id": "gap:4c39b37b0a8a074e",
+       "context_setter": "Nothing satisfies requirement “Need req:u1”",
+       "hints": [],
+       "question": "What meets u1?",
+       "rephrase_degraded": false
+      },
+      "question_id": "question:4c39b37b0a8a074e",
+      "status": "ok"
+     }
+    },
+    {
+     "label": "pass 1",
+     "tool": "gap_to_prompt",
+     "args": {
+      "gap": {
+       "affected_ids": [
+        "req:u2"
+       ],
+       "affected_total": 1,
+       "description": "The requirement “Need req:u2” has no capability delivering it — is it covered, deferred, or dropped?",
+       "evidence": "Requirement 'req:u2' (status=proposed, priority=medium) has 0 incoming SATISFIES; project has 1 capability(ies).",
+       "gap_source": "unsatisfied_requirement",
+       "id": "gap:4c39b27b0a8a059b",
+       "parks": true,
+       "scope": "project",
+       "severity": 0.6,
+       "suggested_depth": 2,
+       "title": "Nothing satisfies requirement “Need req:u2”"
+      }
+     },
+     "reply": {
+      "gap": {
+       "id": "gap:4c39b27b0a8a059b",
+       "title": "Nothing satisfies requirement “Need req:u2”",
+       "why": "The requirement “Need req:u2” has no capability delivering it — is it covered, deferred, or dropped? IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole."
+      },
+      "prompts": [
+       {
+        "expect_json": false,
+        "id": "a3703f3029e7ab7c",
+        "prompt": "Rewrite this design gap as one question the reader can answer, in THEIR vocabulary. Match their domain: keep the words their field uses — a systems engineer wants `interface` and `verification` kept, a clinician wants theirs. Drop only reflow2's own internal vocabulary (gap-source names, node and edge types), because that is jargon nobody outside this tool shares. Swapping vocabulary is not simplifying, and simplifying is not what is wanted here. Return only the question.\n\nGap: Nothing satisfies requirement “Need req:u2”\nWhy it matters: The requirement “Need req:u2” has no capability delivering it — is it covered, deferred, or dropped? IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole.",
+        "system": "You help a designer fill gaps in their design by asking clear, constructive questions grounded in their own work, in the register they work in."
+       }
+      ],
+      "status": "needs_llm"
+     }
+    },
+    {
+     "label": "pass 2",
+     "tool": "gap_to_prompt",
+     "args": {
+      "gap": {
+       "affected_ids": [
+        "req:u2"
+       ],
+       "affected_total": 1,
+       "description": "The requirement “Need req:u2” has no capability delivering it — is it covered, deferred, or dropped?",
+       "evidence": "Requirement 'req:u2' (status=proposed, priority=medium) has 0 incoming SATISFIES; project has 1 capability(ies).",
+       "gap_source": "unsatisfied_requirement",
+       "id": "gap:4c39b27b0a8a059b",
+       "parks": true,
+       "scope": "project",
+       "severity": 0.6,
+       "suggested_depth": 2,
+       "title": "Nothing satisfies requirement “Need req:u2”"
+      },
+      "answers": [
+       {
+        "id": "a3703f3029e7ab7c",
+        "text": "What meets u2?"
+       }
+      ],
+      "asked_of": "who:owner",
+      "batch": "b1"
+     },
+     "reply": {
+      "prompt": {
+       "candidate_id": "gap:4c39b27b0a8a059b",
+       "context_setter": "Nothing satisfies requirement “Need req:u2”",
+       "hints": [],
+       "question": "What meets u2?",
+       "rephrase_degraded": false
+      },
+      "question_id": "question:4c39b27b0a8a059b",
+      "status": "ok"
+     }
+    },
+    {
+     "label": "pass 1",
+     "tool": "gap_to_prompt",
+     "args": {
+      "gap": {
+       "affected_ids": [
+        "req:u3"
+       ],
+       "affected_total": 1,
+       "description": "The requirement “Need req:u3” has no capability delivering it — is it covered, deferred, or dropped?",
+       "evidence": "Requirement 'req:u3' (status=proposed, priority=medium) has 0 incoming SATISFIES; project has 1 capability(ies).",
+       "gap_source": "unsatisfied_requirement",
+       "id": "gap:4c39b17b0a8a03e8",
+       "parks": true,
+       "scope": "project",
+       "severity": 0.6,
+       "suggested_depth": 2,
+       "title": "Nothing satisfies requirement “Need req:u3”"
+      }
+     },
+     "reply": {
+      "gap": {
+       "id": "gap:4c39b17b0a8a03e8",
+       "title": "Nothing satisfies requirement “Need req:u3”",
+       "why": "The requirement “Need req:u3” has no capability delivering it — is it covered, deferred, or dropped? IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole."
+      },
+      "prompts": [
+       {
+        "expect_json": false,
+        "id": "9b718872ce2c8154",
+        "prompt": "Rewrite this design gap as one question the reader can answer, in THEIR vocabulary. Match their domain: keep the words their field uses — a systems engineer wants `interface` and `verification` kept, a clinician wants theirs. Drop only reflow2's own internal vocabulary (gap-source names, node and edge types), because that is jargon nobody outside this tool shares. Swapping vocabulary is not simplifying, and simplifying is not what is wanted here. Return only the question.\n\nGap: Nothing satisfies requirement “Need req:u3”\nWhy it matters: The requirement “Need req:u3” has no capability delivering it — is it covered, deferred, or dropped? IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole.",
+        "system": "You help a designer fill gaps in their design by asking clear, constructive questions grounded in their own work, in the register they work in."
+       }
+      ],
+      "status": "needs_llm"
+     }
+    },
+    {
+     "label": "pass 2",
+     "tool": "gap_to_prompt",
+     "args": {
+      "gap": {
+       "affected_ids": [
+        "req:u3"
+       ],
+       "affected_total": 1,
+       "description": "The requirement “Need req:u3” has no capability delivering it — is it covered, deferred, or dropped?",
+       "evidence": "Requirement 'req:u3' (status=proposed, priority=medium) has 0 incoming SATISFIES; project has 1 capability(ies).",
+       "gap_source": "unsatisfied_requirement",
+       "id": "gap:4c39b17b0a8a03e8",
+       "parks": true,
+       "scope": "project",
+       "severity": 0.6,
+       "suggested_depth": 2,
+       "title": "Nothing satisfies requirement “Need req:u3”"
+      },
+      "answers": [
+       {
+        "id": "9b718872ce2c8154",
+        "text": "What meets u3?"
+       }
+      ],
+      "asked_of": "who:other",
+      "batch": "b1"
+     },
+     "reply": {
+      "prompt": {
+       "candidate_id": "gap:4c39b17b0a8a03e8",
+       "context_setter": "Nothing satisfies requirement “Need req:u3”",
+       "hints": [],
+       "question": "What meets u3?",
+       "rephrase_degraded": false
+      },
+      "question_id": "question:4c39b17b0a8a03e8",
+      "status": "ok"
+     }
+    },
+    {
+     "label": "pass 1",
+     "tool": "gap_to_prompt",
+     "args": {
+      "gap": {
+       "affected_ids": [
+        "req:u4"
+       ],
+       "affected_total": 1,
+       "description": "The requirement “Need req:u4” has no capability delivering it — is it covered, deferred, or dropped?",
+       "evidence": "Requirement 'req:u4' (status=proposed, priority=medium) has 0 incoming SATISFIES; project has 1 capability(ies).",
+       "gap_source": "unsatisfied_requirement",
+       "id": "gap:4c39b87b0a8a0fcd",
+       "parks": true,
+       "scope": "project",
+       "severity": 0.6,
+       "suggested_depth": 2,
+       "title": "Nothing satisfies requirement “Need req:u4”"
+      }
+     },
+     "reply": {
+      "gap": {
+       "id": "gap:4c39b87b0a8a0fcd",
+       "title": "Nothing satisfies requirement “Need req:u4”",
+       "why": "The requirement “Need req:u4” has no capability delivering it — is it covered, deferred, or dropped? IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole."
+      },
+      "prompts": [
+       {
+        "expect_json": false,
+        "id": "8958206259988f08",
+        "prompt": "Rewrite this design gap as one question the reader can answer, in THEIR vocabulary. Match their domain: keep the words their field uses — a systems engineer wants `interface` and `verification` kept, a clinician wants theirs. Drop only reflow2's own internal vocabulary (gap-source names, node and edge types), because that is jargon nobody outside this tool shares. Swapping vocabulary is not simplifying, and simplifying is not what is wanted here. Return only the question.\n\nGap: Nothing satisfies requirement “Need req:u4”\nWhy it matters: The requirement “Need req:u4” has no capability delivering it — is it covered, deferred, or dropped? IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole.",
+        "system": "You help a designer fill gaps in their design by asking clear, constructive questions grounded in their own work, in the register they work in."
+       }
+      ],
+      "status": "needs_llm"
+     }
+    },
+    {
+     "label": "pass 2",
+     "tool": "gap_to_prompt",
+     "args": {
+      "gap": {
+       "affected_ids": [
+        "req:u4"
+       ],
+       "affected_total": 1,
+       "description": "The requirement “Need req:u4” has no capability delivering it — is it covered, deferred, or dropped?",
+       "evidence": "Requirement 'req:u4' (status=proposed, priority=medium) has 0 incoming SATISFIES; project has 1 capability(ies).",
+       "gap_source": "unsatisfied_requirement",
+       "id": "gap:4c39b87b0a8a0fcd",
+       "parks": true,
+       "scope": "project",
+       "severity": 0.6,
+       "suggested_depth": 2,
+       "title": "Nothing satisfies requirement “Need req:u4”"
+      },
+      "answers": [
+       {
+        "id": "8958206259988f08",
+        "text": "What meets u4?"
+       }
+      ]
+     },
+     "reply": {
+      "prompt": {
+       "candidate_id": "gap:4c39b87b0a8a0fcd",
+       "context_setter": "Nothing satisfies requirement “Need req:u4”",
+       "hints": [],
+       "question": "What meets u4?",
+       "rephrase_degraded": false
+      },
+      "question_id": "question:4c39b87b0a8a0fcd",
+      "status": "ok"
+     }
+    },
+    {
+     "label": "pass 1",
+     "tool": "gap_to_prompt",
+     "args": {
+      "gap": {
+       "affected_ids": [
+        "req:u5"
+       ],
+       "affected_total": 1,
+       "description": "The requirement “Need req:u5” has no capability delivering it — is it covered, deferred, or dropped?",
+       "evidence": "Requirement 'req:u5' (status=proposed, priority=medium) has 0 incoming SATISFIES; project has 1 capability(ies).",
+       "gap_source": "unsatisfied_requirement",
+       "id": "gap:4c39b77b0a8a0e1a",
+       "parks": true,
+       "scope": "project",
+       "severity": 0.6,
+       "suggested_depth": 2,
+       "title": "Nothing satisfies requirement “Need req:u5”"
+      }
+     },
+     "reply": {
+      "gap": {
+       "id": "gap:4c39b77b0a8a0e1a",
+       "title": "Nothing satisfies requirement “Need req:u5”",
+       "why": "The requirement “Need req:u5” has no capability delivering it — is it covered, deferred, or dropped? IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole."
+      },
+      "prompts": [
+       {
+        "expect_json": false,
+        "id": "f94b71b88e050768",
+        "prompt": "Rewrite this design gap as one question the reader can answer, in THEIR vocabulary. Match their domain: keep the words their field uses — a systems engineer wants `interface` and `verification` kept, a clinician wants theirs. Drop only reflow2's own internal vocabulary (gap-source names, node and edge types), because that is jargon nobody outside this tool shares. Swapping vocabulary is not simplifying, and simplifying is not what is wanted here. Return only the question.\n\nGap: Nothing satisfies requirement “Need req:u5”\nWhy it matters: The requirement “Need req:u5” has no capability delivering it — is it covered, deferred, or dropped? IF THIS STATE IS DELIBERATE, THE DESIGN CAN SAY SO instead of leaving it to be inferred: `governed_by(<this node>, <an ACCEPTED Decision that says why>, ruling: \"parks\")` records it as parked, and it is then counted in `swept.parked` rather than listed as open. A proposed Decision cannot park anything — a musing must not suppress a finding. The same ruling is read by exactly these findings: decision_overtaken_by_promotion, defect_overtaken_by_change, fix_without_recorded_cause, open_breach, orphan_node, prohibition_in_prose, settled_decision_named_open, unallocated_component, unlinked_intent, unreviewed_ideas, unsatisfied_requirement — and by closure_report's traceability leg, which counts a parked requirement as parked, never as a hole.",
+        "system": "You help a designer fill gaps in their design by asking clear, constructive questions grounded in their own work, in the register they work in."
+       }
+      ],
+      "status": "needs_llm"
+     }
+    },
+    {
+     "label": "pass 2",
+     "tool": "gap_to_prompt",
+     "args": {
+      "gap": {
+       "affected_ids": [
+        "req:u5"
+       ],
+       "affected_total": 1,
+       "description": "The requirement “Need req:u5” has no capability delivering it — is it covered, deferred, or dropped?",
+       "evidence": "Requirement 'req:u5' (status=proposed, priority=medium) has 0 incoming SATISFIES; project has 1 capability(ies).",
+       "gap_source": "unsatisfied_requirement",
+       "id": "gap:4c39b77b0a8a0e1a",
+       "parks": true,
+       "scope": "project",
+       "severity": 0.6,
+       "suggested_depth": 2,
+       "title": "Nothing satisfies requirement “Need req:u5”"
+      },
+      "answers": [
+       {
+        "id": "f94b71b88e050768",
+        "text": "What meets u5?"
+       }
+      ],
+      "asked_of": "who:owner"
+     },
+     "reply": {
+      "prompt": {
+       "candidate_id": "gap:4c39b77b0a8a0e1a",
+       "context_setter": "Nothing satisfies requirement “Need req:u5”",
+       "hints": [],
+       "question": "What meets u5?",
+       "rephrase_degraded": false
+      },
+      "question_id": "question:4c39b77b0a8a0e1a",
+      "status": "ok"
+     }
+    },
+    {
+     "label": "own question",
+     "tool": "ask_question",
+     "args": {
+      "question": "Is cap:u still wanted?",
+      "asked_of": "who:owner",
+      "about": [
+       "cap:u",
+       "req:u1"
+      ],
+      "id": "question:own"
+     },
+     "reply": {
+      "about": [
+       "cap:u",
+       "req:u1"
+      ],
+      "asked_of": "who:owner",
+      "loop": "it waits like any question put to a person: open_questions lists it, loop_status counts it, and answer_question with `answered_by` closes it",
+      "origin": "asker",
+      "question_id": "question:own",
+      "status": "asked"
+     }
+    },
+    {
+     "label": "own question, nobody",
+     "tool": "ask_question",
+     "args": {
+      "question": "Who owns u2?",
+      "asked_of": "who:other",
+      "about": [
+       "req:u2"
+      ]
+     },
+     "reply": {
+      "about": [
+       "req:u2"
+      ],
+      "asked_of": "who:other",
+      "loop": "it waits like any question put to a person: open_questions lists it, loop_status counts it, and answer_question with `answered_by` closes it",
+      "origin": "asker",
+      "question_id": "question:asked-who-owns-u2-22ea44",
+      "status": "asked"
+     }
+    },
+    {
+     "label": "answer u2",
+     "tool": "answer_question",
+     "args": {
+      "question_id": "question:4c39b27b0a8a059b",
+      "answer": "Nothing yet.",
+      "answered_by": "who:owner"
+     },
+     "reply": {
+      "answered": true,
+      "answered_by": "who:owner",
+      "question": "question:4c39b27b0a8a059b",
+      "record_note": "no `record` was named, so this answer reached the design as text only. When it becomes a Decision, Requirement or Capability, pass that id as `record` here (or draw `answers` from it) so a later session can tell it was written in."
+     }
+    },
+    {
+     "label": "answer u3, nobody named",
+     "tool": "answer_question",
+     "args": {
+      "question_id": "question:4c39b17b0a8a03e8",
+      "answer": "Later."
+     },
+     "reply": {
+      "answered": true,
+      "answered_by_note": "this answer carries nobody's name: no `answered_by` was passed, so the record says nobody said who answered, rather than crediting the chat user. Pass `answered_by` (a Contributor) when you know whose answer it is.",
+      "question": "question:4c39b17b0a8a03e8",
+      "record_note": "no `record` was named, so this answer reached the design as text only. When it becomes a Decision, Requirement or Capability, pass that id as `record` here (or draw `answers` from it) so a later session can tell it was written in."
+     }
+    },
+    {
+     "label": "answer u4",
+     "tool": "answer_question",
+     "args": {
+      "question_id": "question:4c39b87b0a8a0fcd",
+      "answer": "Drop it.",
+      "answered_by": "who:other"
+     },
+     "reply": {
+      "answered": true,
+      "answered_by": "who:other",
+      "question": "question:4c39b87b0a8a0fcd",
+      "record_note": "no `record` was named, so this answer reached the design as text only. When it becomes a Decision, Requirement or Capability, pass that id as `record` here (or draw `answers` from it) so a later session can tell it was written in."
+     }
+    },
+    {
+     "label": "acknowledge u4",
+     "tool": "acknowledge_gaps",
+     "args": {
+      "gaps": [
+       {
+        "gap_id": "gap:4c39b87b0a8a0fcd",
+        "reason": "Answered: dropped later.",
+        "approver": "who:owner"
+       }
+      ]
+     },
+     "reply": {
+      "applied": true,
+      "items": [
+       {
+        "decision_id": "decision:ack:4c39b87b0a8a0fcd"
+       }
+      ],
+      "written": 1
+     }
+    },
+    {
+     "label": "withdraw u5's question",
+     "tool": "create_nodes",
+     "args": {
+      "nodes": [
+       {
+        "node_type": "Decision",
+        "id": "dec:withdraw",
+        "props": {
+         "name": "Chose dec:withdraw",
+         "decision": "We chose dec:withdraw.",
+         "rationale": "Because dec:withdraw.",
+         "status": "accepted"
+        },
+        "approver": "who:owner"
+       }
+      ]
+     },
+     "reply": {
+      "applied": true,
+      "items": [
+       {
+        "graph_id": "reflow2",
+        "node_id": "dec:withdraw",
+        "node_type": "Decision",
+        "properties": {
+         "decision": "We chose dec:withdraw.",
+         "name": "Chose dec:withdraw",
+         "rationale": "Because dec:withdraw.",
+         "status": "accepted"
+        }
+       }
+      ],
+      "near_match_check": "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check before writing, search_design each item's name (no read checks a whole list at once yet), or write the item through its typed tool (add_requirement, add_decision ...), which runs the check. After writing, relation_candidates on a node offers the nodes it may duplicate.",
+      "written": 1
+     }
+    },
+    {
+     "label": "withdraw it",
+     "tool": "create_edge",
+     "args": {
+      "from_id": "dec:withdraw",
+      "to_id": "question:4c39b77b0a8a0e1a",
+      "edge_type": "OBSOLETES"
+     },
+     "reply": {
+      "edge_type": "OBSOLETES",
+      "from_id": "dec:withdraw",
+      "graph_id": "reflow2",
+      "properties": {},
+      "to_id": "question:4c39b77b0a8a0e1a"
+     }
+    },
+    {
+     "label": "answered in",
+     "tool": "create_edge",
+     "args": {
+      "from_id": "dec:withdraw",
+      "to_id": "question:own",
+      "edge_type": "ANSWERS"
+     },
+     "reply": {
+      "edge_type": "ANSWERS",
+      "from_id": "dec:withdraw",
+      "graph_id": "reflow2",
+      "properties": {},
+      "to_id": "question:own"
+     }
+    },
+    {
+     "label": "all",
+     "tool": "open_questions",
+     "args": {
+      "budget_chars": 10000000
+     },
+     "reply": {
+      "count": 5,
+      "items": [
+       {
+        "answer": "Later.",
+        "answered_by": null,
+        "asked_at": "",
+        "asked_of": "who:other",
+        "batch": "b1",
+        "batch_position": 2,
+        "context_setter": "Nothing satisfies requirement “Need req:u3”",
+        "evidence": [
+         {
+          "id": "req:u3",
+          "name": "Need req:u3",
+          "node_type": "Requirement"
+         }
+        ],
+        "gap_id": "gap:4c39b17b0a8a03e8",
+        "origin": "gap",
+        "question": "What meets u3?",
+        "question_id": "question:4c39b17b0a8a03e8",
+        "rephrase_degraded": false,
+        "status": "answered"
+       },
+       {
+        "answer": "Nothing yet.",
+        "answered_by": "who:owner",
+        "asked_at": "",
+        "asked_of": "who:owner",
+        "batch": "b1",
+        "batch_position": 1,
+        "context_setter": "Nothing satisfies requirement “Need req:u2”",
+        "evidence": [
+         {
+          "id": "req:u2",
+          "name": "Need req:u2",
+          "node_type": "Requirement"
+         }
+        ],
+        "gap_id": "gap:4c39b27b0a8a059b",
+        "origin": "gap",
+        "question": "What meets u2?",
+        "question_id": "question:4c39b27b0a8a059b",
+        "rephrase_degraded": false,
+        "status": "answered"
+       },
+       {
+        "asked_at": "",
+        "asked_of": "who:owner",
+        "batch": "b2",
+        "batch_position": 1,
+        "context_setter": "Nothing satisfies requirement “Need req:u1”",
+        "evidence": [
+         {
+          "id": "art:e",
+          "name": "File e",
+          "node_type": "Artifact"
+         },
+         {
+          "id": "req:u1",
+          "name": "Need req:u1",
+          "node_type": "Requirement"
+         }
+        ],
+        "gap_id": "gap:4c39b37b0a8a074e",
+        "origin": "gap",
+        "question": "What meets u1?",
+        "question_id": "question:4c39b37b0a8a074e",
+        "rephrase_degraded": false,
+        "status": "asked"
+       },
+       {
+        "asked_at": "",
+        "asked_of": "who:other",
+        "context_setter": "",
+        "evidence": [
+         {
+          "id": "req:u2",
+          "name": "Need req:u2",
+          "node_type": "Requirement"
+         }
+        ],
+        "origin": "asker",
+        "question": "Who owns u2?",
+        "question_id": "question:asked-who-owns-u2-22ea44",
+        "rephrase_degraded": false,
+        "status": "asked"
+       },
+       {
+        "answered_in": [
+         "dec:withdraw"
+        ],
+        "asked_at": "",
+        "asked_of": "who:owner",
+        "context_setter": "",
+        "evidence": [
+         {
+          "id": "cap:u",
+          "name": "Does cap:u",
+          "node_type": "Capability"
+         },
+         {
+          "id": "req:u1",
+          "name": "Need req:u1",
+          "node_type": "Requirement"
+         }
+        ],
+        "origin": "asker",
+        "question": "Is cap:u still wanted?",
+        "question_id": "question:own",
+        "rephrase_degraded": false,
+        "status": "asked"
+       }
+      ]
+     }
+    },
+    {
+     "label": "owner",
+     "tool": "open_questions",
+     "args": {
+      "asked_of": "who:owner",
+      "budget_chars": 10000000
+     },
+     "reply": {
+      "asked_of": "who:owner",
+      "count": 3,
+      "items": [
+       {
+        "answer": "Nothing yet.",
+        "answered_by": "who:owner",
+        "asked_at": "",
+        "asked_of": "who:owner",
+        "batch": "b1",
+        "batch_position": 1,
+        "context_setter": "Nothing satisfies requirement “Need req:u2”",
+        "evidence": [
+         {
+          "id": "req:u2",
+          "name": "Need req:u2",
+          "node_type": "Requirement"
+         }
+        ],
+        "gap_id": "gap:4c39b27b0a8a059b",
+        "origin": "gap",
+        "question": "What meets u2?",
+        "question_id": "question:4c39b27b0a8a059b",
+        "rephrase_degraded": false,
+        "status": "answered"
+       },
+       {
+        "asked_at": "",
+        "asked_of": "who:owner",
+        "batch": "b2",
+        "batch_position": 1,
+        "context_setter": "Nothing satisfies requirement “Need req:u1”",
+        "evidence": [
+         {
+          "id": "art:e",
+          "name": "File e",
+          "node_type": "Artifact"
+         },
+         {
+          "id": "req:u1",
+          "name": "Need req:u1",
+          "node_type": "Requirement"
+         }
+        ],
+        "gap_id": "gap:4c39b37b0a8a074e",
+        "origin": "gap",
+        "question": "What meets u1?",
+        "question_id": "question:4c39b37b0a8a074e",
+        "rephrase_degraded": false,
+        "status": "asked"
+       },
+       {
+        "answered_in": [
+         "dec:withdraw"
+        ],
+        "asked_at": "",
+        "asked_of": "who:owner",
+        "context_setter": "",
+        "evidence": [
+         {
+          "id": "cap:u",
+          "name": "Does cap:u",
+          "node_type": "Capability"
+         },
+         {
+          "id": "req:u1",
+          "name": "Need req:u1",
+          "node_type": "Requirement"
+         }
+        ],
+        "origin": "asker",
+        "question": "Is cap:u still wanted?",
+        "question_id": "question:own",
+        "rephrase_degraded": false,
+        "status": "asked"
+       }
+      ],
+      "not_put_to_them": 2
+     }
+    },
+    {
+     "label": "other",
+     "tool": "open_questions",
+     "args": {
+      "asked_of": "who:other",
+      "budget_chars": 10000000
+     },
+     "reply": {
+      "asked_of": "who:other",
+      "count": 2,
+      "items": [
+       {
+        "answer": "Later.",
+        "answered_by": null,
+        "asked_at": "",
+        "asked_of": "who:other",
+        "batch": "b1",
+        "batch_position": 2,
+        "context_setter": "Nothing satisfies requirement “Need req:u3”",
+        "evidence": [
+         {
+          "id": "req:u3",
+          "name": "Need req:u3",
+          "node_type": "Requirement"
+         }
+        ],
+        "gap_id": "gap:4c39b17b0a8a03e8",
+        "origin": "gap",
+        "question": "What meets u3?",
+        "question_id": "question:4c39b17b0a8a03e8",
+        "rephrase_degraded": false,
+        "status": "answered"
+       },
+       {
+        "asked_at": "",
+        "asked_of": "who:other",
+        "context_setter": "",
+        "evidence": [
+         {
+          "id": "req:u2",
+          "name": "Need req:u2",
+          "node_type": "Requirement"
+         }
+        ],
+        "origin": "asker",
+        "question": "Who owns u2?",
+        "question_id": "question:asked-who-owns-u2-22ea44",
+        "rephrase_degraded": false,
+        "status": "asked"
+       }
+      ],
+      "not_put_to_them": 3
+     }
+    },
+    {
+     "label": "nobody",
+     "tool": "open_questions",
+     "args": {
+      "asked_of": "who:nobody"
+     },
+     "refused": "Validation error on Contributor.contributor_id: no Contributor 'who:nobody' exists yet, so there is nobody to read the questions put to. CALL `add_contributor` FIRST with id 'who:nobody', then call `open_questions` again. (reflow2 will not invent the person: authorship nobody declared is a name no colleague can ask about.)"
+    },
+    {
+     "label": "an actor",
+     "tool": "open_questions",
+     "args": {
+      "asked_of": "act:user"
+     },
+     "refused": "Validation error on Contributor.contributor_id: 'act:user' EXISTS BUT IS AN Actor, and `open_questions` needs a Contributor — so this is a wrong TYPE, not a wrong id, and looking for a better id will not find one. The two are different on purpose: an Actor is a role the DESIGNED SYSTEM interacts with, a Contributor is a person who works on the design. To read the questions put to, call `add_contributor` for the human (its id may differ from 'act:user'), then call `open_questions` again with that id."
+    },
+    {
+     "label": "a name",
+     "tool": "open_questions",
+     "args": {
+      "asked_of": "Owner"
+     },
+     "refused": "Validation error on Contributor.contributor_id: no Contributor has the id 'Owner', so there is nobody to read the questions put to. `Owner` is the display name of Contributor `who:owner`: pass its id, `who:owner`. A Contributor is named by its id, never by its display name, so that the record names one person for certain."
+    },
+    {
+     "label": "all, small",
+     "tool": "open_questions",
+     "args": {
+      "budget_chars": 1200
+     },
+     "reply": {
+      "budget": {
+       "applied": true,
+       "budget_chars": 1200,
+       "fields_trimmed": 0,
+       "full_chars": 1912,
+       "lists_shortened": [
+        {
+         "path": "items",
+         "shown": 1,
+         "total": 5
+        }
+       ],
+       "note": "WITHHELD TO FIT. The whole answer is 1912 characters against a budget of 1200, which is the size at which a client refuses the reply outright — and a reader who receives nothing cannot be told to narrow their question. No text was cut. Every number, count and id is untouched and at full precision, so a shorter answer here is never a quieter one. THEN LIST LENGTH, because trimming prose alone still did not fit: 1 list(s) shortened by the characters each costs, the longest giving first — `items` is shown as 1 of 5 entries. `lists_shortened` names each with `shown` and `total`. EVERY LIST IS AT ITS FLOOR OF ONE ENTRY AND THE REPLY IS STILL 1375 CHARACTERS: what remains is its structure, which this budget cannot hold — raise `budget_chars`, or ask for less. Raise `budget_chars` if this client has the room. Read one question's gap in full with get_node on its gap or question id, or pass `asked_of` to read one person's batch.",
+       "prose_limit": 0,
+       "reply_chars": 1559
+      },
+      "count": 5,
+      "items": [
+       {
+        "answer": "Later.",
+        "answered_by": null,
+        "asked_at": "",
+        "asked_of": "who:other",
+        "batch": "b1",
+        "batch_position": 2,
+        "context_setter": "Nothing satisfies requirement “Need req:u3”",
+        "evidence": [
+         {
+          "id": "req:u3",
+          "name": "Need req:u3",
+          "node_type": "Requirement"
+         }
+        ],
+        "gap_id": "gap:4c39b17b0a8a03e8",
+        "origin": "gap",
+        "question": "What meets u3?",
+        "question_id": "question:4c39b17b0a8a03e8",
+        "rephrase_degraded": false,
+        "status": "answered"
+       }
+      ]
+     }
+    },
+    {
+     "label": "all, default",
+     "tool": "open_questions",
+     "args": {},
+     "reply": {
+      "count": 5,
+      "items": [
+       {
+        "answer": "Later.",
+        "answered_by": null,
+        "asked_at": "",
+        "asked_of": "who:other",
+        "batch": "b1",
+        "batch_position": 2,
+        "context_setter": "Nothing satisfies requirement “Need req:u3”",
+        "evidence": [
+         {
+          "id": "req:u3",
+          "name": "Need req:u3",
+          "node_type": "Requirement"
+         }
+        ],
+        "gap_id": "gap:4c39b17b0a8a03e8",
+        "origin": "gap",
+        "question": "What meets u3?",
+        "question_id": "question:4c39b17b0a8a03e8",
+        "rephrase_degraded": false,
+        "status": "answered"
+       },
+       {
+        "answer": "Nothing yet.",
+        "answered_by": "who:owner",
+        "asked_at": "",
+        "asked_of": "who:owner",
+        "batch": "b1",
+        "batch_position": 1,
+        "context_setter": "Nothing satisfies requirement “Need req:u2”",
+        "evidence": [
+         {
+          "id": "req:u2",
+          "name": "Need req:u2",
+          "node_type": "Requirement"
+         }
+        ],
+        "gap_id": "gap:4c39b27b0a8a059b",
+        "origin": "gap",
+        "question": "What meets u2?",
+        "question_id": "question:4c39b27b0a8a059b",
+        "rephrase_degraded": false,
+        "status": "answered"
+       },
+       {
+        "asked_at": "",
+        "asked_of": "who:owner",
+        "batch": "b2",
+        "batch_position": 1,
+        "context_setter": "Nothing satisfies requirement “Need req:u1”",
+        "evidence": [
+         {
+          "id": "art:e",
+          "name": "File e",
+          "node_type": "Artifact"
+         },
+         {
+          "id": "req:u1",
+          "name": "Need req:u1",
+          "node_type": "Requirement"
+         }
+        ],
+        "gap_id": "gap:4c39b37b0a8a074e",
+        "origin": "gap",
+        "question": "What meets u1?",
+        "question_id": "question:4c39b37b0a8a074e",
+        "rephrase_degraded": false,
+        "status": "asked"
+       },
+       {
+        "asked_at": "",
+        "asked_of": "who:other",
+        "context_setter": "",
+        "evidence": [
+         {
+          "id": "req:u2",
+          "name": "Need req:u2",
+          "node_type": "Requirement"
+         }
+        ],
+        "origin": "asker",
+        "question": "Who owns u2?",
+        "question_id": "question:asked-who-owns-u2-22ea44",
+        "rephrase_degraded": false,
+        "status": "asked"
+       },
+       {
+        "answered_in": [
+         "dec:withdraw"
+        ],
+        "asked_at": "",
+        "asked_of": "who:owner",
+        "context_setter": "",
+        "evidence": [
+         {
+          "id": "cap:u",
+          "name": "Does cap:u",
+          "node_type": "Capability"
+         },
+         {
+          "id": "req:u1",
+          "name": "Need req:u1",
+          "node_type": "Requirement"
+         }
+        ],
+        "origin": "asker",
+        "question": "Is cap:u still wanted?",
+        "question_id": "question:own",
+        "rephrase_degraded": false,
+        "status": "asked"
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ]
+}

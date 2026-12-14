@@ -4,6 +4,8 @@
 
 pub mod gaps;
 pub mod propagate;
+pub mod unclaimed;
+pub mod what_next;
 
 use checks::{Finding, Found, NotComputed, Until, run_checks, set_acknowledged_apart};
 use graph::View;

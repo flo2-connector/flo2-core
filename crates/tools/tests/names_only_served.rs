@@ -374,11 +374,6 @@ const PENDING: &[(&str, &str)] = &[
     ("checks/src/gaps/repo_know_how.rs", "reconcile_artifacts"),
     // The parking sentence's clause on closure_report's traceability leg (the owner's word of 2026-12-13).
     ("checks/src/reports/gaps.rs", "closure_report"),
-    (
-        "checks/src/gaps/settled_decision_named_open.rs",
-        "what_next",
-    ),
-    ("kinds/src/common/prose.rs", "what_next"),
 ];
 
 /// The names among the 200 that flo2-core does not keep and that a served description uses as a word or as an

@@ -267,9 +267,9 @@ row of interface 10, section 8: `provides`, `consumes`, `contains`, `invalidates
 `draw_edges` items; an interface, an artifact's audience and an interface's designation and agreement axes are set
 with `create_node`; a decision point is settled with `set_decision_status` and OBSOLETES drawn with
 `review_relations`; intent is linked with `review_relations` alone; a must-fix rule violation is written again with
-`create_edge`; the breach evidence says "the budget of" for `budget_report`; and `what_next` is left out until it is
-served, and the names-only-served check fails then so that it is put back. The owner's word of 2026-12-13 settled four
-of these: carrying the budget verdict, the decision-point and linked-intent words, and the rule-violation words.
+`create_edge`; the breach evidence says "the budget of" for `budget_report`; and `what_next` was left out until it
+was served, and put back then (step 8). The owner's word of 2026-12-13 settled four of these: carrying the budget
+verdict, the decision-point and linked-intent words, and the rule-violation words.
 
 `crates/tools/tests/reflow2_findings.rs` compares them on 27 more designs made to reach each branch (266 of reflow2's
 rows), and on the earlier parts' designs (37, 177 and 216 rows, now that more names are raised). On the backup of
@@ -339,6 +339,23 @@ fix never has one, so the comparisons put the kind's repair back only on a row t
 field for field; the other nine are single points of a line of reasoning, and flo2-core's one more is part 1's
 explained set-up, so nothing differs unexplained.
 
+**Three of the other reports, step 8 part 1 (2026-12-13).** `reports/what_next.rs` ranks the open decisions into
+reflow2's four bands (marked by an approver, ranked by score, one unexplored, and the accepted decisions shaping the
+most of the live design), with its score and words; a decision an accepted decision has withdrawn is in none of them
+and counts toward nothing, the count that picks the unexplored decision included (choice C6, extended by the owner on
+2026-12-13). The approver link is read by `kinds`' `authored_roles` and `role_via`, now public, and `loop_status` will
+read its assigned decisions the same way. `reports/unclaimed.rs` finds the open findings the named changes reached
+through the records they changed, and `reports/questions.rs` the questions still open, whole or for one person, with
+the open findings read from the gap checks less the acknowledged ones. `what_next` and `unclaimed_findings` are served;
+`open_questions` is served with `loop_status` in part 2, because its empty answer reads `loop_status` to say whether
+anything else is owed. `crates/tools/tests/reflow2_next.rs` replays six designs reflow2 answered (32 answers of the two
+served tools, and six question lists and refusals read from `checks`), with the withdrawn decisions' design compared
+to reflow2's answer on the same design without them. On the backup of 04:16 UTC on 2026-12-13 (82 designs),
+`tools/compare-next.py` found every `unclaimed_findings` answer (5,716 recorded changes, 1,117 candidates) and every
+list of open questions, whole and for each of 293 contributors, equal to reflow2's; of 164 `what_next` answers, 142
+are equal, and the other 22, on designs holding withdrawn decisions, are what reflow2 answers once those decisions are
+removed, so nothing differs unexplained.
+
 ## 4. Choices
 
 Each recommendation below was taken by the owner on 2026-12-05, and is what is decided.
@@ -350,7 +367,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | C3 | How the three writes go through `kinds` | through the public constructors (`add_decision`, `ask_question`); through a function of each unit that writes what reflow2 writes | **A function of each unit, writing exactly what reflow2 writes** | reflow2 writes these with fixed ids made from the finding's id, and without the near-match check or the arguments of the public tools; going through `add_decision` would change the ids and add refusals reflow2 does not have, and an acknowledgement made in reflow2 must still close its finding after an import (interface 6, section 9) |
 | C4 | What `loop_status` and `graph_report` read outside the design | carry reflow2's reads (the project's files measured, the person's own agent settings for the session-end nudge, other designs' export files, the state of the saved copy, the running program's file date); none in `checks` | **None in `checks`.** The version of the running program and whether it is stale come from `host` through the caller's facts, and the handler adds them. The rest is not carried: measuring files (decided 2026-12-05, choice K6), the saved copy and the export files (decided 2026-12-03), and the session-end nudge, which reads the settings of whoever runs the server | Hosted, the server's own files and home folder say nothing about the caller's project. Each left-out field is a named difference in the reply |
 | C5 | What `loop_status`'s reasoning section shows, with the evaluator not carried (interface 6, section 4, left to now) | leave the field out; mark it not computed (which would make `clean` false in every design); a fixed reading that the reasoning is stored and not evaluated | **The field, with a fixed reading that flo2-core stores lines of reasoning and does not evaluate them, counted in neither `clean` nor `next`** | Leaving it out changes the reply's shape for a client that reads it; "not computed" would say every design owes something no call can give. The reading matches the note a record's read carries (decided 2026-12-03) |
-| C6 | Two things reflow2 does that look unintended | keep both; change both; change one | **Keep `acknowledge_gaps` taking any finding id; change `what_next` to leave out withdrawn decisions**, a named difference | An acknowledgement of a finding no check raises today is how one survives a retired check or an import, and reflow2 keeps such acknowledgements on purpose (`reviewed_gaps`). `what_next` is the one report that reads decisions without leaving out the withdrawn ones; recommending a withdrawn decision as the next to settle is wrong, and every other report already leaves them out |
+| C6 | Two things reflow2 does that look unintended | keep both; change both; change one | **Keep `acknowledge_gaps` taking any finding id; change `what_next` to leave out withdrawn decisions**, a named difference; on 2026-12-13 the owner extended it to every band and to the count that picks the unexplored decision | An acknowledgement of a finding no check raises today is how one survives a retired check or an import, and reflow2 keeps such acknowledgements on purpose (`reviewed_gaps`). `what_next` is the one report that reads decisions without leaving out the withdrawn ones; recommending a withdrawn decision as the next to settle is wrong, and every other report already leaves them out |
 
 ## 5. Failures
 
@@ -439,5 +456,6 @@ Nothing. The owner ruled on 2026-12-05 and took each recommendation:
 3. **C3:** the three writes through functions of the kind's units that write what reflow2 writes.
 4. **C4:** nothing read outside the design; the program's version from `host`.
 5. **C5:** the reasoning section a fixed reading, counted in neither `clean` nor `next`.
-6. **C6:** `acknowledge_gaps` kept taking any id; `what_next` leaves out withdrawn decisions.
+6. **C6:** `acknowledge_gaps` kept taking any id; `what_next` leaves out withdrawn decisions, from every band and count
+   (extended 2026-12-13).
 7. **Section 9:** the five changes to interfaces 6 and 13, made.

@@ -359,6 +359,27 @@ pub fn role_via_key(role: &str) -> &'static str {
     }
 }
 
+/// The roles an author link carries: its `roles` set, or, on a link written before roles were a set, its one `role`,
+/// `author` when unsaid (reflow2's `authored_roles`).
+pub fn authored_roles(props: &Properties) -> Vec<String> {
+    let set = list_of_strings(props.get("roles"));
+    if !set.is_empty() {
+        return set;
+    }
+    vec![
+        props
+            .get("role")
+            .and_then(Value::as_str)
+            .unwrap_or("author")
+            .to_string(),
+    ]
+}
+
+/// The agents an author link says `role` acted through (reflow2's `role_via`).
+pub fn role_via(props: &Properties, role: &str) -> Vec<String> {
+    list_of_strings(props.get(role_via_key(role)))
+}
+
 pub(crate) fn list_of_strings(v: Option<&Value>) -> Vec<String> {
     match v {
         Some(Value::List(items)) => items
