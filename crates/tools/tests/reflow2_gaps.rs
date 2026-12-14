@@ -271,7 +271,7 @@ fn renamed(v: Value, ids: &BTreeMap<String, String>) -> Value {
 fn prompt_id(system: &str, prompt: &str) -> String {
     format!(
         "{:016x}",
-        checks::finding::fnv1a(&format!("{system}\u{1f}{prompt}\u{1f}false"))
+        graph::fnv1a(&format!("{system}\u{1f}{prompt}\u{1f}false"))
     )
 }
 

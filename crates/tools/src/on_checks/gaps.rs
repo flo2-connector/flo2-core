@@ -271,7 +271,7 @@ fn prompt_for(f: &Finding) -> String {
 fn prompt_id(system: &str, prompt: &str, expect_json: bool) -> String {
     format!(
         "{:016x}",
-        checks::finding::fnv1a(&format!("{system}\u{1f}{prompt}\u{1f}{expect_json}"))
+        graph::fnv1a(&format!("{system}\u{1f}{prompt}\u{1f}{expect_json}"))
     )
 }
 

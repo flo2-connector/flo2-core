@@ -67,8 +67,9 @@ pub use stamps::{
 pub use view::{ById, ReadCounter, ReadKind, Reader, Reading, StopSignal, Stream, View};
 
 /// The value of a property, and the properties of a record or link, handed on from `schema` so that a module that
-/// may use `graph` and not `schema` still reads them (interface 2, section 3).
-pub use schema::{Properties, Value, dates, props};
+/// may use `graph` and not `schema` still reads them (interface 2, section 3). Calendar arithmetic and the hash an
+/// id is made with are handed on the same way.
+pub use schema::{Properties, Value, dates, fnv1a, props};
 
 /// Where a design's store is kept and how it is opened, the two arguments of [`Design::open`], handed on from
 /// `store` so that a module that may use `graph` and not `store` can name them (`views`' checks run on both store

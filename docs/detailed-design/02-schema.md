@@ -31,6 +31,7 @@ One crate, `schema`.
 | `describe.rs` | the data `describe_schema` replies with |
 | `value.rs` | the value of a property |
 | `dates.rs` | calendar arithmetic on the dates a property holds |
+| `fnv.rs` | the hash an id is made with, held once (decided 2026-12-14: before it, `checks` and `kinds` held copies) |
 | `names.rs` | the type names the code uses, as constants (choice S5) |
 
 The public types:
@@ -109,6 +110,13 @@ properties, which reflow2 also keeps in a hash map.
 
 reflow2's `dates.rs`, kept as it is: reading a date written as text, and the arithmetic the kept checks and
 searches use. `graph` hands it on with a record's values (decided 2026-12-03).
+
+### The hash an id is made with
+
+reflow2's `nodes::fnv1a`, the 64-bit FNV-1a hash, kept as it is. A finding's id, the id of the change event an
+acceptance makes for itself, and a drift event's id are each a prefix and this hash of what the record is about,
+so the same thing found twice is one record. `graph` hands it on the same way (decided 2026-12-14). `host` keeps a
+copy of its own for the id of a new design, because it may use neither `schema` nor `graph`.
 
 ## 4. Choices
 

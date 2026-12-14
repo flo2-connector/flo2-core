@@ -28,12 +28,11 @@ mod structure;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use graph::View;
+use graph::{View, fnv1a};
 use serde::Serialize;
 use views::Views;
 
 use crate::check::{ChecksError, Reading};
-use crate::finding::fnv1a;
 use crate::not_computed::NotComputed;
 use crate::run::{Until, acknowledgement};
 use crate::shared::Shared;
