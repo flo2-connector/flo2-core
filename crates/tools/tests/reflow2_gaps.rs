@@ -200,6 +200,7 @@ fn call(open: &Assembled, tool: &str, args: &Value) -> Result<Value, String> {
         files: Files::Served,
         today: "2026-12-13".into(),
         transport: Transport::Session,
+        session: Default::default(),
     };
     let answer = match find(tool).unwrap().handler {
         Handler::Writes(handler) => {

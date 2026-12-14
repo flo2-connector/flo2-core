@@ -1,0 +1,454 @@
+//! Every increment planned and never closed, oldest first: how much of what was scheduled for it is delivered, and
+//! which signs it shows of having been started and not finished.
+//!
+//! An increment is a DesignEpoch whose `status` reads `planned`. Its signals: done but not closed (something still
+//! intended is scheduled for it and all of that is delivered), overtaken (an epoch it PRECEDES, directly or down a
+//! chain, has arrived), empty (nothing still intended is scheduled for it). Nothing is called stalled: each carries
+//! how many of the design's recorded changes, newest first, have passed since one named anything scheduled for it,
+//! or something that delivers it. No date enters a signal; the store's creation times only order things, and a
+//! record with none is older than every record with one.
+//!
+//! Drawn from reflow2 0.105.0's `open_increments.rs` (`OpenIncrement`, `OpenIncrements`, `listed`, `counts_line`,
+//! `cut_name`, `open_increments_now`, `overtaken_by`, `changes_by_recency`, `what_moves`, `last_change_naming`)
+//! and `temporal.rs` (`scheduled_now`, `scheduled_item`, `item_is_delivered`, `question_status`), with its words.
+//! Only how many items are delivered and withdrawn is read of the schedule, so the outcomes `arrival_delta` tells
+//! apart beyond those two are not worked out. The pointer to the whole list, which names `graph_report`, is left
+//! out until that tool is served (interface 10, rule 7).
+
+use std::collections::{HashMap, HashSet, VecDeque};
+
+use graph::{Reader, Record, Value, View};
+use serde::{Serialize, Serializer};
+
+use crate::ChecksError;
+use crate::gaps::common::{checked_somewhere, into, out_of, record_by_id, text};
+use crate::gaps::delivery::{capability_is_realized, requirement_is_delivered};
+
+/// How many open increments `loop_status` lists.
+pub const OPEN_INCREMENTS_LISTED: usize = 10;
+
+/// The signal of an increment whose work is all delivered.
+pub const DONE_BUT_NOT_CLOSED: &str = "done_but_not_closed";
+/// The signal of an increment a later one has overtaken.
+pub const OVERTAKEN: &str = "overtaken";
+/// The signal of an increment with nothing still intended scheduled for it.
+pub const EMPTY: &str = "empty";
+
+const NAME_CHARS: usize = 76;
+
+const READS: &str = "Oldest first. `changes_since_it_moved` counts the design's recorded changes, \
+     newest first, back to the last one that named anything scheduled for the increment, or \
+     something that delivers it; `never` means none did. Nothing here is called stalled.";
+
+/// How many recorded changes have passed since an increment moved, or that none named it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SinceMoved {
+    /// That many.
+    Changes(usize),
+    /// No recorded change named anything scheduled for it.
+    Never,
+}
+
+impl Serialize for SinceMoved {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        match self {
+            SinceMoved::Changes(n) => s.serialize_u64(*n as u64),
+            SinceMoved::Never => s.serialize_str("never"),
+        }
+    }
+}
+
+fn is_zero(n: &usize) -> bool {
+    *n == 0
+}
+
+/// One open increment.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct OpenIncrement {
+    /// The epoch.
+    pub epoch_id: String,
+    /// Its name, cut when listed.
+    pub name: String,
+    /// Whether the name was cut.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub name_cut: bool,
+    /// How many items are scheduled for it.
+    pub scheduled: usize,
+    /// How many of them are delivered.
+    pub delivered: usize,
+    /// How many of them were withdrawn.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub withdrawn: usize,
+    /// Its signals.
+    pub signals: Vec<&'static str>,
+    /// The arrived epoch that overtook it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub overtaken_by: Option<String>,
+    /// How many recorded changes have passed since it moved.
+    pub changes_since_it_moved: SinceMoved,
+    /// Whether that count rests on a change with no recorded time, so is a floor.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub or_more: bool,
+    /// Why it never moved.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub why_never: Option<&'static str>,
+    /// How many epochs it precedes.
+    pub precedes: usize,
+    /// How many epochs precede it.
+    pub preceded_by: usize,
+}
+
+/// Every open increment, with the counts.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct OpenIncrements {
+    /// How many are open.
+    pub open: usize,
+    /// How many are done but not closed.
+    pub done_but_not_closed: usize,
+    /// How many are overtaken.
+    pub overtaken: usize,
+    /// How many are empty.
+    pub empty: usize,
+    /// How many show no signal.
+    pub no_signal: usize,
+    /// How many never moved.
+    pub never_moved: usize,
+    /// How many epochs their owner deferred.
+    #[serde(skip_serializing_if = "is_zero")]
+    pub deferred: usize,
+    /// How many changes the design records.
+    pub changes_recorded: usize,
+    /// How many of those have no recorded time.
+    pub changes_with_no_recorded_time: usize,
+    /// How many open increments have no recorded time.
+    pub increments_with_no_recorded_time: usize,
+    /// The increments, oldest first.
+    pub increments: Vec<OpenIncrement>,
+    /// How to read them, when any is open.
+    #[serde(skip_serializing_if = "str::is_empty")]
+    pub reads: &'static str,
+    /// Where the rest are listed, when the list was cut.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub full_list: Option<String>,
+}
+
+impl OpenIncrements {
+    /// At most `at_most` of them, each name cut to size.
+    pub fn listed(&self, at_most: usize) -> OpenIncrements {
+        let mut view = self.clone();
+        view.increments.truncate(at_most);
+        for i in &mut view.increments {
+            if let Some(cut) = cut_name(&i.name) {
+                i.name = cut;
+                i.name_cut = true;
+            }
+        }
+        view
+    }
+
+    /// The counts, in a line.
+    pub fn counts_line(&self) -> String {
+        let mut line = format!(
+            "{} open increment(s) (planned and never closed): {} done but not closed, {} \
+             overtaken, {} empty",
+            self.open, self.done_but_not_closed, self.overtaken, self.empty
+        );
+        if self.deferred > 0 {
+            line.push_str(&format!(
+                "; {} deferred by their owner (closed for now, not listed)",
+                self.deferred
+            ));
+        }
+        line
+    }
+}
+
+fn cut_name(name: &str) -> Option<String> {
+    if name.chars().count() <= NAME_CHARS {
+        return None;
+    }
+    let head: String = name.chars().take(NAME_CHARS).collect();
+    let kept = match head.rfind(char::is_whitespace) {
+        Some(at) if at > NAME_CHARS / 2 => head[..at].trim_end(),
+        _ => head.as_str(),
+    };
+    Some(format!("{kept}…"))
+}
+
+fn status(r: &Record) -> Option<&str> {
+    r.properties.get("status").and_then(Value::as_str)
+}
+
+struct ChangeOrder {
+    after: HashMap<String, (usize, bool)>,
+    recorded: usize,
+    untimed: usize,
+}
+
+/// When each record of a type was created, as the store holds it, in order of id.
+fn created_stamps(
+    view: &View,
+    record_type: &str,
+) -> Result<Vec<(String, Option<String>)>, ChecksError> {
+    let mut out = Vec::new();
+    for r in view.records_of_type(record_type)? {
+        let r = r?;
+        let created = view.stamps(record_type, &r.id)?.and_then(|s| s.created);
+        out.push((r.id, created));
+    }
+    Ok(out)
+}
+
+/// Every open increment (reflow2's `open_increments`).
+pub fn open_increments(view: &View) -> Result<OpenIncrements, ChecksError> {
+    let epochs: Vec<Record> = view
+        .records_of_type("DesignEpoch")?
+        .collect::<Result<_, _>>()?;
+    let arrived: HashSet<&str> = epochs
+        .iter()
+        .filter(|e| status(e).unwrap_or("arrived") == "arrived")
+        .map(|e| e.id.as_str())
+        .collect();
+    let created: HashMap<String, Option<String>> =
+        created_stamps(view, "DesignEpoch")?.into_iter().collect();
+    let mut open: Vec<(Option<&str>, &Record)> = epochs
+        .iter()
+        .filter(|e| status(e) == Some("planned"))
+        .map(|e| (created.get(&e.id).and_then(|c| c.as_deref()), e))
+        .collect();
+    open.sort_by(|a, b| a.0.cmp(&b.0).then(a.1.id.cmp(&b.1.id)));
+
+    let mut report = OpenIncrements {
+        open: open.len(),
+        done_but_not_closed: 0,
+        overtaken: 0,
+        empty: 0,
+        no_signal: 0,
+        never_moved: 0,
+        deferred: epochs
+            .iter()
+            .filter(|e| status(e) == Some("deferred"))
+            .count(),
+        changes_recorded: 0,
+        changes_with_no_recorded_time: 0,
+        increments_with_no_recorded_time: open.iter().filter(|(c, _)| c.is_none()).count(),
+        increments: Vec::with_capacity(open.len()),
+        reads: "",
+        full_list: None,
+    };
+    if open.is_empty() {
+        return Ok(report);
+    }
+    report.reads = READS;
+    let order = changes_by_recency(view)?;
+    report.changes_recorded = order.recorded;
+    report.changes_with_no_recorded_time = order.untimed;
+    let mut last_named: HashMap<String, Option<(usize, bool)>> = HashMap::new();
+
+    for (_, epoch) in open {
+        let id = epoch.id.as_str();
+        let (scheduled, delivered, withdrawn, items) = scheduled_now(view, id)?;
+        let still_intended = scheduled - withdrawn;
+        let mut signals = Vec::new();
+        if still_intended > 0 && delivered == still_intended {
+            signals.push(DONE_BUT_NOT_CLOSED);
+            report.done_but_not_closed += 1;
+        }
+        let overtaken_by = overtaken_by(view, id, &arrived)?;
+        if overtaken_by.is_some() {
+            signals.push(OVERTAKEN);
+            report.overtaken += 1;
+        }
+        if still_intended == 0 {
+            signals.push(EMPTY);
+            report.empty += 1;
+        }
+        if signals.is_empty() {
+            report.no_signal += 1;
+        }
+        let mut moved: Option<(usize, bool)> = None;
+        for (item_type, item_id) in &items {
+            for watched in what_moves(view, item_type, item_id)? {
+                let named = match last_named.get(&watched) {
+                    Some(known) => *known,
+                    None => {
+                        let found = last_change_naming(view, &order, &watched)?;
+                        last_named.insert(watched, found);
+                        found
+                    }
+                };
+                moved = match (moved, named) {
+                    (Some(a), Some(b)) => Some(a.min(b)),
+                    (a, b) => a.or(b),
+                };
+            }
+        }
+        let (changes_since_it_moved, or_more, why_never) = match moved {
+            Some((n, floor)) => (SinceMoved::Changes(n), floor, None),
+            None => {
+                report.never_moved += 1;
+                let why = if scheduled == 0 {
+                    "nothing is scheduled for it"
+                } else {
+                    "no recorded change names anything scheduled for it, or anything that \
+                     delivers it"
+                };
+                (SinceMoved::Never, false, Some(why))
+            }
+        };
+        report.increments.push(OpenIncrement {
+            epoch_id: id.to_string(),
+            name: text(&epoch.properties, "name")
+                .unwrap_or_default()
+                .to_string(),
+            name_cut: false,
+            scheduled,
+            delivered,
+            withdrawn,
+            signals,
+            overtaken_by,
+            changes_since_it_moved,
+            or_more,
+            why_never,
+            precedes: out_of(view, id, "PRECEDES")?.len(),
+            preceded_by: into(view, id, "PRECEDES")?.len(),
+        });
+    }
+    Ok(report)
+}
+
+/// What is scheduled for an epoch: how many items, how many delivered, how many withdrawn, and each item's type and
+/// id. An item the design does not hold is skipped.
+#[allow(clippy::type_complexity)]
+fn scheduled_now(
+    view: &View,
+    epoch_id: &str,
+) -> Result<(usize, usize, usize, Vec<(String, String)>), ChecksError> {
+    let mut items = Vec::new();
+    let (mut delivered, mut withdrawn) = (0, 0);
+    for l in into(view, epoch_id, "SCHEDULED_FOR")? {
+        let Some(item) = record_by_id(view, &l.from)? else {
+            continue;
+        };
+        let question_status = || -> Result<String, ChecksError> {
+            Ok(view
+                .record("Question", &l.from)?
+                .and_then(|q| text(&q.properties, "status").map(str::to_string))
+                .unwrap_or_else(|| "asked".to_string()))
+        };
+        let is_delivered = match item.record_type.as_str() {
+            "Requirement" => requirement_is_delivered(view, &l.from)?,
+            "Capability" => {
+                checked_somewhere(view, &l.from)?
+                    && (view
+                        .record("Capability", &l.from)?
+                        .is_some_and(|c| text(&c.properties, "delivery") == Some("model"))
+                        || capability_is_realized(view, &l.from)?)
+            }
+            "Question" => question_status()? == "answered",
+            _ => false,
+        };
+        // reflow2 tells an undelivered item pointed only elsewhere (deferred) or nowhere (discontinued) from one
+        // still pointed here (outstanding). Read through the link into this epoch, every such item is still pointed
+        // here, so only a withdrawn question is discontinued.
+        if is_delivered {
+            delivered += 1;
+        } else if item.record_type == "Question" && question_status()? == "withdrawn" {
+            withdrawn += 1;
+        }
+        items.push((item.record_type, l.from));
+    }
+    Ok((items.len(), delivered, withdrawn, items))
+}
+
+fn overtaken_by(
+    view: &View,
+    start: &str,
+    arrived: &HashSet<&str>,
+) -> Result<Option<String>, ChecksError> {
+    let mut seen: HashSet<String> = HashSet::from([start.to_string()]);
+    let mut queue: VecDeque<String> = VecDeque::from([start.to_string()]);
+    while let Some(at) = queue.pop_front() {
+        let mut later: Vec<String> = out_of(view, &at, "PRECEDES")?
+            .into_iter()
+            .map(|l| l.to)
+            .collect();
+        later.sort();
+        for next in later {
+            if !seen.insert(next.clone()) {
+                continue;
+            }
+            if arrived.contains(next.as_str()) {
+                return Ok(Some(next));
+            }
+            queue.push_back(next);
+        }
+    }
+    Ok(None)
+}
+
+fn changes_by_recency(view: &View) -> Result<ChangeOrder, ChecksError> {
+    let mut timed: Vec<(String, String)> = Vec::new();
+    let mut untimed: Vec<String> = Vec::new();
+    for (id, created) in created_stamps(view, "ChangeEvent")? {
+        match created {
+            Some(at) => timed.push((at, id)),
+            None => untimed.push(id),
+        }
+    }
+    timed.sort_by(|a, b| b.cmp(a));
+    let floor = timed.len();
+    let mut order = ChangeOrder {
+        after: HashMap::with_capacity(floor + untimed.len()),
+        recorded: floor + untimed.len(),
+        untimed: untimed.len(),
+    };
+    for (rank, (_, id)) in timed.into_iter().enumerate() {
+        order.after.insert(id, (rank, false));
+    }
+    for id in untimed {
+        order.after.insert(id, (floor, true));
+    }
+    Ok(order)
+}
+
+fn what_moves(view: &View, item_type: &str, item_id: &str) -> Result<Vec<String>, ChecksError> {
+    let mut watched = vec![item_id.to_string()];
+    for file in into(view, item_id, "REALIZES")? {
+        watched.push(file.from);
+    }
+    if item_type == "Requirement" {
+        for by in into(view, item_id, "SATISFIES")? {
+            for file in into(view, &by.from, "REALIZES")? {
+                watched.push(file.from);
+            }
+            watched.push(by.from);
+        }
+    }
+    Ok(watched)
+}
+
+fn last_change_naming(
+    view: &View,
+    order: &ChangeOrder,
+    id: &str,
+) -> Result<Option<(usize, bool)>, ChecksError> {
+    Ok(into(view, id, "CHANGED")?
+        .iter()
+        .filter_map(|l| order.after.get(&l.from).copied())
+        .min())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::cut_name;
+
+    #[test]
+    fn a_long_name_is_cut_at_a_space_past_its_middle() {
+        assert_eq!(cut_name("short"), None);
+        let long = "word ".repeat(30);
+        let cut = cut_name(&long).expect("cut");
+        assert!(cut.ends_with('…'));
+        assert!(cut.chars().count() <= 77);
+    }
+}

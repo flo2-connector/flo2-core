@@ -204,6 +204,56 @@ fn breaches(view: &graph::View, views: &views::Views) -> Result<Vec<Breach>, Che
     Ok(out)
 }
 
+/// One open breach, as `loop_status` lists it (reflow2's `OpenBreach`, its fields and the rules for leaving them
+/// out).
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct OpenBreach {
+    /// `defect_finding`, `limit_exceeded`, `violates` or `rule_violation_must_fix`.
+    pub kind: String,
+    /// The record that says it is broken: the TemporalFact, the Constraint or the EnvironmentRule.
+    pub id: String,
+    /// Its name.
+    pub name: String,
+    /// What it is about.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub subject_id: Option<String>,
+    /// When it was recorded or measured, when the record says.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub recorded_on: Option<String>,
+    /// `measured`, `estimated`, ... when the record says.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub basis: Option<String>,
+    /// What is broken, in a clause.
+    pub detail: String,
+    /// The `open_breach` finding that asks about it.
+    pub gap_id: String,
+}
+
+/// Every breach not closed and not ruled on, its `open_breach` finding unacknowledged, most recently recorded first
+/// (reflow2's `open_breaches`).
+pub fn open_breaches(
+    view: &graph::View,
+    views: &views::Views,
+) -> Result<Vec<OpenBreach>, ChecksError> {
+    let mut out = Vec::new();
+    for b in breaches(view, views)? {
+        if crate::run::acknowledgement(view, &b.finding_id)?.is_some() {
+            continue;
+        }
+        out.push(OpenBreach {
+            kind: b.kind.as_str().to_string(),
+            id: b.id,
+            name: b.name,
+            subject_id: b.subject_id,
+            recorded_on: b.recorded_on,
+            basis: b.basis,
+            detail: b.detail,
+            gap_id: b.finding_id,
+        });
+    }
+    Ok(out)
+}
+
 impl Check for OpenBreaches {
     fn name(&self) -> &'static str {
         "open_breaches"

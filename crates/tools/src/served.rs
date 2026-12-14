@@ -6,8 +6,8 @@
 //! the epoch, release, artifact and change-event units, the typed links with `add_decision`, the check and finding
 //! units, the question unit, the project-start unit, the writes of a record of any type, the writes of many
 //! links and the deletes, a record's text edited in place with the design's identity, and intent handed between
-//! designs; build 5 adds the report tools, starting with `propagate_from`, then `detect_gaps` with the two writes that run
-//! the checks first, `acknowledge_gaps` and `gap_to_prompt`.
+//! designs; build 5 adds the report tools, starting with `propagate_from`, then `detect_gaps` with the two writes
+//! that run the checks first, `acknowledge_gaps` and `gap_to_prompt`, then `what_next` and `unclaimed_findings`, then `loop_status` and `open_questions`.
 
 use std::sync::OnceLock;
 
@@ -40,6 +40,43 @@ pub struct Given<'a> {
     /// Which way the caller reached the server: what a refusal of a `draw_edges` item's arguments advises, as the
     /// call path's own check of a call's arguments does (interface 7, rule 7).
     pub transport: crate::arguments::Transport,
+    /// What the session says of this call: when it arrived, the connection's counts, and the program serving it.
+    pub session: Session,
+}
+
+/// What the session says of a call, for the handlers that report it (`loop_status`; interface 7, section 3,
+/// "Handed to a handler"): `callpath` reads each once per call, and a handler reads no clock and no file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Session {
+    /// When the call arrived: what a call's time is counted from.
+    pub arrived: std::time::Instant,
+    /// The connection's reads before this call.
+    pub reads: u64,
+    /// The connection's writes before this call.
+    pub writes: u64,
+    /// The design is served for reading only.
+    pub read_only: bool,
+    /// The host's short handle for the caller, if one was sent.
+    pub seat: Option<String>,
+    /// The running program's version.
+    pub program_version: &'static str,
+    /// Whether the running program's file was replaced since it started; `None` when `host` could not look.
+    pub program_stale: Option<bool>,
+}
+
+impl Default for Session {
+    /// A call arriving now, the first of its connection, on a program that is current.
+    fn default() -> Self {
+        Self {
+            arrived: std::time::Instant::now(),
+            reads: 0,
+            writes: 0,
+            read_only: false,
+            seat: None,
+            program_version: env!("CARGO_PKG_VERSION"),
+            program_stale: Some(false),
+        }
+    }
 }
 
 /// Whether a tool may open a file a path names, as the way of running allows (interface 9, section 2).
@@ -88,7 +125,7 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 50] = [
+        let handlers: [(&str, Handler); 54] = [
             (
                 "add_capability",
                 Handler::Writes(crate::on_kinds::capability::add_capability),
@@ -187,6 +224,22 @@ pub fn served() -> &'static [Tool] {
             (
                 "gap_to_prompt",
                 Handler::Writes(crate::on_checks::gaps::gap_to_prompt),
+            ),
+            (
+                "what_next",
+                Handler::Reads(crate::on_checks::what_next::what_next),
+            ),
+            (
+                "unclaimed_findings",
+                Handler::Reads(crate::on_checks::unclaimed::unclaimed_findings),
+            ),
+            (
+                "loop_status",
+                Handler::Reads(crate::on_checks::loop_status::loop_status),
+            ),
+            (
+                "open_questions",
+                Handler::Reads(crate::on_checks::loop_status::open_questions),
             ),
             (
                 "snapshot_before_change",
@@ -357,10 +410,14 @@ mod tests {
             "detect_gaps",
             "acknowledge_gaps",
             "gap_to_prompt",
+            "what_next",
+            "unclaimed_findings",
+            "loop_status",
+            "open_questions",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 50);
+        assert_eq!(names.len(), 54);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) => Access::Reads,

@@ -1,0 +1,351 @@
+//! `loop_status`' and `open_questions`' handlers (reflow2 0.105.0 `crates/reflow2-mcp/src/tools/coherence.rs`,
+//! `loop_status`, and `tools/ask.rs`, `open_questions`): the report of [`checks::reports::loop_status`], with what
+//! the handler adds beside it.
+//!
+//! `loop_status` adds: the checks' digest in place of the list; `served_by`, the program's version and whether its
+//! file was replaced since it started, as `host` found it, with a line leading `next` when it was or when that could
+//! not be told; the session's counts, with a line when a session that may write has read 25 times and written
+//! nothing; the lens; the time the call was given and spent. Then the reply is held to its size. reflow2's other
+//! blocks read outside the design or keep records flo2-core does not keep, and are not carried (interface 10,
+//! section 8; detailed design 7, choice C4): `behind_record`, `repaired_on_open`, `identity_on_open`,
+//! `search_index_rebuilt_on_open`, `auto_export`, `artifacts`, `nudge`, the upstream and the saved-copy blocks.
+//! `since_export` is an argument still, and answers that it is not computed.
+//!
+//! `open_questions` lists the questions put and not settled; an empty list always says whether the loop is owed
+//! anything else, as reflow2's does.
+
+use std::time::Duration;
+
+use serde_json::{Value, json};
+
+use checks::Until;
+use checks::reports::loop_status::lens::{lens_field, reader_lens};
+use checks::reports::loop_status::recency::{digest, invalidated_verifications};
+use checks::reports::loop_status::{
+    LOOP_SECTIONS, LoopStatus, LoopStatusError, attention_ids, loop_status_for,
+};
+use checks::reports::questions::open_questions_for;
+
+use crate::answer::Answer;
+use crate::answer::budget::{
+    DEFAULT_REPLY_BUDGET_CHARS, bound_reply_list_first, bound_reply_sampling,
+};
+use crate::served::{Given, Session};
+
+/// How long `loop_status` may take when the call names no time (reflow2's `DEFAULT_MS`).
+pub const DEFAULT_MS: u64 = 20_000;
+
+/// A session that may write and has read this often with no write is told a finding is owed.
+pub const READS_BEFORE_A_WRITE_IS_OWED: u64 = 25;
+
+/// What `served_by.stale_note` says when the program's file was replaced (reflow2's `STALE_NOTE`, its refresh
+/// reworded: flo2-core has no shared daemon to stop, so restarting the server is the refresh).
+pub const STALE_NOTE: &str = "STALE: this server's program file has been replaced since it started, so every \
+     computed rollup it returns came from code that is no longer on disk. Graph WRITES are unaffected (the store is \
+     the store). TO REFRESH: restart the server, then make any tool call.";
+
+/// What `served_by.stale_note` says when it could not be told (reflow2's `UNKNOWN_NOTE`, with the one check
+/// flo2-core makes).
+pub const UNKNOWN_NOTE: &str = "unknown: /proc/self/exe is unreadable, so the check could not run. Unknown is not \
+     `false` — this server cannot tell you whether it is current, so verify the running version another way before \
+     trusting a rollup.";
+
+/// The line leading `next` when the program's file was replaced (reflow2's `STALE_NEXT`, reworded as the note is).
+pub const STALE_NEXT: &str = "THE SERVER ANSWERING THIS IS NOT THE PROGRAM ON DISK — every computed rollup here \
+     came from code that has been replaced. Graph WRITES are unaffected. Restart the server, then make any tool \
+     call. See `served_by.stale_note`.";
+
+/// The line leading `next` when it could not be told (reflow2's `UNKNOWN_NEXT`).
+pub const UNKNOWN_NEXT: &str = "This server CANNOT TELL whether it is still the binary it started from (/proc \
+     unreadable — non-Linux or restricted). Unknown is not `false`: verify the running build another way before \
+     trusting a rollup. See `served_by.stale_note`.";
+
+/// What `loop_status` says the reply's lists hold when they were cut (reflow2's words).
+const BOUND_HINT: &str = "Each list is counted beside it (`breaches_open`, `next`). Read a row in full with \
+     get_node on its id, the breaches with detect_gaps, or pass a larger budget_chars.";
+
+/// What `open_questions` says its list holds when it was cut (reflow2's `MORE`).
+const MORE: &str = "Read one question's gap in full with get_node on its gap or question id, or pass `asked_of` to \
+     read one person's batch.";
+
+/// The time a call was given: the call's own `time_budget_ms`, else [`DEFAULT_MS`], counted from when it arrived.
+#[derive(Debug, Clone, Copy)]
+struct CallTime {
+    budget_ms: u64,
+    by_argument: bool,
+    arrived: std::time::Instant,
+}
+
+impl CallTime {
+    fn of(given: &Given<'_>, asked: Option<u64>) -> Self {
+        Self {
+            budget_ms: asked.unwrap_or(DEFAULT_MS),
+            by_argument: asked.is_some(),
+            arrived: given.session.arrived,
+        }
+    }
+
+    fn until(&self) -> Until {
+        Until(
+            self.arrived
+                .checked_add(Duration::from_millis(self.budget_ms)),
+        )
+    }
+
+    /// The `time_budget` block (reflow2's `CallBudget::block`). A server-wide time is not carried, so `set_by` is
+    /// `argument` or `default`.
+    fn block(&self, status: &LoopStatus) -> Value {
+        let mut b = json!({
+            "budget_ms": self.budget_ms,
+            "set_by": if self.by_argument { "argument" } else { "default" },
+            "elapsed_ms": u64::try_from(self.arrived.elapsed().as_millis()).unwrap_or(u64::MAX),
+            "complete": status.not_computed.is_empty(),
+        });
+        if !status.not_computed.is_empty() {
+            b["note"] = json!(format!(
+                "This answer is PARTIAL: {} of the {} whole-design analyses were not computed \
+                 within the budget (or the caller gave up), named in `not_computed` with the call \
+                 that computes each alone. Their counts read null, never zero, and the answer is \
+                 not clean. The floor and the analyses before them were computed in full.",
+                status.not_computed.len(),
+                LOOP_SECTIONS.len()
+            ));
+        }
+        b
+    }
+}
+
+/// The answer when the report could not be given.
+fn refused(e: LoopStatusError) -> Answer {
+    match e {
+        LoopStatusError::NoSuchContributor(id) => {
+            Answer::BadArguments(kinds::common::fields::not_found("Contributor", &id))
+        }
+        LoopStatusError::Checks(e) => Answer::Failure(e.to_string()),
+    }
+}
+
+/// The `served_by` block, and the line it puts first in `next` when the program is not known to be current.
+fn served_by(session: &Session) -> (Value, Option<&'static str>) {
+    let mut block = json!({
+        "flo2_core_version": session.program_version,
+        "stale": session.program_stale,
+    });
+    match session.program_stale {
+        Some(false) => (block, None),
+        Some(true) => {
+            block["stale_note"] = json!(STALE_NOTE);
+            (block, Some(STALE_NEXT))
+        }
+        None => {
+            block["stale_note"] = json!(UNKNOWN_NOTE);
+            (block, Some(UNKNOWN_NEXT))
+        }
+    }
+}
+
+/// The `session` block, and the line it puts first in `next` when a finding is owed (reflow2's words).
+fn session_block(session: &Session) -> (Value, Option<String>) {
+    let (reads, writes) = (session.reads, session.writes);
+    let owed = !session.read_only && writes == 0 && reads >= READS_BEFORE_A_WRITE_IS_OWED;
+    let line = owed.then(|| {
+        format!(
+            "THIS SESSION: {reads} read(s) of the design and no write. A finding is \
+             the agent's own observation and needs no permission — if this session \
+             has noticed anything (a contradiction, a number, a cause), record_finding \
+             writes it now, before the next answer; a session that reads for an hour \
+             and writes nothing looks clean to every other signal here."
+        )
+    });
+    let counted = reads + writes > 1;
+    let mut b = json!({
+        "seat": session.seat.clone().unwrap_or_default(),
+        "reads": reads,
+        "writes": writes,
+        "read_only": session.read_only,
+        "reads_before_a_write_is_owed": READS_BEFORE_A_WRITE_IS_OWED,
+        "counted": counted,
+    });
+    if !counted {
+        b["note"] = json!(
+            "this server instance has seen no call before this one, so it \
+             cannot count the session: a gateway or a per-request transport \
+             may start one per call. `reads` and `writes` here say nothing \
+             about what the session wrote."
+        );
+    }
+    (b, line)
+}
+
+/// `loop_status`: what the coherence loop owes.
+pub fn loop_status(given: &Given<'_>, view: &graph::View) -> Answer {
+    let contributor = given.args.get("contributor_id").and_then(Value::as_str);
+    let time = CallTime::of(
+        given,
+        given.args.get("time_budget_ms").and_then(Value::as_u64),
+    );
+    let status = match loop_status_for(view, given.views, contributor, time.until()) {
+        Ok(status) => status,
+        Err(e) => return refused(e),
+    };
+    let mut payload = match serde_json::to_value(&status) {
+        Ok(v) => v,
+        Err(e) => return Answer::Failure(e.to_string()),
+    };
+    let invalidated = match invalidated_verifications(view, &attention_ids(&status)) {
+        Ok(i) => i,
+        Err(e) => return Answer::Failure(e.to_string()),
+    };
+    let verifications = match digest(&status.verifications, &invalidated) {
+        Ok(d) => d,
+        Err(e) => return Answer::Failure(e.to_string()),
+    };
+    let lens = match reader_lens(view) {
+        Ok(lens) => Some(lens_field(&lens)),
+        // A lens that could withhold the debt would trade a reminder for an outage (reflow2's rule).
+        Err(_) => None,
+    };
+    let Some(obj) = payload.as_object_mut() else {
+        return Answer::Failure("the report is not an object".into());
+    };
+    obj.insert("verifications".into(), verifications);
+    let (served, stale_line) = served_by(&given.session);
+    let (session, session_line) = session_block(&given.session);
+    if let Some(next) = obj.get_mut("next").and_then(Value::as_array_mut) {
+        if let Some(line) = stale_line {
+            next.insert(0, json!(line));
+        }
+        if let Some(line) = session_line {
+            next.insert(0, json!(line));
+        }
+    }
+    obj.insert("served_by".into(), served);
+    obj.insert("session".into(), session);
+    if let Some(lens) = lens {
+        obj.insert("lens".into(), json!(lens));
+    }
+    if given.args.get("since_export").and_then(Value::as_bool) == Some(true) {
+        obj.insert(
+            "since_export_unavailable".into(),
+            json!(
+                "not computed: flo2-core keeps no committed export to compare the design with, so what this \
+                 session introduced cannot be told from it"
+            ),
+        );
+    }
+    obj.insert("time_budget".into(), time.block(&status));
+    let budget = given.budget_chars.map_or(DEFAULT_REPLY_BUDGET_CHARS, |n| {
+        usize::try_from(n).unwrap_or(usize::MAX)
+    });
+    Answer::data(bound_reply_list_first(
+        payload,
+        budget,
+        "awaiting_word",
+        &["next", "not_computed"],
+        BOUND_HINT,
+    ))
+}
+
+/// The one line saying what the loop is owed, for an empty read (reflow2's `read_debt_summary`).
+pub fn read_debt_summary(s: &LoopStatus) -> String {
+    let mut parts = Vec::new();
+    let mut add = |n: usize, label: &str| {
+        if n > 0 {
+            parts.push(format!("{n} {label}"));
+        }
+    };
+    add(s.unsurfaced_gaps.unwrap_or(0), "gap(s) never asked");
+    add(s.unanswered_questions, "question(s) awaiting the user");
+    add(
+        s.answered_with_open_gap.unwrap_or(0),
+        "answered question(s) with an open gap",
+    );
+    add(
+        s.unsettled_assigned_decisions,
+        "decision(s) awaiting a named approver",
+    );
+    add(s.structural_defects.unwrap_or(0), "structural defect(s)");
+    add(
+        s.unproven_capabilities,
+        "capability(ies) claiming built with no check",
+    );
+    add(s.undispositioned_drift, "drift(s) awaiting disposition");
+    add(
+        s.unexamined_claims.unwrap_or(0),
+        "built capability(ies) never checked",
+    );
+    add(s.breaches_open, "open breach(es)");
+    for n in &s.not_computed {
+        parts.push(format!("{} not computed this call", n.what));
+    }
+    format!(
+        "loop owes: {} — run loop_status for the ordered to-do list",
+        parts.join(", ")
+    )
+}
+
+/// `open_questions`: the questions put and not settled, all of them or one addressee's batch.
+pub fn open_questions(given: &Given<'_>, view: &graph::View) -> Answer {
+    let asked_of = given
+        .args
+        .get("asked_of")
+        .and_then(Value::as_str)
+        .map(str::to_string);
+    if let Some(who) = &asked_of {
+        match kinds::common::owners_word::require_contributor(
+            view,
+            who,
+            "open_questions",
+            "read the questions put to",
+        ) {
+            Ok(Ok(())) => {}
+            Ok(Err(words)) => return Answer::Refusal(words),
+            Err(e) => return Answer::Failure(e.to_string()),
+        }
+    }
+    let records = match open_questions_for(view, given.views, asked_of.as_deref()) {
+        Ok(r) => r,
+        Err(e) => return Answer::Failure(e.to_string()),
+    };
+    let empty = records.is_empty();
+    let reply = match &asked_of {
+        None => json!({ "count": records.len(), "items": records }),
+        Some(who) => {
+            let all = match open_questions_for(view, given.views, None) {
+                Ok(all) => all.len(),
+                Err(e) => return Answer::Failure(e.to_string()),
+            };
+            json!({
+                "count": records.len(),
+                "items": records,
+                "asked_of": who,
+                "not_put_to_them": all - records.len(),
+            })
+        }
+    };
+    if empty {
+        // An empty list is never bare: it says whether anything else is owed, under loop_status' own time.
+        let time = CallTime::of(given, None);
+        let status = match loop_status_for(view, given.views, None, time.until()) {
+            Ok(status) => status,
+            Err(e) => return refused(e),
+        };
+        let hint = if status.clean {
+            "nothing here, and the loop is owed nothing else either — this is an all-clear, \
+             not an empty list"
+                .to_string()
+        } else {
+            format!(
+                "nothing here, but that is not an all-clear — {}",
+                read_debt_summary(&status)
+            )
+        };
+        let mut reply = reply;
+        reply["loop_hint"] = json!(hint);
+        return Answer::data(reply);
+    }
+    let budget = given.budget_chars.map_or(DEFAULT_REPLY_BUDGET_CHARS, |n| {
+        usize::try_from(n).unwrap_or(usize::MAX)
+    });
+    Answer::data(bound_reply_sampling(reply, budget, MORE))
+}

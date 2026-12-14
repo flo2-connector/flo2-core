@@ -78,6 +78,7 @@ fn connection() -> Connection {
         protocol_version: None,
         client: None,
         program_version: callpath::VERSION,
+        program_stale: Some(false),
         through_shell: false,
     }
 }

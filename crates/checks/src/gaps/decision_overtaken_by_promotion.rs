@@ -79,6 +79,47 @@ fn promotion_has_landed(view: &View, ty: &str, n: &Record) -> Result<bool, Check
     Ok(ty == "Requirement" && text(&n.properties, "status") == Some("accepted"))
 }
 
+/// The live proposed decisions, how many, and those not parked whose promotion landed: each with what it became
+/// that has arrived, by id and name, in order of id (reflow2's `ideas_whose_promotion_landed`).
+#[allow(clippy::type_complexity)]
+pub(crate) fn ideas_whose_promotion_landed(
+    view: &View,
+    views: &views::Views,
+) -> Result<(usize, Vec<(Record, Vec<(String, String)>)>), ChecksError> {
+    let mut proposed = 0usize;
+    let mut open: Vec<(Record, Vec<(String, String)>)> = Vec::new();
+    for dec in live_records(view, views, "Decision")? {
+        if text(&dec.properties, "status") != Some("proposed") {
+            continue;
+        }
+        proposed += 1;
+        if is_parked(view, &dec.id)? {
+            continue;
+        }
+        let mut taken_up: Vec<(String, String)> = Vec::new();
+        for l in out_of(view, &dec.id, "EVOLVES_INTO")? {
+            let Some(ty) = type_of(view, &l.to)? else {
+                continue;
+            };
+            if views.is_withdrawn(view, &l.to)? {
+                continue;
+            }
+            let Some(target) = view.record(&ty, &l.to)? else {
+                continue;
+            };
+            if promotion_has_landed(view, &ty, &target)? {
+                taken_up.push((l.to.clone(), name_of(&target)));
+            }
+        }
+        if !taken_up.is_empty() {
+            taken_up.sort();
+            taken_up.dedup();
+            open.push((dec, taken_up));
+        }
+    }
+    Ok((proposed, open))
+}
+
 impl Check for DecisionOvertakenByPromotion {
     fn name(&self) -> &'static str {
         "decision_overtaken_by_promotion"
@@ -94,37 +135,7 @@ impl Check for DecisionOvertakenByPromotion {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
-        let mut proposed = 0usize;
-        let mut open: Vec<(Record, Vec<(String, String)>)> = Vec::new();
-        for dec in live_records(view, views, "Decision")? {
-            if text(&dec.properties, "status") != Some("proposed") {
-                continue;
-            }
-            proposed += 1;
-            if is_parked(view, &dec.id)? {
-                continue;
-            }
-            let mut taken_up: Vec<(String, String)> = Vec::new();
-            for l in out_of(view, &dec.id, "EVOLVES_INTO")? {
-                let Some(ty) = type_of(view, &l.to)? else {
-                    continue;
-                };
-                if views.is_withdrawn(view, &l.to)? {
-                    continue;
-                }
-                let Some(target) = view.record(&ty, &l.to)? else {
-                    continue;
-                };
-                if promotion_has_landed(view, &ty, &target)? {
-                    taken_up.push((l.to.clone(), name_of(&target)));
-                }
-            }
-            if !taken_up.is_empty() {
-                taken_up.sort();
-                taken_up.dedup();
-                open.push((dec, taken_up));
-            }
-        }
+        let (proposed, open) = ideas_whose_promotion_landed(view, views)?;
         let overtaken = open.len();
         let mut found = Vec::new();
         for (dec, taken_up) in open {

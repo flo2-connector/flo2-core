@@ -84,12 +84,6 @@ fn kept_tools_only(captured: &str) -> String {
         s = s.replace(&reflow2s.replace('\n', " "), &ours.replace('\n', " "));
     }
     // A kept tool not served yet is left out where reflow2 names it, until it is served (rule 7).
-    if find("what_next").is_none() {
-        s = s.replace(
-            "(search, what_next, a hub, where-am-i)",
-            "(search, a hub, where-am-i)",
-        );
-    }
     if find("replace_text").is_none() {
         s = s.replace(
             "settling call: pass `name` to set_decision_status. Or rename it now with replace_text on field `name`. \
@@ -221,6 +215,7 @@ impl Fixture {
             files: Files::Served,
             today: "2026-12-08".into(),
             transport: tools::arguments::Transport::Session,
+            session: Default::default(),
         };
         let answer = match find(tool).unwrap().handler {
             Handler::Writes(handler) => {

@@ -103,6 +103,7 @@ impl Fixture {
             files: Files::Served,
             today: "2026-12-07".into(),
             transport: tools::arguments::Transport::Session,
+            session: Default::default(),
         };
         let Handler::Reads(handler) = tools::served::find(tool).expect("served").handler else {
             panic!("{tool} reads");

@@ -245,9 +245,8 @@ pub struct NameStillReadsOpen {
 
 /// An accepted decision whose name still reads as an open question; none otherwise.
 ///
-/// reflow2's note also names `what_next` among what lists decisions by name, a kept tool not served yet, so it is
-/// left out until it is (interface 10, rule 7); the check of the tools' words holds this place until then. Its
-/// offer to rename the decision now with `replace_text` came back when that tool was served, on 2026-12-11.
+/// The note is reflow2's. Its offer to rename the decision now with `replace_text` came back when that tool was
+/// served, on 2026-12-11, and its naming of `what_next` when that tool was served, in build 5 step 8.
 pub fn name_still_reads_open(
     name: Option<&str>,
     status: Option<&str>,
@@ -264,7 +263,7 @@ pub fn name_still_reads_open(
         status: "accepted",
         note: "This decision is `accepted` and its NAME still begins as an open question — a copy of its status \
                written when it was one, which no settle act updates. Anything that lists decisions by name \
-               (search, a hub, where-am-i) will present a settled question as open. Retitle it in the settling \
+               (search, what_next, a hub, where-am-i) will present a settled question as open. Retitle it in the settling \
                call: pass `name` to set_decision_status. Or rename it now with replace_text on field `name`. \
                Nothing is renamed for you — the name is the owner's record.",
     })

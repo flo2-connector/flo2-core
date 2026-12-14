@@ -82,6 +82,7 @@ impl Fixture {
             files: Files::Served,
             today: "2026-12-07".into(),
             transport: tools::arguments::Transport::Session,
+            session: Default::default(),
         };
         let mut batch = self
             .design
@@ -107,6 +108,7 @@ impl Fixture {
             files: Files::Served,
             today: "2026-12-07".into(),
             transport: tools::arguments::Transport::Session,
+            session: Default::default(),
         };
         data(tools::on_graph::get_node(&given, &self.design.view()))
     }

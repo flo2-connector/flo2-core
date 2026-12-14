@@ -149,6 +149,8 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
             "governed_by",
             "import_graph",
             "link_artifact",
+            "loop_status",
+            "open_questions",
             "plan_epoch",
             "propagate_from",
             "realizes",
@@ -169,6 +171,8 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
             "set_requirement_status",
             "set_verification_status",
             "snapshot_before_change",
+            "unclaimed_findings",
+            "what_next",
         ]
     );
 
