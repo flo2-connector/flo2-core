@@ -368,3 +368,14 @@ Joined:
   design was made.
 - No source of `reconcile`, and no handler, writes a drift event, a confirmation or a stamp
   straight through the batch (read from the crates' sources).
+
+## 12. The names in the code
+
+Every name `reconcile` makes public, beside what it belongs to in this document. A test reads this section and fails
+when it and the module's public names differ, either way (`crates/host/tests/public_names.rs`; added 2026-12-14).
+A name that is not here is private to the module. Changing what `reconcile` offers means changing this table in the
+same pull request.
+
+| What it belongs to | Names in `reconcile` |
+|---|---|
+| The four reads `reconcile` asks of a design (section 3) | `reconcile::Reads` |

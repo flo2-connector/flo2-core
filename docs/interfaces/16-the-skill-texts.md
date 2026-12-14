@@ -133,3 +133,14 @@ For step 4.
 - The sources of `skills` name no other module (read from the crate).
 - The sources of `callpath` do not name `skills`, and the fixed part of the text a new connection is answered
   with is the text `skills` holds (read from the crate, and compared by program).
+
+## 9. The names in the code
+
+Every name `skills` makes public, beside what it belongs to in this document. A test reads this section and fails
+when it and the module's public names differ, either way (`crates/host/tests/public_names.rs`; added 2026-12-14).
+A name that is not here is private to the module. Changing what `skills` offers means changing this table in the
+same pull request.
+
+| What it belongs to | Names in `skills` |
+|---|---|
+| The names of the skills, in the order they are listed (section 2) | `skills::NAMES` |

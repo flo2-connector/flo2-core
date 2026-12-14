@@ -171,3 +171,20 @@ commit and the index loses nothing, are points of interface 5 and are not repeat
 - A write's time is the same with the index made slow (measured), and the next search still finds what was
   written.
 - The sources of `search` name `graph` and `views` and no other module (read from the crate).
+
+## 9. The names in the code
+
+Every name `search` makes public, beside what it belongs to in this document. A test reads this section and fails
+when it and the module's public names differ, either way (`crates/host/tests/public_names.rs`; added 2026-12-14).
+A name that is not here is private to the module. Changing what `search` offers means changing this table in the
+same pull request.
+
+| What it belongs to | Names in `search` |
+|---|---|
+| Attach the text index (section 2) | `search::Search`, `search::Search::attach`, `search::Definitions`, `search::IndexPlace`, `search::IndexPlace::beside` |
+| Has the index confirmed the last commit, and letting go of a design being taken apart (section 2) | `search::Search::wait_confirmed`, `search::Search::let_go` |
+| Search (section 2) | `search::Search::search`, `search::Hit`, `search::SearchResult` |
+| Records that read like this text (section 2) | `search::Search::read_alike`, `search::ReadAlike`, `search::Alike`, `search::BatchRecord` |
+| The index was built again, reported beside the answer (section 4; interface 5, rule 7) | `search::Rebuilt`, `search::Why` |
+| Storage failed, or stopped (section 4) | `search::SearchError` |
+| Read or set by a test, and used by no module | `search::Search::rebuilds`, `search::Search::index_commits`, `search::Search::at`, `search::Search::hold`, `search::Search::slow_down` |
