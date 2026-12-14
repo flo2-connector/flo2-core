@@ -27,3 +27,7 @@ rocksdb = ["store/rocksdb"]
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+# The public-names check (tests/public_names.rs) reads each module's source by Rust's own grammar.
+syn = { version = "2", features = ["full"] }
