@@ -17,6 +17,7 @@
 mod check;
 pub mod dates;
 mod describe;
+mod fnv;
 pub mod hints;
 mod load;
 pub mod names;
@@ -32,6 +33,7 @@ pub use describe::{
     EndMatch, LinkQuery, LinkTypeMatch, LinkTypeSpec, NotKnown, PropertySpec, RecordTypeDetail,
     RecordTypeSpec, TermHome, Vocabulary, normalise_term,
 };
+pub use fnv::fnv1a;
 pub use value::{Properties, Value};
 
 // =============================================================================

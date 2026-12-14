@@ -98,7 +98,8 @@ list is in each entry below.
   change to reflow2's schema is brought across on purpose, as a recorded change.
 - **Also holds:** the definition of a property's value. `graph` hands it on as part of a record, so a module that
   may use `graph` and not `schema` still reads values. Calendar arithmetic sits beside it and is handed on the
-  same way (decided on 2026-12-03).
+  same way (decided on 2026-12-03). So is the hash an id is made with (decided on 2026-12-14): it is held once,
+  where `checks` and `kinds` each held a copy.
 
 ### graph
 

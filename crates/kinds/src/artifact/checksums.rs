@@ -14,7 +14,7 @@
 //! - The accepting change's `CHANGED` link keeps its properties (owner's word of 2026-12-08): reflow2 drew it again
 //!   with a fresh set, losing what an earlier acceptance put there, and wrote `modified` over `added`.
 
-use graph::{Batch, GraphError, Link, Properties, Reader as _, Record, Value};
+use graph::{Batch, GraphError, Link, Properties, Reader as _, Record, Value, fnv1a};
 use serde::Deserialize;
 
 use crate::Refused;
@@ -242,23 +242,13 @@ pub const NOT_MEASURED: &str = "this server does not hold the project tree (an i
      reconcile with `observed`";
 
 /// The id reflow2 gives the change event an acceptance makes for itself: `{prefix}-` and a hash of the file and
-/// its checksum, so the same acceptance made twice is one event.
+/// its checksum, so the same acceptance made twice is one event. The hash is reflow2's `nodes::fnv1a`, held once in
+/// `schema` and handed on by `graph`.
 fn event_id(prefix: &str, artifact_id: &str, checksum: &str) -> String {
     format!(
         "chg:{prefix}-{:016x}",
         fnv1a(&format!("{artifact_id}|{checksum}"))
     )
-}
-
-/// The 64-bit FNV-1a hash reflow2 names an acceptance's event with (`nodes::fnv1a`); `host` has its own copy for
-/// a design's id, and `kinds` may not reach `host`.
-fn fnv1a(input: &str) -> u64 {
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    for byte in input.bytes() {
-        hash ^= u64::from(byte);
-        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    hash
 }
 
 /// Accept `checksum` as a file's baseline with what it meant (reflow2's `set_artifact_checksum`). Answers the file

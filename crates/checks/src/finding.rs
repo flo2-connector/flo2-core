@@ -4,11 +4,12 @@
 //!
 //! Drawn from reflow2 0.105.0's `detect.rs`: `GapCandidate`, `GapScope`, `gap_id`, `ack_decision_id`,
 //! `asked_question_id`, `default_suggested_depth`, the sort at the end of `all_gaps`, and `group_shared_causes`; and
-//! `nodes::fnv1a`, the hash.
+//! `nodes::fnv1a`, the hash, which is held once in `schema` and handed on by `graph`.
 
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
+use graph::fnv1a;
 use serde::{Deserialize, Serialize};
 
 use crate::names::FindingName;
@@ -86,16 +87,6 @@ impl Finding {
             evidence: evidence.into(),
         }
     }
-}
-
-/// The 64-bit FNV-1a hash reflow2 makes a finding's id with (`nodes::fnv1a`).
-pub fn fnv1a(input: &str) -> u64 {
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    for byte in input.bytes() {
-        hash ^= u64::from(byte);
-        hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
-    }
-    hash
 }
 
 /// A finding's id (interface 6, rule 4): the name and the sorted affected ids, joined as reflow2 joins them; or, for
@@ -191,14 +182,6 @@ pub fn group_shared_causes(findings: &mut [Finding]) {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_hash_is_the_64_bit_fnv_1a() {
-        // The published test values of FNV-1a 64.
-        assert_eq!(fnv1a(""), 0xcbf2_9ce4_8422_2325);
-        assert_eq!(fnv1a("a"), 0xaf63_dc4c_8601_ec8c);
-        assert_eq!(fnv1a("foobar"), 0x8594_4171_f739_67e8);
-    }
 
     #[test]
     fn an_id_is_the_same_whatever_the_order_of_the_ids_it_is_about() {
