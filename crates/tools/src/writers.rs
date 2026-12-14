@@ -2,9 +2,9 @@
 //! reflow2's code goes: `writers.rs` is kept in `tools`).
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/writers.rs` and its map `writers.json`
-//! (`writes_node_type`, `draws_edge_type`), cut to the 66 tools flo2-core keeps. reflow2's map names
+//! (`writes_node_type`, `draws_edge_type`), cut to the 74 tools flo2-core keeps. reflow2's map names
 //! only tools it serves, and holds that by a test; here a tool is named only while it is served, so a
-//! reply never points to a tool that is not there. Every kept writer is named once all 66 are served.
+//! reply never points to a tool that is not there. Every kept writer is named once all 74 are served.
 
 /// Which kept tool writes which record type, from reflow2 0.105.0's `writers.json` (`writes_node_type`).
 const WRITES: &[(&str, &[&str])] = &[
@@ -12,25 +12,30 @@ const WRITES: &[(&str, &[&str])] = &[
     ("add_artifact", &["Artifact"]),
     ("add_capability", &["Capability"]),
     ("add_change_event", &["ChangeEvent"]),
+    ("add_component", &["Component"]),
     ("add_constraint", &["Constraint"]),
     ("add_decision", &["Decision"]),
     ("add_epoch", &["DesignEpoch"]),
+    ("add_interface", &["Interface"]),
     ("add_release", &["Release"]),
     ("add_requirement", &["Requirement"]),
     ("add_verification", &["Verification"]),
     ("answer_question", &["Question"]),
     ("ask_question", &["Question"]),
+    ("close_increment", &["ChangeEvent", "DesignEpoch"]),
     ("external_dependency", &["Resource"]),
     ("gap_to_prompt", &["Question"]),
     ("genesis", &["Project"]),
     ("link_artifact", &["Artifact", "Fragment"]),
     ("plan_epoch", &["DesignEpoch"]),
     ("reconcile_artifacts", &["DriftEvent"]),
+    ("reconcile_verification", &["DriftEvent"]),
     ("record_finding", &["TemporalFact"]),
     ("set_artifact_checksums", &["Artifact"]),
     ("set_capability_status", &["Capability"]),
     ("set_closure_criterion", &["Project"]),
     ("set_decision_status", &["Decision"]),
+    ("set_interface_spec", &["Interface"]),
     ("set_quality_target", &["Decision"]),
     ("set_requirement_lineage", &["Requirement"]),
     ("set_requirement_status", &["Requirement"]),

@@ -40,9 +40,9 @@ two disagree, the design is right and this document is out of date.
 
 | # | Requirement | Check | Method, level | What it shows |
 |---|---|---|---|---|
-| 1 | It is a new codebase built around the kept tools of reflow2 | The served tool list is exactly the 66 names | inspection, system | the list a client is given holds the 66 agreed names and no other; the size of the listing is measured at the same time |
+| 1 | It is a new codebase built around the kept tools of reflow2 | The served tool list is exactly the 74 names (66 until 2026-12-14, when the owner added eight) | inspection, system | the list a client is given holds the 74 agreed names and no other; the size of the listing is measured at the same time |
 | | | The reach of all 66 kept tools is measured again in reflow2 0.105.0, and its files are listed | analysis, system | which of reflow2's files the kept tools rest on, and how much of each. Run on 2026-12-02 (section 11) |
-| 2 | Each kept tool keeps its name, arguments and behaviour | Each tool's published arguments equal reflow2 0.105.0's | test, acceptance | for each of the 66, the arguments a client is told about are the same as reflow2 0.105.0 publishes |
+| 2 | Each kept tool keeps its name, arguments and behaviour | Each tool's published arguments equal reflow2 0.105.0's | test, acceptance | for each of the 74, the arguments a client is told about are the same as reflow2 0.105.0 publishes |
 | | | The acceptance suite | test, acceptance | each kept tool, called as a client calls it, replies as reflow2 0.105.0 does (section 6) |
 | 3 | Every design on flo2.io can be imported without losing anything | Every flo2.io design goes in and comes out with the same content hash | test, acceptance | nothing was lost or changed on the way through |
 | | | Every flo2.io design's export is checked against the 0.105.0 schema, before building | measurement, system | whether any real design holds something the import tool would refuse, which decides whether "keep everything" is built. Run on 2026-12-02: none does (section 10) |
@@ -421,7 +421,7 @@ to an earlier row.
 
 | # | Finding | What answers it | Status |
 |---|---|---|---|
-| 1 | Two crates and nothing else | Rule 1: thirteen crates, one for each module | Answered |
+| 1 | Two crates and nothing else | Rule 1: fourteen crates, one for each module (thirteen until 2026-12-14) | Answered |
 | 2 | `DesignGraph` owns 69% of the library's lines: storage, constructors, every analysis and every report | Rule 2. Interface 3, rows 1 and 2: `graph` holds records and links only, and a tool is handed a view or a batch. Interface 2, row 1. Interface 6, row 1 | Answered |
 | 3 | `ReflowService` owns all 200 tools, and more than half of its largest file is request types | Rule 2. The `tools` entry: one handler for each tool, grouped by family. Interface 7, row 1; interface 8, row 1; interface 9, row 1 | Answered |
 | 4 | 59 of 124 library files call each other in one cycle | Rule 1: the build refuses a cycle between crates. This holds between modules. Inside one module the files may still call each other in a cycle, and no rule speaks to that | Answered |

@@ -25,7 +25,8 @@
 //! closed with a `draw_edges` item `invalidates`, the deferral line does not point to `frontier`, the line that no
 //! real result ever came back does not point to `reconcile_verification`, and a section's own call, where reflow2
 //! names `confirmation_ledger`, `reasoning_report` or `detect_defects`, is `loop_status` with more time. The pointer
-//! to `reconcile_artifacts` on the claims never checked is left out until that tool is served.
+//! to `reconcile_artifacts` on the claims never checked is left out until that tool is served; so, since they were
+//! kept on 2026-12-14, are the pointers to `reconcile_verification` and to `repair_report`.
 
 pub mod awaiting;
 pub mod confirm;

@@ -31,7 +31,8 @@ flowchart LR
 
 ## 2. The tools
 
-Sixty-six, as section 2 of the module list sets them out by module. For each one:
+Seventy-four, as section 2 of the module list sets them out by module: sixty-six until 2026-12-14, when the
+owner added eight. For each one:
 
 - **its name** is reflow2 0.105.0's;
 - **its arguments** are reflow2 0.105.0's: the same names, the same types, the same required ones, the same allowed
@@ -87,7 +88,7 @@ built: the plain one, and the one served for a hub, which also gives every tool 
 
 | Given | What it is |
 |---|---|
-| Name, title, description | the description is reflow2 0.105.0's, edited only where it names a tool that is not among the 66 |
+| Name, title, description | the description is reflow2 0.105.0's, edited only where it names a tool that is not among the 74 |
 | The arguments | the closed description of section 2 |
 | Reads or writes; destroys or not | marks a client may show or act on (interface 7) |
 | **The settling declaration** | on each tool that can settle intent: which argument does it, at which values, where the owner's signature goes, and what happens when there is none (refused, or recorded with a note). flo2.io's gateway reads this to sign as the signed-in person, so flo2-core serves it in the form reflow2 0.105.0 does, under the same name |
@@ -124,7 +125,7 @@ Section 9 says which the owner has settled so far.
 | A notice that an argument or a tool is to be removed in a later release | the reply |
 | The reply shaped differently for different clients: text and data both, text as a signpost only, or no text | the reply |
 | Lessons a design has recorded about a tool or a skill, added to its description or text | the tool list; `describe_schema` asked about one tool; `get_skill` |
-| A line about the call in a usage file beside the store | not seen by the client; read by `usage_report`, which is not one of the 66 |
+| A line about the call in a usage file beside the store | not seen by the client; read by `usage_report`, which is not one of the 74 |
 
 ## 7. Rules that hold
 
@@ -136,11 +137,11 @@ Section 9 says which the owner has settled so far.
    a hub, which adds `member` to every tool, as reflow2 does. Which one a caller is given depends only on whether
    the design called is a hub whose members the caller may read, and listing reads no design (decided on
    2026-12-05, [detailed design 11](../detailed-design/11-tools.md), choice L2; it said one list for every design until then).
-4. **A tool that is not among the 66 is answered as not known**, with its name, as any unknown name is.
+4. **A tool that is not among the 74 is answered as not known**, with its name, as any unknown name is.
 5. **Data is never cut silently.** A reply held to a size says what was withheld and how to get it; counts and ids
    are kept whole.
 6. **A write says what it wrote**, and a refusal says that nothing was written.
-7. **A reply never points to a tool that is not served.** While the 66 are brought over build by build, a kept tool
+7. **A reply never points to a tool that is not served.** While the 74 are brought over build by build, a kept tool
    not served yet is left out wherever reflow2 would name it: a refusal's pointer, `describe_schema`'s
    `written_by`, `drawn_by` and `no_typed_writer`, a hint (left out whole), a part of the sentence beside every
    reply, and the like. Once it is served it is named as reflow2 names it (decided by the owner on 2026-12-08;
@@ -152,15 +153,15 @@ Section 9 says which the owner has settled so far.
 
 | In reflow2 | Here | Why |
 |---|---|---|
-| About 200 tools are served. A client is listed a short list of 44 and reaches the rest through one tool that calls another tool by name | 66 tools, all listed (section 9) | the 66 are the whole product; the tool that calls another is not among them |
+| About 200 tools are served. A client is listed a short list of 44 and reaches the rest through one tool that calls another tool by name | 74 tools, all listed (section 9) | the 74 are the whole product; the tool that calls another is not among them |
 | The tool list is rebuilt for each listing, reading the design for recorded lessons | fixed at build time, and without lessons. A design's lessons are delivered with `get_skill` and with `describe_schema` asked about one tool (section 9) | reflow2 as found, section 3 |
-| Descriptions, hints and skill texts name tools from all 200 | each is edited to name only the 66, or the sentence is removed. The descriptions were edited on 2026-12-09: 51 places in 27 tools, kept as a table beside reflow2's captured list, so the list stays as captured. Where a description says a report reads a line of reasoning, the sentence is removed (the row on reasoning below); where it says only `close_increment` closes an increment, it says flo2-core does not close one without its arrival yet. A kept tool not served yet stays named in a description, since all 66 are served by build 8 | a hint to call a tool that does not exist is a fault |
+| Descriptions, hints and skill texts name tools from all 200 | each is edited to name only the 74, or the sentence is removed. The descriptions were edited on 2026-12-09: 51 places in 27 tools, kept as a table beside reflow2's captured list, so the list stays as captured. Where a description says a report reads a line of reasoning, the sentence is removed (the row on reasoning below); where it says only `close_increment` closes an increment, it says flo2-core does not close one without its arrival yet. `close_increment` and `repair_report` are kept since 2026-12-14 and not served yet: three edits that leave them out stay until each is served, because their words open a field's description and a refusal quotes that opening, which is a reply (rule 7); a fourth, past what a refusal quotes, was taken out. The eight new descriptions were edited the same way (6 places in 5 tools). A kept tool not served yet stays named in a description, since all 74 are served by build 8 | a hint to call a tool that does not exist is a fault |
 | The reply's text is shaped by which client is calling | one shape for every client (section 9) | reflow2 as found, section 3 |
 | A read says how a record reads from the lines of reasoning it takes part in, a write's reply says what it has just refuted, and reports give reasoning figures, gaps and defects (a contradiction the evaluator reads as a standing refutation or an attack that does not stand is left out of reflow2's defect count, and counted here) | none of these. A record that takes part in a line of reasoning says, when read in full, that the line is stored and not evaluated (section 9) | the reasoning evaluator is not carried, to start: [the reasoning rules](../reasoning-rules.md) |
 | `add_verification` takes a `hypothesis_block` | it does not: the argument is left out of the tool's arguments, so the argument check refuses it as one not offered (built 2026-12-10) | the same |
 | `record_finding` takes a round of a proof search (`fact_type` `search_round`) and writes how each claim on the path reads when it ends | refused, saying the proof-search map is not carried (detailed design 6, choice K7) | a round recorded without its reading would be wrong if the map is added later |
 | `record_finding` with a cause that is not there says "The finding WAS written", and nothing was | the refusal says nothing was written, neither the finding nor its CAUSES link (detailed design 6, choice K8) | a refusal that misstates what was written misleads the caller about the design |
-| A finding's `steps` must name a skill or tool reflow2 serves (36 skills, 200 tools), and the refusal points to `list_skills` | they must name one of the fourteen kept skills or the 66 kept tools, served yet or not, so a lesson filed now is delivered once its skill or tool is served; the refusal names the nearest of those and no tool flo2-core does not keep (the owner's word of 2026-12-10) | skills come in build 6 of 8, and `root-cause` is the step most lessons name |
+| A finding's `steps` must name a skill or tool reflow2 serves (36 skills, 200 tools), and the refusal points to `list_skills` | they must name one of the fourteen kept skills or the 74 kept tools, served yet or not, so a lesson filed now is delivered once its skill or tool is served; the refusal names the nearest of those and no tool flo2-core does not keep (the owner's word of 2026-12-10) | skills come in build 6 of 8, and `root-cause` is the step most lessons name |
 | `ask_question` asked again under its id in other words says to withdraw the old one with `withdraw_question`; `answer_question` says to draw `answers` from the record an answer became | the refusal says to withdraw the old one, naming no tool; the words say to draw `answers` with `draw_edges` (built 2026-12-11) | `withdraw_question` is not kept, and `answers` is run here only as a `draw_edges` item (rule 7) |
 | `ask_question`'s `loop` says `open_questions` lists the question and `loop_status` counts it; an answer naming no question is told `open_questions` returns both ids | each tool is named only once it is served: until then the `loop` said `answer_question` closes it, and the refusal said only to pass `gap_id` or `question_id` (built 2026-12-11). Both are served since build 5 step 8 (2026-12-13), so reflow2's words are given, as are the hints of `add_requirement` and `replace_text` that name `loop_status` | a pointer to a tool that is not there sends an agent to a call that fails (rule 7) |
 | `genesis`'s checklist says to link with `satisfies`, `contains` and `complies_with`, to record a standard with `add_environment_rule`, and to decide how a kind of record is encoded with the establish-taxonomy skill | the links are said to be drawn with `draw_edges`; the standard is recorded with `create_node` and type `EnvironmentRule` once `create_node` is served, and named by its record type until then; the advice stays without its pointer to the skill (built 2026-12-11) | the three link tools are run here only as `draw_edges` items, and `add_environment_rule` and the establish-taxonomy skill are not kept (rule 7, and the kept skill texts' own changes) |
@@ -182,10 +183,10 @@ Section 9 says which the owner has settled so far.
 | The finding on published boundaries with no published requirement explains itself through what `export_surface` hands a consumer that mirrors the design, with a measurement of such a mirror on reflow2 itself, and says to mark a requirement with `set_requirement_designation` | it says what holds without either: what the design offers a consumer is structure, and nothing about what it is for; a requirement is marked with `create_node` (type `Requirement`, its id, `designation: published`) (the owner's word of 2026-12-12) | neither tool is kept (rule 7) |
 | The finding on a kind of record encoded differently, or not at all, points to the establish-taxonomy skill | the pointer is left out (built 2026-12-12, build 5) | the skill is not kept (rule 7) |
 | The finding on conventions delivered at no step says that `get_skill` and the tool list carry a rule where its `steps` name a step, to set the steps with `add_design_rule` again, and names `ci-gate` among the skills | it says `get_skill`, and `describe_schema` asked about one tool, carry it; the steps are set with `create_node` (type `DesignRule`, the same id); `ci-gate` is not named (the owner's word of 2026-12-12) | flo2-core carries a rule's lessons on those two (decided 2026-12-03), `add_design_rule` and the `ci-gate` skill are not kept (rule 7) |
-| The finding on a recorded divergence says to run `reconcile_deployment` or `reconcile_verification` again after the fix | the advice ends at the fix (built 2026-12-12, build 5) | neither tool is kept (rule 7) |
+| The finding on a recorded divergence says to run `reconcile_deployment` or `reconcile_verification` again after the fix | the advice ends at the fix (built 2026-12-12, build 5) | `reconcile_deployment` is not kept (rule 7). On the owner's word of 2026-12-14 `reconcile_verification` is kept again: its part of the advice is put back when it is served (build 5 step 13) |
 | The finding on a deployed release that records shipping nothing says that `release_report` answers with an empty manifest | the tool's name is left out, and the rest of the sentence stays (the owner's word of 2026-12-12) | `release_report` is not kept (rule 7) |
-| The finding on components built and still `planned` says to move each one's status with `add_component` | it says to move it with `create_node` (type `Component`, its id and `status`) (built 2026-12-12, build 5) | `add_component` is not kept (rule 7) |
-| The finding on parts coupled with no contract says to record one with `add_interface` plus `provides`/`consumes` | it says to record it with `create_node` (type `Interface`) and the `draw_edges` items `provides` and `consumes` (built 2026-12-13, build 5) | `add_interface` is not kept, and the two links are run here only as `draw_edges` items (rule 7) |
+| The finding on components built and still `planned` says to move each one's status with `add_component` | it says to move it with `create_node` (type `Component`, its id and `status`) (built 2026-12-12, build 5) | `add_component` was not kept when this was built (rule 7). On the owner's word of 2026-12-14 it is kept again: reflow2's words are put back when it is served (build 5 step 16) |
+| The finding on parts coupled with no contract says to record one with `add_interface` plus `provides`/`consumes` | it says to record it with `create_node` (type `Interface`) and the `draw_edges` items `provides` and `consumes` (built 2026-12-13, build 5) | `add_interface` was not kept when this was built, and the two links are run here only as `draw_edges` items (rule 7). On the owner's word of 2026-12-14 `add_interface` is kept again: its name is put back when it is served (build 5 step 16) |
 | The findings on a part floating in the spine, or at its root below its top level, say to contain it under the Project with `contains` | they say a `draw_edges` item `contains` (built 2026-12-13, build 5) | `contains` is run here only as a `draw_edges` item (rule 7) |
 | The finding on a decision with two or more alternatives says to compare them with `analyze_alternatives`, then settle it with `collapse_decision` | it says to compare them, then settle it: `set_decision_status` to accepted, and OBSOLETES drawn from the chosen alternative to each other one with `review_relations`, as `collapse_decision` records it (the owner's word of 2026-12-13) | neither tool is kept (rule 7) |
 | The finding on intent linked to no other intent says to work it with the link-ideas skill (`relation_candidates`, then `review_relations`) | it says to work it with `review_relations` (the owner's word of 2026-12-13) | neither the skill nor `relation_candidates` is kept (rule 7) |
@@ -209,7 +210,7 @@ Section 9 says which the owner has settled so far.
 | `closure_report`'s reason a budget judged by its heaviest path cannot be judged says to draw DEPENDS_ON among the contributors (`depends_on`) | it names `depends_on` as a `draw_edges` item; the rest of the reason is reflow2's (built 2026-12-14, build 5 step 9) | `depends_on` is run here only as a `draw_edges` item (rule 7) |
 | On a design that holds steps of reasoning, `closure_report`'s traceability leg counts a requirement a step concludes as delivered when the step holds | the leg reads the records alone, so such a requirement is counted as its records read (built 2026-12-14, build 5 step 9) | what only the evaluator reads is not carried ([detailed design 7](../detailed-design/07-checks.md), choice C1) |
 | The finding on prohibitions written only in prose says a Constraint can `constrains` what it binds, and to draw `constrains` to it | it says a Constraint can CONSTRAIN what it binds, and to join it with a `draw_edges` item `constrains` (built 2026-12-13, build 5) | `constrains` is run here only as a `draw_edges` item (rule 7) |
-| The findings on a need delivered only by internal work, on published contracts nothing verifies, on a design that publishes no boundary, and on a published contract that does not say what two systems must agree on say to set the property with `set_artifact_intent`, `set_interface_designation` and `set_interface_spec` | each says to set it with `create_node` (type `Artifact` or `Interface`, its id, and the property), which keeps what it does not name (built 2026-12-13, build 5) | none of the three is kept (rule 7) |
+| The findings on a need delivered only by internal work, on published contracts nothing verifies, on a design that publishes no boundary, and on a published contract that does not say what two systems must agree on say to set the property with `set_artifact_intent`, `set_interface_designation` and `set_interface_spec` | each says to set it with `create_node` (type `Artifact` or `Interface`, its id, and the property), which keeps what it does not name (built 2026-12-13, build 5) | none of the three was kept when this was built (rule 7). On the owner's word of 2026-12-14 `set_interface_spec` is kept again: its pointer is put back when it is served (build 5 step 16) |
 | The sentence on how to park a finding, given once in `detect_gaps`' reply, in the description `gap_to_prompt` phrases a parkable finding from, and in an orphan defect's repair (counted by `loop_status` and `graph_report`; build 5 step 7), says a parked record is counted in `swept.parked`, and that closure_report's traceability leg reads the same ruling | it says a parked record is no longer listed as open, and leaves out the first clause for good; the second was left out until `closure_report` was served, and is back (the owner's word of 2026-12-13; put back 2026-12-14, build 5 step 9) | `swept.parked` is a field of `detect_defects`, which is not kept (rule 7). The words a finding is phrased from change with it, so a prompt's id, a hash of its text, is not reflow2's for a parkable finding |
 | `detect_gaps` fails the whole call when one of its checks fails or runs out of time | it answers what ran and names each check that did not under `not_computed`, a field present only when one did not (built 2026-12-13, build 5) | a shorter list must never read as a quieter design (interface 6, rule 3) |
 | `acknowledge_gaps`' refusal of an approver the design does not hold says to create them with `add_contributor`; its note on acknowledgements that name nobody says `check_intent_authority` will report them | the refusal says to record them as a Contributor first; the note leaves the clause out (built 2026-12-13, build 5) | neither tool is kept (rule 7) |
@@ -228,7 +229,7 @@ Section 9 says which the owner has settled so far.
 
 Decided on 2026-12-02:
 
-- **How the 66 are listed.** All 66 are listed, with no second listing and no tool that calls another. reflow2
+- **How the 74 are listed.** All 74 are listed, with no second listing and no tool that calls another. reflow2
   lists 44 and hides the rest behind one tool, to keep the listing small for an agent; that tool is not among the
   66. The size of the listing is measured in step 4, and brought to the owner if it is too large for an agent's
   context.
@@ -266,7 +267,7 @@ Decided on 2026-12-03:
   report counts the steps with the same note ([interface 11](11-the-import-and-export-file.md)).
   `add_verification` loses its `hypothesis_block`. About 59 reflow2 tests that could have been restated as they
   stand become named differences; that count is of words, and each test is read before it is named.
-- **The usage file is left out, to start.** Its reader, `usage_report`, is not one of the 66, and about 8 reflow2
+- **The usage file is left out, to start.** Its reader, `usage_report`, is not one of the 74, and about 8 reflow2
   tests become named differences. reflow2 reads the file's tail on every write to hold back end-of-batch hints it
   has already offered this caller. Here that memory is kept in the running program, for each design and each
   caller's seat (interface 7, section 8). What a client can see of it: after a restart a hint may be offered a
@@ -295,13 +296,14 @@ Decided on 2026-12-09:
 
 - **A reply names no tool flo2-core does not keep** (rule 7), and one small change drops every such pointer, with a
   check that reads for reflow2's 200 tool names (section 10).
-- **The descriptions are edited now** to name only the 66 (section 8), in the same change.
+- **The descriptions are edited now** to name only the kept tools (section 8), in the same change.
 - **`draw_edges` comes in two changes**, the first running 25 of the 30 typed link tools, the second the other
   five, and an item's arguments for a tool not served on its own are refused in words that say what they do not
   fit (section 8).
 - **An increment is not closed without its arrival yet.** reflow2 closes one as deferred, dropped or superseded
-  only with `close_increment`, which flo2-core does not keep; a status that would close one is still refused, and
-  the refusal says plainly that flo2-core does not do that yet, naming no tool.
+  only with `close_increment`, which flo2-core keeps since 2026-12-14 and does not serve yet; until it does, a
+  status that would close one is still refused, and the refusal says plainly that flo2-core does not do that yet,
+  naming no tool.
 
 Not decided: nothing on this interface's own list. The point interface 7 held about that memory was decided on
 2026-12-03 (interface 7, section 8).
@@ -310,7 +312,7 @@ Not decided: nothing on this interface's own list. The point interface 7 held ab
 
 For step 4.
 
-- The list holds exactly the 66 names, and each tool's published arguments equal reflow2 0.105.0's (compared by
+- The list holds exactly the 74 names, and each tool's published arguments equal reflow2 0.105.0's (compared by
   program, tool by tool), apart from the arguments section 8 names.
 - For each tool's acceptance cases, the reply equals reflow2 0.105.0's on the same design, apart from the
   differences this document names.

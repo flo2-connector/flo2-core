@@ -33,15 +33,16 @@ handler file uses one module below it.
 
 | File | Holds | Drawn from |
 |---|---|---|
-| `list.json` | reflow2 0.105.0's served list for the 66, captured once: each tool's name, title, description, marks, its arguments in the form they are checked (aliases kept), and its settling declaration (choice L1) | reflow2's `tools/list` reply |
+| `list.json` | reflow2 0.105.0's served list for the 74 (66 captured at first, and eight more the same way on 2026-12-14): each tool's name, title, description, marks, its arguments in the form they are checked (aliases kept), and its settling declaration (choice L1) | reflow2's `tools/list` reply |
 | `list.rs` | one entry per tool, built from `list.json` when the program is built: reads or writes, what it needs of the design, the general arguments it takes, whether it runs on any member of a hub, whether it opens a path, and its handler; the two served forms (choice L2) | the `#[tool]` attributes; `profile.rs` (not carried) |
 | `arguments.rs` | the check of a call's arguments: reflow2's walker over the fifteen keywords its schemas use, every fault listed in reflow2's words, the nearest legal name, the aliases; then decoding into the tool's arguments type | `arguments.rs` |
 | `args.rs` | the arguments types of the 33 tools whose work is not `kinds`'. The 33 of `kinds` take `kinds`' own types (choice K1), which derive serde's `Deserialize`, a derive that names no format, so JSON stays in `tools` | the request types in `service.rs` |
 | `answer.rs` | what a handler returns (section 3); the envelope reflow2 puts data in (a list as a count and its items, one value under one name); the one sentence of text; the reply-size helpers that handlers and `callpath`'s stage 10 share | `service.rs` `ok_json`, `envelope`, `json_result`; `reply_budget.rs` |
 | `hints.rs` | each hint as one entry: its cue id, the call it names, the bound a read is given, its sentence; reflow2's measured ranks (choice L3) | `cues.rs` |
 | `on_graph.rs` | the 10 handlers whose work is `graph`'s | `tools/query.rs`, `capture.rs`, `skills_tools.rs` |
-| `on_kinds/` | the 33 handlers whose work is `kinds`', one file per unit of `kinds` (13) | `tools/capture.rs`, `built.rs`, `assure.rs`, `ask.rs`, `temporal_tools.rs`, `operate_tools.rs`, `claims_tools.rs`, `exchange.rs` |
-| `on_checks.rs` | the 12 handlers of `checks` | `tools/coherence.rs`, `ask.rs`, `assure.rs`, `built.rs` |
+| `on_kinds/` | the 37 handlers whose work is `kinds`' (33 until 2026-12-14), one file per unit of `kinds` (13, and two more with a part and an interface) | `tools/capture.rs`, `built.rs`, `assure.rs`, `ask.rs`, `temporal_tools.rs`, `operate_tools.rs`, `claims_tools.rs`, `exchange.rs` |
+| `on_checks.rs` | the 13 handlers of `checks` (since 2026-12-14: `reconcile_artifacts` left, `choices_in_doubt` and `repair_report` joined) | `tools/coherence.rs`, `ask.rs`, `assure.rs`, `built.rs` |
+| `on_reconcile.rs` | the 3 handlers of `reconcile` (added 2026-12-14, [detailed design 14](14-reconcile.md)): each makes "what the kinds say", asks for the comparison, and has `kinds` write what is to be recorded | `tools/built.rs`, `assure.rs` |
 | `on_hub.rs` | the 4 handlers of `hub` | `tools/built.rs`, `capture.rs` |
 | `on_exchange.rs` | `import_graph` and `export_graph`, with the file side of both on a person's own machine (choice X3). The only file in `tools` that touches a file | `tools/exchange.rs` |
 | `on_the_rest.rs` | `search_design`, `describe_schema`, `get_skill`, `get_instructions` | `tools/query.rs`, `skills_tools.rs`; `describe_tool.rs` |
@@ -49,7 +50,8 @@ handler file uses one module below it.
 | `lessons.rs` | a design's lessons for one tool or skill (choice L4) | `lessons.rs` |
 | `assemble.rs` | putting a design together, and taking it apart | `registry_http.rs` `open_design`; reflow2-core `graph.rs` |
 
-Ten, thirty-three, twelve, four, two, four and one: the 66.
+Ten, thirty-seven, thirteen, three, four, two, four and one: the 74. Until 2026-12-14 they were ten, thirty-three,
+twelve, four, two, four and one: the 66.
 
 ```mermaid
 flowchart TB
@@ -57,7 +59,7 @@ flowchart TB
   subgraph tl["tools"]
     list["list.rs and list.json"]
     args["arguments.rs"]
-    handlers["the 66 handlers"]
+    handlers["the 74 handlers"]
     hints["hints.rs"]
     les["lessons.rs"]
     asm["assemble.rs"]
@@ -101,7 +103,7 @@ name, title, description, the marks (reads or writes, destroys or not), the argu
 out, `echo` on every write) and, on the eight kept tools that can settle intent, the settling declaration under
 reflow2's name for it, in both of reflow2's forms (interface 10, section 4). The list reads no design.
 
-Of the 66, 19 read and 47 write, as reflow2 marks them; one reading of the mark, and a tool with none does not
+Of the 74, 22 read and 52 write, as reflow2 marks them; one reading of the mark, and a tool with none does not
 build (interface 7, rule 1). Three need nothing of the design: `get_instructions`, `find_tools` and `mint_seat`.
 `import_graph` needs an import (interface 7, rule 4). The rest are handed a read view or a write batch.
 
@@ -185,7 +187,7 @@ brief or full form, as reflow2 does.
 reflow2's scoring, kept: each word weighed by how rare it is among the tools' descriptions, a name matched whole,
 in part or by its start weighed more than a description's word, arguments' names counted, longer descriptions
 weighed down; a record type's name finds its constructors; the link types `schema` declares give the relations,
-as reflow2 shows them. The documents are the 66, and the index is built once when the program starts (choice L5).
+as reflow2 shows them. The documents are the 74, and the index is built once when the program starts (choice L5).
 The reply keeps reflow2's fields.
 
 ### `describe_schema`, `get_skill`, `get_instructions`
@@ -223,7 +225,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | L2 | How `member` reaches a client | `member` on every tool in every listing; two fixed forms, the second with `member` on every tool, given when the list is asked of a hub, as reflow2 does | **Two fixed forms**, both built with the program; `callpath` gives the hub's form when the design called is a hub whose members the caller may read | reflow2 adds `member` to every tool only when the list is asked through a hub (`service/view.rs`), and refuses it elsewhere. Declaring it everywhere would offer every caller of a plain design an argument that can only be refused, and make every tool's arguments differ from reflow2's listing of a plain design. Interface 10, rule 3, says one list for every design; that becomes one of two (section 9) |
 | L3 | A hint whose words depend on what this seat was already offered | `callpath` hands what is held back on this call in the caller's facts, and the handler words its sentence as reflow2 does; the handler always writes the whole sentence and `callpath` cuts the clause out afterwards; the words never change | **What is held back, in the caller's facts** | It keeps reflow2's words exactly. The handler reads a short set of hint names and never the table. Cutting a sentence after it is written is the second pass over the reply that was turned down on 2026-12-02. Never changing the words changes what an agent reads on every write of a batch |
 | L4 | Reads of every record of a type in `tools`' handlers | read the types, counted against a limit, on the same short list as choice K4; keep "lessons by step" as a derived result in `views`; index each item of a list-of-text property so `steps` can be read by its value | **Read them, counted, on the short list.** Two reads: the lessons (every recorded fact and design rule, on `get_skill` and on `describe_schema` asked about one tool) and `scan_nodes` with a filter, which reads its type through and keeps only the page asked for. The lessons read is measured on the owner's largest design and brought back if it is slow | The tool list no longer reads lessons (decided 2026-12-03), so the read happens only on those two calls, a few times a session. reflow2 reads the same two types on every one of them. `scan_nodes` lists a type by its nature, and a filtered count needs every record of it; reflow2 reads the whole type into memory first. A derived result would cost memory in every open design for a rare call (the reasoning of K4), and indexing list items changes a decision of interface 2 that waits on a measurement |
-| L5 | What `find_tools` searches (interface 7, section 8, not decided) | the 66, with reflow2's scoring, the index built once when the program starts; reflow2's about 200 descriptions kept as data, so each word's rarity is reflow2's, answering only from the 66 | **The 66, built once** | Keeping 134 descriptions of tools that are not served, to keep a number no caller sees, is text that names left-out tools, which the build check of choice S2 refuses. Weighing words over 66 descriptions instead of about 200 changes the scores, and the order can change for some questions. That is a named difference: for each question reflow2's own tests of `find_tools` ask, the tool reflow2 put first among the 66 is checked to be first here, and any that is not is listed for the owner |
+| L5 | What `find_tools` searches (interface 7, section 8, not decided) | the 74, with reflow2's scoring, the index built once when the program starts; reflow2's about 200 descriptions kept as data, so each word's rarity is reflow2's, answering only from the 66 | **The 66, built once** | Keeping 134 descriptions of tools that are not served, to keep a number no caller sees, is text that names left-out tools, which the build check of choice S2 refuses. Weighing words over 66 descriptions instead of about 200 changes the scores, and the order can change for some questions. That is a named difference: for each question reflow2's own tests of `find_tools` ask, the tool reflow2 put first among the 66 is checked to be first here, and any that is not is listed for the owner |
 | L6 | `design_identity` with `label` | add one ask to the write batch, "set the design's name", written into `meta` with the commit; refuse `label`, saying where the name is set; keep the label as the project record's name | **Add the ask** | reflow2 keeps a design's id and label in a file beside the store, and with `label` this tool writes the label there. Here the id and the name are in `meta` (detailed design 3), and interface 3 offers no write to them. One small ask keeps the tool's behaviour; refusing would change a kept tool; the project record's name is a different value reflow2 keeps apart. The tool is a write, as reflow2 marks it; without `label` its batch writes nothing and nothing is committed |
 | L7 | Whether `tools` uses the protocol's SDK | reflow2's way: the SDK's tool macros on each handler, so the list, the arguments and the dispatch are the SDK's types; `tools` has its own entry and handler types, and `callpath` and `host` turn the list into the SDK's types once at start, and each reply into the SDK's reply | **Its own types; the SDK in `callpath` and `host` only** | The requirement to speak the protocol through the latest official Rust SDK, with dependencies reviewed monthly, then touches two crates, not the one holding 66 handlers. `tools` and its tests build without a server. With L1 the macros' main work, writing each tool's arguments from its type, is not needed. The cost: the fixed list is turned into the SDK's types once, and each reply once |
 
@@ -252,7 +254,7 @@ Interface 7, section 6, as written, with reflow2's words, and these of `tools`' 
 | From | What happens to it |
 |---|---|
 | The `#[tool]` attributes (about 1,040 lines) and the listing passes (`enum_schema.rs`, `bulk_edges.rs`, `receipt.rs`' `echo`, the listing half of `arguments.rs`) | their output, captured into `list.json` (L1) |
-| The request types in `service.rs` (about 2,950 lines, for about 200 tools) | the types of the 66: 33 in `kinds` (K1), 33 in `args.rs` |
+| The request types in `service.rs` (about 2,950 lines, for about 200 tools) | the types of the 74: 37 in `kinds` (K1), 37 in `args.rs` (33 and 33 until 2026-12-14) |
 | `arguments.rs`: the walker, its template, the nearest name, the aliases, the keyword test | kept |
 | `nulls.rs`: `null` meaning "unset" | kept, in decoding |
 | `settles.rs`: the twelve-row table | the eight rows of kept tools, in `list.json`; the rule it enforces is `kinds`' (detailed design 6), and a test holds the two to each other |
@@ -283,7 +285,7 @@ store. Its own tests:
 - a write whose end-of-batch hint was already offered to the seat words its `loop_hint` as reflow2 does (L3);
 - on a design exported from reflow2, `get_skill` and `describe_schema` give reflow2's lessons in reflow2's order,
   and the read counter shows the two type reads and no more (L4);
-- `find_tools` puts first, for each question of reflow2's tests, the tool reflow2 put first among the 66, or the
+- `find_tools` puts first, for each question of reflow2's tests, the tool reflow2 put first among the 74, or the
   question is listed (L5);
 - `design_identity` with `label` moves the commit number and is read back (L6);
 - the crate names no protocol SDK and no file library outside `on_exchange.rs` (L7; read from the crate);
@@ -329,7 +331,7 @@ Nothing. The owner ruled on 2026-12-05 and took each recommendation:
    reflow2 does.
 4. **L4:** two counted reads of whole types, the lessons and a filtered `scan_nodes`, with the lessons read
    measured.
-5. **L5:** `find_tools` over the 66, built once, with any change of first place listed.
+5. **L5:** `find_tools` over the 74, built once, with any change of first place listed.
 6. **L6:** a write-batch ask to set the design's name, for `design_identity` with `label`.
 7. **L7:** no protocol SDK in `tools`.
 8. **Section 9:** the six changes, to interfaces 10, 7, 9 and 3 and the module list, made.
@@ -373,7 +375,7 @@ On 2026-12-10 the check and finding tools were served (`on_kinds::verification`,
 reflow2 offered that flo2-core does not take is left out of the tool's arguments as they are listed and checked
 (`list::NOT_TAKEN`: `add_verification`'s `hypothesis_block`), so the argument check refuses it as one not offered.
 `record_finding`'s handler checks a finding's `steps` before it asks the finding unit (detailed design 10, choice
-S4), against the fourteen kept skills (`skills::NAMES`) and the 66 kept tools, served yet or not, as the owner
+S4), against the fourteen kept skills (`skills::NAMES`) and the 74 kept tools, served yet or not, as the owner
 decided that day; the refusal is reflow2's, naming the nearest of those names, without its pointer to `list_skills`
 (rule 7).
 

@@ -13,6 +13,12 @@ and where a design's lessons are delivered (section 3.7).
 It is built on [what the 66 kept tools reach](what-the-66-tools-reach.md), which says which files come over, and
 on the [module list](modules.md), which says which module does the work for each tool.
 
+**Changed on 2026-12-14.** The owner added a fourteenth module, `reconcile`, and eight tools to the kept ones. The
+table below is as measured for the thirteen modules and the 66 tools; it is not measured again. What it gives to
+`checks` of `drift.rs` and of the last part of `verify.rs` (the comparison of a test run) is `reconcile`'s, with
+`coverage.rs`, which no kept tool reached before; `measure.rs` is not carried, to start
+([detailed design 14](detailed-design/14-reconcile.md), section 7).
+
 ## 1. How it was made, and how far to trust it
 
 Every file that a kept tool reaches (168 files: 101 in the library,

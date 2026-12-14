@@ -3,8 +3,8 @@
 //!
 //! Drawn from reflow2 0.105.0's `maturity.rs` (`BANDS`, `maturity_report`), with its words, and reading the seams as
 //! its `seam_sets` does at module level (`undeclared_seams`' `seam_sets`). Where a band's caveat points to a tool
-//! flo2-core does not keep (`seam_coverage`, `coverage_report`), that sentence is left out (interface 10,
-//! section 8).
+//! flo2-core does not keep (`seam_coverage`) or keeps and does not serve yet (`coverage_report`, kept since
+//! 2026-12-14), that sentence is left out (interface 10, rule 7 and section 8).
 
 use std::collections::{BTreeSet, HashSet};
 
