@@ -27,7 +27,7 @@ pub(super) fn decomposed_children(view: &View, id: &str) -> Result<Vec<String>, 
 
 /// Whether the capability is built: a file realizes it, or a component it is allocated to (reflow2's
 /// `capability_is_realized`).
-fn capability_is_realized(view: &View, cap: &str) -> Result<bool, ChecksError> {
+pub(crate) fn capability_is_realized(view: &View, cap: &str) -> Result<bool, ChecksError> {
     if !into(view, cap, "REALIZES")?.is_empty() {
         return Ok(true);
     }
@@ -41,27 +41,48 @@ fn capability_is_realized(view: &View, cap: &str) -> Result<bool, ChecksError> {
 
 /// Whether the requirement is delivered (reflow2's `requirement_is_delivered`).
 pub(crate) fn requirement_is_delivered(view: &View, id: &str) -> Result<bool, ChecksError> {
+    Ok(requirement_delivered_by(view, id)?.is_some())
+}
+
+/// What delivers the requirement, when it is delivered: the realized and checked capabilities that satisfy it, or,
+/// with none, the requirements it was split into, all delivered; each in order of id (reflow2's
+/// `requirement_delivered_by`).
+pub(crate) fn requirement_delivered_by(
+    view: &View,
+    id: &str,
+) -> Result<Option<Vec<String>>, ChecksError> {
     delivered_within(view, id, DEPTH)
 }
 
-/// reflow2's `requirement_delivered_by_within`, as a yes or no.
-fn delivered_within(view: &View, id: &str, depth: usize) -> Result<bool, ChecksError> {
+/// reflow2's `requirement_delivered_by_within`.
+fn delivered_within(
+    view: &View,
+    id: &str,
+    depth: usize,
+) -> Result<Option<Vec<String>>, ChecksError> {
     if depth == 0 {
-        return Ok(false);
+        return Ok(None);
     }
+    let mut by = Vec::new();
     for l in into(view, id, "SATISFIES")? {
         if checked_somewhere(view, &l.from)? && capability_is_realized(view, &l.from)? {
-            return Ok(true);
+            by.push(l.from);
         }
     }
-    let children = decomposed_children(view, id)?;
+    if !by.is_empty() {
+        by.sort();
+        by.dedup();
+        return Ok(Some(by));
+    }
+    let mut children = decomposed_children(view, id)?;
     if children.is_empty() {
-        return Ok(false);
+        return Ok(None);
     }
     for child in &children {
-        if !delivered_within(view, child, depth - 1)? {
-            return Ok(false);
+        if delivered_within(view, child, depth - 1)?.is_none() {
+            return Ok(None);
         }
     }
-    Ok(true)
+    children.dedup();
+    Ok(Some(children))
 }

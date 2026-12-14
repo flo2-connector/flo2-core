@@ -24,8 +24,17 @@ pub fn own_machine(read_only: bool, through_shell: bool) -> Connection {
         protocol_version: None,
         client: None,
         program_version: callpath::VERSION,
+        program_stale: program_replaced(),
         through_shell,
     }
+}
+
+/// Whether the running program's file was replaced since it started: on Linux, the kernel marks the link to it
+/// ` (deleted)` once the file it was started from is gone (reflow2's `/proc/self/exe` check). `None` where that
+/// link cannot be read, which is every other system: not knowing is never read as current.
+pub fn program_replaced() -> Option<bool> {
+    let link = std::fs::read_link("/proc/self/exe").ok()?;
+    Some(link.to_string_lossy().ends_with(" (deleted)"))
 }
 
 /// The call's facts on a person's own machine: the caller's word, as in reflow2 (interface 9, rule 3), read from

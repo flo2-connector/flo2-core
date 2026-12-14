@@ -224,8 +224,12 @@ mod tests {
             "loop: link what it shapes with governed_by"
         ));
         assert!(
-            !names_only_served(kinds::requirement::LOOP_HINT),
-            "detect_gaps and loop_status are not served yet"
+            names_only_served(kinds::requirement::LOOP_HINT),
+            "detect_gaps and loop_status are served"
+        );
+        assert!(
+            !names_only_served("then graph_report"),
+            "graph_report is not served yet"
         );
         assert!(
             names_only_served("wire satisfies to it"),

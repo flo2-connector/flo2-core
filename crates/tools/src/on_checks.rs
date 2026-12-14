@@ -3,6 +3,7 @@
 //! the comparison with reflow2 0.105.0 (`examples/findings.rs`, `tests/reflow2_findings.rs`) reads.
 
 pub mod gaps;
+pub mod loop_status;
 pub mod propagate;
 pub mod unclaimed;
 pub mod what_next;

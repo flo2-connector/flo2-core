@@ -91,6 +91,7 @@ fn call(open: &Assembled, args: &Value) -> Result<Value, String> {
         files: Files::Served,
         today: "2026-12-12".into(),
         transport: Transport::Session,
+        session: Default::default(),
     };
     let Handler::Reads(handler) = find("propagate_from").unwrap().handler else {
         panic!("propagate_from reads");

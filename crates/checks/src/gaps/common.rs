@@ -135,15 +135,29 @@ fn trimmed<'a>(properties: &'a Properties, key: &str) -> Option<&'a str> {
         .filter(|s| !s.is_empty())
 }
 
-/// The records under an open deferral, which the checks about intent leave alone: the subject of every
-/// TemporalFact of `fact_type` `deferred_derivation` with no `valid_to` and nothing INVALIDATING it (reflow2's
-/// `deferred_subjects`).
-pub fn deferred_subjects(view: &View) -> Result<BTreeSet<String>, ChecksError> {
-    let mut out = BTreeSet::new();
+/// One part whose intent was deliberately left for later (reflow2's `Deferral`).
+#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+pub struct Deferral {
+    /// The marker.
+    pub fact_id: String,
+    /// The record it was recorded against.
+    pub subject_id: String,
+    /// Why it was deferred, in the words it was captured in.
+    pub statement: String,
+    /// When, when the capture said.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub since: Option<String>,
+}
+
+/// Every open deferral, oldest first, then by id: each TemporalFact of `fact_type` `deferred_derivation` with no
+/// `valid_to` and nothing INVALIDATING it, a withdrawn one included, as reflow2's scan reads them (reflow2's
+/// `open_deferrals`).
+pub fn open_deferrals(view: &View) -> Result<Vec<Deferral>, ChecksError> {
+    let mut out = Vec::new();
     for n in view.records_of_type("TemporalFact")? {
         let n = n?;
-        if trimmed(&n.properties, "fact_type") != Some("deferred_derivation")
-            || trimmed(&n.properties, "valid_to").is_some()
+        let prop = |k: &str| trimmed(&n.properties, k).map(str::to_string);
+        if prop("fact_type").as_deref() != Some("deferred_derivation") || prop("valid_to").is_some()
         {
             continue;
         }
@@ -155,11 +169,27 @@ pub fn deferred_subjects(view: &View) -> Result<BTreeSet<String>, ChecksError> {
         {
             continue;
         }
-        if let Some(s) = trimmed(&n.properties, "subject_id") {
-            out.insert(s.to_string());
-        }
+        out.push(Deferral {
+            fact_id: n.id.clone(),
+            subject_id: prop("subject_id").unwrap_or_default(),
+            statement: prop("statement")
+                .or_else(|| prop("name"))
+                .unwrap_or_default(),
+            since: prop("valid_from"),
+        });
     }
+    out.sort_by(|a, b| a.since.cmp(&b.since).then(a.fact_id.cmp(&b.fact_id)));
     Ok(out)
+}
+
+/// The records under an open deferral, which the checks about intent leave alone (reflow2's
+/// `deferred_subjects`).
+pub fn deferred_subjects(view: &View) -> Result<BTreeSet<String>, ChecksError> {
+    Ok(open_deferrals(view)?
+        .into_iter()
+        .map(|d| d.subject_id)
+        .filter(|s| !s.is_empty())
+        .collect())
 }
 
 /// The pairs of records recorded equivalent, each pair in order (reflow2's `equivalent_pairs`).

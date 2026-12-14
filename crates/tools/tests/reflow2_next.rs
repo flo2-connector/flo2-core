@@ -19,14 +19,13 @@
 //! Here each export is imported and each call made in the same order, each write in a batch of its own committed
 //! only on a reply. `what_next` and `unclaimed_findings` must answer as reflow2 does, but on the design with the
 //! withdrawn decisions: there flo2-core leaves them out of every band (choice C6 and the owner's choice of
-//! 2026-12-13), so it must answer as reflow2 does on the same design with them removed. `open_questions` is served
-//! with `loop_status`, which its empty answer reads (part 2): until then the questions it would list, and its
-//! refusals, are compared from `checks`.
+//! 2026-12-13), so it must answer as reflow2 does on the same design with them removed. `open_questions`, served
+//! with `loop_status` in part 2, must answer as reflow2 does, its empty answer's `loop_hint` included, but for the
+//! hints beside a reply, which come with build 6.
 
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use checks::reports::questions::open_questions_for;
 use exchange::{ExportDocument, ImportOptions};
 use graph::WriterFacts;
 use serde_json::{Map, Value, json};
@@ -100,6 +99,7 @@ fn call(open: &Assembled, tool: &str, args: &Value) -> Result<Value, String> {
         files: Files::Served,
         today: "2026-12-13".into(),
         transport: Transport::Session,
+        session: Default::default(),
     };
     let answer = match find(tool).unwrap().handler {
         Handler::Writes(handler) => {
@@ -183,23 +183,6 @@ fn as_flo2_core_says(v: Value) -> Value {
     }
 }
 
-/// The questions `open_questions` would list, from `checks`, or the refusal of a name that is not a contributor.
-fn questions(open: &Assembled, args: &Value) -> Result<Value, String> {
-    let view = open.design().view();
-    let asked_of = args.get("asked_of").and_then(Value::as_str);
-    if let Some(who) = asked_of {
-        kinds::common::owners_word::require_contributor(
-            &view,
-            who,
-            "open_questions",
-            "read the questions put to",
-        )
-        .unwrap()?;
-    }
-    let records = open_questions_for(&view, open.views(), asked_of).unwrap();
-    Ok(serde_json::to_value(records).unwrap())
-}
-
 #[test]
 fn what_next_unclaimed_findings_and_the_open_questions_answer_as_reflow2_does() {
     let captured: Value = serde_json::from_str(CAPTURED).unwrap();
@@ -226,18 +209,17 @@ fn what_next_unclaimed_findings_and_the_open_questions_answer_as_reflow2_does() 
             let args = renamed(c["args"].clone(), &prompt_ids);
             let at = format!("{name}, call {i} ({label})");
             if tool == "open_questions" {
-                let big = args.get("budget_chars").and_then(Value::as_u64) == Some(10_000_000);
-                let ours = questions(&open, &args);
+                let ours = call(&open, tool, &args);
                 match c.get("refused") {
                     Some(Value::String(words)) => {
                         assert_eq!(ours, Err(said_as_here(words)), "{at}");
                     }
-                    _ if big => {
-                        let theirs = as_flo2_core_says(c["reply"]["items"].clone());
+                    _ => {
+                        // The hints a reply carries come with build 6.
+                        let mut theirs = as_flo2_core_says(c["reply"].clone());
+                        theirs.as_object_mut().unwrap().remove("cues");
                         assert_eq!(ours, Ok(renamed(theirs, &prompt_ids)), "{at}");
                     }
-                    // An empty answer, or one held to a size, is the served tool's (part 2).
-                    _ => continue,
                 }
                 questions_compared += 1;
                 continue;
@@ -269,7 +251,7 @@ fn what_next_unclaimed_findings_and_the_open_questions_answer_as_reflow2_does() 
         }
     }
     assert_eq!(compared, 32);
-    assert_eq!(questions_compared, 6);
+    assert_eq!(questions_compared, 9);
 }
 
 /// On the design with withdrawn decisions, reflow2's own answer is not flo2-core's: the difference is named, and

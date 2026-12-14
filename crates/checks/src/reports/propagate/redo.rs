@@ -96,7 +96,9 @@ fn text<'a>(p: &'a graph::Properties, k: &str) -> Option<&'a str> {
 }
 
 /// Every kept output's input links, by the output's id.
-fn input_links_by_output(view: &View) -> Result<BTreeMap<String, Vec<Link>>, ChecksError> {
+pub(crate) fn input_links_by_output(
+    view: &View,
+) -> Result<BTreeMap<String, Vec<Link>>, ChecksError> {
     let mut out: BTreeMap<String, Vec<Link>> = BTreeMap::new();
     let ids: Vec<String> = view
         .records_of_type("Artifact")?
@@ -126,7 +128,7 @@ fn kind_of(view: &View, id: &str) -> Result<Option<&'static str>, ChecksError> {
 
 /// A record's links of one type, in reflow2's adjacency order: out by the id at the other end, in by the id at the
 /// other end.
-fn out_of(view: &View, id: &str, link_type: &str) -> Result<Vec<Link>, ChecksError> {
+pub(crate) fn out_of(view: &View, id: &str, link_type: &str) -> Result<Vec<Link>, ChecksError> {
     let mut links: Vec<Link> = view
         .links_out(id, Some(link_type))?
         .collect::<Result<_, _>>()?;
@@ -134,7 +136,7 @@ fn out_of(view: &View, id: &str, link_type: &str) -> Result<Vec<Link>, ChecksErr
     Ok(links)
 }
 
-fn into(view: &View, id: &str, link_type: &str) -> Result<Vec<Link>, ChecksError> {
+pub(crate) fn into(view: &View, id: &str, link_type: &str) -> Result<Vec<Link>, ChecksError> {
     let mut links: Vec<Link> = view
         .links_in(id, Some(link_type))?
         .collect::<Result<_, _>>()?;

@@ -131,6 +131,7 @@ fn write(design: &Assembled, tool: &str, args: Value, facts: &WriterFacts) -> An
         files: Files::Served,
         today: "2026-12-12".into(),
         transport: tools::arguments::Transport::Session,
+        session: Default::default(),
     };
     let Handler::Writes(handler) = find(tool).expect("a served tool").handler else {
         panic!("`{tool}` writes through a batch");

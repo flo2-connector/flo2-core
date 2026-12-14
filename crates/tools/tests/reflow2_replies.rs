@@ -215,6 +215,7 @@ impl Fixture {
             files: Files::Served,
             today: "2026-12-08".into(),
             transport: tools::arguments::Transport::Session,
+            session: Default::default(),
         };
         let answer = match find(tool).unwrap().handler {
             Handler::Writes(handler) => {

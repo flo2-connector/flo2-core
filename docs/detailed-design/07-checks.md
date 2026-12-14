@@ -356,6 +356,34 @@ list of open questions, whole and for each of 293 contributors, equal to reflow2
 are equal, and the other 22, on designs holding withdrawn decisions, are what reflow2 answers once those decisions are
 removed, so nothing differs unexplained.
 
+**`loop_status` and `open_questions`, step 8 part 2 (2026-12-13).** `reports/loop_status.rs` gives reflow2's report:
+the floor, always, then the five sections in its order, each only while the call's time is left, a section not worked
+out named in `not_computed` with its counts null. Its pieces are a module each under `reports/loop_status/`: the
+follow-ups (`follow_ups.rs`), the repairs (`repair.rs`), the kept outputs owed a re-run and what rests on them
+(`owed.rs`, reading the redo list's links), the open increments (`open_increments.rs`), the record a check keeps of a
+run (`kept_record.rs`), every check with when it last ran and its digest (`recency.rs`), the confirmation ledger's
+count (`confirm.rs`), whether a real result ever came back (`loop_closure.rs`), what awaits an owner's word
+(`awaiting.rs`) and the lens (`lens.rs`); the deferrals and the open breaches are the gap checks' own, made public.
+The reasoning section is a fixed reading, `{steps, note}`, on a design that holds steps and absent on one that holds
+none (choice C5, and the owner's word of 2026-12-13). The handler adds the checks' digest, `served_by` with the
+program's version and whether its file was replaced (`host` reads the kernel's mark on each call; choice C4), the
+session's counts of the calls before this one, the lens and the time block, then holds the reply to its size; the
+other blocks of reflow2's reply are not carried (interface 10, section 8). `callpath` hands every handler the call's
+arrival, the counts, whether the design is served for reading only, the seat and the program's state, read once per
+call (`Given::session`); `time_budget_ms` stays among `loop_status`' own arguments. `open_questions` is served with it:
+an empty answer says, from the same report under the same time, whether anything else is owed.
+`crates/tools/tests/reflow2_loop_status.rs` replays five designs reflow2 answered (exported with their creation
+stamps, which the open increments order changes by): 32 answers equal to reflow2's once the named differences are
+applied, 9 held to a size equal in their counts and lists' lengths, and 7 refusals in reflow2's words; on the design
+holding a step of reasoning, reflow2's finding about it and the requirement it reads as delivered through the step
+are taken off its answer (choice C1). `crates/tools/tests/reflow2_next.rs` now compares part 1's nine `open_questions`
+answers whole, from the served tool. On the backup of 04:16 UTC on 2026-12-13 (82 designs), `tools/compare-loop.py`
+asked both for the whole loop and for each contributor, 375 answers, with all the time and room they asked for, and
+neither left a section uncomputed: 141 are equal to reflow2's; 138 differ only in the lines reflow2 appends to `next`
+for its findings on other designs, which flo2-core does not carry, every other field equal; and the 96 on the 26
+designs holding steps of reasoning differ only where the evaluator reads (the gaps and defects it raises and what it
+reads as delivered, and the `clean`, scope and lines that follow from them; choice C1). Nothing differs unexplained.
+
 ## 4. Choices
 
 Each recommendation below was taken by the owner on 2026-12-05, and is what is decided.

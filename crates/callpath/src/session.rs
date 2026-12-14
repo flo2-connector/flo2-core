@@ -35,6 +35,9 @@ pub struct Connection {
     pub client: Option<(String, String)>,
     /// The running program's version.
     pub program_version: &'static str,
+    /// Whether the running program's file was replaced since it started, as `host` found it on this call: `None`
+    /// when it could not look (interface 9; detailed design 7, choice C4).
+    pub program_stale: Option<bool>,
     /// The call came through the shell's `--call` door, not a session: a refusal of an unknown argument
     /// then says the tool list cannot be stale (reflow2's two transports).
     pub through_shell: bool,

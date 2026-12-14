@@ -61,6 +61,7 @@ fn export(design: &Design, beside: &Beside, files: Files, args: Value) -> Answer
         files,
         today: "2026-12-07".into(),
         transport: tools::arguments::Transport::Session,
+        session: Default::default(),
     };
     tools::on_exchange::export_graph(&given, &design.view())
 }
@@ -86,6 +87,7 @@ fn import_as(
         files,
         today: "2026-12-07".into(),
         transport: tools::arguments::Transport::Session,
+        session: Default::default(),
     };
     tools::on_exchange::import_graph(&given, design, facts).unwrap()
 }

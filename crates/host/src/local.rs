@@ -243,11 +243,16 @@ impl Local {
         }
     }
 
+    /// The connection's facts, with whether the program's file was replaced looked at again: it can be replaced
+    /// while the connection lasts.
     fn connection(&self) -> Connection {
-        self.connection
+        let mut connection = self
+            .connection
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .clone()
+            .clone();
+        connection.program_stale = crate::session::program_replaced();
+        connection
     }
 }
 

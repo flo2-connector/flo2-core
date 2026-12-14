@@ -21,7 +21,7 @@ use serde_json::{Map, Value};
 use tools::answer::{Answer, Reply};
 use tools::arguments::{Transport, check, refusal};
 use tools::list::Access;
-use tools::served::{Files, Given, Handler, Tool, find, served};
+use tools::served::{Files, Given, Handler, Session, Tool, find, served};
 
 use crate::listing::Listing;
 use crate::receipt::{Echo, echo_of, receipt};
@@ -211,11 +211,25 @@ impl Program {
         counts: &Counts,
         trace: &mut Trace,
     ) -> Stage {
-        // When the call arrived: the day, read once here, so no handler reads the clock (interface 7, rule 7).
+        // When the call arrived: the day and the instant, read once here, so no handler reads the clock (interface
+        // 7, rule 7).
         let today = graph::dates::today_utc();
+        let arrived = std::time::Instant::now();
+        // The connection's calls before this one, as reflow2 counts them for `loop_status`' session block.
+        let (reads, writes) = counts.read();
         let tool = match find_the_tool(name, counts, trace) {
             Ok(tool) => tool,
             Err(answer) => return Stage::Answered(answer),
+        };
+        // And the program serving it.
+        let session = Session {
+            arrived,
+            reads,
+            writes,
+            read_only: connection.allows.read_only,
+            seat: None,
+            program_version: connection.program_version,
+            program_stale: connection.program_stale,
         };
         let transport = if connection.through_shell {
             Transport::CallDoor
@@ -247,6 +261,7 @@ impl Program {
             files,
             today,
             transport,
+            session,
         })
     }
 
@@ -276,7 +291,9 @@ impl Program {
             files,
             today,
             transport,
+            mut session,
         } = ready;
+        session.seat = facts.seat.clone();
         let writes = tool.access() == Access::Writes;
         if writes && let Err(answer) = check_the_writer(design, facts) {
             return answer;
@@ -291,6 +308,7 @@ impl Program {
             files,
             today,
             transport,
+            session,
         };
         let answer = match run_the_handler(design, tool, &given, facts, general.check_only, trace) {
             Ok(answer) => answer,
@@ -547,6 +565,7 @@ pub struct Ready {
     files: Files,
     today: String,
     transport: Transport,
+    session: Session,
 }
 
 impl Ready {

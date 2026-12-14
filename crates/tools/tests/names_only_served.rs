@@ -173,9 +173,19 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("verifies", 1)],
     ),
     (
-        "checks/src/not_computed.rs",
-        "the sentence `loop_status` gives for a section it did not compute, said only by `loop_status`",
-        &[("loop_status", 1)],
+        "checks/src/reports/loop_status.rs",
+        "`answers` and `invalidates`, drawn as `draw_edges` items, as the words say, and `add_change_event`'s \
+         argument `answers`; `confirmation_ledger`, the key reflow2 gives the section, in `not_computed`",
+        &[
+            ("answers", 3),
+            ("confirmation_ledger", 2),
+            ("invalidates", 2),
+        ],
+    ),
+    (
+        "checks/src/reports/loop_status/owed.rs",
+        "the relation a record rests on a kept output through, as reflow2 names it (`via`)",
+        &[("depends_on", 1), ("documents", 1)],
     ),
     (
         "checks/src/reports/propagate/redo.rs",
@@ -201,7 +211,7 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
     (
         "kinds/src/artifact/register.rs",
         "`link_artifact`'s hint, given only while every tool it names is served (`writers::names_only_served`)",
-        &[("loop_status", 1), ("reconcile_artifacts", 1)],
+        &[("reconcile_artifacts", 1)],
     ),
     (
         "kinds/src/change_event.rs",
@@ -227,11 +237,6 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         "kinds/src/question.rs",
         "`answers`, drawn as a `draw_edges` item, as the words say",
         &[("answers", 1)],
-    ),
-    (
-        "kinds/src/requirement.rs",
-        "the hint, given only while every tool it names is served (`writers::names_only_served`)",
-        &[("loop_status", 1)],
     ),
     (
         "kinds/src/typed_links/draw.rs",
@@ -301,19 +306,12 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
             ("get_instructions", 2),
             ("get_skill", 2),
             ("graph_report", 2),
-            ("loop_status", 2),
         ],
     ),
     (
         "tools/src/on_exchange.rs",
         "the word: \"your design contains everything\"",
         &[("contains", 1)],
-    ),
-    (
-        "tools/src/on_graph/text.rs",
-        "`replace_text`'s hint, whole, given only while every tool it names is served \
-         (`writers::names_only_served`)",
-        &[("loop_status", 2)],
     ),
     (
         "tools/src/on_kinds/change_event.rs",
@@ -327,9 +325,8 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
     ),
     (
         "tools/src/on_kinds/question.rs",
-        "`answers`, drawn as a `draw_edges` item, as the words say; `open_questions` and `loop_status`, each said \
-         only while it is served (`loop_sentence`, `no_question_named`)",
-        &[("answers", 1), ("loop_status", 2), ("open_questions", 4)],
+        "`answers`, drawn as a `draw_edges` item, as the words say",
+        &[("answers", 1)],
     ),
     (
         "tools/src/on_kinds/verification.rs",
@@ -374,6 +371,14 @@ const PENDING: &[(&str, &str)] = &[
     ("checks/src/gaps/repo_know_how.rs", "reconcile_artifacts"),
     // The parking sentence's clause on closure_report's traceability leg (the owner's word of 2026-12-13).
     ("checks/src/reports/gaps.rs", "closure_report"),
+    // `loop_status`' line on the claims never checked against reality points to reconcile_artifacts.
+    ("checks/src/reports/loop_status.rs", "reconcile_artifacts"),
+    // The full list of the open increments and of the checks, which `loop_status` says graph_report serves.
+    (
+        "checks/src/reports/loop_status/open_increments.rs",
+        "graph_report",
+    ),
+    ("checks/src/reports/loop_status/recency.rs", "graph_report"),
 ];
 
 /// The names among the 200 that flo2-core does not keep and that a served description uses as a word or as an
