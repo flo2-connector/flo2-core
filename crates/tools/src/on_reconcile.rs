@@ -1,7 +1,6 @@
 //! The handlers whose work is `reconcile`'s (detailed design 11; detailed design 14, section 3, "What the handler
 //! does around each"): `reconcile_artifacts`, answering as reflow2 0.105.0's `crates/reflow2-mcp/src/tools/built.rs`
-//! does, and `reconcile_verification`, answering as its `tools/assure.rs` does. `coverage_report` arrives in
-//! step 14.
+//! does, and `reconcile_verification` and `coverage_report`, answering as its `tools/assure.rs` does.
 //!
 //! A handler refuses what the module is not asked, makes "what the kinds say" from `kinds`, asks `reconcile` for
 //! the comparison of the design as the batch found it, has `kinds` write each item of what is to be recorded through
@@ -26,8 +25,8 @@ use kinds::artifact::checksums::{NOT_MEASURED, canonical_checksum, checksums_agr
 use kinds::artifact::drift::{self, DriftEvent, mark_confirmed, record_drift_event};
 use kinds::verification::reconciled::{mark_drift_resolved, stamp_compared};
 use reconcile::{
-    DependsOn, Failed, FilesAsked, ObservedFile, ObservedOutcome, ObservedTestFile, RunAsked,
-    ToRecord, Types, WhatTheKindsSay, compare_files, compare_run,
+    DependsOn, Failed, FilesAsked, ObservedFile, ObservedOutcome, ObservedPath, ObservedTestFile,
+    RunAsked, ToRecord, Types, WhatTheKindsSay, compare_files, compare_paths, compare_run,
 };
 use views::ViewsError;
 
@@ -271,5 +270,54 @@ pub fn reconcile_verification(given: &Given<'_>, batch: &mut graph::Batch) -> An
         Ok(_) | Err(_) => {
             Answer::Failure("reconcile_verification: its reply did not serialise".into())
         }
+    }
+}
+
+/// One path a sweep saw (reflow2's `ObservedPathReq`).
+#[derive(Debug, Deserialize)]
+struct SweptPath {
+    path: String,
+    #[serde(default)]
+    mass: u64,
+}
+
+/// `coverage_report`'s arguments (reflow2's `CoverageReportReq`).
+#[derive(Debug, Deserialize)]
+struct CoverageReport {
+    observed: Vec<SweptPath>,
+    #[serde(default)]
+    exclusions: Vec<String>,
+    #[serde(default)]
+    swept_at: Option<String>,
+}
+
+/// `coverage_report`. It reads and writes nothing: the sweep is the caller's and is not kept. An empty sweep is
+/// answered, as reflow2 answers it, and the reply is not cut to size (detailed design 14, choice E12).
+pub fn coverage_report(given: &Given<'_>, view: &graph::View) -> Answer {
+    let args: CoverageReport = match decode("coverage_report", &given.args) {
+        Ok(args) => args,
+        Err(answer) => return answer,
+    };
+    let observed: Vec<ObservedPath> = args
+        .observed
+        .into_iter()
+        .map(|o| ObservedPath {
+            path: o.path,
+            mass: o.mass,
+        })
+        .collect();
+    let compared = match compare_paths(
+        view,
+        &types(),
+        &observed,
+        &args.exclusions,
+        args.swept_at.as_deref(),
+    ) {
+        Ok(compared) => compared,
+        Err(e) => return Answer::Failure(e.to_string()),
+    };
+    match serde_json::to_value(&compared) {
+        Ok(reply @ Value::Object(_)) => Answer::data(reply),
+        Ok(_) | Err(_) => Answer::Failure("coverage_report: its reply did not serialise".into()),
     }
 }

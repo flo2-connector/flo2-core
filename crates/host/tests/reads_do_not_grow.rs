@@ -515,8 +515,9 @@ fn measure(size: usize) -> Measured {
         "caused_by": "ver:valve", "cause_evidence": "The check's run measured it.", "steps": ["root-cause"]}),
     );
     // Build 5's comparisons with what the outside reports: a registered file seen changed, and a run that disagrees
-    // with the check's recorded status, each recorded. Neither reads more on a larger design: a file and a check
-    // are read by their ids, and the drift events are the only type read whole.
+    // with the check's recorded status, each recorded; then a sweep of paths. None reads more on a larger design:
+    // a file and a check are read by their ids, and the drift events and the registered files are the only types
+    // read whole.
     write(
         "reconcile_artifacts",
         json!({"observed": [{"artifact_id": "art:valve", "present": true, "checksum": "ee",
@@ -526,6 +527,11 @@ fn measure(size: usize) -> Measured {
         "reconcile_verification",
         json!({"observed": [{"verification_id": "ver:valve", "outcome": "passed"}], "record_events": true,
         "detected_at": "2026-12-15T09:00:00Z"}),
+    );
+    write(
+        "coverage_report",
+        json!({"observed": [{"path": "src/valve.rs", "mass": 120}, {"path": "docs/readme.md", "mass": 40},
+        {"path": "target/debug/valve", "mass": 9000}], "exclusions": ["target"], "swept_at": "2026-12-15"}),
     );
     // Build 4's questions: one put to the tester in a batch, about the valve and what it serves (its number in the
     // batch read by the batch's name), then answered by them and drawn from the decision it became.

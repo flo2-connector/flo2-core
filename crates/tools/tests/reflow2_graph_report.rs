@@ -48,10 +48,6 @@ const NOT_KEPT_LEFT_OUT: &[(&str, &str)] = &[
         " `seam_coverage` with an `altitude` asks that question; this band does not.",
         "",
     ),
-    (
-        " `coverage_report` names the files no Artifact points at.",
-        "",
-    ),
     (" `maturity_report` carries the full reading.", ""),
 ];
 

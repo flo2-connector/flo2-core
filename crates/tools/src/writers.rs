@@ -256,8 +256,12 @@ mod tests {
             "reconcile_verification is served"
         );
         assert!(
-            !names_only_served("then coverage_report"),
-            "coverage_report is not served yet"
+            names_only_served("then coverage_report"),
+            "coverage_report is served"
+        );
+        assert!(
+            !names_only_served("then repair_report"),
+            "repair_report is not served yet"
         );
         assert!(
             names_only_served("wire satisfies to it"),

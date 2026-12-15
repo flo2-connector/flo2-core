@@ -4,8 +4,8 @@
 holds, and agreed its entry in the module list in six pieces (section 10 lists what each settled). What this
 document says beyond those points is not agreed yet.** It is the interface document of the fourteenth module of
 the [module list](../modules.md). It says what `reconcile` takes and what it returns, what it reads, and what it
-leaves for others to write. The module's crate holds its read ask and, since 2026-12-15, the comparison of the
-registered files (build 5 step 10) and of a test run (step 13); the comparison of a list of paths is not built.
+leaves for others to write. The module's crate holds its read ask and, since 2026-12-15, the three comparisons:
+of the registered files (build 5 step 10), of a test run (step 13) and of a list of paths (step 14).
 
 It is built on a reading of reflow2 0.105.0's source for this document (`drift.rs`, `verify.rs`
 and `coverage.rs` in the library, and the three handlers in `tools/built.rs` and
@@ -62,7 +62,7 @@ writing tools write. "Withdrawn" is the decision kind's, and the comparison of c
 |---|---|---|
 | Compare the registered files | a read view; what the kinds say; the names of the types it reads; the observations, each: the file's id, whether it is there, its checksum if one was taken, what it was seen to implement if that was assessed; whether to say what to record; whether the list is a complete sweep; the time the caller gives, if any | the divergences, in order; how many matched; which files are to be marked confirmed, and which matched and cannot be because no time was given; the files not observed (only for a complete sweep); the records to start a change's spread from; and what is to be recorded |
 | Compare a test run | a read view; the outcomes by check; the outcomes by test file; whether to say what to record; whether the run covered every check; the time the caller gives, if any | the divergences, in order; how many agreed; the ids no check has; the checks not observed (only for a complete run); the earlier drift events this run answers; the checks to be stamped; the files the design names no check for; the records to start a change's spread from; and what is to be recorded |
-| Say what the design claims of a list of paths | a read view; the paths, each with the caller's measure of its size; the paths left out on purpose; when the sweep was taken, if said | how many paths were considered, claimed and unclaimed, and their sizes; the unclaimed regions, largest first; each path left out, with the exclusion that left it out; the registered locations the sweep did not reach; the files registered as placeholders, and those registered as one unit on purpose. Nothing is to be recorded |
+| Say what the design claims of a list of paths | a read view; the names of the types it reads; the paths, each with the caller's measure of its size; the paths left out on purpose; when the sweep was taken, if said | how many paths were considered, claimed and unclaimed, and their sizes; the unclaimed regions, largest first; each path left out, with the exclusion that left it out; the registered locations the sweep did not reach; the files registered as placeholders, and those registered as one unit on purpose. Nothing is to be recorded |
 
 Each answer has reflow2's field names, so the handler builds the reply from it without renaming. The fields are listed in section 5.
 
@@ -204,6 +204,24 @@ Returned (reflow2's field names): `observed`, `claimed`,
 
 To be recorded: nothing. The sweep is not kept.
 
+How a path is judged (reflow2's `coverage.rs`, as built in step 14):
+
+1. A path, a registered location and an exclusion are each compared in one form: forward slashes, no leading
+   `./`, no slash at the end. A registered file with no location, or an empty one, claims nothing.
+2. A location claims a path when it is the path or a folder that holds it. `src/foo` does not claim
+   `src/foobar`. An exclusion leaves a path out by the same rule.
+3. A path an exclusion leaves out is listed in `excluded`, in the order seen, with the first exclusion that
+   matches, and is counted nowhere else: it is not a path the sweep reported.
+4. A path any location claims is counted once in `claimed`, and every location that claims it is taken as
+   swept. A location no path reached is named in `unobserved_locations`, sorted, each once.
+5. A path no location claims goes to the shallowest folder above it under which nothing observed is claimed; where
+   every folder above it holds something claimed, it stands alone. A region carries its count of paths, their
+   summed `mass` and at most three examples, the first seen. The regions come largest `mass` first, then the
+   most paths, then by path, so the same sweep in another order names the same regions in the same order.
+6. `pending_expansion` and `opaque_claims` name the registered files whose `granularity` says so, in id order: it
+   is what the file says of itself. `swept_at` is the caller's, and absent when none was given: no clock is read.
+7. Nothing is scored: there is no percentage and no threshold.
+
 ## 6. Rules that hold
 
 1. **`reconcile` reads through the view it is handed and through nothing else.** It opens no file,
@@ -331,8 +349,9 @@ Not decided:
   when the run reached a check, and one read of the links of each unresolved one of the type `status_mismatch`;
   one read of every check for a complete run; and, only when test files were given, one more read of every check,
   one of the links into each, and one record for each file that carries one out. It grows with the checks and the
-  unanswered drift events, as reflow2's does, and not with the records of other types. The last is set when it is
-  built.
+  unanswered drift events, as reflow2's does, and not with the records of other types. For a list of paths it is
+  set the same way, as built (step 14): one read of every registered file, whatever the size of the sweep and of the
+  rest of the design.
 
 The smaller points of [detailed design 14](../detailed-design/14-reconcile.md) were decided the same day
 (its section 4): the earlier drift events a run answers are found as reflow2 finds them, test files are turned
@@ -404,5 +423,7 @@ same pull request.
 | The answer for the registered files, and a divergence of a file (section 5) | `reconcile::FilesCompared`, `reconcile::FileDivergence`, `reconcile::FileKind`, `reconcile::Direction` |
 | Compare a test run, and what a run reported for a check or a test file (section 3) | `reconcile::compare_run`, `reconcile::ObservedOutcome`, `reconcile::ObservedTestFile`, `reconcile::RunAsked` |
 | The answer for a test run, and a divergence of a check (section 5) | `reconcile::RunCompared`, `reconcile::RunDivergence` |
+| Say what the design claims of a list of paths, and a path a sweep saw (section 3) | `reconcile::compare_paths`, `reconcile::ObservedPath` |
+| The answer for a list of paths, an unclaimed region and a path left out (section 5) | `reconcile::PathsCompared`, `reconcile::UnclaimedRegion`, `reconcile::ExcludedPath` |
 | What is to be recorded, and what a drift event depends on (section 5) | `reconcile::ToRecord`, `reconcile::EventToWrite`, `reconcile::DependsOn` |
 | Stopped, storage failed, or an answer of the kinds failed (section 8) | `reconcile::Failed` |

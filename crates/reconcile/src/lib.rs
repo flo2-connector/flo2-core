@@ -7,10 +7,12 @@
 //!
 //! It carries the module's read ask, [`Reads`], the comparison of the registered files for `reconcile_artifacts`
 //! ([`compare_files`], build 5 step 10) and the comparison of a test run for `reconcile_verification`
-//! ([`compare_run`], step 13). The one for `coverage_report` arrives in step 14.
+//! ([`compare_run`], step 13), and what the design claims of a list of paths for `coverage_report`
+//! ([`compare_paths`], step 14).
 
 mod files;
 mod ids;
+mod paths;
 mod record;
 mod run;
 mod says;
@@ -18,6 +20,7 @@ mod says;
 pub use files::{
     Direction, FileDivergence, FileKind, FilesAsked, FilesCompared, ObservedFile, compare_files,
 };
+pub use paths::{ExcludedPath, ObservedPath, PathsCompared, UnclaimedRegion, compare_paths};
 pub use record::{DependsOn, EventToWrite, ToRecord};
 pub use run::{
     ObservedOutcome, ObservedTestFile, RunAsked, RunCompared, RunDivergence, compare_run,
