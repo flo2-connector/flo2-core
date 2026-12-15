@@ -20,7 +20,7 @@ use serde::Deserialize;
 
 use crate::Refused;
 use crate::change_event::{BASELINE_ESTABLISHED, CHANGE_TYPES};
-pub use crate::common::bulk::{Failure, rejected_words};
+use crate::common::bulk::Failure;
 use crate::common::fields::revise_or_create;
 use crate::epoch::parse_enum;
 
@@ -703,7 +703,8 @@ mod tests {
         );
         let a = b.record(names::record::ARTIFACT, "art:a").unwrap().unwrap();
         assert_eq!(a.properties["checksum"], Value::String("sha256:aa".into()));
-        assert!(rejected_words(&failures).contains("[1] art:b: `art:b` was not measured"));
+        let words = crate::common::bulk::rejected_words(&failures);
+        assert!(words.contains("[1] art:b: `art:b` was not measured"));
     }
 
     #[test]

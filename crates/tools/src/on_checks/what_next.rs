@@ -10,7 +10,7 @@ use crate::answer::Answer;
 use crate::served::Given;
 
 /// `what_next`: which decisions to settle next.
-pub fn what_next(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn what_next(given: &Given<'_>, view: &graph::View) -> Answer {
     let limit = given
         .args
         .get("limit")

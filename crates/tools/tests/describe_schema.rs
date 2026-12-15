@@ -19,13 +19,22 @@ use tools::answer::budget::DEFAULT_REPLY_BUDGET_CHARS;
 use tools::answer::{Answer, Reply};
 use tools::served::{Files, Given};
 
+/// A served tool that reads, by its name: its handler as the served list holds it, which is the one way in.
+fn reads(name: &str) -> fn(&Given<'_>, &graph::View) -> Answer {
+    match tools::served::find(name).map(|tool| tool.handler) {
+        Some(tools::served::Handler::Reads(handler)) => handler,
+        _ => panic!("`{name}` is not a served tool that reads"),
+    }
+}
+
 /// The call as `callpath` makes it, `budget_chars` taken out. `Err` is a refusal's words.
 fn describe(args: Value) -> Result<Value, String> {
     let design = Design::in_memory(schema::the_schema(), "2222222222222222", "vocabulary").unwrap();
-    let views = views::Views::register(&design, kinds::view_definitions()).unwrap();
+    let views =
+        views::Views::register(&design, kinds::common::definitions::view_definitions()).unwrap();
     let index = search::Search::attach(
         &design,
-        kinds::search_definitions(),
+        kinds::common::definitions::search_definitions(),
         &search::IndexPlace::Memory,
         views.clone(),
     )
@@ -44,7 +53,7 @@ fn describe(args: Value) -> Result<Value, String> {
         transport: tools::arguments::Transport::Session,
         session: Default::default(),
     };
-    match tools::on_the_rest::describe_schema(&given, &design.view()) {
+    match reads("describe_schema")(&given, &design.view()) {
         Answer::Reply(Reply::Data(map)) => Ok(Value::Object(map)),
         Answer::Refusal(w) | Answer::BadArguments(w) | Answer::BadArgumentsWithData(w, _) => Err(w),
         other => panic!("{other:?}"),

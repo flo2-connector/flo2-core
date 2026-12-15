@@ -32,17 +32,17 @@ fn epoch(given: &Given<'_>, batch: &mut graph::Batch, planned: bool) -> Answer {
 }
 
 /// `add_epoch`.
-pub fn add_epoch(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn add_epoch(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     epoch(given, batch, false)
 }
 
 /// `plan_epoch`.
-pub fn plan_epoch(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn plan_epoch(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     epoch(given, batch, true)
 }
 
 /// `add_release`.
-pub fn add_release(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn add_release(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: AddRelease = match decode("add_release", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -54,7 +54,7 @@ pub fn add_release(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
 }
 
 /// `release_includes_all`.
-pub fn release_includes_all(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn release_includes_all(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: IncludesAll = match decode("release_includes_all", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

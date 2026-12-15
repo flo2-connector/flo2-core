@@ -344,10 +344,10 @@ pub fn approver_must_exist<R: Reader + ?Sized>(
 }
 
 /// The roles an author link may carry, in their order (reflow2's `AUTHORED_ROLES`).
-pub const AUTHORED_ROLES: [&str; 3] = ["author", "reviewer", "approver"];
+pub(crate) const AUTHORED_ROLES: [&str; 3] = ["author", "reviewer", "approver"];
 
 /// The property holding when a role acted (reflow2's `role_date_key`).
-pub fn role_date_key(role: &str) -> &'static str {
+pub(crate) fn role_date_key(role: &str) -> &'static str {
     match role {
         "reviewer" => "reviewed_at",
         "approver" => "approved_at",

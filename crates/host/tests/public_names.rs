@@ -13,9 +13,9 @@
 //!
 //! The interface documents carry the list. Each document of a module that offers names ends with a
 //! section "The names in the code": a table of what crosses, with the names beside it. The check
-//! reads those sections and fails when a module's list and its public names differ, either way. A
-//! module comes under the check when its documents carry its names; `NOT_YET` holds the modules
-//! still to come, and only gets shorter.
+//! reads those sections and fails when a module's list and its public names differ, either way.
+//! Every module is under the check, and a new one is from its first change: the last five came under
+//! it on 2026-12-15, and the list of modules still to come is gone.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -39,9 +39,14 @@ type Load<'a> = &'a dyn Fn(&Path) -> Option<String>;
 struct Offered {
     /// Each name as another module writes it, `module::inner::name`.
     names: BTreeSet<String>,
-    /// The `pub` functions and constants of each type, by the type's own name, with the module the
-    /// `impl` block sits in. Kept apart until the walk knows which types are offered.
-    of_types: Vec<(String, String)>,
+    /// The `pub` functions and constants of each type: the module the `impl` block sits in, the type's
+    /// own name, and the member. Kept apart until the walk knows which types are offered.
+    of_types: Vec<(String, String, String)>,
+    /// Every type the module defines, public or not: the module it is defined in and its own name. Two
+    /// types may carry one name in two places, and a member belongs to one of them only.
+    defined: Vec<(String, String)>,
+    /// The names a `pub use` hands on, which are not offered where they are defined.
+    handed: BTreeSet<String>,
     /// What the walk cannot read: a `pub use` of everything in a module, a module file not found.
     unread: Vec<String>,
 }
@@ -77,10 +82,12 @@ fn handed_on(tree: &UseTree, last: Option<&str>, module: &str, out: &mut Offered
             } else {
                 name
             };
+            out.handed.insert(format!("{module}::{name}"));
             out.names.insert(format!("{module}::{name}"));
         }
         UseTree::Rename(r) => {
             if r.rename != "_" {
+                out.handed.insert(format!("{module}::{}", r.rename));
                 out.names.insert(format!("{module}::{}", r.rename));
             }
         }
@@ -150,7 +157,8 @@ fn walk(items: &[Item], below: &Path, module: &str, public: bool, load: Load, ou
                         _ => continue,
                     };
                     if is_pub(vis) {
-                        out.of_types.push((on.ident.to_string(), name));
+                        out.of_types
+                            .push((module.to_string(), on.ident.to_string(), name));
                     }
                 }
                 continue;
@@ -176,7 +184,16 @@ fn walk(items: &[Item], below: &Path, module: &str, public: bool, load: Load, ou
             Item::Static(i) => (&i.vis, i.ident.to_string(), &i.attrs),
             _ => continue,
         };
-        if public && is_pub(vis) && !only_in_tests(attrs) {
+        if only_in_tests(attrs) {
+            continue;
+        }
+        if matches!(
+            item,
+            Item::Struct(_) | Item::Enum(_) | Item::Union(_) | Item::Type(_)
+        ) {
+            out.defined.push((module.to_string(), name.clone()));
+        }
+        if public && is_pub(vis) {
             out.names.insert(format!("{module}::{name}"));
         }
     }
@@ -199,18 +216,45 @@ fn offered(module: &str, src: &Path, load: Load) -> Offered {
         // A module that is only a program offers nothing to another module.
         None => return out,
     }
-    // A type's `pub` members are offered under every name the type is offered under.
+    // A type's `pub` members are offered under every name the type is offered under. Where the module
+    // defines two types of one name, a member is offered under the one its `impl` block sits beside,
+    // and what the walk cannot tell apart it says.
     let of_types = std::mem::take(&mut out.of_types);
     let mut members = BTreeSet::new();
-    for name in &out.names {
-        let last = name.rsplit("::").next().unwrap_or(name);
-        for (on, member) in &of_types {
-            if on == last {
+    let mut unsure = BTreeSet::new();
+    for (beside, on, member) in &of_types {
+        let homes: Vec<&String> = out
+            .defined
+            .iter()
+            .filter(|(_, name)| name == on)
+            .map(|(home, _)| home)
+            .collect();
+        let one_of_several = homes.len() > 1;
+        if one_of_several && !homes.contains(&beside) {
+            unsure.insert(format!(
+                "`{module}` defines `{on}` in {} places and an `impl {on}` in `{beside}` is beside none of \
+                 them: the walk cannot say whose `{member}` is",
+                homes.len()
+            ));
+            continue;
+        }
+        for name in &out.names {
+            if name.rsplit("::").next() != Some(on.as_str()) {
+                continue;
+            }
+            if !one_of_several || *name == format!("{beside}::{on}") {
                 members.insert(format!("{name}::{member}"));
+            } else if out.handed.contains(name) {
+                unsure.insert(format!(
+                    "`{name}` is handed on and `{module}` defines `{on}` in {} places: the walk cannot say \
+                     which it is",
+                    homes.len()
+                ));
             }
         }
     }
     out.names.extend(members);
+    out.unread.extend(unsure);
     out
 }
 
@@ -233,10 +277,6 @@ fn every_module() -> BTreeMap<String, Offered> {
     }
     out
 }
-
-/// The modules whose interface documents do not carry their names yet. Take a module out in the
-/// change that writes its names into its documents; never add one.
-const NOT_YET: [&str; 5] = ["checks", "graph", "kinds", "schema", "tools"];
 
 /// The title every such section carries, after its number.
 const SECTION: &str = "The names in the code";
@@ -300,14 +340,6 @@ fn each_modules_public_names_are_the_names_its_interface_documents_list() {
     for (module, found) in &offered {
         let none = BTreeSet::new();
         let stated = documents.get(module).unwrap_or(&none);
-        if NOT_YET.contains(&module.as_str()) {
-            if !stated.is_empty() {
-                wrong.push(format!(
-                    "`{module}` has names in its documents: take it out of NOT_YET in this change"
-                ));
-            }
-            continue;
-        }
         for name in found.names.difference(stated) {
             wrong.push(format!(
                 "`{name}` is public and no interface document lists it"
@@ -425,6 +457,49 @@ fn what_the_walk_cannot_read_is_said_and_never_passed_over() {
     )]);
     let found = offered("m", Path::new("src"), &load);
     assert_eq!(found.unread.len(), 4, "{:?}", found.unread);
+}
+
+#[test]
+fn a_member_is_offered_under_its_own_type_when_two_types_share_a_name() {
+    let load = in_memory(&[
+        ("src/lib.rs", "pub mod made; pub mod said;"),
+        (
+            "src/made.rs",
+            "pub struct Drawn; impl Drawn { pub fn found(&self) {} }",
+        ),
+        ("src/said.rs", "pub struct Drawn; pub struct Alone;"),
+    ]);
+    let found = offered("m", Path::new("src"), &load);
+    assert!(found.unread.is_empty(), "{:?}", found.unread);
+    let names: Vec<&str> = found.names.iter().map(String::as_str).collect();
+    assert_eq!(
+        names,
+        [
+            "m::made::Drawn",
+            "m::made::Drawn::found",
+            "m::said::Alone",
+            "m::said::Drawn"
+        ]
+    );
+
+    // An `impl` beside neither of the two, and a handed-on name of one of them, are said, not guessed.
+    let load = in_memory(&[
+        (
+            "src/lib.rs",
+            "pub mod made; pub mod said; mod apart; pub use made::Drawn;",
+        ),
+        (
+            "src/made.rs",
+            "pub struct Drawn; impl Drawn { pub fn found(&self) {} }",
+        ),
+        ("src/said.rs", "pub struct Drawn;"),
+        (
+            "src/apart.rs",
+            "use crate::said::Drawn; impl Drawn { pub fn lost(&self) {} }",
+        ),
+    ]);
+    let found = offered("m", Path::new("src"), &load);
+    assert_eq!(found.unread.len(), 2, "{:?}", found.unread);
 }
 
 #[test]

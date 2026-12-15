@@ -20,10 +20,9 @@ use std::time::Duration;
 use serde_json::{Value, json};
 
 use checks::Until;
-use checks::reports::loop_status::lens::{lens_field, reader_lens};
-use checks::reports::loop_status::recency::{digest, invalidated_verifications};
 use checks::reports::loop_status::{
-    LOOP_SECTIONS, LoopStatus, LoopStatusError, attention_ids, loop_status_for,
+    LOOP_SECTIONS, LoopStatus, LoopStatusError, attention_ids, digest, invalidated_verifications,
+    lens_field, loop_status_for, reader_lens,
 };
 use checks::reports::questions::open_questions_for;
 
@@ -179,7 +178,7 @@ fn session_block(session: &Session) -> (Value, Option<String>) {
 }
 
 /// `loop_status`: what the coherence loop owes.
-pub fn loop_status(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn loop_status(given: &Given<'_>, view: &graph::View) -> Answer {
     let contributor = given.args.get("contributor_id").and_then(Value::as_str);
     let time = CallTime::of(
         given,
@@ -286,7 +285,7 @@ pub(crate) fn read_debt_summary(s: &LoopStatus) -> String {
 }
 
 /// `open_questions`: the questions put and not settled, all of them or one addressee's batch.
-pub fn open_questions(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn open_questions(given: &Given<'_>, view: &graph::View) -> Answer {
     let asked_of = given
         .args
         .get("asked_of")

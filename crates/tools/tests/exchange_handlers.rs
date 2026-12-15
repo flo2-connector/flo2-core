@@ -25,10 +25,11 @@ fn design() -> (Design, Beside) {
     )
     .unwrap();
     kinds::register_rules(&design).unwrap();
-    let views = views::Views::register(&design, kinds::view_definitions()).unwrap();
+    let views =
+        views::Views::register(&design, kinds::common::definitions::view_definitions()).unwrap();
     let index = search::Search::attach(
         &design,
-        kinds::search_definitions(),
+        kinds::common::definitions::search_definitions(),
         &search::IndexPlace::Memory,
         views.clone(),
     )
@@ -55,6 +56,24 @@ fn folder(name: &str) -> PathBuf {
     f
 }
 
+/// A served tool that reads, by its name: its handler as the served list holds it, which is the one way in.
+fn reads(name: &str) -> fn(&Given<'_>, &graph::View) -> Answer {
+    match tools::served::find(name).map(|tool| tool.handler) {
+        Some(tools::served::Handler::Reads(handler)) => handler,
+        _ => panic!("`{name}` is not a served tool that reads"),
+    }
+}
+
+/// `import_graph`, as the served list holds it: handed the design itself and the writer's facts.
+fn imports(
+    name: &str,
+) -> fn(&Given<'_>, &Design, WriterFacts) -> Result<Answer, graph::GraphError> {
+    match tools::served::find(name).map(|tool| tool.handler) {
+        Some(tools::served::Handler::Imports(handler)) => handler,
+        _ => panic!("`{name}` is not a served tool that imports"),
+    }
+}
+
 fn export(design: &Design, beside: &Beside, files: Files, args: Value) -> Answer {
     let identity = design.identity();
     let given = Given {
@@ -68,7 +87,7 @@ fn export(design: &Design, beside: &Beside, files: Files, args: Value) -> Answer
         transport: tools::arguments::Transport::Session,
         session: Default::default(),
     };
-    tools::on_exchange::export_graph(&given, &design.view())
+    reads("export_graph")(&given, &design.view())
 }
 
 fn import(design: &Design, beside: &Beside, files: Files, args: Value) -> Answer {
@@ -94,7 +113,7 @@ fn import_as(
         transport: tools::arguments::Transport::Session,
         session: Default::default(),
     };
-    tools::on_exchange::import_graph(&given, design, facts).unwrap()
+    imports("import_graph")(&given, design, facts).unwrap()
 }
 
 fn data(answer: Answer) -> Map<String, Value> {

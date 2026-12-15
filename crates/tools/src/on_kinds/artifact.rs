@@ -10,13 +10,12 @@ use super::{decode, nulled, refused};
 use crate::answer::Answer;
 use crate::served::Given;
 use kinds::Refused;
-use kinds::artifact::checksums::{
-    Checksums, SetChecksums, rejected_words, set_artifact_checksums as accept,
-};
+use kinds::artifact::checksums::{Checksums, SetChecksums, set_artifact_checksums as accept};
 use kinds::artifact::register::{
     AddArtifact, LINK_LOOP_HINT, LinkArtifact, Realizes, add_artifact as add,
     link_artifact as link, realizes as draw,
 };
+use kinds::common::bulk::rejected_words;
 use kinds::common::resolve::{Unresolved, resolve};
 
 fn resolved(batch: &graph::Batch, given: Option<&str>, id: &str) -> Result<String, Answer> {
@@ -27,7 +26,7 @@ fn resolved(batch: &graph::Batch, given: Option<&str>, id: &str) -> Result<Strin
 }
 
 /// `add_artifact`.
-pub fn add_artifact(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn add_artifact(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: AddArtifact = match decode("add_artifact", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -48,7 +47,7 @@ pub fn add_artifact(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
 }
 
 /// `link_artifact`.
-pub fn link_artifact(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn link_artifact(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: LinkArtifact = match decode("link_artifact", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -76,7 +75,7 @@ pub fn link_artifact(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
 }
 
 /// `set_artifact_checksums`.
-pub fn set_artifact_checksums(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn set_artifact_checksums(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: SetChecksums = match decode("set_artifact_checksums", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -136,7 +135,7 @@ pub(crate) fn checksums_reply(given: &Given<'_>, outcome: Checksums) -> Result<V
 }
 
 /// `realizes`.
-pub fn realizes(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn realizes(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: Realizes = match decode("realizes", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

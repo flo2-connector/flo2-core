@@ -57,7 +57,7 @@ pub(crate) const NO_NEAR_MATCH_CHECK: &str = "NO NEAR-MATCH CHECK RAN: this gene
      through its typed tool (add_requirement, add_decision ...), which runs the check.";
 
 /// `create_node`'s hint, given only while every tool it names is served (`Named::put`).
-pub const LOOP_HINT: &str = "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands";
+pub(crate) const LOOP_HINT: &str = "loop: a generic write is still a design change — run detect_gaps (detect-and-ask) when the batch lands";
 
 fn text<'a>(given: &'a Given<'_>, name: &str) -> Option<&'a str> {
     given.args.get(name).and_then(Value::as_str)
@@ -266,7 +266,7 @@ fn sign(
 }
 
 /// The handler of `create_node`.
-pub fn create_node(given: &Given<'_>, batch: &mut Batch) -> Answer {
+pub(crate) fn create_node(given: &Given<'_>, batch: &mut Batch) -> Answer {
     let (Some(record_type), Some(id)) = (text(given, "node_type"), text(given, "id")) else {
         // The argument check refuses a call without these before the handler runs.
         return Answer::BadArguments("`create_node` needs `node_type` and `id`.".into());
@@ -420,7 +420,7 @@ fn every_items_word(batch: &Batch, items: &[Item]) -> Result<Result<(), String>,
 }
 
 /// The handler of `create_nodes`.
-pub fn create_nodes(given: &Given<'_>, batch: &mut Batch) -> Answer {
+pub(crate) fn create_nodes(given: &Given<'_>, batch: &mut Batch) -> Answer {
     let items = match items(given) {
         Ok(items) => items,
         Err(words) => return Answer::BadArguments(words),
@@ -543,7 +543,7 @@ fn type_from_prefix(batch: &Batch, id: &str) -> Result<Option<String>, Answer> {
 }
 
 /// The handler of `delete_node`.
-pub fn delete_node(given: &Given<'_>, batch: &mut Batch) -> Answer {
+pub(crate) fn delete_node(given: &Given<'_>, batch: &mut Batch) -> Answer {
     let Some(id) = text(given, "id") else {
         // The argument check refuses a call without it before the handler runs.
         return Answer::BadArguments("`delete_node` needs `id`.".into());

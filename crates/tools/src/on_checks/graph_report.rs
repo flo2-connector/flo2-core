@@ -10,9 +10,10 @@
 
 use serde_json::{Value, json};
 
-use checks::reports::graph_report::{GraphReport, graph_report as report_of, markdown::markdown};
-use checks::reports::loop_status::open_increments::{OPEN_INCREMENTS_LISTED, open_increments};
-use checks::reports::loop_status::recency::{digest, invalidated_verifications, needing_attention};
+use checks::reports::graph_report::{GraphReport, graph_report as report_of, markdown};
+use checks::reports::loop_status::{
+    OPEN_INCREMENTS_LISTED, digest, invalidated_verifications, needing_attention, open_increments,
+};
 
 use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply};
 use crate::answer::{Answer, Reply};
@@ -43,7 +44,7 @@ fn flag(given: &Given<'_>, name: &str) -> bool {
 }
 
 /// `graph_report`.
-pub fn graph_report(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn graph_report(given: &Given<'_>, view: &graph::View) -> Answer {
     let include_verifications = flag(given, "include_verifications");
     let include_open_increments = flag(given, "include_open_increments");
     match given.args.get("format").and_then(Value::as_str) {

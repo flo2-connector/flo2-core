@@ -17,8 +17,9 @@
 use std::collections::BTreeSet;
 use std::time::Duration;
 
+use checks::Until;
+use checks::defects::run_defects;
 use checks::defects::{ALL, open};
-use checks::{Until, run_defects};
 use exchange::{ExportDocument, ImportOptions};
 use graph::WriterFacts;
 use serde_json::Value;

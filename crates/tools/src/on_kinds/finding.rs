@@ -106,7 +106,7 @@ fn id_and_type((id, record_type): &(String, String)) -> Value {
 }
 
 /// `record_finding`.
-pub fn record_finding(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn record_finding(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let mut args: RecordFinding = match decode("record_finding", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

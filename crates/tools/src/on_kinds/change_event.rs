@@ -15,7 +15,7 @@ use kinds::change_event::{
 };
 
 /// `snapshot_before_change`.
-pub fn snapshot_before_change(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn snapshot_before_change(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: SnapshotBeforeChange = match decode("snapshot_before_change", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -40,7 +40,7 @@ pub fn snapshot_before_change(given: &Given<'_>, batch: &mut graph::Batch) -> An
 }
 
 /// `add_change_event`.
-pub fn add_change_event(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn add_change_event(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: AddChangeEvent = match decode("add_change_event", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

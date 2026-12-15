@@ -232,7 +232,7 @@ pub struct Coverage {
 /// Which of the snapshots of `target_id` hold the earlier content whose hash is `hash`, or the earlier value of each
 /// of `fields` (reflow2's `prior_state_coverage`, reading the snapshots by `target_id`: choice K3). A field the
 /// earlier content did not hold is never covered, and a snapshot whose state will not read is not evidence.
-pub fn coverage<R: Reader + ?Sized>(
+pub(crate) fn coverage<R: Reader + ?Sized>(
     reader: &R,
     target_id: &str,
     hash: &str,

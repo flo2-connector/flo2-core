@@ -13,7 +13,7 @@ const CUT_HINT: &str =
     "Read one decision or one piece of evidence in full with get_node on its id.";
 
 /// `choices_in_doubt`: which earlier choices bad news now puts in doubt.
-pub fn choices_in_doubt(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn choices_in_doubt(given: &Given<'_>, view: &graph::View) -> Answer {
     let full = match report(view) {
         Ok(r) => match serde_json::to_value(&r) {
             Ok(v) => v,

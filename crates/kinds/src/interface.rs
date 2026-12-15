@@ -57,10 +57,11 @@ pub struct Added {
 /// The hint when the call named a side. reflow2 goes on ", then run detect_defects (check-health) when the batch
 /// lands" unless the batch already said so; flo2-core does not keep `detect_defects`, so the hint always ends
 /// here (interface 10, rule 7 and section 8).
-pub const SIDES_DRAWN_HINT: &str = "loop: structural change — the sides named here are drawn";
+pub(crate) const SIDES_DRAWN_HINT: &str =
+    "loop: structural change — the sides named here are drawn";
 
 /// The hint when the call named no side, ending where [`SIDES_DRAWN_HINT`] does.
-pub const NAME_ITS_SIDES_HINT: &str =
+pub(crate) const NAME_ITS_SIDES_HINT: &str =
     "loop: structural change — name its sides with provided_by/consumed_by";
 
 /// The two arguments that are sides and not properties: a null for either means none.

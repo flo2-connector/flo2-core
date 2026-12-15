@@ -20,7 +20,7 @@ use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply_rows_first};
 use crate::served::Given;
 
 /// How long an excerpt may be, in characters, its mark of a cut included (reflow2's `EXCERPT_CHARS`).
-pub const EXCERPT_CHARS: usize = 160;
+pub(crate) const EXCERPT_CHARS: usize = 160;
 
 /// Where a nameless record's excerpt is read from first, before its type's full-text properties (reflow2's
 /// `EXCERPT_FIELDS`).
@@ -48,7 +48,7 @@ fn to_usize(n: u64) -> usize {
 }
 
 /// The handler of `search_design`.
-pub fn search_design(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn search_design(given: &Given<'_>, view: &graph::View) -> Answer {
     let Some(query) = given.args.get("query").and_then(Value::as_str) else {
         return Answer::BadArguments("`search_design` needs `query`.".into());
     };

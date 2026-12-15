@@ -33,7 +33,7 @@ pub struct Acknowledge {
 }
 
 /// The id of the accepted decision that acknowledges the finding `gap_id` (reflow2's `ack_decision_id`).
-pub fn acknowledgement_id(gap_id: &str) -> String {
+pub(crate) fn acknowledgement_id(gap_id: &str) -> String {
     format!(
         "decision:ack:{}",
         gap_id.strip_prefix("gap:").unwrap_or(gap_id)

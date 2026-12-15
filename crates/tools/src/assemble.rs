@@ -53,10 +53,15 @@ fn assemble(
     let design = graph::Design::from_store(schema::the_schema(), store, identity)
         .map_err(|e| e.to_string())?;
     kinds::register_rules(&design).map_err(|e| e.to_string())?;
-    let views =
-        views::Views::register(&design, kinds::view_definitions()).map_err(|e| e.to_string())?;
-    let search = search::Search::attach(&design, kinds::search_definitions(), index, views.clone())
+    let views = views::Views::register(&design, kinds::common::definitions::view_definitions())
         .map_err(|e| e.to_string())?;
+    let search = search::Search::attach(
+        &design,
+        kinds::common::definitions::search_definitions(),
+        index,
+        views.clone(),
+    )
+    .map_err(|e| e.to_string())?;
     design.seal();
     Ok(Assembled {
         design,

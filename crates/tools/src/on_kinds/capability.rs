@@ -12,7 +12,7 @@ use crate::served::Given;
 use kinds::capability::{AddCapability, SetCapabilityStatus, add, set_status};
 
 /// `add_capability`.
-pub fn add_capability(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn add_capability(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: AddCapability = match decode("add_capability", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -40,7 +40,7 @@ pub fn add_capability(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
 }
 
 /// `set_capability_status`.
-pub fn set_capability_status(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn set_capability_status(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: SetCapabilityStatus = match decode("set_capability_status", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

@@ -17,7 +17,7 @@ use schema::names;
 use serde_json::{Map, Value};
 
 /// `{graph_id, node_id, node_type, properties}`, the fields reflow2 gives every record it returns.
-pub fn shape(design: &graph::Identity, record: &graph::Record) -> Map<String, Value> {
+pub(crate) fn shape(design: &graph::Identity, record: &graph::Record) -> Map<String, Value> {
     let mut out = Map::new();
     out.insert("graph_id".into(), Value::String(design.id.clone()));
     out.insert("node_id".into(), Value::String(record.id.clone()));
@@ -34,7 +34,7 @@ pub fn shape(design: &graph::Identity, record: &graph::Record) -> Map<String, Va
 
 /// `{node_id, node_type, name, status}`: a record in brief, as `scan_nodes` lists it with `brief`
 /// (reflow2's `brief_node`).
-pub fn brief(record: &graph::Record) -> Map<String, Value> {
+pub(crate) fn brief(record: &graph::Record) -> Map<String, Value> {
     let field = |key: &str| {
         record
             .properties

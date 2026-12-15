@@ -285,3 +285,24 @@ for `host` to open a design with.
 | What one call did, counted as it ran, for the checks of section 9 | `callpath::Trace`, `callpath::Program::prepare_traced`, `callpath::Program::run_traced` |
 | A refusal made before the handler ran, and what a refusal of an unknown tool says to do next ([interface 10](10-the-tools-as-a-client-sees-them.md), section 3) | `callpath::reply::refused_before_running`, `callpath::reply::where_to_look` |
 | `tools`' own, handed on for `host`: an open design put together with its rules and consumers, and the key spaces a store is opened with | `callpath::OpenDesign`, `callpath::put_together`, `callpath::key_spaces` |
+
+### The names of `tools`
+
+Every name `tools` makes public, beside what it belongs to (`tools` came under the test on 2026-12-15). A handler
+has one way in: the served list. No handler is public under a path of its own; `callpath`, a test and an example
+each find it by the tool's name. Each name has one path.
+
+| What it belongs to | Names in `tools` |
+|---|---|
+| The served tools, each with its entry and its handler; and one of them by name (section 2) | `tools::served::served`, `tools::served::find`, `tools::served::Tool`, `tools::served::Tool::access`, `tools::served::Handler` |
+| What a handler is handed beside the design, what the session says of the call, and whether a file may be opened by a path (section 3) | `tools::served::Given`, `tools::served::Session`, `tools::served::Files` |
+| A handler's answer, and a reply's one sentence of text beside its data (section 3; [interface 10](10-the-tools-as-a-client-sees-them.md), section 3) | `tools::answer::Answer`, `tools::answer::Answer::data`, `tools::answer::Answer::commits`, `tools::answer::Reply`, `tools::answer::structured_only` |
+| The default size a reply is held to, for a check that holds a reply to it | `tools::answer::budget::DEFAULT_REPLY_BUDGET_CHARS` |
+| The check of a call's arguments against the tool's declared ones, every place they do not fit, and the refusal that names them (stage 2 of section 4) | `tools::arguments::check`, `tools::arguments::Violation`, `tools::arguments::Problem`, `tools::arguments::refusal`, `tools::arguments::Transport` |
+| A tool's entry as reflow2 0.105.0 served it, whether it reads or writes, the captured entries, and flo2-core's edits to their words ([interface 10](10-the-tools-as-a-client-sees-them.md), section 4) | `tools::list::Entry`, `tools::list::Entry::access`, `tools::list::Entry::as_served`, `tools::list::Access`, `tools::list::captured`, `tools::list::captured_entry`, `tools::list::EDITS` |
+| An open design put together with its rules and consumers, the key spaces its store is opened with, and taking it apart to close (section 3; `callpath` hands the first three on to `host`) | `tools::assemble::Assembled`, `tools::assemble::put_together`, `tools::assemble::key_spaces`, `tools::assemble::Assembled::design`, `tools::assemble::Assembled::views`, `tools::assemble::Assembled::search`, `tools::assemble::Assembled::id`, `tools::assemble::Assembled::name`, `tools::assemble::Assembled::take_apart` |
+| For the checks of [interface 10](10-the-tools-as-a-client-sees-them.md): a record's links as `get_node` lists them, read without a call | `tools::links::node_edges`, `tools::links::NodeEdges`, `tools::links::EdgeQuery`, `tools::links::EdgeDirection`, `tools::links::EdgeSide`, `tools::links::EdgeRow`, `tools::links::OtherEnd`, `tools::links::DirectionCounts`, `tools::links::AppliedFilter`, `tools::links::DominantType`, `tools::links::EdgesError`, `tools::links::DEFAULT_EDGE_LIMIT`, `tools::links::EDGE_ORDER` |
+| For the same checks: the typed link tools `draw_edges` runs, with flo2-core's edits to their words; whether a text names a tool; and what does accept a pair of types, as a link's refusal ends | `tools::link_tools::link_tools`, `tools::link_tools::LinkTool`, `tools::link_tools::EDITS`, `tools::writers::names`, `tools::on_links::invalid_pair_detail` |
+| For the comparisons with reflow2: what the gap checks find and the names they can raise, read without a call | `tools::on_checks::findings`, `tools::on_checks::Findings`, `tools::on_checks::names_raised` |
+| For the same comparisons: words a reply carries that a check reads the reply for | `tools::on_checks::loop_status::STALE_NEXT`, `tools::on_checks::loop_status::STALE_NOTE`, `tools::on_checks::loop_status::UNKNOWN_NEXT`, `tools::on_graph::text::MOVED_FOR_AN_OWNER` |
+| `kinds`' table of which stored values settle intent, as an import is handed it | `tools::on_exchange::settling` |

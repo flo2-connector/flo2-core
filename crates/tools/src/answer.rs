@@ -120,7 +120,7 @@ impl Answer {
 
 /// reflow2's envelope: a list becomes `{count, items}`, a value that is not an object becomes
 /// `{value}`, an object stays as it is.
-pub fn envelope(v: Value) -> Value {
+pub(crate) fn envelope(v: Value) -> Value {
     if let Value::Array(items) = v {
         let count = items.len();
         json!({ "count": count, "items": items })

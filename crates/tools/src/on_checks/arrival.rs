@@ -14,7 +14,7 @@ use crate::answer::Answer;
 use crate::served::Given;
 
 /// `arrival_delta`: what was planned for a moment against what was delivered.
-pub fn arrival_delta(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn arrival_delta(given: &Given<'_>, view: &graph::View) -> Answer {
     let named = ["target_id", "id", "node_id"]
         .iter()
         .find_map(|k| given.args.get(*k).and_then(Value::as_str));

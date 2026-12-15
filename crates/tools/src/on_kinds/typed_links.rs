@@ -127,7 +127,7 @@ pub(crate) fn link_refused(r: Refused) -> Answer {
 }
 
 /// `governed_by`.
-pub fn governed_by(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn governed_by(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: GovernedBy = match decode("governed_by", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -139,7 +139,7 @@ pub fn governed_by(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
 }
 
 /// `authored_by`.
-pub fn authored_by(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn authored_by(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: AuthoredBy = match decode("authored_by", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -151,7 +151,7 @@ pub fn authored_by(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
 }
 
 /// `review_relations`.
-pub fn review_relations(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn review_relations(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: Review = match decode("review_relations", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -217,7 +217,7 @@ fn sentence(reply: &Value) -> Option<String> {
 }
 
 /// `draw_edges`.
-pub fn draw_edges(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn draw_edges(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: DrawEdges = match decode("draw_edges", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

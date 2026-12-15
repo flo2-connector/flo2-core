@@ -22,7 +22,7 @@ use crate::served::{Files, Given};
 /// `kinds` (owner's word of 2026-12-08; detailed designs 6 and 8).
 pub fn settling() -> Vec<SettleRule> {
     let words = |values: &[&str]| values.iter().map(ToString::to_string).collect();
-    kinds::settle_definitions()
+    kinds::common::definitions::settle_definitions()
         .iter()
         .map(|s| SettleRule {
             record_type: s.record_type.to_string(),
@@ -82,7 +82,7 @@ fn item_layout_refused(path: &str) -> String {
 // ---- export_graph -----------------------------------------------------------------------------------------
 
 /// The handler.
-pub fn export_graph(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn export_graph(given: &Given<'_>, view: &graph::View) -> Answer {
     let stamps = flag(given, "stamps");
     let path = text(given, "path").map(str::to_string);
     if let Some(path) = &path {
@@ -382,7 +382,7 @@ pub(crate) fn read_document(path: &str) -> Result<ExportDocument, String> {
 /// The handler. The design is handed over open: only `exchange` opens an import batch (interface 7, rule 4), and
 /// no imported record is credited to the caller (detailed design 8, choice X1). `Err` is the design being busy, or
 /// failing, before the import began.
-pub fn import_graph(
+pub(crate) fn import_graph(
     given: &Given<'_>,
     design: &graph::Design,
     facts: graph::WriterFacts,

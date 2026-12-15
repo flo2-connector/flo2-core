@@ -176,7 +176,7 @@ fn coverage_report_is_a_reading_tool() {
 fn the_handler_of_coverage_report_is_handed_a_view_and_asks_reconcile() {
     let source = include_str!("../src/on_reconcile.rs");
     let from = source
-        .find("pub fn coverage_report(")
+        .find("fn coverage_report(")
         .expect("the handler is in on_reconcile.rs");
     let handler = &source[from..];
     let handler = &handler[..handler.find("\n}\n").unwrap()];

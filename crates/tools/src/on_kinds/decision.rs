@@ -20,7 +20,7 @@ use kinds::decision::{
 };
 
 /// `add_decision`.
-pub fn add_decision(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn add_decision(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: AddDecision = match decode("add_decision", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -64,7 +64,7 @@ pub fn add_decision(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
 }
 
 /// `set_decision_status`.
-pub fn set_decision_status(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn set_decision_status(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: SetDecisionStatus = match decode("set_decision_status", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -88,7 +88,7 @@ pub fn set_decision_status(given: &Given<'_>, batch: &mut graph::Batch) -> Answe
 }
 
 /// `set_quality_target`.
-pub fn set_quality_target(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn set_quality_target(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: SetQualityTarget = match decode("set_quality_target", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

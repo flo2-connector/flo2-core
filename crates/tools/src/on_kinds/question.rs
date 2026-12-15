@@ -51,7 +51,7 @@ fn no_question_named(open_questions_served: bool) -> String {
 }
 
 /// `ask_question`.
-pub fn ask_question(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn ask_question(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: AskQuestion = match decode("ask_question", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -76,7 +76,7 @@ pub fn ask_question(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
 }
 
 /// `answer_question`.
-pub fn answer_question(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn answer_question(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: AnswerQuestion = match decode("answer_question", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

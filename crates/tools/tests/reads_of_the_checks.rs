@@ -141,7 +141,7 @@ fn measured(open: &Assembled) -> Vec<(String, Asked)> {
     out.push(("run: every gap check".to_string(), asked(&counter)));
     let counter = ReadCounter::new();
     let view = open.design().view().with_counter(counter.clone());
-    checks::run_defects(
+    checks::defects::run_defects(
         &view,
         open.views(),
         checks::defects::ALL,

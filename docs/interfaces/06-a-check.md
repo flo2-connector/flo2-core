@@ -208,3 +208,40 @@ For step 4.
   with build 5, step 11: `crates/tools/tests/reads_of_the_checks.rs` runs each gap check and each defect check alone
   at both sizes and holds its asks for a whole type to a fixed number and its asks one record at a time to a number
   for each 1,000 records (detailed design 7, section 6).*
+
+## 10. The names in the code
+
+Every name `checks` makes public, beside what it belongs to in this document. A test reads this section and fails
+when it and the module's public names differ, either way (`crates/host/tests/public_names.rs`; `checks` came under
+it on 2026-12-15). A name that is not here is private to the module. Each name has one path. Changing what `checks`
+offers means changing this table in the same pull request.
+
+A check itself is not public: the list of every gap check and the list of every defect check are, and a run is
+asked of a list. What a report is made of, where no other module names it, is not public either: a report's reply
+is written out whole, and only the parts `tools` or a test names are here.
+
+| What it belongs to | Names in `checks` |
+|---|---|
+| One check: what it reads, and what it answers when it ran (section 2) | `checks::Check`, `checks::Reading`, `checks::Ran` |
+| A finding, how wide it is, and what it is about: every name a finding can carry, as reflow2's replies word it | `checks::Finding`, `checks::Finding::new`, `checks::Scope`, `checks::FindingName`, `checks::FindingName::ALL`, `checks::FindingName::as_str`, `checks::FindingName::from_name` |
+| Every gap check, in reflow2's order | `checks::gaps::ALL` |
+| A run of checks, until the call's time is used: what it found, and what it did not compute (section 3; section 5, rule 10) | `checks::run_checks`, `checks::Until`, `checks::Until::none`, `checks::Found`, `checks::NotComputed`, `checks::NotComputed::line` |
+| The acknowledged findings set apart from the open ones | `checks::set_acknowledged_apart`, `checks::SetApart`, `checks::Acknowledgement` |
+| What several checks of one run share, each worked out at most once | `checks::Shared`, `checks::Shared::new`, `checks::Shared::index`, `checks::Shared::population`, `checks::SharedResult`, `checks::Population`, `checks::is_a_statement`, `checks::takes_part_in_reasoning` |
+| A list of findings cut to the size of a reply, the size when the caller names none, and what a cut reply tells its reader to do | `checks::cut_to_size`, `checks::FindingList`, `checks::DEFAULT_REPLY_BUDGET_CHARS`, `checks::NARROW_WITH_SCOPE` |
+| A failure of `checks` (section 6) | `checks::ChecksError` |
+| The defect checks: every one in reflow2's order, a run of them, a defect with its kind and how serious it is, and the defects no acknowledgement covers | `checks::defects::ALL`, `checks::defects::DefectCheck`, `checks::defects::run_defects`, `checks::defects::FoundDefects`, `checks::defects::Defect`, `checks::defects::Defect::new`, `checks::defects::Category`, `checks::defects::Category::as_str`, `checks::defects::Severity`, `checks::defects::open` |
+| What a defect carries beside itself: a record several defects of one kind name, and a stored item the schema refuses | `checks::defects::Hub`, `checks::defects::StoredRefusal`, `checks::defects::RefusedItem`, `checks::defects::RefusedBy` |
+| For `detect_gaps`, `acknowledge_gaps` and `gap_to_prompt`: one part of the design's findings, and which findings a `parks` ruling clears | `checks::reports::gaps::region`, `checks::reports::gaps::in_scope`, `checks::reports::gaps::Scoped`, `checks::reports::gaps::holds`, `checks::reports::gaps::DEFAULT_SCOPE_DEPTH`, `checks::reports::gaps::parks`, `checks::reports::gaps::parks_route`, `checks::reports::gaps::PARKING_READERS` |
+| For `propagate_from`: what a change reaches, as a walk from its seeds, from a recorded change, or carried on from another design | `checks::reports::propagate::propagate_from`, `checks::reports::propagate::DEFAULT_DEPTH`, `checks::reports::propagate::reached`, `checks::reports::propagate::change_seeds`, `checks::reports::propagate::propagate_arriving`, `checks::reports::propagate::Arriving`, `checks::reports::propagate::BlastRadius`, `checks::reports::propagate::BlastRadius::summarize`, `checks::reports::propagate::Summary`, `checks::reports::propagate::ImpactedNode`, `checks::reports::propagate::Hop`, `checks::reports::propagate::ImpactDirection` |
+| For `propagate_from`: what a change asks to be redone, and the links whose note still uses words a record has dropped | `checks::reports::propagate::RedoList`, `checks::reports::propagate::RedoRow`, `checks::reports::propagate::stale_edge_evidence`, `checks::reports::propagate::StaleEdgeEvidence`, `checks::reports::propagate::EdgeProseReport`, `checks::reports::propagate::NO_PRIOR_STATE` |
+| For `loop_status`: what the loop owes, its five sections, and why it could not be given | `checks::reports::loop_status::loop_status_for`, `checks::reports::loop_status::LoopStatus`, `checks::reports::loop_status::LoopStatusError`, `checks::reports::loop_status::LoopScope`, `checks::reports::loop_status::LoopSection`, `checks::reports::loop_status::LOOP_SECTIONS`, `checks::reports::loop_status::GapOnOwnedGround`, `checks::reports::loop_status::QuestionPutTo`, `checks::reports::loop_status::ReasoningReading`, `checks::reports::loop_status::REASONING_NOTE` |
+| For `loop_status` and `graph_report`: the digest of the design's checks, the open increments, and the reader's lens | `checks::reports::loop_status::digest`, `checks::reports::loop_status::attention_ids`, `checks::reports::loop_status::needing_attention`, `checks::reports::loop_status::invalidated_verifications`, `checks::reports::loop_status::open_increments`, `checks::reports::loop_status::OPEN_INCREMENTS_LISTED`, `checks::reports::loop_status::reader_lens`, `checks::reports::loop_status::lens_field` |
+| For `open_questions` | `checks::reports::questions::open_questions_for`, `checks::reports::questions::AskedRecord`, `checks::reports::questions::EvidenceLink` |
+| For `what_next` | `checks::reports::what_next::what_next`, `checks::reports::what_next::WhatNext`, `checks::reports::what_next::RankedDecision`, `checks::reports::what_next::AssignedDecision`, `checks::reports::what_next::ShapingDecision`, `checks::reports::what_next::DEFAULT_LIMIT` |
+| For `unclaimed_findings` | `checks::reports::unclaimed::unclaimed_findings_near`, `checks::reports::unclaimed::UnclaimedFindings`, `checks::reports::unclaimed::UnclaimedFinding` |
+| For `graph_report`: the design rolled up, and the same as Markdown | `checks::reports::graph_report::graph_report`, `checks::reports::graph_report::GraphReport`, `checks::reports::graph_report::ConfirmationSummary`, `checks::reports::graph_report::markdown` |
+| For `closure_report` | `checks::reports::closure::closure_report`, `checks::reports::closure::ClosureReport`, `checks::reports::closure::ClosureReading`, `checks::reports::closure::ClosurePhase`, `checks::reports::closure::ClosureLeg`, `checks::reports::closure::ClosureVerdict`, `checks::reports::closure::ClosureHole`, `checks::reports::closure::ClosureCriterion`, `checks::reports::closure::CLOSURE_LEGS` |
+| For `arrival_delta` | `checks::reports::arrival::arrival_delta`, `checks::reports::arrival::ArrivalDelta`, `checks::reports::arrival::ScheduledItem`, `checks::reports::arrival::ScheduleOutcome`, `checks::reports::arrival::PlanRevision`, `checks::reports::arrival::BaselineSource` |
+| For `choices_in_doubt` | `checks::reports::doubt::choices_in_doubt`, `checks::reports::doubt::DoubtReport`, `checks::reports::doubt::DecisionInDoubt`, `checks::reports::doubt::BadNews`, `checks::reports::doubt::DoubtEvidence` |
+| For `repair_report` | `checks::reports::repair::repair_report`, `checks::reports::repair::RepairReport`, `checks::reports::repair::StandingPatch` |

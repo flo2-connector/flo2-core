@@ -81,7 +81,7 @@ fn edited(
 }
 
 /// The handler of `replace_text`.
-pub fn replace_text(given: &Given<'_>, batch: &mut Batch) -> Answer {
+pub(crate) fn replace_text(given: &Given<'_>, batch: &mut Batch) -> Answer {
     let (Some(id), Some(field), Some(new)) = (
         text(given, "node_id"),
         text(given, "field"),

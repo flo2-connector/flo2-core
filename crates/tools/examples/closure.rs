@@ -18,6 +18,14 @@ use tools::served::{Files, Given, Session};
 /// An id no design holds.
 const NAMES_NOTHING: &str = "epoch:names-nothing-compare-closure";
 
+/// A served tool that reads, by its name: its handler as the served list holds it, which is the one way in.
+fn reads(name: &str) -> fn(&Given<'_>, &graph::View) -> Answer {
+    match tools::served::find(name).map(|tool| tool.handler) {
+        Some(tools::served::Handler::Reads(handler)) => handler,
+        _ => panic!("`{name}` is not a served tool that reads"),
+    }
+}
+
 fn main() {
     let path = std::env::args()
         .nth(1)
@@ -78,7 +86,7 @@ fn main() {
         ids
     };
     let arrival = |id: &str| {
-        said(tools::on_checks::arrival::arrival_delta(
+        said(reads("arrival_delta")(
             &given(json!({ "target_id": id })),
             &view,
         ))
@@ -100,10 +108,7 @@ fn main() {
     let mut out = Map::new();
     out.insert(
         "closure".into(),
-        said(tools::on_checks::closure::closure_report(
-            &given(json!({})),
-            &view,
-        )),
+        said(reads("closure_report")(&given(json!({})), &view)),
     );
     out.insert("arrival".into(), Value::Object(arrivals));
     out.insert("names_nothing".into(), arrival(NAMES_NOTHING));

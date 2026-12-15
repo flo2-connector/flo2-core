@@ -89,7 +89,7 @@ fn already_started(served: impl Fn(&str) -> bool) -> Vec<String> {
 }
 
 /// `genesis`.
-pub fn genesis(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn genesis(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: Genesis = match decode("genesis", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -114,7 +114,7 @@ pub fn genesis(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
 }
 
 /// `set_closure_criterion`.
-pub fn set_closure_criterion(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn set_closure_criterion(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: SetClosureCriterion = match decode("set_closure_criterion", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

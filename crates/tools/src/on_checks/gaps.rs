@@ -16,8 +16,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use checks::reports::gaps::{DEFAULT_SCOPE_DEPTH, holds, in_scope, parks, parks_route, region};
-use checks::size::{DEFAULT_REPLY_BUDGET_CHARS, NARROW_WITH_SCOPE, cut_to_size};
-use checks::{Finding, NotComputed};
+use checks::{DEFAULT_REPLY_BUDGET_CHARS, Finding, NARROW_WITH_SCOPE, NotComputed, cut_to_size};
 use graph::{Batch, View};
 use kinds::Refused;
 use kinds::common::bulk::{Failure, checked_note, rejected_words};
@@ -104,7 +103,7 @@ fn with_not_computed(mut v: Value, not_computed: Vec<NotComputed>) -> Value {
 }
 
 /// `detect_gaps`: the open findings of the whole design, or of one part of it.
-pub fn detect_gaps(given: &Given<'_>, view: &View) -> Answer {
+pub(crate) fn detect_gaps(given: &Given<'_>, view: &View) -> Answer {
     let budget = given
         .budget_chars
         .map_or(DEFAULT_REPLY_BUDGET_CHARS, to_usize);
@@ -174,7 +173,7 @@ fn strings(v: Option<&Value>) -> Vec<String> {
 }
 
 /// `acknowledge_gaps`: accept findings the person judged fine, each with its own reason; all of it or none of it.
-pub fn acknowledge_gaps(given: &Given<'_>, batch: &mut Batch) -> Answer {
+pub(crate) fn acknowledge_gaps(given: &Given<'_>, batch: &mut Batch) -> Answer {
     let items: Vec<Acknowledge> = given
         .args
         .get("gaps")
@@ -310,7 +309,7 @@ fn gap_is_gone(gap_id: &str) -> Answer {
 }
 
 /// `gap_to_prompt`: a finding phrased as a plain question, in two passes, the second recording that it was put.
-pub fn gap_to_prompt(given: &Given<'_>, batch: &mut Batch) -> Answer {
+pub(crate) fn gap_to_prompt(given: &Given<'_>, batch: &mut Batch) -> Answer {
     let args = &given.args;
     let gap_id = match args
         .get("gap")

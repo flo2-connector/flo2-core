@@ -15,17 +15,17 @@
 //! `structural_rule`), `owed.rs` (the redo list), `edge_prose.rs`, `depends.rs` (`declared_dependencies`) and
 //! `graph.rs` (`published_interfaces`, `node_type_index`, the adjacency's order).
 
-pub mod direction;
-pub mod pins;
-pub mod radius;
-pub mod redo;
-pub mod stale_wording;
-pub mod walk;
+pub(crate) mod direction;
+pub(crate) mod pins;
+pub(crate) mod radius;
+pub(crate) mod redo;
+pub(crate) mod stale_wording;
+pub(crate) mod walk;
 
 pub use direction::ImpactDirection;
 pub use radius::{BlastRadius, Hop, ImpactedNode, Summary};
 pub use redo::{RedoList, RedoRow};
-pub use stale_wording::{EdgeProseReport, NO_PRIOR_STATE, StaleEdgeEvidence};
+pub use stale_wording::{EdgeProseReport, NO_PRIOR_STATE, StaleEdgeEvidence, stale_edge_evidence};
 pub use walk::{
     Arriving, DEFAULT_DEPTH, change_seeds, propagate_arriving, propagate_from, reached,
 };

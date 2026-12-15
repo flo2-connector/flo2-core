@@ -8,9 +8,9 @@
 
 use std::time::Duration;
 
+use checks::defects::run_defects;
 use checks::defects::{ALL, open};
-use checks::shared::{is_a_statement, takes_part_in_reasoning};
-use checks::{Until, run_defects};
+use checks::{Until, is_a_statement, takes_part_in_reasoning};
 use exchange::{ExportDocument, ImportOptions};
 use graph::{Reader as _, WriterFacts};
 use serde_json::json;

@@ -325,7 +325,9 @@ impl Design {
     }
 
     /// The schema version that last wrote this design (choice G4).
-    pub fn written_by_schema(&self) -> u32 {
+    // Called by this module's own tests only: nothing outside asks which schema version wrote a design yet.
+    #[allow(dead_code)]
+    pub(crate) fn written_by_schema(&self) -> u32 {
         lock(&self.shared.meta).schema_version
     }
 

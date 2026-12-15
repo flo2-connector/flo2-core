@@ -18,6 +18,14 @@ use tools::served::{Files, Given, Session};
 /// Room for every row whole.
 const ROOM: u64 = 100_000_000;
 
+/// A served tool that reads, by its name: its handler as the served list holds it, which is the one way in.
+fn reads(name: &str) -> fn(&Given<'_>, &graph::View) -> Answer {
+    match tools::served::find(name).map(|tool| tool.handler) {
+        Some(tools::served::Handler::Reads(handler)) => handler,
+        _ => panic!("`{name}` is not a served tool that reads"),
+    }
+}
+
 fn main() {
     let path = std::env::args()
         .nth(1)
@@ -59,7 +67,7 @@ fn main() {
             transport: Transport::Session,
             session: Session::default(),
         };
-        match tools::on_checks::graph_report::graph_report(&given, &view) {
+        match reads("graph_report")(&given, &view) {
             Answer::Reply(Reply::Data(map)) => Value::Object(map),
             Answer::Reply(Reply::Prose(text)) => json!({ "text": text }),
             other => json!({ "refused": format!("{other:?}") }),

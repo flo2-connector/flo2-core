@@ -182,3 +182,17 @@ For step 4.
 - A write's time does not grow with the size of the design for a fixed-size batch (measured at 1,000 and at 10,000
   records), on the RocksDB store. The in-memory store, for tests and scratch, copies each changed key space at a
   commit and is not held to it (owner's word, 2026-12-06; detailed design 1).
+
+## 10. The names in the code
+
+The names `graph` makes public for the list of changes and its consumers, beside what each belongs to in this
+document. The rest of `graph`'s names are in [interface 3](03-read-view-and-write-batch.md), section 9, which says
+how the test reads these sections (`crates/host/tests/public_names.rs`; `graph` came under it on 2026-12-15).
+
+| What it belongs to | Names in `graph` |
+|---|---|
+| One commit's list and its entries (section 2) | `graph::ChangeList`, `graph::ChangeList::is_empty`, `graph::Change` |
+| What a consumer is handed for one commit: the list, or "everything may have changed"; and the size over which a list is handed on that way | `graph::Changes`, `graph::Changes::after`, `graph::LIST_LIMIT` |
+| An in-step consumer: registering it, the state it keeps with a view, and its failure at a commit (sections 3 to 5) | `graph::InStepConsumer`, `graph::Design::register_in_step`, `graph::ConsumerId`, `graph::DerivedState`, `graph::View::attach_derived`, `graph::ConsumerFailure` |
+| A follow-behind consumer: registering it with its bell, and "caught up to commit number N" | `graph::Design::register_follower`, `graph::FollowerId`, `graph::Bell`, `graph::Design::confirm` |
+| The lists after commit number N, and how many unconfirmed lists are kept | `graph::Design::lists_after`, `graph::View::lists_after`, `graph::ListsAfter`, `graph::LISTS_KEPT` |

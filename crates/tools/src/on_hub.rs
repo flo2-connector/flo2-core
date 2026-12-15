@@ -12,7 +12,7 @@ use crate::on_kinds::{decode, refused};
 use crate::served::Given;
 
 /// `receive_from_design`.
-pub fn receive_from_design(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn receive_from_design(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: hub::flowdown::ReceiveFromDesign = match decode("receive_from_design", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -24,7 +24,7 @@ pub fn receive_from_design(given: &Given<'_>, batch: &mut graph::Batch) -> Answe
 }
 
 /// `send_to_design`.
-pub fn send_to_design(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn send_to_design(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: hub::flowdown::SendToDesign = match decode("send_to_design", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

@@ -91,7 +91,7 @@ pub(crate) fn is_served(tool: &str) -> bool {
 
 /// Whether every kept tool `text` names is served. A hint that names one that is not is left out whole until it
 /// is, because a reply never points to a tool that is not served (interface 10, rule 7).
-pub fn names_only_served(text: &str) -> bool {
+pub(crate) fn names_only_served(text: &str) -> bool {
     crate::list::captured()
         .iter()
         .map(|e| e.name.as_str())
