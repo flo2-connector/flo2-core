@@ -18,7 +18,7 @@ pub(crate) const HELD_IN_MEMORY: &str = "🛑 THIS DESIGN IS EPHEMERAL. It lives
 
 /// The answer to a new connection. `fixed` is the opening text's fixed part, which `tools` takes
 /// from `skills` (interface 16; not in build 1, so `None` until then).
-pub fn answer(
+pub(crate) fn answer(
     program_version: &str,
     fixed: Option<&str>,
     held_in_memory: bool,

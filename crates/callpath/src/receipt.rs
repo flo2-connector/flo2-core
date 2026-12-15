@@ -56,7 +56,6 @@
 //!   `from_id`, `to_id` and `properties`. Those are the dto shapes every write
 //!   serialises through (`crate::dto`).
 
-type JsonObject = serde_json::Map<String, Value>;
 use serde_json::{Map, Value};
 
 /// A stored value at most this many characters long is echoed; a longer one
@@ -70,7 +69,7 @@ pub(crate) const ECHO: &str = "echo";
 
 /// What a write's reply carries.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Echo {
+pub(crate) enum Echo {
     /// The default: a receipt.
     Receipt,
     /// The reply exactly as the handler built it — the whole stored node and
@@ -84,15 +83,9 @@ const NOTE: &str = "A write replies with a receipt: stored values over 200 chara
     by size (`elided`, `prior_chars`), and `prior_in` names the snapshot that keeps a replaced \
     value. Pass echo: \"node\" for the whole stored node and every prior value.";
 
-/// Take `echo` out of a write call's arguments, so the handler never sees an
-/// argument its request type does not declare. Absent means a receipt.
-/// Anything but the two values is refused, before the handler runs, naming
-/// both.
-pub fn take_echo(args: Option<&mut JsonObject>) -> Result<Echo, String> {
-    echo_of(args.and_then(|a| a.remove(ECHO)))
-}
-
-/// What an `echo` argument asks for, taken out of the arguments already: none sent is a receipt.
+/// What an `echo` argument asks for, taken out of the arguments already, so the handler never sees an argument
+/// its request type does not declare: none sent is a receipt. Anything but the two values is refused, before the
+/// handler runs, naming both.
 pub(crate) fn echo_of(raw: Option<Value>) -> Result<Echo, String> {
     let Some(raw) = raw else {
         return Ok(Echo::Receipt);
@@ -110,9 +103,7 @@ pub(crate) fn echo_of(raw: Option<Value>) -> Result<Echo, String> {
 
 /// A write's reply, as a receipt. `v` is the structured reply the handler
 /// built; the result is the same object with long stored values given by size.
-/// Public so a test can measure one call's reply both ways — the reply as built
-/// (`echo: "node"`) and as sent by default — without making the write twice.
-pub fn receipt(mut v: Value) -> Value {
+pub(crate) fn receipt(mut v: Value) -> Value {
     let mut elided = false;
     shape(&mut v, &mut elided);
     if elided && let Value::Object(o) = &mut v {
@@ -358,16 +349,10 @@ mod tests {
 
     #[test]
     fn echo_takes_two_values_and_refuses_the_rest() {
-        let mut a = JsonObject::new();
-        assert_eq!(take_echo(Some(&mut a)), Ok(Echo::Receipt));
-        a.insert(ECHO.into(), json!("node"));
-        assert_eq!(take_echo(Some(&mut a)), Ok(Echo::Node));
-        assert!(
-            !a.contains_key(ECHO),
-            "taken out before the handler sees it"
-        );
-        a.insert(ECHO.into(), json!("all"));
-        let e = take_echo(Some(&mut a)).unwrap_err();
+        assert_eq!(echo_of(None), Ok(Echo::Receipt));
+        assert_eq!(echo_of(Some(json!("receipt"))), Ok(Echo::Receipt));
+        assert_eq!(echo_of(Some(json!("node"))), Ok(Echo::Node));
+        let e = echo_of(Some(json!("all"))).unwrap_err();
         assert!(e.contains("receipt") && e.contains("node"), "{e}");
     }
 }
