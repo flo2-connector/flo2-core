@@ -10,7 +10,7 @@ use crate::Refused;
 
 /// A design in memory with its views and text index attached, and the contributor `who:owner`.
 pub(crate) fn design() -> (Design, Search) {
-    let d = Design::in_memory("0123456789abcdef", "test").unwrap();
+    let d = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
     let views = views::Views::register(&d, crate::view_definitions()).unwrap();
     let s = Search::attach(
         &d,

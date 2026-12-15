@@ -58,7 +58,7 @@ fn link(
 /// - `req:r DEPENDS_ON req:base`, with a `note` (out);
 /// - `req:r HAS_TEMPORAL_FACT fact:f`, the copy of `fact:f.subject_id` (out; drawn by the store, never by hand).
 fn design() -> Design {
-    let design = Design::in_memory("7777777777777777", "links").unwrap();
+    let design = Design::in_memory(schema::the_schema(), "7777777777777777", "links").unwrap();
     let mut roles = Properties::new();
     roles.insert(
         "roles".into(),
@@ -377,7 +377,8 @@ fn an_empty_list_says_which_empty_it_is() {
 
 /// A release that INCLUDES many artifacts, and one rarer link.
 fn release_design(artifacts: usize) -> Design {
-    let design = Design::in_memory("8888888888888888", "a big release").unwrap();
+    let design =
+        Design::in_memory(schema::the_schema(), "8888888888888888", "a big release").unwrap();
     let mut records = vec![
         record("Release", "rel:big", props! {"name" => "A big release"}),
         record("Contributor", "who:a", props! {"name" => "A. Person"}),
@@ -560,7 +561,7 @@ fn a_link_from_a_record_to_itself_is_one_link() {
         properties: Properties::new(),
         to_id: "req:base".into(),
     });
-    let d = Design::in_memory("7777777777777777", "links").unwrap();
+    let d = Design::in_memory(schema::the_schema(), "7777777777777777", "links").unwrap();
     exchange::import(
         &d,
         &doc,
@@ -626,7 +627,7 @@ fn what_the_caller_already_sends_comes_out_of_the_same_budget() {
 
 #[test]
 fn the_order_is_the_rarest_type_first_then_the_type_then_out_before_in_then_the_other_ends_id() {
-    let d = Design::in_memory("9999999999999999", "order").unwrap();
+    let d = Design::in_memory(schema::the_schema(), "9999999999999999", "order").unwrap();
     write(
         &d,
         vec![

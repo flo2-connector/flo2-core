@@ -705,7 +705,10 @@ on_both_backends!(
 );
 
 /// The module rule for `views` (the module list: `views` may use only `graph`; interface 14, section 8): no source
-/// file of the crate names another module's path, and its manifest depends on no module but `graph`.
+/// file of the crate names another module's path, and its manifest depends on no module but `graph`. Its tests
+/// alone may name `schema`, and only as `schema::the_schema()`, to open a design (the module list's tests-only
+/// line, added 2026-12-15): the manifest carries `schema` for the tests and nowhere else, so the compiler refuses
+/// the name in the crate's own code.
 #[test]
 fn the_sources_of_views_name_no_module_but_graph() {
     const OTHERS: [&str; 11] = [
@@ -729,7 +732,9 @@ fn the_sources_of_views_name_no_module_but_graph() {
     let mut named = Vec::new();
     for file in &files {
         let text = std::fs::read_to_string(file).unwrap();
-        for (n, line) in text.lines().enumerate() {
+        for (n, whole_line) in text.lines().enumerate() {
+            // The one use of `schema` the tests are allowed; any other path into it is still named below.
+            let line = &whole_line.replace("schema::the_schema()", "");
             for module in OTHERS {
                 let bytes = line.as_bytes();
                 for (at, _) in line.match_indices(module) {
@@ -758,15 +763,24 @@ fn the_sources_of_views_name_no_module_but_graph() {
 
     let manifest = std::fs::read_to_string(root.join("Cargo.toml")).unwrap();
     let mut in_dependencies = false;
+    let mut for_tests = false;
     let mut depends_on = Vec::new();
+    let mut tests_depend_on = Vec::new();
     for line in manifest.lines().map(str::trim) {
         if line.starts_with('[') {
             in_dependencies = line.ends_with("dependencies]");
+            for_tests = line.ends_with("dev-dependencies]");
             continue;
         }
         if in_dependencies && !line.is_empty() && !line.starts_with('#') {
-            depends_on.push(line.split(['=', '.']).next().unwrap().trim().to_string());
+            let name = line.split(['=', '.']).next().unwrap().trim().to_string();
+            if for_tests {
+                tests_depend_on.push(name);
+            } else {
+                depends_on.push(name);
+            }
         }
     }
     assert_eq!(depends_on, ["graph"]);
+    assert_eq!(tests_depend_on, ["schema"]);
 }

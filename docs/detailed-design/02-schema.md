@@ -71,6 +71,10 @@ this read at 41.3 ms and moved it to once per process for that reason (its own r
 do not read, or disagree with each other, the program does not start (interface 2, section 5). A test reads them in
 every build, so a broken file never reaches a release.
 
+When the schema is made it also builds each type's code and the same table the other way round, from a code to its
+type's name and whether that is a record type (added 2026-12-15): `graph` reads a code out of every key and asks for
+the name, and no longer keeps that table itself.
+
 While reading, `load.rs` builds the tables every later ask uses, so no ask walks the files:
 
 - the type name to its definition, for record types and for link types;

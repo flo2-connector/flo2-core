@@ -142,7 +142,7 @@ mod tests {
     use std::time::Duration;
 
     fn design() -> Design {
-        let design = Design::in_memory("0123456789abcdef", "test").unwrap();
+        let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
         let mut b = design
             .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))
             .unwrap();

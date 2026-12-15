@@ -19,7 +19,7 @@ fn type_of<R: graph::Reader + ?Sized>(reader: &R, id: &str) -> String {
 pub const WAIT: Duration = Duration::from_secs(10);
 
 pub fn empty() -> Design {
-    Design::in_memory("1111111111111111", "an empty design").unwrap()
+    Design::in_memory(schema::the_schema(), "1111111111111111", "an empty design").unwrap()
 }
 
 pub fn put(design: &Design, records: &[(&str, &str, Properties)], links: &[(&str, &str, &str)]) {
@@ -39,7 +39,8 @@ pub fn put(design: &Design, records: &[(&str, &str, Properties)], links: &[(&str
 /// reflow2's `a_design` in its export tests: a project, a requirement it contains, a capability that satisfies
 /// it and is allocated to a component, and a file that realizes the capability, pinned by a checksum.
 pub fn a_design() -> Design {
-    let design = Design::in_memory("2222222222222222", "Weather station").unwrap();
+    let design =
+        Design::in_memory(schema::the_schema(), "2222222222222222", "Weather station").unwrap();
     put(
         &design,
         &[

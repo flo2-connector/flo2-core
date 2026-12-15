@@ -133,7 +133,7 @@ mod tests {
     }
 
     fn design() -> Design {
-        let d = Design::in_memory("0123456789abcdef", "test").unwrap();
+        let d = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
         let mut b = d
             .batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
             .unwrap();

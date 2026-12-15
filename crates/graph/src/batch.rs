@@ -15,7 +15,7 @@ use crate::changes::{
     links_before_their_records, prefixes_covering,
 };
 use crate::checks::{self, text_of};
-use crate::layout::{self, CODE_LEN, Kind, META_KEY, Space};
+use crate::layout::{CODE_LEN, Kind, META_KEY, Space};
 use crate::open::{Shared, WriterGuard, lock};
 use crate::rules::{Fields, LinkPut, Point, PointKind, RecordPut, Written, passed_up};
 use crate::stamps::{self, ImportedTimes, Stamps};
@@ -540,11 +540,11 @@ impl Batch {
         remove: &[String],
     ) -> Result<WriteOutcome, GraphError> {
         self.whole(|b| {
-            let schema = schema::the_schema();
+            let schema = b.shared.layout.schema();
             let def = schema
                 .record_type(record_type)
                 .ok_or_else(|| GraphError::RecordTypeNotKnown(record_type.to_string()))?;
-            let code = layout::record_code(record_type)?;
+            let code = b.shared.layout.record_code(record_type)?;
             check_id(id)?;
             checks::refuse_stamp_names(record_type, set.keys().chain(remove))?;
             let Some((_, mut properties)) = b.inner().raw_record(code, id)? else {
@@ -614,7 +614,7 @@ impl Batch {
         times: Option<&ImportedTimes>,
         list_faults: bool,
     ) -> Result<Option<WriteOutcome>, GraphError> {
-        let schema = schema::the_schema();
+        let schema = self.shared.layout.schema();
         let what = format!("{record_type} {id}");
         // 1. The type must be known.
         let Some(def) = schema.record_type(record_type) else {
@@ -625,8 +625,8 @@ impl Batch {
             }
             return Err(e);
         };
-        let code = layout::record_code(record_type)?;
-        let name = layout::type_name(&code, Kind::Record)?;
+        let code = self.shared.layout.record_code(record_type)?;
+        let name = self.shared.layout.type_name(&code, Kind::Record)?;
         check_id(id)?;
         // 2. A caller's property under a stamp name is refused.
         if let Err(e) = checks::refuse_stamp_names(record_type, properties.keys()) {
@@ -744,7 +744,10 @@ impl Batch {
                 Some(Vec::new()),
             );
         }
-        let indexed = schema::the_schema()
+        let indexed = self
+            .shared
+            .layout
+            .schema()
             .indexed_properties(name)
             .unwrap_or_default();
         for property in indexed {
@@ -774,7 +777,7 @@ impl Batch {
         properties: &Properties,
         prior: Option<&Properties>,
     ) -> Result<(), GraphError> {
-        for pair in checks::pairs_of_record(record_type) {
+        for pair in checks::pairs_of_record(self.shared.layout.schema(), record_type) {
             let now = text_of(properties, &pair.property).map(str::to_string);
             let before = prior
                 .and_then(|p| text_of(p, &pair.property))
@@ -790,7 +793,7 @@ impl Batch {
                 continue;
             }
             let (from, to) = checks::paired_ends(pair.twin.names, id, &named);
-            let link_code = layout::link_code(&pair.twin.edge)?;
+            let link_code = self.shared.layout.link_code(&pair.twin.edge)?;
             if self.inner().raw_link(link_code, from, to)?.is_some() {
                 continue;
             }
@@ -801,12 +804,12 @@ impl Batch {
                 .type_property
                 .as_deref()
                 .and_then(|tp| text_of(properties, tp))
-                .filter(|t| schema::the_schema().record_type(t).is_some());
+                .filter(|t| self.shared.layout.schema().record_type(t).is_some());
             let named_type = match hinted {
                 Some(t)
                     if self
                         .inner()
-                        .raw_record(layout::record_code(t)?, &named)?
+                        .raw_record(self.shared.layout.record_code(t)?, &named)?
                         .is_some() =>
                 {
                     Some(t.to_string())
@@ -841,8 +844,8 @@ impl Batch {
     }
 
     fn delete_record_inner(&mut self, record_type: &str, id: &str) -> Result<bool, GraphError> {
-        let code = layout::record_code(record_type)?;
-        let name = layout::type_name(&code, Kind::Record)?;
+        let code = self.shared.layout.record_code(record_type)?;
+        let name = self.shared.layout.type_name(&code, Kind::Record)?;
         check_id(id)?;
         let Some((_, properties)) = self.inner().raw_record(code, id)? else {
             return Ok(false);
@@ -863,7 +866,10 @@ impl Batch {
             self.delete_link_inner(link_type, &from, id, Origin::WithRecord)?;
         }
         let layout = self.shared.layout;
-        for property in schema::the_schema()
+        for property in self
+            .shared
+            .layout
+            .schema()
             .indexed_properties(name)
             .unwrap_or_default()
         {
@@ -951,7 +957,7 @@ impl Batch {
             // import pays every read once per link; see the test of what an imported link reads).
             for (record_type, end) in [(from_type, from), (to_type, to)] {
                 let held = !end.as_bytes().contains(&0)
-                    && schema::the_schema().record_type(record_type).is_some()
+                    && b.shared.layout.schema().record_type(record_type).is_some()
                     && b.holds_end(record_type, end)?;
                 if !held {
                     b.report.links_skipped.push(format!(
@@ -978,7 +984,7 @@ impl Batch {
     /// interface 3 says and reflow2 answers ("Node not found: Gizmo req:a"; captured from reflow2 0.105.0's
     /// `create_edge` and `create_edges` on 2026-12-11).
     fn holds_end(&self, record_type: &str, id: &str) -> Result<bool, GraphError> {
-        let code = match layout::record_code(record_type) {
+        let code = match self.shared.layout.record_code(record_type) {
             Ok(code) => code,
             Err(GraphError::RecordTypeNotKnown(_)) => return Ok(false),
             Err(e) => return Err(e),
@@ -1003,7 +1009,7 @@ impl Batch {
         ends: Ends,
     ) -> Result<Option<WriteOutcome>, GraphError> {
         let list_faults = matches!(ends, Ends::Held { list_faults: true });
-        let schema = schema::the_schema();
+        let schema = self.shared.layout.schema();
         let what = format!("{link_type} {from} -> {to}");
         // The type must be known first: a vocabulary error before an instance error, as reflow2 orders them.
         let Some(def) = schema.link_type(link_type) else {
@@ -1014,8 +1020,8 @@ impl Batch {
             }
             return Err(e);
         };
-        let code = layout::link_code(link_type)?;
-        let name = layout::type_name(&code, Kind::Link)?;
+        let code = self.shared.layout.link_code(link_type)?;
+        let name = self.shared.layout.type_name(&code, Kind::Link)?;
         check_id(from)?;
         check_id(to)?;
         // Both ends must exist under the types named, read through the batch; a missing one is refused naming the
@@ -1156,7 +1162,7 @@ impl Batch {
     }
 
     fn end_record(&self, record_type: &str, id: &str) -> Result<Record, GraphError> {
-        let code = layout::record_code(record_type)?;
+        let code = self.shared.layout.record_code(record_type)?;
         match self.inner().raw_record(code, id)? {
             Some((_, properties)) => Ok(Record {
                 record_type: record_type.to_string(),
@@ -1187,8 +1193,8 @@ impl Batch {
         to: &str,
         origin: Origin,
     ) -> Result<bool, GraphError> {
-        let code = layout::link_code(link_type)?;
-        let name = layout::type_name(&code, Kind::Link)?;
+        let code = self.shared.layout.link_code(link_type)?;
+        let name = self.shared.layout.type_name(&code, Kind::Link)?;
         check_id(from)?;
         check_id(to)?;
         let Some(properties) = self.inner().raw_link(code, from, to)? else {
@@ -1327,7 +1333,7 @@ impl Batch {
             meta.id = id;
             meta_changed = true;
         }
-        let known = schema::the_schema().version();
+        let known = layout.schema().version();
         if meta.schema_version != known {
             meta.schema_version = known;
             meta_changed = true;
@@ -1433,7 +1439,7 @@ fn list_entries(
     for item in touched {
         match item {
             Touched::Record(record_type, id) => {
-                let key = layout.record_key(layout::record_code(record_type)?, id);
+                let key = layout.record_key(layout.record_code(record_type)?, id);
                 let Some(now) = writes.overlay.get(&(Space::Records, key.clone())) else {
                     continue;
                 };
@@ -1462,7 +1468,7 @@ fn list_entries(
                 entries.extend(entry);
             }
             Touched::Link(link_type, from, to) => {
-                let key = layout.link_key(layout::link_code(link_type)?, from, to);
+                let key = layout.link_key(layout.link_code(link_type)?, from, to);
                 let Some(now) = writes.overlay.get(&(Space::Links, key.clone())) else {
                     continue;
                 };
@@ -1566,7 +1572,7 @@ impl Reader for Batch {
     }
 
     fn fulltext_mark(&self) -> &'static str {
-        schema::the_schema().fulltext_mark()
+        self.shared.layout.schema().fulltext_mark()
     }
 
     /// As of the last commit, not of the batch's writes (interface 5, rule 8).

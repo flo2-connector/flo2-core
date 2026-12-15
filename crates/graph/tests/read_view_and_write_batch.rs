@@ -22,7 +22,7 @@ use graph::{
 
 #[test]
 fn a_new_design_holds_its_id_and_name_from_its_first_commit() {
-    let design = Design::in_memory("0123456789abcdef", "my-project").unwrap();
+    let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "my-project").unwrap();
     assert_eq!(
         design.identity(),
         Identity::new("0123456789abcdef", "my-project")

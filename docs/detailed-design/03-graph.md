@@ -89,7 +89,9 @@ flowchart TB
 `graph` names eight key spaces when it opens the store, and says how each is read (`store`'s choice C5). Every
 key that is looked up by a record's id begins with an **8-byte hash of the id**, so that RocksDB's bloom filters
 and prefix settings work on it (an id's own length varies). The id itself follows the hash in full, so two ids
-with the same hash are still two keys. A type's code is `schema`'s 8-byte code (choice S3).
+with the same hash are still two keys. A type's code is `schema`'s 8-byte code (choice S3); reading a key back,
+the code's type is asked of `schema` too (interface 2, "the type of a code"), where `graph` kept a table of its own
+for the whole program until 2026-12-15.
 
 | Key space | Key | Value | Read |
 |---|---|---|---|
@@ -108,7 +110,13 @@ the properties from `links` with one "get many".
 
 ### Opening a design
 
-`tools` asks for it when it puts a design together; `host` gives the place.
+`tools` asks for it when it puts a design together; `host` gives the place. `tools` also hands in the schema
+(added 2026-12-15): `Design::open`, `Design::in_memory` and `Design::from_store` each take it first, as a reference
+that lives as long as the program, because `graph` hands type names back to its callers without copying them. The
+design keeps it beside the id hash in its key layout (`layout.rs`), which every view and batch already carries, so
+a type's code, a code's type, the indexed and full-text properties, the paired links and the schema's version are
+all read from the design. No function of `graph` calls `the_schema()`; a check reads `graph`'s source and fails
+when one does (`crates/host/tests/graph_is_handed_its_schema.rs`).
 
 1. Open the store with the eight key spaces.
 2. Read `meta` by one key. A new store has its identity written in a first commit of its own, so it answers

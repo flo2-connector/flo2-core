@@ -233,11 +233,10 @@ impl Rule {
     }
 
     /// Whether the scope names a type this point can be about.
-    pub(crate) fn check_scope(&self) -> Result<(), GraphError> {
+    pub(crate) fn check_scope(&self, schema: &schema::Schema) -> Result<(), GraphError> {
         let Scope::Type(name) = &self.scope else {
             return Ok(());
         };
-        let schema = schema::the_schema();
         let is_record = schema.record_type(name).is_some();
         let is_link = schema.link_type(name).is_some();
         let fits = match self.point {

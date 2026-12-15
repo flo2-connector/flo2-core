@@ -149,7 +149,7 @@ mod tests {
     #[test]
     fn a_record_is_withdrawn_only_while_an_accepted_decision_obsoletes_it_and_the_set_moves_forward()
      {
-        let design = Design::in_memory("0123456789abcdef", "test").unwrap();
+        let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
         let views = Arc::new(Views::register(&design, definitions()).unwrap());
         write(&design, |b| {
             b.put_record(

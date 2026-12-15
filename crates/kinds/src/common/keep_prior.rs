@@ -568,7 +568,7 @@ mod tests {
     }
 
     fn design_with_a_requirement() -> (Design, Record) {
-        let d = Design::in_memory("0123456789abcdef", "test").unwrap();
+        let d = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
         let mut b = d
             .batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
             .unwrap();

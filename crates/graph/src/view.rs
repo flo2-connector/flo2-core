@@ -15,7 +15,7 @@ use std::sync::{Arc, OnceLock};
 use store::{Direction, KeyRange};
 
 use crate::changes::{ConsumerId, DerivedState};
-use crate::layout::{self, CODE_LEN, Kind, Layout, Space};
+use crate::layout::{CODE_LEN, Kind, Layout, Space};
 use crate::rules::{Fields, RuleSet};
 use crate::stamps::{self, Stamps};
 use crate::{CommitNumber, GraphError, Link, Properties, Record, Value};
@@ -592,7 +592,7 @@ impl<'a> Ctx<'a> {
         {
             let (key, _) = item?;
             if let Some(code) = self.layout.parse_id_types_key(&key, id) {
-                types.push(layout::type_name(&code, Kind::Record)?);
+                types.push(self.layout.type_name(&code, Kind::Record)?);
             }
         }
         types.sort_unstable();
@@ -630,7 +630,7 @@ impl<'a> Ctx<'a> {
         {
             let (key, _) = item?;
             let (code, other) = self.layout.parse_end_key(&key, id)?;
-            out.push((layout::type_name(&code, Kind::Link)?, other.to_string()));
+            out.push((self.layout.type_name(&code, Kind::Link)?, other.to_string()));
         }
         Ok(out)
     }
@@ -639,7 +639,7 @@ impl<'a> Ctx<'a> {
 
     pub(crate) fn record(&self, record_type: &str, id: &str) -> Result<Option<Record>, GraphError> {
         self.count(ReadKind::Record);
-        let code = layout::record_code(record_type)?;
+        let code = self.layout.record_code(record_type)?;
         check_id(id)?;
         Ok(self.raw_record(code, id)?.map(|(_, properties)| Record {
             record_type: record_type.to_string(),
@@ -655,7 +655,7 @@ impl<'a> Ctx<'a> {
         match types.as_slice() {
             [] => Ok(ById::Absent),
             [one] => {
-                let code = layout::record_code(one)?;
+                let code = self.layout.record_code(one)?;
                 Ok(match self.raw_record(code, id)? {
                     Some((_, properties)) => ById::One(Record {
                         record_type: one.to_string(),
@@ -676,8 +676,8 @@ impl<'a> Ctx<'a> {
         record_type: &str,
     ) -> Result<Stream<'a, Record>, GraphError> {
         self.count(ReadKind::RecordsOfType);
-        let code = layout::record_code(record_type)?;
-        let name = layout::type_name(&code, Kind::Record)?;
+        let code = self.layout.record_code(record_type)?;
+        let name = self.layout.type_name(&code, Kind::Record)?;
         let layout = self.layout;
         let scan = self
             .src
@@ -699,7 +699,7 @@ impl<'a> Ctx<'a> {
         self.count(ReadKind::CountRecords);
         match record_type {
             Some(t) => {
-                let code = layout::record_code(t)?;
+                let code = self.layout.record_code(t)?;
                 self.src
                     .count_under(Space::Records, &self.layout.records_prefix(code))
             }
@@ -707,8 +707,8 @@ impl<'a> Ctx<'a> {
             // prefix does not promise.
             None => {
                 let mut total = 0;
-                for t in schema::the_schema().record_types() {
-                    let code = layout::record_code(t)?;
+                for t in self.layout.schema().record_types() {
+                    let code = self.layout.record_code(t)?;
                     total += self
                         .src
                         .count_under(Space::Records, &self.layout.records_prefix(code))?;
@@ -730,7 +730,7 @@ impl<'a> Ctx<'a> {
             ReadKind::LinksIn
         });
         check_id(id)?;
-        let code = link_type.map(layout::link_code).transpose()?;
+        let code = link_type.map(|t| self.layout.link_code(t)).transpose()?;
         let space = if outgoing {
             Space::LinksOut
         } else {
@@ -757,7 +757,7 @@ impl<'a> Ctx<'a> {
         to: &str,
     ) -> Result<Option<Link>, GraphError> {
         self.count(ReadKind::Link);
-        let code = layout::link_code(link_type)?;
+        let code = self.layout.link_code(link_type)?;
         check_id(from)?;
         check_id(to)?;
         Ok(self.raw_link(code, from, to)?.map(|properties| Link {
@@ -770,8 +770,8 @@ impl<'a> Ctx<'a> {
 
     pub(crate) fn links_of_type(&self, link_type: &str) -> Result<Stream<'a, Link>, GraphError> {
         self.count(ReadKind::LinksOfType);
-        let code = layout::link_code(link_type)?;
-        let name = layout::type_name(&code, Kind::Link)?;
+        let code = self.layout.link_code(link_type)?;
+        let name = self.layout.type_name(&code, Kind::Link)?;
         let layout = self.layout;
         let scan = self
             .src
@@ -799,9 +799,11 @@ impl<'a> Ctx<'a> {
         value: &Value,
     ) -> Result<Stream<'a, Record>, GraphError> {
         self.count(ReadKind::RecordsByProperty);
-        let code = layout::record_code(record_type)?;
-        let name = layout::type_name(&code, Kind::Record)?;
-        let indexed = schema::the_schema()
+        let code = self.layout.record_code(record_type)?;
+        let name = self.layout.type_name(&code, Kind::Record)?;
+        let indexed = self
+            .layout
+            .schema()
             .indexed_properties(record_type)
             .is_some_and(|names| names.iter().any(|n| n == property));
         let not_indexed = |why: &str| GraphError::NotIndexed {
@@ -834,7 +836,7 @@ impl<'a> Ctx<'a> {
 
     pub(crate) fn stamps(&self, record_type: &str, id: &str) -> Result<Option<Stamps>, GraphError> {
         self.count(ReadKind::Stamps);
-        let code = layout::record_code(record_type)?;
+        let code = self.layout.record_code(record_type)?;
         check_id(id)?;
         // The stamps are at the front of the value: one get serves both (choice G2).
         self.src
@@ -849,7 +851,7 @@ impl<'a> Ctx<'a> {
         id: &str,
     ) -> Result<Option<String>, GraphError> {
         self.count(ReadKind::ContentHash);
-        let code = layout::record_code(record_type)?;
+        let code = self.layout.record_code(record_type)?;
         check_id(id)?;
         Ok(self
             .raw_record(code, id)?
@@ -861,7 +863,8 @@ impl<'a> Ctx<'a> {
         record_type: &str,
     ) -> Result<&'static [String], GraphError> {
         self.count(ReadKind::FulltextProperties);
-        schema::the_schema()
+        self.layout
+            .schema()
             .fulltext_properties(record_type)
             .ok_or_else(|| GraphError::RecordTypeNotKnown(record_type.to_string()))
     }
@@ -873,7 +876,7 @@ impl<'a> Ctx<'a> {
         id: &str,
     ) -> Result<Option<Reading>, GraphError> {
         self.count(ReadKind::Reading);
-        let code = layout::record_code(record_type)?;
+        let code = self.layout.record_code(record_type)?;
         check_id(id)?;
         let Some((_, properties)) = self.raw_record(code, id)? else {
             return Ok(None);
@@ -943,7 +946,7 @@ impl EndLinks<'_> {
             };
             let (key, _) = item?;
             let (code, other) = self.layout.parse_end_key(&key, &self.end)?;
-            let name = layout::type_name(&code, Kind::Link)?;
+            let name = self.layout.type_name(&code, Kind::Link)?;
             let (from, to) = if self.outgoing {
                 (self.end.clone(), other.to_string())
             } else {
@@ -954,7 +957,9 @@ impl EndLinks<'_> {
         let keys: Vec<Vec<u8>> = found
             .iter()
             .map(|(name, from, to)| {
-                layout::link_code(name).map(|code| self.layout.link_key(code, from, to))
+                self.layout
+                    .link_code(name)
+                    .map(|code| self.layout.link_key(code, from, to))
             })
             .collect::<Result<_, _>>()?;
         let values = self.src.fetch_many(Space::Links, &keys)?;
@@ -1261,7 +1266,7 @@ impl Reader for View {
     }
 
     fn fulltext_mark(&self) -> &'static str {
-        schema::the_schema().fulltext_mark()
+        self.inner.layout.schema().fulltext_mark()
     }
 
     fn derived(&self, consumer: ConsumerId) -> Option<DerivedState> {
@@ -1456,13 +1461,13 @@ mod tests {
     /// what the view learned is looked at here. A view after a commit learns again.
     #[test]
     fn a_view_learns_once_which_key_spaces_hold_nothing_and_answers_them_without_the_store() {
-        let design = Design::in_memory("0123456789abcdef", "test").unwrap();
+        let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
         let view = design.view();
         let records = Space::Records as usize;
-        let key = view
-            .inner
-            .layout
-            .record_key(layout::record_code("Requirement").unwrap(), "req:a");
+        let key = view.inner.layout.record_key(
+            view.inner.layout.record_code("Requirement").unwrap(),
+            "req:a",
+        );
         assert_eq!(view.inner.store.empty[records].get(), None);
         assert_eq!(view.inner.store.fetch(Space::Records, &key).unwrap(), None);
         assert_eq!(view.inner.store.empty[records].get(), Some(&true));
@@ -1485,7 +1490,7 @@ mod tests {
 
     #[test]
     fn narrowing_links_by_type_passes_over_only_the_keys_of_that_type_in_memory() {
-        let design = Design::in_memory("0123456789abcdef", "test").unwrap();
+        let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
         narrowing_links_by_type_passes_over_only_the_keys_of_that_type(&design);
     }
 
@@ -1496,6 +1501,7 @@ mod tests {
             std::env::temp_dir().join(format!("graph-unit-narrowing-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&folder);
         let design = Design::open(
+            schema::the_schema(),
             &store::Place::Folder(folder.clone()),
             store::OpenMode::MakeNew,
             Some(crate::Identity::new("0123456789abcdef", "test")),

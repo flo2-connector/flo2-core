@@ -173,7 +173,7 @@ commit and the index loses nothing, are points of interface 5 and are not repeat
   "A write's time is the same with the index made slow (measured), and the next search still finds what was
   written." The timed form failed once on a busy disk with nothing wrong in `search` (five writes took 2.4 s
   against a 2 s bound), so the check now stops the index at a gate and reads no clock.
-- The sources of `search` name `graph` and `views` and no other module (read from the crate).
+- The sources of `search` name `graph` and `views` and no other module (read from the crate). Its tests alone may name `schema`, and only as `schema::the_schema()`, to open a design (added 2026-12-15: `graph` is handed its schema).
 
 ## 9. The names in the code
 

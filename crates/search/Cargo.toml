@@ -24,3 +24,7 @@ rocksdb = ["graph/rocksdb"]
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+# For the tests only, to open a design: `graph` is handed its schema, and reads none of its own (docs/modules.md).
+schema = { path = "../schema" }

@@ -24,7 +24,8 @@ struct Fixture {
 }
 
 fn fixture() -> Fixture {
-    let design = Design::in_memory("6666666666666666", "built reading").unwrap();
+    let design =
+        Design::in_memory(schema::the_schema(), "6666666666666666", "built reading").unwrap();
     let views = views::Views::register(&design, kinds::view_definitions()).unwrap();
     Fixture { design, views }
 }

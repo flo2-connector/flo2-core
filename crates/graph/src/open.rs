@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError, RwLock};
 use std::time::Duration;
 
+use schema::Schema;
 use serde::{Deserialize, Serialize};
 use store::{OpenMode, Place, Store, StoreStats};
 
@@ -172,18 +173,27 @@ impl fmt::Debug for Design {
 impl Design {
     /// Open a design's store at `place` with the eight key spaces, as `mode` asks, and open the design on it. For a
     /// store just made, `new` is the design's id and name, written in its first commit (detailed design 13, R2).
+    ///
+    /// `schema` is the schema the design is read and written by: the design keeps it for as long as it is open, and
+    /// `graph` reads no other (the requirement of 2026-12-15 that `graph` is handed its schema).
     pub fn open(
+        schema: &'static Schema,
         place: &Place,
         mode: OpenMode,
         new: Option<Identity>,
     ) -> Result<Design, GraphError> {
         let store = Store::open(place, &layout::key_spaces(), mode).map_err(GraphError::storage)?;
-        Design::from_store(store, new)
+        Design::from_store(schema, store, new)
     }
 
     /// A new design in memory, for tests: its id and name written in its first commit.
-    pub fn in_memory(id: impl Into<String>, name: impl Into<String>) -> Result<Design, GraphError> {
+    pub fn in_memory(
+        schema: &'static Schema,
+        id: impl Into<String>,
+        name: impl Into<String>,
+    ) -> Result<Design, GraphError> {
         Design::open(
+            schema,
             &Place::Memory,
             OpenMode::MakeNew,
             Some(Identity::new(id, name)),
@@ -200,7 +210,11 @@ impl Design {
     // interfaces 1 and 7 have `host` open the store and `tools` pass it to `graph`, though `host` may not use `graph`
     // and so cannot name the key spaces. Both are offered: `Design::open` takes a place, `Design::from_store` a store
     // opened with `graph::key_spaces()`, which `tools` can hand to `host` through `callpath`.
-    pub fn from_store(store: Store, new: Option<Identity>) -> Result<Design, GraphError> {
+    pub fn from_store(
+        schema: &'static Schema,
+        store: Store,
+        new: Option<Identity>,
+    ) -> Result<Design, GraphError> {
         let held = store.key_spaces();
         for space in layout::key_spaces() {
             if !held.contains(&space) {
@@ -210,7 +224,7 @@ impl Design {
                 )));
             }
         }
-        let known = schema::the_schema().version();
+        let known = schema.version();
         let view = store.view().map_err(GraphError::storage)?;
         let stored = view
             .get(Space::Meta.name(), META_KEY)
@@ -252,7 +266,7 @@ impl Design {
                 meta
             }
         };
-        Design::assemble(store, meta, Layout::standard())
+        Design::assemble(store, meta, Layout::standard(schema))
     }
 
     fn assemble(store: Store, meta: Meta, layout: Layout) -> Result<Design, GraphError> {
@@ -285,15 +299,23 @@ impl Design {
 
     /// A design in memory whose ids are hashed by `hash`: for tests that force two ids onto one hash.
     #[cfg(test)]
-    pub(crate) fn in_memory_with_hasher(hash: crate::layout::IdHasher) -> Design {
-        let design = Design::in_memory("0123456789abcdef", "test").expect("an in-memory design");
+    pub(crate) fn in_memory_with_hasher(
+        schema: &'static Schema,
+        hash: crate::layout::IdHasher,
+    ) -> Design {
+        let design =
+            Design::in_memory(schema, "0123456789abcdef", "test").expect("an in-memory design");
         let shared = Arc::into_inner(design.shared).expect("one handle");
         let meta = shared
             .meta
             .into_inner()
             .unwrap_or_else(PoisonError::into_inner);
-        Design::assemble(shared.store, meta, crate::layout::Layout::with_hasher(hash))
-            .expect("assembled")
+        Design::assemble(
+            shared.store,
+            meta,
+            crate::layout::Layout::with_hasher(hash, schema),
+        )
+        .expect("assembled")
     }
 
     /// The design's id and name.
@@ -404,7 +426,7 @@ impl Design {
 
     /// Register a kind's rule, while the design is put together (interface 4). Refused after the seal.
     pub fn register_rule(&self, rule: Rule) -> Result<(), GraphError> {
-        rule.check_scope()?;
+        rule.check_scope(self.shared.layout.schema())?;
         let name = rule.name.clone();
         self.registering(
             || format!("the rule `{name}`"),
@@ -552,12 +574,13 @@ mod tests {
     #[test]
     fn a_design_written_by_a_newer_schema_is_refused_and_by_an_older_one_is_not() {
         let known = schema::the_schema().version();
-        let newer = Design::from_store(store_with_meta(known + 1), None);
+        let newer = Design::from_store(schema::the_schema(), store_with_meta(known + 1), None);
         assert!(matches!(
             newer,
             Err(GraphError::WrittenByNewerSchema { found, known: k }) if found == known + 1 && k == known
         ));
-        let older = Design::from_store(store_with_meta(known - 1), None).unwrap();
+        let older =
+            Design::from_store(schema::the_schema(), store_with_meta(known - 1), None).unwrap();
         assert_eq!(older.written_by_schema(), known - 1);
         // The next commit is this program's: the version moves up with it.
         let mut b = older
@@ -576,7 +599,7 @@ mod tests {
 
     #[test]
     fn ids_whose_hashes_collide_are_kept_apart_through_every_ask() {
-        let design = Design::in_memory_with_hasher(|_| [7; 8]);
+        let design = Design::in_memory_with_hasher(schema::the_schema(), |_| [7; 8]);
         let mut b = design
             .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))
             .unwrap();

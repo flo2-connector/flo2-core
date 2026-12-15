@@ -55,6 +55,7 @@ flowchart LR
 | The paired links | nothing | every case where a property and a link are two copies of one relation, and which copy rules |
 | The schema, described | nothing | the data `describe_schema` replies with |
 | The code of a type | a record or link type's name | an 8-byte code made from the name, or "not known" (added 2026-12-05) |
+| The type of a code | an 8-byte code, and whether a record type or a link type is meant | the name of the type with that code, or "not known": the ask above, the other way round, so that a module reading a code out of a key needs no table of its own (added 2026-12-15) |
 
 **A record type's definition** holds, for each property: the kind of value (text, whole number, number, true or
 false, date and time, one of a fixed list, list of text); whether it is required, indexed, full-text, allowed to

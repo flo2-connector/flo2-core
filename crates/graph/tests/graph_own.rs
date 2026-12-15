@@ -16,26 +16,34 @@ use store::{Direction, KeyRange, OpenMode, Place, Store};
 
 #[test]
 fn a_design_keeps_its_identity_across_opens_and_refuses_another() {
-    let design = Design::in_memory("00000000000000aa", "first name").unwrap();
+    let design = Design::in_memory(schema::the_schema(), "00000000000000aa", "first name").unwrap();
     let mut b = design
         .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))
         .unwrap();
     b.set_name("second name");
     b.commit().unwrap();
     let store = design.into_store().unwrap();
-    let reopened = Design::from_store(store, None).unwrap();
+    let reopened = Design::from_store(schema::the_schema(), store, None).unwrap();
     assert_eq!(
         reopened.identity(),
         Identity::new("00000000000000aa", "second name")
     );
     // The same id given again opens it, and keeps the stored name.
     let store = reopened.into_store().unwrap();
-    let again =
-        Design::from_store(store, Some(Identity::new("00000000000000aa", "other"))).unwrap();
+    let again = Design::from_store(
+        schema::the_schema(),
+        store,
+        Some(Identity::new("00000000000000aa", "other")),
+    )
+    .unwrap();
     assert_eq!(again.identity().name, "second name");
     // Another id is refused.
     let store = again.into_store().unwrap();
-    let refused = Design::from_store(store, Some(Identity::new("00000000000000bb", "x")));
+    let refused = Design::from_store(
+        schema::the_schema(),
+        store,
+        Some(Identity::new("00000000000000bb", "x")),
+    );
     assert!(matches!(
         refused,
         Err(GraphError::IdentityMismatch { ref stored, ref given })
@@ -47,18 +55,27 @@ fn a_design_keeps_its_identity_across_opens_and_refuses_another() {
 fn a_store_with_no_identity_is_given_one_in_its_first_commit_or_refused() {
     let empty = Store::open(&Place::Memory, &key_spaces(), OpenMode::MakeNew).unwrap();
     assert!(matches!(
-        Design::from_store(empty, None),
+        Design::from_store(schema::the_schema(), empty, None),
         Err(GraphError::NoIdentity)
     ));
     let empty = Store::open(&Place::Memory, &key_spaces(), OpenMode::MakeNew).unwrap();
     assert_eq!(empty.last_commit_number().get(), 0);
-    let design = Design::from_store(empty, Some(Identity::new("00000000000000cc", "new"))).unwrap();
+    let design = Design::from_store(
+        schema::the_schema(),
+        empty,
+        Some(Identity::new("00000000000000cc", "new")),
+    )
+    .unwrap();
     assert_eq!(design.view().commit_number().get(), 1);
     assert_eq!(design.identity(), Identity::new("00000000000000cc", "new"));
     // A store opened without the design's key spaces is refused.
     let wrong = Store::open(&Place::Memory, &[], OpenMode::MakeNew).unwrap();
     assert!(matches!(
-        Design::from_store(wrong, Some(Identity::new("00000000000000dd", "x"))),
+        Design::from_store(
+            schema::the_schema(),
+            wrong,
+            Some(Identity::new("00000000000000dd", "x"))
+        ),
         Err(GraphError::Storage(_))
     ));
 }

@@ -20,7 +20,8 @@ struct Fixture {
 }
 
 fn fixture() -> Fixture {
-    let design = Design::in_memory("5555555555555555", "create_edge").unwrap();
+    let design =
+        Design::in_memory(schema::the_schema(), "5555555555555555", "create_edge").unwrap();
     let views = views::Views::register(&design, kinds::view_definitions()).unwrap();
     let index = search::Search::attach(
         &design,

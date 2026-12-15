@@ -53,7 +53,7 @@ fn exchange_import(place: &Place, doc: &ExportDocument, with_views: bool) {
         );
         report
     } else {
-        let design = Design::in_memory("0000000000000000", "timing").unwrap();
+        let design = Design::in_memory(schema::the_schema(), "0000000000000000", "timing").unwrap();
         let started = Instant::now();
         let report = exchange::import(
             &design,

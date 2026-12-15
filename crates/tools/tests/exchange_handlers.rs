@@ -18,7 +18,12 @@ struct Beside {
 
 /// A design in memory with the kinds' rules registered, as `tools` puts a design together, holding `req:a`.
 fn design() -> (Design, Beside) {
-    let design = Design::in_memory("4444444444444444", "exchange handlers").unwrap();
+    let design = Design::in_memory(
+        schema::the_schema(),
+        "4444444444444444",
+        "exchange handlers",
+    )
+    .unwrap();
     kinds::register_rules(&design).unwrap();
     let views = views::Views::register(&design, kinds::view_definitions()).unwrap();
     let index = search::Search::attach(

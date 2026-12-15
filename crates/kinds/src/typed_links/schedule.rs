@@ -333,7 +333,7 @@ mod tests {
     /// the record, a moment with two items scheduled for it is deleted whole, its links going with it.
     #[test]
     fn a_delete_loses_no_plan_that_is_not_on_the_record() {
-        let d = graph::Design::in_memory("0123456789abcdef", "test").unwrap();
+        let d = graph::Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
         crate::register_rules(&d).unwrap();
         let mut b = batch(&d);
         for (id, name) in [("req:a", "A"), ("req:b", "B")] {
