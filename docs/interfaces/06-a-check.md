@@ -101,7 +101,8 @@ built ([interface 17](17-the-design-compared-with-what-the-outside-reports.md)),
 | `propagate_from` | reads | a walk outward from the given records, to a depth (5 unless asked) |
 | `acknowledge_gaps` | writes | records an acknowledgement for each finding it is given |
 | `gap_to_prompt` | writes once answers are supplied | one finding turned into questions |
-| `choices_in_doubt`, `repair_report` | read | their own units, brought over in build 5 step 15; what each is made of is read from the source then |
+| `choices_in_doubt` | reads | its own unit (build 5 step 15): every check with a failed run or recorded failing, every unresolved drift event and every open defect finding, each walked up two links to the accepted decisions that govern what it reaches. Every such decision comes back, in id order, with the news and the path that led to it; nothing is ranked and nothing is re-opened |
+| `repair_report` | reads | its own unit (build 5 step 15): the live changes recorded as a repair, counted by what each author said (the cause corrected, a symptom contained, or nothing), with each standing patch beside the fix it stands in for. `loop_status` carries its two counts in one line |
 
 ## 5. Rules that hold
 

@@ -17,8 +17,8 @@ reflow2 0.105.0's source, read for this document: the handlers of the twelve too
 
 **Changed on 2026-12-14.** The owner moved `reconcile_artifacts` to a new module, `reconcile`, before it was built
 ([detailed design 14](14-reconcile.md)), and added `choices_in_doubt` and `repair_report` to this module's tools,
-which are thirteen. Sections 1 to 3 below are changed for it. The two added reports are designed in detail when
-they are built (build 5 step 15).
+which are thirteen. Sections 1 to 3 below are changed for it. The two added reports were built on 2026-12-15
+(build 5 step 15; section 3, "As built").
 
 ## 1. What `checks` is for
 
@@ -40,7 +40,7 @@ One crate, `checks`.
 | `shared.rs` | the shared results of one run (section 3) | `detect.rs` `population`, `breaches_not_closed`; the memo of `graph.rs` |
 | `gaps/` | one unit for each of the 48 gap checks that come over (choice C1), in reflow2's order | the 51 detecting functions of `detect.rs` and the helpers they call |
 | `defects/` | the defect checks, each a unit (`DefectCheck`) whose finding carries the defect's fields (decided 2026-12-02), their run (`run_defects`) and which are open | `heal.rs`, and `narrowing.rs`'s recheck of stored items |
-| `reports/` | the reports (twelve as designed; `reconcile_artifacts` among them went to `reconcile` on 2026-12-14, and `choices_in_doubt` and `repair_report` join in step 15): `detect_gaps` (with region), `loop_status` (floor and five sections), `what_next`, `graph_report` (JSON and markdown), `propagate_from` (the walk and the redo list), `arrival_delta`, `closure_report`, `open_questions`, `unclaimed_findings`, `reconcile_artifacts`, and the read halves of `acknowledge_gaps` and `gap_to_prompt` | `report.rs`, `scope.rs`, `propagate.rs`, `owed.rs`, `confirm.rs`, `loop_closure.rs`, `open_increments.rs`, `closure.rs`, `drift.rs`, `temporal.rs` |
+| `reports/` | the reports (twelve as designed; `reconcile_artifacts` among them went to `reconcile` on 2026-12-14, and `choices_in_doubt` and `repair_report` joined in step 15): `detect_gaps` (with region), `loop_status` (floor and five sections), `what_next`, `graph_report` (JSON and markdown), `propagate_from` (the walk and the redo list), `arrival_delta`, `closure_report`, `open_questions`, `unclaimed_findings`, `reconcile_artifacts`, and the read halves of `acknowledge_gaps` and `gap_to_prompt` | `report.rs`, `scope.rs`, `propagate.rs`, `owed.rs`, `confirm.rs`, `loop_closure.rs`, `open_increments.rs`, `closure.rs`, `drift.rs`, `temporal.rs` |
 | `communities.rs` | reflow2's Leiden communities, used by the surprising-couplings part of `graph_report` (decided 2026-12-02) | `graphalg/communities.rs`, `surprises.rs` |
 
 The public types:
@@ -445,6 +445,47 @@ the pinned design, for every tool and whether or not the design holds the record
 with no export file to read it refuses. The routing is not carried here (detailed design 12, section 7), so the
 release is read; the difference is a row of interface 10, section 8, the comparison counts it apart as
 `aimed_at_a_pin`, and the capture's last design pins it. Nothing differs unexplained.
+
+**Step 15, the choices in doubt and the repairs (2026-12-15).** `reports/doubt.rs` and `reports/repair.rs` are
+reflow2's `doubt.rs` and `repair.rs`, with its words and its field names; `tools` serves them as `choices_in_doubt`
+and `repair_report`, the 61st and 62nd tools served, both reading tools.
+
+`choices_in_doubt` gathers the bad news a design holds: a check whose last compared run failed, or else one
+recorded failing; a drift event not resolved, once for each record it depends on; and a defect finding that is
+not closed and names its subject. It reads every check, drift event and finding, a withdrawn one included, as
+reflow2 does. Each piece of news is walked up from the record it is about, two links at most, along what verifies,
+realizes, satisfies, is allocated to or depends on, in that order; wherever the walk stands on a record governed by
+an accepted decision, the news is listed under that decision with the path that led there. A decision that is
+proposed, rejected or superseded is passed over. The reply lists the decisions in id order, each with its news in
+the order found and `held_up`, the checks under it that a real run found passing, counted on every read and never
+stored; then what each piece of news says, stated once; how many pieces of each kind were found; and the news that
+reached no accepted decision. There is no threshold and no ranking, and nothing is re-opened: that is the owner's
+act. Its note says which empty an empty answer is. The reply is held to the size asked with the cutting reflow2
+uses for it, which shortens lists and names `get_node` for a record in full.
+
+`repair_report` reads the live changes whose type is a repair (a defect fix or a test-failure fix; a change an
+accepted decision withdrew is not counted) and counts them by what each author said: the cause corrected, a symptom
+contained, or nothing, and of those that said nothing, how many gave their reason after the fact. Each containment
+is listed, in id order, with the fix it stands in for, or with reflow2's words where none was recorded. Its note
+has four readings: nothing to examine; nobody has said; a floor and not a total; and a complete total. It takes no
+argument and its reply is not cut to size. `loop_status`' repairs line, which carries its two counts, points to it
+again in reflow2's words, and `add_change_event`'s description of `repair` names it again (interface 10, section 8).
+
+What each reads (as built; the limits are set with step 11's measurements): `repair_report` reads the changes once.
+`choices_in_doubt` reads the checks, the drift events and the findings once each; for each drift event its
+dependencies, and for each finding its closing links; from each piece of news five kinds of link at each record the
+walk reaches within two links, and the decisions that govern each; and for each decision listed, what it governs
+and the checks of those. Neither reads more because the design holds more of any other type
+(`crates/host/tests/reads_do_not_grow.rs`).
+
+`crates/tools/tests/reflow2_doubt_and_repair.rs` replays eight designs reflow2 answered, made for the purpose
+(repairs labelled every way, withdrawn and not; bad news of every kind reaching choices by every road, and failing
+to): 8 repair reports and 13 answers on the choices in doubt equal to reflow2's field for field, at four reply
+sizes, and 5 refusals in reflow2's words. No difference from reflow2 shows in a reply. Two more tests join the
+tools: a failed run recorded through `reconcile_verification` puts the choice above its check in doubt until a run
+passes, and a repair labelled through `add_change_event` is counted and its patch listed. A last test holds the
+shapes only an import brings (an empty name, a finding whose subject is gone or empty, a finding with neither a
+name nor a statement): reflow2 made no such design to answer on, so what is expected there is read from its source.
 
 ## 4. Choices
 

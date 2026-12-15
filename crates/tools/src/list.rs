@@ -24,11 +24,12 @@ use serde_json::{Map, Value};
 /// end of their reasoning, with their list's name (added 2026-12-12). An epoch's status is moved with `add_epoch`
 /// (the owner's words of 2026-12-09).
 ///
-/// `close_increment` and `repair_report` are kept since 2026-12-14 and not served yet. Three edits made while they
-/// were not kept stay until each is served, because their words open a field's description and a refusal quotes
-/// that opening, which is a reply (rule 7): the `status` of `add_epoch` and of `plan_epoch`, which says flo2-core
-/// does not close an increment without its arrival yet, and the `repair` of `add_change_event`. The fourth, deep in
-/// `snapshot_before_change`'s `repair`, is past what a refusal quotes and is taken out: reflow2's words stand.
+/// `close_increment` is kept since 2026-12-14 and not served yet. Two edits made while it was not kept stay until
+/// it is served, because their words open a field's description and a refusal quotes that opening, which is a
+/// reply (rule 7): the `status` of `add_epoch` and of `plan_epoch`, which says flo2-core does not close an
+/// increment without its arrival yet. `repair_report` is served since build 5 step 15, so the edit to the `repair`
+/// of `add_change_event`, which left its name out, is taken out: reflow2's words stand, as they do deep in
+/// `snapshot_before_change`'s `repair`.
 pub const EDITS: &[(&str, &str, &str)] = &[
     (
         "acknowledge_gaps",
@@ -45,11 +46,6 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "time. A `recalled`/`unknown` change is not counted as an examination of\na capability by \
          `confirmation_ledger`. Record who",
         "time. Record who",
-    ),
-    (
-        "add_change_event",
-        "Same field, same rules as on `snapshot_before_change`;\n`repair_report` reads it back.",
-        "Same field, same rules as on `snapshot_before_change`.",
     ),
     (
         "add_component",

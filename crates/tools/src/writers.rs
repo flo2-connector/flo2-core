@@ -260,8 +260,12 @@ mod tests {
             "coverage_report is served"
         );
         assert!(
-            !names_only_served("then repair_report"),
-            "repair_report is not served yet"
+            names_only_served("then repair_report and choices_in_doubt"),
+            "repair_report and choices_in_doubt are served"
+        );
+        assert!(
+            !names_only_served("then add_component"),
+            "add_component is not served yet"
         );
         assert!(
             names_only_served("wire satisfies to it"),

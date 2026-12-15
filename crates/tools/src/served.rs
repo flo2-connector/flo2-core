@@ -9,7 +9,8 @@
 //! designs; build 5 adds the report tools, starting with `propagate_from`, then `detect_gaps` with the two writes
 //! that run the checks first, `acknowledge_gaps` and `gap_to_prompt`, then `what_next` and `unclaimed_findings`, then `loop_status` and `open_questions`, then `graph_report`,
 //! `closure_report` and `arrival_delta`, then `reconcile_artifacts`, the first tool of `reconcile`,
-//! `reconcile_verification`, its second, and `coverage_report`, its third.
+//! `reconcile_verification`, its second, and `coverage_report`, its third, then `choices_in_doubt` and
+//! `repair_report`, two more reports of `checks`.
 
 use std::sync::OnceLock;
 
@@ -127,7 +128,7 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 60] = [
+        let handlers: [(&str, Handler); 62] = [
             (
                 "add_capability",
                 Handler::Writes(crate::on_kinds::capability::add_capability),
@@ -292,6 +293,14 @@ pub fn served() -> &'static [Tool] {
                 Handler::Reads(crate::on_reconcile::coverage_report),
             ),
             (
+                "choices_in_doubt",
+                Handler::Reads(crate::on_checks::doubt::choices_in_doubt),
+            ),
+            (
+                "repair_report",
+                Handler::Reads(crate::on_checks::repair::repair_report),
+            ),
+            (
                 "set_capability_status",
                 Handler::Writes(crate::on_kinds::capability::set_capability_status),
             ),
@@ -446,10 +455,12 @@ mod tests {
             "reconcile_artifacts",
             "reconcile_verification",
             "coverage_report",
+            "choices_in_doubt",
+            "repair_report",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 60);
+        assert_eq!(names.len(), 62);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) => Access::Reads,

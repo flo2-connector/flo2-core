@@ -60,12 +60,8 @@ const SAID_OTHERWISE: &[(&str, &str)] = &[
         "and draw `answers` as you write",
         "and draw `answers` with draw_edges as you write",
     ),
-    // `frontier` is not kept; `repair_report` is kept and not served yet.
+    // `frontier` is not kept.
     ("; `frontier` says where to resume. Settle", ". Settle"),
-    (
-        "repair_report lists each patch with the proper fix it stands in for; label",
-        "label",
-    ),
 ];
 
 /// A section's own call, where reflow2 names a tool that is not kept.

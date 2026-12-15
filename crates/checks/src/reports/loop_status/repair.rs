@@ -3,8 +3,8 @@
 //!
 //! Drawn from reflow2 0.105.0's `repair.rs` (`REPAIR_CHANGE_TYPES`, `ANSWERED_NONE`, `fixes_answering_nothing`,
 //! `repair_report`'s two counts, `RepairLine`), with its words. Its line points to `repair_report` for the list of
-//! patches; flo2-core keeps that tool (since 2026-12-14) and does not serve it yet, so the pointer is left out until
-//! it does (interface 10, rule 7 and section 8).
+//! patches; the pointer was left out until build 5 step 15 served that tool (interface 10, rule 7 and section 8),
+//! and is reflow2's again. The report itself is `reports/repair.rs`.
 
 use graph::{Reader, View};
 use schema::names;
@@ -97,9 +97,9 @@ impl RepairLine {
             return None;
         }
         Some(format!(
-            "{} standing patch(es), {} repair(s) nobody labelled — label a repair with add_change_event's \
-             `repair` (corrected_cause or contained_symptom). Not counted against `clean`: it reports what \
-             authors said and never judges it.",
+            "{} standing patch(es), {} repair(s) nobody labelled — repair_report lists each patch with the proper \
+             fix it stands in for; label a repair with add_change_event's `repair` (corrected_cause or \
+             contained_symptom). Not counted against `clean`: it reports what authors said and never judges it.",
             self.standing_patches, self.unlabelled
         ))
     }
