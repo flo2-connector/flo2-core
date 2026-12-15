@@ -225,3 +225,19 @@ For step 4.
 - A call whose arguments name two members is refused and changes neither.
 - A call to every member that runs out of time names the members not reached and still replies.
 - `hub`'s sources name no store, no folder and no network library (read from the crate).
+
+## 10. The names in the code
+
+Every name `hub` makes public, beside what it belongs to in this document. A test reads this section and fails
+when it and the module's public names differ, either way (`crates/host/tests/public_names.rs`; added 2026-12-14).
+A name that is not here is private to the module. Changing what `hub` offers means changing this table in the
+same pull request.
+
+Only the two writes of intent handed between designs are built so far (section 5). The asks of sections 3 and 4
+get their names here when they are built.
+
+| What it belongs to | Names in `hub` |
+|---|---|
+| `receive_from_design`: what it is given and what it answers (section 5) | `hub::flowdown::receive_from_design`, `hub::flowdown::ReceiveFromDesign`, `hub::flowdown::Received` |
+| `send_to_design`: what it is given and what it answers (section 5) | `hub::flowdown::send_to_design`, `hub::flowdown::SendToDesign`, `hub::flowdown::Sent` |
+| Which handing over it is: a requirement moved, a piece of one, or what a decision makes the receiver do (section 5) | `hub::flowdown::Handoff` |

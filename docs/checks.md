@@ -69,7 +69,7 @@ two disagree, the design is right and this document is out of date.
 |---|---|---|
 | Code passes the formatter and the linter with no warnings | The formatter and the linter pass with no warnings | test, system |
 | A module uses only the modules its entry lists | The build refuses a use the module list does not allow (requirement 7) | test, system |
-| Each module's public names are the names its interface documents list (added 2026-12-14) | A test reads every module's public names from its source and the section "The names in the code" of the interface documents, and fails when they differ either way. Three modules are under it (`search`, `skills`, `reconcile`); the ten still to come are a list in the test that only gets shorter | test, system |
+| Each module's public names are the names its interface documents list (added 2026-12-14) | A test reads every module's public names from its source and the section "The names in the code" of the interface documents, and fails when they differ either way. Five modules are under it (`search`, `skills`, `reconcile`, `hub`, `views`); the eight still to come are a list in the test that only gets shorter | test, system |
 | A file change has its change record first | Every changed registered file has its change record and its checksum | inspection, system |
 | No module is written before its interfaces and checks are in the design | The review of requirement 13 | review, system |
 | A requirement or decision changes status only on the owner's word | The review of requirement 13 | review, system |
