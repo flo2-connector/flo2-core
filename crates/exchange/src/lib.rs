@@ -5,17 +5,23 @@
 //! only this module opens. It uses `graph` and `schema`, and touches no file: the handlers in `tools` and the shell
 //! read and write the file (choice X3).
 
-pub mod conversions;
-pub mod document;
-pub mod export;
-pub mod import;
+mod conversions;
+mod document;
+mod export;
+mod import;
 
 use std::fmt;
 
-pub use document::{ExportDocument, ExportedEdge, ExportedNode, READS_AND_WRITES_AS};
+// Every name the module offers is offered here, once: the four files below are private, so no name has a second
+// path (interface 11, section 10).
+pub use conversions::TwinRepairs;
+pub use document::{
+    ExportDocument, ExportedEdge, ExportedNode, READS_AND_WRITES_AS, Stamp, TakenAt, WrittenBy,
+};
 pub use export::export;
 pub use import::{
-    ImportOptions, ImportReport, SettleRule, SettleWhen, import, scan_hidden_characters,
+    ImportOptions, ImportReport, ReasoningSteps, SettleRule, SettleWhen, WouldWrite, import,
+    scan_hidden_characters,
 };
 
 /// Why an import or an export did not happen (detailed design 8, section 5). Each says it in reflow2's words.

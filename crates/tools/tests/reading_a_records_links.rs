@@ -554,7 +554,7 @@ fn the_reply_budget_bounds_the_list_by_size_and_lists_each_link_whole() {
 #[test]
 fn a_link_from_a_record_to_itself_is_one_link() {
     let mut doc = exchange::export(&design().view(), "7777777777777777", false).unwrap();
-    doc.edges.push(exchange::document::ExportedEdge {
+    doc.edges.push(exchange::ExportedEdge {
         edge_type: "DEPENDS_ON".into(),
         from_id: "req:base".into(),
         properties: Properties::new(),

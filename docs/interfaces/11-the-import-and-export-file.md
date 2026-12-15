@@ -120,6 +120,12 @@ also count as the file holding more, so `accept_divergence` is asked for a littl
    have been written and whether it would have been refused. It also counts the steps of a line of reasoning the
    file holds, and says that flo2-core stores them and does not evaluate them (decided on 2026-12-03). The count
    is of the records of the step type, made as the file is read.
+7. **A document is stored as given, hidden characters included.** An export's content is its identity, so an
+   import changes none of it. The caller can ask what a document holds in hidden characters, by record and link
+   field, and `import_graph`'s reply says what was found.
+8. **Which stored values settle intent is handed in.** The table is `kinds`': a record type, the property read,
+   and when its value settles. `tools` hands it to each import, and `proposals_only` and the report's count of
+   records arriving settled without a signature read it. `exchange` keeps no copy.
 
 ## 5. Failures
 
@@ -258,3 +264,27 @@ For step 4.
 - An export taken while a batch commits holds either all of that batch or none of it.
 - Importing 10,000 records takes a time within the limit set for it, and memory stays within the limit set.
 - Hosted, `export_graph` with a `path` is refused in the words `import_graph` uses, and no file is written.
+
+## 10. The names in the code
+
+Every name `exchange` makes public, beside what it belongs to in this document. A test reads this section and
+fails when it and the module's public names differ, either way (`crates/host/tests/public_names.rs`; `exchange`
+came under it on 2026-12-15). A name that is not here is private to the module. Each name has one path: the
+module's files are private, and everything it offers is offered at its top. Changing what `exchange` offers means
+changing this table in the same pull request.
+
+| What it belongs to | Names in `exchange` |
+|---|---|
+| The file (section 2): the document, a record and a link in it | `exchange::ExportDocument`, `exchange::ExportedNode`, `exchange::ExportedEdge` |
+| The file's `taken_at` and `stamp` fields, and the program a stamp names | `exchange::TakenAt`, `exchange::Stamp`, `exchange::WrittenBy` |
+| The format version flo2-core reads and writes (section 2, `stamp`) | `exchange::READS_AND_WRITES_AS` |
+| Reading a file's text or a sent document, and writing one out | `exchange::ExportDocument::from_text`, `exchange::ExportDocument::from_object`, `exchange::ExportDocument::to_file_text`, `exchange::ExportDocument::to_value` |
+| The content hash: worked out, read, and checked against the file's own (sections 2 and 3) | `exchange::ExportDocument::compute_content_hash`, `exchange::ExportDocument::effective_content_hash`, `exchange::ExportDocument::verify_content_hash` |
+| A file with no stamp, and chaining `prev_content_hash` from the file it replaces (section 3) | `exchange::ExportDocument::is_unstamped`, `exchange::ExportDocument::chain_after` |
+| An export (section 3) | `exchange::export` |
+| An import and its arguments (section 4) | `exchange::import`, `exchange::ImportOptions` |
+| The report (section 4, rule 6): what was written, what a check would write, the count of reasoning steps | `exchange::ImportReport`, `exchange::WouldWrite`, `exchange::ReasoningSteps` |
+| The third one-time conversion's part of the report (section 4, rule 4), and its line for a person | `exchange::TwinRepairs`, `exchange::TwinRepairs::is_empty`, `exchange::TwinRepairs::total`, `exchange::TwinRepairs::summary` |
+| What a document holds in hidden characters (section 4, rule 7) | `exchange::scan_hidden_characters` |
+| The table of which stored values settle intent, handed in (section 4, rule 8) | `exchange::SettleRule`, `exchange::SettleWhen` |
+| A failure (section 5) | `exchange::ExchangeError` |
