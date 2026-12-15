@@ -10,7 +10,8 @@
 //! that run the checks first, `acknowledge_gaps` and `gap_to_prompt`, then `what_next` and `unclaimed_findings`, then `loop_status` and `open_questions`, then `graph_report`,
 //! `closure_report` and `arrival_delta`, then `reconcile_artifacts`, the first tool of `reconcile`,
 //! `reconcile_verification`, its second, and `coverage_report`, its third, then `choices_in_doubt` and
-//! `repair_report`, two more reports of `checks`.
+//! `repair_report`, two more reports of `checks`, then `add_component`, `add_interface` and `set_interface_spec`,
+//! from the part and interface units of `kinds`.
 
 use std::sync::OnceLock;
 
@@ -128,7 +129,7 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 62] = [
+        let handlers: [(&str, Handler); 65] = [
             (
                 "add_capability",
                 Handler::Writes(crate::on_kinds::capability::add_capability),
@@ -301,6 +302,18 @@ pub fn served() -> &'static [Tool] {
                 Handler::Reads(crate::on_checks::repair::repair_report),
             ),
             (
+                "add_component",
+                Handler::Writes(crate::on_kinds::component::add_component),
+            ),
+            (
+                "add_interface",
+                Handler::Writes(crate::on_kinds::interface::add_interface),
+            ),
+            (
+                "set_interface_spec",
+                Handler::Writes(crate::on_kinds::interface::set_interface_spec),
+            ),
+            (
                 "set_capability_status",
                 Handler::Writes(crate::on_kinds::capability::set_capability_status),
             ),
@@ -457,10 +470,13 @@ mod tests {
             "coverage_report",
             "choices_in_doubt",
             "repair_report",
+            "add_component",
+            "add_interface",
+            "set_interface_spec",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 62);
+        assert_eq!(names.len(), 65);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) => Access::Reads,

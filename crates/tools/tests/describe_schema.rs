@@ -171,12 +171,20 @@ fn one_types_answer_says_its_links_its_properties_and_which_served_tool_writes_i
     );
 
     // A type no served tool writes says so with an empty list, and that `create_node` does, as reflow2 says it.
-    let cmp = ok(json!({"node_type": "Component"}));
-    assert_eq!(cmp["written_by"], json!([]));
+    let actor = ok(json!({"node_type": "Actor"}));
+    assert_eq!(actor["written_by"], json!([]));
     assert_eq!(
-        cmp["no_typed_writer"],
+        actor["no_typed_writer"],
         "No typed tool writes this type; `create_node` does, validated against its properties.",
-        "{cmp:#}"
+        "{actor:#}"
+    );
+    // A part and an interface name their tools since those are served (build 5 step 16).
+    let cmp = ok(json!({"node_type": "Component"}));
+    assert_eq!(cmp["written_by"], json!(["add_component"]));
+    assert!(cmp.get("no_typed_writer").is_none(), "{cmp:#}");
+    assert_eq!(
+        ok(json!({"node_type": "Interface"}))["written_by"],
+        json!(["add_interface", "set_interface_spec"])
     );
     assert!(
         cmp["outgoing"]
@@ -449,7 +457,7 @@ fn strip_prose(v: &Value) -> Value {
 #[test]
 fn every_tools_brief_form_keeps_every_structural_fact_and_fits_the_budget() {
     let served = tools::served::served();
-    assert_eq!(served.len(), 62);
+    assert_eq!(served.len(), 65);
     let mut failures = Vec::new();
     for tool in served {
         let name = tool.entry.name.as_str();

@@ -1823,12 +1823,12 @@ fn draw_edges_here(captured: &str) -> String {
             "this server (0.105.0)",
             &format!("this server ({})", env!("CARGO_PKG_VERSION")),
         );
-    // A move's note on the levels says what is true and names no tool flo2-core does not keep (`add_component`,
-    // `hierarchy_issues`).
+    // A move's note on the levels says what is true and names no tool flo2-core does not keep
+    // (`hierarchy_issues`).
     let served = served
         .replace(
             " Set the levels with add_component; hierarchy_issues is the authority.",
-            "",
+            " Set the levels with add_component.",
         )
         .replace(
             " — the containment is inverted and hierarchy_issues will report level_mismatch.",

@@ -264,8 +264,8 @@ mod tests {
             "repair_report and choices_in_doubt are served"
         );
         assert!(
-            !names_only_served("then add_component"),
-            "add_component is not served yet"
+            names_only_served("then add_component, add_interface and set_interface_spec"),
+            "add_component, add_interface and set_interface_spec are served"
         );
         assert!(
             names_only_served("wire satisfies to it"),

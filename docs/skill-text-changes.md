@@ -17,8 +17,9 @@ owner on 2026-12-14), as a reply's words are. By a count of the lines below that
 `choices_in_doubt` 3, `set_interface_spec` 3. No skill text was changed with this note.
 
 **Looked at again so far:** the changes that name `reconcile_verification`, on 2026-12-15, with build 5 step 13,
-which serves it, those that name `coverage_report`, the same day, with step 14, and those that name
-`choices_in_doubt` or `repair_report`, the same day, with step 15 (section 2, the second table; each is marked in
+which serves it, those that name `coverage_report`, the same day, with step 14, those that name
+`choices_in_doubt` or `repair_report`, the same day, with step 15, and those that name `add_component`,
+`add_interface` or `set_interface_spec`, the same day, with step 16 (section 2, the second table; each is marked in
 section 5).
 
 ## 1. What was read, and how far to trust it
@@ -79,16 +80,19 @@ served yet waits for that tool's step.
 | 13 | `reconcile_verification` | 5 | 2 (AGENTS.md 490, adopt 185) | 2 (AGENTS.md 382 and 484) | 1 (root-cause 142, with `choices_in_doubt`, step 15) |
 | 14 | `coverage_report` | 9 | 9 (AGENTS.md 390; adopt 227 and 303; link-artifacts 121 and 174; root-cause 138, 167 and 318; where-am-i 194) | 0 | 0 |
 | 15 | `choices_in_doubt`, `repair_report` | 2 | 2 (root-cause 142, which waited from step 13, and 274) | 0 | 0 |
+| 16 | `add_component`, `add_interface`, `set_interface_spec` | 13 | 7 (AGENTS.md 217; adopt 137; capture-intent 48, 92 and 93; detect-and-ask 169; revise-design 44) | 6 (AGENTS.md 435 and 462; capture-intent 49; detect-and-ask 162; genesis 41; revise-design 101) | 0 |
 
-So 156 of the 169 changes stand.
+So 149 of the 169 changes stand. The changes that name `close_increment`, the last of the eight, are looked at
+again in the step that serves it.
 
 ## 3. The rules applied
 
 1. **A link tool that `draw_edges` also runs becomes a `draw_edges` item** (S1): "call `satisfies`" becomes
    "a `satisfies` item of `draw_edges`". An item names its helper by that tool's name (`DrawEdgeItem.tool`,
    `bulk_edges.rs` 150-157), and `draw_edges` runs 30 of them (`HELPERS`, `bulk_edges.rs` 60-91).
-2. **A record with no kept tool of its own is made with `create_node` and its type** (S1): "`add_component`"
-   becomes "`create_node` with type `Component`".
+2. **A record with no kept tool of its own is made with `create_node` and its type** (S1): "`add_flow`"
+   becomes "`create_node` with type `Flow`". (The example was `add_component` until 2026-12-15, when that tool was
+   served and its changes were withdrawn.)
 3. **A tool that is not kept and has no kept way is removed; where a kept report says the same, the text points
    at it** (S1). It points only where reflow2's source shows the kept report carries it; each change says where.
 4. **A step that writes a line of reasoning is dropped** (the owner's ruling of 2026-12-03,
@@ -179,16 +183,17 @@ are written as decided; a change a question covers says so.
 
 > Describes reflow2's kit hook script tools/loop_nudge.py: whether flo2-core ships it, and which calls it counts, is outside S1. detect_defects has no kept equivalent (only counted, crates/reflow2-core/src/report.rs:473); no one of the 14 checks structural health.
 
-**Line 217** · `add_component`, `add_interface` · create_node
+**Line 217** · `add_component`, `add_interface` · withdrawn on 2026-12-15 (build 5 step 16)
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- `add_requirement` (what must be true), `add_capability` (what the system does),
--      `add_component` (what part owns it), `add_interface` (the contract where two components
--      meet — an API, event, data feed, save format, physical or human connection point).
-+ `add_requirement` (what must be true), `add_capability` (what the system does),
-+      `create_node` with type `Component` (what part owns it), `create_node` with type `Interface` (the contract where two components
-+      meet — an API, event, data feed, save format, physical or human connection point).
+  `add_requirement` (what must be true), `add_capability` (what the system does),
+       `add_component` (what part owns it), `add_interface` (the contract where two components
+       meet — an API, event, data feed, save format, physical or human connection point).
 ```
+
+> As agreed on 2026-12-05 the two were named as `create_node` with a type, because add_component and add_interface (crates/reflow2-mcp/src/tools/capture.rs) were not kept. Both are kept since 2026-12-14 and served since build 5 step 16, so the text is not changed.
 
 **Line 220** · `satisfies`, `allocate`, `contains`, `provides`, `consumes` · draw_edges item
 
@@ -411,7 +416,7 @@ are written as decided; a change a question covers says so.
 
 > None of the eight is kept. Not re-pointed in a list of tools: evaluate_allocation's summary already rides graph_report (`allocation`, crates/reflow2-core/src/report.rs:274-289, :2312), hierarchy_issues' findings ride detect_gaps, and dimension_drifts' top 5 ride graph_report (`declining`), and both kept tools are already in the list.
 
-**Line 435** · `contain_component`, `add_component`, `hierarchy_issues` · draw_edges item + create_node + pointed at detect_gaps
+**Line 435** · `contain_component`, `hierarchy_issues` · draw_edges item + pointed at detect_gaps · `add_component` put back on 2026-12-15 (build 5 step 16)
 
 ```diff
 - `contain_component` nests one Component inside another (the assembly
@@ -419,12 +424,12 @@ are written as decided; a change a question covers says so.
 -   `system_of_systems`, `enterprise` — and nest one level at a time; `hierarchy_issues` compares
 -   the levels either side and will otherwise report every nesting as a mismatch.
 + A `contain_component` item of `draw_edges` nests one Component inside another (the assembly
-+   spine). Set `level` on the Component (`create_node` with type `Component`) — `component` (default), `subsystem`, `system`,
++   spine). Set `level` on `add_component` — `component` (default), `subsystem`, `system`,
 +   `system_of_systems`, `enterprise` — and nest one level at a time; `detect_gaps` compares
 +   the levels either side and will otherwise report every nesting as a mismatch.
 ```
 
-> `level` is a Component property (schema/structure.yaml:20). detect_gaps raises the level checks as gaps (level_mismatch, unknown_level…; crates/reflow2-core/src/detect.rs:6707-6760).
+> `level` is a Component property (schema/structure.yaml:20). detect_gaps raises the level checks as gaps (level_mismatch, unknown_level…; crates/reflow2-core/src/detect.rs:6707-6760). As agreed on 2026-12-05 the level was set with `create_node`; add_component is kept since 2026-12-14 and served since build 5 step 16, so its clause is reflow2's again.
 
 **Line 445** · `withdraw_question` · create_node · question 3
 
@@ -450,7 +455,7 @@ are written as decided; a change a question covers says so.
 
 > set_provenance only wrote the `provenance` property (crates/reflow2-mcp/src/tools/capture.rs:2832-2857); it is a property of all four types (schema/core.yaml:76, functional.yaml:23, structure.yaml:24, :114), and create_node merges.
 
-**Line 462** · `add_project`, `add_component`, `contain_component`, `set_provenance`, `add_interface`, `add_flow`, `part_of_flow`, `constrains`, `satisfies`, `allocate`, `contains`, `provides`, `consumes`, `apply_heal` · create_node + draw_edges item + removed
+**Line 462** · `add_project`, `contain_component`, `set_provenance`, `add_flow`, `part_of_flow`, `constrains`, `satisfies`, `allocate`, `contains`, `provides`, `consumes`, `apply_heal` · create_node + draw_edges item + removed · `add_component` and `add_interface` put back on 2026-12-15 (build 5 step 16)
 
 ```diff
 - - **Build:** `add_project`, `add_requirement`, `add_capability`, `add_component`,
@@ -458,14 +463,14 @@ are written as decided; a change a question covers says so.
 -   `add_interface`, `add_flow`, `part_of_flow`, `add_constraint`, `constrains`, `satisfies`,
 -   `allocate`, `contains`, `provides`, `consumes`, `create_node`, `create_edge`, `get_node`,
 -   `scan_nodes`, `delete_node`, `delete_edge`, `apply_heal`.
-+ - **Build:** `add_requirement`, `add_capability`, `set_requirement_status`, `set_capability_status`,
-+   `add_constraint`, `create_node` (a `Project`, `Component`, `Interface` or `Flow`, and a node's
++ - **Build:** `add_requirement`, `add_capability`, `add_component`, `set_requirement_status`,
++   `set_capability_status`, `add_interface`, `add_constraint`, `create_node` (a `Project` or `Flow`, and a node's
 +   `provenance`), `draw_edges` (items `contain_component`, `part_of_flow`, `constrains`, `satisfies`,
 +   `allocate`, `contains`, `provides`, `consumes`), `create_edge`, `get_node`, `scan_nodes`,
 +   `delete_node`, `delete_edge`.
 ```
 
-> The list is rebuilt rather than edited name by name: kept tools in their order, the four types without a kept constructor under create_node, the eight helpers under draw_edges, apply_heal removed.
+> The list is rebuilt rather than edited name by name: kept tools in their order, the four types without a kept constructor under create_node, the eight helpers under draw_edges, apply_heal removed. As agreed on 2026-12-05 a `Component` and an `Interface` were under create_node too; add_component and add_interface are kept since 2026-12-14 and served since build 5 step 16, so both are back in reflow2's order and two types are left under create_node.
 
 **Line 484** · `add_environment`, `add_resource`, `deploy_to`, `require_resource`, `release_includes`, `release_report`, `reconcile_deployment` · create_node + draw_edges item + removed · `reconcile_verification` put back on 2026-12-15 (build 5 step 13)
 
@@ -639,20 +644,18 @@ are written as decided; a change a question covers says so.
 +   findings come from.
 ```
 
-**Line 137** · `add_component` · create_node
+**Line 137** · `add_component` · withdrawn on 2026-12-15 (build 5 step 16)
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- A graph that calls a production system `planned` asserts it is
--   unbuilt — so pass `status: "realized"` **in the constructor call** (`add_component`,
--   `add_capability`, `add_release` all take it; every constructor of a type that carries a status
--   does, and names what omitting it lands).
-+ A graph that calls a production system `planned` asserts it is
-+   unbuilt — so pass `status: "realized"` **in the constructor call** (`create_node` with type `Component`,
-+   `add_capability`, `add_release` all take it; every constructor of a type that carries a status
-+   does, and names what omitting it lands).
+  A graph that calls a production system `planned` asserts it is
+    unbuilt — so pass `status: "realized"` **in the constructor call** (`add_component`,
+    `add_capability`, `add_release` all take it; every constructor of a type that carries a status
+    does, and names what omitting it lands).
 ```
 
-> The sentence after it ('there is no component status setter to fix it afterwards') stops being true: create_node on an existing id merges, so a Component's status can be set later (CreateNodeReq, crates/reflow2-mcp/src/service.rs:3022). It names no tool and is not listed.
+> As agreed on 2026-12-05 add_component was named as `create_node` with type `Component`, because it was not kept. It is kept since 2026-12-14 and served since build 5 step 16, so the text is not changed.
 
 **Line 162** · `establish-taxonomy` · skill pointer · question 2
 
@@ -942,21 +945,24 @@ are written as decided; a change a question covers says so.
 
 > `kind` and `handle` are Contributor properties (schema/core.yaml Contributor; ContributorReq, crates/reflow2-mcp/src/service.rs:5422), so they go in create_node's `props`.
 
-**Line 48** · `add_component` · create_node
+**Line 48** · `add_component` · withdrawn on 2026-12-15 (build 5 step 16)
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- | "the X part", "the bit that does the…" | **Component** → `add_component` |
-+ | "the X part", "the bit that does the…" | **Component** → `create_node` with type `Component` |
+  | "the X part", "the bit that does the…" | **Component** → `add_component` |
 ```
 
-**Line 49** · `add_interface`, `provides`, `consumes` · create_node + draw_edges item
+> As agreed on 2026-12-05 add_component was named as `create_node` with type `Component`, because it was not kept. It is kept since 2026-12-14 and served since build 5 step 16, so the text is not changed.
+
+**Line 49** · `provides`, `consumes` · draw_edges item · `add_interface` put back on 2026-12-15 (build 5 step 16)
 
 ```diff
 - | "where X meets Y", "what we hand over", "the format between us" | **Interface** → `add_interface`, plus `provides` / `consumes` on BOTH sides |
-+ | "where X meets Y", "what we hand over", "the format between us" | **Interface** → `create_node` with type `Interface`, plus `draw_edges` with `provides` / `consumes` items on BOTH sides |
++ | "where X meets Y", "what we hand over", "the format between us" | **Interface** → `add_interface`, plus `draw_edges` with `provides` / `consumes` items on BOTH sides |
 ```
 
-> add_interface could also draw the two sides in the same call (`provided_by` / `consumed_by`, IdName at crates/reflow2-mcp/src/service.rs:2136); create_node cannot, so the draw_edges items are the only way.
+> add_interface could also draw the two sides in the same call (`provided_by` / `consumed_by`, IdName at crates/reflow2-mcp/src/service.rs:2136); create_node cannot, so the draw_edges items are the only way. add_interface is kept since 2026-12-14 and served since build 5 step 16, so it is named again; `provides` and `consumes` are still run only as draw_edges items.
 
 **Line 50** · `add_flow`, `part_of_flow` · create_node + draw_edges item
 
@@ -1075,21 +1081,26 @@ are written as decided; a change a question covers says so.
 
 > names no tool kept or not; it says how a computation enters a chain that concludes a decision, the step the ruling drops. The owner may keep it for chains that arrive by import.
 
-**Line 92** · `add_component` · create_node
+**Line 92** · `add_component` · withdrawn on 2026-12-15 (build 5 step 16)
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
--    - **Components** — the part that will own a capability. → `add_component`
-+    - **Components** — the part that will own a capability. → `create_node` with type `Component`
+     - **Components** — the part that will own a capability. → `add_component`
 ```
 
-**Line 93** · `add_interface` · create_node
+> As agreed on 2026-12-05 add_component was named as `create_node` with type `Component`, because it was not kept. It is kept since 2026-12-14 and served since build 5 step 16, so the text is not changed.
+
+**Line 93** · `add_interface` · withdrawn on 2026-12-15 (build 5 step 16)
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
--    - **Interfaces** — the contract where two Components meet: an API, an event, a data feed,
--      a save-file format, a physical or human connection point. → `add_interface`
-+    - **Interfaces** — the contract where two Components meet: an API, an event, a data feed,
-+      a save-file format, a physical or human connection point. → `create_node` with type `Interface`
+     - **Interfaces** — the contract where two Components meet: an API, an event, a data feed,
+       a save-file format, a physical or human connection point. → `add_interface`
 ```
+
+> As agreed on 2026-12-05 add_interface was named as `create_node` with type `Interface`, because it was not kept. It is kept since 2026-12-14 and served since build 5 step 16, so the text is not changed.
 
 **Line 132** · `record_alias` · create_node · question 3
 
@@ -1365,19 +1376,24 @@ are written as decided; a change a question covers says so.
 
 > No kept tool proposes or applies a merge (propose_heal coherence.rs:1628, apply_heal :2466).
 
-**Line 162** · `add_interface`, `provides`, `consumes` · create_node + draw_edges item
+**Line 162** · `provides`, `consumes` · draw_edges item · `add_interface` put back on 2026-12-15 (build 5 step 16)
 
 ```diff
 -    | `unprovided_interface` | `add_interface` + `provides` / `consumes` |
-+    | `unprovided_interface` | `create_node` with type `Interface` + `draw_edges` with `provides` / `consumes` items |
++    | `unprovided_interface` | `add_interface` + `draw_edges` with `provides` / `consumes` items |
 ```
 
-**Line 169** · `add_component` · create_node
+> add_interface is kept since 2026-12-14 and served since build 5 step 16, so it is named again; `provides` and `consumes` are still run only as draw_edges items.
+
+**Line 169** · `add_component` · withdrawn on 2026-12-15 (build 5 step 16)
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- Move the status to what the evidence shows (`set_capability_status`; `add_component` or `add_release` again with the id and `status`), or, if `planned` is deliberate, `acknowledge_gaps` with why.
-+ Move the status to what the evidence shows (`set_capability_status`; `create_node` with type `Component` or `add_release` again with the id and `status`), or, if `planned` is deliberate, `acknowledge_gaps` with why.
+  Move the status to what the evidence shows (`set_capability_status`; `add_component` or `add_release` again with the id and `status`), or, if `planned` is deliberate, `acknowledge_gaps` with why.
 ```
+
+> As agreed on 2026-12-05 add_component was named as `create_node` with type `Component`, because it was not kept. It is kept since 2026-12-14 and served since build 5 step 16, so the text is not changed.
 
 **Line 170** · `add_environment`, `deploy_to`, `add_resource`, `require_resource` · create_node + draw_edges item
 
@@ -1462,7 +1478,7 @@ are written as decided; a change a question covers says so.
 + the Project complies with (`draw_edges` with a `complies_with` item), **before a single artifact exists**.
 ```
 
-**Line 41** · `constrains`, `set_interface_spec` · draw_edges item + create_node
+**Line 41** · `constrains` · draw_edges item · `set_interface_spec` put back on 2026-12-15 (build 5 step 16)
 
 ```diff
 - From then on every budget (`add_constraint … unit`), every
@@ -1471,11 +1487,11 @@ are written as decided; a change a question covers says so.
 - the system is reported.
 + From then on every budget (`add_constraint … unit`), every
 + contribution (a `constrains` item of `draw_edges` … `unit`) and every quantity crossing a boundary
-+ (an Interface's `units`, set with `create_node`) is checked against it, and a quantity with no unit or a unit outside
++ (`set_interface_spec … units`) is checked against it, and a quantity with no unit or a unit outside
 + the system is reported.
 ```
 
-> set_interface_spec wrote Interface properties (InterfaceSpecReq: interface_id, medium, …, units; crates/reflow2-mcp/src/service.rs:6558); `units` is an Interface property in schema/structure.yaml, and create_node on an existing id merges (CreateNodeReq, service.rs:3022).
+> set_interface_spec wrote Interface properties (InterfaceSpecReq: interface_id, medium, …, units; crates/reflow2-mcp/src/service.rs:6558); `units` is an Interface property in schema/structure.yaml, and create_node on an existing id merges (CreateNodeReq, service.rs:3022). As agreed on 2026-12-05 the units were set with create_node; set_interface_spec is kept since 2026-12-14 and served since build 5 step 16, so its clause is reflow2's again.
 
 **Line 88** · `documents` · draw_edges item
 
@@ -1765,18 +1781,17 @@ are written as decided; a change a question covers says so.
 
 > No one of the 14 does impact-check's job; the sentence already names the kept call it rests on, so only the pointer goes. Not decided by S1.
 
-**Line 44** · `add_interface` · create_node
+**Line 44** · `add_interface` · withdrawn on 2026-12-15 (build 5 step 16)
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
--    - **Node text or properties** — call the node's own **typed constructor** (`add_requirement`,
--      `add_capability`, `add_decision`, `add_interface`, …) with the SAME `id` and only the
--      properties you are changing.
-+    - **Node text or properties** — call the node's own **typed constructor** (`add_requirement`,
-+      `add_capability`, `add_decision`, …) with the SAME `id` and only the
-+      properties you are changing.
+     - **Node text or properties** — call the node's own **typed constructor** (`add_requirement`,
+       `add_capability`, `add_decision`, `add_interface`, …) with the SAME `id` and only the
+       properties you are changing.
 ```
 
-> An Interface has no typed constructor among the 66, so it leaves the example list; the paragraph after (lines 50-57) already says to use create_node, which merges, when no typed constructor covers the node.
+> As agreed on 2026-12-05 add_interface left the example list, because an Interface had no typed constructor among the 66. It is kept since 2026-12-14 and served since build 5 step 16, so the text is not changed.
 
 **Line 67** · `set_provenance` · removed
 
@@ -1833,7 +1848,7 @@ are written as decided; a change a question covers says so.
 
 > No one of the 14 checks structural health; the pointer is removed. Not decided by S1.
 
-**Line 101** · `add_component`, `add_design_rule` · removed · question 4
+**Line 101** · `add_design_rule` · removed · question 4 · `add_component` put back on 2026-12-15 (build 5 step 16)
 
 ```diff
 -    The constructors of the five guarded types (`add_requirement`, `add_capability`,
@@ -1844,7 +1859,7 @@ are written as decided; a change a question covers says so.
 -    because what built or checked the old node is a fact about the old node), and the new node
 -    `OBSOLETES` it.
 +    The constructors of the guarded types (`add_requirement`, `add_capability`,
-+    `add_decision`) take `replaces: [<old id>]`, and it does
++    `add_component`, `add_decision`) take `replaces: [<old id>]`, and it does
 +    steps 2–3 for that pair: the old node's ending is recorded as a `deprecation` whose snapshot
 +    keeps its properties AND edges, the thread that says what it was for moves to the new node
 +    (a capability's `SATISFIES`, the `ALLOCATED_TO` pointing at a component — nothing else,
@@ -1852,7 +1867,7 @@ are written as decided; a change a question covers says so.
 +    `OBSOLETES` it.
 ```
 
-> create_node, the kept way for a Component or DesignRule, takes no `replaces` (CreateNodeReq, crates/reflow2-mcp/src/service.rs:3022), so those two types lose the replacement record and the near-match guard; the list shrinks to the three typed constructors kept. The parenthesis about 'the ALLOCATED_TO pointing at a component' then only moves when a Capability is replaced.
+> create_node, the kept way for a Component or DesignRule, takes no `replaces` (CreateNodeReq, crates/reflow2-mcp/src/service.rs:3022), so those two types lose the replacement record and the near-match guard; the list shrinks to the three typed constructors kept. The parenthesis about 'the ALLOCATED_TO pointing at a component' then only moves when a Capability is replaced. add_component is kept since 2026-12-14 and served since build 5 step 16 and takes `replaces`, so it is back in the list, which holds four typed constructors; a DesignRule still has no kept constructor. The parenthesis about the `ALLOCATED_TO` pointing at a component is true of a replaced Component again.
 
 **Line 109** · `retire-from-design` · skill pointer · question 2
 

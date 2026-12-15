@@ -479,3 +479,14 @@ asks `checks` for its report and replies with reflow2's fields. `choices_in_doub
 the cutting reflow2 uses for it; `repair_report` takes no argument and is not cut. Both answered as reflow2 0.105.0
 did on every captured call. With `repair_report` served, `loop_status`' pointer to it and the sentence of
 `add_change_event`'s `repair` that names it are reflow2's again (interface 10, section 8).
+
+Also on 2026-12-15 `add_component`, `add_interface` and `set_interface_spec` were served
+(`on_kinds/component.rs`, `on_kinds/interface.rs`), the 63rd, 64th and 65th tools served, from two new units of
+`kinds`, a part and an interface ([detailed design 6](06-kinds.md), section 3, "A part and an interface"). All
+three are writing tools: each handler decodes its arguments, hands the batch to the unit and replies with the
+record and the unit's named fields in reflow2's order (`set_interface_spec` with the record alone). They answered
+as reflow2 0.105.0 did on every captured call but for three named differences (interface 10, section 8): a part's
+hint, the end of an interface's hint, and the words for drawing a side later. With them served, the modules of a
+design and the interface specification between them can be stated with typed tools, and four sentences that
+pointed to them are reflow2's again: the findings on parts built and still planned, on parts coupled with no
+contract and on a published contract that says too little, and a move's note on the levels.
