@@ -378,7 +378,14 @@ pub(crate) fn bound_reply_sampling(full: Value, budget: usize, hint: &str) -> Va
 /// (which designs were composed, which were not), where a sample of the
 /// second kind would be a quieter answer wearing a complete one's shape.
 #[must_use]
-pub fn bound_reply_sampling_only(full: Value, budget: usize, hint: &str, only: &[&str]) -> Value {
+// Not called yet: carried from reflow2 for a tool of a later build.
+#[allow(dead_code)]
+pub(crate) fn bound_reply_sampling_only(
+    full: Value,
+    budget: usize,
+    hint: &str,
+    only: &[&str],
+) -> Value {
     bound_reply_with(full, budget, hint, Sampling::Allowed, Some(only))
 }
 
@@ -391,7 +398,14 @@ pub fn bound_reply_sampling_only(full: Value, budget: usize, hint: &str, only: &
 /// fact:the-zero-rung-blanks-every-name-over-80-characters-so-a-reasoning-summary-reads-as-dots-2026-10-25).
 /// Lists give rows after that, as in [`bound_reply_sampling`].
 #[must_use]
-pub fn bound_reply_sampling_floor(full: Value, budget: usize, hint: &str, floor: usize) -> Value {
+// Not called yet: carried from reflow2 for a tool of a later build.
+#[allow(dead_code)]
+pub(crate) fn bound_reply_sampling_floor(
+    full: Value,
+    budget: usize,
+    hint: &str,
+    floor: usize,
+) -> Value {
     let rungs: Vec<usize> = PROSE_RUNGS
         .iter()
         .copied()
@@ -966,7 +980,9 @@ fn path_array<'a>(v: &'a Value, path: &str) -> &'a [Value] {
 /// get_skill root-cause answered 54,054 characters on reflow2's own design,
 /// a 19,230-character body and 26 lessons, because nothing bounded the list.
 #[must_use]
-pub fn keep_ranked_rows_whole(
+// Not called yet: carried from reflow2 for a tool of a later build.
+#[allow(dead_code)]
+pub(crate) fn keep_ranked_rows_whole(
     full: Value,
     budget: usize,
     at: &str,

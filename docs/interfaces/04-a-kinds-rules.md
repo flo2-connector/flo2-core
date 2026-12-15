@@ -244,3 +244,21 @@ tool's own name; the replay of reflow2's captures holds those words for each too
 before a link is put (the signature is the caller's own, and the reasoning guards) are checked the same way the
 point says: each rule's own words, from a plain put, come back whole from every tool that can draw that link, read
 from the design's rule set so a rule registered later without a case fails the check.
+
+## 11. The names in the code
+
+The names `graph` makes public for a kind's rules, beside what each belongs to in this document. The rest of
+`graph`'s names are in [interface 3](03-read-view-and-write-batch.md), section 9, which says how the test reads
+these sections (`crates/host/tests/public_names.rs`; `graph` came under it on 2026-12-15).
+
+What `kinds` itself makes public, the function that registers every unit's rules among it, is in
+[interface 13](13-what-a-kind-offers.md), section 9.
+
+| What it belongs to | Names in `graph` |
+|---|---|
+| One rule: its name, the type it is registered for, and whether it runs on an import too (sections 2 and 3) | `graph::Rule`, `graph::Rule::name`, `graph::Scope`, `graph::Scope::of`, `graph::Rule::on_import_too` |
+| The six points a rule runs at | `graph::Rule::before_record_put`, `graph::Rule::before_link_put`, `graph::Rule::before_record_delete`, `graph::Rule::before_link_delete`, `graph::Rule::after_write`, `graph::Rule::when_read` |
+| What a rule is handed: the record or link about to be put, and what was written | `graph::RecordPut`, `graph::LinkPut`, `graph::Written`, `graph::Written::type_name` |
+| The named fields a rule adds to a reply | `graph::Fields` |
+| Registering a rule while a design is put together, and the seal after which none is taken | `graph::Design::register_rule`, `graph::Design::seal` |
+| The registered rules, and how many times each has run (section 10, counted where the rule runs) | `graph::Design::rules`, `graph::RuleSet`, `graph::RuleSet::len`, `graph::RuleSet::is_empty`, `graph::RuleSet::listed`, `graph::RuleSet::runs` |

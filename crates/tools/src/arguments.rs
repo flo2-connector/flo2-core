@@ -80,7 +80,9 @@ pub(crate) const ALIASES: &str = "x-reflow2-aliases";
 pub(crate) const NOT_A_FIELD: &str = "x-reflow2-not-a-field";
 
 /// Keywords this validator CHECKS.
-pub const CHECKED: &[&str] = &[
+// Read only by the test that every keyword of a served schema is one the check understands (`list.rs`).
+#[allow(dead_code)]
+pub(crate) const CHECKED: &[&str] = &[
     "type",
     "properties",
     "required",
@@ -97,12 +99,16 @@ pub const CHECKED: &[&str] = &[
 
 /// Keywords that carry no constraint and are read only for the refusal's words
 /// (or not at all).
-pub const ANNOTATIONS: &[&str] = &["description", "default", "$schema", "$defs", "title"];
+// Read only by the test that every keyword of a served schema is one the check understands (`list.rs`).
+#[allow(dead_code)]
+pub(crate) const ANNOTATIONS: &[&str] = &["description", "default", "$schema", "$defs", "title"];
 
 /// The `format` values this validator understands. An integer format is a
 /// range the deserialiser enforces, so it is checked; `double` and `float`
 /// accept any JSON number.
-pub const FORMATS: &[&str] = &[
+// Read only by the test that every keyword of a served schema is one the check understands (`list.rs`).
+#[allow(dead_code)]
+pub(crate) const FORMATS: &[&str] = &[
     "uint", "uint8", "uint16", "uint32", "uint64", "int", "int8", "int16", "int32", "int64",
     "double", "float",
 ];
@@ -932,7 +938,9 @@ pub(crate) fn strip_internal(schema: &Map<String, Value>) -> Map<String, Value> 
 
 /// Whether a schema carries any server-internal extension, so the listing
 /// clones only the schemas it must change.
-pub fn has_internal(schema: &Map<String, Value>) -> bool {
+// Called by this module's own tests only: carried from reflow2, where the listing is put together with it.
+#[allow(dead_code)]
+pub(crate) fn has_internal(schema: &Map<String, Value>) -> bool {
     fn any(v: &Value) -> bool {
         match v {
             Value::Object(m) => {
@@ -954,7 +962,9 @@ pub fn has_internal(schema: &Map<String, Value>) -> bool {
 /// that way while every other no-argument tool's empty request struct already
 /// said `additionalProperties: false`. Closing the schema here, once, at
 /// assembly, covers the next such tool as well as these.
-pub fn close_empty_schema(schema: &mut Map<String, Value>) {
+// Called by this module's own tests only: carried from reflow2, where the listing is put together with it.
+#[allow(dead_code)]
+pub(crate) fn close_empty_schema(schema: &mut Map<String, Value>) {
     let no_properties = schema
         .get("properties")
         .and_then(Value::as_object)

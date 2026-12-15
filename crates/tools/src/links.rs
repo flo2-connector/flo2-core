@@ -75,7 +75,7 @@ pub struct EdgeQuery {
 /// `include_edges` as the caller gave it: `None` when it is off (left out, `false` or `null`), else the
 /// query and the reply budget the links are fitted to (the filter's `budget_chars`, or 30,000). The
 /// published input schema has already been checked, so anything else is a wrong argument.
-pub fn asked(include_edges: Option<&Json>) -> Result<Option<(EdgeQuery, usize)>, String> {
+pub(crate) fn asked(include_edges: Option<&Json>) -> Result<Option<(EdgeQuery, usize)>, String> {
     let filter = match include_edges {
         None | Some(Json::Null) | Some(Json::Bool(false)) => return Ok(None),
         Some(Json::Bool(true)) => {

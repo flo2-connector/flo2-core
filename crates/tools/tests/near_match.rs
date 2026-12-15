@@ -34,6 +34,14 @@ struct Fixture {
     open: Assembled,
 }
 
+/// A served tool that writes, by its name: its handler as the served list holds it, which is the one way in.
+fn writes(name: &str) -> fn(&Given<'_>, &mut graph::Batch) -> Answer {
+    match tools::served::find(name).map(|tool| tool.handler) {
+        Some(tools::served::Handler::Writes(handler)) => handler,
+        _ => panic!("`{name}` is not a served tool that writes"),
+    }
+}
+
 fn empty() -> Fixture {
     let store = store::Store::open(
         &store::Place::Memory,
@@ -95,7 +103,7 @@ impl Fixture {
             transport: tools::arguments::Transport::Session,
             session: Default::default(),
         };
-        match tools::on_kinds::requirement::add_requirement(&given, batch) {
+        match writes("add_requirement")(&given, batch) {
             Answer::Reply(Reply::Data(map)) => Ok(Value::Object(map)),
             Answer::Refusal(w)
             | Answer::BadArguments(w)

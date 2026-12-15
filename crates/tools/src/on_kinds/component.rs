@@ -12,7 +12,7 @@ use crate::served::Given;
 use kinds::component::{AddComponent, add};
 
 /// `add_component`.
-pub fn add_component(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn add_component(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: AddComponent = match decode("add_component", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

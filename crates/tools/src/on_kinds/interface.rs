@@ -12,7 +12,7 @@ use kinds::common::drawn::Drawn;
 use kinds::interface::{AddInterface, SetInterfaceSpec, add, set_spec};
 
 /// `add_interface`.
-pub fn add_interface(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn add_interface(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: AddInterface = match decode("add_interface", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -41,7 +41,7 @@ pub fn add_interface(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
 }
 
 /// `set_interface_spec`.
-pub fn set_interface_spec(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn set_interface_spec(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: SetInterfaceSpec = match decode("set_interface_spec", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

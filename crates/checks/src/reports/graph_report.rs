@@ -9,12 +9,14 @@
 //! What the handler adds beside the report (the checks digest in place of the whole list unless asked for, the open
 //! increments by id unless asked for, whether the program is current) is the handler's.
 
-pub mod allocation;
-pub mod coverage;
-pub mod granularity;
-pub mod markdown;
-pub mod maturity;
-pub mod surprises;
+pub(crate) mod allocation;
+pub(crate) mod coverage;
+pub(crate) mod granularity;
+pub(crate) mod markdown;
+pub(crate) mod maturity;
+pub(crate) mod surprises;
+
+pub use markdown::markdown;
 
 use graph::{Reader as _, View};
 use schema::names;

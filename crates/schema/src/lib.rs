@@ -501,7 +501,9 @@ pub struct FieldTerm {
 }
 
 /// The fields an `also_called` may name.
-pub const TERM_FIELDS: [&str; 4] = ["mathematics", "argument", "law", "science"];
+// Not read in flo2-core yet: kept from reflow2, where its own tests of the schema files read it.
+#[allow(dead_code)]
+pub(crate) const TERM_FIELDS: [&str; 4] = ["mathematics", "argument", "law", "science"];
 
 /// What tells a record type apart from the one it is confused with.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -597,7 +599,9 @@ impl Reading {
     /// The primitives the composition itself writes: every word of
     /// [`RELATION_PRIMITIVES`] that appears in it as a whole token (letters,
     /// digits, `_` and `-`), in vocabulary order. Empty with no composition.
-    pub fn composition_primitives(&self) -> Vec<&'static str> {
+    // Not read in flo2-core yet: kept from reflow2, where its own tests of the schema files read it.
+    #[allow(dead_code)]
+    pub(crate) fn composition_primitives(&self) -> Vec<&'static str> {
         let Some(text) = self.composition.as_deref() else {
             return Vec::new();
         };
@@ -712,7 +716,9 @@ pub struct ReadingSplit {
 }
 
 /// The primitive relations a reading may name.
-pub const RELATION_PRIMITIVES: [&str; 16] = [
+// Not read in flo2-core yet: kept from reflow2, where its own tests of the schema files read it.
+#[allow(dead_code)]
+pub(crate) const RELATION_PRIMITIVES: [&str; 16] = [
     "about",
     "before",
     "becomes",
@@ -732,7 +738,9 @@ pub const RELATION_PRIMITIVES: [&str; 16] = [
 ];
 
 /// What a property of a link can be, as a qualifier of the relation.
-pub const MODIFIER_KINDS: [&str; 18] = [
+// Not read in flo2-core yet: kept from reflow2, where its own tests of the schema files read it.
+#[allow(dead_code)]
+pub(crate) const MODIFIER_KINDS: [&str; 18] = [
     "confidence",
     "evidence",
     "identity",
@@ -754,10 +762,14 @@ pub const MODIFIER_KINDS: [&str; 18] = [
 ];
 
 /// The forms a reading takes.
-pub const READING_FORMS: [&str; 3] = ["primitive", "composite", "leftover"];
+// Not read in flo2-core yet: kept from reflow2, where its own tests of the schema files read it.
+#[allow(dead_code)]
+pub(crate) const READING_FORMS: [&str; 3] = ["primitive", "composite", "leftover"];
 
 /// Who says a reading is right.
-pub const READING_BASES: [&str; 2] = ["classified", "reviewed"];
+// Not read in flo2-core yet: kept from reflow2, where its own tests of the schema files read it.
+#[allow(dead_code)]
+pub(crate) const READING_BASES: [&str; 2] = ["classified", "reviewed"];
 
 // -----------------------------------------------------------------------------
 // The matching and extraction settings: read and kept as data, offered by no

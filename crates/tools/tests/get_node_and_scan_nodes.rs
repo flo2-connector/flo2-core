@@ -38,10 +38,11 @@ struct Fixture {
 
 fn empty() -> Fixture {
     let design = Design::in_memory(schema::the_schema(), "4444444444444444", "reads").unwrap();
-    let views = views::Views::register(&design, kinds::view_definitions()).unwrap();
+    let views =
+        views::Views::register(&design, kinds::common::definitions::view_definitions()).unwrap();
     let index = search::Search::attach(
         &design,
-        kinds::search_definitions(),
+        kinds::common::definitions::search_definitions(),
         &search::IndexPlace::Memory,
         views.clone(),
     )

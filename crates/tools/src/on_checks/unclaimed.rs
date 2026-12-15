@@ -10,7 +10,7 @@ use crate::answer::Answer;
 use crate::served::Given;
 
 /// `unclaimed_findings`: what a session's changes may have made false.
-pub fn unclaimed_findings(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn unclaimed_findings(given: &Given<'_>, view: &graph::View) -> Answer {
     let ids: Vec<&str> = given
         .args
         .get("change_event_ids")

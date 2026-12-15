@@ -109,7 +109,7 @@ fn compare(captured: &str) -> usize {
         let view = open.design().view();
         let found = findings(&view, open.views()).unwrap();
         assert!(found.not_computed.is_empty(), "{name}");
-        let ours = checks::cut_to_size(found.open, 10_000_000, checks::size::NARROW_WITH_SCOPE);
+        let ours = checks::cut_to_size(found.open, 10_000_000, checks::NARROW_WITH_SCOPE);
         let ours: Vec<Value> = ours
             .items
             .iter()

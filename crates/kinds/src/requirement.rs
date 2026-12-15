@@ -18,7 +18,7 @@ use schema::names;
 use search::Search;
 use serde::Deserialize;
 
-pub use crate::Refused;
+use crate::Refused;
 use crate::checked;
 use crate::common::drawn::Drawn;
 use crate::common::fields::{
@@ -44,7 +44,7 @@ pub(crate) const LANDING_STATUS: &str = "proposed";
 pub(crate) const FAILED_ROUTE: &str = "failed_route";
 
 /// Whether a record's properties say it is a failed route (reflow2's `is_failed_route`).
-pub fn is_failed_route(properties: &Properties) -> bool {
+pub(crate) fn is_failed_route(properties: &Properties) -> bool {
     properties.get("statement_kind").and_then(Value::as_str) == Some(FAILED_ROUTE)
 }
 

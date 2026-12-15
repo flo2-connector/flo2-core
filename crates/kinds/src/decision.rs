@@ -55,7 +55,7 @@ pub fn send(
 }
 
 pub mod acknowledge;
-pub mod add;
+pub(crate) mod add;
 pub use add::{AddDecision, DecisionAdded, add, landing_hint};
 
 /// Whether an accepted decision has withdrawn the record `id`, as of `view`'s commit.

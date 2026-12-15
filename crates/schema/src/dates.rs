@@ -89,7 +89,9 @@ pub fn today_utc() -> String {
 /// epoch: a name that sorts in time order and holds no colon, so it is safe as
 /// a file or folder name everywhere. Takes the time rather than reading the
 /// clock, like everything here.
-pub fn utc_stamp(secs: i64) -> String {
+// Called by this module's own tests only: kept with reflow2's `dates.rs`.
+#[allow(dead_code)]
+pub(crate) fn utc_stamp(secs: i64) -> String {
     let (days, rem) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
     format!(
         "{}T{:02}{:02}{:02}Z",

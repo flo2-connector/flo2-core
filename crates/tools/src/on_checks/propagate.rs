@@ -15,7 +15,7 @@ use serde_json::{Map, Value, json};
 
 use checks::reports::propagate::{
     BlastRadius, DEFAULT_DEPTH, NO_PRIOR_STATE, change_seeds, propagate_arriving,
-    propagate_from as walk, stale_wording::stale_edge_evidence,
+    propagate_from as walk, stale_edge_evidence,
 };
 
 use crate::answer::Answer;
@@ -98,7 +98,7 @@ impl Asked {
 }
 
 /// `propagate_from`: what a change to some records reaches.
-pub fn propagate_from(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn propagate_from(given: &Given<'_>, view: &graph::View) -> Answer {
     match answer(given, view) {
         Ok(a) => a,
         Err(e) => Answer::Failure(e.to_string()),

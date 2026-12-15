@@ -35,7 +35,7 @@ fn flag(given: &Given<'_>, field: &str) -> bool {
 }
 
 /// The handler of `describe_schema`.
-pub fn describe_schema(given: &Given<'_>, _view: &graph::View) -> Answer {
+pub(crate) fn describe_schema(given: &Given<'_>, _view: &graph::View) -> Answer {
     let budget = given
         .budget_chars
         .map(|b| usize::try_from(b).unwrap_or(usize::MAX));

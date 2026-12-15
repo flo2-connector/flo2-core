@@ -112,7 +112,9 @@ pub fn acknowledgement_id(id: &str) -> String {
 }
 
 /// The id of the question that records the finding `id` was put to someone: `question:` and the id without `gap:`.
-pub fn asked_question_id(id: &str) -> String {
+// Called by this module's own test only: `kinds`, which may not use `checks`, makes the id with its own copy.
+#[allow(dead_code)]
+pub(crate) fn asked_question_id(id: &str) -> String {
     format!("question:{}", id.strip_prefix("gap:").unwrap_or(id))
 }
 

@@ -145,7 +145,7 @@ fn record(batch: &mut graph::Batch, items: &[ToRecord]) -> Result<(), kinds::Ref
 }
 
 /// `reconcile_artifacts`.
-pub fn reconcile_artifacts(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn reconcile_artifacts(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: ReconcileArtifacts = match decode("reconcile_artifacts", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -231,7 +231,7 @@ struct ReconcileVerification {
 
 /// `reconcile_verification`. A run of nothing is answered, as reflow2 answers it: nothing is refused here. The
 /// reply is not cut to size (detailed design 14, choice E12).
-pub fn reconcile_verification(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn reconcile_verification(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: ReconcileVerification = match decode("reconcile_verification", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -293,7 +293,7 @@ struct CoverageReport {
 
 /// `coverage_report`. It reads and writes nothing: the sweep is the caller's and is not kept. An empty sweep is
 /// answered, as reflow2 answers it, and the reply is not cut to size (detailed design 14, choice E12).
-pub fn coverage_report(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn coverage_report(given: &Given<'_>, view: &graph::View) -> Answer {
     let args: CoverageReport = match decode("coverage_report", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

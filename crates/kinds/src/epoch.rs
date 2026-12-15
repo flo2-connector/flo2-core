@@ -315,7 +315,9 @@ fn written(
 }
 
 /// The kinds of release unit, in reflow2's order.
-pub const UNIT_TYPES: &[&str] = &[
+// Not read yet: kept from reflow2; the schema files hold the same list for the write's check.
+#[allow(dead_code)]
+pub(crate) const UNIT_TYPES: &[&str] = &[
     "container",
     "package",
     "binary",

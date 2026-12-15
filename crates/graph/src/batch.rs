@@ -264,7 +264,9 @@ impl Batch {
     }
 
     /// Put a stop signal around the batch's streams.
-    pub fn set_stop(&mut self, stop: StopSignal) {
+    // Not called yet: nothing puts a stop signal around a batch.
+    #[allow(dead_code)]
+    pub(crate) fn set_stop(&mut self, stop: StopSignal) {
         self.stop = Some(stop);
     }
 

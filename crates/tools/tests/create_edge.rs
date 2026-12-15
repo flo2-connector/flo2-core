@@ -19,13 +19,30 @@ struct Fixture {
     index: search::Search,
 }
 
+/// A served tool that reads, by its name: its handler as the served list holds it, which is the one way in.
+fn reads(name: &str) -> fn(&Given<'_>, &graph::View) -> Answer {
+    match tools::served::find(name).map(|tool| tool.handler) {
+        Some(tools::served::Handler::Reads(handler)) => handler,
+        _ => panic!("`{name}` is not a served tool that reads"),
+    }
+}
+
+/// A served tool that writes, by its name: its handler as the served list holds it, which is the one way in.
+fn writes(name: &str) -> fn(&Given<'_>, &mut graph::Batch) -> Answer {
+    match tools::served::find(name).map(|tool| tool.handler) {
+        Some(tools::served::Handler::Writes(handler)) => handler,
+        _ => panic!("`{name}` is not a served tool that writes"),
+    }
+}
+
 fn fixture() -> Fixture {
     let design =
         Design::in_memory(schema::the_schema(), "5555555555555555", "create_edge").unwrap();
-    let views = views::Views::register(&design, kinds::view_definitions()).unwrap();
+    let views =
+        views::Views::register(&design, kinds::common::definitions::view_definitions()).unwrap();
     let index = search::Search::attach(
         &design,
-        kinds::search_definitions(),
+        kinds::common::definitions::search_definitions(),
         &search::IndexPlace::Memory,
         views.clone(),
     )
@@ -89,7 +106,7 @@ impl Fixture {
             .design
             .batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
             .unwrap();
-        let answer = tools::on_links::create_edge(&given, &mut batch);
+        let answer = writes("create_edge")(&given, &mut batch);
         if answer.commits() {
             batch.commit().unwrap();
         } else {
@@ -111,7 +128,7 @@ impl Fixture {
             transport: tools::arguments::Transport::Session,
             session: Default::default(),
         };
-        data(tools::on_graph::get_node(&given, &self.design.view()))
+        data(reads("get_node")(&given, &self.design.view()))
     }
 
     fn commit(&self) -> graph::CommitNumber {

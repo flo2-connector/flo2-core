@@ -8,7 +8,7 @@ use crate::answer::Answer;
 use crate::served::Given;
 
 /// `closure_report`: does the design close, against the threshold its owner declared?
-pub fn closure_report(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn closure_report(given: &Given<'_>, view: &graph::View) -> Answer {
     match report_of(view, given.views) {
         Ok(r) => match serde_json::to_value(&r) {
             Ok(v) => Answer::data(v),

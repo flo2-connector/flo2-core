@@ -9,7 +9,7 @@ use crate::served::Given;
 use kinds::constraint::{AddConstraint, LOOP_HINT, add};
 
 /// `add_constraint`.
-pub fn add_constraint(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn add_constraint(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: AddConstraint = match decode("add_constraint", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

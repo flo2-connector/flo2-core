@@ -17,7 +17,7 @@ use kinds::requirement::{
 };
 
 /// `add_requirement`.
-pub fn add_requirement(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn add_requirement(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: AddRequirement = match decode("add_requirement", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -45,7 +45,7 @@ pub fn add_requirement(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
 }
 
 /// `set_requirement_status`.
-pub fn set_requirement_status(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn set_requirement_status(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: SetRequirementStatus = match decode("set_requirement_status", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -63,7 +63,7 @@ pub fn set_requirement_status(given: &Given<'_>, batch: &mut graph::Batch) -> An
 }
 
 /// `set_requirement_lineage`.
-pub fn set_requirement_lineage(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn set_requirement_lineage(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: SetRequirementLineage = match decode("set_requirement_lineage", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

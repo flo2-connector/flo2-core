@@ -28,16 +28,20 @@
 //! the line that no real result ever came back and to `repair_report` on the repairs line were left out until
 //! build 5 steps 10, 13 and 15 served them, and are reflow2's again.
 
-pub mod awaiting;
-pub mod confirm;
-pub mod follow_ups;
-pub mod kept_record;
-pub mod lens;
-pub mod loop_closure;
-pub mod open_increments;
-pub mod owed;
-pub mod recency;
-pub mod repair;
+pub(crate) mod awaiting;
+pub(crate) mod confirm;
+pub(crate) mod follow_ups;
+pub(crate) mod kept_record;
+pub(crate) mod lens;
+pub(crate) mod loop_closure;
+pub(crate) mod open_increments;
+pub(crate) mod owed;
+pub(crate) mod recency;
+pub(crate) mod repair;
+
+pub use lens::{lens_field, reader_lens};
+pub use open_increments::{OPEN_INCREMENTS_LISTED, open_increments};
+pub use recency::{digest, invalidated_verifications, needing_attention};
 
 use schema::names;
 use std::collections::{BTreeSet, HashSet};
@@ -57,7 +61,7 @@ use crate::run::{Until, run_checks, set_acknowledged_apart};
 use awaiting::{AwaitingKind, AwaitingWord};
 use follow_ups::FollowUp;
 use loop_closure::{LoopClosure, LoopClosureState};
-use open_increments::{OPEN_INCREMENTS_LISTED, OpenIncrements};
+use open_increments::OpenIncrements;
 use owed::{OwedComputation, RestingOnStale};
 use recency::VerificationRecency;
 use repair::RepairLine;

@@ -431,9 +431,8 @@ pub fn add_change_event(
     mut args: AddChangeEvent,
     nulled: &[String],
 ) -> Result<ChangeAdded, Refused> {
-    use crate::artifact::checksums::{
-        Accept, Checksums, SetChecksums, rejected_words, set_artifact_checksums,
-    };
+    use crate::artifact::checksums::{Accept, Checksums, SetChecksums, set_artifact_checksums};
+    use crate::common::bulk::rejected_words;
     let nulled: Vec<String> = nulled
         .iter()
         .filter(|k| *k != "checksums")

@@ -30,7 +30,7 @@ use crate::common::fields::{
 pub const LINK_LOOP_HINT: &str = "loop: as-built moved — reconcile_artifacts confirms the design still describes \
      what's on disk; loop_status says what else is owed";
 
-pub use schema::hints::{REALIZES_TARGETS, realizes_target_hint};
+use schema::hints::realizes_target_hint;
 
 fn check(record_type: &str, set: &Properties) -> Result<(), Refused> {
     let schema = schema::the_schema();

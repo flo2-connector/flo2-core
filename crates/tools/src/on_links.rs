@@ -123,7 +123,7 @@ fn below(e: &GraphError) -> bool {
 }
 
 /// The handler.
-pub fn create_edge(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn create_edge(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let (Some(edge_type), Some(from_id), Some(to_id)) = (
         text(given, "edge_type"),
         text(given, "from_id"),

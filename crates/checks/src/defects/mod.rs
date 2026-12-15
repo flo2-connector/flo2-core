@@ -11,17 +11,17 @@
 //! over, which only `detect_defects` reports (interface 10, rule 7). Brought over in two parts (decided 2026-12-13):
 //! the record checks, then the four that read the design's networks. [`ALL`] lists all eleven in reflow2's order.
 
-pub mod circular_dependency;
-pub mod contradiction;
-pub mod dangling_reference;
-pub mod dead_end;
-pub mod duplicate;
-pub mod orphan_node;
-pub mod refused_by_schema;
-pub mod single_point_of_failure;
-pub mod unresolved_setup;
-pub mod unthreaded_cluster;
-pub mod untriaged_report;
+pub(crate) mod circular_dependency;
+pub(crate) mod contradiction;
+pub(crate) mod dangling_reference;
+pub(crate) mod dead_end;
+pub(crate) mod duplicate;
+pub(crate) mod orphan_node;
+pub(crate) mod refused_by_schema;
+pub(crate) mod single_point_of_failure;
+pub(crate) mod unresolved_setup;
+pub(crate) mod unthreaded_cluster;
+pub(crate) mod untriaged_report;
 
 mod common;
 mod structure;

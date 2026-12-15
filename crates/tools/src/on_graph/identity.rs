@@ -19,7 +19,7 @@ use crate::answer::Answer;
 use crate::served::Given;
 
 /// The handler of `design_identity`.
-pub fn design_identity(given: &Given<'_>, batch: &mut Batch) -> Answer {
+pub(crate) fn design_identity(given: &Given<'_>, batch: &mut Batch) -> Answer {
     let label = match given.args.get("label") {
         Some(Value::String(label)) => {
             batch.set_name(label.clone());

@@ -110,7 +110,7 @@ pub fn not_found(record_type: &str, id: &str) -> String {
 
 /// Whether `id` is in a line of reasoning (reflow2's `is_in_a_line_of_reasoning`): a step concludes it, it is a
 /// premise of something, or it states its kind of statement or that it is taken as given.
-pub fn in_a_line_of_reasoning<R: graph::Reader + ?Sized>(
+pub(crate) fn in_a_line_of_reasoning<R: graph::Reader + ?Sized>(
     reader: &R,
     record: &Record,
 ) -> Result<bool, GraphError> {

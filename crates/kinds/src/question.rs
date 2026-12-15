@@ -141,7 +141,7 @@ pub(crate) fn own_question_id(question: &str) -> String {
 
 /// The id of the question that records a gap was put to someone, derived from the gap's id (reflow2's
 /// `asked_question_id`).
-pub fn asked_question_id(gap_id: &str) -> String {
+pub(crate) fn asked_question_id(gap_id: &str) -> String {
     format!("question:{}", gap_id.strip_prefix("gap:").unwrap_or(gap_id))
 }
 

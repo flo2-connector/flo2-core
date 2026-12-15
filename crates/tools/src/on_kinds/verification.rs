@@ -14,7 +14,7 @@ use crate::served::Given;
 use kinds::verification::{AddVerification, SetVerificationStatus, add, set_status};
 
 /// `add_verification`.
-pub fn add_verification(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn add_verification(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: AddVerification = match decode("add_verification", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
@@ -36,7 +36,7 @@ pub fn add_verification(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
 }
 
 /// `set_verification_status`.
-pub fn set_verification_status(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+pub(crate) fn set_verification_status(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     let args: SetVerificationStatus = match decode("set_verification_status", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,

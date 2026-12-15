@@ -264,3 +264,44 @@ For step 4.
 - Only `exchange` opens an import batch (read from the crates' sources).
 - Writing a record with a paired property writes its link; putting that link directly is refused where it
   disagrees with the property and writes nothing where it agrees; deleting it directly is refused.
+
+## 9. The names in the code
+
+Every name `graph` makes public, beside what it belongs to in this document, but for two groups stated where they
+belong: the names of a kind's rules are in [interface 4](04-a-kinds-rules.md), section 11, and the names of the
+list of changes and its consumers in [interface 5](05-list-of-changes.md), section 10. A test reads these sections
+and fails when they and the module's public names differ, either way (`crates/host/tests/public_names.rs`; `graph`
+came under it on 2026-12-15). A name that is in none of the three is private to the module. Each name has one path.
+Changing what `graph` offers means changing these tables in the same pull request.
+
+A module above `graph` may not use `schema` or `store` itself (the module rule), so `graph` hands on what its own
+asks are worded in: a value and a property map, the date and hash helpers, and the two things a store is opened
+with.
+
+| What it belongs to | Names in `graph` |
+|---|---|
+| An open design (section 2) | `graph::Design` |
+| Opening a design: on a store at a place, on a store already open, and in memory for tests (section 3) | `graph::Design::open`, `graph::Design::from_store`, `graph::Design::in_memory` |
+| What a design's store is opened with: the eight key spaces, and `store`'s own place and way of opening, handed on | `graph::key_spaces`, `graph::Place`, `graph::OpenMode` |
+| Closing a design and handing its store back | `graph::Design::into_store` |
+| Asked of an open design: a read view, a write batch, an import batch, its identity (section 3) | `graph::Design::view`, `graph::Design::batch`, `graph::Design::import_batch`, `graph::Design::identity`, `graph::Identity`, `graph::Identity::new` |
+| The number of the design's last commit | `graph::Design::commit_number` |
+| For the checks that count: what the store reports of itself, how many batches were opened, and a clock a test sets | `graph::Design::store_stats`, `graph::Design::batches_opened`, `graph::Design::set_clock`, `graph::Clock`, `graph::format_stamp_time` |
+| A record, a link, and what their properties are made of (`schema`'s own, handed on; `props` writes a property map out) | `graph::Record`, `graph::Link`, `graph::Properties`, `graph::Value`, `graph::props` |
+| `schema`'s date and hash helpers, handed on | `graph::dates`, `graph::fnv1a` |
+| A commit number | `graph::CommitNumber`, `graph::CommitNumber::ZERO`, `graph::CommitNumber::new`, `graph::CommitNumber::get` |
+| A read view, and every read ask of section 3, answered alike by a view and a batch | `graph::View`, `graph::Reader` |
+| A stream of records or links, one record by its id alone, and a record read in full with what its read rules added | `graph::Stream`, `graph::ById`, `graph::ById::one`, `graph::Reading` |
+| A record's stamps: the reserved names, the times, and whether they were written here or came with an import | `graph::Stamps`, `graph::StampOrigin`, `graph::STAMP_CREATED`, `graph::STAMP_CHANGED`, `graph::STAMP_NAMES` |
+| A record's content hash | `graph::content_hash` |
+| A read counter, put around a view or a batch (section 3) | `graph::ReadCounter`, `graph::ReadCounter::new`, `graph::ReadCounter::get`, `graph::ReadCounter::total`, `graph::ReadKind`, `graph::View::with_counter`, `graph::Batch::set_counter` |
+| A stop signal, put around a view (nothing puts one around a batch yet, so that ask is private to `graph`) | `graph::StopSignal`, `graph::StopSignal::new`, `graph::StopSignal::raise`, `graph::StopSignal::is_raised`, `graph::View::with_stop`, `graph::View::is_stopped` |
+| A write batch, and the writer's facts an ordinary one is opened with (interface 9) | `graph::Batch`, `graph::WriterFacts`, `graph::WriterFacts::nobody`, `graph::Established`, `graph::Batch::writer_facts` |
+| Put, change and delete a record | `graph::Batch::put_record`, `graph::Expect`, `graph::Batch::change_record`, `graph::Batch::delete_record`, `graph::WriteOutcome` |
+| Put and delete a link, and whether a link would be refused as a paired copy | `graph::Batch::put_link`, `graph::Batch::delete_link`, `graph::Batch::paired_link_refusal` |
+| Mark a point and go back to it | `graph::Batch::mark`, `graph::Mark`, `graph::Batch::go_back` |
+| Commit and discard | `graph::Batch::commit`, `graph::Receipt`, `graph::Batch::discard` |
+| The view the batch writes over, the records it named, and setting the design's name | `graph::Batch::view_before_writes`, `graph::Batch::records_named`, `graph::Batch::set_name` |
+| An import batch only (section 4, rules 6, 7 and 13): an imported record and link with the times they bring, the design's id taken from the file, and what the import met | `graph::Batch::put_imported_record`, `graph::Batch::put_imported_link`, `graph::ImportedTimes`, `graph::ImportWrite`, `graph::Batch::set_id`, `graph::Batch::import_report`, `graph::ImportReport`, `graph::ImportFault` |
+| Hidden characters removed from text, for stage 3 of the call path ([interface 7](07-a-tool.md), section 4) and the import's count of them ([interface 11](11-the-import-and-export-file.md), section 4, rule 7); kept as reflow2 has it ([detailed design 3](../detailed-design/03-graph.md)) | `graph::sanitize_text`, `graph::SanitizeReport`, `graph::SanitizeReport::total`, `graph::SanitizeReport::is_clean`, `graph::SanitizeReport::merge`, `graph::SanitizeReport::describe` |
+| A failure (section 5), and a kind's refusal in its own words | `graph::GraphError`, `graph::GraphError::refused` |

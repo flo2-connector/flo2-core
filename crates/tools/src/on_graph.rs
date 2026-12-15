@@ -62,7 +62,7 @@ fn bounded(reply: Value, budget_chars: Option<u64>) -> Answer {
 }
 
 /// The handler of `get_node`.
-pub fn get_node(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn get_node(given: &Given<'_>, view: &graph::View) -> Answer {
     let id = match given.args.get("id").or_else(|| given.args.get("node_id")) {
         Some(Value::String(id)) => id.clone(),
         _ => return Answer::BadArguments("`get_node` needs `id`.".into()),
@@ -223,7 +223,7 @@ fn absent_of_type(view: &graph::View, node_type: &str, id: &str, edges_asked: bo
 /// "reads do not grow with the size of the design" found on 2026-12-07. With `level`, the type is read through
 /// and only the page is kept (detailed design 11, choice L4: one of the two counted reads of a whole type; its
 /// limit is set by measurement, and is not set yet).
-pub fn scan_nodes(given: &Given<'_>, view: &graph::View) -> Answer {
+pub(crate) fn scan_nodes(given: &Given<'_>, view: &graph::View) -> Answer {
     let Some(node_type) = given.args.get("node_type").and_then(Value::as_str) else {
         return Answer::BadArguments("`scan_nodes` needs `node_type`.".into());
     };

@@ -131,7 +131,7 @@ fn shaped(given: &Given<'_>, link: graph::Link) -> Value {
 }
 
 /// The handler of `create_edges`.
-pub fn create_edges(given: &Given<'_>, batch: &mut Batch) -> Answer {
+pub(crate) fn create_edges(given: &Given<'_>, batch: &mut Batch) -> Answer {
     let items = match items(given) {
         Ok(items) => items,
         Err(words) => return Answer::BadArguments(words),
@@ -214,7 +214,7 @@ pub fn create_edges(given: &Given<'_>, batch: &mut Batch) -> Answer {
 }
 
 /// The handler of `delete_edge`.
-pub fn delete_edge(given: &Given<'_>, batch: &mut Batch) -> Answer {
+pub(crate) fn delete_edge(given: &Given<'_>, batch: &mut Batch) -> Answer {
     let (Some(edge_type), Some(from_id), Some(to_id)) = (
         text(given, "edge_type"),
         text(given, "from_id"),
