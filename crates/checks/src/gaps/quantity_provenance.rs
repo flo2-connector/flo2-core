@@ -18,7 +18,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The quantity-provenance check.
 #[derive(Debug)]
-pub struct QuantityProvenance;
+pub(crate) struct QuantityProvenance;
 
 /// What the sweep read (reflow2's `QuantityProvenanceSweep`).
 #[derive(Default)]

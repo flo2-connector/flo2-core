@@ -19,7 +19,7 @@ use graph::{
 use crate::common::owners_word::{list_of_strings, normalize, role_date_key, role_via_key};
 
 /// The rule's name.
-pub const ACTING_RULE: &str = "the acting agent is recorded beside the person";
+pub(crate) const ACTING_RULE: &str = "the acting agent is recorded beside the person";
 
 /// The link from an agent to the person it acts for.
 pub const ACTS_FOR: &str = "ACTS_FOR";
@@ -29,7 +29,7 @@ const ROUTE: &str = "request";
 
 /// After an author link is put: stamp the agent beside each role the write added or re-dated, and draw the agent as
 /// acting for the person if it is not yet.
-pub fn record_the_agent(
+pub(crate) fn record_the_agent(
     batch: &mut Batch,
     written: &Written,
     facts: &WriterFacts,
@@ -103,7 +103,11 @@ pub fn record_the_agent(
 
 /// Draw the agent as acting for the person, if it is not yet (reflow2's `record_acts_for`): the first route that drew
 /// it is kept. Also drawn by `answer_question`, for an answer given through an agent.
-pub fn draw_acts_for(batch: &mut Batch, agent: &str, person: &str) -> Result<(), GraphError> {
+pub(crate) fn draw_acts_for(
+    batch: &mut Batch,
+    agent: &str,
+    person: &str,
+) -> Result<(), GraphError> {
     if batch.link(ACTS_FOR, agent, person)?.is_none() {
         batch.put_link(
             ACTS_FOR,

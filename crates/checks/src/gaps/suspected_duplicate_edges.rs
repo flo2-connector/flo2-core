@@ -14,7 +14,7 @@ use crate::shared::SharedResult;
 
 /// The suspected-duplicate-links check.
 #[derive(Debug)]
-pub struct SuspectedDuplicateEdges;
+pub(crate) struct SuspectedDuplicateEdges;
 
 impl Check for SuspectedDuplicateEdges {
     fn name(&self) -> &'static str {

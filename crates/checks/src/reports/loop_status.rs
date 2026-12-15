@@ -62,9 +62,9 @@ use recency::VerificationRecency;
 use repair::RepairLine;
 
 /// How many open breaches the answer lists; the count is the whole.
-pub const BREACHES_LISTED: usize = 20;
+pub(crate) const BREACHES_LISTED: usize = 20;
 /// How many owed outputs, and records resting on them, the answer lists; the counts are the whole.
-pub const OWED_LISTED: usize = 20;
+pub(crate) const OWED_LISTED: usize = 20;
 
 /// What a section's call says when no other served call computes it.
 const NO_OTHER_CALL: &str =

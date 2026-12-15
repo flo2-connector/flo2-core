@@ -16,7 +16,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The prohibitions-in-prose check.
 #[derive(Debug)]
-pub struct ProhibitionsInProse;
+pub(crate) struct ProhibitionsInProse;
 
 /// The phrases read as a standing prohibition.
 const PROHIBITION_PHRASES: [&str; 6] = [

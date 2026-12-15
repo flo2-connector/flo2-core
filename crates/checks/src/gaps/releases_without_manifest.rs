@@ -14,7 +14,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The releases-without-a-manifest check.
 #[derive(Debug)]
-pub struct ReleasesWithoutManifest;
+pub(crate) struct ReleasesWithoutManifest;
 
 impl Check for ReleasesWithoutManifest {
     fn name(&self) -> &'static str {

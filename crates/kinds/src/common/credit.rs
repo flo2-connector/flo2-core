@@ -16,7 +16,7 @@ use crate::common::owners_word::{authored_by, require_contributor};
 
 /// The record types a write is never credited on (reflow2's `NOT_CREDITED`): a snapshot is the machine's, and a
 /// contributor is the person.
-pub const NOT_CREDITED: [&str; 2] = ["Snapshot", "Contributor"];
+pub(crate) const NOT_CREDITED: [&str; 2] = ["Snapshot", "Contributor"];
 
 /// reflow2's words when the person a write is for cannot be recorded (`writes_for_refusal`).
 ///

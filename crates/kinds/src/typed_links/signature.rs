@@ -25,7 +25,7 @@ pub const AUTHORED_BY: &str = "AUTHORED_BY";
 pub const SIGNATURE_RULE: &str = "a signature is the caller's own";
 
 /// The rule refusing the removal of someone else's author link.
-pub const REMOVAL_RULE: &str = "a signature is withdrawn only by its signer";
+pub(crate) const REMOVAL_RULE: &str = "a signature is withdrawn only by its signer";
 
 /// How the caller was established, in reflow2's words for a trusted gateway.
 const BY_THE_GATEWAY: &str =
@@ -63,7 +63,7 @@ fn signed_for_another(me: &str, named: &str, roles: &[String], from: &str) -> St
 
 /// Before an author link is put (reflow2's `check_signature_write`): with a caller established, the link must name
 /// the caller, or be rewritten exactly as it is stored.
-pub fn check_write(batch: &Batch, put: &LinkPut<'_>) -> Result<(), GraphError> {
+pub(crate) fn check_write(batch: &Batch, put: &LinkPut<'_>) -> Result<(), GraphError> {
     let Some(me) = caller(put.facts) else {
         return Ok(());
     };
@@ -88,7 +88,7 @@ pub fn check_write(batch: &Batch, put: &LinkPut<'_>) -> Result<(), GraphError> {
 
 /// Before an author link is deleted (reflow2's `check_signature_removal`): with a caller established, only the
 /// caller's own may go.
-pub fn check_removal(_: &Batch, link: &Link, facts: &WriterFacts) -> Result<(), GraphError> {
+pub(crate) fn check_removal(_: &Batch, link: &Link, facts: &WriterFacts) -> Result<(), GraphError> {
     let Some(me) = caller(facts) else {
         return Ok(());
     };

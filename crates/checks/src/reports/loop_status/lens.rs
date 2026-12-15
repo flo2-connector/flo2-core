@@ -57,7 +57,7 @@ pub fn reader_lens(view: &View) -> Result<ReaderLens, ChecksError> {
 }
 
 /// The sentence on the lens (reflow2's `lens_line`).
-pub fn lens_line(lens: &ReaderLens) -> String {
+pub(crate) fn lens_line(lens: &ReaderLens) -> String {
     let rule = "Speak the reader's domain, never reflow2's — say what it MEANS for their design, \
                 and keep their own field's words (a systems engineer wants `requirement` and \
                 `verification`; someone who knows livestock or baseball wants theirs). This is a \

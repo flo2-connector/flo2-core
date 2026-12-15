@@ -12,7 +12,7 @@ use crate::gaps::common::out_of;
 
 /// The dead-end check.
 #[derive(Debug)]
-pub struct DeadEnd;
+pub(crate) struct DeadEnd;
 
 const REPAIR: &str = "No mechanical repair. Wiring this component to something \
                       would invent a coupling; whether it is genuinely standalone \

@@ -20,7 +20,7 @@ const MAX_PASSES_PER_LEVEL: usize = 100;
 
 /// A partition of a network's records into communities.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Communities {
+pub(crate) struct Communities {
     /// Each record's community, by its index in the network, numbered from 0 by the community's first member.
     pub labels: Vec<usize>,
     /// How many communities there are.
@@ -32,7 +32,7 @@ pub struct Communities {
 /// The design network's links weighted by how many links join each pair: each record's neighbours by index, in
 /// order, each with the number of links of a coupling type between the two, either way (reflow2's
 /// `GraphBuilder::add_edge` at weight 1, summed). A link whose two ends are one record is dropped.
-pub fn weighted_links(
+pub(crate) fn weighted_links(
     view: &View,
     net: &Network,
     coupling_types: &[String],
@@ -63,7 +63,7 @@ pub fn weighted_links(
 
 /// The communities of a network given as each node's weighted neighbours, sorted by neighbour, no node its own
 /// neighbour, every weight at least 0, at `resolution` (reflow2's `leiden`).
-pub fn leiden(graph: &[Vec<(usize, f64)>], resolution: f64) -> Communities {
+pub(crate) fn leiden(graph: &[Vec<(usize, f64)>], resolution: f64) -> Communities {
     let n = graph.len();
     if n == 0 {
         return Communities {

@@ -15,14 +15,17 @@ use crate::gaps::common::text;
 use crate::shared::live_records;
 
 /// The change types that are repairs.
-pub const REPAIR_CHANGE_TYPES: &[&str] = &["defect_fix", "test_failure_fix"];
+pub(crate) const REPAIR_CHANGE_TYPES: &[&str] = &["defect_fix", "test_failure_fix"];
 
 /// The property a fix that answered no finding carries.
-pub const ANSWERED_NONE: &str = "answered_none";
+pub(crate) const ANSWERED_NONE: &str = "answered_none";
 
 /// The live repairs that name no finding they answered: no INVALIDATES out of them, no `answered_none`, and no
 /// change of theirs accepted as a new baseline, in order of id.
-pub fn fixes_answering_nothing(view: &View, views: &Views) -> Result<Vec<String>, ChecksError> {
+pub(crate) fn fixes_answering_nothing(
+    view: &View,
+    views: &Views,
+) -> Result<Vec<String>, ChecksError> {
     let mut out = Vec::new();
     for ev in live_records(view, views, "ChangeEvent")? {
         let change_type = text(&ev.properties, "change_type").unwrap_or("");

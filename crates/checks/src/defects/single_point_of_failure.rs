@@ -20,7 +20,7 @@ use crate::gaps::common::{out_of, text};
 
 /// The single-point-of-failure check.
 #[derive(Debug)]
-pub struct SinglePointOfFailure;
+pub(crate) struct SinglePointOfFailure;
 
 impl DefectCheck for SinglePointOfFailure {
     fn name(&self) -> &'static str {

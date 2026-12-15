@@ -31,7 +31,7 @@ impl Until {
     }
 
     /// Whether the time is used.
-    pub fn is_past(&self) -> bool {
+    pub(crate) fn is_past(&self) -> bool {
         self.0.is_some_and(|at| Instant::now() >= at)
     }
 }

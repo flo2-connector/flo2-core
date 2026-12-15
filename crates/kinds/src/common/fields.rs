@@ -30,7 +30,7 @@ impl Required {
 }
 
 /// Read each required text field from the call, else from `stored` (reflow2's `RequiredFields::str`).
-pub fn required_text(stored: Option<&Record>, given: &[(&str, Option<&str>)]) -> Required {
+pub(crate) fn required_text(stored: Option<&Record>, given: &[(&str, Option<&str>)]) -> Required {
     let mut out = Required::default();
     for (name, value) in given {
         let held = value.map(str::to_string).or_else(|| {
@@ -52,7 +52,7 @@ pub fn required_text(stored: Option<&Record>, given: &[(&str, Option<&str>)]) ->
 
 /// reflow2's refusal of a null on a required field (`RequiredFields::refuse_nulled`): `required` in the order the
 /// constructor reads them, `nulled` the fields the call sent as null.
-pub fn refuse_nulled_required(
+pub(crate) fn refuse_nulled_required(
     record_type: &str,
     required: &[&str],
     nulled: &[String],
@@ -75,7 +75,7 @@ pub fn refuse_nulled_required(
 }
 
 /// reflow2's refusal when a field required to create is missing (`RequiredFields::finish`).
-pub fn required_to_create(record_type: &str, id: &str, missing: &[&str]) -> String {
+pub(crate) fn required_to_create(record_type: &str, id: &str, missing: &[&str]) -> String {
     let named = missing
         .iter()
         .map(|f| format!("`{f}`"))
@@ -159,7 +159,7 @@ pub fn source_note<R: graph::Reader + ?Sized>(
 
 /// A list of names as reflow2's `set_optional_lists` stores it: each trimmed, sorted, once. An empty name is
 /// refused in its words; `[]` stores an empty list.
-pub fn list_of_names(field: &str, items: &[String]) -> Result<Value, String> {
+pub(crate) fn list_of_names(field: &str, items: &[String]) -> Result<Value, String> {
     if items.iter().any(|x| x.trim().is_empty()) {
         return Err(format!(
             "`{field}` holds an empty name; give each entry, or leave `{field}` out"
@@ -196,7 +196,7 @@ pub fn revise_or_create(
 
 /// Why a null could not unset a field.
 #[derive(Debug, Clone, PartialEq)]
-pub enum NotUnset {
+pub(crate) enum NotUnset {
     /// Refused in reflow2's words.
     Refusal(String),
     /// `graph` failed or refused.
@@ -226,7 +226,7 @@ fn status_setter(record_type: &str) -> Option<&'static str> {
 /// read: a null on anything else means the argument was left out. A property the schema keeps ADDITIVE, and
 /// `status`, are refused in reflow2's words; a required one is refused by `graph`. Answers every nulled property of
 /// the type, stored or not, as reflow2's `unset` reply field names them.
-pub fn unset_nulled(
+pub(crate) fn unset_nulled(
     batch: &mut Batch,
     record_type: &str,
     id: &str,

@@ -18,7 +18,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The unverified-capabilities check.
 #[derive(Debug)]
-pub struct UnverifiedCapabilities;
+pub(crate) struct UnverifiedCapabilities;
 
 impl Check for UnverifiedCapabilities {
     fn name(&self) -> &'static str {

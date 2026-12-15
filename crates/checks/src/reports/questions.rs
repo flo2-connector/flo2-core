@@ -80,7 +80,10 @@ pub struct AskedRecord {
 
 /// The ids of the open findings: every finding the gap checks raise that no accepted acknowledgement answers
 /// (reflow2's `detect_gaps`).
-pub fn open_finding_ids(view: &View, views: &Views) -> Result<BTreeSet<String>, ChecksError> {
+pub(crate) fn open_finding_ids(
+    view: &View,
+    views: &Views,
+) -> Result<BTreeSet<String>, ChecksError> {
     let found = run_checks(view, views, crate::gaps::ALL, Until::none(), "detect_gaps")?;
     let apart = set_acknowledged_apart(view, found.findings)?;
     Ok(apart.open.into_iter().map(|f| f.id).collect())
@@ -99,7 +102,7 @@ pub fn open_questions_for(
 
 /// The open questions, given which findings are still open (reflow2's `open_questions_among`): in order of id, or,
 /// for one addressee, as the batch they travel in (batch, then number, then id; a question in no batch last).
-pub fn open_questions_among(
+pub(crate) fn open_questions_among(
     view: &View,
     views: &Views,
     still_open: &BTreeSet<String>,

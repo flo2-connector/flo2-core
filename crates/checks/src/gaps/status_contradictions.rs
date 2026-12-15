@@ -13,7 +13,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The status-contradictions check.
 #[derive(Debug)]
-pub struct StatusContradictions;
+pub(crate) struct StatusContradictions;
 
 impl Check for StatusContradictions {
     fn name(&self) -> &'static str {

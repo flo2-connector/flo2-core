@@ -50,7 +50,7 @@ impl Handoff {
     }
 
     /// The type of the record the sending design hands over: a decision for `derived`, else a requirement.
-    pub fn sent_type(self) -> &'static str {
+    pub(crate) fn sent_type(self) -> &'static str {
         match self {
             Handoff::Derived => crate::decision::DECISION,
             Handoff::Moved | Handoff::Piece => REQUIREMENT,

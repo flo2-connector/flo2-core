@@ -14,7 +14,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The unrealized-capabilities check.
 #[derive(Debug)]
-pub struct UnrealizedCapabilities;
+pub(crate) struct UnrealizedCapabilities;
 
 impl Check for UnrealizedCapabilities {
     fn name(&self) -> &'static str {

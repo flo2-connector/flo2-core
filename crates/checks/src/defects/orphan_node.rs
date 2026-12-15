@@ -19,7 +19,7 @@ use crate::reports::gaps::parks_route;
 
 /// The orphan check.
 #[derive(Debug)]
-pub struct OrphanNode;
+pub(crate) struct OrphanNode;
 
 /// The links that record a file's history, not what it is for.
 const ARTIFACT_BOOKKEEPING: &[&str] = &["INCLUDES", "CHANGED", "YIELDED", "AT_EPOCH"];

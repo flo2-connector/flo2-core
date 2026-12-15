@@ -74,7 +74,7 @@ pub struct RestingOnStale {
 
 /// The owed outputs, nearest first, and what rests on them.
 #[derive(Debug, Clone, Default, PartialEq, Serialize)]
-pub struct OwedReport {
+pub(crate) struct OwedReport {
     /// The owed outputs.
     pub computations: Vec<OwedComputation>,
     /// The records resting on them.
@@ -82,7 +82,7 @@ pub struct OwedReport {
 }
 
 /// A number as reflow2 writes it: a whole number without a fraction.
-pub fn show_number(v: f64) -> String {
+pub(crate) fn show_number(v: f64) -> String {
     if v.fract() == 0.0 && v.abs() < 1e15 {
         format!("{}", v as i64)
     } else {
@@ -143,7 +143,7 @@ fn input_moved(view: &View, l: &Link) -> Result<Option<OwedBecause>, ChecksError
 }
 
 /// The owed outputs and what rests on them (reflow2's `owed_computations`).
-pub fn owed_computations(view: &View) -> Result<OwedReport, ChecksError> {
+pub(crate) fn owed_computations(view: &View) -> Result<OwedReport, ChecksError> {
     let inputs = input_links_by_output(view)?;
     if inputs.is_empty() {
         return Ok(OwedReport::default());

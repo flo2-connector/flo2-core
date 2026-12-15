@@ -28,11 +28,11 @@ use crate::gaps::delivery::{capability_is_realized, requirement_is_delivered};
 pub const OPEN_INCREMENTS_LISTED: usize = 10;
 
 /// The signal of an increment whose work is all delivered.
-pub const DONE_BUT_NOT_CLOSED: &str = "done_but_not_closed";
+pub(crate) const DONE_BUT_NOT_CLOSED: &str = "done_but_not_closed";
 /// The signal of an increment a later one has overtaken.
-pub const OVERTAKEN: &str = "overtaken";
+pub(crate) const OVERTAKEN: &str = "overtaken";
 /// The signal of an increment with nothing still intended scheduled for it.
-pub const EMPTY: &str = "empty";
+pub(crate) const EMPTY: &str = "empty";
 
 const NAME_CHARS: usize = 76;
 
@@ -256,7 +256,7 @@ impl OpenIncrements {
     }
 
     /// The counts, in a line.
-    pub fn counts_line(&self) -> String {
+    pub(crate) fn counts_line(&self) -> String {
         let mut line = format!(
             "{} open increment(s) (planned and never closed): {} done but not closed, {} \
              overtaken, {} empty",

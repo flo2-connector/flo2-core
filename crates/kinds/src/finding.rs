@@ -25,7 +25,7 @@ use crate::common::resolve::{Unresolved, resolve};
 pub const TEMPORAL_FACT: &str = "TemporalFact";
 
 /// The `fact_type` of a round of a proof search, which is not recorded here (choice K7).
-pub const SEARCH_ROUND: &str = "search_round";
+pub(crate) const SEARCH_ROUND: &str = "search_round";
 
 /// `record_finding`'s arguments, decoded after `tools` has taken out the ones sent as null (reflow2's
 /// `RecordFindingReq`, read through `Nullable`).
@@ -81,7 +81,7 @@ pub struct Recorded {
 }
 
 /// The refusal of a `search_round` finding (choice K7).
-pub fn no_search_round() -> String {
+pub(crate) fn no_search_round() -> String {
     format!(
         "`{SEARCH_ROUND}` findings are not recorded here: when a round of a proof search ends, reflow2 writes how \
          each claim on the path to the target reads, from its proof-search map, and flo2-core does not carry that \
@@ -90,7 +90,7 @@ pub fn no_search_round() -> String {
 }
 
 /// The refusal of a cause that is not there (choice K8: reflow2 says the finding was written, and nothing was).
-pub fn cause_not_found(cause_type: &str, cause_id: &str) -> String {
+pub(crate) fn cause_not_found(cause_type: &str, cause_id: &str) -> String {
     format!(
         "cause not found: {cause_type} {cause_id:?}. Nothing was written, neither the finding nor its CAUSES edge. \
          Re-send with an id that resolves."

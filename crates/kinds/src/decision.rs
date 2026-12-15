@@ -69,7 +69,7 @@ pub fn discontinued(views: &Views, view: &View, id: &str) -> Result<bool, ViewsE
 }
 
 /// The statuses a decision may hold (reflow2-core's `DECISION_STATUSES`).
-pub const DECISION_STATUSES: [&str; 6] = [
+pub(crate) const DECISION_STATUSES: [&str; 6] = [
     "proposed",
     "accepted",
     "deferred",
@@ -79,7 +79,7 @@ pub const DECISION_STATUSES: [&str; 6] = [
 ];
 
 /// The quality axes a design can declare itself built for (reflow2-core's `QUALITY_TARGETS`).
-pub const QUALITY_TARGETS: [&str; 9] = [
+pub(crate) const QUALITY_TARGETS: [&str; 9] = [
     "reliability",
     "performance",
     "maintainability",

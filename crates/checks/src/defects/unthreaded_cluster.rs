@@ -19,7 +19,7 @@ use crate::gaps::common::{into, out_of};
 
 /// The island check.
 #[derive(Debug)]
-pub struct UnthreadedCluster;
+pub(crate) struct UnthreadedCluster;
 
 const REPAIR: &str = "No mechanical repair. Connecting this cluster would assert \
                       relationships nobody stated, which is worse than the finding: \

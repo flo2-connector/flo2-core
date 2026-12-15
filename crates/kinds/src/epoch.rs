@@ -20,13 +20,13 @@ use crate::common::fields::{
 pub mod includes_all;
 
 /// The record type of an epoch.
-pub const EPOCH: &str = "DesignEpoch";
+pub(crate) const EPOCH: &str = "DesignEpoch";
 
 /// The record type of a release.
 pub const RELEASE: &str = "Release";
 
 /// The kinds of epoch, in reflow2's order (`EpochType`).
-pub const EPOCH_TYPES: &[&str] = &[
+pub(crate) const EPOCH_TYPES: &[&str] = &[
     "baseline",
     "revision",
     "milestone",
@@ -36,7 +36,7 @@ pub const EPOCH_TYPES: &[&str] = &[
 
 /// The statuses that close an increment without it arriving, which only `close_increment` writes (reflow2's
 /// `is_closed_status`).
-pub const CLOSED_STATUSES: &[&str] = &["deferred", "dropped", "superseded"];
+pub(crate) const CLOSED_STATUSES: &[&str] = &["deferred", "dropped", "superseded"];
 
 /// Whether `status` closes an increment without it arriving.
 pub fn is_closed_status(status: &str) -> bool {
@@ -45,7 +45,7 @@ pub fn is_closed_status(status: &str) -> bool {
 
 /// reflow2's refusal of a value that is not one of an enum's (`parse_enum`): reached only by a call the argument
 /// check did not see, since the tool list publishes the values.
-pub fn parse_enum(value: &str, what: &str, legal: &[&str]) -> Result<(), String> {
+pub(crate) fn parse_enum(value: &str, what: &str, legal: &[&str]) -> Result<(), String> {
     if legal.contains(&value) {
         return Ok(());
     }
@@ -137,7 +137,7 @@ fn refuse_without_a_sequence(batch: &Batch, args: &AddEpoch) -> Result<(), Refus
 /// (interface 10, rule 7). Where they say only `close_increment` closes an increment without it arriving, they say
 /// plainly that flo2-core does not do that yet: `close_increment` is kept (since 2026-12-14) and not served yet, and
 /// nothing else closes one so (the owner's word of 2026-12-09).
-pub fn status_move(epoch_id: &str, was: &str, to: &str) -> Result<bool, Refused> {
+pub(crate) fn status_move(epoch_id: &str, was: &str, to: &str) -> Result<bool, Refused> {
     if is_closed_status(to) {
         return Err(validation(
             EPOCH,

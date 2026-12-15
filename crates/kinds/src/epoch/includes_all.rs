@@ -30,15 +30,15 @@ const EPOCH: &str = "DesignEpoch";
 const INCLUDES: &str = "INCLUDES";
 
 /// The id prefix of a release's status snapshot.
-pub const STATUS_SNAPSHOT_PREFIX: &str = "snap:release-status:";
+pub(crate) const STATUS_SNAPSHOT_PREFIX: &str = "snap:release-status:";
 const STATUS_SNAPSHOT_KIND: &str = "release_status_snapshot";
 const STATUS_SNAPSHOT_FORMAT: u32 = 1;
 /// The record types whose statuses a release's snapshot keeps.
-pub const STATUS_SNAPSHOT_COVERS: [&str; 4] =
+pub(crate) const STATUS_SNAPSHOT_COVERS: [&str; 4] =
     ["Capability", "Decision", "Requirement", "Verification"];
 
 /// The id of a release's status snapshot.
-pub fn status_snapshot_id(release_id: &str) -> String {
+pub(crate) fn status_snapshot_id(release_id: &str) -> String {
     format!("{STATUS_SNAPSHOT_PREFIX}{release_id}")
 }
 
@@ -87,7 +87,7 @@ pub struct Manifest {
 
 /// One record's status as a release saw it, and whether an accepted decision had withdrawn it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct StatusEntry {
+pub(crate) struct StatusEntry {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub status: Option<String>,
     #[serde(default, skip_serializing_if = "is_false")]
@@ -100,7 +100,7 @@ fn is_false(b: &bool) -> bool {
 }
 
 /// Statuses by record type, then by id.
-pub type StatusMap = BTreeMap<String, BTreeMap<String, StatusEntry>>;
+pub(crate) type StatusMap = BTreeMap<String, BTreeMap<String, StatusEntry>>;
 
 /// Whether a snapshot holds every status, or what moved since an earlier release's.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -112,7 +112,7 @@ pub enum StoredAs {
 
 /// What a release's status snapshot keeps as its `state`, in reflow2's format 1.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Payload {
+pub(crate) struct Payload {
     pub kind: String,
     pub format: u32,
     pub release_id: String,

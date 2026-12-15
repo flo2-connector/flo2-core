@@ -19,10 +19,10 @@ use crate::ChecksError;
 use crate::gaps::common::{into, out_of};
 
 /// The ending of a calculator's record.
-pub const CALC_RECORD_SUFFIX: &str = ".calc.json";
+pub(crate) const CALC_RECORD_SUFFIX: &str = ".calc.json";
 
 /// The Artifacts by their location, read once for a call.
-pub type ByLocation = HashMap<String, Vec<String>>;
+pub(crate) type ByLocation = HashMap<String, Vec<String>>;
 
 struct CheckRecord {
     location: Option<String>,
@@ -59,7 +59,7 @@ fn location_path(location: &str) -> &str {
 }
 
 /// Every Artifact by its location.
-pub fn artifacts_by_location(view: &View) -> Result<ByLocation, ChecksError> {
+pub(crate) fn artifacts_by_location(view: &View) -> Result<ByLocation, ChecksError> {
     let mut index: ByLocation = HashMap::new();
     for a in view.records_of_type("Artifact")? {
         let a = a?;
@@ -153,7 +153,7 @@ fn check_is_computed(props: &Properties, records: &[CheckRecord]) -> bool {
 
 /// Whether a check is computed and has a kept record. `by_location` holds the Artifacts by their location once a
 /// check with no Artifact id in its location has asked for them, so they are read once for a call.
-pub fn computed_with_a_kept_record(
+pub(crate) fn computed_with_a_kept_record(
     view: &View,
     check_id: &str,
     props: &Properties,

@@ -15,7 +15,7 @@ use crate::shared::{SharedResult, is_a_statement, live_records};
 
 /// The unsatisfied-requirements check.
 #[derive(Debug)]
-pub struct UnsatisfiedRequirements;
+pub(crate) struct UnsatisfiedRequirements;
 
 impl Check for UnsatisfiedRequirements {
     fn name(&self) -> &'static str {

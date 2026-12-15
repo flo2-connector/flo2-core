@@ -20,7 +20,7 @@ use crate::gaps::common::into;
 
 /// The circular-dependency check.
 #[derive(Debug)]
-pub struct CircularDependency;
+pub(crate) struct CircularDependency;
 
 impl DefectCheck for CircularDependency {
     fn name(&self) -> &'static str {

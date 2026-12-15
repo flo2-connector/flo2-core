@@ -15,7 +15,7 @@ use kinds::common::prose::name_leads_with_open;
 
 /// The settled-but-named-open check.
 #[derive(Debug)]
-pub struct SettledDecisionNamedOpen;
+pub(crate) struct SettledDecisionNamedOpen;
 
 impl Check for SettledDecisionNamedOpen {
     fn name(&self) -> &'static str {

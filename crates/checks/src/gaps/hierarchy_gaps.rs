@@ -19,7 +19,7 @@ use kinds::typed_links::spine::{DEFAULT_RUNGS, ladder};
 
 /// The hierarchy check.
 #[derive(Debug)]
-pub struct HierarchyGaps;
+pub(crate) struct HierarchyGaps;
 
 /// What a part at the top of what contains it, or floating, is told to do.
 const PROJECT_PARENT_CURE: &str = "if it is a top-level part, contain it under the Project with a `draw_edges` item \

@@ -124,7 +124,7 @@ fn contributor(batch: &Batch, id: &str, tool: &str, verb: &str) -> Result<(), Re
 
 /// The id of a question the asker put of its own: `question:asked-`, a slug of its first eight words, and a short
 /// hash of the whole wording, so two questions that begin alike get two ids (reflow2's `own_question_id`).
-pub fn own_question_id(question: &str) -> String {
+pub(crate) fn own_question_id(question: &str) -> String {
     let slug: String = question
         .to_lowercase()
         .chars()
@@ -151,7 +151,7 @@ pub fn asked_question_id(gap_id: &str) -> String {
 
 /// The question a caller means, by either identifier: the id derived from a gap's first, then the id as given
 /// (reflow2's `resolve_question_id`).
-pub fn question_named(batch: &Batch, id: &str) -> Result<Option<String>, Refused> {
+pub(crate) fn question_named(batch: &Batch, id: &str) -> Result<Option<String>, Refused> {
     let derived = asked_question_id(id);
     if batch.record(QUESTION, &derived)?.is_some() {
         return Ok(Some(derived));
@@ -163,7 +163,7 @@ pub fn question_named(batch: &Batch, id: &str) -> Result<Option<String>, Refused
 }
 
 /// Every question's id, in id order (reflow2's `known_question_ids`).
-pub fn known_question_ids(batch: &Batch) -> Result<Vec<String>, Refused> {
+pub(crate) fn known_question_ids(batch: &Batch) -> Result<Vec<String>, Refused> {
     let mut ids = Vec::new();
     for record in batch.records_of_type(QUESTION)? {
         ids.push(record?.id);

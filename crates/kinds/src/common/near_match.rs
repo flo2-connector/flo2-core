@@ -27,22 +27,22 @@ use search::{BatchRecord, Search};
 use serde::Serialize;
 
 /// How many near matches are reported, at most (reflow2's `NEAR_MATCH_LIMIT`).
-pub const NEAR_MATCH_LIMIT: usize = 6;
+pub(crate) const NEAR_MATCH_LIMIT: usize = 6;
 
 /// How close to the new record's own score a hit must be to count as near (reflow2's `NEAR_MATCH_RATIO`). Scores
 /// are compared within one ask only, so the baseline is the new record scored for its own text.
-pub const NEAR_MATCH_RATIO: f32 = 0.5;
+pub(crate) const NEAR_MATCH_RATIO: f32 = 0.5;
 
 /// How many records are asked for before the rest is set aside (reflow2's `NEAR_MATCH_WINDOW`), of every type
 /// (choice K2).
-pub const NEAR_MATCH_WINDOW: usize = 12;
+pub(crate) const NEAR_MATCH_WINDOW: usize = 12;
 
 /// Below this many words in the name and main text the check declines to judge (reflow2's
 /// `NEAR_MATCH_MIN_WORDS`): two near-empty texts share most of their words by construction.
-pub const NEAR_MATCH_MIN_WORDS: usize = 12;
+pub(crate) const NEAR_MATCH_MIN_WORDS: usize = 12;
 
 /// The property a `distinct_from` judgement is kept in, on the record the call made (reflow2's `DISTINCT_FROM`).
-pub const DISTINCT_FROM: &str = "distinct_from";
+pub(crate) const DISTINCT_FROM: &str = "distinct_from";
 
 const INFERENCE: &str = "Inference";
 const DECISION: &str = "Decision";
@@ -116,7 +116,7 @@ pub struct JudgedDistinct {
 
 /// Which end of an inherited link the replaced record sits at (reflow2's `supersede::Side`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Side {
+pub(crate) enum Side {
     /// The replaced record is the link's source.
     Outgoing,
     /// The replaced record is the link's target.
@@ -125,7 +125,7 @@ pub enum Side {
 
 /// The links a record that replaces another takes over from it (reflow2's `supersede::inherited_edges`): the
 /// ones that say what the record is for. The refusal names them, so its promise and the write agree.
-pub fn inherited_links(record_type: &str) -> &'static [(&'static str, Side)] {
+pub(crate) fn inherited_links(record_type: &str) -> &'static [(&'static str, Side)] {
     match record_type {
         "Capability" => &[("SATISFIES", Side::Outgoing)],
         "Component" => &[("ALLOCATED_TO", Side::Incoming)],
@@ -135,7 +135,7 @@ pub fn inherited_links(record_type: &str) -> &'static [(&'static str, Side)] {
 
 /// The new record as the index would hold it once written, for scoring with the batch's records: its type, its
 /// id, and the values of its full-text properties in the order `batch` names them.
-pub fn as_indexed(
+pub(crate) fn as_indexed(
     batch: &Batch,
     record_type: &str,
     id: &str,
@@ -295,7 +295,7 @@ fn may_refuse(creating: &str, creating_reasons: bool, hit: &NearMatch) -> bool {
 /// Refuse the write unless the caller has already chosen (reflow2's `refuse_unless_deliberate`): a same-type near
 /// match not named in `distinct_from` or `replaces`, and not one of the call's own link targets (`declared`),
 /// refuses, in reflow2's words, naming the three ways on. Every match stays in the finding either way.
-pub fn refuse_unless_deliberate(
+pub(crate) fn refuse_unless_deliberate(
     found: Option<&SearchFirst>,
     distinct_from: &[String],
     replaces: &[String],
@@ -412,7 +412,7 @@ pub fn judged_distinct(
 }
 
 /// The record types a record may say it replaces (reflow2's `REPLACEABLE_TYPES`).
-pub const REPLACEABLE_TYPES: &[&str] = &[
+pub(crate) const REPLACEABLE_TYPES: &[&str] = &[
     "Requirement",
     "Capability",
     "Component",
@@ -427,7 +427,7 @@ fn replaces_refusal(record_type: &str, message: String) -> String {
 /// The checks on `replaces` before anything is written (reflow2's `check_replaces`), refused in its words: only a
 /// type the near-match check runs for may say what it replaces; not itself; not a record also named distinct; only
 /// a record that exists, of the same type.
-pub fn check_replaces<R: graph::Reader + ?Sized>(
+pub(crate) fn check_replaces<R: graph::Reader + ?Sized>(
     reader: &R,
     record_type: &str,
     new_id: &str,
@@ -577,7 +577,7 @@ fn standing<R: graph::Reader + ?Sized>(
 /// event `chg:replaced:{old}:by:{new}` of the kind `deprecation`, with a snapshot of its final state, pinned to
 /// [`crate::common::keep_prior::PRESERVE_EPOCH`]; and the new record OBSOLETES the old. The old record's status is
 /// not changed. `via` names the tool, for the words.
-pub fn supersede(
+pub(crate) fn supersede(
     batch: &mut Batch,
     record_type: &str,
     new_id: &str,
@@ -792,7 +792,7 @@ pub struct Kept {
 
 /// Keep the choice the call made past the near-match check (reflow2's `keep_the_choice`): the `distinct_from`
 /// judgement on the record, then each record it `replaces`. The links drawn are added to `drawn`.
-pub fn keep_the_choice(
+pub(crate) fn keep_the_choice(
     batch: &mut Batch,
     record_type: &str,
     id: &str,

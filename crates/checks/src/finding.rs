@@ -139,7 +139,7 @@ pub fn sort(findings: &mut [Finding]) {
 ///
 /// reflow2 walks the capabilities in a hash map's order; a finding about one capability gets one note either way,
 /// and a capability is walked here in id order, so a finding about two such capabilities gets its notes in id order.
-pub fn group_shared_causes(findings: &mut [Finding]) {
+pub(crate) fn group_shared_causes(findings: &mut [Finding]) {
     let mut by_capability: BTreeMap<String, Vec<usize>> = BTreeMap::new();
     for (i, f) in findings.iter().enumerate() {
         if matches!(

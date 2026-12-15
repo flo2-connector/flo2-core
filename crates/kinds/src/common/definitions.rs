@@ -50,7 +50,7 @@ pub fn search_definitions() -> search::Definitions {
 }
 
 /// What withdraws a record: an accepted decision's OBSOLETES link.
-pub fn withdrawn_definition() -> Withdrawn {
+pub(crate) fn withdrawn_definition() -> Withdrawn {
     Withdrawn {
         by_type: DECISION.into(),
         property: "status".into(),
@@ -78,7 +78,7 @@ pub const REVIEW_RELATIONS: [&str; 13] = [
 ];
 
 /// How many linked records a search hit carries at most (reflow2's `LINKED_PER_HIT`).
-pub const LINKED_PER_HIT: usize = 8;
+pub(crate) const LINKED_PER_HIT: usize = 8;
 
 /// The link types that couple two records in the design network: the ones reflow2's `structural_rule` table names,
 /// in its order. The same list a change's spread walks. CONTAINS is not one: it would make the project a hub that
@@ -123,7 +123,7 @@ pub const LEFT_OUT: [&str; 9] = [
 
 /// The id prefix of a review record, the decision an acknowledgement writes, left out whatever its type: it is a
 /// judgement about the design, not a part of it (reflow2's `is_review_record`).
-pub const REVIEW_PREFIX: &str = "decision:ack:";
+pub(crate) const REVIEW_PREFIX: &str = "decision:ack:";
 
 /// The design network's definition, handed to `views`. `views` may use only `graph`, which lists no types, so the
 /// member types are named in full: every record type of the schema but the ones left out (detailed design 4,
@@ -143,7 +143,7 @@ pub fn network_definition() -> NetworkDefinition {
 /// The record types of the network of a design's parts, sorted: what runs or holds things (reflow2's
 /// `OPERATIONAL_TYPES`) and the files that make them. Intent is left out, so it neither joins parts nor is counted as
 /// one: a part's loss is measured by what it cuts among parts (reflow2's `is_operational_member`).
-pub const PART_TYPES: [&str; 5] = [
+pub(crate) const PART_TYPES: [&str; 5] = [
     "Artifact",
     "Component",
     "Environment",

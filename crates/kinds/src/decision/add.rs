@@ -42,10 +42,10 @@ use crate::{Refused, checked};
 use super::DECISION;
 
 /// What closing a proof hole does to the claim it serves (reflow2's `search_map::CLOSING_IT`).
-pub const CLOSING_IT: [&str; 3] = ["closes", "narrows", "restates"];
+pub(crate) const CLOSING_IT: [&str; 3] = ["closes", "narrows", "restates"];
 
 /// A decision's kinds (reflow2's `add_decision` `KINDS`).
-pub const KINDS: [&str; 2] = ["exploratory", "choice"];
+pub(crate) const KINDS: [&str; 2] = ["exploratory", "choice"];
 
 /// `add_decision`'s arguments (reflow2's `DecisionReq`).
 #[derive(Debug, Clone, Default, Deserialize)]

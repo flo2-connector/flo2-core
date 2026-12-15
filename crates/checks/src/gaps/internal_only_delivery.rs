@@ -15,7 +15,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The internal-only-delivery check.
 #[derive(Debug)]
-pub struct InternalOnlyDelivery;
+pub(crate) struct InternalOnlyDelivery;
 
 impl Check for InternalOnlyDelivery {
     fn name(&self) -> &'static str {

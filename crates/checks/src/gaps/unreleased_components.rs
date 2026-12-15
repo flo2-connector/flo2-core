@@ -13,7 +13,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The unreleased-components check.
 #[derive(Debug)]
-pub struct UnreleasedComponents;
+pub(crate) struct UnreleasedComponents;
 
 impl Check for UnreleasedComponents {
     fn name(&self) -> &'static str {

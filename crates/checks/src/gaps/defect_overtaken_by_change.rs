@@ -16,7 +16,7 @@ use views::Views;
 
 /// The defect-overtaken check.
 #[derive(Debug)]
-pub struct DefectOvertakenByChange;
+pub(crate) struct DefectOvertakenByChange;
 
 /// The findings, one for each open defect a change may have fixed. The open breaches check reads them too.
 pub(super) fn findings(view: &View, views: &Views) -> Result<Vec<Finding>, ChecksError> {

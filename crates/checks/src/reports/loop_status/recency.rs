@@ -40,7 +40,7 @@ pub struct VerificationRecency {
 }
 
 /// Every check, failing first, then blocked, skipped, the rest, passing and superseded, each by id.
-pub fn verification_recency(view: &View) -> Result<Vec<VerificationRecency>, ChecksError> {
+pub(crate) fn verification_recency(view: &View) -> Result<Vec<VerificationRecency>, ChecksError> {
     let mut by_location: Option<ByLocation> = None;
     let mut out = Vec::new();
     for v in view.records_of_type("Verification")? {

@@ -15,7 +15,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The criteria-changed-after-the-data check.
 #[derive(Debug)]
-pub struct CriteriaChangedAfterData;
+pub(crate) struct CriteriaChangedAfterData;
 
 impl Check for CriteriaChangedAfterData {
     fn name(&self) -> &'static str {

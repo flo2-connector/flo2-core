@@ -31,7 +31,7 @@ pub const DRIFT_EVENT: &str = "DriftEvent";
 
 /// A bare hex digest is a sha256 one, and is kept with its algorithm named; anything else is kept as given
 /// (reflow2's `canonical_checksum`).
-pub fn canonical_checksum(checksum: &str) -> String {
+pub(crate) fn canonical_checksum(checksum: &str) -> String {
     let bare_hex = !checksum.is_empty()
         && checksum.len() <= 64
         && checksum.chars().all(|c| c.is_ascii_hexdigit());
@@ -44,7 +44,7 @@ pub fn canonical_checksum(checksum: &str) -> String {
 
 /// Two checksums agree when they are equal, or both are sha256 and one digest begins the other (reflow2's
 /// `checksums_agree`): a short form names the same file.
-pub fn checksums_agree(a: &str, b: &str) -> bool {
+pub(crate) fn checksums_agree(a: &str, b: &str) -> bool {
     if a == b {
         return true;
     }
@@ -59,14 +59,17 @@ fn text<'a>(props: &'a Properties, key: &str) -> Option<&'a str> {
 }
 
 /// The stored checksum of a file, when it has a non-empty one.
-pub fn stored_checksum(record: &Record) -> Option<&str> {
+pub(crate) fn stored_checksum(record: &Record) -> Option<&str> {
     text(&record.properties, "checksum").filter(|c| !c.is_empty())
 }
 
 /// The change whose acceptance is in force for a file: of its incoming `CHANGED` links that carry the checksum
 /// accepted, the one with the highest `accepted_seq`, the smaller change id on a tie (reflow2's
 /// `current_acceptance`).
-pub fn current_acceptance(batch: &Batch, artifact_id: &str) -> Result<Option<Link>, GraphError> {
+pub(crate) fn current_acceptance(
+    batch: &Batch,
+    artifact_id: &str,
+) -> Result<Option<Link>, GraphError> {
     let seq = |l: &Link| {
         l.properties
             .get("accepted_seq")
@@ -92,7 +95,7 @@ pub fn current_acceptance(batch: &Batch, artifact_id: &str) -> Result<Option<Lin
 
 /// Record how a file's checksum came to be on it, `measured` or `asserted`, on the file and on the acceptance in
 /// force when that acceptance holds the same checksum (reflow2's `set_checksum_basis`).
-pub fn set_checksum_basis(
+pub(crate) fn set_checksum_basis(
     batch: &mut Batch,
     artifact_id: &str,
     basis: &str,
@@ -135,7 +138,7 @@ pub fn set_checksum_basis(
 
 /// What a new checksum means (reflow2's `DriftDisposition`).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Disposition {
+pub(crate) enum Disposition {
     /// The change carries no design meaning; `change_type` says what the movement was.
     DesignHolds { change_type: String },
     /// The design moved with it, in the change event named.
@@ -145,7 +148,7 @@ pub enum Disposition {
 }
 
 /// Read a disposition with the fields that belong to it (reflow2's `parse_disposition`), in its words.
-pub fn parse_disposition(
+pub(crate) fn parse_disposition(
     disposition: &str,
     change_type: Option<&str>,
     design_change_event_id: Option<&str>,
@@ -213,7 +216,7 @@ pub fn parse_disposition(
 
 /// The checksum an item names, or reflow2's refusal for a file it could not measure: with no checksum given, a
 /// file is measured nowhere here (choice K6), as on a reflow2 server that does not hold the project's files.
-pub fn given_checksum(
+pub(crate) fn given_checksum(
     batch: &Batch,
     artifact_id: &str,
     given: Option<&str>,
@@ -237,7 +240,7 @@ pub fn given_checksum(
 
 /// Why no file is measured here, in reflow2's words for a server that does not hold the project's files
 /// (`NotMeasured::NoTree`).
-pub const NOT_MEASURED: &str = "this server does not hold the project tree (an in-memory or registry-served design, \
+pub(crate) const NOT_MEASURED: &str = "this server does not hold the project tree (an in-memory or registry-served design, \
      or a shared server on another machine), so nothing can be measured here — pass the checksum to assert it, or \
      reconcile with `observed`";
 
@@ -253,7 +256,7 @@ fn event_id(prefix: &str, artifact_id: &str, checksum: &str) -> String {
 
 /// Accept `checksum` as a file's baseline with what it meant (reflow2's `set_artifact_checksum`). Answers the file
 /// as written and the change event that carries the acceptance.
-pub fn accept_checksum(
+pub(crate) fn accept_checksum(
     batch: &mut Batch,
     artifact_id: &str,
     checksum: &str,
