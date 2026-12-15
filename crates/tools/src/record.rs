@@ -54,7 +54,7 @@ pub fn brief(record: &graph::Record) -> Map<String, Value> {
 
 /// Add what is worked out when a record is read: `discontinued` on every record, and `built_reading` on a
 /// component (reflow2's `decorate`, the readings flo2-core carries).
-pub fn decorate(
+pub(crate) fn decorate(
     views: &views::Views,
     view: &graph::View,
     mut rendered: Map<String, Value>,

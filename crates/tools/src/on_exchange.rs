@@ -48,7 +48,7 @@ fn text<'a>(given: &'a Given<'_>, name: &str) -> Option<&'a str> {
 }
 
 /// reflow2's refusal of a path on a design served for others, with the route that does work.
-pub fn path_not_served(argument: &str, path: &str, route: &str) -> String {
+pub(crate) fn path_not_served(argument: &str, path: &str, route: &str) -> String {
     format!(
         "a path is not served here; {route} This server serves designs by graph_id from a \
          registry for other people, and a file on its host (`{argument}`: {path}) is not \
@@ -369,7 +369,7 @@ fn report_unsigned(reply: &mut Map<String, Value>, unsigned: &[String]) {
 }
 
 /// Read a document from a file a path names (reflow2's `read_design`, for one file).
-pub fn read_document(path: &str) -> Result<ExportDocument, String> {
+pub(crate) fn read_document(path: &str) -> Result<ExportDocument, String> {
     if is_item_layout(path) {
         return Err(item_layout_refused(path));
     }

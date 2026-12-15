@@ -70,11 +70,11 @@ const DRAWS: &[(&str, &[&str])] = &[
 ];
 
 /// What `describe_schema` says of a record type no typed tool writes (reflow2's `NO_TYPED_WRITER`).
-pub const NO_TYPED_WRITER: &str =
+pub(crate) const NO_TYPED_WRITER: &str =
     "No typed tool writes this type; `create_node` does, validated against its properties.";
 
 /// Whether the tool of this name is served.
-pub fn is_served(tool: &str) -> bool {
+pub(crate) fn is_served(tool: &str) -> bool {
     crate::served::find(tool).is_some()
 }
 
@@ -115,19 +115,19 @@ fn served_of(map: &[(&'static str, &[&str])], name: &str) -> Vec<&'static str> {
 /// A kept tool that is not served yet is not named: a reply never points to a tool that is not served
 /// (interface 10, rule 7, settled on the owner's word of 2026-12-08). From build 4 of 8, which serves every
 /// writing tool, the list is reflow2's, less the tools flo2-core does not keep.
-pub fn node_type_writers(record_type: &str) -> Vec<&'static str> {
+pub(crate) fn node_type_writers(record_type: &str) -> Vec<&'static str> {
     served_of(WRITES, record_type)
 }
 
 /// The served tools that draw `link_type`, sorted; empty when only `create_edge` does.
-pub fn edge_type_writers(link_type: &str) -> Vec<&'static str> {
+pub(crate) fn edge_type_writers(link_type: &str) -> Vec<&'static str> {
     served_of(DRAWS, link_type)
 }
 
 /// The constructors of `record_type` among the served tools: a tool that writes the type and requires the
 /// new record's `id`, which sets it apart from a setter of the same type (reflow2's `constructors_of`,
 /// `crates/reflow2-mcp/src/revise_route.rs`).
-pub fn constructors_of(record_type: &str) -> Vec<&'static str> {
+pub(crate) fn constructors_of(record_type: &str) -> Vec<&'static str> {
     node_type_writers(record_type)
         .into_iter()
         .filter(|tool| {
@@ -145,7 +145,7 @@ pub fn constructors_of(record_type: &str) -> Vec<&'static str> {
 /// The tools that draw `link_type` (reflow2's `edge_tools`, `crates/reflow2-mcp/src/field_terms.rs`): its
 /// served helpers, or else the constructors of the record type each end is pinned to (a single named type,
 /// not `*`).
-pub fn edge_tools(link_type: &str) -> Vec<&'static str> {
+pub(crate) fn edge_tools(link_type: &str) -> Vec<&'static str> {
     let helpers = edge_type_writers(link_type);
     if !helpers.is_empty() {
         return helpers;

@@ -251,7 +251,7 @@ impl From<GraphError> for EdgesError {
 ///
 /// The one place the listing reads links: `views`' neighbours of the record (interface 14, "a record's
 /// neighbours"), every link type.
-pub fn links_of(view: &View, id: &str) -> Result<Vec<(EdgeSide, Link)>, GraphError> {
+pub(crate) fn links_of(view: &View, id: &str) -> Result<Vec<(EdgeSide, Link)>, GraphError> {
     let found = views::neighbours(view, id, None).map_err(|e| match e {
         views::ViewsError::Read(failure) => failure,
         // The neighbours ask keeps no result, so it fails only by reading.

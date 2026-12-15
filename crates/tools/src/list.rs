@@ -330,7 +330,7 @@ pub const EDITS: &[(&str, &str, &str)] = &[
 /// Arguments reflow2 offered that flo2-core does not take, each `(tool, argument)`: left out of the tool's arguments,
 /// so the argument check refuses one as it refuses any argument not offered. `add_verification`'s `hypothesis_block`
 /// is read by the reasoning evaluator, which is not carried (decided 2026-12-03; interface 10, section 8).
-pub const NOT_TAKEN: &[(&str, &str)] = &[("add_verification", "hypothesis_block")];
+pub(crate) const NOT_TAKEN: &[(&str, &str)] = &[("add_verification", "hypothesis_block")];
 
 /// Every description in an entry's arguments, each to be edited in place.
 pub(crate) fn descriptions_in<'a>(map: &'a mut Map<String, Value>, out: &mut Vec<&'a mut String>) {

@@ -74,12 +74,12 @@ const PROSE_RUNGS: [usize; 6] = [4000, 2000, 800, 240, 120, 0];
 /// leave a vocabulary of `…` — complete in shape and empty of content, which is
 /// the quiet-answer failure in its purest form. Measured: reflow2's longest id
 /// is well under this, and a `sha256:` hash is 71.
-pub const NEVER_TRIM_BELOW: usize = 80;
+pub(crate) const NEVER_TRIM_BELOW: usize = 80;
 
 /// Serialized size of a value, in characters — the same measure every budget
 /// in this codebase is stated in.
 #[must_use]
-pub fn chars_of(v: &Value) -> usize {
+pub(crate) fn chars_of(v: &Value) -> usize {
     v.to_string().len()
 }
 
@@ -339,7 +339,7 @@ impl Block<'_> {
 /// wherever completeness IS the answer: a vocabulary, a catalogue an agent
 /// picks from, a list of everything that exists.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Sampling {
+pub(crate) enum Sampling {
     /// A partial list plus its true count still answers the question.
     Allowed,
     /// Completeness is the answer. Over budget, overflow LOUDLY instead.
@@ -352,7 +352,7 @@ pub enum Sampling {
 /// fields while the part a reader acts on is the counts, the ids and the
 /// completeness of the list.
 #[must_use]
-pub fn bound_reply(full: Value, budget: usize, hint: &str) -> Value {
+pub(crate) fn bound_reply(full: Value, budget: usize, hint: &str) -> Value {
     bound_reply_with(full, budget, hint, Sampling::Forbidden, None)
 }
 
@@ -367,7 +367,7 @@ pub fn bound_reply(full: Value, budget: usize, hint: &str) -> Value {
 /// flo2.io, `compare_designs` with a 4,000 budget answered 1,421,523
 /// characters, one id list of 608,049 characters among several.
 #[must_use]
-pub fn bound_reply_sampling(full: Value, budget: usize, hint: &str) -> Value {
+pub(crate) fn bound_reply_sampling(full: Value, budget: usize, hint: &str) -> Value {
     bound_reply_with(full, budget, hint, Sampling::Allowed, None)
 }
 
@@ -553,7 +553,7 @@ fn bound_reply_rungs(
 /// (`lists_shortened: [{path, shown, total}]`) and how to see the rest. The
 /// reply's own counts of each list are the caller's to keep, beside the list.
 #[must_use]
-pub fn bound_reply_list_first(
+pub(crate) fn bound_reply_list_first(
     full: Value,
     budget: usize,
     list: &str,
@@ -694,7 +694,7 @@ const WITHHELD_NAMED_MAX: usize = 50;
 /// entries as rows, each named by its key. Every count elsewhere in the reply is untouched. A
 /// reply that fits is returned unchanged, byte for byte.
 #[must_use]
-pub fn bound_reply_rows_first(
+pub(crate) fn bound_reply_rows_first(
     full: Value,
     budget: usize,
     hint: &str,

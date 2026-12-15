@@ -230,7 +230,7 @@ pub struct TermHome {
 }
 
 /// How a field's word is compared: lowercased, runs of whitespace collapsed.
-pub fn normalise_term(word: &str) -> String {
+pub(crate) fn normalise_term(word: &str) -> String {
     word.split_whitespace()
         .collect::<Vec<_>>()
         .join(" ")

@@ -39,7 +39,7 @@ const HELD: &str = "raise `budget_chars`, lower `limit`, or narrow the query or 
 /// server holds many designs" (false on a person's own machine, where reflow2 read the pins' exports instead) and
 /// "`not_searched` names its pinned designs" (no reply carries `not_searched` until the pins are read, by `hub` in
 /// build 7 of 8). When build 7 adds it, that sentence comes back (detailed design 11, section 7).
-pub const TRACKED_NOT_SERVED: &str = "`tracked_designs` was not served: this server does not read the export \
+pub(crate) const TRACKED_NOT_SERVED: &str = "`tracked_designs` was not served: this server does not read the export \
      file a pin names. This search covered this design only. Search the pinned designs through a hub's address, \
      which searches every member of its view.";
 
@@ -100,7 +100,7 @@ pub fn search_design(given: &Given<'_>, view: &graph::View) -> Answer {
 /// interface 5, rule 7), one sentence each.
 // The field is `index_rebuilt`, present only when the ask rebuilt (decided on the owner's word of 2026-12-07; interface
 // 10, section 8). reflow2 0.105.0's `search_design` reply has none, as reflow2 rebuilt only at open.
-pub fn report_rebuilt(reply: &mut Map<String, Value>, rebuilt: &[search::Rebuilt]) {
+pub(crate) fn report_rebuilt(reply: &mut Map<String, Value>, rebuilt: &[search::Rebuilt]) {
     if !rebuilt.is_empty() {
         reply.insert(
             "index_rebuilt".into(),
@@ -174,7 +174,7 @@ fn hit(
 /// A short excerpt of a record's own text (reflow2's `excerpt_of`): the first of the label fields, then `others`,
 /// that holds text once its whitespace is collapsed, cut to [`EXCERPT_CHARS`] with a mark that it was cut. `None`
 /// when no field holds text, never an empty string.
-pub fn excerpt_of(props: &graph::Properties, others: &[String]) -> Option<String> {
+pub(crate) fn excerpt_of(props: &graph::Properties, others: &[String]) -> Option<String> {
     EXCERPT_FIELDS
         .iter()
         .copied()

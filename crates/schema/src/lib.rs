@@ -31,7 +31,7 @@ use serde::{Deserialize, Serialize};
 
 pub use describe::{
     EndMatch, LinkQuery, LinkTypeMatch, LinkTypeSpec, NotKnown, PropertySpec, RecordTypeDetail,
-    RecordTypeSpec, TermHome, Vocabulary, normalise_term,
+    RecordTypeSpec, TermHome, Vocabulary,
 };
 pub use fnv::fnv1a;
 pub use value::{Properties, Value};
@@ -470,7 +470,7 @@ pub struct PairedLink {
 }
 
 /// A field's own words for one type, by field: `mathematics` → `lemma`, …
-pub type AlsoCalled = BTreeMap<String, Vec<FieldTerm>>;
+pub(crate) type AlsoCalled = BTreeMap<String, Vec<FieldTerm>>;
 
 /// One word a field uses for what a type holds, and what that mapping means.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]

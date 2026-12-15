@@ -51,7 +51,7 @@ const MAX_SUGGESTIONS: usize = 12;
 
 /// What a generic write says about the near-match check it does not run (reflow2's `NO_NEAR_MATCH_CHECK`, without
 /// its last sentence, which points to `relation_candidates`: interface 10, rule 7).
-pub const NO_NEAR_MATCH_CHECK: &str = "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so \
+pub(crate) const NO_NEAR_MATCH_CHECK: &str = "NO NEAR-MATCH CHECK RAN: this generic path writes what it is given, so \
      nothing here means \"nothing close\" (by design, so a seed of many alike nodes is never blocked). To check \
      before writing, search_design each item's name (no read checks a whole list at once yet), or write the item \
      through its typed tool (add_requirement, add_decision ...), which runs the check.";
@@ -73,7 +73,7 @@ fn below(e: &GraphError) -> bool {
 
 /// reflow2's `node_error`: a refused write, then what its type accepts, required first, or, for a type the schema
 /// does not declare, the types it does; then the pointer to `describe_schema` while it is served.
-pub fn node_error(record_type: &str, refused: &str) -> String {
+pub(crate) fn node_error(record_type: &str, refused: &str) -> String {
     let schema = schema::the_schema();
     let pointer = crate::writers::is_served("describe_schema");
     let detail = match schema.describe_record_type(record_type) {
