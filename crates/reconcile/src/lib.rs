@@ -5,9 +5,20 @@
 //! `graph` only the reading of a view: it opens no batch, writes nothing, opens no file, runs no test and reads
 //! no clock.
 //!
-//! Build 5 step 12 states the module before it is built. It carries the module's read ask, [`Reads`], and no
-//! comparison yet: the three tools the module does the work for (`reconcile_artifacts`,
-//! `reconcile_verification`, `coverage_report`) arrive in steps 10, 13 and 14.
+//! It carries the module's read ask, [`Reads`], and the comparison of the registered files for
+//! `reconcile_artifacts` ([`compare_files`], build 5 step 10). The comparisons for `reconcile_verification` and
+//! `coverage_report` arrive in steps 13 and 14.
+
+mod files;
+mod ids;
+mod record;
+mod says;
+
+pub use files::{
+    Direction, FileDivergence, FileKind, FilesAsked, FilesCompared, ObservedFile, compare_files,
+};
+pub use record::{EventToWrite, ToRecord};
+pub use says::WhatTheKindsSay;
 
 use graph::{GraphError, Link, Record, Stream};
 
@@ -49,85 +60,57 @@ impl<R: graph::Reader + ?Sized> Reads for R {
     }
 }
 
+/// The names of the record and link types a comparison reads, handed in by the handler. `reconcile` may use `graph`
+/// alone, and a type's name is held once, in `schema`'s table: so the handler, which may use `schema`, hands the
+/// names in as plain data, as `views` is handed what withdraws a record (detailed design 14, choice E13).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Types<'a> {
+    /// The record type of a registered file.
+    pub artifact: &'a str,
+    /// The link type from a registered file to what it implements.
+    pub realizes: &'a str,
+}
+
+/// Why a comparison ended with no answer (interface 17, section 8). Nothing is to be recorded, and there is no part
+/// answer.
+#[derive(Debug)]
+pub enum Failed {
+    /// The stop signal was raised while a stream was read.
+    Stopped,
+    /// A read failed: the store's failure, unchanged.
+    Storage(GraphError),
+    /// An answer of the kinds failed: that failure's words, unchanged.
+    Kinds(String),
+}
+
+impl std::fmt::Display for Failed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Failed::Stopped => f.write_str("stopped"),
+            Failed::Storage(e) => e.fmt(f),
+            Failed::Kinds(words) => f.write_str(words),
+        }
+    }
+}
+
+impl std::error::Error for Failed {}
+
+impl From<GraphError> for Failed {
+    fn from(e: GraphError) -> Self {
+        match e {
+            GraphError::Stopped => Failed::Stopped,
+            other => Failed::Storage(other),
+        }
+    }
+}
+
+#[cfg(test)]
+mod stand_in;
+
 #[cfg(test)]
 mod tests {
-    use graph::Properties;
-
     use super::*;
-
-    /// A stand-in for a read view: two lists the test writes, and nothing below them. No store is opened.
-    #[derive(Debug, Default)]
-    struct TwoLists {
-        records: Vec<Record>,
-        links: Vec<Link>,
-    }
-
-    impl TwoLists {
-        fn with_record(mut self, record_type: &str, id: &str) -> Self {
-            self.records.push(Record {
-                record_type: record_type.to_string(),
-                id: id.to_string(),
-                properties: Properties::default(),
-            });
-            self
-        }
-
-        fn with_link(mut self, link_type: &str, from: &str, to: &str) -> Self {
-            self.links.push(Link {
-                link_type: link_type.to_string(),
-                from: from.to_string(),
-                to: to.to_string(),
-                properties: Properties::default(),
-            });
-            self
-        }
-    }
-
-    // Written out in full, not through `graph`'s read ask: this is the whole of what a stand-in must answer.
-    impl Reads for TwoLists {
-        fn record(&self, record_type: &str, id: &str) -> Result<Option<Record>, GraphError> {
-            Ok(self
-                .records
-                .iter()
-                .find(|r| r.record_type == record_type && r.id == id)
-                .cloned())
-        }
-
-        fn records_of_type(&self, record_type: &str) -> Result<Stream<'_, Record>, GraphError> {
-            let mut found: Vec<Record> = self
-                .records
-                .iter()
-                .filter(|r| r.record_type == record_type)
-                .cloned()
-                .collect();
-            found.sort_by(|a, b| a.id.cmp(&b.id));
-            Ok(Box::new(found.into_iter().map(Ok)))
-        }
-
-        fn links_out(&self, id: &str, link_type: &str) -> Result<Stream<'_, Link>, GraphError> {
-            Ok(Box::new(
-                self.links
-                    .iter()
-                    .filter(move |l| l.from == id && l.link_type == link_type)
-                    .cloned()
-                    .map(Ok)
-                    .collect::<Vec<_>>()
-                    .into_iter(),
-            ))
-        }
-
-        fn links_in(&self, id: &str, link_type: &str) -> Result<Stream<'_, Link>, GraphError> {
-            Ok(Box::new(
-                self.links
-                    .iter()
-                    .filter(move |l| l.to == id && l.link_type == link_type)
-                    .cloned()
-                    .map(Ok)
-                    .collect::<Vec<_>>()
-                    .into_iter(),
-            ))
-        }
-    }
+    use crate::stand_in::TwoLists;
 
     /// What a comparison will be handed: anything that answers the four reads.
     fn ids_of(reads: &dyn Reads, record_type: &str) -> Vec<String> {
@@ -171,11 +154,32 @@ mod tests {
             .map(|l| l.unwrap().from)
             .collect();
         assert_eq!(into, ["art:a", "art:b"]);
+
+        let asked = design.asked();
+        assert_eq!(
+            (
+                asked.record,
+                asked.records_of_type,
+                asked.links_out,
+                asked.links_in
+            ),
+            (2, 1, 1, 1),
+            "the stand-in counts each ask"
+        );
     }
 
     /// Everything that answers `graph`'s read ask answers the four reads: this compiles, and that is the check.
     #[allow(dead_code)]
     fn a_reader_of_graph_is_handed_on_as_it_is<R: graph::Reader>(view: &R) -> &dyn Reads {
         view
+    }
+
+    #[test]
+    fn a_read_that_stopped_is_told_apart_from_one_that_failed() {
+        assert!(matches!(Failed::from(GraphError::Stopped), Failed::Stopped));
+        assert!(matches!(
+            Failed::from(GraphError::Storage("gone".into())),
+            Failed::Storage(GraphError::Storage(words)) if words == "gone"
+        ));
     }
 }

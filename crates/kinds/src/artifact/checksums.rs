@@ -26,7 +26,7 @@ use crate::epoch::parse_enum;
 
 /// A bare hex digest is a sha256 one, and is kept with its algorithm named; anything else is kept as given
 /// (reflow2's `canonical_checksum`).
-pub(crate) fn canonical_checksum(checksum: &str) -> String {
+pub fn canonical_checksum(checksum: &str) -> String {
     let bare_hex = !checksum.is_empty()
         && checksum.len() <= 64
         && checksum.chars().all(|c| c.is_ascii_hexdigit());
@@ -39,7 +39,7 @@ pub(crate) fn canonical_checksum(checksum: &str) -> String {
 
 /// Two checksums agree when they are equal, or both are sha256 and one digest begins the other (reflow2's
 /// `checksums_agree`): a short form names the same file.
-pub(crate) fn checksums_agree(a: &str, b: &str) -> bool {
+pub fn checksums_agree(a: &str, b: &str) -> bool {
     if a == b {
         return true;
     }
@@ -238,7 +238,7 @@ pub(crate) fn given_checksum(
 
 /// Why no file is measured here, in reflow2's words for a server that does not hold the project's files
 /// (`NotMeasured::NoTree`).
-pub(crate) const NOT_MEASURED: &str = "this server does not hold the project tree (an in-memory or registry-served design, \
+pub const NOT_MEASURED: &str = "this server does not hold the project tree (an in-memory or registry-served design, \
      or a shared server on another machine), so nothing can be measured here — pass the checksum to assert it, or \
      reconcile with `observed`";
 

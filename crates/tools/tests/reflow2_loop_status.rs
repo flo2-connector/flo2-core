@@ -70,11 +70,6 @@ const SAID_OTHERWISE: &[(&str, &str)] = &[
         "repair_report lists each patch with the proper fix it stands in for; label",
         "label",
     ),
-    // `reconcile_artifacts` is kept and not served yet.
-    (
-        "never checked against reality (reconcile_artifacts)",
-        "never checked against reality",
-    ),
 ];
 
 /// A section's own call, where reflow2 names a tool that is not kept.

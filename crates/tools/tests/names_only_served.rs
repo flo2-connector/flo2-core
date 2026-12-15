@@ -238,11 +238,6 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("writes_for", 1)],
     ),
     (
-        "kinds/src/artifact/register.rs",
-        "`link_artifact`'s hint, given only while every tool it names is served (`writers::names_only_served`)",
-        &[("reconcile_artifacts", 1)],
-    ),
-    (
         "kinds/src/change_event.rs",
         "`add_change_event`'s argument `answers`, and the word",
         &[("answers", 5)],
@@ -377,7 +372,6 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
             ("add_interface", 1),
             ("close_increment", 1),
             ("external_dependency", 1),
-            ("reconcile_artifacts", 1),
             ("reconcile_verification", 1),
             ("set_interface_spec", 1),
         ],
@@ -400,9 +394,6 @@ const NOT_READ: &[(&str, &str)] = &[
 /// Where reflow2's words name a kept tool that flo2-core leaves out until the tool is served (interface 10, rule 7).
 /// Once the tool is served, its words go back in and the entry comes out.
 const PENDING: &[(&str, &str)] = &[
-    ("checks/src/gaps/repo_know_how.rs", "reconcile_artifacts"),
-    // `loop_status`' line on the claims never checked against reality points to reconcile_artifacts.
-    ("checks/src/reports/loop_status.rs", "reconcile_artifacts"),
     // The eight tools kept since 2026-12-14: where reflow2's words point to one, they are said otherwise or left
     // out until it is served.
     (

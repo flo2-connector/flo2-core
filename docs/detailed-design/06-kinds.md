@@ -461,7 +461,8 @@ epoch, where reflow2 ignored it. Later that day he ruled that a reply leaves out
 interface 10's rule 7 leaves out one not served yet: the note on an undated change no longer names `changelog_view`,
 and neither do `release_includes_all`'s notes on the status snapshot (which is still kept); where reflow2 says to
 move an epoch's status with `set_epoch_status`, the words name `add_epoch`, which moves it here. `link_artifact`'s
-loop hint, which names two kept tools not served yet, is left out until both are.
+loop hint, which names two kept tools not served yet, is left out until both are. (Both are served since build 5
+step 10, 2026-12-15, and the hint is given.)
 
 The same day he had the rest swept in one change, with a check that reads for every name among reflow2's 200 tools
 (interface 10, section 10). In the kinds' words: a status that would close an increment without it arriving is still
@@ -496,3 +497,11 @@ served, and the record type alone until then. The fourth step leaves out its poi
 which flo2-core does not keep, and keeps the advice, as the skill texts do. The last step, and the words to a design
 already started, name `detect_gaps` and `gap_to_prompt` each only once it is served; until `detect_gaps` is, the last
 step is left out and a design already started is told only to skip scaffolding.
+
+On 2026-12-15, with build 5 step 10, the artifact unit gained the two writes a comparison of the registered files
+asks for (interface 13, section 2; `artifact/drift.rs`): `record_drift_event`, which writes a drift event once and
+draws its `DEPENDS_ON` link to the file, leaving an event already there as it is, resolved or not; and
+`mark_confirmed`, which sets a file's `last_confirmed_at` to the caller's time and changes nothing else, where
+reflow2 wrote the whole record again. The comparison is `reconcile`'s ([detailed design 14](14-reconcile.md)); the
+handler of `reconcile_artifacts` asks these two for each item. The unit's two checksum functions (the one form of a
+checksum; whether two agree) and reflow2's words for a server that holds no folder are public for that handler.

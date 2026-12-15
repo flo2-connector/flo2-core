@@ -1183,6 +1183,8 @@ name = "reconcile"
 version = "0.1.0"
 dependencies = [
  "graph",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -1837,6 +1839,7 @@ dependencies = [
  "graph",
  "hub",
  "kinds",
+ "reconcile",
  "schema",
  "search",
  "serde",

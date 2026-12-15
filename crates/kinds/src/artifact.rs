@@ -10,6 +10,7 @@
 //! [`crate::decision::discontinued`].
 
 pub mod checksums;
+pub mod drift;
 pub mod register;
 
 use graph::{Reader as _, Value, View};

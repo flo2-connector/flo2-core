@@ -74,7 +74,9 @@ registered with `graph` so that `create_node` meets them too, is the table in in
 
 `reconcile` may not use `kinds` and writes nothing: it returns what is to be recorded, and the handler asks these
 of `kinds` ([interface 17](17-the-design-compared-with-what-the-outside-reports.md), sections 3 and 5; decided
-2026-12-14). The first was listed under `checks` until `reconcile_artifacts` moved. None is built yet.
+2026-12-14). The first was listed under `checks` until `reconcile_artifacts` moved. The first two are built
+(build 5 step 10, 2026-12-15: the artifact unit's `drift.rs`), and the two checksum answers of the last row are
+public for the handler; the two of the verification unit arrive with `reconcile_verification`.
 
 | Ask | Given | Answer |
 |---|---|---|

@@ -24,9 +24,10 @@
 //! of 2026-12-13; interface 10, rule 7 and section 8): the defects line names no tool, a follow-up or deferral is
 //! closed with a `draw_edges` item `invalidates`, the deferral line does not point to `frontier`, the line that no
 //! real result ever came back does not point to `reconcile_verification`, and a section's own call, where reflow2
-//! names `confirmation_ledger`, `reasoning_report` or `detect_defects`, is `loop_status` with more time. The pointer
-//! to `reconcile_artifacts` on the claims never checked is left out until that tool is served; so, since they were
-//! kept on 2026-12-14, are the pointers to `reconcile_verification` and to `repair_report`.
+//! names `confirmation_ledger`, `reasoning_report` or `detect_defects`, is `loop_status` with more time. The pointers
+//! to `reconcile_verification` and to `repair_report`, kept since 2026-12-14, are left out until each tool is
+//! served; the pointer to `reconcile_artifacts` on the claims never checked was left out the same way until build 5
+//! step 10 served it, and is reflow2's again.
 
 pub mod awaiting;
 pub mod confirm;
@@ -593,7 +594,7 @@ pub fn loop_status_for(
         && unexamined_claims > 0
     {
         next.push(format!(
-            "{unexamined_claims} built capability(ies) never checked against reality"
+            "{unexamined_claims} built capability(ies) never checked against reality (reconcile_artifacts)"
         ));
     }
     if follow_ups_open > 0 {

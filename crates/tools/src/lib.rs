@@ -15,6 +15,7 @@ pub mod on_graph;
 pub mod on_hub;
 pub mod on_kinds;
 pub mod on_links;
+pub mod on_reconcile;
 pub mod on_the_rest;
 pub mod record;
 pub mod served;

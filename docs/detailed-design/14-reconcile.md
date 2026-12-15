@@ -6,7 +6,7 @@ your recommendations", for the last three). One choice comes back to him once it
 the fourteenth detailed design ([the order](README.md)), added after step 5 was closed with the thirteenth. It says
 how `reconcile` keeps [interface 17 (the design compared with what the outside reports)](../interfaces/17-the-design-compared-with-what-the-outside-reports.md),
 on top of `graph` as its detailed design ([3](03-graph.md)) was agreed. The crate holds the module's read ask and
-no comparison yet (section 3, "As built").
+the comparison of the registered files; the other two comparisons are not built (section 3, "As built").
 
 It is built on interface 17; on interfaces [3 (read view and write batch)](../interfaces/03-read-view-and-write-batch.md),
 [7 (a tool)](../interfaces/07-a-tool.md) and [13 (what a kind offers)](../interfaces/13-what-a-kind-offers.md); on the
@@ -36,10 +36,13 @@ One crate, `reconcile`.
 | `ids.rs` | a drift event's id for a file and for a check, made with the hash `graph` hands on (choice E5) | `drift_event_id`, `verification_event_id` |
 | `says.rs` | the answers it is handed (withdrawn; the one form of a checksum; whether two agree) as one small trait | new; in reflow2 these are calls into the type that owns the design |
 
-Only `lib.rs` exists so far. The public types the other parts bring, as proposals: what was observed
-(`ObservedFile`, `ObservedOutcome`, `ObservedTestFile`, `ObservedPath`); the three answers (`FilesCompared`,
-`RunCompared`, `PathsCompared`); a divergence of each kind; `ToRecord` and its four items; `WhatTheKindsSay`; and
-the module's failure.
+`lib.rs`, `files.rs`, `record.rs`, `ids.rs` and `says.rs` exist since build 5 step 10; `run.rs` and `paths.rs` do
+not yet. The public types, as built for the registered files: what was observed and asked (`ObservedFile`,
+`FilesAsked`); the answer and a divergence (`FilesCompared`, `FileDivergence`, `FileKind`, `Direction`); what is to
+be recorded (`ToRecord`, with a drift event to write, `EventToWrite`, and a file to mark confirmed);
+`WhatTheKindsSay`; the names of the types read (`Types`, choice E13); and the module's failure (`Failed`). The
+other parts bring, as proposals: `ObservedOutcome`, `ObservedTestFile`, `ObservedPath`; `RunCompared`,
+`PathsCompared`; and the two items of `ToRecord` a test run needs.
 
 What arrives in other crates with the comparisons:
 
@@ -111,8 +114,33 @@ block, and holds that one reply to its size (choice E12).
 ### As built
 
 Build 5 step 12 states the module: the crate, with the read ask and a test in which a stand-in of two lists answers
-the four reads with no store opened. No comparison is built. `reconcile_artifacts` arrives in step 10,
-`reconcile_verification` in step 13 and `coverage_report` in step 14.
+the four reads with no store opened. `reconcile_verification` arrives in step 13 and `coverage_report` in step 14.
+
+Build 5 step 10 (2026-12-15) builds the comparison of the registered files and serves `reconcile_artifacts`:
+
+- **`reconcile`**: `compare_files` judges each observation in interface 17's order with reflow2's words, and
+  returns reflow2's fields and the list of what is to be recorded. A drift event's id is made in `ids.rs` with the
+  hash `graph` hands on. The stand-ins of interface 17, section 7 are one file of the crate's tests
+  (`stand_in.rs`): two lists that count each ask and can stop or fail on the n-th read, and three small functions
+  for what the kinds say.
+- **`kinds`**, the artifact unit's `drift.rs`: `record_drift_event` writes an event once and draws its link;
+  `mark_confirmed` changes a file's `last_confirmed_at` and nothing else. A drift event already there is left as it
+  is, resolved or not, and a file already marked with that time is not written again, so a recording pass made
+  twice commits nothing the second time. The two checksum functions and reflow2's words for a server that holds
+  no folder are made public for the handler.
+- **`tools`**, `on_reconcile.rs`: the handler refuses no observation before any read, makes "what the kinds say"
+  from the decision kind and the artifact unit, hands in the two type names, and has `kinds` write each item. The
+  comparison reads through the batch the call path opened, which holds no write yet: it reads the commit the batch
+  began from, and its reads are counted and stopped as the batch's are. "Withdrawn" is read from the derived result
+  on the view the batch began from.
+- **reflow2's words put back**: two sentences that point to `reconcile_artifacts` were left out until it was
+  served (the finding on an agent's instruction file, and `loop_status`' line on the claims never checked), and
+  `link_artifact`'s loop hint is given now that both tools it names are served.
+- **Compared with reflow2 0.105.0**: 18 calls of `reconcile_artifacts`, 7 refusals and 19 reads back of what was
+  written, on five designs made for the purpose, answer field for field as reflow2 answered. The one named
+  difference (choice E6) does not show there: reflow2 held those designs in memory and held no folder either.
+- **Reads**: one record and one read of its links for each observation, and one read of every registered file for a
+  complete sweep only; the same at 1,000 and at 10,000 records (interface 17, section 10).
 
 ## 4. Choices
 
@@ -130,6 +158,7 @@ the four reads with no store opened. No comparison is built. `reconcile_artifact
 | E10 | Turning test files into checks when no test file was given | read every check and its links anyway, as reflow2; skip it | **Skip it. Decided on 2026-12-14** | the reply is the same; a read not made |
 | E11 | A check named both by its id and by a test file is compared twice | keep; merge the two lists first, the worse outcome winning | **Keep, to start. Decided on 2026-12-14**; decided again with reflow2's reply in front of the owner | reflow2 joins the lists without merging. It looks unintended; changing it is a named difference |
 | E12 | The size of the replies | cut only `reconcile_artifacts`, as reflow2; cut all three | **As reflow2. Decided on 2026-12-14** | `coverage_report` names every excluded path, so its reply grows with the sweep; a limit for it is one of the speed limits not yet set |
+| E13 | How the names of the types it reads reach `reconcile` | `graph` hands on `schema`'s table of names, as it hands on the hash; `reconcile` is allowed `schema`; the handler hands the names in as plain data | **Handed in as plain data. Taken on 2026-12-15 by the agent, under the owner's deferral of open questions; it comes back to him if he would rather have another** | a repository test holds that a type's name in a module's source comes from `schema`'s table, and `reconcile` may use `graph` alone. Handing the names on through `graph` would put one product's words into `graph`, against the direction the owner chose on 2026-12-15 for the lower modules; `views` is already handed what withdraws a record the same way |
 
 ## 5. Failures
 
@@ -181,7 +210,11 @@ As interface 17, section 8.
   evidence is made up from the design itself (each registered file observed as present with its recorded checksum,
   then with another), since no real sweep or test run comes with an export.
 - **Built so far:** the stand-in of two lists answers the four reads, and a reader of `graph` is handed on as it
-  is (checked by the compiler).
+  is (checked by the compiler). For the registered files (build 5 step 10): the checks of interface 17, section 11
+  that are about them, alone in `reconcile` (`src/files/tests.rs`, `tests/its_sources.rs`) and joined in `tools`
+  (`tests/reflow2_reconcile_artifacts.rs`, with reflow2's replies in `tests/captured/reconcile_artifacts.json`);
+  and the two writes in `kinds` (`artifact/drift.rs`). The count-only comparison on real exported designs is not
+  made yet: it is made with the other two comparisons, when the made-up evidence covers a run as well.
 
 ## 9. Changes this asks of interface documents
 
@@ -202,3 +235,6 @@ Every choice of section 4 is decided. Two come back to the owner later:
 
 - **E11**, once `reconcile_verification` is built and reflow2's reply to a check named twice can be shown.
 - **E9**, if a measurement asks for the indexed read: it would be a fifth read of the read ask.
+
+One choice was taken without him, under his deferral of open questions (2026-12-14, said again 2026-12-15), and
+is his to change: **E13**, how the names of the types reach `reconcile`.
