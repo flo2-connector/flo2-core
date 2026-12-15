@@ -17,7 +17,8 @@ owner on 2026-12-14), as a reply's words are. By a count of the lines below that
 `choices_in_doubt` 3, `set_interface_spec` 3. No skill text was changed with this note.
 
 **Looked at again so far:** the changes that name `reconcile_verification`, on 2026-12-15, with build 5 step 13,
-which serves it (section 2, the second table; each is marked in section 5).
+which serves it, and those that name `coverage_report`, the same day, with step 14 (section 2, the second table;
+each is marked in section 5).
 
 ## 1. What was read, and how far to trust it
 
@@ -75,8 +76,9 @@ served yet waits for that tool's step.
 | Step | Tool | Changes that name it | Withdrawn | Stay, with its words back | Wait for another tool |
 |---|---|---:|---:|---:|---|
 | 13 | `reconcile_verification` | 5 | 2 (AGENTS.md 490, adopt 185) | 2 (AGENTS.md 382 and 484) | 1 (root-cause 142, with `choices_in_doubt`, step 15) |
+| 14 | `coverage_report` | 9 | 9 (AGENTS.md 390; adopt 227 and 303; link-artifacts 121 and 174; root-cause 138, 167 and 318; where-am-i 194) | 0 | 0 |
 
-So 167 of the 169 changes stand.
+So 158 of the 169 changes stand.
 
 ## 3. The rules applied
 
@@ -368,16 +370,16 @@ are written as decided; a change a question covers says so.
 
 > compare_designs (crates/reflow2-mcp/src/tools/exchange.rs:670) is not kept, and no kept tool compares the graph with an export. As agreed on 2026-12-05 the clause on reconcile_verification (assure.rs:511) went too; it is kept since 2026-12-14 and served since build 5 step 13, so that clause is reflow2's again.
 
-**Line 390** · `coverage_report` · removed
+**Line 390** · `coverage_report` · withdrawn on 2026-12-15 (build 5 step 14)
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- `coverage_report` exists for exactly this question, and it only ever
--   answers as wide as the sweep you hand it.
+  `coverage_report` exists for exactly this question, and it only ever
+    answers as wide as the sweep you hand it.
 ```
 
-*Removed.*
-
-> No kept tool names what no node claims (coverage_report, crates/reflow2-mcp/src/tools/assure.rs:815). The habit's first sentence stays.
+> As agreed on 2026-12-05 this was removed, because coverage_report (crates/reflow2-mcp/src/tools/assure.rs:815) was not kept and no kept tool takes a sweep of paths and names what no registered file claims. It is kept since 2026-12-14 and served since build 5 step 14, so the text is not changed.
 
 **Line 395** · `report-friction` · skill pointer · question 2
 
@@ -766,27 +768,28 @@ are written as decided; a change a question covers says so.
 
 > No kept tool lists the defects; loop_status and graph_report only count them (crates/reflow2-core/src/report.rs:473, :354).
 
-**Line 227** · `coverage_report` · removed · question 4
+**Line 227** · `coverage_report` · withdrawn on 2026-12-15 (build 5 step 14)
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- Sweep the tree yourself and hand the paths to
--    `coverage_report` — reflow2 does no file I/O, so its answer is only as wide as your sweep.
+  Sweep the tree yourself and hand the paths to
+     `coverage_report` — reflow2 does no file I/O, so its answer is only as wide as your sweep.
 ```
 
-*Removed.*
+> As agreed on 2026-12-05 (question 4) this was removed, because coverage_report (crates/reflow2-mcp/src/tools/assure.rs:815) was not kept and no kept tool takes a sweep of paths and names what no registered file claims. It is kept since 2026-12-14 and served since build 5 step 14, so the text is not changed.
 
-> in extent: no kept tool takes a sweep of paths and names the regions no node claims (coverage_report, crates/reflow2-mcp/src/tools/assure.rs:815). The rest of step 3 (lines 229-274: exclusions 'come back listed', deriving the scope, reporting the unclaimed regions) and 'the unclaimed regions' at line 278 describe this report's input and output and name no tool, so they are not listed; with the report gone the owner may want step 3 dropped whole.
+**Line 303** · `coverage_report` · withdrawn on 2026-12-15 (build 5 step 14)
 
-**Line 303** · `coverage_report` · removed
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- `loop_status` lists the deferrals (`deferrals`) as owed, and
--    `coverage_report` with the sweep (`observed`, derived from `git ls-files`) lists what is NOT
--    captured at all; without a sweep it says that is not known rather than reading clean.
-+ `loop_status` lists the deferrals (`deferrals`) as owed.
+  `loop_status` lists the deferrals (`deferrals`) as owed, and
+     `coverage_report` with the sweep (`observed`, derived from `git ls-files`) lists what is NOT
+     captured at all; without a sweep it says that is not known rather than reading clean.
 ```
 
-> The next sentence ('the design keeps saying what you have not looked at') rested on coverage_report and names no tool; not listed.
+> As agreed on 2026-12-05 this was removed, because coverage_report (crates/reflow2-mcp/src/tools/assure.rs:815) was not kept and no kept tool takes a sweep of paths and names what no registered file claims. It is kept since 2026-12-14 and served since build 5 step 14, so the text is not changed.
 
 **Line 307** · `invalidates` · draw_edges item
 
@@ -1611,18 +1614,17 @@ are written as decided; a change a question covers says so.
 
 > set_artifact_intent wrote the Artifact properties granularity, volatility and audience (ArtifactIntentReq, crates/reflow2-mcp/src/service.rs:6836); all three are Artifact properties in schema/build.yaml, and create_node on an existing id merges (service.rs:3022). Lost: the tool's check that a value is one of its words.
 
-**Line 121** · `coverage_report` · removed
+**Line 121** · `coverage_report` · withdrawn on 2026-12-15 (build 5 step 14)
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- **A directory artifact claims
--   everything beneath it**, so without this a registration check and `coverage_report` both go
--   green over files nobody can reference — measured once at 359 of them.
-+ **A directory artifact claims
-+   everything beneath it**, so without this a registration check goes
-+   green over files nobody can reference — measured once at 359 of them.
+  **A directory artifact claims
+    everything beneath it**, so without this a registration check and `coverage_report` both go
+    green over files nobody can reference — measured once at 359 of them.
 ```
 
-> No kept tool takes a sweep of paths and names unclaimed regions (coverage_report, crates/reflow2-mcp/src/tools/assure.rs:815).
+> As agreed on 2026-12-05 this was removed, because coverage_report (crates/reflow2-mcp/src/tools/assure.rs:815) was not kept and no kept tool takes a sweep of paths and names what no registered file claims. It is kept since 2026-12-14 and served since build 5 step 14, so the text is not changed.
 
 **Line 132** · `documents` · draw_edges item
 
@@ -1639,16 +1641,16 @@ are written as decided; a change a question covers says so.
 + `agent_instructions` on the Project, which is how the design knows its thin adapter exists.
 ```
 
-**Line 174** · `coverage_report` · removed
+**Line 174** · `coverage_report` · withdrawn on 2026-12-15 (build 5 step 14)
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- It does **not establish** that the build is correct: a file no Artifact
-- points at is invisible, and `coverage_report` is the call that names those.
-+ It does **not establish** that the build is correct: a file no Artifact
-+ points at is invisible.
+  It does **not establish** that the build is correct: a file no Artifact
+  points at is invisible, and `coverage_report` is the call that names those.
 ```
 
-> No kept tool names the files no Artifact points at (coverage_report, crates/reflow2-mcp/src/tools/assure.rs:815).
+> As agreed on 2026-12-05 this was removed, because coverage_report (crates/reflow2-mcp/src/tools/assure.rs:815) was not kept and no kept tool takes a sweep of paths and names what no registered file claims. It is kept since 2026-12-14 and served since build 5 step 14, so the text is not changed.
 
 ### optimize (`texts/skills/optimize/SKILL.md`)
 
@@ -1883,14 +1885,15 @@ are written as decided; a change a question covers says so.
 
 > seam_report compared the two sides of a seam across two designs (crates/reflow2-mcp/src/tools/exchange.rs:179); no kept tool does. The row's own guidance stays.
 
-**Line 138** · `coverage_report` · removed
+**Line 138** · `coverage_report` · withdrawn on 2026-12-15 (build 5 step 14)
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- | **Assurance** | Is there a check at all, and did it ever run? | `coverage_report`; a Verification that never ran proves nothing |
-+ | **Assurance** | Is there a check at all, and did it ever run? | a Verification that never ran proves nothing |
+  | **Assurance** | Is there a check at all, and did it ever run? | `coverage_report`; a Verification that never ran proves nothing |
 ```
 
-> coverage_report named files no Artifact claims (crates/reflow2-mcp/src/tools/assure.rs:815); no kept tool does. Not proposed, because it does not report the same thing: loop_status's `verifications` (every check with its status and when it last ran) answers this row's question, 'did it ever run?'. The owner may want it named.
+> As agreed on 2026-12-05 this was removed, because coverage_report (crates/reflow2-mcp/src/tools/assure.rs:815) was not kept and no kept tool takes a sweep of paths and names what no registered file claims. It is kept since 2026-12-14 and served since build 5 step 14, so the text is not changed.
 
 **Line 140** · `detect_defects` · removed
 
@@ -1938,16 +1941,16 @@ are written as decided; a change a question covers says so.
 
 > Neither seam_report nor mirror_surface (crates/reflow2-mcp/src/tools/exchange.rs:179, :460) is kept; without mirror_surface a mirrored Interface cannot be made in flo2-core, so the owner may want the whole row dropped.
 
-**Line 167** · `coverage_report` · removed
+**Line 167** · `coverage_report` · withdrawn on 2026-12-15 (build 5 step 14)
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- `coverage_report` names the files no Artifact points at. On this project that has been 136 files in
-- 9 directories.
+  `coverage_report` names the files no Artifact points at. On this project that has been 136 files in
+  9 directories.
 ```
 
-*Removed.*
-
-> No kept tool names the files no Artifact points at (coverage_report, crates/reflow2-mcp/src/tools/assure.rs:815). The figure after it measures that report's output and goes with it; the bold lead-in and the 'If every bone comes back clean' sentence stay.
+> As agreed on 2026-12-05 this was removed, because coverage_report (crates/reflow2-mcp/src/tools/assure.rs:815) was not kept and no kept tool takes a sweep of paths and names what no registered file claims. It is kept since 2026-12-14 and served since build 5 step 14, so the text is not changed.
 
 **Line 261** · `add_inference` · reasoning (2026-12-03)
 
@@ -1980,15 +1983,15 @@ are written as decided; a change a question covers says so.
 
 > loop_status's `repairs` line carries repair_report's two counts, standing patches and unlabelled repairs (RepairLine, crates/reflow2-core/src/repair.rs:274-286), but not its list of standing patches each with the sentence naming the proper fix (RepairReport.standing, repair.rs:64-90). The sentence's history ('the first reading was 248 repairs and 248 unstated') is left as it was.
 
-**Line 318** · `coverage_report` · removed
+**Line 318** · `coverage_report` · withdrawn on 2026-12-15 (build 5 step 14)
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- `coverage_report` is what tells the two apart.
+  `coverage_report` is what tells the two apart.
 ```
 
-*Removed.*
-
-> No kept tool names the files or regions no node claims (coverage_report, crates/reflow2-mcp/src/tools/assure.rs:815).
+> As agreed on 2026-12-05 this was removed, because coverage_report (crates/reflow2-mcp/src/tools/assure.rs:815) was not kept and no kept tool takes a sweep of paths and names what no registered file claims. It is kept since 2026-12-14 and served since build 5 step 14, so the text is not changed.
 
 ### where-am-i (`texts/skills/where-am-i/SKILL.md`)
 
@@ -2045,16 +2048,16 @@ are written as decided; a change a question covers says so.
 
 > invalidated_findings (crates/reflow2-mcp/src/tools/assure.rs:435) has no kept equivalent, and the bullet carries the warning 'read it before quoting any `failing` verdict as current'; the owner may want that warning kept without the tool.
 
-**Line 194** · `coverage_report` · removed
+**Line 194** · `coverage_report` · withdrawn on 2026-12-15 (build 5 step 14)
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- If the gap between those two readings matters here, `coverage_report`
--    names the files no Artifact points at, which is the honest edge of what the graph can see.
+  If the gap between those two readings matters here, `coverage_report`
+     names the files no Artifact points at, which is the honest edge of what the graph can see.
 ```
 
-*Removed.*
-
-> No kept tool names the files no Artifact points at (coverage_report, crates/reflow2-mcp/src/tools/assure.rs:815).
+> As agreed on 2026-12-05 this was removed, because coverage_report (crates/reflow2-mcp/src/tools/assure.rs:815) was not kept and no kept tool takes a sweep of paths and names what no registered file claims. It is kept since 2026-12-14 and served since build 5 step 14, so the text is not changed.
 
 **Line 251** · `close_increment` · removed · question 4
 

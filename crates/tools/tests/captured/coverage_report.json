@@ -1,0 +1,2928 @@
+{
+ "designs": [
+  {
+   "calls": [
+    {
+     "args": {},
+     "label": "nothing sent",
+     "refused": "`coverage_report` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem \u2014 every one is listed, so the call can be fixed in one round trip:\n  \u00b7 `observed` is required and was not given: a list, each item an object with `path`. \u2014 What your sweep saw, one entry per path: `{ \"path\": \"src/thing.rs\", \"mass\": 1200 }`. `mass` is your own unit \u2014 bytes, lines, entries \u2014 used only to rank the silences; omit it and ranking falls back to how many paths a region holds.\n",
+     "tool": "coverage_report"
+    },
+    {
+     "args": {
+      "observed": []
+     },
+     "label": "an empty sweep",
+     "reply": {
+      "claimed": 0,
+      "claimed_mass": 0,
+      "excluded": [],
+      "observed": 0,
+      "opaque_claims": [],
+      "pending_expansion": [],
+      "swept_at": null,
+      "unclaimed": 0,
+      "unclaimed_mass": 0,
+      "unclaimed_regions": [],
+      "unobserved_locations": []
+     },
+     "tool": "coverage_report"
+    },
+    {
+     "args": {
+      "exclusions": [
+       "target",
+       "./node_modules/"
+      ],
+      "observed": [],
+      "swept_at": "2026-12-15"
+     },
+     "label": "an empty sweep, dated, with exclusions",
+     "reply": {
+      "claimed": 0,
+      "claimed_mass": 0,
+      "excluded": [],
+      "observed": 0,
+      "opaque_claims": [],
+      "pending_expansion": [],
+      "swept_at": "2026-12-15",
+      "unclaimed": 0,
+      "unclaimed_mass": 0,
+      "unclaimed_regions": [],
+      "unobserved_locations": []
+     },
+     "tool": "coverage_report"
+    },
+    {
+     "args": {
+      "observed": [
+       {
+        "path": "a.rs"
+       }
+      ],
+      "root": "."
+     },
+     "label": "an argument it does not take",
+     "refused": "`coverage_report` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem \u2014 every one is listed, so the call can be fixed in one round trip:\n  \u00b7 `root` is not a parameter of this tool; it takes `exclusions`, `observed`, `swept_at`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+     "tool": "coverage_report"
+    },
+    {
+     "args": {
+      "observed": [
+       {
+        "mass": 3
+       }
+      ]
+     },
+     "label": "a path without its path",
+     "refused": "`coverage_report` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem \u2014 every one is listed, so the call can be fixed in one round trip:\n  \u00b7 `observed[0].path` is required and was not given: a string. \u2014 The path as the sweep saw it, relative to the project root (`src/thing.rs`).\n",
+     "tool": "coverage_report"
+    },
+    {
+     "args": {
+      "observed": [
+       {
+        "mass": -1,
+        "path": "a.rs"
+       }
+      ]
+     },
+     "label": "a mass below nothing",
+     "refused": "`coverage_report` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem \u2014 every one is listed, so the call can be fixed in one round trip:\n  \u00b7 `observed[0].mass`: expected a whole number of at least 0; got the number -1. \u2014 Your own unit \u2014 bytes, lines, entries \u2014 used only to rank the silences, never compared across sweeps. Omitted, it counts as 0 and ranking falls back to how many paths a region holds.\n",
+     "tool": "coverage_report"
+    },
+    {
+     "args": {
+      "observed": [
+       {
+        "mass": "3",
+        "path": "a.rs"
+       }
+      ]
+     },
+     "label": "a mass that is text",
+     "refused": "`coverage_report` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem \u2014 every one is listed, so the call can be fixed in one round trip:\n  \u00b7 `observed[0].mass`: expected a whole number of at least 0; got the string \"3\". \u2014 Your own unit \u2014 bytes, lines, entries \u2014 used only to rank the silences, never compared across sweeps. Omitted, it counts as 0 and ranking falls back to how many paths a region holds.\n",
+     "tool": "coverage_report"
+    },
+    {
+     "args": {
+      "observed": [
+       {
+        "mass": 1.5,
+        "path": "a.rs"
+       }
+      ]
+     },
+     "label": "a mass that is a fraction",
+     "refused": "`coverage_report` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem \u2014 every one is listed, so the call can be fixed in one round trip:\n  \u00b7 `observed[0].mass`: expected a whole number of at least 0; got the number 1.5. \u2014 Your own unit \u2014 bytes, lines, entries \u2014 used only to rank the silences, never compared across sweeps. Omitted, it counts as 0 and ranking falls back to how many paths a region holds.\n",
+     "tool": "coverage_report"
+    },
+    {
+     "args": {
+      "exclusions": [
+       3
+      ],
+      "observed": [
+       {
+        "path": "a.rs"
+       }
+      ]
+     },
+     "label": "an exclusion that is not text",
+     "refused": "`coverage_report` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem \u2014 every one is listed, so the call can be fixed in one round trip:\n  \u00b7 `exclusions[0]`: expected a string; got the number 3. Its schema publishes no description of this field, so what it is for cannot be quoted here.\n",
+     "tool": "coverage_report"
+    },
+    {
+     "args": {
+      "observed": [
+       {
+        "path": "a.rs",
+        "size": 3
+       }
+      ]
+     },
+     "label": "a field it does not take on a path",
+     "refused": "`coverage_report` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem \u2014 every one is listed, so the call can be fixed in one round trip:\n  \u00b7 `observed[0].size` is not a parameter at `observed[0]`; the names there are `mass`, `path`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+     "tool": "coverage_report"
+    },
+    {
+     "args": {
+      "observed": [
+       {
+        "mass": 10,
+        "path": "README.md"
+       },
+       {
+        "mass": 100,
+        "path": "src/a.rs"
+       },
+       {
+        "mass": 50,
+        "path": "src/b.rs"
+       },
+       {
+        "mass": 5,
+        "path": "src/deep/c.rs"
+       },
+       {
+        "mass": 5,
+        "path": "src/deep/er/d.rs"
+       },
+       {
+        "path": "docs/x.md"
+       },
+       {
+        "path": "docs/y.md"
+       },
+       {
+        "path": "./docs/z.md"
+       },
+       {
+        "path": "docs\\w.md"
+       },
+       {
+        "path": "docs/v.md"
+       },
+       {
+        "path": "LICENSE"
+       },
+       {
+        "mass": 100000,
+        "path": "target/debug/big"
+       },
+       {
+        "path": "target/"
+       },
+       {
+        "path": "target"
+       },
+       {
+        "mass": 7,
+        "path": "targets/x"
+       },
+       {
+        "mass": 9,
+        "path": "node_modules/a/b/c.js"
+       },
+       {
+        "path": ""
+       },
+       {
+        "path": "/"
+       },
+       {
+        "path": "./"
+       },
+       {
+        "mass": 1,
+        "path": "src/a.rs"
+       },
+       {
+        "mass": 2,
+        "path": "src//double.rs"
+       },
+       {
+        "mass": 4,
+        "path": "trailing/dir/"
+       }
+      ]
+     },
+     "label": "a sweep nothing claims",
+     "reply": {
+      "claimed": 0,
+      "claimed_mass": 0,
+      "excluded": [],
+      "observed": 22,
+      "opaque_claims": [],
+      "pending_expansion": [],
+      "swept_at": null,
+      "unclaimed": 22,
+      "unclaimed_mass": 100193,
+      "unclaimed_regions": [
+       {
+        "examples": [
+         "target/debug/big",
+         "target",
+         "target"
+        ],
+        "mass": 100000,
+        "path": "target",
+        "paths": 3
+       },
+       {
+        "examples": [
+         "src/a.rs",
+         "src/b.rs",
+         "src/deep/c.rs"
+        ],
+        "mass": 163,
+        "path": "src",
+        "paths": 6
+       },
+       {
+        "examples": [
+         "README.md"
+        ],
+        "mass": 10,
+        "path": "README.md",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "node_modules/a/b/c.js"
+        ],
+        "mass": 9,
+        "path": "node_modules",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "targets/x"
+        ],
+        "mass": 7,
+        "path": "targets",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "trailing/dir"
+        ],
+        "mass": 4,
+        "path": "trailing",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "docs/x.md",
+         "docs/y.md",
+         "docs/z.md"
+        ],
+        "mass": 0,
+        "path": "docs",
+        "paths": 5
+       },
+       {
+        "examples": [
+         "",
+         "",
+         ""
+        ],
+        "mass": 0,
+        "path": "",
+        "paths": 3
+       },
+       {
+        "examples": [
+         "LICENSE"
+        ],
+        "mass": 0,
+        "path": "LICENSE",
+        "paths": 1
+       }
+      ],
+      "unobserved_locations": []
+     },
+     "tool": "coverage_report"
+    },
+    {
+     "args": {
+      "exclusions": [
+       "target",
+       "./node_modules/",
+       "docs/x.md",
+       "nothing/matches",
+       ""
+      ],
+      "observed": [
+       {
+        "mass": 10,
+        "path": "README.md"
+       },
+       {
+        "mass": 100,
+        "path": "src/a.rs"
+       },
+       {
+        "mass": 50,
+        "path": "src/b.rs"
+       },
+       {
+        "mass": 5,
+        "path": "src/deep/c.rs"
+       },
+       {
+        "mass": 5,
+        "path": "src/deep/er/d.rs"
+       },
+       {
+        "path": "docs/x.md"
+       },
+       {
+        "path": "docs/y.md"
+       },
+       {
+        "path": "./docs/z.md"
+       },
+       {
+        "path": "docs\\w.md"
+       },
+       {
+        "path": "docs/v.md"
+       },
+       {
+        "path": "LICENSE"
+       },
+       {
+        "mass": 100000,
+        "path": "target/debug/big"
+       },
+       {
+        "path": "target/"
+       },
+       {
+        "path": "target"
+       },
+       {
+        "mass": 7,
+        "path": "targets/x"
+       },
+       {
+        "mass": 9,
+        "path": "node_modules/a/b/c.js"
+       },
+       {
+        "path": ""
+       },
+       {
+        "path": "/"
+       },
+       {
+        "path": "./"
+       },
+       {
+        "mass": 1,
+        "path": "src/a.rs"
+       },
+       {
+        "mass": 2,
+        "path": "src//double.rs"
+       },
+       {
+        "mass": 4,
+        "path": "trailing/dir/"
+       }
+      ],
+      "swept_at": "2026-12-15T09:00:00Z"
+     },
+     "label": "the same sweep, with exclusions and a date",
+     "reply": {
+      "claimed": 0,
+      "claimed_mass": 0,
+      "excluded": [
+       {
+        "excluded_by": "docs/x.md",
+        "path": "docs/x.md"
+       },
+       {
+        "excluded_by": "target",
+        "path": "target/debug/big"
+       },
+       {
+        "excluded_by": "target",
+        "path": "target"
+       },
+       {
+        "excluded_by": "target",
+        "path": "target"
+       },
+       {
+        "excluded_by": "node_modules",
+        "path": "node_modules/a/b/c.js"
+       },
+       {
+        "excluded_by": "",
+        "path": ""
+       },
+       {
+        "excluded_by": "",
+        "path": ""
+       },
+       {
+        "excluded_by": "",
+        "path": ""
+       }
+      ],
+      "observed": 14,
+      "opaque_claims": [],
+      "pending_expansion": [],
+      "swept_at": "2026-12-15T09:00:00Z",
+      "unclaimed": 14,
+      "unclaimed_mass": 184,
+      "unclaimed_regions": [
+       {
+        "examples": [
+         "src/a.rs",
+         "src/b.rs",
+         "src/deep/c.rs"
+        ],
+        "mass": 163,
+        "path": "src",
+        "paths": 6
+       },
+       {
+        "examples": [
+         "README.md"
+        ],
+        "mass": 10,
+        "path": "README.md",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "targets/x"
+        ],
+        "mass": 7,
+        "path": "targets",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "trailing/dir"
+        ],
+        "mass": 4,
+        "path": "trailing",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "docs/y.md",
+         "docs/z.md",
+         "docs/w.md"
+        ],
+        "mass": 0,
+        "path": "docs",
+        "paths": 4
+       },
+       {
+        "examples": [
+         "LICENSE"
+        ],
+        "mass": 0,
+        "path": "LICENSE",
+        "paths": 1
+       }
+      ],
+      "unobserved_locations": []
+     },
+     "tool": "coverage_report"
+    },
+    {
+     "args": {
+      "exclusions": [
+       "target/"
+      ],
+      "observed": [
+       {
+        "mass": 3,
+        "path": "target/a"
+       },
+       {
+        "mass": 4,
+        "path": "target/b/c"
+       }
+      ]
+     },
+     "label": "every path excluded",
+     "reply": {
+      "claimed": 0,
+      "claimed_mass": 0,
+      "excluded": [
+       {
+        "excluded_by": "target",
+        "path": "target/a"
+       },
+       {
+        "excluded_by": "target",
+        "path": "target/b/c"
+       }
+      ],
+      "observed": 0,
+      "opaque_claims": [],
+      "pending_expansion": [],
+      "swept_at": null,
+      "unclaimed": 0,
+      "unclaimed_mass": 0,
+      "unclaimed_regions": [],
+      "unobserved_locations": []
+     },
+     "tool": "coverage_report"
+    },
+    {
+     "args": {
+      "observed": [
+       {
+        "mass": 5,
+        "path": "b/1"
+       },
+       {
+        "mass": 5,
+        "path": "a/1"
+       },
+       {
+        "mass": 2,
+        "path": "c/1"
+       },
+       {
+        "mass": 3,
+        "path": "c/2"
+       },
+       {
+        "mass": 5,
+        "path": "d/1"
+       },
+       {
+        "mass": 0,
+        "path": "d/2"
+       },
+       {
+        "mass": 5,
+        "path": "e"
+       }
+      ]
+     },
+     "label": "masses that tie",
+     "reply": {
+      "claimed": 0,
+      "claimed_mass": 0,
+      "excluded": [],
+      "observed": 7,
+      "opaque_claims": [],
+      "pending_expansion": [],
+      "swept_at": null,
+      "unclaimed": 7,
+      "unclaimed_mass": 25,
+      "unclaimed_regions": [
+       {
+        "examples": [
+         "c/1",
+         "c/2"
+        ],
+        "mass": 5,
+        "path": "c",
+        "paths": 2
+       },
+       {
+        "examples": [
+         "d/1",
+         "d/2"
+        ],
+        "mass": 5,
+        "path": "d",
+        "paths": 2
+       },
+       {
+        "examples": [
+         "a/1"
+        ],
+        "mass": 5,
+        "path": "a",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "b/1"
+        ],
+        "mass": 5,
+        "path": "b",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "e"
+        ],
+        "mass": 5,
+        "path": "e",
+        "paths": 1
+       }
+      ],
+      "unobserved_locations": []
+     },
+     "tool": "coverage_report"
+    },
+    {
+     "args": {
+      "observed": [
+       {
+        "mass": 0,
+        "path": "big/0.rs"
+       },
+       {
+        "mass": 1,
+        "path": "big/1.rs"
+       },
+       {
+        "mass": 2,
+        "path": "big/2.rs"
+       },
+       {
+        "mass": 3,
+        "path": "big/3.rs"
+       },
+       {
+        "mass": 4,
+        "path": "big/4.rs"
+       },
+       {
+        "mass": 5,
+        "path": "big/5.rs"
+       },
+       {
+        "mass": 6,
+        "path": "big/6.rs"
+       },
+       {
+        "mass": 1,
+        "path": "big/sub/x.rs"
+       }
+      ]
+     },
+     "label": "more than three in a region",
+     "reply": {
+      "claimed": 0,
+      "claimed_mass": 0,
+      "excluded": [],
+      "observed": 8,
+      "opaque_claims": [],
+      "pending_expansion": [],
+      "swept_at": null,
+      "unclaimed": 8,
+      "unclaimed_mass": 22,
+      "unclaimed_regions": [
+       {
+        "examples": [
+         "big/0.rs",
+         "big/1.rs",
+         "big/2.rs"
+        ],
+        "mass": 22,
+        "path": "big",
+        "paths": 8
+       }
+      ],
+      "unobserved_locations": []
+     },
+     "tool": "coverage_report"
+    }
+   ],
+   "design": "no registered file",
+   "export": {
+    "content_hash": "sha256:4aca22a91b7de73d1aa0b7558e1e89ac55c82e0ba79764ba15f4cb94d2d3e3cb",
+    "edges": [],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "description": "Runs the farm.",
+       "kind": "person",
+       "name": "Owner",
+       "server_changed_at": "2026-12-15T18:26:46.792545Z",
+       "server_created_at": "2026-12-15T18:26:46.792545Z",
+       "server_seal": "hmac-sha256:9484680d81d0957bd9e14d4f239811c1ecc112600988b2ea21b0b35194bdec41"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "calls": [
+    {
+     "args": {
+      "observed": [
+       {
+        "mass": 100,
+        "path": "src/a.rs"
+       },
+       {
+        "mass": 1,
+        "path": "./src/a.rs"
+       },
+       {
+        "mass": 20,
+        "path": "src/dotted.rs"
+       },
+       {
+        "mass": 5,
+        "path": "src/win/w.rs"
+       },
+       {
+        "mass": 6,
+        "path": "src\\win\\other.rs"
+       },
+       {
+        "mass": 1000,
+        "path": "vendor/lib/a.c"
+       },
+       {
+        "mass": 2000,
+        "path": "vendor/lib/b.c"
+       },
+       {
+        "mass": 1,
+        "path": "vendor"
+       },
+       {
+        "mass": 3,
+        "path": "vendored/x.c"
+       },
+       {
+        "mass": 10,
+        "path": "docs/guide/one.md"
+       },
+       {
+        "mass": 10,
+        "path": "docs/two.md"
+       },
+       {
+        "mass": 40,
+        "path": "archive/reco.py"
+       },
+       {
+        "mass": 41,
+        "path": "archive/old/x.py"
+       },
+       {
+        "mass": 7,
+        "path": "src/foo/inner.rs"
+       },
+       {
+        "mass": 8,
+        "path": "src/foobar.rs"
+       },
+       {
+        "mass": 9,
+        "path": "src/foo"
+       },
+       {
+        "mass": 2,
+        "path": "src/twin.rs"
+       },
+       {
+        "mass": 3,
+        "path": "src/atomic.rs"
+       },
+       {
+        "mass": 4,
+        "path": "old/retired.rs"
+       },
+       {
+        "mass": 5,
+        "path": "old/asked.rs"
+       },
+       {
+        "mass": 6,
+        "path": "old/other.rs"
+       },
+       {
+        "mass": 1,
+        "path": "Cargo.toml"
+       },
+       {
+        "mass": 500,
+        "path": "Cargo.lock"
+       },
+       {
+        "mass": 30,
+        "path": "README.md"
+       },
+       {
+        "mass": 11,
+        "path": "crates/core/src/lib.rs"
+       },
+       {
+        "mass": 12,
+        "path": "crates/core/src/other.rs"
+       },
+       {
+        "mass": 13,
+        "path": "crates/core/tests/t.rs"
+       },
+       {
+        "mass": 14,
+        "path": "crates/cli/src/main.rs"
+       },
+       {
+        "mass": 15,
+        "path": "crates/cli/src/args.rs"
+       },
+       {
+        "mass": 1,
+        "path": "crates/cli/Cargo.toml"
+       },
+       {
+        "mass": 50,
+        "path": "tools/a.py"
+       },
+       {
+        "mass": 60,
+        "path": "tools/b.py"
+       },
+       {
+        "mass": 70,
+        "path": "tools/c.py"
+       },
+       {
+        "mass": 80,
+        "path": "tools/d.py"
+       },
+       {
+        "mass": 90,
+        "path": "tools/sub/e.py"
+       },
+       {
+        "mass": 99999,
+        "path": "target/debug/x"
+       },
+       {
+        "mass": 77,
+        "path": "node_modules/p/i.js"
+       }
+      ]
+     },
+     "label": "the sweep",
+     "reply": {
+      "claimed": 19,
+      "claimed_mass": 3270,
+      "excluded": [],
+      "observed": 37,
+      "opaque_claims": [
+       "art:archive",
+       "art:vendor"
+      ],
+      "pending_expansion": [
+       "art:docs",
+       "art:unswept-dir"
+      ],
+      "swept_at": null,
+      "unclaimed": 18,
+      "unclaimed_mass": 101034,
+      "unclaimed_regions": [
+       {
+        "examples": [
+         "target/debug/x"
+        ],
+        "mass": 99999,
+        "path": "target",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "Cargo.lock"
+        ],
+        "mass": 500,
+        "path": "Cargo.lock",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "tools/a.py",
+         "tools/b.py",
+         "tools/c.py"
+        ],
+        "mass": 350,
+        "path": "tools",
+        "paths": 5
+       },
+       {
+        "examples": [
+         "node_modules/p/i.js"
+        ],
+        "mass": 77,
+        "path": "node_modules",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "crates/cli/src/main.rs",
+         "crates/cli/src/args.rs",
+         "crates/cli/Cargo.toml"
+        ],
+        "mass": 30,
+        "path": "crates/cli",
+        "paths": 3
+       },
+       {
+        "examples": [
+         "README.md"
+        ],
+        "mass": 30,
+        "path": "README.md",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "crates/core/tests/t.rs"
+        ],
+        "mass": 13,
+        "path": "crates/core/tests",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "crates/core/src/other.rs"
+        ],
+        "mass": 12,
+        "path": "crates/core/src/other.rs",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "src/foobar.rs"
+        ],
+        "mass": 8,
+        "path": "src/foobar.rs",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "old/other.rs"
+        ],
+        "mass": 6,
+        "path": "old/other.rs",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "src/win/other.rs"
+        ],
+        "mass": 6,
+        "path": "src/win/other.rs",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "vendored/x.c"
+        ],
+        "mass": 3,
+        "path": "vendored",
+        "paths": 1
+       }
+      ],
+      "unobserved_locations": [
+       "gone-dir",
+       "gone/file.rs"
+      ]
+     },
+     "tool": "coverage_report"
+    },
+    {
+     "args": {
+      "exclusions": [
+       "target",
+       "node_modules/",
+       "tools/sub",
+       "src/a.rs",
+       "vendor"
+      ],
+      "observed": [
+       {
+        "mass": 100,
+        "path": "src/a.rs"
+       },
+       {
+        "mass": 1,
+        "path": "./src/a.rs"
+       },
+       {
+        "mass": 20,
+        "path": "src/dotted.rs"
+       },
+       {
+        "mass": 5,
+        "path": "src/win/w.rs"
+       },
+       {
+        "mass": 6,
+        "path": "src\\win\\other.rs"
+       },
+       {
+        "mass": 1000,
+        "path": "vendor/lib/a.c"
+       },
+       {
+        "mass": 2000,
+        "path": "vendor/lib/b.c"
+       },
+       {
+        "mass": 1,
+        "path": "vendor"
+       },
+       {
+        "mass": 3,
+        "path": "vendored/x.c"
+       },
+       {
+        "mass": 10,
+        "path": "docs/guide/one.md"
+       },
+       {
+        "mass": 10,
+        "path": "docs/two.md"
+       },
+       {
+        "mass": 40,
+        "path": "archive/reco.py"
+       },
+       {
+        "mass": 41,
+        "path": "archive/old/x.py"
+       },
+       {
+        "mass": 7,
+        "path": "src/foo/inner.rs"
+       },
+       {
+        "mass": 8,
+        "path": "src/foobar.rs"
+       },
+       {
+        "mass": 9,
+        "path": "src/foo"
+       },
+       {
+        "mass": 2,
+        "path": "src/twin.rs"
+       },
+       {
+        "mass": 3,
+        "path": "src/atomic.rs"
+       },
+       {
+        "mass": 4,
+        "path": "old/retired.rs"
+       },
+       {
+        "mass": 5,
+        "path": "old/asked.rs"
+       },
+       {
+        "mass": 6,
+        "path": "old/other.rs"
+       },
+       {
+        "mass": 1,
+        "path": "Cargo.toml"
+       },
+       {
+        "mass": 500,
+        "path": "Cargo.lock"
+       },
+       {
+        "mass": 30,
+        "path": "README.md"
+       },
+       {
+        "mass": 11,
+        "path": "crates/core/src/lib.rs"
+       },
+       {
+        "mass": 12,
+        "path": "crates/core/src/other.rs"
+       },
+       {
+        "mass": 13,
+        "path": "crates/core/tests/t.rs"
+       },
+       {
+        "mass": 14,
+        "path": "crates/cli/src/main.rs"
+       },
+       {
+        "mass": 15,
+        "path": "crates/cli/src/args.rs"
+       },
+       {
+        "mass": 1,
+        "path": "crates/cli/Cargo.toml"
+       },
+       {
+        "mass": 50,
+        "path": "tools/a.py"
+       },
+       {
+        "mass": 60,
+        "path": "tools/b.py"
+       },
+       {
+        "mass": 70,
+        "path": "tools/c.py"
+       },
+       {
+        "mass": 80,
+        "path": "tools/d.py"
+       },
+       {
+        "mass": 90,
+        "path": "tools/sub/e.py"
+       },
+       {
+        "mass": 99999,
+        "path": "target/debug/x"
+       },
+       {
+        "mass": 77,
+        "path": "node_modules/p/i.js"
+       }
+      ],
+      "swept_at": "2026-12-15"
+     },
+     "label": "the sweep, with exclusions and a date",
+     "reply": {
+      "claimed": 14,
+      "claimed_mass": 168,
+      "excluded": [
+       {
+        "excluded_by": "src/a.rs",
+        "path": "src/a.rs"
+       },
+       {
+        "excluded_by": "src/a.rs",
+        "path": "src/a.rs"
+       },
+       {
+        "excluded_by": "vendor",
+        "path": "vendor/lib/a.c"
+       },
+       {
+        "excluded_by": "vendor",
+        "path": "vendor/lib/b.c"
+       },
+       {
+        "excluded_by": "vendor",
+        "path": "vendor"
+       },
+       {
+        "excluded_by": "tools/sub",
+        "path": "tools/sub/e.py"
+       },
+       {
+        "excluded_by": "target",
+        "path": "target/debug/x"
+       },
+       {
+        "excluded_by": "node_modules",
+        "path": "node_modules/p/i.js"
+       }
+      ],
+      "observed": 29,
+      "opaque_claims": [
+       "art:archive",
+       "art:vendor"
+      ],
+      "pending_expansion": [
+       "art:docs",
+       "art:unswept-dir"
+      ],
+      "swept_at": "2026-12-15",
+      "unclaimed": 15,
+      "unclaimed_mass": 868,
+      "unclaimed_regions": [
+       {
+        "examples": [
+         "Cargo.lock"
+        ],
+        "mass": 500,
+        "path": "Cargo.lock",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "tools/a.py",
+         "tools/b.py",
+         "tools/c.py"
+        ],
+        "mass": 260,
+        "path": "tools",
+        "paths": 4
+       },
+       {
+        "examples": [
+         "crates/cli/src/main.rs",
+         "crates/cli/src/args.rs",
+         "crates/cli/Cargo.toml"
+        ],
+        "mass": 30,
+        "path": "crates/cli",
+        "paths": 3
+       },
+       {
+        "examples": [
+         "README.md"
+        ],
+        "mass": 30,
+        "path": "README.md",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "crates/core/tests/t.rs"
+        ],
+        "mass": 13,
+        "path": "crates/core/tests",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "crates/core/src/other.rs"
+        ],
+        "mass": 12,
+        "path": "crates/core/src/other.rs",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "src/foobar.rs"
+        ],
+        "mass": 8,
+        "path": "src/foobar.rs",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "old/other.rs"
+        ],
+        "mass": 6,
+        "path": "old/other.rs",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "src/win/other.rs"
+        ],
+        "mass": 6,
+        "path": "src/win/other.rs",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "vendored/x.c"
+        ],
+        "mass": 3,
+        "path": "vendored",
+        "paths": 1
+       }
+      ],
+      "unobserved_locations": [
+       "gone-dir",
+       "gone/file.rs",
+       "src/a.rs",
+       "vendor"
+      ]
+     },
+     "tool": "coverage_report"
+    },
+    {
+     "args": {
+      "observed": [
+       {
+        "mass": 77,
+        "path": "node_modules/p/i.js"
+       },
+       {
+        "mass": 99999,
+        "path": "target/debug/x"
+       },
+       {
+        "mass": 90,
+        "path": "tools/sub/e.py"
+       },
+       {
+        "mass": 80,
+        "path": "tools/d.py"
+       },
+       {
+        "mass": 70,
+        "path": "tools/c.py"
+       },
+       {
+        "mass": 60,
+        "path": "tools/b.py"
+       },
+       {
+        "mass": 50,
+        "path": "tools/a.py"
+       },
+       {
+        "mass": 1,
+        "path": "crates/cli/Cargo.toml"
+       },
+       {
+        "mass": 15,
+        "path": "crates/cli/src/args.rs"
+       },
+       {
+        "mass": 14,
+        "path": "crates/cli/src/main.rs"
+       },
+       {
+        "mass": 13,
+        "path": "crates/core/tests/t.rs"
+       },
+       {
+        "mass": 12,
+        "path": "crates/core/src/other.rs"
+       },
+       {
+        "mass": 11,
+        "path": "crates/core/src/lib.rs"
+       },
+       {
+        "mass": 30,
+        "path": "README.md"
+       },
+       {
+        "mass": 500,
+        "path": "Cargo.lock"
+       },
+       {
+        "mass": 1,
+        "path": "Cargo.toml"
+       },
+       {
+        "mass": 6,
+        "path": "old/other.rs"
+       },
+       {
+        "mass": 5,
+        "path": "old/asked.rs"
+       },
+       {
+        "mass": 4,
+        "path": "old/retired.rs"
+       },
+       {
+        "mass": 3,
+        "path": "src/atomic.rs"
+       },
+       {
+        "mass": 2,
+        "path": "src/twin.rs"
+       },
+       {
+        "mass": 9,
+        "path": "src/foo"
+       },
+       {
+        "mass": 8,
+        "path": "src/foobar.rs"
+       },
+       {
+        "mass": 7,
+        "path": "src/foo/inner.rs"
+       },
+       {
+        "mass": 41,
+        "path": "archive/old/x.py"
+       },
+       {
+        "mass": 40,
+        "path": "archive/reco.py"
+       },
+       {
+        "mass": 10,
+        "path": "docs/two.md"
+       },
+       {
+        "mass": 10,
+        "path": "docs/guide/one.md"
+       },
+       {
+        "mass": 3,
+        "path": "vendored/x.c"
+       },
+       {
+        "mass": 1,
+        "path": "vendor"
+       },
+       {
+        "mass": 2000,
+        "path": "vendor/lib/b.c"
+       },
+       {
+        "mass": 1000,
+        "path": "vendor/lib/a.c"
+       },
+       {
+        "mass": 6,
+        "path": "src\\win\\other.rs"
+       },
+       {
+        "mass": 5,
+        "path": "src/win/w.rs"
+       },
+       {
+        "mass": 20,
+        "path": "src/dotted.rs"
+       },
+       {
+        "mass": 1,
+        "path": "./src/a.rs"
+       },
+       {
+        "mass": 100,
+        "path": "src/a.rs"
+       }
+      ]
+     },
+     "label": "the sweep in another order",
+     "reply": {
+      "claimed": 19,
+      "claimed_mass": 3270,
+      "excluded": [],
+      "observed": 37,
+      "opaque_claims": [
+       "art:archive",
+       "art:vendor"
+      ],
+      "pending_expansion": [
+       "art:docs",
+       "art:unswept-dir"
+      ],
+      "swept_at": null,
+      "unclaimed": 18,
+      "unclaimed_mass": 101034,
+      "unclaimed_regions": [
+       {
+        "examples": [
+         "target/debug/x"
+        ],
+        "mass": 99999,
+        "path": "target",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "Cargo.lock"
+        ],
+        "mass": 500,
+        "path": "Cargo.lock",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "tools/sub/e.py",
+         "tools/d.py",
+         "tools/c.py"
+        ],
+        "mass": 350,
+        "path": "tools",
+        "paths": 5
+       },
+       {
+        "examples": [
+         "node_modules/p/i.js"
+        ],
+        "mass": 77,
+        "path": "node_modules",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "crates/cli/Cargo.toml",
+         "crates/cli/src/args.rs",
+         "crates/cli/src/main.rs"
+        ],
+        "mass": 30,
+        "path": "crates/cli",
+        "paths": 3
+       },
+       {
+        "examples": [
+         "README.md"
+        ],
+        "mass": 30,
+        "path": "README.md",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "crates/core/tests/t.rs"
+        ],
+        "mass": 13,
+        "path": "crates/core/tests",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "crates/core/src/other.rs"
+        ],
+        "mass": 12,
+        "path": "crates/core/src/other.rs",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "src/foobar.rs"
+        ],
+        "mass": 8,
+        "path": "src/foobar.rs",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "old/other.rs"
+        ],
+        "mass": 6,
+        "path": "old/other.rs",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "src/win/other.rs"
+        ],
+        "mass": 6,
+        "path": "src/win/other.rs",
+        "paths": 1
+       },
+       {
+        "examples": [
+         "vendored/x.c"
+        ],
+        "mass": 3,
+        "path": "vendored",
+        "paths": 1
+       }
+      ],
+      "unobserved_locations": [
+       "gone-dir",
+       "gone/file.rs"
+      ]
+     },
+     "tool": "coverage_report"
+    },
+    {
+     "args": {
+      "observed": [
+       {
+        "mass": 1,
+        "path": "src/a.rs"
+       }
+      ]
+     },
+     "label": "a narrow sweep",
+     "reply": {
+      "claimed": 1,
+      "claimed_mass": 1,
+      "excluded": [],
+      "observed": 1,
+      "opaque_claims": [
+       "art:archive",
+       "art:vendor"
+      ],
+      "pending_expansion": [
+       "art:docs",
+       "art:unswept-dir"
+      ],
+      "swept_at": null,
+      "unclaimed": 0,
+      "unclaimed_mass": 0,
+      "unclaimed_regions": [],
+      "unobserved_locations": [
+       "Cargo.toml",
+       "archive",
+       "archive/reco.py",
+       "crates/core/src/lib.rs",
+       "docs",
+       "gone-dir",
+       "gone/file.rs",
+       "old/asked.rs",
+       "old/retired.rs",
+       "src/atomic.rs",
+       "src/dotted.rs",
+       "src/foo",
+       "src/twin.rs",
+       "src/win/w.rs",
+       "vendor"
+      ]
+     },
+     "tool": "coverage_report"
+    },
+    {
+     "args": {
+      "observed": []
+     },
+     "label": "an empty sweep",
+     "reply": {
+      "claimed": 0,
+      "claimed_mass": 0,
+      "excluded": [],
+      "observed": 0,
+      "opaque_claims": [
+       "art:archive",
+       "art:vendor"
+      ],
+      "pending_expansion": [
+       "art:docs",
+       "art:unswept-dir"
+      ],
+      "swept_at": null,
+      "unclaimed": 0,
+      "unclaimed_mass": 0,
+      "unclaimed_regions": [],
+      "unobserved_locations": [
+       "Cargo.toml",
+       "archive",
+       "archive/reco.py",
+       "crates/core/src/lib.rs",
+       "docs",
+       "gone-dir",
+       "gone/file.rs",
+       "old/asked.rs",
+       "old/retired.rs",
+       "src/a.rs",
+       "src/atomic.rs",
+       "src/dotted.rs",
+       "src/foo",
+       "src/twin.rs",
+       "src/win/w.rs",
+       "vendor"
+      ]
+     },
+     "tool": "coverage_report"
+    },
+    {
+     "args": {
+      "observed": [
+       {
+        "mass": 5,
+        "path": "vendor/x"
+       },
+       {
+        "mass": 6,
+        "path": "docs/y"
+       },
+       {
+        "mass": 7,
+        "path": "archive/reco.py"
+       }
+      ]
+     },
+     "label": "only what is claimed",
+     "reply": {
+      "claimed": 3,
+      "claimed_mass": 18,
+      "excluded": [],
+      "observed": 3,
+      "opaque_claims": [
+       "art:archive",
+       "art:vendor"
+      ],
+      "pending_expansion": [
+       "art:docs",
+       "art:unswept-dir"
+      ],
+      "swept_at": null,
+      "unclaimed": 0,
+      "unclaimed_mass": 0,
+      "unclaimed_regions": [],
+      "unobserved_locations": [
+       "Cargo.toml",
+       "crates/core/src/lib.rs",
+       "gone-dir",
+       "gone/file.rs",
+       "old/asked.rs",
+       "old/retired.rs",
+       "src/a.rs",
+       "src/atomic.rs",
+       "src/dotted.rs",
+       "src/foo",
+       "src/twin.rs",
+       "src/win/w.rs"
+      ]
+     },
+     "tool": "coverage_report"
+    },
+    {
+     "args": {
+      "exclusions": [
+       "vendor",
+       "crates/core/src/lib.rs"
+      ],
+      "observed": [
+       {
+        "mass": 5,
+        "path": "vendor/x"
+       },
+       {
+        "mass": 6,
+        "path": "docs/y"
+       },
+       {
+        "mass": 1,
+        "path": "crates/core/src/lib.rs"
+       },
+       {
+        "mass": 2,
+        "path": "crates/core/src/z.rs"
+       }
+      ]
+     },
+     "label": "an exclusion that hides a claimed folder",
+     "reply": {
+      "claimed": 1,
+      "claimed_mass": 6,
+      "excluded": [
+       {
+        "excluded_by": "vendor",
+        "path": "vendor/x"
+       },
+       {
+        "excluded_by": "crates/core/src/lib.rs",
+        "path": "crates/core/src/lib.rs"
+       }
+      ],
+      "observed": 2,
+      "opaque_claims": [
+       "art:archive",
+       "art:vendor"
+      ],
+      "pending_expansion": [
+       "art:docs",
+       "art:unswept-dir"
+      ],
+      "swept_at": null,
+      "unclaimed": 1,
+      "unclaimed_mass": 2,
+      "unclaimed_regions": [
+       {
+        "examples": [
+         "crates/core/src/z.rs"
+        ],
+        "mass": 2,
+        "path": "crates",
+        "paths": 1
+       }
+      ],
+      "unobserved_locations": [
+       "Cargo.toml",
+       "archive",
+       "archive/reco.py",
+       "crates/core/src/lib.rs",
+       "gone-dir",
+       "gone/file.rs",
+       "old/asked.rs",
+       "old/retired.rs",
+       "src/a.rs",
+       "src/atomic.rs",
+       "src/dotted.rs",
+       "src/foo",
+       "src/twin.rs",
+       "src/win/w.rs",
+       "vendor"
+      ]
+     },
+     "tool": "coverage_report"
+    },
+    {
+     "args": {
+      "limit": 3,
+      "node_type": "Artifact"
+     },
+     "label": "no file was written",
+     "reply": {
+      "brief": false,
+      "capped_by": "limit",
+      "count": 3,
+      "items": [
+       {
+        "discontinued": false,
+        "graph_id": "reflow2",
+        "node_id": "art:a",
+        "node_type": "Artifact",
+        "properties": {
+         "artifact_type": "code",
+         "location": "src/a.rs",
+         "name": "File art:a"
+        }
+       },
+       {
+        "discontinued": false,
+        "graph_id": "reflow2",
+        "node_id": "art:archive",
+        "node_type": "Artifact",
+        "properties": {
+         "artifact_type": "code",
+         "granularity": "opaque",
+         "location": "archive",
+         "name": "File art:archive"
+        }
+       },
+       {
+        "discontinued": false,
+        "graph_id": "reflow2",
+        "node_id": "art:asked",
+        "node_type": "Artifact",
+        "properties": {
+         "artifact_type": "code",
+         "location": "old/asked.rs",
+         "name": "File art:asked"
+        }
+       }
+      ],
+      "next_offset": 3,
+      "offset": 0,
+      "omitted": 16,
+      "returned": 3,
+      "total": 19
+     },
+     "tool": "scan_nodes"
+    }
+   ],
+   "design": "registered files that claim paths every way",
+   "export": {
+    "content_hash": "sha256:475d3c7aa5c003475c489288b1dc216d41986db53635036e2986bafcaf1feafc",
+    "edges": [
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:retire",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "OBSOLETES",
+      "from_id": "dec:asked",
+      "properties": {},
+      "to_id": "art:asked"
+     },
+     {
+      "edge_type": "OBSOLETES",
+      "from_id": "dec:retire",
+      "properties": {},
+      "to_id": "art:retired"
+     }
+    ],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "art:a",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/a.rs",
+       "name": "File art:a",
+       "server_changed_at": "2026-12-15T18:26:46.935792Z",
+       "server_created_at": "2026-12-15T18:26:46.935792Z",
+       "server_seal": "hmac-sha256:b20052bcdc8486ac56ed141f501f04f6e068824bd75e97ac811e39a280d473ee"
+      }
+     },
+     {
+      "node_id": "art:archive",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "granularity": "opaque",
+       "location": "archive",
+       "name": "File art:archive",
+       "server_changed_at": "2026-12-15T18:26:46.936136Z",
+       "server_created_at": "2026-12-15T18:26:46.936136Z",
+       "server_seal": "hmac-sha256:800066ef58b8dbd4b92290402f2d1859e0e101bb2ac8e9840391e521ea7e8fc2"
+      }
+     },
+     {
+      "node_id": "art:asked",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "old/asked.rs",
+       "name": "File art:asked",
+       "server_changed_at": "2026-12-15T18:26:46.939915Z",
+       "server_created_at": "2026-12-15T18:26:46.939915Z",
+       "server_seal": "hmac-sha256:11d672c5e62f3b3e281a28fcf177853a816dd69f6ea04360edcee88452f1734b"
+      }
+     },
+     {
+      "node_id": "art:atomic",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "granularity": "atomic",
+       "location": "src/atomic.rs",
+       "name": "File art:atomic",
+       "server_changed_at": "2026-12-15T18:26:46.939730Z",
+       "server_created_at": "2026-12-15T18:26:46.939730Z",
+       "server_seal": "hmac-sha256:94d187e519136fc17ea819813172c6403272148fd543b53c08463b597262083d"
+      }
+     },
+     {
+      "node_id": "art:deep",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "crates/core/src/lib.rs",
+       "name": "File art:deep",
+       "server_changed_at": "2026-12-15T18:26:46.940006Z",
+       "server_created_at": "2026-12-15T18:26:46.940006Z",
+       "server_seal": "hmac-sha256:dcf87d2f04d2bfe19f77a6d8bd210890412fc88fe644851e8eecb5bd08f2a445"
+      }
+     },
+     {
+      "node_id": "art:docs",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "granularity": "pending_expansion",
+       "location": "docs",
+       "name": "File art:docs",
+       "server_changed_at": "2026-12-15T18:26:46.936083Z",
+       "server_created_at": "2026-12-15T18:26:46.936083Z",
+       "server_seal": "hmac-sha256:74981364c02468210b186a7a41402d3162d8f7ac6a7c4c9f6817f628fb53eb7f"
+      }
+     },
+     {
+      "node_id": "art:dotted",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "./src/dotted.rs",
+       "name": "File art:dotted",
+       "server_changed_at": "2026-12-15T18:26:46.935887Z",
+       "server_created_at": "2026-12-15T18:26:46.935887Z",
+       "server_seal": "hmac-sha256:8523a4f3357b17a482b3398efe915af4baae28fb18c035782c2bf1d33df004be"
+      }
+     },
+     {
+      "node_id": "art:empty",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "",
+       "name": "File art:empty",
+       "server_changed_at": "2026-12-15T18:26:46.939682Z",
+       "server_created_at": "2026-12-15T18:26:46.939682Z",
+       "server_seal": "hmac-sha256:1048a91d17a14734bb1569eb9a40ce12a606e07fe443847cef6ecdcbc3bf3f4f"
+      }
+     },
+     {
+      "node_id": "art:foo",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/foo",
+       "name": "File art:foo",
+       "server_changed_at": "2026-12-15T18:26:46.939494Z",
+       "server_created_at": "2026-12-15T18:26:46.939494Z",
+       "server_seal": "hmac-sha256:449f47f9453e22abccbff1542688a85ef0caab254ccf60b3d61506abe5a8e708"
+      }
+     },
+     {
+      "node_id": "art:nowhere",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "name": "File art:nowhere",
+       "server_changed_at": "2026-12-15T18:26:46.939639Z",
+       "server_created_at": "2026-12-15T18:26:46.939639Z",
+       "server_seal": "hmac-sha256:3a57c6362382eec9e8a28d8a3db0f234c62ef1acc697bb8d2ccdf0282f828071"
+      }
+     },
+     {
+      "node_id": "art:reco",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "archive/reco.py",
+       "name": "File art:reco",
+       "server_changed_at": "2026-12-15T18:26:46.939425Z",
+       "server_created_at": "2026-12-15T18:26:46.939425Z",
+       "server_seal": "hmac-sha256:2a8bee7ef965f9ffe0a48032ac1b45039e18ce2f5e7ad11e37a77e9a5b3fdecd"
+      }
+     },
+     {
+      "node_id": "art:retired",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "old/retired.rs",
+       "name": "File art:retired",
+       "server_changed_at": "2026-12-15T18:26:46.939870Z",
+       "server_created_at": "2026-12-15T18:26:46.939870Z",
+       "server_seal": "hmac-sha256:794666c37ffa1f59c54ce08ac764665d6a0691ded356c43d2bad96aa0354986c"
+      }
+     },
+     {
+      "node_id": "art:root",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "Cargo.toml",
+       "name": "File art:root",
+       "server_changed_at": "2026-12-15T18:26:46.939959Z",
+       "server_created_at": "2026-12-15T18:26:46.939959Z",
+       "server_seal": "hmac-sha256:52fdabb6cd3f8e79d2104407fe8b79ae5850ee6cdc9a45aebb42c7c7fab41a9b"
+      }
+     },
+     {
+      "node_id": "art:twin-1",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/twin.rs",
+       "name": "File art:twin-1",
+       "server_changed_at": "2026-12-15T18:26:46.939546Z",
+       "server_created_at": "2026-12-15T18:26:46.939546Z",
+       "server_seal": "hmac-sha256:94297fc78a371bfa40c43734c1f9406bc896b8231cfb3ef67bccf932f8d4fddc"
+      }
+     },
+     {
+      "node_id": "art:twin-2",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/twin.rs",
+       "name": "File art:twin-2",
+       "server_changed_at": "2026-12-15T18:26:46.939592Z",
+       "server_created_at": "2026-12-15T18:26:46.939592Z",
+       "server_seal": "hmac-sha256:c511ceef5a19b4ec350652298fd8c6f7737048d31e23f7133818fbf6eb0ddc4a"
+      }
+     },
+     {
+      "node_id": "art:unswept",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "gone/file.rs",
+       "name": "File art:unswept",
+       "server_changed_at": "2026-12-15T18:26:46.939777Z",
+       "server_created_at": "2026-12-15T18:26:46.939777Z",
+       "server_seal": "hmac-sha256:53c1aafb75dfa1e33bf60fd9dca8e07d9859ba6bd7fd231661486b56011435e0"
+      }
+     },
+     {
+      "node_id": "art:unswept-dir",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "granularity": "pending_expansion",
+       "location": "gone-dir/",
+       "name": "File art:unswept-dir",
+       "server_changed_at": "2026-12-15T18:26:46.939823Z",
+       "server_created_at": "2026-12-15T18:26:46.939823Z",
+       "server_seal": "hmac-sha256:6a1d54b9b3df0a79d829eab91c7b5cd5998698aa448b8df9449c5bbb16a5e27d"
+      }
+     },
+     {
+      "node_id": "art:vendor",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "granularity": "opaque",
+       "location": "vendor/",
+       "name": "File art:vendor",
+       "server_changed_at": "2026-12-15T18:26:46.936024Z",
+       "server_created_at": "2026-12-15T18:26:46.936024Z",
+       "server_seal": "hmac-sha256:3ce0551b109209920f3d107934a1ab80fdcfaa2c7b37fa6f8777786be21a7b6c"
+      }
+     },
+     {
+      "node_id": "art:win",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src\\win\\w.rs",
+       "name": "File art:win",
+       "server_changed_at": "2026-12-15T18:26:46.935957Z",
+       "server_created_at": "2026-12-15T18:26:46.935957Z",
+       "server_seal": "hmac-sha256:aaaebb63c41eed7cfe965ebdc601947c340b6c0124f35de8ca5df785f7422c52"
+      }
+     },
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "description": "Runs the farm.",
+       "kind": "person",
+       "name": "Owner",
+       "server_changed_at": "2026-12-15T18:26:46.909791Z",
+       "server_created_at": "2026-12-15T18:26:46.909791Z",
+       "server_seal": "hmac-sha256:37e512eff4f9fa664ce3106ec8ad2af439ecef0a30b7111ea8dfa79b716e57e2"
+      }
+     },
+     {
+      "node_id": "dec:asked",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "Chosen.",
+       "name": "Choice dec:asked",
+       "rationale": "Because.",
+       "server_changed_at": "2026-12-15T18:26:46.940056Z",
+       "server_created_at": "2026-12-15T18:26:46.940056Z",
+       "server_seal": "hmac-sha256:2c7ff3ee227ca130a9cb47781ea924232c7435b7081c500f3b166dfbaad0a1df",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:retire",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "Chosen.",
+       "name": "Choice dec:retire",
+       "rationale": "Because.",
+       "server_changed_at": "2026-12-15T18:26:46.940102Z",
+       "server_created_at": "2026-12-15T18:26:46.940102Z",
+       "server_seal": "hmac-sha256:3c990f959a805a707edcadab0e006ed796edb56f09bd65cb354bc08ad880a6bc",
+       "status": "accepted"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "stamp": {
+  "edge_type_names": [
+   "ABOUT_ENTITY",
+   "ACTS_FOR",
+   "ALLOCATED_TO",
+   "ANNOTATES",
+   "ANSWERS",
+   "ANTICIPATES",
+   "ASKS_ABOUT",
+   "ASSESSED_ON",
+   "AT_EPOCH",
+   "AUTHORED_BY",
+   "BLOCKS",
+   "CALIBRATED_AGAINST",
+   "CAUSES",
+   "CHANGED",
+   "CLAIMS",
+   "CLOSES",
+   "COMPLEMENTS",
+   "COMPLIES_WITH",
+   "CONCLUDES",
+   "CONSTRAINS",
+   "CONSUMES",
+   "CONTAINS",
+   "CONTAINS_EPOCH",
+   "CONTRADICTS",
+   "DECOMPOSES",
+   "DEPENDS_ON",
+   "DEPLOYED_TO",
+   "DOCUMENTS",
+   "DUPLICATES",
+   "EQUIVALENT_TO",
+   "EVOLVES_INTO",
+   "GATED_ON",
+   "GOVERNED_BY",
+   "HAS_OBSERVATION",
+   "HAS_READINESS",
+   "HAS_SNAPSHOT",
+   "HAS_TEMPORAL_FACT",
+   "IMPLEMENTS",
+   "IMPOSES",
+   "INCLUDES",
+   "INTERACTS_WITH",
+   "INVALIDATES",
+   "MASKS",
+   "MITIGATES",
+   "OBSERVED_IN",
+   "OBSOLETES",
+   "OCCURS_DURING",
+   "OPERATES_IN",
+   "OWNED_BY",
+   "PART_OF_FLOW",
+   "PERFORMED_IN",
+   "PRECEDES",
+   "PREMISE_OF",
+   "PRODUCES",
+   "PROVIDES",
+   "PUTS_TOGETHER",
+   "REALIZES",
+   "REQUIRES_RESOURCE",
+   "RISKS",
+   "SATISFIES",
+   "SCHEDULED_FOR",
+   "SPECIFIES",
+   "SUPERSEDES",
+   "SUPPLEMENTS",
+   "TRIGGERS",
+   "VALID_FROM",
+   "VALID_TO",
+   "VERIFIES",
+   "VIOLATES",
+   "VIOLATES_RULE",
+   "YIELDED"
+  ],
+  "edge_types": 71,
+  "enum_values": {
+   "Actor.actor_type": [
+    "device",
+    "external_system",
+    "operator",
+    "service",
+    "stakeholder",
+    "user"
+   ],
+   "Artifact.artifact_type": [
+    "asset",
+    "binary",
+    "code",
+    "config",
+    "data",
+    "diagram",
+    "document",
+    "drawing",
+    "model",
+    "spec",
+    "test",
+    "test_result"
+   ],
+   "Artifact.audience": [
+    "consumer",
+    "internal"
+   ],
+   "Artifact.granularity": [
+    "atomic",
+    "opaque",
+    "pending_expansion"
+   ],
+   "Artifact.information_credibility": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "Artifact.source_reliability": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+   ],
+   "Artifact.status": [
+    "in_progress",
+    "planned",
+    "realized",
+    "verified"
+   ],
+   "Artifact.volatility": [
+    "append_only",
+    "living",
+    "stable"
+   ],
+   "Capability.delivery": [
+    "artifact",
+    "model"
+   ],
+   "Capability.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Capability.status": [
+    "in_progress",
+    "planned",
+    "realized",
+    "verified"
+   ],
+   "Capability.tier": [
+    "operational",
+    "strategic",
+    "tactical"
+   ],
+   "ChangeEvent.change_type": [
+    "baseline_established",
+    "constraint_change",
+    "decision_settled",
+    "defect_fix",
+    "deprecation",
+    "documentation",
+    "environment_change",
+    "new_feature",
+    "performance_optimization",
+    "refactor",
+    "requirement_creep",
+    "resync",
+    "scope_change",
+    "test_failure_fix"
+   ],
+   "ChangeEvent.rationale_basis": [
+    "contemporaneous",
+    "recalled",
+    "unknown"
+   ],
+   "ChangeEvent.repair": [
+    "contained_symptom",
+    "corrected_cause"
+   ],
+   "ChangeEvent.subject": [
+    "record",
+    "system"
+   ],
+   "Component.kind": [
+    "assembly",
+    "layer",
+    "module",
+    "part",
+    "section",
+    "service",
+    "subsystem"
+   ],
+   "Component.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Component.status": [
+    "in_progress",
+    "planned",
+    "realized",
+    "verified"
+   ],
+   "Component.tier": [
+    "operational",
+    "strategic",
+    "tactical"
+   ],
+   "Constraint.category": [
+    "budget",
+    "business",
+    "kpp",
+    "operational",
+    "physical",
+    "regulatory",
+    "schedule",
+    "technical"
+   ],
+   "Constraint.composition": [
+    "each",
+    "path",
+    "sum"
+   ],
+   "Constraint.concern": [
+    "core",
+    "cost",
+    "environmental",
+    "logistics",
+    "manufacturability",
+    "other",
+    "safety",
+    "schedule",
+    "security",
+    "sustainment",
+    "usability"
+   ],
+   "Constraint.confidence": [
+    "high",
+    "low",
+    "moderate"
+   ],
+   "Constraint.direction": [
+    "maximum",
+    "minimum",
+    "setpoint"
+   ],
+   "Constraint.information_credibility": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "Constraint.limit_basis": [
+    "asserted",
+    "computed",
+    "measured"
+   ],
+   "Constraint.priority": [
+    "critical",
+    "high",
+    "low",
+    "medium"
+   ],
+   "Constraint.source_reliability": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+   ],
+   "Constraint.statement_kind": [
+    "axiom",
+    "bridge",
+    "conjecture",
+    "corollary",
+    "definition",
+    "evidence",
+    "falsum",
+    "hypothesis",
+    "judgement",
+    "lemma",
+    "method_rule",
+    "objection",
+    "proposition",
+    "reply",
+    "theorem",
+    "unstated_premise"
+   ],
+   "Contributor.kind": [
+    "automated_agent",
+    "organization",
+    "person"
+   ],
+   "Decision.closing_it": [
+    "closes",
+    "narrows",
+    "restates"
+   ],
+   "Decision.kind": [
+    "choice",
+    "exploratory"
+   ],
+   "Decision.quality_target": [
+    "coupling",
+    "maintainability",
+    "maturity",
+    "observability",
+    "performance",
+    "reliability",
+    "scalability",
+    "security",
+    "testability"
+   ],
+   "Decision.status": [
+    "accepted",
+    "contested",
+    "deferred",
+    "proposed",
+    "rejected",
+    "superseded"
+   ],
+   "DesignEpoch.epoch_type": [
+    "baseline",
+    "incident_response",
+    "milestone",
+    "release_cut",
+    "revision"
+   ],
+   "DesignEpoch.status": [
+    "arrived",
+    "deferred",
+    "dropped",
+    "planned",
+    "superseded"
+   ],
+   "DimensionAssessment.dimension": [
+    "coupling",
+    "maintainability",
+    "maturity",
+    "observability",
+    "performance",
+    "reliability",
+    "scalability",
+    "security",
+    "testability"
+   ],
+   "DimensionObservation.dimension": [
+    "coupling",
+    "maintainability",
+    "maturity",
+    "observability",
+    "performance",
+    "reliability",
+    "scalability",
+    "security",
+    "testability"
+   ],
+   "DriftEvent.drift_type": [
+    "checksum_change",
+    "deployment_contradicted",
+    "deployment_missing",
+    "deployment_undeclared",
+    "missing_artifact",
+    "spec_mismatch",
+    "status_mismatch",
+    "undocumented_addition"
+   ],
+   "DriftEvent.severity": [
+    "critical",
+    "high",
+    "low",
+    "medium"
+   ],
+   "Environment.env_type": [
+    "development",
+    "field",
+    "lab",
+    "physical_site",
+    "production",
+    "simulation",
+    "staging"
+   ],
+   "EnvironmentRule.rule_type": [
+    "building_code",
+    "constraint",
+    "environmental",
+    "interface",
+    "physical_law",
+    "regulatory",
+    "safety",
+    "standard",
+    "zoning"
+   ],
+   "Flow.flow_type": [
+    "assembly",
+    "capture",
+    "control_flow",
+    "data_flow",
+    "decision_flow",
+    "generation",
+    "process",
+    "retrieval"
+   ],
+   "Flow.tier": [
+    "cross_cutting",
+    "operational",
+    "strategic",
+    "tactical"
+   ],
+   "Fragment.fragment_type": [
+    "bug_fix",
+    "config",
+    "design",
+    "documentation",
+    "feedback",
+    "implementation",
+    "note",
+    "pseudocode",
+    "refactor",
+    "review",
+    "spec",
+    "test"
+   ],
+   "Fragment.note_kind": [
+    "author",
+    "director",
+    "reviewer"
+   ],
+   "Fragment.phase": [
+    "P0",
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "PM"
+   ],
+   "Fragment.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Fragment.status": [
+    "ingested",
+    "integrated",
+    "superseded"
+   ],
+   "Inference.conclusion_form": [
+    "biconditional",
+    "conjunction"
+   ],
+   "Inference.confirmed_how": [
+    "checker",
+    "person",
+    "unconfirmed"
+   ],
+   "Inference.establishes": [
+    "derivability",
+    "entailment"
+   ],
+   "Inference.rule": [
+    "all",
+    "any",
+    "immediate",
+    "k_of_n"
+   ],
+   "Interface.auth": [
+    "api_key",
+    "basic",
+    "jwt",
+    "kerberos",
+    "mtls",
+    "none",
+    "oauth2",
+    "physical",
+    "signature",
+    "unspecified"
+   ],
+   "Interface.designation": [
+    "both",
+    "internal",
+    "published",
+    "required"
+   ],
+   "Interface.medium": [
+    "REST",
+    "cli",
+    "data",
+    "electrical",
+    "event",
+    "gRPC",
+    "graphql",
+    "human",
+    "json_rpc",
+    "library",
+    "mechanical",
+    "procedural",
+    "unspecified"
+   ],
+   "Interface.paradigm": [
+    "asynchronous",
+    "batch",
+    "streaming",
+    "synchronous",
+    "unspecified"
+   ],
+   "Interface.payload_format": [
+    "avro",
+    "binary",
+    "csv",
+    "form",
+    "json",
+    "msgpack",
+    "none",
+    "protobuf",
+    "text",
+    "unspecified",
+    "xml"
+   ],
+   "Interface.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Interface.transport_security": [
+    "air_gapped",
+    "ipsec",
+    "mtls",
+    "none",
+    "physical",
+    "tls",
+    "unspecified",
+    "vpn"
+   ],
+   "Project.mode": [
+    "flexible",
+    "rigid"
+   ],
+   "Project.status": [
+    "active",
+    "archived",
+    "paused"
+   ],
+   "Question.status": [
+    "answered",
+    "asked",
+    "withdrawn"
+   ],
+   "ReadinessAssessment.kind": [
+    "MRL",
+    "TRL"
+   ],
+   "Release.status": [
+    "built",
+    "deployed",
+    "planned",
+    "retired"
+   ],
+   "Release.unit_type": [
+    "binary",
+    "bundle",
+    "container",
+    "package",
+    "physical_build",
+    "publication"
+   ],
+   "Requirement.concern": [
+    "core",
+    "cost",
+    "environmental",
+    "logistics",
+    "manufacturability",
+    "other",
+    "safety",
+    "schedule",
+    "security",
+    "sustainment",
+    "usability"
+   ],
+   "Requirement.confidence": [
+    "high",
+    "low",
+    "moderate"
+   ],
+   "Requirement.designation": [
+    "internal",
+    "published"
+   ],
+   "Requirement.information_credibility": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "Requirement.kind": [
+    "business",
+    "functional",
+    "nonfunctional",
+    "quality"
+   ],
+   "Requirement.lineage": [
+    "decomposed",
+    "derived",
+    "original"
+   ],
+   "Requirement.priority": [
+    "critical",
+    "high",
+    "low",
+    "medium"
+   ],
+   "Requirement.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Requirement.source_reliability": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+   ],
+   "Requirement.statement_kind": [
+    "axiom",
+    "bridge",
+    "conjecture",
+    "corollary",
+    "definition",
+    "evidence",
+    "failed_route",
+    "falsum",
+    "hypothesis",
+    "judgement",
+    "lemma",
+    "method_rule",
+    "objection",
+    "proposition",
+    "reply",
+    "theorem",
+    "unstated_premise"
+   ],
+   "Requirement.status": [
+    "accepted",
+    "deferred",
+    "dropped",
+    "met",
+    "proposed"
+   ],
+   "TemporalFact.basis": [
+    "forecast",
+    "measured"
+   ],
+   "Verification.kind": [
+    "validation",
+    "verification"
+   ],
+   "Verification.last_reconciled_outcome": [
+    "blocked",
+    "failed",
+    "passed",
+    "skipped"
+   ],
+   "Verification.level": [
+    "acceptance",
+    "integration",
+    "system",
+    "unit"
+   ],
+   "Verification.method": [
+    "analysis",
+    "demonstration",
+    "inspection",
+    "measurement",
+    "observation",
+    "review",
+    "simulation",
+    "test"
+   ],
+   "Verification.status": [
+    "blocked",
+    "failing",
+    "passing",
+    "planned",
+    "skipped",
+    "superseded"
+   ]
+  },
+  "node_type_names": [
+   "Actor",
+   "Artifact",
+   "Capability",
+   "ChangeEvent",
+   "Component",
+   "Constraint",
+   "Contributor",
+   "Decision",
+   "DesignEpoch",
+   "DesignRule",
+   "DimensionAssessment",
+   "DimensionObservation",
+   "DriftEvent",
+   "Environment",
+   "EnvironmentRule",
+   "Flow",
+   "Fragment",
+   "Inference",
+   "Interface",
+   "Project",
+   "Question",
+   "ReadinessAssessment",
+   "Release",
+   "Requirement",
+   "Resource",
+   "Snapshot",
+   "TemporalFact",
+   "Verification"
+  ],
+  "node_types": 28,
+  "reflow2_version": "0.105.0",
+  "schema_version": 1
+ }
+}

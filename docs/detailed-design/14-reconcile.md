@@ -6,8 +6,7 @@ your recommendations", for the last three). One choice comes back to him once it
 the fourteenth detailed design ([the order](README.md)), added after step 5 was closed with the thirteenth. It says
 how `reconcile` keeps [interface 17 (the design compared with what the outside reports)](../interfaces/17-the-design-compared-with-what-the-outside-reports.md),
 on top of `graph` as its detailed design ([3](03-graph.md)) was agreed. The crate holds the module's read ask and
-the comparisons of the registered files and of a test run; the comparison of a list of paths is not built
-(section 3, "As built").
+the three comparisons: of the registered files, of a test run and of a list of paths (section 3, "As built").
 
 It is built on interface 17; on interfaces [3 (read view and write batch)](../interfaces/03-read-view-and-write-batch.md),
 [7 (a tool)](../interfaces/07-a-tool.md) and [13 (what a kind offers)](../interfaces/13-what-a-kind-offers.md); on the
@@ -116,7 +115,7 @@ block, and holds that one reply to its size (choice E12).
 ### As built
 
 Build 5 step 12 states the module: the crate, with the read ask and a test in which a stand-in of two lists answers
-the four reads with no store opened. `coverage_report` arrives in step 14.
+the four reads with no store opened.
 
 Build 5 step 10 (2026-12-15) builds the comparison of the registered files and serves `reconcile_artifacts`:
 
@@ -166,6 +165,22 @@ Build 5 step 13 (2026-12-15) builds the comparison of a test run and serves `rec
 - **Reads**: set as built (interface 17, section 10). One read fewer than reflow2 where a run reached no check:
   the drift events are not read then (interface 17, section 9).
 - **The replay helpers** of the two comparison tests are one file (`tools/tests/shared/replay.rs`).
+
+Build 5 step 14 (2026-12-15) builds the comparison of a list of paths and serves `coverage_report`, the third of
+the module's three tools:
+
+- **`reconcile`**, `paths.rs`: `compare_paths` reads every registered file once, for its `location` and
+  `granularity`, judges each path as interface 17, section 5 says, and returns reflow2's fields. Nothing is to be
+  recorded, so its answer carries no list. It asks nothing of the kinds: a withdrawn file's location still claims
+  its paths, as in reflow2.
+- **`tools`**, `on_reconcile.rs`: the handler is a reading one. It is handed a view, not a batch, refuses nothing
+  of its own (an empty sweep is answered, as reflow2 answers it), and does not cut the reply to size (choice E12).
+  It hands in the names of the types, as the other two do (choice E13).
+- **reflow2's words put back**: the sentence of `graph_report`'s trajectory, on the band for what is built, that
+  `coverage_report` names the files no Artifact points at.
+- **Compared with reflow2 0.105.0**: 14 calls of `coverage_report`, 8 refusals and 1 read back, on two designs
+  made for the purpose, answer field for field as reflow2 answered. No difference from reflow2 shows.
+- **Reads**: set as built (interface 17, section 10): one, of every registered file.
 
 ## 4. Choices
 
@@ -241,9 +256,10 @@ As interface 17, section 8.
   and the two writes in `kinds` (`artifact/drift.rs`). For a test run (step 13): the same, in
   `src/run/tests.rs`, `tools/tests/reflow2_reconcile_verification.rs` with
   `tests/captured/reconcile_verification.json`, and `kinds`' `verification/reconciled.rs`; and both tools are
-  among the calls whose reads are measured on a design ten times larger (`host/tests/reads_do_not_grow.rs`). The
-  count-only comparison on real exported designs is not made yet: it is made when all three comparisons are
-  built.
+  among the calls whose reads are measured on a design ten times larger (`host/tests/reads_do_not_grow.rs`). For
+  a list of paths (step 14): `src/paths/tests.rs`, and `tools/tests/reflow2_coverage_report.rs` with
+  `tests/captured/coverage_report.json`. The count-only comparison on real exported designs is not made yet: all
+  three comparisons are built now, and it is made next.
 
 ## 9. Changes this asks of interface documents
 

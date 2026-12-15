@@ -3,8 +3,9 @@
 //!
 //! Drawn from reflow2 0.105.0's `maturity.rs` (`BANDS`, `maturity_report`), with its words, and reading the seams as
 //! its `seam_sets` does at module level (`undeclared_seams`' `seam_sets`). Where a band's caveat points to a tool
-//! flo2-core does not keep (`seam_coverage`) or keeps and does not serve yet (`coverage_report`, kept since
-//! 2026-12-14), that sentence is left out (interface 10, rule 7 and section 8).
+//! flo2-core does not keep (`seam_coverage`), that sentence is left out (interface 10, rule 7 and section 8). The
+//! sentence that points to `coverage_report` was left out the same way until build 5 step 14 served it, and is
+//! reflow2's again.
 
 use schema::names;
 use std::collections::{BTreeSet, HashSet};
@@ -87,7 +88,8 @@ const BANDS: [(&str, &str, Option<&str>); 7] = [
         "Of the capabilities, how many have an Artifact that REALIZES them?",
         Some(
             "Counts only capabilities some Artifact points at. A file nobody has REGISTERED is invisible here, so \
-             a design that is fully built and has never run link-artifacts reads low.",
+             a design that is fully built and has never run link-artifacts reads low. `coverage_report` names \
+             the files no Artifact points at.",
         ),
     ),
     (

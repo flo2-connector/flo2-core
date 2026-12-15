@@ -464,3 +464,10 @@ the 59th tool served ([detailed design 14](14-reconcile.md), section 3, "As buil
 for the comparison of a test run, has `kinds` write each stamp, each resolution and each drift event, and replies
 with reflow2's fields, not cut to size. It answered as reflow2 0.105.0 did on every captured call. With it served,
 the advice to run it again and `loop_status`' pointer to it are reflow2's again (interface 10, section 8).
+
+Also on 2026-12-15 `coverage_report` was served (`on_reconcile.rs`), the third of `reconcile`'s three and the 60th
+tool served ([detailed design 14](14-reconcile.md), section 3, "As built"). It is a reading tool: its handler is
+handed a view, asks `reconcile` what the design claims of the paths a sweep saw, and replies with reflow2's fields,
+not cut to size. Nothing is written and the sweep is not kept. It answered as reflow2 0.105.0 did on every captured
+call. With it served, the sentence of `graph_report`'s trajectory that points to it is reflow2's again (interface
+10, section 8).

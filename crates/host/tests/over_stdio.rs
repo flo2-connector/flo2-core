@@ -134,6 +134,7 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
             "ask_question",
             "authored_by",
             "closure_report",
+            "coverage_report",
             "create_edge",
             "create_edges",
             "create_node",

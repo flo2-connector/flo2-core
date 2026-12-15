@@ -8,8 +8,8 @@
 //! links and the deletes, a record's text edited in place with the design's identity, and intent handed between
 //! designs; build 5 adds the report tools, starting with `propagate_from`, then `detect_gaps` with the two writes
 //! that run the checks first, `acknowledge_gaps` and `gap_to_prompt`, then `what_next` and `unclaimed_findings`, then `loop_status` and `open_questions`, then `graph_report`,
-//! `closure_report` and `arrival_delta`, then `reconcile_artifacts`, the first tool of `reconcile`, and
-//! `reconcile_verification`, its second.
+//! `closure_report` and `arrival_delta`, then `reconcile_artifacts`, the first tool of `reconcile`,
+//! `reconcile_verification`, its second, and `coverage_report`, its third.
 
 use std::sync::OnceLock;
 
@@ -127,7 +127,7 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 59] = [
+        let handlers: [(&str, Handler); 60] = [
             (
                 "add_capability",
                 Handler::Writes(crate::on_kinds::capability::add_capability),
@@ -288,6 +288,10 @@ pub fn served() -> &'static [Tool] {
                 Handler::Writes(crate::on_reconcile::reconcile_verification),
             ),
             (
+                "coverage_report",
+                Handler::Reads(crate::on_reconcile::coverage_report),
+            ),
+            (
                 "set_capability_status",
                 Handler::Writes(crate::on_kinds::capability::set_capability_status),
             ),
@@ -441,10 +445,11 @@ mod tests {
             "arrival_delta",
             "reconcile_artifacts",
             "reconcile_verification",
+            "coverage_report",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 59);
+        assert_eq!(names.len(), 60);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) => Access::Reads,
