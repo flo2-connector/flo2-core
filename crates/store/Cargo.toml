@@ -3,6 +3,7 @@ name = "store"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish = false
 description = "flo2-core: Keyed storage and batches for one design: a commit is whole or not at all, and a read works on a point-in-time view"
 

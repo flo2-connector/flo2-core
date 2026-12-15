@@ -3,6 +3,7 @@ name = "views"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish = false
 description = "flo2-core: The results worked out from the records and kept current from each batch's list of changes"
 
