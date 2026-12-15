@@ -471,3 +471,11 @@ handed a view, asks `reconcile` what the design claims of the paths a sweep saw,
 not cut to size. Nothing is written and the sweep is not kept. It answered as reflow2 0.105.0 did on every captured
 call. With it served, the sentence of `graph_report`'s trajectory that points to it is reflow2's again (interface
 10, section 8).
+
+Also on 2026-12-15 `choices_in_doubt` and `repair_report` were served (`on_checks/doubt.rs`, `on_checks/repair.rs`),
+the 61st and 62nd tools served and the last two of `checks`' thirteen
+([detailed design 7](07-checks.md), section 3, "As built"). Both are reading tools: each handler is handed a view,
+asks `checks` for its report and replies with reflow2's fields. `choices_in_doubt` is held to the size asked, with
+the cutting reflow2 uses for it; `repair_report` takes no argument and is not cut. Both answered as reflow2 0.105.0
+did on every captured call. With `repair_report` served, `loop_status`' pointer to it and the sentence of
+`add_change_event`'s `repair` that names it are reflow2's again (interface 10, section 8).

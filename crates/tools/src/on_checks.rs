@@ -4,10 +4,12 @@
 
 pub mod arrival;
 pub mod closure;
+pub mod doubt;
 pub mod gaps;
 pub mod graph_report;
 pub mod loop_status;
 pub mod propagate;
+pub mod repair;
 pub mod unclaimed;
 pub mod what_next;
 

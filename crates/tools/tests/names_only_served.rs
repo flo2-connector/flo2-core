@@ -395,7 +395,6 @@ const NOT_READ: &[(&str, &str)] = &[
 const PENDING: &[(&str, &str)] = &[
     // The eight tools kept since 2026-12-14: where reflow2's words point to one, they are said otherwise or left
     // out until it is served.
-    ("checks/src/reports/loop_status/repair.rs", "repair_report"),
     ("checks/src/gaps/understated_statuses.rs", "add_component"),
     ("checks/src/gaps/undeclared_seams.rs", "add_interface"),
     (

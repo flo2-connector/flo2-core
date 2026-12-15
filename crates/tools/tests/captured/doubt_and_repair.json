@@ -1,0 +1,4070 @@
+{
+ "designs": [
+  {
+   "calls": [
+    {
+     "args": {},
+     "label": "the repairs",
+     "reply": {
+      "contained_symptom": 0,
+      "corrected_cause": 0,
+      "note": "NOTHING TO EXAMINE: this design records no repairs yet, so the empty answer says nothing about whether anything rests on a patch.",
+      "repairs": 0,
+      "standing": [],
+      "unstated": 0,
+      "unstated_recalled": 0
+     },
+     "tool": "repair_report"
+    },
+    {
+     "args": {},
+     "label": "the choices in doubt",
+     "reply": {
+      "decisions": [],
+      "evidence": {},
+      "evidence_found": {},
+      "evidence_reaching_no_decision": [],
+      "note": "No bad news found: no check has a failed run or a recorded failure, no drift is unresolved, and no defect finding is open. That is what the design HOLDS \u2014 if no run has ever been fed back, it is also what an untested design looks like; loop_status's loop_closure says which."
+     },
+     "tool": "choices_in_doubt"
+    },
+    {
+     "args": {
+      "budget_chars": 500
+     },
+     "label": "repairs, an argument it does not take",
+     "refused": "`repair_report` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem \u2014 every one is listed, so the call can be fixed in one round trip:\n  \u00b7 `budget_chars` is not a parameter of this tool; it takes none.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+     "tool": "repair_report"
+    },
+    {
+     "args": {
+      "limit": 3
+     },
+     "label": "repairs, another argument",
+     "refused": "`repair_report` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem \u2014 every one is listed, so the call can be fixed in one round trip:\n  \u00b7 `limit` is not a parameter of this tool; it takes none.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+     "tool": "repair_report"
+    },
+    {
+     "args": {
+      "budget_chars": 200
+     },
+     "label": "choices, a small budget",
+     "reply": {
+      "budget": {
+       "applied": true,
+       "budget_chars": 200,
+       "fields_trimmed": 1,
+       "full_chars": 371,
+       "note": "WITHHELD TO FIT. The whole answer is 371 characters against a budget of 200, which is the size at which a client refuses the reply outright \u2014 and a reader who receives nothing cannot be told to narrow their question. What was withheld is PROSE: 1 text field(s) cut to 0 characters. Every number, count and id is untouched and at full precision, so a shorter answer here is never a quieter one. EVERY LIST IS AT ITS FLOOR OF ONE ENTRY AND THE REPLY IS STILL 744 CHARACTERS: what remains is its structure, which this budget cannot hold \u2014 raise `budget_chars`, or ask for less. Raise `budget_chars` if this client has the room. Read one decision or one piece of evidence in full with get_node on its id.",
+       "prose_limit": 0,
+       "reply_chars": 927
+      },
+      "decisions": [],
+      "evidence": {},
+      "evidence_found": {},
+      "evidence_reaching_no_decision": [],
+      "note": "\u2026"
+     },
+     "tool": "choices_in_doubt"
+    },
+    {
+     "args": {
+      "budget_chars": 0
+     },
+     "label": "choices, a budget of nothing",
+     "reply": {
+      "budget": {
+       "applied": true,
+       "budget_chars": 0,
+       "fields_trimmed": 1,
+       "full_chars": 371,
+       "note": "WITHHELD TO FIT. The whole answer is 371 characters against a budget of 0, which is the size at which a client refuses the reply outright \u2014 and a reader who receives nothing cannot be told to narrow their question. What was withheld is PROSE: 1 text field(s) cut to 0 characters. Every number, count and id is untouched and at full precision, so a shorter answer here is never a quieter one. EVERY LIST IS AT ITS FLOOR OF ONE ENTRY AND THE REPLY IS STILL 740 CHARACTERS: what remains is its structure, which this budget cannot hold \u2014 raise `budget_chars`, or ask for less. Raise `budget_chars` if this client has the room. Read one decision or one piece of evidence in full with get_node on its id.",
+       "prose_limit": 0,
+       "reply_chars": 923
+      },
+      "decisions": [],
+      "evidence": {},
+      "evidence_found": {},
+      "evidence_reaching_no_decision": [],
+      "note": "\u2026"
+     },
+     "tool": "choices_in_doubt"
+    },
+    {
+     "args": {
+      "budget_chars": "small"
+     },
+     "label": "choices, a budget that is text",
+     "refused": "`choices_in_doubt` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem \u2014 every one is listed, so the call can be fixed in one round trip:\n  \u00b7 `budget_chars`: expected a whole number of at least 0, or null; got the string \"small\". \u2014 How many characters of JSON this reply may spend before prose is withheld to make it fit (default 30,000). RAISE IT ONLY IF YOU KNOW THIS CLIENT HAS THE ROOM. The default sits below the smallest tool-output cap in use, because the failure it exists to stop is not a slow call \u2014 it\u2026\n",
+     "tool": "choices_in_doubt"
+    },
+    {
+     "args": {
+      "budget_chars": -1
+     },
+     "label": "choices, a budget below nothing",
+     "refused": "`choices_in_doubt` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem \u2014 every one is listed, so the call can be fixed in one round trip:\n  \u00b7 `budget_chars`: expected a whole number of at least 0, or null; got the number -1. \u2014 How many characters of JSON this reply may spend before prose is withheld to make it fit (default 30,000). RAISE IT ONLY IF YOU KNOW THIS CLIENT HAS THE ROOM. The default sits below the smallest tool-output cap in use, because the failure it exists to stop is not a slow call \u2014 it\u2026\n",
+     "tool": "choices_in_doubt"
+    },
+    {
+     "args": {
+      "decision_id": "dec:a"
+     },
+     "label": "choices, an argument it does not take",
+     "refused": "`choices_in_doubt` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem \u2014 every one is listed, so the call can be fixed in one round trip:\n  \u00b7 `decision_id` is not a parameter of this tool; it takes `budget_chars`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+     "tool": "choices_in_doubt"
+    }
+   ],
+   "design": "nothing recorded",
+   "export": {
+    "content_hash": "sha256:1220ba85a275cf400d762bad3921188bc89fa87b53b73fd04b80d8cd864e81d6",
+    "edges": [],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "description": "Runs the farm.",
+       "kind": "person",
+       "name": "Owner",
+       "server_changed_at": "2026-12-15T18:55:03.610858Z",
+       "server_created_at": "2026-12-15T18:55:03.610858Z",
+       "server_seal": "hmac-sha256:91f2ce52c039ee18c39f08757a2fdfc01b6e571c6b61e2a90752a61d0421b179"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "calls": [
+    {
+     "args": {},
+     "label": "the repairs",
+     "reply": {
+      "contained_symptom": 0,
+      "corrected_cause": 0,
+      "note": "NOBODY HAS SAID, for all 2 repair(s). This design has not yet recorded a repair disposition, so 'nothing rests on a patch' is NOT what this report means \u2014 it means the question has never been answered. Pass `repair` to add_change_event (or snapshot_before_change).",
+      "repairs": 2,
+      "standing": [],
+      "unstated": 2,
+      "unstated_recalled": 0
+     },
+     "tool": "repair_report"
+    },
+    {
+     "args": {},
+     "label": "the choices in doubt",
+     "reply": {
+      "decisions": [],
+      "evidence": {},
+      "evidence_found": {},
+      "evidence_reaching_no_decision": [],
+      "note": "No bad news found: no check has a failed run or a recorded failure, no drift is unresolved, and no defect finding is open. That is what the design HOLDS \u2014 if no run has ever been fed back, it is also what an untested design looks like; loop_status's loop_closure says which."
+     },
+     "tool": "choices_in_doubt"
+    }
+   ],
+   "design": "repairs nobody labelled",
+   "export": {
+    "content_hash": "sha256:c4bea9af58b1c19a66246a06b1ae0697e10a433149aa0693999074d11eada1f5",
+    "edges": [],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "chg:a",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "defect_fix",
+       "name": "Change chg:a",
+       "rationale": "It moved.",
+       "server_changed_at": "2026-12-15T18:55:03.712675Z",
+       "server_created_at": "2026-12-15T18:55:03.712675Z",
+       "server_seal": "hmac-sha256:ce2704d326c68773abba8ed48b995f714981d8b289500b7942c5c4356b7a94d0"
+      }
+     },
+     {
+      "node_id": "chg:b",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "test_failure_fix",
+       "name": "Change chg:b",
+       "rationale": "It moved.",
+       "server_changed_at": "2026-12-15T18:55:03.712740Z",
+       "server_created_at": "2026-12-15T18:55:03.712740Z",
+       "server_seal": "hmac-sha256:449f420f9798c19db68881b8e0c1f6ba5e95008c130285a76ea84df92ea32936"
+      }
+     },
+     {
+      "node_id": "chg:other",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "refactor",
+       "name": "Change chg:other",
+       "rationale": "It moved.",
+       "server_changed_at": "2026-12-15T18:55:03.712772Z",
+       "server_created_at": "2026-12-15T18:55:03.712772Z",
+       "server_seal": "hmac-sha256:e5eae5d6741c16ebca75918facd5ea1f24b2e958ec9a67d61404e29dc50c8e37"
+      }
+     },
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "description": "Runs the farm.",
+       "kind": "person",
+       "name": "Owner",
+       "server_changed_at": "2026-12-15T18:55:03.697264Z",
+       "server_created_at": "2026-12-15T18:55:03.697264Z",
+       "server_seal": "hmac-sha256:04b0a7b72657456660c4ab9ec55ceaa6d707a2387e0d37377a4255c53407cf33"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "calls": [
+    {
+     "args": {},
+     "label": "the repairs",
+     "reply": {
+      "contained_symptom": 0,
+      "corrected_cause": 0,
+      "note": "NOBODY HAS SAID, for all 4 repair(s). This design has not yet recorded a repair disposition, so 'nothing rests on a patch' is NOT what this report means \u2014 it means the question has never been answered. Pass `repair` to add_change_event (or snapshot_before_change). Of the unstated, 2 are fixes recalled after the fact (the reason was given later from memory, or is unknown), not fixes recorded when they were made.",
+      "repairs": 4,
+      "standing": [],
+      "unstated": 4,
+      "unstated_recalled": 2
+     },
+     "tool": "repair_report"
+    },
+    {
+     "args": {},
+     "label": "the choices in doubt",
+     "reply": {
+      "decisions": [],
+      "evidence": {},
+      "evidence_found": {},
+      "evidence_reaching_no_decision": [],
+      "note": "No bad news found: no check has a failed run or a recorded failure, no drift is unresolved, and no defect finding is open. That is what the design HOLDS \u2014 if no run has ever been fed back, it is also what an untested design looks like; loop_status's loop_closure says which."
+     },
+     "tool": "choices_in_doubt"
+    }
+   ],
+   "design": "repairs nobody labelled, some recalled",
+   "export": {
+    "content_hash": "sha256:29b196d1140b6a50c91e79cab76267852b08d8a8cc1ea8c451c8cb7715b55a84",
+    "edges": [],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "chg:a",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "defect_fix",
+       "name": "Change chg:a",
+       "rationale": "It moved.",
+       "rationale_basis": "recalled",
+       "server_changed_at": "2026-12-15T18:55:03.813206Z",
+       "server_created_at": "2026-12-15T18:55:03.813206Z",
+       "server_seal": "hmac-sha256:dc1dccd6ca200201c7740cf2c4704de4570a766f0e8ffd34260ab17027844acb"
+      }
+     },
+     {
+      "node_id": "chg:b",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "test_failure_fix",
+       "name": "Change chg:b",
+       "rationale": "It moved.",
+       "rationale_basis": "unknown",
+       "server_changed_at": "2026-12-15T18:55:03.813266Z",
+       "server_created_at": "2026-12-15T18:55:03.813266Z",
+       "server_seal": "hmac-sha256:477fa1132e93d2247781ed5d8e750cc1f732d2708c00a450a17b21f9ea9b3a05"
+      }
+     },
+     {
+      "node_id": "chg:c",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "defect_fix",
+       "name": "Change chg:c",
+       "rationale": "It moved.",
+       "rationale_basis": "contemporaneous",
+       "server_changed_at": "2026-12-15T18:55:03.813297Z",
+       "server_created_at": "2026-12-15T18:55:03.813297Z",
+       "server_seal": "hmac-sha256:bd628c128fc6ff0781353c0d7a34a8b249aaac27ff4566f4c7dd6387ca2b1da8"
+      }
+     },
+     {
+      "node_id": "chg:d",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "defect_fix",
+       "name": "Change chg:d",
+       "rationale": "It moved.",
+       "server_changed_at": "2026-12-15T18:55:03.813325Z",
+       "server_created_at": "2026-12-15T18:55:03.813325Z",
+       "server_seal": "hmac-sha256:e4881231e21594ef4a3db5d9b69828b2b300828320463aaef251fcb41bf64365"
+      }
+     },
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "description": "Runs the farm.",
+       "kind": "person",
+       "name": "Owner",
+       "server_changed_at": "2026-12-15T18:55:03.797108Z",
+       "server_created_at": "2026-12-15T18:55:03.797108Z",
+       "server_seal": "hmac-sha256:ae217df2a617d94686c1daac79bdd038d98548ebc6e840211f690c82d3f5623c"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "calls": [
+    {
+     "args": {},
+     "label": "the repairs",
+     "reply": {
+      "contained_symptom": 4,
+      "corrected_cause": 2,
+      "note": "4 standing patch(es) out of 8 repair(s) \u2014 but 2 said nothing, so this is a floor and not a total. The unstated ones are neither corrected nor contained; they are unanswered. Of the unstated, 1 are fixes recalled after the fact (the reason was given later from memory, or is unknown), not fixes recorded when they were made.",
+      "repairs": 8,
+      "standing": [
+       {
+        "change_event_id": "chg:a-contained",
+        "change_type": "test_failure_fix",
+        "name": "The pump is restarted by a timer",
+        "stands_in_for": "Find why the pump stalls."
+       },
+       {
+        "change_event_id": "chg:contained-bare",
+        "change_type": "test_failure_fix",
+        "name": "Change chg:contained-bare",
+        "stands_in_for": "(not recorded \u2014 written before `stands_in_for` existed, or imported)"
+       },
+       {
+        "change_event_id": "chg:gone-by-proposal",
+        "change_type": "defect_fix",
+        "name": "Change chg:gone-by-proposal",
+        "stands_in_for": "Still here."
+       },
+       {
+        "change_event_id": "chg:z-contained",
+        "change_type": "defect_fix",
+        "name": "Change chg:z-contained",
+        "stands_in_for": "A proper valve seat."
+       }
+      ],
+      "unstated": 2,
+      "unstated_recalled": 1
+     },
+     "tool": "repair_report"
+    },
+    {
+     "args": {},
+     "label": "the choices in doubt",
+     "reply": {
+      "decisions": [],
+      "evidence": {},
+      "evidence_found": {},
+      "evidence_reaching_no_decision": [],
+      "note": "No bad news found: no check has a failed run or a recorded failure, no drift is unresolved, and no defect finding is open. That is what the design HOLDS \u2014 if no run has ever been fed back, it is also what an untested design looks like; loop_status's loop_closure says which."
+     },
+     "tool": "choices_in_doubt"
+    }
+   ],
+   "design": "repairs labelled every way",
+   "export": {
+    "content_hash": "sha256:ad00326d332a56715d6e214367db0535b6e0cddc462108db6a9420a5a944e4b7",
+    "edges": [
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:acc",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "OBSOLETES",
+      "from_id": "dec:acc",
+      "properties": {},
+      "to_id": "chg:gone"
+     },
+     {
+      "edge_type": "OBSOLETES",
+      "from_id": "dec:prop",
+      "properties": {},
+      "to_id": "chg:gone-by-proposal"
+     }
+    ],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "chg:a-contained",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "test_failure_fix",
+       "name": "The pump is restarted by a timer",
+       "rationale": "It moved.",
+       "repair": "contained_symptom",
+       "server_changed_at": "2026-12-15T18:55:03.912051Z",
+       "server_created_at": "2026-12-15T18:55:03.912051Z",
+       "server_seal": "hmac-sha256:3af119146a80b97df26bf26263f4e76ecf57313b4c45b63173990131f21ff6d9",
+       "stands_in_for": "Find why the pump stalls."
+      }
+     },
+     {
+      "node_id": "chg:contained-bare",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "test_failure_fix",
+       "name": "Change chg:contained-bare",
+       "rationale": "It moved.",
+       "repair": "contained_symptom",
+       "server_changed_at": "2026-12-15T18:55:03.912091Z",
+       "server_created_at": "2026-12-15T18:55:03.912091Z",
+       "server_seal": "hmac-sha256:5fe95f3c0d9cc747ce90ad39d3c6610d8b582613a6e7353fbd6f83e1666f5c19"
+      }
+     },
+     {
+      "node_id": "chg:corrected",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "defect_fix",
+       "name": "Change chg:corrected",
+       "rationale": "It moved.",
+       "repair": "corrected_cause",
+       "server_changed_at": "2026-12-15T18:55:03.911974Z",
+       "server_created_at": "2026-12-15T18:55:03.911974Z",
+       "server_seal": "hmac-sha256:f82ea1050dc2637d740cc10ba1575b4bd6f9452a4369774dedde319c192190f8"
+      }
+     },
+     {
+      "node_id": "chg:gone",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "defect_fix",
+       "name": "Change chg:gone",
+       "rationale": "It moved.",
+       "repair": "contained_symptom",
+       "server_changed_at": "2026-12-15T18:55:03.912278Z",
+       "server_created_at": "2026-12-15T18:55:03.912278Z",
+       "server_seal": "hmac-sha256:26bdde4ce02243afcf98ec39e72dbe4281a26ce60dcb00bbe711a3422e2d5e7b",
+       "stands_in_for": "Withdrawn."
+      }
+     },
+     {
+      "node_id": "chg:gone-by-proposal",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "defect_fix",
+       "name": "Change chg:gone-by-proposal",
+       "rationale": "It moved.",
+       "repair": "contained_symptom",
+       "server_changed_at": "2026-12-15T18:55:03.912316Z",
+       "server_created_at": "2026-12-15T18:55:03.912316Z",
+       "server_seal": "hmac-sha256:493be5c4a6d0d88bc8642279b8dbaf0dbb410adbd6034557626ee8d3f5e4fa48",
+       "stands_in_for": "Still here."
+      }
+     },
+     {
+      "node_id": "chg:not-a-repair",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "refactor",
+       "name": "Change chg:not-a-repair",
+       "rationale": "It moved.",
+       "repair": "contained_symptom",
+       "server_changed_at": "2026-12-15T18:55:03.912245Z",
+       "server_created_at": "2026-12-15T18:55:03.912245Z",
+       "server_seal": "hmac-sha256:6ce1e8c9c616e6f1223d84167db9dfa62b506e77916c35524591705ad7bad0f8",
+       "stands_in_for": "Not counted."
+      }
+     },
+     {
+      "node_id": "chg:recalled-and-corrected",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "defect_fix",
+       "name": "Change chg:recalled-and-corrected",
+       "rationale": "It moved.",
+       "rationale_basis": "recalled",
+       "repair": "corrected_cause",
+       "server_changed_at": "2026-12-15T18:55:03.912205Z",
+       "server_created_at": "2026-12-15T18:55:03.912205Z",
+       "server_seal": "hmac-sha256:ccbde2528add259550b2ab54c340ab2a359d9e06609f79a38d26cd41dba6fabd"
+      }
+     },
+     {
+      "node_id": "chg:unstated",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "defect_fix",
+       "name": "Change chg:unstated",
+       "rationale": "It moved.",
+       "server_changed_at": "2026-12-15T18:55:03.912122Z",
+       "server_created_at": "2026-12-15T18:55:03.912122Z",
+       "server_seal": "hmac-sha256:43920e5084032a1dfcaf1e6ed340860d6293fb0a4c2ee8de795373a071052e64"
+      }
+     },
+     {
+      "node_id": "chg:unstated-recalled",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "test_failure_fix",
+       "name": "Change chg:unstated-recalled",
+       "rationale": "It moved.",
+       "rationale_basis": "recalled",
+       "server_changed_at": "2026-12-15T18:55:03.912170Z",
+       "server_created_at": "2026-12-15T18:55:03.912170Z",
+       "server_seal": "hmac-sha256:8f13dc3763258246e75d5593b07c551baa5ceec0178b3d55061bd8111af45ada"
+      }
+     },
+     {
+      "node_id": "chg:z-contained",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "defect_fix",
+       "name": "Change chg:z-contained",
+       "rationale": "It moved.",
+       "repair": "contained_symptom",
+       "server_changed_at": "2026-12-15T18:55:03.912014Z",
+       "server_created_at": "2026-12-15T18:55:03.912014Z",
+       "server_seal": "hmac-sha256:edc58cb79bec8c5fa7fa0c05a4f8a6762d4b3b9645f8b836ddecae20411e6491",
+       "stands_in_for": "A proper valve seat."
+      }
+     },
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "description": "Runs the farm.",
+       "kind": "person",
+       "name": "Owner",
+       "server_changed_at": "2026-12-15T18:55:03.896327Z",
+       "server_created_at": "2026-12-15T18:55:03.896327Z",
+       "server_seal": "hmac-sha256:c4fa1bf11090666f69b7c057d229b4a330f72f311842dea99200695b4d7f8582"
+      }
+     },
+     {
+      "node_id": "dec:acc",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:acc.",
+       "name": "Chose dec:acc",
+       "server_changed_at": "2026-12-15T18:55:03.911874Z",
+       "server_created_at": "2026-12-15T18:55:03.911874Z",
+       "server_seal": "hmac-sha256:115eea57ed8dc86f7becb3978be784449933304fd2effed40f20443fa7d52ad3",
+       "status": "accepted"
+      }
+     },
+     {
+      "node_id": "dec:prop",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:prop.",
+       "name": "Chose dec:prop",
+       "server_changed_at": "2026-12-15T18:55:03.911933Z",
+       "server_created_at": "2026-12-15T18:55:03.911933Z",
+       "server_seal": "hmac-sha256:fe6d3cc5cabd20d9ba2f1baf87152f228d6ca2e312be6f920c13ee6ef4c891cd",
+       "status": "proposed"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "calls": [
+    {
+     "args": {},
+     "label": "the repairs",
+     "reply": {
+      "contained_symptom": 2,
+      "corrected_cause": 1,
+      "note": "Every one of 3 repair(s) states its disposition: 1 corrected the cause, 2 contained a symptom. This total is complete.",
+      "repairs": 3,
+      "standing": [
+       {
+        "change_event_id": "chg:b",
+        "change_type": "test_failure_fix",
+        "name": "Change chg:b",
+        "stands_in_for": "A real fix."
+       },
+       {
+        "change_event_id": "chg:c",
+        "change_type": "defect_fix",
+        "name": "Change chg:c",
+        "stands_in_for": "Another real fix."
+       }
+      ],
+      "unstated": 0,
+      "unstated_recalled": 0
+     },
+     "tool": "repair_report"
+    },
+    {
+     "args": {},
+     "label": "the choices in doubt",
+     "reply": {
+      "decisions": [],
+      "evidence": {},
+      "evidence_found": {},
+      "evidence_reaching_no_decision": [],
+      "note": "No bad news found: no check has a failed run or a recorded failure, no drift is unresolved, and no defect finding is open. That is what the design HOLDS \u2014 if no run has ever been fed back, it is also what an untested design looks like; loop_status's loop_closure says which."
+     },
+     "tool": "choices_in_doubt"
+    }
+   ],
+   "design": "every repair labelled",
+   "export": {
+    "content_hash": "sha256:0373da4d581ea57ee899fedc4df0f4e1b815200f390d00edf49e3f0b37519420",
+    "edges": [],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "chg:a",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "defect_fix",
+       "name": "Change chg:a",
+       "rationale": "It moved.",
+       "repair": "corrected_cause",
+       "server_changed_at": "2026-12-15T18:55:04.020293Z",
+       "server_created_at": "2026-12-15T18:55:04.020293Z",
+       "server_seal": "hmac-sha256:29cbbdcfb1626e3e046ad6cb061346877fb310b1df0f8908dd4b9d81b72e107d"
+      }
+     },
+     {
+      "node_id": "chg:b",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "test_failure_fix",
+       "name": "Change chg:b",
+       "rationale": "It moved.",
+       "repair": "contained_symptom",
+       "server_changed_at": "2026-12-15T18:55:04.020379Z",
+       "server_created_at": "2026-12-15T18:55:04.020379Z",
+       "server_seal": "hmac-sha256:aae99da37bff9f27ae4bc0bc10014763614c15ff85576d6fe7b6b0b85aa598d5",
+       "stands_in_for": "A real fix."
+      }
+     },
+     {
+      "node_id": "chg:c",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "defect_fix",
+       "name": "Change chg:c",
+       "rationale": "It moved.",
+       "repair": "contained_symptom",
+       "server_changed_at": "2026-12-15T18:55:04.020425Z",
+       "server_created_at": "2026-12-15T18:55:04.020425Z",
+       "server_seal": "hmac-sha256:e6fa5588bbfa9c2e16c960ed725a1cb04878371c536d718ee90962444e708e6b",
+       "stands_in_for": "Another real fix."
+      }
+     },
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "description": "Runs the farm.",
+       "kind": "person",
+       "name": "Owner",
+       "server_changed_at": "2026-12-15T18:55:04.007668Z",
+       "server_created_at": "2026-12-15T18:55:04.007668Z",
+       "server_seal": "hmac-sha256:3ae9c5c5bbe3ec885b231b222e40b303765993cdaefeee7f83cdd1123b15a1b9"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "calls": [
+    {
+     "args": {},
+     "label": "the repairs",
+     "reply": {
+      "contained_symptom": 0,
+      "corrected_cause": 0,
+      "note": "NOBODY HAS SAID, for all 2 repair(s). This design has not yet recorded a repair disposition, so 'nothing rests on a patch' is NOT what this report means \u2014 it means the question has never been answered. Pass `repair` to add_change_event (or snapshot_before_change).",
+      "repairs": 2,
+      "standing": [],
+      "unstated": 2,
+      "unstated_recalled": 0
+     },
+     "tool": "repair_report"
+    },
+    {
+     "args": {},
+     "label": "the choices in doubt",
+     "reply": {
+      "decisions": [
+       {
+        "decision_id": "dec:a",
+        "evidence": [
+         {
+          "evidence_id": "ver:both",
+          "via": [
+           "ver:both",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "ver:failed-run",
+          "via": [
+           "ver:failed-run",
+           "cap:1",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "ver:failing-but-run-passed",
+          "via": [
+           "ver:failing-but-run-passed",
+           "req:2"
+          ]
+         },
+         {
+          "evidence_id": "ver:recorded-failing",
+          "via": [
+           "ver:recorded-failing",
+           "cap:2",
+           "req:2"
+          ]
+         },
+         {
+          "evidence_id": "ver:two-roads",
+          "via": [
+           "ver:two-roads",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "drift:on-a-check",
+          "via": [
+           "drift:on-a-check",
+           "ver:held-1",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "drift:one",
+          "via": [
+           "drift:one",
+           "art:1",
+           "cap:1",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "drift:two-files",
+          "via": [
+           "drift:two-files",
+           "art:1",
+           "cap:1",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "fact:caused",
+          "via": [
+           "fact:caused",
+           "req:2"
+          ]
+         },
+         {
+          "evidence_id": "fact:defect",
+          "via": [
+           "fact:defect",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "fact:defect-statement-only",
+          "via": [
+           "fact:defect-statement-only",
+           "cap:2",
+           "req:2"
+          ]
+         }
+        ],
+        "held_up": 3,
+        "name": "Chose dec:a"
+       },
+       {
+        "decision_id": "dec:b",
+        "evidence": [
+         {
+          "evidence_id": "ver:failed-run",
+          "via": [
+           "ver:failed-run",
+           "cap:1",
+           "cmp:1"
+          ]
+         },
+         {
+          "evidence_id": "ver:failing-but-run-passed",
+          "via": [
+           "ver:failing-but-run-passed",
+           "req:2"
+          ]
+         },
+         {
+          "evidence_id": "ver:recorded-failing",
+          "via": [
+           "ver:recorded-failing",
+           "cap:2",
+           "req:2"
+          ]
+         },
+         {
+          "evidence_id": "ver:two-roads",
+          "via": [
+           "ver:two-roads",
+           "cap:1",
+           "cmp:1"
+          ]
+         },
+         {
+          "evidence_id": "drift:on-a-check",
+          "via": [
+           "drift:on-a-check",
+           "ver:held-1",
+           "cmp:1"
+          ]
+         },
+         {
+          "evidence_id": "drift:one",
+          "via": [
+           "drift:one",
+           "art:1",
+           "cap:1",
+           "cmp:1"
+          ]
+         },
+         {
+          "evidence_id": "drift:two-files",
+          "via": [
+           "drift:two-files",
+           "art:1",
+           "cap:1",
+           "cmp:1"
+          ]
+         },
+         {
+          "evidence_id": "drift:unresolved-false",
+          "via": [
+           "drift:unresolved-false",
+           "art:2",
+           "cmp:2",
+           "cmp:1"
+          ]
+         },
+         {
+          "evidence_id": "fact:caused",
+          "via": [
+           "fact:caused",
+           "req:2"
+          ]
+         },
+         {
+          "evidence_id": "fact:defect-bare",
+          "via": [
+           "fact:defect-bare",
+           "cmp:1"
+          ]
+         },
+         {
+          "evidence_id": "fact:defect-statement-only",
+          "via": [
+           "fact:defect-statement-only",
+           "cap:2",
+           "req:2"
+          ]
+         }
+        ],
+        "held_up": 3,
+        "name": "Chose dec:b"
+       },
+       {
+        "decision_id": "dec:c",
+        "evidence": [
+         {
+          "evidence_id": "ver:governed-itself",
+          "via": [
+           "ver:governed-itself"
+          ]
+         },
+         {
+          "evidence_id": "fact:on-a-decision",
+          "via": [
+           "fact:on-a-decision",
+           "dec:quiet"
+          ]
+         }
+        ],
+        "held_up": 1,
+        "name": "Chose dec:c"
+       }
+      ],
+      "evidence": {
+       "drift:on-a-check": {
+        "kind": "drift",
+        "says": "The check and the run disagree."
+       },
+       "drift:one": {
+        "kind": "drift",
+        "says": "File one no longer matches."
+       },
+       "drift:two-files": {
+        "kind": "drift",
+        "says": "Two moved"
+       },
+       "drift:unresolved-false": {
+        "kind": "drift",
+        "says": "Explicitly open."
+       },
+       "fact:caused": {
+        "kind": "defect_finding",
+        "says": "Answered, not closed"
+       },
+       "fact:defect": {
+        "kind": "defect_finding",
+        "says": "The valve sticks"
+       },
+       "fact:defect-bare": {
+        "kind": "defect_finding",
+        "says": "fact:defect-bare"
+       },
+       "fact:defect-statement-only": {
+        "kind": "defect_finding",
+        "says": "The pump stalled on a cold start."
+       },
+       "fact:on-a-decision": {
+        "kind": "defect_finding",
+        "says": "About a choice"
+       },
+       "ver:both": {
+        "kind": "failed_run",
+        "says": "Check ver:both"
+       },
+       "ver:failed-run": {
+        "kind": "failed_run",
+        "says": "Check ver:failed-run"
+       },
+       "ver:failing-but-run-passed": {
+        "kind": "recorded_failing",
+        "says": "Check ver:failing-but-run-passed"
+       },
+       "ver:governed-itself": {
+        "kind": "recorded_failing",
+        "says": "Check ver:governed-itself"
+       },
+       "ver:recorded-failing": {
+        "kind": "recorded_failing",
+        "says": "Check ver:recorded-failing"
+       },
+       "ver:two-roads": {
+        "kind": "recorded_failing",
+        "says": "Check ver:two-roads"
+       }
+      },
+      "evidence_found": {
+       "defect_finding": 6,
+       "drift": 5,
+       "failed_run": 3,
+       "recorded_failing": 7
+      },
+      "evidence_reaching_no_decision": [
+       "drift:alone",
+       "fact:unreached",
+       "ver:far",
+       "ver:nothing",
+       "ver:to-proposed",
+       "ver:to-rejected"
+      ],
+      "note": "Every settled decision with any bad news behind it, in id order \u2014 not ranked, and no threshold (Anthony, 2026-09-22). Nothing here is re-opened: re-opening mints a superseding Decision, and that is the owner's act. `held_up` counts checks under the decision a real run found passing, computed now and never stored."
+     },
+     "tool": "choices_in_doubt"
+    },
+    {
+     "args": {
+      "budget_chars": 600
+     },
+     "label": "choices, a small budget",
+     "reply": {
+      "budget": {
+       "applied": true,
+       "budget_chars": 600,
+       "fields_trimmed": 1,
+       "full_chars": 3742,
+       "lists_shortened": [
+        {
+         "path": "decisions",
+         "shown": 1,
+         "total": 3
+        },
+        {
+         "path": "evidence_reaching_no_decision",
+         "shown": 1,
+         "total": 6
+        }
+       ],
+       "note": "WITHHELD TO FIT. The whole answer is 3742 characters against a budget of 600, which is the size at which a client refuses the reply outright \u2014 and a reader who receives nothing cannot be told to narrow their question. What was withheld is PROSE: 1 text field(s) cut to 0 characters. Every number, count and id is untouched and at full precision, so a shorter answer here is never a quieter one. THEN LIST LENGTH, because trimming prose alone still did not fit: 2 list(s) shortened by the characters each costs, the longest giving first \u2014 `decisions` is shown as 1 of 3 entries, `evidence_reaching_no_decision` is shown as 1 of 6 entries. `lists_shortened` names each with `shown` and `total`. EVERY LIST IS AT ITS FLOOR OF ONE ENTRY AND THE REPLY IS STILL 3250 CHARACTERS: what remains is its structure, which this budget cannot hold \u2014 raise `budget_chars`, or ask for less. Raise `budget_chars` if this client has the room. Read one decision or one piece of evidence in full with get_node on its id.",
+       "prose_limit": 0,
+       "reply_chars": 3434
+      },
+      "decisions": [
+       {
+        "decision_id": "dec:a",
+        "evidence": [
+         {
+          "evidence_id": "ver:both",
+          "via": [
+           "ver:both",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "ver:failed-run",
+          "via": [
+           "ver:failed-run",
+           "cap:1",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "ver:failing-but-run-passed",
+          "via": [
+           "ver:failing-but-run-passed",
+           "req:2"
+          ]
+         },
+         {
+          "evidence_id": "ver:recorded-failing",
+          "via": [
+           "ver:recorded-failing",
+           "cap:2",
+           "req:2"
+          ]
+         },
+         {
+          "evidence_id": "ver:two-roads",
+          "via": [
+           "ver:two-roads",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "drift:on-a-check",
+          "via": [
+           "drift:on-a-check",
+           "ver:held-1",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "drift:one",
+          "via": [
+           "drift:one",
+           "art:1",
+           "cap:1",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "drift:two-files",
+          "via": [
+           "drift:two-files",
+           "art:1",
+           "cap:1",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "fact:caused",
+          "via": [
+           "fact:caused",
+           "req:2"
+          ]
+         },
+         {
+          "evidence_id": "fact:defect",
+          "via": [
+           "fact:defect",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "fact:defect-statement-only",
+          "via": [
+           "fact:defect-statement-only",
+           "cap:2",
+           "req:2"
+          ]
+         }
+        ],
+        "held_up": 3,
+        "name": "Chose dec:a"
+       }
+      ],
+      "evidence": {
+       "drift:on-a-check": {
+        "kind": "drift",
+        "says": "The check and the run disagree."
+       },
+       "drift:one": {
+        "kind": "drift",
+        "says": "File one no longer matches."
+       },
+       "drift:two-files": {
+        "kind": "drift",
+        "says": "Two moved"
+       },
+       "drift:unresolved-false": {
+        "kind": "drift",
+        "says": "Explicitly open."
+       },
+       "fact:caused": {
+        "kind": "defect_finding",
+        "says": "Answered, not closed"
+       },
+       "fact:defect": {
+        "kind": "defect_finding",
+        "says": "The valve sticks"
+       },
+       "fact:defect-bare": {
+        "kind": "defect_finding",
+        "says": "fact:defect-bare"
+       },
+       "fact:defect-statement-only": {
+        "kind": "defect_finding",
+        "says": "The pump stalled on a cold start."
+       },
+       "fact:on-a-decision": {
+        "kind": "defect_finding",
+        "says": "About a choice"
+       },
+       "ver:both": {
+        "kind": "failed_run",
+        "says": "Check ver:both"
+       },
+       "ver:failed-run": {
+        "kind": "failed_run",
+        "says": "Check ver:failed-run"
+       },
+       "ver:failing-but-run-passed": {
+        "kind": "recorded_failing",
+        "says": "Check ver:failing-but-run-passed"
+       },
+       "ver:governed-itself": {
+        "kind": "recorded_failing",
+        "says": "Check ver:governed-itself"
+       },
+       "ver:recorded-failing": {
+        "kind": "recorded_failing",
+        "says": "Check ver:recorded-failing"
+       },
+       "ver:two-roads": {
+        "kind": "recorded_failing",
+        "says": "Check ver:two-roads"
+       }
+      },
+      "evidence_found": {
+       "defect_finding": 6,
+       "drift": 5,
+       "failed_run": 3,
+       "recorded_failing": 7
+      },
+      "evidence_reaching_no_decision": [
+       "drift:alone"
+      ],
+      "note": "\u2026"
+     },
+     "tool": "choices_in_doubt"
+    },
+    {
+     "args": {
+      "budget_chars": 2000
+     },
+     "label": "choices, a budget of 2000",
+     "reply": {
+      "budget": {
+       "applied": true,
+       "budget_chars": 2000,
+       "fields_trimmed": 1,
+       "full_chars": 3742,
+       "lists_shortened": [
+        {
+         "path": "decisions",
+         "shown": 1,
+         "total": 3
+        },
+        {
+         "path": "evidence_reaching_no_decision",
+         "shown": 1,
+         "total": 6
+        }
+       ],
+       "note": "WITHHELD TO FIT. The whole answer is 3742 characters against a budget of 2000, which is the size at which a client refuses the reply outright \u2014 and a reader who receives nothing cannot be told to narrow their question. What was withheld is PROSE: 1 text field(s) cut to 0 characters. Every number, count and id is untouched and at full precision, so a shorter answer here is never a quieter one. THEN LIST LENGTH, because trimming prose alone still did not fit: 2 list(s) shortened by the characters each costs, the longest giving first \u2014 `decisions` is shown as 1 of 3 entries, `evidence_reaching_no_decision` is shown as 1 of 6 entries. `lists_shortened` names each with `shown` and `total`. EVERY LIST IS AT ITS FLOOR OF ONE ENTRY AND THE REPLY IS STILL 3252 CHARACTERS: what remains is its structure, which this budget cannot hold \u2014 raise `budget_chars`, or ask for less. Raise `budget_chars` if this client has the room. Read one decision or one piece of evidence in full with get_node on its id.",
+       "prose_limit": 0,
+       "reply_chars": 3436
+      },
+      "decisions": [
+       {
+        "decision_id": "dec:a",
+        "evidence": [
+         {
+          "evidence_id": "ver:both",
+          "via": [
+           "ver:both",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "ver:failed-run",
+          "via": [
+           "ver:failed-run",
+           "cap:1",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "ver:failing-but-run-passed",
+          "via": [
+           "ver:failing-but-run-passed",
+           "req:2"
+          ]
+         },
+         {
+          "evidence_id": "ver:recorded-failing",
+          "via": [
+           "ver:recorded-failing",
+           "cap:2",
+           "req:2"
+          ]
+         },
+         {
+          "evidence_id": "ver:two-roads",
+          "via": [
+           "ver:two-roads",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "drift:on-a-check",
+          "via": [
+           "drift:on-a-check",
+           "ver:held-1",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "drift:one",
+          "via": [
+           "drift:one",
+           "art:1",
+           "cap:1",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "drift:two-files",
+          "via": [
+           "drift:two-files",
+           "art:1",
+           "cap:1",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "fact:caused",
+          "via": [
+           "fact:caused",
+           "req:2"
+          ]
+         },
+         {
+          "evidence_id": "fact:defect",
+          "via": [
+           "fact:defect",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "fact:defect-statement-only",
+          "via": [
+           "fact:defect-statement-only",
+           "cap:2",
+           "req:2"
+          ]
+         }
+        ],
+        "held_up": 3,
+        "name": "Chose dec:a"
+       }
+      ],
+      "evidence": {
+       "drift:on-a-check": {
+        "kind": "drift",
+        "says": "The check and the run disagree."
+       },
+       "drift:one": {
+        "kind": "drift",
+        "says": "File one no longer matches."
+       },
+       "drift:two-files": {
+        "kind": "drift",
+        "says": "Two moved"
+       },
+       "drift:unresolved-false": {
+        "kind": "drift",
+        "says": "Explicitly open."
+       },
+       "fact:caused": {
+        "kind": "defect_finding",
+        "says": "Answered, not closed"
+       },
+       "fact:defect": {
+        "kind": "defect_finding",
+        "says": "The valve sticks"
+       },
+       "fact:defect-bare": {
+        "kind": "defect_finding",
+        "says": "fact:defect-bare"
+       },
+       "fact:defect-statement-only": {
+        "kind": "defect_finding",
+        "says": "The pump stalled on a cold start."
+       },
+       "fact:on-a-decision": {
+        "kind": "defect_finding",
+        "says": "About a choice"
+       },
+       "ver:both": {
+        "kind": "failed_run",
+        "says": "Check ver:both"
+       },
+       "ver:failed-run": {
+        "kind": "failed_run",
+        "says": "Check ver:failed-run"
+       },
+       "ver:failing-but-run-passed": {
+        "kind": "recorded_failing",
+        "says": "Check ver:failing-but-run-passed"
+       },
+       "ver:governed-itself": {
+        "kind": "recorded_failing",
+        "says": "Check ver:governed-itself"
+       },
+       "ver:recorded-failing": {
+        "kind": "recorded_failing",
+        "says": "Check ver:recorded-failing"
+       },
+       "ver:two-roads": {
+        "kind": "recorded_failing",
+        "says": "Check ver:two-roads"
+       }
+      },
+      "evidence_found": {
+       "defect_finding": 6,
+       "drift": 5,
+       "failed_run": 3,
+       "recorded_failing": 7
+      },
+      "evidence_reaching_no_decision": [
+       "drift:alone"
+      ],
+      "note": "\u2026"
+     },
+     "tool": "choices_in_doubt"
+    },
+    {
+     "args": {
+      "budget_chars": 200000
+     },
+     "label": "choices, a large budget",
+     "reply": {
+      "decisions": [
+       {
+        "decision_id": "dec:a",
+        "evidence": [
+         {
+          "evidence_id": "ver:both",
+          "via": [
+           "ver:both",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "ver:failed-run",
+          "via": [
+           "ver:failed-run",
+           "cap:1",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "ver:failing-but-run-passed",
+          "via": [
+           "ver:failing-but-run-passed",
+           "req:2"
+          ]
+         },
+         {
+          "evidence_id": "ver:recorded-failing",
+          "via": [
+           "ver:recorded-failing",
+           "cap:2",
+           "req:2"
+          ]
+         },
+         {
+          "evidence_id": "ver:two-roads",
+          "via": [
+           "ver:two-roads",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "drift:on-a-check",
+          "via": [
+           "drift:on-a-check",
+           "ver:held-1",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "drift:one",
+          "via": [
+           "drift:one",
+           "art:1",
+           "cap:1",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "drift:two-files",
+          "via": [
+           "drift:two-files",
+           "art:1",
+           "cap:1",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "fact:caused",
+          "via": [
+           "fact:caused",
+           "req:2"
+          ]
+         },
+         {
+          "evidence_id": "fact:defect",
+          "via": [
+           "fact:defect",
+           "req:1"
+          ]
+         },
+         {
+          "evidence_id": "fact:defect-statement-only",
+          "via": [
+           "fact:defect-statement-only",
+           "cap:2",
+           "req:2"
+          ]
+         }
+        ],
+        "held_up": 3,
+        "name": "Chose dec:a"
+       },
+       {
+        "decision_id": "dec:b",
+        "evidence": [
+         {
+          "evidence_id": "ver:failed-run",
+          "via": [
+           "ver:failed-run",
+           "cap:1",
+           "cmp:1"
+          ]
+         },
+         {
+          "evidence_id": "ver:failing-but-run-passed",
+          "via": [
+           "ver:failing-but-run-passed",
+           "req:2"
+          ]
+         },
+         {
+          "evidence_id": "ver:recorded-failing",
+          "via": [
+           "ver:recorded-failing",
+           "cap:2",
+           "req:2"
+          ]
+         },
+         {
+          "evidence_id": "ver:two-roads",
+          "via": [
+           "ver:two-roads",
+           "cap:1",
+           "cmp:1"
+          ]
+         },
+         {
+          "evidence_id": "drift:on-a-check",
+          "via": [
+           "drift:on-a-check",
+           "ver:held-1",
+           "cmp:1"
+          ]
+         },
+         {
+          "evidence_id": "drift:one",
+          "via": [
+           "drift:one",
+           "art:1",
+           "cap:1",
+           "cmp:1"
+          ]
+         },
+         {
+          "evidence_id": "drift:two-files",
+          "via": [
+           "drift:two-files",
+           "art:1",
+           "cap:1",
+           "cmp:1"
+          ]
+         },
+         {
+          "evidence_id": "drift:unresolved-false",
+          "via": [
+           "drift:unresolved-false",
+           "art:2",
+           "cmp:2",
+           "cmp:1"
+          ]
+         },
+         {
+          "evidence_id": "fact:caused",
+          "via": [
+           "fact:caused",
+           "req:2"
+          ]
+         },
+         {
+          "evidence_id": "fact:defect-bare",
+          "via": [
+           "fact:defect-bare",
+           "cmp:1"
+          ]
+         },
+         {
+          "evidence_id": "fact:defect-statement-only",
+          "via": [
+           "fact:defect-statement-only",
+           "cap:2",
+           "req:2"
+          ]
+         }
+        ],
+        "held_up": 3,
+        "name": "Chose dec:b"
+       },
+       {
+        "decision_id": "dec:c",
+        "evidence": [
+         {
+          "evidence_id": "ver:governed-itself",
+          "via": [
+           "ver:governed-itself"
+          ]
+         },
+         {
+          "evidence_id": "fact:on-a-decision",
+          "via": [
+           "fact:on-a-decision",
+           "dec:quiet"
+          ]
+         }
+        ],
+        "held_up": 1,
+        "name": "Chose dec:c"
+       }
+      ],
+      "evidence": {
+       "drift:on-a-check": {
+        "kind": "drift",
+        "says": "The check and the run disagree."
+       },
+       "drift:one": {
+        "kind": "drift",
+        "says": "File one no longer matches."
+       },
+       "drift:two-files": {
+        "kind": "drift",
+        "says": "Two moved"
+       },
+       "drift:unresolved-false": {
+        "kind": "drift",
+        "says": "Explicitly open."
+       },
+       "fact:caused": {
+        "kind": "defect_finding",
+        "says": "Answered, not closed"
+       },
+       "fact:defect": {
+        "kind": "defect_finding",
+        "says": "The valve sticks"
+       },
+       "fact:defect-bare": {
+        "kind": "defect_finding",
+        "says": "fact:defect-bare"
+       },
+       "fact:defect-statement-only": {
+        "kind": "defect_finding",
+        "says": "The pump stalled on a cold start."
+       },
+       "fact:on-a-decision": {
+        "kind": "defect_finding",
+        "says": "About a choice"
+       },
+       "ver:both": {
+        "kind": "failed_run",
+        "says": "Check ver:both"
+       },
+       "ver:failed-run": {
+        "kind": "failed_run",
+        "says": "Check ver:failed-run"
+       },
+       "ver:failing-but-run-passed": {
+        "kind": "recorded_failing",
+        "says": "Check ver:failing-but-run-passed"
+       },
+       "ver:governed-itself": {
+        "kind": "recorded_failing",
+        "says": "Check ver:governed-itself"
+       },
+       "ver:recorded-failing": {
+        "kind": "recorded_failing",
+        "says": "Check ver:recorded-failing"
+       },
+       "ver:two-roads": {
+        "kind": "recorded_failing",
+        "says": "Check ver:two-roads"
+       }
+      },
+      "evidence_found": {
+       "defect_finding": 6,
+       "drift": 5,
+       "failed_run": 3,
+       "recorded_failing": 7
+      },
+      "evidence_reaching_no_decision": [
+       "drift:alone",
+       "fact:unreached",
+       "ver:far",
+       "ver:nothing",
+       "ver:to-proposed",
+       "ver:to-rejected"
+      ],
+      "note": "Every settled decision with any bad news behind it, in id order \u2014 not ranked, and no threshold (Anthony, 2026-09-22). Nothing here is re-opened: re-opening mints a superseding Decision, and that is the owner's act. `held_up` counts checks under the decision a real run found passing, computed now and never stored."
+     },
+     "tool": "choices_in_doubt"
+    }
+   ],
+   "design": "bad news of every kind",
+   "export": {
+    "content_hash": "sha256:2f8553823d9dfd1ab871889eced03300e3a1147ff484238e3a904409ba7c3d08",
+    "edges": [
+     {
+      "edge_type": "ALLOCATED_TO",
+      "from_id": "cap:1",
+      "properties": {
+       "weight_basis": "estimated"
+      },
+      "to_id": "cmp:1"
+     },
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:a",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:b",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:c",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:far",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:quiet",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "CAUSES",
+      "from_id": "fact:caused",
+      "properties": {
+       "basis": "correlational",
+       "validation_status": "unvalidated"
+      },
+      "to_id": "chg:answers"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "cap:5",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "cap:6"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "cmp:2",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "cmp:1"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "drift:alone",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "art:alone"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "drift:on-a-check",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "ver:held-1"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "drift:one",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "art:1"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "drift:resolved",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "art:1"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "drift:two-files",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "art:1"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "drift:two-files",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "art:2"
+     },
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "drift:unresolved-false",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "art:2"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "cap:3",
+      "properties": {},
+      "to_id": "dec:rejected"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "cap:3",
+      "properties": {},
+      "to_id": "dec:superseded"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "cmp:1",
+      "properties": {},
+      "to_id": "dec:b"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "dec:quiet",
+      "properties": {},
+      "to_id": "dec:c"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "req:1",
+      "properties": {},
+      "to_id": "dec:a"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "req:2",
+      "properties": {},
+      "to_id": "dec:a"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "req:2",
+      "properties": {},
+      "to_id": "dec:b"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "req:3",
+      "properties": {},
+      "to_id": "dec:proposed"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "req:5",
+      "properties": {},
+      "to_id": "dec:far"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "req:quiet",
+      "properties": {},
+      "to_id": "dec:quiet"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "ver:governed-itself",
+      "properties": {},
+      "to_id": "dec:c"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "ver:held-governed",
+      "properties": {},
+      "to_id": "dec:c"
+     },
+     {
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "cap:2",
+      "properties": {},
+      "to_id": "fact:defect-statement-only"
+     },
+     {
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "cap:4",
+      "properties": {},
+      "to_id": "fact:unreached"
+     },
+     {
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "cmp:1",
+      "properties": {},
+      "to_id": "fact:defect-bare"
+     },
+     {
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "dec:quiet",
+      "properties": {},
+      "to_id": "fact:on-a-decision"
+     },
+     {
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "req:1",
+      "properties": {},
+      "to_id": "fact:closed-by-change"
+     },
+     {
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "req:1",
+      "properties": {},
+      "to_id": "fact:closed-dated"
+     },
+     {
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "req:1",
+      "properties": {},
+      "to_id": "fact:defect"
+     },
+     {
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "req:1",
+      "properties": {},
+      "to_id": "fact:observation"
+     },
+     {
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "req:1",
+      "properties": {},
+      "to_id": "fact:untyped"
+     },
+     {
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "req:2",
+      "properties": {},
+      "to_id": "fact:caused"
+     },
+     {
+      "edge_type": "INVALIDATES",
+      "from_id": "chg:closes",
+      "properties": {},
+      "to_id": "fact:closed-by-change"
+     },
+     {
+      "edge_type": "REALIZES",
+      "from_id": "art:1",
+      "properties": {
+       "conformance": "unchecked"
+      },
+      "to_id": "cap:1"
+     },
+     {
+      "edge_type": "REALIZES",
+      "from_id": "art:2",
+      "properties": {
+       "conformance": "unchecked"
+      },
+      "to_id": "cap:4"
+     },
+     {
+      "edge_type": "REALIZES",
+      "from_id": "art:2",
+      "properties": {
+       "conformance": "unchecked"
+      },
+      "to_id": "cmp:2"
+     },
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:1",
+      "properties": {},
+      "to_id": "req:1"
+     },
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:2",
+      "properties": {},
+      "to_id": "req:2"
+     },
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:3",
+      "properties": {},
+      "to_id": "req:3"
+     },
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:4",
+      "properties": {},
+      "to_id": "req:4"
+     },
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:6",
+      "properties": {},
+      "to_id": "req:5"
+     },
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:n",
+      "properties": {},
+      "to_id": "req:n"
+     },
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:quiet",
+      "properties": {},
+      "to_id": "req:quiet"
+     },
+     {
+      "edge_type": "VERIFIES",
+      "from_id": "ver:both",
+      "properties": {},
+      "to_id": "req:1"
+     },
+     {
+      "edge_type": "VERIFIES",
+      "from_id": "ver:failed-run",
+      "properties": {},
+      "to_id": "cap:1"
+     },
+     {
+      "edge_type": "VERIFIES",
+      "from_id": "ver:failing-but-run-passed",
+      "properties": {},
+      "to_id": "req:2"
+     },
+     {
+      "edge_type": "VERIFIES",
+      "from_id": "ver:far",
+      "properties": {},
+      "to_id": "cap:5"
+     },
+     {
+      "edge_type": "VERIFIES",
+      "from_id": "ver:held-1",
+      "properties": {},
+      "to_id": "cmp:1"
+     },
+     {
+      "edge_type": "VERIFIES",
+      "from_id": "ver:held-1",
+      "properties": {},
+      "to_id": "req:1"
+     },
+     {
+      "edge_type": "VERIFIES",
+      "from_id": "ver:held-2",
+      "properties": {},
+      "to_id": "req:1"
+     },
+     {
+      "edge_type": "VERIFIES",
+      "from_id": "ver:held-2",
+      "properties": {},
+      "to_id": "req:2"
+     },
+     {
+      "edge_type": "VERIFIES",
+      "from_id": "ver:passing-unrun",
+      "properties": {},
+      "to_id": "req:1"
+     },
+     {
+      "edge_type": "VERIFIES",
+      "from_id": "ver:planned",
+      "properties": {},
+      "to_id": "req:2"
+     },
+     {
+      "edge_type": "VERIFIES",
+      "from_id": "ver:recorded-failing",
+      "properties": {},
+      "to_id": "cap:2"
+     },
+     {
+      "edge_type": "VERIFIES",
+      "from_id": "ver:skipped",
+      "properties": {},
+      "to_id": "req:1"
+     },
+     {
+      "edge_type": "VERIFIES",
+      "from_id": "ver:to-proposed",
+      "properties": {},
+      "to_id": "cap:3"
+     },
+     {
+      "edge_type": "VERIFIES",
+      "from_id": "ver:to-rejected",
+      "properties": {},
+      "to_id": "cap:3"
+     },
+     {
+      "edge_type": "VERIFIES",
+      "from_id": "ver:two-roads",
+      "properties": {},
+      "to_id": "cap:1"
+     },
+     {
+      "edge_type": "VERIFIES",
+      "from_id": "ver:two-roads",
+      "properties": {},
+      "to_id": "req:1"
+     }
+    ],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "art:1",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/one.rs",
+       "name": "File one",
+       "server_changed_at": "2026-12-15T18:55:04.122396Z",
+       "server_created_at": "2026-12-15T18:55:04.122396Z",
+       "server_seal": "hmac-sha256:3e22dff7bccd2be439fecaea04ad5a88cb850e09e87561b4396224cf5873fddc"
+      }
+     },
+     {
+      "node_id": "art:2",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/two.rs",
+       "name": "File two",
+       "server_changed_at": "2026-12-15T18:55:04.122445Z",
+       "server_created_at": "2026-12-15T18:55:04.122445Z",
+       "server_seal": "hmac-sha256:6a570c12170d71fb229749e6b7af0407e9a98e270087f92a5b3538094886881a"
+      }
+     },
+     {
+      "node_id": "art:alone",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/alone.rs",
+       "name": "File alone",
+       "server_changed_at": "2026-12-15T18:55:04.122493Z",
+       "server_created_at": "2026-12-15T18:55:04.122493Z",
+       "server_seal": "hmac-sha256:e95a2c03424e8a41459b171ae4582c0fae647bf46e5f0f436aed7e5b02254702"
+      }
+     },
+     {
+      "node_id": "cap:1",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:1.",
+       "name": "Does cap:1",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-15T18:55:04.121915Z",
+       "server_created_at": "2026-12-15T18:55:04.121915Z",
+       "server_seal": "hmac-sha256:898bb8d2ff052c1cd4cb6c4c35da52c6c7e22b0738867f2e6179d37a176487cf",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cap:2",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:2.",
+       "name": "Does cap:2",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-15T18:55:04.121961Z",
+       "server_created_at": "2026-12-15T18:55:04.121961Z",
+       "server_seal": "hmac-sha256:eb55dd4ee3cb23458e1dd7c243f3b8c8871379dbafbff95f58e0d10cd93f7ffd",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cap:3",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:3.",
+       "name": "Does cap:3",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-15T18:55:04.122003Z",
+       "server_created_at": "2026-12-15T18:55:04.122003Z",
+       "server_seal": "hmac-sha256:c3a3291731a284f07b4b915ea3beaca830da558e57061add062eb3774d69157f",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cap:4",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:4.",
+       "name": "Does cap:4",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-15T18:55:04.122044Z",
+       "server_created_at": "2026-12-15T18:55:04.122044Z",
+       "server_seal": "hmac-sha256:7c093e1efcf94620bab60420b2388fb84f1973178224f4beb01dc72c87ad5b52",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cap:5",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:5.",
+       "name": "Does cap:5",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-15T18:55:04.122083Z",
+       "server_created_at": "2026-12-15T18:55:04.122083Z",
+       "server_seal": "hmac-sha256:21b2f6871eeb3864fc871a3b55c455329bb1a0e8879a63f546030bd12b17dd9c",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cap:6",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:6.",
+       "name": "Does cap:6",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-15T18:55:04.122122Z",
+       "server_created_at": "2026-12-15T18:55:04.122122Z",
+       "server_seal": "hmac-sha256:8c94e9758e08cd28a4c770eaf366dc2f921dcda1d79899f046b2245337261dad",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cap:n",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:n.",
+       "name": "Does cap:n",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-15T18:55:04.122233Z",
+       "server_created_at": "2026-12-15T18:55:04.122233Z",
+       "server_seal": "hmac-sha256:981e24d0a3147dfcf2b87979eef9a40a59c9b3aa0d16708c879585cf5a05b5fb",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cap:quiet",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:quiet.",
+       "name": "Does cap:quiet",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-15T18:55:04.122191Z",
+       "server_created_at": "2026-12-15T18:55:04.122191Z",
+       "server_seal": "hmac-sha256:42cd6f7eedae0b7a35de95986d3b111a78c629be1c6b10c4b35ac68b5749fbc7",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "chg:answers",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "defect_fix",
+       "name": "Change chg:answers",
+       "rationale": "It moved.",
+       "server_changed_at": "2026-12-15T18:55:04.125916Z",
+       "server_created_at": "2026-12-15T18:55:04.125916Z",
+       "server_seal": "hmac-sha256:842905f43f3b03c2265d1b154a54fec9846e26e94a1e5959776981ecacacd9fe"
+      }
+     },
+     {
+      "node_id": "chg:closes",
+      "node_type": "ChangeEvent",
+      "properties": {
+       "change_type": "defect_fix",
+       "name": "Change chg:closes",
+       "rationale": "It moved.",
+       "server_changed_at": "2026-12-15T18:55:04.125878Z",
+       "server_created_at": "2026-12-15T18:55:04.125878Z",
+       "server_seal": "hmac-sha256:9c9f7bfcec234156b40e07091a0a6e19590cf70dfed82d4f76451fea8b2e564b"
+      }
+     },
+     {
+      "node_id": "cmp:1",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:1",
+       "provenance": "authored",
+       "purpose": "It holds cmp:1.",
+       "server_changed_at": "2026-12-15T18:55:04.122285Z",
+       "server_created_at": "2026-12-15T18:55:04.122285Z",
+       "server_seal": "hmac-sha256:d942c6432bd21e90f9af5de75e7cf343d92bd8ab654116a30c61e63efaaab229",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cmp:2",
+      "node_type": "Component",
+      "properties": {
+       "level": "component",
+       "name": "Part cmp:2",
+       "provenance": "authored",
+       "purpose": "It holds cmp:2.",
+       "server_changed_at": "2026-12-15T18:55:04.122342Z",
+       "server_created_at": "2026-12-15T18:55:04.122342Z",
+       "server_seal": "hmac-sha256:39512c521bfb0176415fa5f5bb735a35234aa8bd71cc56fffda2959fac58ee1b",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "description": "Runs the farm.",
+       "kind": "person",
+       "name": "Owner",
+       "server_changed_at": "2026-12-15T18:55:04.105882Z",
+       "server_created_at": "2026-12-15T18:55:04.105882Z",
+       "server_seal": "hmac-sha256:0a681bfbc7a3f454efc48cec3ad4665fc5521352f7b756481dcb45e83e6a325b"
+      }
+     },
+     {
+      "node_id": "dec:a",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:a.",
+       "name": "Chose dec:a",
+       "server_changed_at": "2026-12-15T18:55:04.121062Z",
+       "server_created_at": "2026-12-15T18:55:04.121062Z",
+       "server_seal": "hmac-sha256:488de2fdca31cf3f48e1a589c7275fc7fb21e879533d3b1e085e95b0bb049651",
+       "status": "accepted"
+      }
+     },
+     {
+      "node_id": "dec:b",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:b.",
+       "name": "Chose dec:b",
+       "server_changed_at": "2026-12-15T18:55:04.121136Z",
+       "server_created_at": "2026-12-15T18:55:04.121136Z",
+       "server_seal": "hmac-sha256:047473ceea7d7adca0bdc89552166d031e1c62b8aaa3d24a6180ae9bcaef3270",
+       "status": "accepted"
+      }
+     },
+     {
+      "node_id": "dec:c",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:c.",
+       "name": "Chose dec:c",
+       "server_changed_at": "2026-12-15T18:55:04.121203Z",
+       "server_created_at": "2026-12-15T18:55:04.121203Z",
+       "server_seal": "hmac-sha256:e05f2560da92ba044f7faa38075a1c0bf67b8fe02466d2556c319918ff57e0e9",
+       "status": "accepted"
+      }
+     },
+     {
+      "node_id": "dec:far",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:far.",
+       "name": "Chose dec:far",
+       "server_changed_at": "2026-12-15T18:55:04.121248Z",
+       "server_created_at": "2026-12-15T18:55:04.121248Z",
+       "server_seal": "hmac-sha256:2acff5bb77959bd08795063ed8eafbc8cf67db8a1b943a3ed45c9199589c5996",
+       "status": "accepted"
+      }
+     },
+     {
+      "node_id": "dec:proposed",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:proposed.",
+       "name": "Chose dec:proposed",
+       "server_changed_at": "2026-12-15T18:55:04.121314Z",
+       "server_created_at": "2026-12-15T18:55:04.121314Z",
+       "server_seal": "hmac-sha256:3a5065c2bac3427c7163381733b25a9b6fddb18f645dee7f128297119b8f528a",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "dec:quiet",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:quiet.",
+       "name": "Chose dec:quiet",
+       "server_changed_at": "2026-12-15T18:55:04.121282Z",
+       "server_created_at": "2026-12-15T18:55:04.121282Z",
+       "server_seal": "hmac-sha256:0c81b4de7030c9339a07bb2d2910419101b82172dddd04a49dad2ba374fb91c1",
+       "status": "accepted"
+      }
+     },
+     {
+      "node_id": "dec:rejected",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:rejected.",
+       "name": "Chose dec:rejected",
+       "server_changed_at": "2026-12-15T18:55:04.121345Z",
+       "server_created_at": "2026-12-15T18:55:04.121345Z",
+       "server_seal": "hmac-sha256:064c8e2bcd3300b19da89d15f6d92947c44e97805fc45ecc72d80a9dcd8a053a",
+       "status": "rejected"
+      }
+     },
+     {
+      "node_id": "dec:superseded",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:superseded.",
+       "name": "Chose dec:superseded",
+       "server_changed_at": "2026-12-15T18:55:04.121376Z",
+       "server_created_at": "2026-12-15T18:55:04.121376Z",
+       "server_seal": "hmac-sha256:e470384ddedb5941cae1507554daf74d88eb2cd61879a097e1012d90566e22b5",
+       "status": "superseded"
+      }
+     },
+     {
+      "node_id": "drift:about-nothing",
+      "node_type": "DriftEvent",
+      "properties": {
+       "drift_type": "spec_mismatch",
+       "name": "About nothing",
+       "resolved": false,
+       "server_changed_at": "2026-12-15T18:55:04.123605Z",
+       "server_created_at": "2026-12-15T18:55:04.123605Z",
+       "server_seal": "hmac-sha256:211586926abed51a6c767b8595d0e3f216fd7d7c6d46f93231831f9812d8bd14",
+       "severity": "low",
+       "summary": "Depends on nothing."
+      }
+     },
+     {
+      "node_id": "drift:alone",
+      "node_type": "DriftEvent",
+      "properties": {
+       "drift_type": "spec_mismatch",
+       "name": "Alone",
+       "resolved": false,
+       "server_changed_at": "2026-12-15T18:55:04.123652Z",
+       "server_created_at": "2026-12-15T18:55:04.123652Z",
+       "server_seal": "hmac-sha256:adc45f6f5eb74ee64f3d0a8567e473fdb51d37322514e629e818b63f52990264",
+       "severity": "low",
+       "summary": "A file nothing is built from."
+      }
+     },
+     {
+      "node_id": "drift:on-a-check",
+      "node_type": "DriftEvent",
+      "properties": {
+       "drift_type": "status_mismatch",
+       "name": "A check drifted",
+       "resolved": false,
+       "server_changed_at": "2026-12-15T18:55:04.123707Z",
+       "server_created_at": "2026-12-15T18:55:04.123707Z",
+       "server_seal": "hmac-sha256:468d0811aff3b1148465e9d8a32697becea3bdc55438897dc3ce88e67c00719c",
+       "severity": "low",
+       "summary": "The check and the run disagree."
+      }
+     },
+     {
+      "node_id": "drift:one",
+      "node_type": "DriftEvent",
+      "properties": {
+       "drift_type": "spec_mismatch",
+       "name": "One moved",
+       "resolved": false,
+       "server_changed_at": "2026-12-15T18:55:04.123454Z",
+       "server_created_at": "2026-12-15T18:55:04.123454Z",
+       "server_seal": "hmac-sha256:c9e9b9fd8c05c8f31d8182d20cef8784289b3225163b7dc5a9daf9c989c464ca",
+       "severity": "low",
+       "summary": "File one no longer matches."
+      }
+     },
+     {
+      "node_id": "drift:resolved",
+      "node_type": "DriftEvent",
+      "properties": {
+       "drift_type": "spec_mismatch",
+       "name": "Answered",
+       "resolved": true,
+       "server_changed_at": "2026-12-15T18:55:04.123559Z",
+       "server_created_at": "2026-12-15T18:55:04.123559Z",
+       "server_seal": "hmac-sha256:2f754b42059f6008252d2f35d23aa31c5da251fb909fac81d2ee6274342fb73d",
+       "severity": "low",
+       "summary": "Answered already."
+      }
+     },
+     {
+      "node_id": "drift:two-files",
+      "node_type": "DriftEvent",
+      "properties": {
+       "drift_type": "spec_mismatch",
+       "name": "Two moved",
+       "resolved": false,
+       "server_changed_at": "2026-12-15T18:55:04.123514Z",
+       "server_created_at": "2026-12-15T18:55:04.123514Z",
+       "server_seal": "hmac-sha256:4bdc0a16c0f8674efcc992759960046140ddee5dd26382144762c158036f48df",
+       "severity": "low"
+      }
+     },
+     {
+      "node_id": "drift:unresolved-false",
+      "node_type": "DriftEvent",
+      "properties": {
+       "drift_type": "spec_mismatch",
+       "name": "Said not resolved",
+       "resolved": false,
+       "server_changed_at": "2026-12-15T18:55:04.123759Z",
+       "server_created_at": "2026-12-15T18:55:04.123759Z",
+       "server_seal": "hmac-sha256:21f26710f5f31b9666bc25939af4170ee658692ed3dfb9b6d97f67aca15c3a77",
+       "severity": "low",
+       "summary": "Explicitly open."
+      }
+     },
+     {
+      "node_id": "req:1",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Needs req:1",
+       "priority": "medium",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-15T18:55:04.121465Z",
+       "server_created_at": "2026-12-15T18:55:04.121465Z",
+       "server_seal": "hmac-sha256:d89e780b7aae898832e2fa0f27d713f3926a968e748c4c5695527803227b2df7",
+       "statement": "It shall do req:1.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:2",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Needs req:2",
+       "priority": "medium",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-15T18:55:04.121534Z",
+       "server_created_at": "2026-12-15T18:55:04.121534Z",
+       "server_seal": "hmac-sha256:404fdbc605f1e309d2296e6ac6c35408031dce89063a5d200490ec252cbf77b2",
+       "statement": "It shall do req:2.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:3",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Needs req:3",
+       "priority": "medium",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-15T18:55:04.121594Z",
+       "server_created_at": "2026-12-15T18:55:04.121594Z",
+       "server_seal": "hmac-sha256:4a9346ac2aba37f239412da587cebe60c1e25414f14ab385e0812293970a5600",
+       "statement": "It shall do req:3.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:4",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Needs req:4",
+       "priority": "medium",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-15T18:55:04.121655Z",
+       "server_created_at": "2026-12-15T18:55:04.121655Z",
+       "server_seal": "hmac-sha256:d660916ee44cd9e1cf78f3a036c6e0652d0a1c1a842a3f4e6daba70dda61d07f",
+       "statement": "It shall do req:4.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:5",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Needs req:5",
+       "priority": "medium",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-15T18:55:04.121711Z",
+       "server_created_at": "2026-12-15T18:55:04.121711Z",
+       "server_seal": "hmac-sha256:fe558e3f369dcbe78a9ab53ae68bc713d0cb46c961b34de667b24b1beafcba99",
+       "statement": "It shall do req:5.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:n",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Needs req:n",
+       "priority": "medium",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-15T18:55:04.121829Z",
+       "server_created_at": "2026-12-15T18:55:04.121829Z",
+       "server_seal": "hmac-sha256:7ddda4bb382fc03eeddb3883b2122e5011902ed977cdd1674c902f309712dc92",
+       "statement": "It shall do req:n.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:quiet",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Needs req:quiet",
+       "priority": "medium",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-15T18:55:04.121773Z",
+       "server_created_at": "2026-12-15T18:55:04.121773Z",
+       "server_seal": "hmac-sha256:7e1fe1d0b47d2f9ade228a2eb772e3c217a3a73c8d058e5b22eca8fbe18fe1ac",
+       "statement": "It shall do req:quiet.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "fact:caused",
+      "node_type": "TemporalFact",
+      "properties": {
+       "basis": "measured",
+       "fact_type": "defect",
+       "name": "Answered, not closed",
+       "server_changed_at": "2026-12-15T18:55:04.125715Z",
+       "server_created_at": "2026-12-15T18:55:04.125715Z",
+       "server_seal": "hmac-sha256:4b62e4ce9fa810b67b02a6d3f9d1e174ae82cd17831f27a87c2728a4c8623e43",
+       "statement": "A defect a change answered without closing it.",
+       "subject_id": "req:2"
+      }
+     },
+     {
+      "node_id": "fact:closed-by-change",
+      "node_type": "TemporalFact",
+      "properties": {
+       "basis": "measured",
+       "fact_type": "defect",
+       "name": "Closed by a change",
+       "server_changed_at": "2026-12-15T18:55:04.124757Z",
+       "server_created_at": "2026-12-15T18:55:04.124757Z",
+       "server_seal": "hmac-sha256:4f060b54b011d529f79629b80c32290b766f55dcfa1d3b9f48b5086a77b7af39",
+       "statement": "Was a defect.",
+       "subject_id": "req:1"
+      }
+     },
+     {
+      "node_id": "fact:closed-dated",
+      "node_type": "TemporalFact",
+      "properties": {
+       "basis": "measured",
+       "fact_type": "defect",
+       "name": "Closed by a date",
+       "server_changed_at": "2026-12-15T18:55:04.124571Z",
+       "server_created_at": "2026-12-15T18:55:04.124571Z",
+       "server_seal": "hmac-sha256:213f174f7c6072dad4d876cafb82310c11ee761e1a4c1481f556e79039bd436c",
+       "statement": "Was a defect.",
+       "subject_id": "req:1",
+       "valid_to": "2026-12-01"
+      }
+     },
+     {
+      "node_id": "fact:defect",
+      "node_type": "TemporalFact",
+      "properties": {
+       "basis": "measured",
+       "fact_type": "defect",
+       "name": "The valve sticks",
+       "server_changed_at": "2026-12-15T18:55:04.123885Z",
+       "server_created_at": "2026-12-15T18:55:04.123885Z",
+       "server_seal": "hmac-sha256:fcc73ec1cb4c943f131e4b2dadb2103238fdc2dc6173d6ce18a6f032769fb7c4",
+       "statement": "The valve stuck twice.",
+       "subject_id": "req:1"
+      }
+     },
+     {
+      "node_id": "fact:defect-bare",
+      "node_type": "TemporalFact",
+      "properties": {
+       "basis": "measured",
+       "fact_type": "defect",
+       "server_changed_at": "2026-12-15T18:55:04.124360Z",
+       "server_created_at": "2026-12-15T18:55:04.124360Z",
+       "server_seal": "hmac-sha256:9b9e71cc734f98d2cc33437e042a8fd8630ac6be1396660f26ce7fc2fb49447c",
+       "subject_id": "cmp:1"
+      }
+     },
+     {
+      "node_id": "fact:defect-statement-only",
+      "node_type": "TemporalFact",
+      "properties": {
+       "basis": "measured",
+       "fact_type": "defect",
+       "server_changed_at": "2026-12-15T18:55:04.124179Z",
+       "server_created_at": "2026-12-15T18:55:04.124179Z",
+       "server_seal": "hmac-sha256:ec68e72a66a98e887933028db04e0eb5c50fb6e95d48336aad3289008fa9be3f",
+       "statement": "The pump stalled on a cold start.",
+       "subject_id": "cap:2"
+      }
+     },
+     {
+      "node_id": "fact:observation",
+      "node_type": "TemporalFact",
+      "properties": {
+       "basis": "measured",
+       "fact_type": "observation",
+       "name": "Seen",
+       "server_changed_at": "2026-12-15T18:55:04.124939Z",
+       "server_created_at": "2026-12-15T18:55:04.124939Z",
+       "server_seal": "hmac-sha256:0a14914ae2b31f5f76a4a9d7604103f79e6ab996ce2777b6ab6d3ae5163db93e",
+       "statement": "It ran warm.",
+       "subject_id": "req:1"
+      }
+     },
+     {
+      "node_id": "fact:on-a-decision",
+      "node_type": "TemporalFact",
+      "properties": {
+       "basis": "measured",
+       "fact_type": "defect",
+       "name": "About a choice",
+       "server_changed_at": "2026-12-15T18:55:04.125537Z",
+       "server_created_at": "2026-12-15T18:55:04.125537Z",
+       "server_seal": "hmac-sha256:9b881b46f1cb80b4e3a5fe073f94692be153a86103a73122b753851dce6369b3",
+       "statement": "A defect recorded on the choice itself.",
+       "subject_id": "dec:quiet"
+      }
+     },
+     {
+      "node_id": "fact:unreached",
+      "node_type": "TemporalFact",
+      "properties": {
+       "basis": "measured",
+       "fact_type": "defect",
+       "name": "Nobody chose",
+       "server_changed_at": "2026-12-15T18:55:04.125345Z",
+       "server_created_at": "2026-12-15T18:55:04.125345Z",
+       "server_seal": "hmac-sha256:68581b698d4b6a896a2976d015cbba9a40f492b45b2b2aa64e8d52d19109e6c6",
+       "statement": "A defect where no choice is recorded.",
+       "subject_id": "cap:4"
+      }
+     },
+     {
+      "node_id": "fact:untyped",
+      "node_type": "TemporalFact",
+      "properties": {
+       "basis": "measured",
+       "name": "Untyped",
+       "server_changed_at": "2026-12-15T18:55:04.125137Z",
+       "server_created_at": "2026-12-15T18:55:04.125137Z",
+       "server_seal": "hmac-sha256:e62dd7b8728c750bad83e0d8817c77400302e548e027c06a18097fabd0c7cd1f",
+       "statement": "No type.",
+       "subject_id": "req:1"
+      }
+     },
+     {
+      "node_id": "ver:both",
+      "node_type": "Verification",
+      "properties": {
+       "kind": "verification",
+       "last_reconciled_outcome": "failed",
+       "method": "test",
+       "name": "Check ver:both",
+       "server_changed_at": "2026-12-15T18:55:04.122664Z",
+       "server_created_at": "2026-12-15T18:55:04.122664Z",
+       "server_seal": "hmac-sha256:6a9df4917d05ee5edada8c4a2107cb915f38b4fff1e753af5c6d8479e3bf03ca",
+       "status": "failing"
+      }
+     },
+     {
+      "node_id": "ver:failed-run",
+      "node_type": "Verification",
+      "properties": {
+       "kind": "verification",
+       "last_reconciled_outcome": "failed",
+       "method": "test",
+       "name": "Check ver:failed-run",
+       "server_changed_at": "2026-12-15T18:55:04.122548Z",
+       "server_created_at": "2026-12-15T18:55:04.122548Z",
+       "server_seal": "hmac-sha256:2ffe353cf342efb319d48c8b1f1484ffd5a886cbc7f601da81db24aeec33b224",
+       "status": "passing"
+      }
+     },
+     {
+      "node_id": "ver:failing-but-run-passed",
+      "node_type": "Verification",
+      "properties": {
+       "kind": "verification",
+       "last_reconciled_outcome": "passed",
+       "method": "test",
+       "name": "Check ver:failing-but-run-passed",
+       "server_changed_at": "2026-12-15T18:55:04.122705Z",
+       "server_created_at": "2026-12-15T18:55:04.122705Z",
+       "server_seal": "hmac-sha256:6902e87e3e484604e55f53baac7754d2889f14fadc1a55c44f16f492da3758d2",
+       "status": "failing"
+      }
+     },
+     {
+      "node_id": "ver:far",
+      "node_type": "Verification",
+      "properties": {
+       "kind": "verification",
+       "method": "test",
+       "name": "Check ver:far",
+       "server_changed_at": "2026-12-15T18:55:04.122769Z",
+       "server_created_at": "2026-12-15T18:55:04.122769Z",
+       "server_seal": "hmac-sha256:287db804e2ce186bc6a2223779fc8e262baf3c71c234db1af5eb846fd9d8f3eb",
+       "status": "failing"
+      }
+     },
+     {
+      "node_id": "ver:governed-itself",
+      "node_type": "Verification",
+      "properties": {
+       "kind": "verification",
+       "method": "test",
+       "name": "Check ver:governed-itself",
+       "server_changed_at": "2026-12-15T18:55:04.122818Z",
+       "server_created_at": "2026-12-15T18:55:04.122818Z",
+       "server_seal": "hmac-sha256:f598d31aca5c6db455e0aae9bf87b657bf44da6f504ce075129f971c3a15b815",
+       "status": "failing"
+      }
+     },
+     {
+      "node_id": "ver:held-1",
+      "node_type": "Verification",
+      "properties": {
+       "kind": "verification",
+       "last_reconciled_outcome": "passed",
+       "method": "test",
+       "name": "Check ver:held-1",
+       "server_changed_at": "2026-12-15T18:55:04.123073Z",
+       "server_created_at": "2026-12-15T18:55:04.123073Z",
+       "server_seal": "hmac-sha256:404a53a5806d7c991b2f9c117c1347932b3d6a9a495d92e7426ae0e593b77c54",
+       "status": "passing"
+      }
+     },
+     {
+      "node_id": "ver:held-2",
+      "node_type": "Verification",
+      "properties": {
+       "kind": "verification",
+       "last_reconciled_outcome": "passed",
+       "method": "test",
+       "name": "Check ver:held-2",
+       "server_changed_at": "2026-12-15T18:55:04.123143Z",
+       "server_created_at": "2026-12-15T18:55:04.123143Z",
+       "server_seal": "hmac-sha256:89f110c859080674dadea73de55f2b0e8de20fd462f55c487725c49cb89f3a69",
+       "status": "passing"
+      }
+     },
+     {
+      "node_id": "ver:held-governed",
+      "node_type": "Verification",
+      "properties": {
+       "kind": "verification",
+       "last_reconciled_outcome": "passed",
+       "method": "test",
+       "name": "Check ver:held-governed",
+       "server_changed_at": "2026-12-15T18:55:04.123250Z",
+       "server_created_at": "2026-12-15T18:55:04.123250Z",
+       "server_seal": "hmac-sha256:ffce4f27d0017b191830e3df9d8addc4bb9bf3a592cf0ce361232d41c8c2490f",
+       "status": "passing"
+      }
+     },
+     {
+      "node_id": "ver:nothing",
+      "node_type": "Verification",
+      "properties": {
+       "kind": "verification",
+       "last_reconciled_outcome": "failed",
+       "method": "test",
+       "name": "Check ver:nothing",
+       "server_changed_at": "2026-12-15T18:55:04.122869Z",
+       "server_created_at": "2026-12-15T18:55:04.122869Z",
+       "server_seal": "hmac-sha256:7a852a6ed637a983ff8d9c4606e12c0c0be73f61859110c2edbdc162a5a34c11",
+       "status": "passing"
+      }
+     },
+     {
+      "node_id": "ver:passing-unrun",
+      "node_type": "Verification",
+      "properties": {
+       "kind": "verification",
+       "method": "test",
+       "name": "Check ver:passing-unrun",
+       "server_changed_at": "2026-12-15T18:55:04.123312Z",
+       "server_created_at": "2026-12-15T18:55:04.123312Z",
+       "server_seal": "hmac-sha256:fefbd03cc33256cd2d1421e01c1a10a1b6d351775833d41e7f54b716c30f7d93",
+       "status": "passing"
+      }
+     },
+     {
+      "node_id": "ver:planned",
+      "node_type": "Verification",
+      "properties": {
+       "kind": "verification",
+       "method": "test",
+       "name": "Check ver:planned",
+       "server_changed_at": "2026-12-15T18:55:04.123406Z",
+       "server_created_at": "2026-12-15T18:55:04.123406Z",
+       "server_seal": "hmac-sha256:fac136cd823dd45672f6aec271c825aea01baa2cc372e3766e02d4308098d43e",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "ver:recorded-failing",
+      "node_type": "Verification",
+      "properties": {
+       "kind": "verification",
+       "method": "test",
+       "name": "Check ver:recorded-failing",
+       "server_changed_at": "2026-12-15T18:55:04.122606Z",
+       "server_created_at": "2026-12-15T18:55:04.122606Z",
+       "server_seal": "hmac-sha256:7612fc55373e389c965bd08e3c4fa5b50815421949b431b70073f551d0104b84",
+       "status": "failing"
+      }
+     },
+     {
+      "node_id": "ver:skipped",
+      "node_type": "Verification",
+      "properties": {
+       "kind": "verification",
+       "last_reconciled_outcome": "skipped",
+       "method": "test",
+       "name": "Check ver:skipped",
+       "server_changed_at": "2026-12-15T18:55:04.123358Z",
+       "server_created_at": "2026-12-15T18:55:04.123358Z",
+       "server_seal": "hmac-sha256:fa39d85d633edef84f74b8d95f43a6d4da4aeeefefe068dbb0a8fed4f36f5d70",
+       "status": "passing"
+      }
+     },
+     {
+      "node_id": "ver:to-proposed",
+      "node_type": "Verification",
+      "properties": {
+       "kind": "verification",
+       "method": "test",
+       "name": "Check ver:to-proposed",
+       "server_changed_at": "2026-12-15T18:55:04.122926Z",
+       "server_created_at": "2026-12-15T18:55:04.122926Z",
+       "server_seal": "hmac-sha256:5299e09146f04c6679d40f348370c19a517600d52e1490f4e9a6e59a746e3f83",
+       "status": "failing"
+      }
+     },
+     {
+      "node_id": "ver:to-rejected",
+      "node_type": "Verification",
+      "properties": {
+       "kind": "verification",
+       "method": "test",
+       "name": "Check ver:to-rejected",
+       "server_changed_at": "2026-12-15T18:55:04.122973Z",
+       "server_created_at": "2026-12-15T18:55:04.122973Z",
+       "server_seal": "hmac-sha256:c0d5de4ad53bff3edb9a9893214578453e874dca98f81187f13c269ea8394ae1",
+       "status": "failing"
+      }
+     },
+     {
+      "node_id": "ver:two-roads",
+      "node_type": "Verification",
+      "properties": {
+       "kind": "verification",
+       "method": "test",
+       "name": "Check ver:two-roads",
+       "server_changed_at": "2026-12-15T18:55:04.123020Z",
+       "server_created_at": "2026-12-15T18:55:04.123020Z",
+       "server_seal": "hmac-sha256:2068906f4a531f75dd72efe67bc0ad177907cecc159ae5e83ad6b8939da386bb",
+       "status": "failing"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "calls": [
+    {
+     "args": {},
+     "label": "the repairs",
+     "reply": {
+      "contained_symptom": 0,
+      "corrected_cause": 0,
+      "note": "NOTHING TO EXAMINE: this design records no repairs yet, so the empty answer says nothing about whether anything rests on a patch.",
+      "repairs": 0,
+      "standing": [],
+      "unstated": 0,
+      "unstated_recalled": 0
+     },
+     "tool": "repair_report"
+    },
+    {
+     "args": {},
+     "label": "the choices in doubt",
+     "reply": {
+      "decisions": [],
+      "evidence": {},
+      "evidence_found": {
+       "defect_finding": 1,
+       "drift": 1,
+       "failed_run": 1,
+       "recorded_failing": 1
+      },
+      "evidence_reaching_no_decision": [
+       "drift:open",
+       "fact:defect",
+       "ver:failed-run",
+       "ver:failing"
+      ],
+      "note": "Every settled decision with any bad news behind it, in id order \u2014 not ranked, and no threshold (Anthony, 2026-09-22). Nothing here is re-opened: re-opening mints a superseding Decision, and that is the owner's act. `held_up` counts checks under the decision a real run found passing, computed now and never stored."
+     },
+     "tool": "choices_in_doubt"
+    }
+   ],
+   "design": "bad news and no accepted choice",
+   "export": {
+    "content_hash": "sha256:87ed7e4c9466bb742acac68cee5f801efe8993b7ec4eeb1deddd7e7f15b65e88",
+    "edges": [
+     {
+      "edge_type": "DEPENDS_ON",
+      "from_id": "drift:open",
+      "properties": {
+       "optional": false,
+       "weight_basis": "estimated"
+      },
+      "to_id": "art:1"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "req:1",
+      "properties": {},
+      "to_id": "dec:proposed"
+     },
+     {
+      "edge_type": "HAS_TEMPORAL_FACT",
+      "from_id": "req:1",
+      "properties": {},
+      "to_id": "fact:defect"
+     },
+     {
+      "edge_type": "REALIZES",
+      "from_id": "art:1",
+      "properties": {
+       "conformance": "unchecked"
+      },
+      "to_id": "cap:1"
+     },
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:1",
+      "properties": {},
+      "to_id": "req:1"
+     },
+     {
+      "edge_type": "VERIFIES",
+      "from_id": "ver:failed-run",
+      "properties": {},
+      "to_id": "req:1"
+     },
+     {
+      "edge_type": "VERIFIES",
+      "from_id": "ver:failing",
+      "properties": {},
+      "to_id": "cap:1"
+     }
+    ],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "art:1",
+      "node_type": "Artifact",
+      "properties": {
+       "artifact_type": "code",
+       "location": "src/one.rs",
+       "name": "File one",
+       "server_changed_at": "2026-12-15T18:55:04.263191Z",
+       "server_created_at": "2026-12-15T18:55:04.263191Z",
+       "server_seal": "hmac-sha256:79b9ce3eced21d07f8dfd8c620273c4fbcf42d4be20c016d004563e91e486c18"
+      }
+     },
+     {
+      "node_id": "cap:1",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:1.",
+       "name": "Does cap:1",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-15T18:55:04.262966Z",
+       "server_created_at": "2026-12-15T18:55:04.262966Z",
+       "server_seal": "hmac-sha256:8c47c82723db655e4fe23b54bc4a00e8c108a31b516385eba785267e1113695a",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "description": "Runs the farm.",
+       "kind": "person",
+       "name": "Owner",
+       "server_changed_at": "2026-12-15T18:55:04.243011Z",
+       "server_created_at": "2026-12-15T18:55:04.243011Z",
+       "server_seal": "hmac-sha256:770bd6a5e7296bb3f63eb88157dc03b14a541e23319779e95bdb409d834896a4"
+      }
+     },
+     {
+      "node_id": "dec:proposed",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:proposed.",
+       "name": "Chose dec:proposed",
+       "server_changed_at": "2026-12-15T18:55:04.262767Z",
+       "server_created_at": "2026-12-15T18:55:04.262767Z",
+       "server_seal": "hmac-sha256:ad68fdb8cfd92aa1a73e38adab62dce97f695a2d53024d9ee3a682158981c388",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "drift:open",
+      "node_type": "DriftEvent",
+      "properties": {
+       "drift_type": "spec_mismatch",
+       "name": "Open",
+       "resolved": false,
+       "server_changed_at": "2026-12-15T18:55:04.263124Z",
+       "server_created_at": "2026-12-15T18:55:04.263124Z",
+       "server_seal": "hmac-sha256:f82a4da8d7114f70bfa233d368d55d0b1d178f0975e09b022ad4f12614192f1b",
+       "severity": "low",
+       "summary": "Open drift."
+      }
+     },
+     {
+      "node_id": "req:1",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Needs req:1",
+       "priority": "medium",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-15T18:55:04.262893Z",
+       "server_created_at": "2026-12-15T18:55:04.262893Z",
+       "server_seal": "hmac-sha256:8da1fca475cc8f25ae02f1b3d9133b2ab42204805fbd52c9e944a94ffd08fdd3",
+       "statement": "It shall do req:1.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "fact:defect",
+      "node_type": "TemporalFact",
+      "properties": {
+       "basis": "measured",
+       "fact_type": "defect",
+       "name": "A defect",
+       "server_changed_at": "2026-12-15T18:55:04.263306Z",
+       "server_created_at": "2026-12-15T18:55:04.263306Z",
+       "server_seal": "hmac-sha256:e1c7db052ae6d0067eeca6a4a266ab5349aa352421c09c244598a013fce44059",
+       "statement": "It broke.",
+       "subject_id": "req:1"
+      }
+     },
+     {
+      "node_id": "ver:failed-run",
+      "node_type": "Verification",
+      "properties": {
+       "kind": "verification",
+       "last_reconciled_outcome": "failed",
+       "method": "test",
+       "name": "Check ver:failed-run",
+       "server_changed_at": "2026-12-15T18:55:04.263073Z",
+       "server_created_at": "2026-12-15T18:55:04.263073Z",
+       "server_seal": "hmac-sha256:572005aa1f0e318d68b99e2206c67c320587cfa296a7b6e71e1e2931f9444bcd",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "ver:failing",
+      "node_type": "Verification",
+      "properties": {
+       "kind": "verification",
+       "method": "test",
+       "name": "Check ver:failing",
+       "server_changed_at": "2026-12-15T18:55:04.263021Z",
+       "server_created_at": "2026-12-15T18:55:04.263021Z",
+       "server_seal": "hmac-sha256:1a2ecd3eaf9d7aa7676ebfda2e41cc23611171ac4c7443c51db0f0a1256457a7",
+       "status": "failing"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "calls": [
+    {
+     "args": {},
+     "label": "the repairs",
+     "reply": {
+      "contained_symptom": 0,
+      "corrected_cause": 0,
+      "note": "NOTHING TO EXAMINE: this design records no repairs yet, so the empty answer says nothing about whether anything rests on a patch.",
+      "repairs": 0,
+      "standing": [],
+      "unstated": 0,
+      "unstated_recalled": 0
+     },
+     "tool": "repair_report"
+    },
+    {
+     "args": {},
+     "label": "the choices in doubt",
+     "reply": {
+      "decisions": [],
+      "evidence": {},
+      "evidence_found": {},
+      "evidence_reaching_no_decision": [],
+      "note": "No bad news found: no check has a failed run or a recorded failure, no drift is unresolved, and no defect finding is open. That is what the design HOLDS \u2014 if no run has ever been fed back, it is also what an untested design looks like; loop_status's loop_closure says which."
+     },
+     "tool": "choices_in_doubt"
+    }
+   ],
+   "design": "only good news",
+   "export": {
+    "content_hash": "sha256:e68371e82b8d308de9d795bcea77eb3eed6169804859c1f5c6256966311c3f74",
+    "edges": [
+     {
+      "edge_type": "AUTHORED_BY",
+      "from_id": "dec:a",
+      "properties": {
+       "roles": [
+        "approver"
+       ]
+      },
+      "to_id": "who:owner"
+     },
+     {
+      "edge_type": "GOVERNED_BY",
+      "from_id": "req:1",
+      "properties": {},
+      "to_id": "dec:a"
+     },
+     {
+      "edge_type": "VERIFIES",
+      "from_id": "ver:held",
+      "properties": {},
+      "to_id": "req:1"
+     }
+    ],
+    "graph_id": "reflow2",
+    "nodes": [
+     {
+      "node_id": "who:owner",
+      "node_type": "Contributor",
+      "properties": {
+       "description": "Runs the farm.",
+       "kind": "person",
+       "name": "Owner",
+       "server_changed_at": "2026-12-15T18:55:04.353810Z",
+       "server_created_at": "2026-12-15T18:55:04.353810Z",
+       "server_seal": "hmac-sha256:0ae6927bebb34bb9826c7d3c191603886d420e082c836d64063b4d9d6a3fec0a"
+      }
+     },
+     {
+      "node_id": "dec:a",
+      "node_type": "Decision",
+      "properties": {
+       "decision": "We chose dec:a.",
+       "name": "Chose dec:a",
+       "server_changed_at": "2026-12-15T18:55:04.367307Z",
+       "server_created_at": "2026-12-15T18:55:04.367307Z",
+       "server_seal": "hmac-sha256:a68855a9eab5fe0e8db1cc945ee33b413cba67749efde5231832e2e920dfa459",
+       "status": "accepted"
+      }
+     },
+     {
+      "node_id": "req:1",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Needs req:1",
+       "priority": "medium",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-15T18:55:04.367418Z",
+       "server_created_at": "2026-12-15T18:55:04.367418Z",
+       "server_seal": "hmac-sha256:b24550c3ba585b3f4f440036beac94416ca493a344bb705e190429870771e9c5",
+       "statement": "It shall do req:1.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "ver:held",
+      "node_type": "Verification",
+      "properties": {
+       "kind": "verification",
+       "last_reconciled_outcome": "passed",
+       "method": "test",
+       "name": "Check ver:held",
+       "server_changed_at": "2026-12-15T18:55:04.367471Z",
+       "server_created_at": "2026-12-15T18:55:04.367471Z",
+       "server_seal": "hmac-sha256:891568f518f650ea8038cbdc5436c19e890cb87dcae468f8f57cffd229f106f4",
+       "status": "passing"
+      }
+     }
+    ]
+   }
+  }
+ ],
+ "stamp": {
+  "edge_type_names": [
+   "ABOUT_ENTITY",
+   "ACTS_FOR",
+   "ALLOCATED_TO",
+   "ANNOTATES",
+   "ANSWERS",
+   "ANTICIPATES",
+   "ASKS_ABOUT",
+   "ASSESSED_ON",
+   "AT_EPOCH",
+   "AUTHORED_BY",
+   "BLOCKS",
+   "CALIBRATED_AGAINST",
+   "CAUSES",
+   "CHANGED",
+   "CLAIMS",
+   "CLOSES",
+   "COMPLEMENTS",
+   "COMPLIES_WITH",
+   "CONCLUDES",
+   "CONSTRAINS",
+   "CONSUMES",
+   "CONTAINS",
+   "CONTAINS_EPOCH",
+   "CONTRADICTS",
+   "DECOMPOSES",
+   "DEPENDS_ON",
+   "DEPLOYED_TO",
+   "DOCUMENTS",
+   "DUPLICATES",
+   "EQUIVALENT_TO",
+   "EVOLVES_INTO",
+   "GATED_ON",
+   "GOVERNED_BY",
+   "HAS_OBSERVATION",
+   "HAS_READINESS",
+   "HAS_SNAPSHOT",
+   "HAS_TEMPORAL_FACT",
+   "IMPLEMENTS",
+   "IMPOSES",
+   "INCLUDES",
+   "INTERACTS_WITH",
+   "INVALIDATES",
+   "MASKS",
+   "MITIGATES",
+   "OBSERVED_IN",
+   "OBSOLETES",
+   "OCCURS_DURING",
+   "OPERATES_IN",
+   "OWNED_BY",
+   "PART_OF_FLOW",
+   "PERFORMED_IN",
+   "PRECEDES",
+   "PREMISE_OF",
+   "PRODUCES",
+   "PROVIDES",
+   "PUTS_TOGETHER",
+   "REALIZES",
+   "REQUIRES_RESOURCE",
+   "RISKS",
+   "SATISFIES",
+   "SCHEDULED_FOR",
+   "SPECIFIES",
+   "SUPERSEDES",
+   "SUPPLEMENTS",
+   "TRIGGERS",
+   "VALID_FROM",
+   "VALID_TO",
+   "VERIFIES",
+   "VIOLATES",
+   "VIOLATES_RULE",
+   "YIELDED"
+  ],
+  "edge_types": 71,
+  "enum_values": {
+   "Actor.actor_type": [
+    "device",
+    "external_system",
+    "operator",
+    "service",
+    "stakeholder",
+    "user"
+   ],
+   "Artifact.artifact_type": [
+    "asset",
+    "binary",
+    "code",
+    "config",
+    "data",
+    "diagram",
+    "document",
+    "drawing",
+    "model",
+    "spec",
+    "test",
+    "test_result"
+   ],
+   "Artifact.audience": [
+    "consumer",
+    "internal"
+   ],
+   "Artifact.granularity": [
+    "atomic",
+    "opaque",
+    "pending_expansion"
+   ],
+   "Artifact.information_credibility": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "Artifact.source_reliability": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+   ],
+   "Artifact.status": [
+    "in_progress",
+    "planned",
+    "realized",
+    "verified"
+   ],
+   "Artifact.volatility": [
+    "append_only",
+    "living",
+    "stable"
+   ],
+   "Capability.delivery": [
+    "artifact",
+    "model"
+   ],
+   "Capability.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Capability.status": [
+    "in_progress",
+    "planned",
+    "realized",
+    "verified"
+   ],
+   "Capability.tier": [
+    "operational",
+    "strategic",
+    "tactical"
+   ],
+   "ChangeEvent.change_type": [
+    "baseline_established",
+    "constraint_change",
+    "decision_settled",
+    "defect_fix",
+    "deprecation",
+    "documentation",
+    "environment_change",
+    "new_feature",
+    "performance_optimization",
+    "refactor",
+    "requirement_creep",
+    "resync",
+    "scope_change",
+    "test_failure_fix"
+   ],
+   "ChangeEvent.rationale_basis": [
+    "contemporaneous",
+    "recalled",
+    "unknown"
+   ],
+   "ChangeEvent.repair": [
+    "contained_symptom",
+    "corrected_cause"
+   ],
+   "ChangeEvent.subject": [
+    "record",
+    "system"
+   ],
+   "Component.kind": [
+    "assembly",
+    "layer",
+    "module",
+    "part",
+    "section",
+    "service",
+    "subsystem"
+   ],
+   "Component.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Component.status": [
+    "in_progress",
+    "planned",
+    "realized",
+    "verified"
+   ],
+   "Component.tier": [
+    "operational",
+    "strategic",
+    "tactical"
+   ],
+   "Constraint.category": [
+    "budget",
+    "business",
+    "kpp",
+    "operational",
+    "physical",
+    "regulatory",
+    "schedule",
+    "technical"
+   ],
+   "Constraint.composition": [
+    "each",
+    "path",
+    "sum"
+   ],
+   "Constraint.concern": [
+    "core",
+    "cost",
+    "environmental",
+    "logistics",
+    "manufacturability",
+    "other",
+    "safety",
+    "schedule",
+    "security",
+    "sustainment",
+    "usability"
+   ],
+   "Constraint.confidence": [
+    "high",
+    "low",
+    "moderate"
+   ],
+   "Constraint.direction": [
+    "maximum",
+    "minimum",
+    "setpoint"
+   ],
+   "Constraint.information_credibility": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "Constraint.limit_basis": [
+    "asserted",
+    "computed",
+    "measured"
+   ],
+   "Constraint.priority": [
+    "critical",
+    "high",
+    "low",
+    "medium"
+   ],
+   "Constraint.source_reliability": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+   ],
+   "Constraint.statement_kind": [
+    "axiom",
+    "bridge",
+    "conjecture",
+    "corollary",
+    "definition",
+    "evidence",
+    "falsum",
+    "hypothesis",
+    "judgement",
+    "lemma",
+    "method_rule",
+    "objection",
+    "proposition",
+    "reply",
+    "theorem",
+    "unstated_premise"
+   ],
+   "Contributor.kind": [
+    "automated_agent",
+    "organization",
+    "person"
+   ],
+   "Decision.closing_it": [
+    "closes",
+    "narrows",
+    "restates"
+   ],
+   "Decision.kind": [
+    "choice",
+    "exploratory"
+   ],
+   "Decision.quality_target": [
+    "coupling",
+    "maintainability",
+    "maturity",
+    "observability",
+    "performance",
+    "reliability",
+    "scalability",
+    "security",
+    "testability"
+   ],
+   "Decision.status": [
+    "accepted",
+    "contested",
+    "deferred",
+    "proposed",
+    "rejected",
+    "superseded"
+   ],
+   "DesignEpoch.epoch_type": [
+    "baseline",
+    "incident_response",
+    "milestone",
+    "release_cut",
+    "revision"
+   ],
+   "DesignEpoch.status": [
+    "arrived",
+    "deferred",
+    "dropped",
+    "planned",
+    "superseded"
+   ],
+   "DimensionAssessment.dimension": [
+    "coupling",
+    "maintainability",
+    "maturity",
+    "observability",
+    "performance",
+    "reliability",
+    "scalability",
+    "security",
+    "testability"
+   ],
+   "DimensionObservation.dimension": [
+    "coupling",
+    "maintainability",
+    "maturity",
+    "observability",
+    "performance",
+    "reliability",
+    "scalability",
+    "security",
+    "testability"
+   ],
+   "DriftEvent.drift_type": [
+    "checksum_change",
+    "deployment_contradicted",
+    "deployment_missing",
+    "deployment_undeclared",
+    "missing_artifact",
+    "spec_mismatch",
+    "status_mismatch",
+    "undocumented_addition"
+   ],
+   "DriftEvent.severity": [
+    "critical",
+    "high",
+    "low",
+    "medium"
+   ],
+   "Environment.env_type": [
+    "development",
+    "field",
+    "lab",
+    "physical_site",
+    "production",
+    "simulation",
+    "staging"
+   ],
+   "EnvironmentRule.rule_type": [
+    "building_code",
+    "constraint",
+    "environmental",
+    "interface",
+    "physical_law",
+    "regulatory",
+    "safety",
+    "standard",
+    "zoning"
+   ],
+   "Flow.flow_type": [
+    "assembly",
+    "capture",
+    "control_flow",
+    "data_flow",
+    "decision_flow",
+    "generation",
+    "process",
+    "retrieval"
+   ],
+   "Flow.tier": [
+    "cross_cutting",
+    "operational",
+    "strategic",
+    "tactical"
+   ],
+   "Fragment.fragment_type": [
+    "bug_fix",
+    "config",
+    "design",
+    "documentation",
+    "feedback",
+    "implementation",
+    "note",
+    "pseudocode",
+    "refactor",
+    "review",
+    "spec",
+    "test"
+   ],
+   "Fragment.note_kind": [
+    "author",
+    "director",
+    "reviewer"
+   ],
+   "Fragment.phase": [
+    "P0",
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "PM"
+   ],
+   "Fragment.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Fragment.status": [
+    "ingested",
+    "integrated",
+    "superseded"
+   ],
+   "Inference.conclusion_form": [
+    "biconditional",
+    "conjunction"
+   ],
+   "Inference.confirmed_how": [
+    "checker",
+    "person",
+    "unconfirmed"
+   ],
+   "Inference.establishes": [
+    "derivability",
+    "entailment"
+   ],
+   "Inference.rule": [
+    "all",
+    "any",
+    "immediate",
+    "k_of_n"
+   ],
+   "Interface.auth": [
+    "api_key",
+    "basic",
+    "jwt",
+    "kerberos",
+    "mtls",
+    "none",
+    "oauth2",
+    "physical",
+    "signature",
+    "unspecified"
+   ],
+   "Interface.designation": [
+    "both",
+    "internal",
+    "published",
+    "required"
+   ],
+   "Interface.medium": [
+    "REST",
+    "cli",
+    "data",
+    "electrical",
+    "event",
+    "gRPC",
+    "graphql",
+    "human",
+    "json_rpc",
+    "library",
+    "mechanical",
+    "procedural",
+    "unspecified"
+   ],
+   "Interface.paradigm": [
+    "asynchronous",
+    "batch",
+    "streaming",
+    "synchronous",
+    "unspecified"
+   ],
+   "Interface.payload_format": [
+    "avro",
+    "binary",
+    "csv",
+    "form",
+    "json",
+    "msgpack",
+    "none",
+    "protobuf",
+    "text",
+    "unspecified",
+    "xml"
+   ],
+   "Interface.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Interface.transport_security": [
+    "air_gapped",
+    "ipsec",
+    "mtls",
+    "none",
+    "physical",
+    "tls",
+    "unspecified",
+    "vpn"
+   ],
+   "Project.mode": [
+    "flexible",
+    "rigid"
+   ],
+   "Project.status": [
+    "active",
+    "archived",
+    "paused"
+   ],
+   "Question.status": [
+    "answered",
+    "asked",
+    "withdrawn"
+   ],
+   "ReadinessAssessment.kind": [
+    "MRL",
+    "TRL"
+   ],
+   "Release.status": [
+    "built",
+    "deployed",
+    "planned",
+    "retired"
+   ],
+   "Release.unit_type": [
+    "binary",
+    "bundle",
+    "container",
+    "package",
+    "physical_build",
+    "publication"
+   ],
+   "Requirement.concern": [
+    "core",
+    "cost",
+    "environmental",
+    "logistics",
+    "manufacturability",
+    "other",
+    "safety",
+    "schedule",
+    "security",
+    "sustainment",
+    "usability"
+   ],
+   "Requirement.confidence": [
+    "high",
+    "low",
+    "moderate"
+   ],
+   "Requirement.designation": [
+    "internal",
+    "published"
+   ],
+   "Requirement.information_credibility": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "Requirement.kind": [
+    "business",
+    "functional",
+    "nonfunctional",
+    "quality"
+   ],
+   "Requirement.lineage": [
+    "decomposed",
+    "derived",
+    "original"
+   ],
+   "Requirement.priority": [
+    "critical",
+    "high",
+    "low",
+    "medium"
+   ],
+   "Requirement.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Requirement.source_reliability": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+   ],
+   "Requirement.statement_kind": [
+    "axiom",
+    "bridge",
+    "conjecture",
+    "corollary",
+    "definition",
+    "evidence",
+    "failed_route",
+    "falsum",
+    "hypothesis",
+    "judgement",
+    "lemma",
+    "method_rule",
+    "objection",
+    "proposition",
+    "reply",
+    "theorem",
+    "unstated_premise"
+   ],
+   "Requirement.status": [
+    "accepted",
+    "deferred",
+    "dropped",
+    "met",
+    "proposed"
+   ],
+   "TemporalFact.basis": [
+    "forecast",
+    "measured"
+   ],
+   "Verification.kind": [
+    "validation",
+    "verification"
+   ],
+   "Verification.last_reconciled_outcome": [
+    "blocked",
+    "failed",
+    "passed",
+    "skipped"
+   ],
+   "Verification.level": [
+    "acceptance",
+    "integration",
+    "system",
+    "unit"
+   ],
+   "Verification.method": [
+    "analysis",
+    "demonstration",
+    "inspection",
+    "measurement",
+    "observation",
+    "review",
+    "simulation",
+    "test"
+   ],
+   "Verification.status": [
+    "blocked",
+    "failing",
+    "passing",
+    "planned",
+    "skipped",
+    "superseded"
+   ]
+  },
+  "node_type_names": [
+   "Actor",
+   "Artifact",
+   "Capability",
+   "ChangeEvent",
+   "Component",
+   "Constraint",
+   "Contributor",
+   "Decision",
+   "DesignEpoch",
+   "DesignRule",
+   "DimensionAssessment",
+   "DimensionObservation",
+   "DriftEvent",
+   "Environment",
+   "EnvironmentRule",
+   "Flow",
+   "Fragment",
+   "Inference",
+   "Interface",
+   "Project",
+   "Question",
+   "ReadinessAssessment",
+   "Release",
+   "Requirement",
+   "Resource",
+   "Snapshot",
+   "TemporalFact",
+   "Verification"
+  ],
+  "node_types": 28,
+  "reflow2_version": "0.105.0",
+  "schema_version": 1
+ }
+}

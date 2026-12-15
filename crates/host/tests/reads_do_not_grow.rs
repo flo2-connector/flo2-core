@@ -533,6 +533,11 @@ fn measure(size: usize) -> Measured {
         json!({"observed": [{"path": "src/valve.rs", "mass": 120}, {"path": "docs/readme.md", "mass": 40},
         {"path": "target/debug/valve", "mass": 9000}], "exclusions": ["target"], "swept_at": "2026-12-15"}),
     );
+    // Build 5's two reports on what was recorded: the choices bad news stands behind, and the repairs. Each reads
+    // whole the types it reports on (the checks, the drift events and the findings; the changes), and from each
+    // piece of bad news a walk of two links, so neither reads more because the design holds more of anything else.
+    write("choices_in_doubt", json!({}));
+    write("repair_report", json!({}));
     // Build 4's questions: one put to the tester in a batch, about the valve and what it serves (its number in the
     // batch read by the batch's name), then answered by them and drawn from the decision it became.
     write(

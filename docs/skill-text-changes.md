@@ -17,8 +17,9 @@ owner on 2026-12-14), as a reply's words are. By a count of the lines below that
 `choices_in_doubt` 3, `set_interface_spec` 3. No skill text was changed with this note.
 
 **Looked at again so far:** the changes that name `reconcile_verification`, on 2026-12-15, with build 5 step 13,
-which serves it, and those that name `coverage_report`, the same day, with step 14 (section 2, the second table;
-each is marked in section 5).
+which serves it, those that name `coverage_report`, the same day, with step 14, and those that name
+`choices_in_doubt` or `repair_report`, the same day, with step 15 (section 2, the second table; each is marked in
+section 5).
 
 ## 1. What was read, and how far to trust it
 
@@ -77,8 +78,9 @@ served yet waits for that tool's step.
 |---|---|---:|---:|---:|---|
 | 13 | `reconcile_verification` | 5 | 2 (AGENTS.md 490, adopt 185) | 2 (AGENTS.md 382 and 484) | 1 (root-cause 142, with `choices_in_doubt`, step 15) |
 | 14 | `coverage_report` | 9 | 9 (AGENTS.md 390; adopt 227 and 303; link-artifacts 121 and 174; root-cause 138, 167 and 318; where-am-i 194) | 0 | 0 |
+| 15 | `choices_in_doubt`, `repair_report` | 2 | 2 (root-cause 142, which waited from step 13, and 274) | 0 | 0 |
 
-So 158 of the 169 changes stand.
+So 156 of the 169 changes stand.
 
 ## 3. The rules applied
 
@@ -118,7 +120,8 @@ are written as decided; a change a question covers says so.
    **Recommendation: point at one of the fourteen where it does that job, otherwise remove the pointer and keep
    the advice where it stands on its own**, as written below.
 3. **A kept tool does most of the job** (11 changes). For example, `loop_status` gives the two counts
-   `repair_report` gave, but not its list; `graph_report` gives the five worst drifts `dimension_drifts` listed;
+   `repair_report` gave, but not its list (that change was withdrawn on 2026-12-15, when the tool was served);
+   `graph_report` gives the five worst drifts `dimension_drifts` listed;
    `set_verification_status` writes a result but keeps no record of the difference `reconcile_verification` kept.
    **Recommendation: point at the kept tool, as written below.** Each change's note says what is lost.
 4. **Nothing kept does it** (11 changes). The largest is section 4b of plan-increments, how to close an
@@ -1913,15 +1916,15 @@ are written as decided; a change a question covers says so.
 
 > invalidated_findings listed every finding some record claims to have answered, with whether a re-run is owed (crates/reflow2-mcp/src/tools/assure.rs:435); no kept tool reports that (unclaimed_findings, kept, answers a different question: open observations a session's changes touched).
 
-**Line 142** · `choices_in_doubt`, `reconcile_verification` · removed
+**Line 142** · `choices_in_doubt`, `reconcile_verification` · withdrawn on 2026-12-15 (build 5 step 15)
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- | **Choice** | Does the failure stand behind a decision you already settled — a road worth re-opening? | `choices_in_doubt`, AFTER the failing run is fed back (`reconcile_verification` with `record_events`, by file with `observed_by_file`) — it lists every accepted decision the bad news reaches, unranked, and re-opens nothing |
+  | **Choice** | Does the failure stand behind a decision you already settled — a road worth re-opening? | `choices_in_doubt`, AFTER the failing run is fed back (`reconcile_verification` with `record_events`, by file with `observed_by_file`) — it lists every accepted decision the bad news reaches, unranked, and re-opens nothing |
 ```
 
-*Removed.*
-
-> The whole row goes: its answer cell is only choices_in_doubt (crates/reflow2-mcp/src/tools/assure.rs:642) and reconcile_verification (assure.rs:511), and no kept tool walks bad news back to the accepted decisions it reaches. **Looked at again on 2026-12-15 (build 5 step 13):** reconcile_verification is served, and the row still names choices_in_doubt, which is kept and not served yet; the row comes back whole in the step that serves it (step 15).
+> As agreed on 2026-12-05 the whole row was removed, because its answer cell is only choices_in_doubt (crates/reflow2-mcp/src/tools/assure.rs:642) and reconcile_verification (assure.rs:511), neither was kept, and no kept tool walked bad news back to the accepted decisions it reaches. Both are kept since 2026-12-14; reconcile_verification is served since build 5 step 13, when the row waited for the other, and choices_in_doubt since step 15, so the text is not changed.
 
 **Line 153** · `changelog_view` · removed · question 4
 
@@ -1966,22 +1969,19 @@ are written as decided; a change a question covers says so.
 
 > Ruling of 2026-12-03 (flo2-core docs/reasoning-rules.md section 5): root-cause keeps recording the cause as a dated finding with its cause link and evidence (record_finding, lines 245-250, unchanged) and drops the chain.
 
-**Line 274** · `repair_report` · pointed at loop_status · question 3
+**Line 274** · `repair_report` · withdrawn on 2026-12-15 (build 5 step 15)
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- This is where step ⑥ becomes durable. You have just asked *"would this fix have stopped the
--   report from three weeks ago?"*; `repair` is where the answer is written down, and
--   `repair_report` is what reads it back — **what still rests on a patch**, with the number that
--   said nothing reported beside it. On reflow2's own graph the first reading was 248 repairs and
--   248 unstated, which is the honest starting point and not a clean bill.
-+ This is where step ⑥ becomes durable. You have just asked *"would this fix have stopped the
-+   report from three weeks ago?"*; `repair` is where the answer is written down, and
-+   `loop_status` reads it back in `repairs` — **how many patches still stand**, with the number that
-+   said nothing reported beside it. On reflow2's own graph the first reading was 248 repairs and
-+   248 unstated, which is the honest starting point and not a clean bill.
+  This is where step ⑥ becomes durable. You have just asked *"would this fix have stopped the
+    report from three weeks ago?"*; `repair` is where the answer is written down, and
+    `repair_report` is what reads it back — **what still rests on a patch**, with the number that
+    said nothing reported beside it. On reflow2's own graph the first reading was 248 repairs and
+    248 unstated, which is the honest starting point and not a clean bill.
 ```
 
-> loop_status's `repairs` line carries repair_report's two counts, standing patches and unlabelled repairs (RepairLine, crates/reflow2-core/src/repair.rs:274-286), but not its list of standing patches each with the sentence naming the proper fix (RepairReport.standing, repair.rs:64-90). The sentence's history ('the first reading was 248 repairs and 248 unstated') is left as it was.
+> As agreed on 2026-12-05 (question 3) this pointed at loop_status, whose `repairs` line carries repair_report's two counts, standing patches and unlabelled repairs (RepairLine, crates/reflow2-core/src/repair.rs:274-286), but not its list of standing patches each with the sentence naming the proper fix (RepairReport.standing, repair.rs:64-90). repair_report is kept since 2026-12-14 and served since build 5 step 15, so the text is not changed.
 
 **Line 318** · `coverage_report` · withdrawn on 2026-12-15 (build 5 step 14)
 
