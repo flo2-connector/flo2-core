@@ -103,7 +103,7 @@ impl WrittenBy {
 
 impl Stamp {
     /// The stamp this program writes: reflow2 0.105.0's file, with the schema it keeps, naming flo2-core as its writer.
-    pub fn current() -> Stamp {
+    pub(crate) fn current() -> Stamp {
         let schema = schema::the_schema();
         let node_type_names: Vec<String> = schema.record_types().map(str::to_string).collect();
         let edge_type_names: Vec<String> = schema.link_types().map(str::to_string).collect();
