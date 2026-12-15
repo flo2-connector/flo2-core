@@ -61,11 +61,6 @@ pub const SAID_OTHERWISE: &[(&str, &str)] = &[
         "(deploy_to with the true status)",
         "(a `draw_edges` item `deploy_to` with the true status)",
     ),
-    // `reconcile_artifacts` is kept and not served yet: the sentence naming it is left out until it is.
-    (
-        " From then on the design can say the adapter exists and reconcile_artifacts notices when it drifts.",
-        "",
-    ),
     // `export_surface` and `set_requirement_designation` are not kept: the finding says what holds without them,
     // and a requirement is marked with `create_node` (the owner's word of 2026-12-12).
     (

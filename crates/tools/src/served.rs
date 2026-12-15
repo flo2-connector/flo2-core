@@ -7,7 +7,8 @@
 //! units, the question unit, the project-start unit, the writes of a record of any type, the writes of many
 //! links and the deletes, a record's text edited in place with the design's identity, and intent handed between
 //! designs; build 5 adds the report tools, starting with `propagate_from`, then `detect_gaps` with the two writes
-//! that run the checks first, `acknowledge_gaps` and `gap_to_prompt`, then `what_next` and `unclaimed_findings`, then `loop_status` and `open_questions`.
+//! that run the checks first, `acknowledge_gaps` and `gap_to_prompt`, then `what_next` and `unclaimed_findings`, then `loop_status` and `open_questions`, then `graph_report`,
+//! `closure_report` and `arrival_delta`, then `reconcile_artifacts`, the first tool of `reconcile`.
 
 use std::sync::OnceLock;
 
@@ -125,7 +126,7 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 57] = [
+        let handlers: [(&str, Handler); 58] = [
             (
                 "add_capability",
                 Handler::Writes(crate::on_kinds::capability::add_capability),
@@ -276,6 +277,10 @@ pub fn served() -> &'static [Tool] {
             (
                 "realizes",
                 Handler::Writes(crate::on_kinds::artifact::realizes),
+            ),
+            (
+                "reconcile_artifacts",
+                Handler::Writes(crate::on_reconcile::reconcile_artifacts),
             ),
             (
                 "set_capability_status",
@@ -429,10 +434,11 @@ mod tests {
             "graph_report",
             "closure_report",
             "arrival_delta",
+            "reconcile_artifacts",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 57);
+        assert_eq!(names.len(), 58);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) => Access::Reads,

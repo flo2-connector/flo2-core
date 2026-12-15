@@ -5,8 +5,9 @@
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_repo_know_how`), with its words and severities, except where
 //! they point to what flo2-core does otherwise (interface 10, rule 7 and section 8): a rule is delivered with
 //! `get_skill` and with `describe_schema` asked about one tool, not in the tool list, its `steps` are set with
-//! `create_node`, and `ci-gate` is not among the skills (the owner's word of 2026-12-12); `documents` is run here as a
-//! `draw_edges` item; and the sentence on what `reconcile_artifacts` notices is left out until it is served.
+//! `create_node`, and `ci-gate` is not among the skills (the owner's word of 2026-12-12); and `documents` is run here
+//! as a `draw_edges` item. The sentence on what `reconcile_artifacts` notices was left out until that tool was served
+//! (build 5 step 10) and is reflow2's again.
 
 use super::common::{into, text};
 use crate::check::{Check, ChecksError, Ran, Reading};
@@ -115,7 +116,8 @@ impl Check for RepoKnowHow {
              AGENTS.md, CLAUDE.md, a project-local skill — and that file is the thin adapter holding what reflow2 \
              cannot: how to navigate the repo, how imports resolve, how tests run. Register it: add_artifact \
              (artifact_type `document`) and a `draw_edges` item `documents` to the Project with doc_kind \
-             `agent_instructions`. If this design genuinely has no instruction file, say so once with \
+             `agent_instructions`. From then on the design can say the adapter exists and reconcile_artifacts \
+             notices when it drifts. If this design genuinely has no instruction file, say so once with \
              acknowledge_gaps.",
             projects,
             1,

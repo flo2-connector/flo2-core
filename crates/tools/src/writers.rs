@@ -248,8 +248,12 @@ mod tests {
             "graph_report is served"
         );
         assert!(
-            !names_only_served("then reconcile_artifacts"),
-            "reconcile_artifacts is not served yet"
+            names_only_served("then reconcile_artifacts"),
+            "reconcile_artifacts is served"
+        );
+        assert!(
+            !names_only_served("then reconcile_verification"),
+            "reconcile_verification is not served yet"
         );
         assert!(
             names_only_served("wire satisfies to it"),

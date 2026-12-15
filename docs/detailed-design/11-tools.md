@@ -451,3 +451,10 @@ On 2026-12-08 the owner also settled what `describe_schema` asked about one tool
 brings them: reflow2's shape (`count` 0, `items` empty), with `none_because` saying this build does not read a
 design's lessons yet, so none is listed whether or not the design holds one. The difference is listed in interface 10,
 section 8.
+
+On 2026-12-15 `reconcile_artifacts` was served (`on_reconcile.rs`), the first of `reconcile`'s three and the 58th
+tool served ([detailed design 14](14-reconcile.md), section 3, "As built"). Its handler refuses a call with no
+observation in reflow2's words before the design is read, asks `reconcile` for the comparison, has the artifact unit
+of `kinds` write each drift event and each mark, adds the `measurement` block, and holds the reply to its size with
+the cutting reflow2 uses for it. It answered as reflow2 0.105.0 did on every captured call. With it served, the two
+sentences of `checks` that point to it and `link_artifact`'s loop hint are reflow2's again (interface 10, section 8).

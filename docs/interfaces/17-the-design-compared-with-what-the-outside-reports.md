@@ -4,7 +4,8 @@
 holds, and agreed its entry in the module list in six pieces (section 10 lists what each settled). What this
 document says beyond those points is not agreed yet.** It is the interface document of the fourteenth module of
 the [module list](../modules.md). It says what `reconcile` takes and what it returns, what it reads, and what it
-leaves for others to write. The module's crate holds its read ask and no comparison yet.
+leaves for others to write. The module's crate holds its read ask and, since 2026-12-15 (build 5 step 10), the
+comparison of the registered files; the other two comparisons are not built.
 
 It is built on a reading of reflow2 0.105.0's source for this document (`drift.rs`, `verify.rs`
 and `coverage.rs` in the library, and the three handlers in `tools/built.rs` and
@@ -59,7 +60,7 @@ writing tools write. "Withdrawn" is the decision kind's, and the comparison of c
 
 | Ask | Given | Answer |
 |---|---|---|
-| Compare the registered files | a read view; what the kinds say; the observations, each: the file's id, whether it is there, its checksum if one was taken, what it was seen to implement if that was assessed; whether to say what to record; whether the list is a complete sweep; the time the caller gives, if any | the divergences, in order; how many matched; which files are to be marked confirmed, and which matched and cannot be because no time was given; the files not observed (only for a complete sweep); the records to start a change's spread from; and what is to be recorded |
+| Compare the registered files | a read view; what the kinds say; the names of the types it reads; the observations, each: the file's id, whether it is there, its checksum if one was taken, what it was seen to implement if that was assessed; whether to say what to record; whether the list is a complete sweep; the time the caller gives, if any | the divergences, in order; how many matched; which files are to be marked confirmed, and which matched and cannot be because no time was given; the files not observed (only for a complete sweep); the records to start a change's spread from; and what is to be recorded |
 | Compare a test run | a read view; the outcomes by check; the outcomes by test file; whether to say what to record; whether the run covered every check; the time the caller gives, if any | the divergences, in order; how many agreed; the ids no check has; the checks not observed (only for a complete run); the earlier drift events this run answers; the checks to be stamped; the files the design names no check for; the records to start a change's spread from; and what is to be recorded |
 | Say what the design claims of a list of paths | a read view; the paths, each with the caller's measure of its size; the paths left out on purpose; when the sweep was taken, if said | how many paths were considered, claimed and unclaimed, and their sizes; the unclaimed regions, largest first; each path left out, with the exclusion that left it out; the registered locations the sweep did not reach; the files registered as placeholders, and those registered as one unit on purpose. Nothing is to be recorded |
 
@@ -92,6 +93,14 @@ wrapped in a read counter or a stop signal is read the same way (interface 3, se
 The handler makes this from `kinds`: the first from the decision kind, which reads it from the
 derived result `views` keeps, the other two from the artifact unit's two functions. "Withdrawn" is asked only for a file
 reported absent.
+
+### Handed to `reconcile` with each ask: the names of the types it reads
+
+`reconcile` may use `graph` alone, and the name of a record type or link type is held once, in `schema`'s table
+(the rule a repository test holds for every module's source). So the handler, which may use `schema`, hands the
+names in as plain data: for the registered files, the record type of a file and the link type to what it
+implements. `views` is handed what withdraws a record the same way. Added 2026-12-15 with the first comparison
+(detailed design 14, choice E13).
 
 ### Done by the handler, around the comparison
 
@@ -313,7 +322,10 @@ Not decided:
 
 - The wording of sections 5, 6, 8 and 11 beyond the points above. Each is written from a reading of reflow2
   0.105.0's source and has not been run.
-- The number of reads each comparison is held to at 1,000 and at 10,000 records (rule 14; section 11).
+- The number of reads each comparison is held to at 1,000 and at 10,000 records (rule 14; section 11). For the
+  registered files it is set as built on 2026-12-15, on the agent's judgement under the owner's deferral of open
+  questions: one record and one read of its links for each observation, and one read of every registered file for a
+  complete sweep only, the same at 1,000 and at 10,000 records. The other two are set when they are built.
 
 The smaller points of [detailed design 14](../detailed-design/14-reconcile.md) were decided the same day
 (its section 4): the earlier drift events a run answers are found as reflow2 finds them, test files are turned
@@ -379,3 +391,9 @@ same pull request.
 | What it belongs to | Names in `reconcile` |
 |---|---|
 | The four reads `reconcile` asks of a design (section 3) | `reconcile::Reads` |
+| The names of the types a comparison reads, handed in (section 3) | `reconcile::Types` |
+| What the kinds say (section 3) | `reconcile::WhatTheKindsSay` |
+| Compare the registered files, and what was seen of one (section 3) | `reconcile::compare_files`, `reconcile::ObservedFile`, `reconcile::FilesAsked` |
+| The answer for the registered files, and a divergence of a file (section 5) | `reconcile::FilesCompared`, `reconcile::FileDivergence`, `reconcile::FileKind`, `reconcile::Direction` |
+| What is to be recorded (section 5) | `reconcile::ToRecord`, `reconcile::EventToWrite` |
+| Stopped, storage failed, or an answer of the kinds failed (section 8) | `reconcile::Failed` |

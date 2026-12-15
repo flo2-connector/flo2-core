@@ -9,6 +9,10 @@ description = "flo2-core: One design compared with what the outside reports abou
 
 [dependencies]
 graph = { path = "../graph" }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+serde_json = { version = "1", features = ["float_roundtrip"] }
 
 [lints]
 workspace = true
