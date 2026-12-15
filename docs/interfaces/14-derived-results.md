@@ -147,3 +147,22 @@ For step 4. That each result equals the same result built fresh is a point of in
   (read counter).
 - A result made to fail fails the ask by name, fails no write, and is right on the next ask.
 - The sources of `views` name no module but `graph` (read from the crate).
+
+## 9. The names in the code
+
+Every name `views` makes public, beside what it belongs to in this document. A test reads this section and fails
+when it and the module's public names differ, either way (`crates/host/tests/public_names.rs`; added 2026-12-14).
+A name that is not here is private to the module. Changing what `views` offers means changing this table in the
+same pull request.
+
+| What it belongs to | Names in `views` |
+|---|---|
+| Attach the derived results, with the definitions `kinds` wrote (section 2) | `views::Views`, `views::Views::register`, `views::Definitions` |
+| A record's neighbours (section 2) | `views::neighbours`, `views::Neighbour`, `views::Neighbour::link_type`, `views::Neighbour::other`, `views::Direction`, `views::Direction::word` |
+| A count (section 2) | `views::Views::count`, `views::Count` |
+| The withdrawn set, and what withdraws a record as `kinds` defines it (section 2) | `views::Views::is_withdrawn`, `views::Withdrawn` |
+| The design network, and reading one (section 2) | `views::Views::network`, `views::Network`, `views::Network::len`, `views::Network::is_empty`, `views::Network::ids`, `views::Network::id`, `views::Network::record_type`, `views::Network::index_of`, `views::Network::neighbours`, `views::Network::links`, `views::Network::link_count` |
+| A network of another definition (section 2) | `views::Network::build`, `views::NetworkDefinition` |
+| The centrality measure (section 2) | `views::Views::centrality`, `views::Centrality`, `views::Centrality::of`, `views::Centrality::scores`, `views::Centrality::iter`, `views::Centrality::network` |
+| A result could not be built, and which result (section 4) | `views::ViewsError`, `views::Derived`, `views::Derived::name` |
+| Read by a test: how many times a result was built from a view (section 8) | `views::Views::builds` |
