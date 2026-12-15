@@ -168,8 +168,11 @@ commit and the index loses nothing, are points of interface 5 and are not repeat
 - A new requirement that reads like a committed one is refused in reflow2's words, and the refusal names the same
   record.
 - A search reads a hit's linked records without a link scan of its own (read counter).
-- A write's time is the same with the index made slow (measured), and the next search still finds what was
-  written.
+- A write does not wait for the index: writes are committed while the index is stopped with its writer open, and
+  the next search waits for it and finds what was written. *Changed on the owner's word of 2026-12-15;* it said:
+  "A write's time is the same with the index made slow (measured), and the next search still finds what was
+  written." The timed form failed once on a busy disk with nothing wrong in `search` (five writes took 2.4 s
+  against a 2 s bound), so the check now stops the index at a gate and reads no clock.
 - The sources of `search` name `graph` and `views` and no other module (read from the crate).
 
 ## 9. The names in the code
@@ -187,4 +190,4 @@ same pull request.
 | Records that read like this text (section 2) | `search::Search::read_alike`, `search::ReadAlike`, `search::Alike`, `search::BatchRecord` |
 | The index was built again, reported beside the answer (section 4; interface 5, rule 7) | `search::Rebuilt`, `search::Why` |
 | Storage failed, or stopped (section 4) | `search::SearchError` |
-| Read or set by a test, and used by no module | `search::Search::rebuilds`, `search::Search::index_commits`, `search::Search::at`, `search::Search::hold`, `search::Search::slow_down` |
+| Read or set by a test, and used by no module | `search::Search::rebuilds`, `search::Search::index_commits`, `search::Search::at`, `search::Search::hold`, `search::Search::gate`, `search::Search::at_the_gate` |

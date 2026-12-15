@@ -40,7 +40,7 @@ impl Follower {
                 records += 1;
             }
         }
-        self.wait_if_slowed();
+        self.wait_at_the_gate();
         if stop.is_some_and(StopSignal::is_raised) {
             return Err(SearchError::Read(graph::GraphError::Stopped));
         }

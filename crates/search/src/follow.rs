@@ -13,10 +13,9 @@
 use std::collections::HashSet;
 use std::fmt;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{Sender, channel};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
-use std::time::Duration;
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
 
 use graph::{
     Change, Changes, CommitNumber, Design, FollowerId, ListsAfter, Reader, Record, StopSignal, View,
@@ -55,7 +54,12 @@ pub(crate) struct Follower {
     /// On the worker's queue and not yet taken off it.
     queued: AtomicBool,
     held: AtomicBool,
-    slow_nanos: AtomicU64,
+    /// Closed by a test: every list taken in, and every rebuild, then stops at the gate, its writer open, until the
+    /// gate is opened.
+    gate_closed: Mutex<bool>,
+    gate_moved: Condvar,
+    /// How many are stopped at the gate now.
+    at_the_gate: AtomicUsize,
     index_commits: AtomicU64,
     rebuilds: AtomicU64,
 }
@@ -111,7 +115,9 @@ impl Follower {
             }),
             queued: AtomicBool::new(false),
             held: AtomicBool::new(false),
-            slow_nanos: AtomicU64::new(0),
+            gate_closed: Mutex::new(false),
+            gate_moved: Condvar::new(),
+            at_the_gate: AtomicUsize::new(0),
             index_commits: AtomicU64::new(0),
             rebuilds: AtomicU64::new(0),
         });
@@ -217,7 +223,7 @@ impl Follower {
             }
         }
         let writing = state.index.writer(&state.design_id()?)?;
-        self.wait_if_slowed();
+        self.wait_at_the_gate();
         for (record_type, id) in touched {
             let names = newest.fulltext_properties(record_type)?;
             if names.is_empty() {
@@ -318,16 +324,37 @@ impl Follower {
         self.held.store(held, Ordering::SeqCst);
     }
 
-    pub(crate) fn slow_down(&self, delay: Duration) {
-        let nanos = u64::try_from(delay.as_nanos()).unwrap_or(u64::MAX);
-        self.slow_nanos.store(nanos, Ordering::SeqCst);
+    pub(crate) fn gate(&self, closed: bool) {
+        *self.gate_closed() = closed;
+        self.gate_moved.notify_all();
     }
 
-    pub(crate) fn wait_if_slowed(&self) {
-        let nanos = self.slow_nanos.load(Ordering::SeqCst);
-        if nanos > 0 {
-            std::thread::sleep(Duration::from_nanos(nanos));
+    pub(crate) fn at_the_gate(&self) -> usize {
+        self.at_the_gate.load(Ordering::SeqCst)
+    }
+
+    /// Stop here while the gate is closed. It is open unless a test closed it. The gate has a lock of its own, so
+    /// opening it never waits for whoever is stopped at it under the follower's lock.
+    pub(crate) fn wait_at_the_gate(&self) {
+        let mut closed = self.gate_closed();
+        if !*closed {
+            return;
         }
+        self.at_the_gate.fetch_add(1, Ordering::SeqCst);
+        while *closed {
+            closed = self
+                .gate_moved
+                .wait(closed)
+                .unwrap_or_else(PoisonError::into_inner);
+        }
+        self.at_the_gate.fetch_sub(1, Ordering::SeqCst);
+    }
+
+    /// The gate's lock. It guards one flag, so a poisoned lock is still sound to use.
+    fn gate_closed(&self) -> MutexGuard<'_, bool> {
+        self.gate_closed
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 }
 
