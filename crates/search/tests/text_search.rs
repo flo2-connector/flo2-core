@@ -6,9 +6,12 @@ mod common;
 
 use std::collections::BTreeSet;
 use std::path::Path;
-use std::time::{Duration, Instant};
+use std::sync::mpsc::{self, RecvTimeoutError};
+use std::time::Duration;
 
-use common::{Backend, Fixture, batch, ids, on_both_backends, req, write_req};
+use common::{
+    Backend, Fixture, LONG, OpenGate, batch, ids, on_both_backends, req, wait_until, write_req,
+};
 use graph::{Expect, Properties, ReadCounter, ReadKind, Reader};
 use search::BatchRecord;
 
@@ -118,64 +121,72 @@ fn a_hit_reads_its_linked_records_from_views_with_no_link_read_of_its_own(backen
     );
 }
 
-/// Interface 15, section 8: "A write's time is the same with the index made slow (measured), and the next search
-/// still finds what was written." The index takes 2 seconds longer over each list, with its writer open; the
-/// writes are timed while it does.
-fn a_write_takes_no_longer_with_the_index_made_slow_and_the_next_search_finds_it(backend: Backend) {
-    let fixture = Fixture::new(backend, "slow");
+/// Interface 15, section 8: "A write does not wait for the index: writes are committed while the index is stopped
+/// with its writer open, and the next search waits for it and finds what was written." The index is stopped at a
+/// gate, so no clock decides the check: a busy machine only makes it take longer.
+fn a_write_does_not_wait_for_a_stopped_index_and_the_next_search_finds_it(backend: Backend) {
+    let fixture = Fixture::new(backend, "stopped");
     let open = fixture.make();
     write_req(&open.design, "req:warm", "Warm", "Warm up.");
     open.search
         .search(&open.design.view(), "warm", None, 10, None)
         .unwrap();
-    let time = |n: usize, word: &str| -> Vec<Duration> {
-        (0..n)
-            .map(|i| {
-                let started = Instant::now();
-                write_req(
-                    &open.design,
-                    &format!("req:{word}-{i}"),
-                    word,
-                    &format!("Timed {word}{i}."),
-                );
-                started.elapsed()
-            })
-            .collect()
-    };
-    let quick = time(5, "quick");
     open.search.wait_confirmed().unwrap();
 
-    let delay = Duration::from_secs(2);
-    open.search.slow_down(delay);
-    let started = Instant::now();
-    let slowed = time(5, "slowed");
-    let writing = started.elapsed();
-    let median = |mut times: Vec<Duration>| {
-        times.sort();
-        times[times.len() / 2]
-    };
-    let (quick, slowed) = (median(quick), median(slowed));
-    println!("median write: {quick:?} with the index as it is, {slowed:?} with it made 2 s slow");
-    assert!(
-        writing < delay,
-        "five writes took {writing:?}: one waited for the index"
-    );
-    assert!(
-        slowed < quick * 4 + Duration::from_millis(100),
-        "{slowed:?} against {quick:?}"
-    );
+    std::thread::scope(|scope| {
+        let (design, search) = (&open.design, &open.search);
+        search.gate(true);
+        let _opened_again = OpenGate(search);
+        // The first write rings the worker, which opens its writer and stops at the gate, under its lock.
+        write_req(design, "req:stopped-0", "Stopped", "Written stopped0.");
+        wait_until("the worker stopped at the gate", || {
+            search.at_the_gate() == 1
+        });
 
-    let asked = Instant::now();
-    let found = open
-        .search
-        .search(&open.design.view(), "slowed4", None, 10, None)
-        .unwrap();
-    assert_eq!(ids(&found), ["req:slowed-4"]);
-    assert!(
-        asked.elapsed() >= delay,
-        "the search waited for the slow index, which was taking lists in"
-    );
-    open.search.slow_down(Duration::ZERO);
+        let (done, written) = mpsc::channel();
+        scope.spawn(move || {
+            for i in 1..5 {
+                write_req(
+                    design,
+                    &format!("req:stopped-{i}"),
+                    "Stopped",
+                    &format!("Written stopped{i}."),
+                );
+            }
+            let _ = done.send(());
+        });
+        assert!(
+            written.recv_timeout(LONG).is_ok(),
+            "a write waited for the index, which is stopped at its gate"
+        );
+        assert_eq!(
+            search.at_the_gate(),
+            1,
+            "the index was stopped all the while the four were written"
+        );
+
+        let (answered, answer) = mpsc::channel();
+        scope.spawn(move || {
+            let found = search
+                .search(&design.view(), "stopped4", None, 10, None)
+                .unwrap();
+            let _ = answered.send(ids(&found));
+        });
+        // An answer now would be one made without the lists the stopped worker holds. Waiting here can only let
+        // a wrong answer arrive; it cannot fail a right one.
+        assert!(
+            matches!(
+                answer.recv_timeout(Duration::from_millis(300)),
+                Err(RecvTimeoutError::Timeout)
+            ),
+            "the search answered while the index was stopped: it did not wait for the lists being taken in"
+        );
+        search.gate(false);
+        let found = answer
+            .recv_timeout(LONG)
+            .expect("the search answered once the index went on");
+        assert_eq!(found, ["req:stopped-4"]);
+    });
 }
 
 /// Interface 15, section 3: hits in order of score, each with its record as the view holds it; a hit the view
@@ -385,7 +396,7 @@ fn a_batchs_own_records_score_as_they_would_once_committed(backend: Backend) {
 
 on_both_backends!(
     a_hit_reads_its_linked_records_from_views_with_no_link_read_of_its_own,
-    a_write_takes_no_longer_with_the_index_made_slow_and_the_next_search_finds_it,
+    a_write_does_not_wait_for_a_stopped_index_and_the_next_search_finds_it,
     a_search_answers_hits_by_score_each_with_its_record_and_says_how_many_it_searched,
     a_batchs_own_records_score_as_they_would_once_committed,
 );

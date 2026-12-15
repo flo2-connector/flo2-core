@@ -6,7 +6,7 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use graph::{Batch, Design, Expect, Identity, OpenMode, Place, Properties, Value, WriterFacts};
 use search::{Definitions, IndexPlace, Search};
@@ -317,4 +317,27 @@ pub fn ids(result: &search::SearchResult) -> Vec<String> {
 pub fn read_at_the_store(design: &Design) -> u64 {
     let stats = design.store_stats();
     stats.values_copied_out + stats.keys_passed_over
+}
+
+/// Longer than any machine takes over one step of a check, however busy it is. It tells a wait that never ends from
+/// a slow one, and decides nothing else: no check passes or fails on how long a step took.
+pub const LONG: Duration = Duration::from_secs(300);
+
+/// Wait until `reached` says so, looking every 10 ms; a wait longer than `LONG` fails the check, naming `what`.
+pub fn wait_until(what: &str, reached: impl Fn() -> bool) {
+    let deadline = Instant::now() + LONG;
+    while !reached() {
+        assert!(Instant::now() < deadline, "never came: {what}");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+/// Opens the index's gate again when let go, so a check that fails with the gate closed ends, and does not hang on
+/// whoever is stopped at it.
+pub struct OpenGate<'a>(pub &'a Search);
+
+impl Drop for OpenGate<'_> {
+    fn drop(&mut self) {
+        self.0.gate(false);
+    }
 }

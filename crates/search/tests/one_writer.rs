@@ -8,9 +8,9 @@
 
 mod common;
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use common::{Backend, Fixture, ids, indexing_threads, write_req};
+use common::{Backend, Fixture, OpenGate, ids, indexing_threads, wait_until, write_req};
 use tantivy::directory::{Directory as _, INDEX_WRITER_LOCK, MmapDirectory};
 
 /// Whether a writer holds the index in `folder`: another writer's lock cannot be had.
@@ -38,19 +38,13 @@ fn an_open_design_with_nothing_to_take_in_holds_no_writer_and_a_writer_runs_one_
         "nothing to take in: no writer"
     );
 
-    let delay = Duration::from_secs(2);
-    open.search.slow_down(delay);
+    open.search.gate(true);
+    let _opened_again = OpenGate(&open.search);
     let commits = open.search.index_commits();
     write_req(&open.design, "req:b", "B", "The second one.");
-    let deadline = Instant::now() + Duration::from_secs(10);
-    while indexing_threads() == 0 {
-        assert!(
-            Instant::now() < deadline,
-            "the worker never opened a writer"
-        );
-        std::thread::sleep(Duration::from_millis(10));
-    }
-    let started = Instant::now();
+    wait_until("the worker stopped at the gate, its writer open", || {
+        open.search.at_the_gate() == 1
+    });
     // Written while the worker takes the list before them in, with its writer open.
     for i in 0..5 {
         write_req(
@@ -60,23 +54,24 @@ fn an_open_design_with_nothing_to_take_in_holds_no_writer_and_a_writer_runs_one_
             &format!("Later word{i}."),
         );
     }
-    while started.elapsed() < delay / 2 {
+    for _ in 0..5 {
         assert_eq!(indexing_threads(), 1, "a writer runs one indexing thread");
         assert!(writer_held(&fixture.index_folder()));
         std::thread::sleep(Duration::from_millis(50));
     }
-    assert!(
-        started.elapsed() < delay,
+    assert_eq!(
+        open.search.at_the_gate(),
+        1,
         "the five writes and the samples ran while the first list was taken in"
     );
 
+    open.search.gate(false);
     open.search.wait_confirmed().unwrap();
     assert_eq!(
         open.search.index_commits() - commits,
         2,
         "the list taken in, then the five ready behind it, together"
     );
-    open.search.slow_down(Duration::ZERO);
     let found = open
         .search
         .search(&open.design.view(), "word4", None, 10, None)

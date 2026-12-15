@@ -27,7 +27,6 @@ mod rebuild;
 use std::fmt;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::time::Duration;
 
 use graph::{CommitNumber, Design, GraphError, Reader, StopSignal, View};
 
@@ -317,8 +316,15 @@ impl Search {
         self.follower.hold(held);
     }
 
-    /// For tests: make every list taken in, and every rebuild, take `delay` longer, with the writer open.
-    pub fn slow_down(&self, delay: Duration) {
-        self.follower.slow_down(delay);
+    /// For tests: while `closed`, every list taken in, and every rebuild, stops at the gate with its writer open,
+    /// and goes on when the gate is opened. No clock is read, so a check that uses it does not depend on how fast
+    /// the machine is.
+    pub fn gate(&self, closed: bool) {
+        self.follower.gate(closed);
+    }
+
+    /// For tests: how many take-ins and rebuilds are stopped at the gate now.
+    pub fn at_the_gate(&self) -> usize {
+        self.follower.at_the_gate()
     }
 }
