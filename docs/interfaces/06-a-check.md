@@ -160,7 +160,11 @@ Decided on 2026-12-02:
   74. They come over as checks whose finding carries the defect's fields, because `loop_status` shows them.
 - **A finding set is kept with the view it was worked out on**, and dropped when that view is let go of. Moving
   individual findings forward from the list of changes would be faster and is much harder to get right; it is
-  left until a measurement asks for it.
+  left until a measurement asks for it. (Built with build 5, step 11, on 2026-12-15. Until then each report
+  worked every check out again on every call: on a design of the everyday size `open_questions` took 4.6 s
+  where reflow2 took 0.01 s after its first. The whole run of the gap checks and the whole run of the defect
+  checks are each kept under a name with `views`, interface 14, section 2, and dropped at the next commit. A
+  run that was stopped, ran out of time or had a check fail is not kept.)
 - **Checks run one after another, to start**, so that the order of the reply is plainly fixed. A view can be
   read from several threads, so this can change; it is measured before it is changed.
 - **The finding of communities lands here.** It is one of reflow2's graph algorithms, and it comes over with the
@@ -200,4 +204,7 @@ For step 4.
 - A check made to stop leaves the others' findings in the reply, and is named as not computed.
 - `loop_status` with no time left still returns its floor.
 - A reply cut for size still carries the whole count and the count by source.
-- Each check, at 1,000 and at 10,000 records, stays within a number of reads set for it (read counter).
+- Each check, at 1,000 and at 10,000 records, stays within a number of reads set for it (read counter). *Checked
+  with build 5, step 11: `crates/tools/tests/reads_of_the_checks.rs` runs each gap check and each defect check alone
+  at both sizes and holds its asks for a whole type to a fixed number and its asks one record at a time to a number
+  for each 1,000 records (detailed design 7, section 6).*

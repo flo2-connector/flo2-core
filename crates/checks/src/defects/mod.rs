@@ -260,7 +260,31 @@ pub struct FoundDefects {
 /// stopped or its time used; a check that stops or fails is named in what was not computed and the rest go on; a
 /// storage failure fails the run. Then the shared records marked and the defects sorted by id, as reflow2 ends its
 /// sweep.
+///
+/// Asked for every defect check, the set kept with the view is answered when there is one, and a run that finished
+/// is kept, as the gap checks' is (interface 6, section 8).
 pub fn run_defects(
+    view: &View,
+    views: &Views,
+    checks: &[&dyn DefectCheck],
+    until: Until,
+    call: &str,
+) -> Result<FoundDefects, ChecksError> {
+    let every_check = std::ptr::eq(checks, ALL);
+    if every_check && let Some(kept) = views.kept::<FoundDefects>(view, KEPT) {
+        return Ok(FoundDefects::clone(&kept));
+    }
+    let found = run_now(view, views, checks, until, call)?;
+    if every_check && found.not_computed.is_empty() {
+        views.keep(view, KEPT, std::sync::Arc::new(found.clone()));
+    }
+    Ok(found)
+}
+
+/// The name the defects of every defect check are kept under with their view.
+const KEPT: &str = "checks: the defects of every defect check";
+
+fn run_now(
     view: &View,
     views: &Views,
     checks: &[&dyn DefectCheck],

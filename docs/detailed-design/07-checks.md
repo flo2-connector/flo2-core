@@ -88,7 +88,9 @@ flowchart TB
 A report asks for the finding set of its view. If the view already has one, it is used: it is kept with the view
 and dropped when the view is let go of (decided 2026-12-02), so `loop_status`, `graph_report`, `open_questions`
 and `gap_to_prompt` asked on one view work the checks out once between them, as reflow2's memo did between
-writes. Otherwise each check runs in order, one after another, on the caller's thread. Before each, the report
+writes (built with step 11: `views` holds the set under a name, interface 14, and drops it at the next commit;
+a run that did not finish is not kept). Otherwise each check runs in order, one after another, on the caller's
+thread. Before each, the report
 asks whether the call has been stopped or its time is used; a check that stops or fails is named in what was not
 computed, and the rest go on. After the gap checks, reflow2's post-pass that joins an unallocated and an
 unrealized finding on one capability runs, and the set is sorted.
@@ -293,8 +295,8 @@ does (`reason: gap_closed`, interface 7). Every check runs on each call: the fin
 built yet. On the owner's word of 2026-12-13: an acknowledgement naming nobody is recorded with reflow2's note on a
 person's own machine, and its refusal when served for others comes with build 7 (interface 13 corrected); the
 parking sentence leaves out `swept.parked`, a field of `detect_defects`, which is not kept, and held its clause on
-`closure_report` until that tool was served (step 9); the read limits of the questions `checks` asks of `kinds` come with
-step 11. `crates/tools/tests/reflow2_gaps.rs` makes reflow2's 86 calls on five designs made for the purpose
+`closure_report` until that tool was served (step 9); the read limits of the questions `checks` asks of `kinds` came with
+step 11 (interface 13, section 8). `crates/tools/tests/reflow2_gaps.rs` makes reflow2's 86 calls on five designs made for the purpose
 (regions of two projects at four depths and three budgets, acknowledgements and questions in every case reflow2
 distinguishes) and answers each as reflow2 did, but for the named differences of interface 10, section 8.
 On the backup of 04:16 UTC on 2026-12-13 (82 designs), every Project and Component, 1,334 seeds in all, was asked
@@ -471,7 +473,8 @@ has four readings: nothing to examine; nobody has said; a floor and not a total;
 argument and its reply is not cut to size. `loop_status`' repairs line, which carries its two counts, points to it
 again in reflow2's words, and `add_change_event`'s description of `repair` names it again (interface 10, section 8).
 
-What each reads (as built; the limits are set with step 11's measurements): `repair_report` reads the changes once.
+What each reads (as built; `crates/host/tests/reads_do_not_grow.rs` holds each to the same number of stored items
+at 1,000 and at 10,000 records, set with step 11): `repair_report` reads the changes once.
 `choices_in_doubt` reads the checks, the drift events and the findings once each; for each drift event its
 dependencies, and for each finding its closing links; from each piece of news five kinds of link at each record the
 walk reaches within two links, and the decisions that govern each; and for each decision listed, what it governs
@@ -519,8 +522,24 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 - **Reads:** most checks read every record of one or more types, as reflow2's do; the read counter holds each to
   a limit at 1,000 and 10,000 records (interface 6, section 9). One check compares every pair of components
   (possible duplicates), which is work and not reads.
-- **Set by measurement:** each check's read limit, the time of a whole run on flo2.io's largest design, and the
-  time of `propagate_from`'s first call after a write, which waits for the centrality (choice V5).
+- **Set by measurement (build 5, step 11):** each check's read limit, in three numbers: how many times it asks for
+  a whole type (every record of a type, every link of a type, a count), which is the same at both sizes; how many of
+  those ask for every link of a type; and how many asks it makes one record at a time for each 1,000 records the
+  design holds. `crates/tools/tests/reads_of_the_checks.rs` holds the 48 gap checks and the 11 defect checks to them,
+  each run alone on a made-up design of about 1,000 records and one of about 10,000 with the same make-up, and holds
+  one whole run of each kind too: the gap checks ask for a whole type 81 times and make at most 17,704 asks one
+  record at a time for each 1,000 records; the defect checks 215 times and 3,080. The most any one check asks is
+  `unlinked_intent`'s (5,168 for each 1,000 records), which asks for several kinds of link at every record of
+  four types. A check that comes to read
+  more fails there until its number is judged again. The reports that read the whole design are held to growing no
+  faster than the design (`crates/host/tests/reads_do_not_grow.rs`: on the design ten times larger each reads at
+  most eleven times as many stored items). The time of a whole run on flo2.io's largest design, and of
+  `propagate_from`, is with the timings of docs/checks.md, section 5; `propagate_from`'s first call after a write,
+  which waits for the centrality (choice V5), was timed on a real design of the everyday size: 3.9 s on a
+  four-core laptop, about 3 s of it the centrality, and 0.9 s when asked again ([checks.md](../checks.md),
+  section 5). A report asked again on an unchanged design reads a share of its first ask, the findings being
+  kept with the view: `detect_gaps` nothing, `loop_status` and `open_questions` a twentieth, `graph_report` a
+  third.
 
 ## 7. What comes from reflow2 0.105.0
 
@@ -553,7 +572,8 @@ Its own tests:
 - `loop_status` with no time left returns its floor; a check made to stop is named, and the others' findings are
   in the reply;
 - a reply cut for size still carries the whole count and the count by source;
-- each check's read count at 1,000 and 10,000 records, held to its limit;
+- each check's read count at 1,000 and 10,000 records, held to its limit (`crates/tools/tests/reads_of_the_checks.rs`,
+  build 5, step 11);
 - the sources of `checks` name no file, session or other design (read from the crate).
 
 ## 9. Changes this asks of interface documents

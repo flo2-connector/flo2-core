@@ -230,7 +230,10 @@ For step 4.
   import too; an imported author link in someone else's name is refused.
 - Two near-alike records made in one batch: the second is refused, in reflow2's words.
 - No rule reads every record of a type (held with the read counter, at 1,000 and at 10,000 records). *Checked with
-  build 5, with the kinds' rules part of "reads do not grow" (moved on the owner's word of 2026-12-12).*
+  build 5, step 11 (moved on the owner's word of 2026-12-12): every write of `kinds` is made at both sizes and reads
+  the same number of stored items (`crates/host/tests/reads_do_not_grow.rs`), and the sources of `kinds` are read
+  for every ask for a whole type, each of which must be on the short named list of detailed design 6, section 6
+  (`crates/host/tests/whole_type_reads.rs`), so that a path no call of the test takes is held too.*
 - A record and its author link are both present after a commit, and both absent after a discard.
 - A read of one record gives the same extra fields as reflow2 0.105.0 gives for the same record of the same
   design.

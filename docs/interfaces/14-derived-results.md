@@ -61,6 +61,7 @@ Every ask is given a read view. `graph` attaches the state of `views` to each vi
 | The design network | a read view | the records and links that count for structure, records in sorted id order, links undirected (added 2026-12-05) |
 | The centrality measure | a read view | the measure, one number per record of the design network |
 | A network of another definition | a read view; the definition (member types, coupling link types, the review prefix) | that network, built on the ask and not kept: what the network of a design's parts is built from (added 2026-12-13, build 5 step 7, the owner's choice that `checks` works it out on each run) |
+| A result its user keeps with the view | a read view; a name; and, to keep one, the result | what was kept under that name on that view, or nothing; keeping answers the one kept, the first when two were kept at once. `views` does not read it or move it forward: after any commit nothing is kept, and its user works it out again (added 2026-12-15, build 5 step 11: the finding sets of `checks`, interface 6, section 8) |
 | Another derived result | a read view; which one | that result |
 
 **The list to start is the one above (decided 2026-12-05).** Interface 4, section 9, names one more that the
@@ -125,6 +126,15 @@ Decided on 2026-12-05, with [detailed design 4](../detailed-design/04-views.md):
   this line once said would be added later is not needed: decided with detailed design 6 (choice K3), a record's
   snapshots are read by their `target_id`, an indexed property.
 
+Settled on 2026-12-15, with build 5, step 11, and not yet confirmed by the owner:
+
+- **A user of `views` can keep a result with the view it worked it out on** (section 2). The owner decided on
+  2026-12-02 that a finding set is kept with its view (interface 6, section 8); it had not been built, and every
+  report worked every check out again on every call. A view's kept state is attached by `graph` to its in-step
+  consumer, which is `views`, so the slot is offered here, to any user, under a name. The other way considered
+  was a second in-step consumer for `checks`, with a handle of its own passed to every tool beside `views`. The
+  slot is smaller and changes no other interface. `views` does not read what is kept and moves nothing forward.
+
 Decided on 2026-12-05, with [detailed design 5](../detailed-design/05-search.md):
 
 - **A record's neighbours can be asked along chosen link types**, as a search hit's linked records are read
@@ -144,7 +154,13 @@ For step 4. That each result equals the same result built fresh is a point of in
 - A design that is opened and never asked for a derived result scans nothing; one that is asked twice scans at
   most once (counted at the store).
 - A rule of `kinds`, a check and a search hit that each need a record's neighbours make no link scan of their own
-  (read counter).
+  (read counter). *Checked for a search hit with build 3: it makes the link reads the ask for a record's neighbours
+  makes and no other. Checked for a rule and a check with build 5, step 11, as each is built: where one needs a
+  record's links it asks for that one record's, narrowed by the key, which is all the ask for a record's neighbours
+  does (choice V2 keeps no copy of the links), and none finds them by reading every link of a type. No source of
+  `kinds` asks for every link of a type but `release_includes_all` (`crates/host/tests/whole_type_reads.rs`), and
+  each check's asks for every link of a type are a fixed number, the same at 1,000 and at 10,000 records
+  (`crates/tools/tests/reads_of_the_checks.rs`).*
 - A result made to fail fails the ask by name, fails no write, and is right on the next ask.
 - The sources of `views` name no module but `graph` (read from the crate). Its tests alone may name `schema`, and only as `schema::the_schema()`, to open a design (added 2026-12-15: `graph` is handed its schema).
 
@@ -164,5 +180,6 @@ same pull request.
 | The design network, and reading one (section 2) | `views::Views::network`, `views::Network`, `views::Network::len`, `views::Network::is_empty`, `views::Network::ids`, `views::Network::id`, `views::Network::record_type`, `views::Network::index_of`, `views::Network::neighbours`, `views::Network::links`, `views::Network::link_count` |
 | A network of another definition (section 2) | `views::Network::build`, `views::NetworkDefinition` |
 | The centrality measure (section 2) | `views::Views::centrality`, `views::Centrality`, `views::Centrality::of`, `views::Centrality::scores`, `views::Centrality::iter`, `views::Centrality::network` |
+| A result its user keeps with the view (section 2) | `views::Views::kept`, `views::Views::keep` |
 | A result could not be built, and which result (section 4) | `views::ViewsError`, `views::Derived`, `views::Derived::name` |
 | Read by a test: how many times a result was built from a view (section 8) | `views::Views::builds` |

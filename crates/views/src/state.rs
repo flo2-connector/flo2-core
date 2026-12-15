@@ -2,7 +2,8 @@
 //! commit (detailed design 4, `state.rs` and `forward.rs`). A slot is built the first time it is asked for on a
 //! view; two callers asking at once both wait for the one build (choice V4). A build that fails fills nothing.
 
-use std::collections::BTreeSet;
+use std::any::Any;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -82,9 +83,28 @@ pub(crate) struct ViewsState {
     withdrawn: Mutex<Option<Arc<BTreeSet<String>>>>,
     network: Mutex<Option<Arc<Network>>>,
     centrality: Mutex<Option<Arc<Centrality>>>,
+    /// What a user of `views` keeps with this view, by the name it keeps it under (interface 14, section 2). Never
+    /// moved forward: the state of the next commit starts with none.
+    kept: Mutex<BTreeMap<&'static str, Arc<dyn Any + Send + Sync>>>,
 }
 
 impl ViewsState {
+    /// What is kept under `name`, when it is a `T`.
+    pub(crate) fn kept<T: Any + Send + Sync>(&self, name: &'static str) -> Option<Arc<T>> {
+        let kept = lock(&self.kept).get(name).cloned()?;
+        kept.downcast::<T>().ok()
+    }
+
+    /// Keep `result` under `name` unless something is kept there already; answers what is kept there now, when it
+    /// is a `T`, and `result` itself when what was kept first is of another type.
+    pub(crate) fn keep<T: Any + Send + Sync>(&self, name: &'static str, result: Arc<T>) -> Arc<T> {
+        let mut kept = lock(&self.kept);
+        let there = kept
+            .entry(name)
+            .or_insert_with(|| Arc::clone(&result) as Arc<dyn Any + Send + Sync>);
+        Arc::clone(there).downcast::<T>().unwrap_or(result)
+    }
+
     /// The withdrawn set as of `view`'s commit, built on the first ask.
     pub(crate) fn withdrawn(
         &self,
@@ -222,6 +242,8 @@ impl ViewsState {
             withdrawn: Mutex::new(withdrawn),
             network: Mutex::new(network),
             centrality: Mutex::new(centrality),
+            // A kept result is worked out from one view and is not known to hold for the next.
+            kept: Mutex::default(),
         })
     }
 }

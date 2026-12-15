@@ -6,11 +6,18 @@
 //! Then the findings acknowledged set apart (rule 5): a finding is open until an accepted decision
 //! `decision:ack:<hex>` exists for it.
 //!
+//! A whole run that finished is kept with the view it was worked out on (interface 6, section 8, decided by the
+//! owner on 2026-12-02): `detect_gaps`, `loop_status`, `graph_report`, `open_questions` and the rest asked of one
+//! commit work the checks out once between them, as reflow2's memo did between writes. `views` holds it and drops
+//! it at the next commit. A run that was stopped, ran out of time or had a check fail is not kept: the next ask
+//! runs again.
+//!
 //! Drawn from reflow2 0.105.0's `detect.rs`: `all_gaps` (the order, the post-pass and the sort), `detect_gaps` and
 //! `gap_acknowledgement`. reflow2 asks its clock at a check point before each detecting function and fails the
 //! whole call when the time is used; here the time is asked the same way, and only the checks not yet run are lost.
 
 use schema::names;
+use std::sync::Arc;
 use std::time::Instant;
 
 use graph::{Reader, View};
@@ -46,8 +53,30 @@ pub struct Found {
     pub not_computed: Vec<NotComputed>,
 }
 
-/// Run `checks` in order on `view`, sharing one run's results.
+/// The name the finding set of every gap check is kept under with its view.
+const KEPT: &str = "checks: the findings of every gap check";
+
+/// Run `checks` in order on `view`, sharing one run's results. Asked for every gap check, the finding set kept with
+/// the view is answered when there is one, and a run that finished is kept.
 pub fn run_checks(
+    view: &View,
+    views: &Views,
+    checks: &[&dyn Check],
+    until: Until,
+    call: &str,
+) -> Result<Found, ChecksError> {
+    let every_check = std::ptr::eq(checks, crate::gaps::ALL);
+    if every_check && let Some(kept) = views.kept::<Found>(view, KEPT) {
+        return Ok(Found::clone(&kept));
+    }
+    let found = run_now(view, views, checks, until, call)?;
+    if every_check && found.not_computed.is_empty() {
+        views.keep(view, KEPT, Arc::new(found.clone()));
+    }
+    Ok(found)
+}
+
+fn run_now(
     view: &View,
     views: &Views,
     checks: &[&dyn Check],

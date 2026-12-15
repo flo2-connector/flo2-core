@@ -192,7 +192,10 @@ For step 4.
   shows no read of every contributor.
 - A question `checks` asks of a kind leaves the commit number as it was (*checked with build 5, step 6:
   `the_checks_leave_the_commit_number_where_it_was`*), and stays within a number of reads set for it (read
-  counter; *with build 5, step 11, the owner's word of 2026-12-13*).
+  counter; *checked with build 5, step 11, the owner's word of 2026-12-13: a reference's target, one read; a
+  record's kept earlier versions, one read and three for each version kept; how built a component is, three reads
+  and two for each capability, file or check linked to it. None asks for a whole type, and each reads the same at
+  1,000 and at 10,000 records: `a_question_the_checks_ask_of_a_kind_stays_within_the_reads_set_for_it`*).
 - An acknowledgement recorded by a report tool with no approver named, on a person's own machine, is recorded
   with reflow2's note (*checked with build 5, step 6, against reflow2's own replies*); on a design served for
   others where the gateway names nobody, it is refused in reflow2's words (*checked with build 7, which serves
