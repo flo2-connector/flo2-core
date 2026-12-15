@@ -19,7 +19,14 @@
 //! A call whose job is to read a whole type (choice K4: `release_includes_all`, and `add_epoch`'s refusal of a new
 //! epoch with no sequence, which reads every epoch to suggest one) reads more on a larger design by its nature. Its
 //! cost is printed beside the others, not held, so the time it takes on flo2.io's largest design can be set by
-//! measurement.
+//! measurement. The refusal of an answer to a question nobody recorded, which names the questions that are, is one
+//! of these (found by `whole_type_reads.rs` with build 5, step 11).
+//!
+//! A report whose job is to read the whole design (the gap checks, the loop's debt, what to do next, the open
+//! questions, the design's report, what stands between it and closure, the whole export, and what a change
+//! reaches) reads more on a larger design by its nature too. Each is held to growing no faster than the
+//! design: on the design ten times larger it reads at most eleven times as much (build 5, step 11). What each
+//! check reads, ask by ask, is held check by check in `crates/tools/tests/reads_of_the_checks.rs`.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -130,7 +137,22 @@ struct Measured {
     first: BTreeMap<&'static str, u64>,
     /// Calls whose job reads a whole type (choice K4), printed only.
     whole_type: BTreeMap<&'static str, u64>,
+    /// Reports whose job reads the whole design, held to growing no faster than the design.
+    whole_design: BTreeMap<&'static str, u64>,
+    /// The reports of [`ASKED_AGAIN`] asked a second time on the same commit, held to a share of the first ask.
+    again: BTreeMap<&'static str, u64>,
 }
+
+/// The reports that run every gap check, every defect check or both, and so read far less when asked again of a
+/// commit whose findings are kept; and the share of its first ask each is held to when asked again. Measured on
+/// 2026-12-15 at 1,000 and 10,000 records: `detect_gaps` reads nothing, `loop_status` and `open_questions` a
+/// twentieth, and `graph_report` a third, since it also reads the design's shape, which is not kept.
+const ASKED_AGAIN: [(&str, u64); 4] = [
+    ("detect_gaps", 10),
+    ("loop_status", 10),
+    ("open_questions", 10),
+    ("graph_report", 2),
+];
 
 /// Run one call, wait for the text index to take in what it wrote, and say what the store read meanwhile. A call
 /// made to be refused must be refused; any other must answer.
@@ -723,7 +745,50 @@ fn measure(size: usize) -> Measured {
             &tester,
         ),
     );
+    // Build 5, step 11: the two requirement setters, the last writes of `kinds` this test had not made.
+    held.insert(
+        "set_requirement_lineage",
+        call(
+            &program,
+            &design,
+            "set_requirement_lineage",
+            json!({"requirement_id": "req:00030", "lineage": "derived"}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "set_requirement_status",
+        call(
+            &program,
+            &design,
+            "set_requirement_status",
+            json!({"requirement_id": "req:00030", "status": "deferred"}),
+            &tester,
+        ),
+    );
+    // What arrived at one moment is about that moment's plan, not the whole design.
+    held.insert(
+        "arrival_delta",
+        call(
+            &program,
+            &design,
+            "arrival_delta",
+            json!({"target_id": "epoch:two"}),
+            &tester,
+        ),
+    );
     let mut whole_type = BTreeMap::new();
+    whole_type.insert(
+        "answer_question, nobody recorded it",
+        run(
+            &program,
+            &design,
+            "answer_question",
+            json!({"question_id": "question:nobody-asked", "answer": "Yes."}),
+            &the_tester(),
+            true,
+        ),
+    );
     whole_type.insert(
         "release_includes_all",
         call(
@@ -746,10 +811,51 @@ fn measure(size: usize) -> Measured {
         ),
     );
 
+    // The reports that read the whole design, last, so that each reads what the calls above left. `loop_status` is
+    // given time enough to finish: a run cut short would read less.
+    //
+    // The findings of a whole run of the checks are kept with the view they were worked out on (interface 6,
+    // section 8), so a report asked after another on the same commit reads far less. A small write before each
+    // puts every one of them on a commit nothing has been asked of, and so measures what the report reads by
+    // itself.
+    let mut whole_design = BTreeMap::new();
+    let mut again = BTreeMap::new();
+    for (i, (name, a)) in [
+        ("detect_gaps", json!({})),
+        ("loop_status", json!({"time_budget_ms": 600_000})),
+        ("what_next", json!({})),
+        ("open_questions", json!({})),
+        ("graph_report", json!({})),
+        ("closure_report", json!({})),
+        ("propagate_from", json!({"seed_ids": ["req:the-pump"]})),
+        ("export_graph", json!({})),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        call(
+            &program,
+            &design,
+            "replace_text",
+            json!({"node_id": "env:ifc", "field": "statement", "new": format!("Read again, {i}.")}),
+            &tester,
+        );
+        whole_design.insert(
+            name,
+            call(&program, &design, name, a.clone(), &the_tester()),
+        );
+        // The same report asked again, nothing written in between: what it reads with the findings kept.
+        if ASKED_AGAIN.iter().any(|(report, _)| *report == name) {
+            again.insert(name, call(&program, &design, name, a, &the_tester()));
+        }
+    }
+
     Measured {
         held,
         first,
         whole_type,
+        whole_design,
+        again,
     }
 }
 
@@ -832,6 +938,61 @@ fn the_same_calls_read_the_same_number_of_stored_items_on_a_design_ten_times_lar
             large.whole_type[name]
         );
     }
+    for (name, n) in &small.whole_design {
+        println!(
+            "{name:<36} {n:>10} {:>10}   (reads the whole design)",
+            large.whole_design[name]
+        );
+    }
+    let faster: Vec<_> = small
+        .whole_design
+        .iter()
+        .filter(|(name, n)| large.whole_design[*name] > **n * 11)
+        .map(|(name, n)| {
+            format!(
+                "{name}: {n} at 1,000 records, {} at 10,000",
+                large.whole_design[name]
+            )
+        })
+        .collect();
+    assert!(
+        faster.is_empty(),
+        "a report's reads grew faster than the design:\n{}",
+        faster.join("\n")
+    );
+    for (name, n) in &small.again {
+        println!(
+            "{:<36} {n:>10} {:>10}   (asked again, nothing written in between)",
+            format!("{name}, again"),
+            large.again[name]
+        );
+    }
+    let worked_out_again: Vec<_> = [&small, &large]
+        .into_iter()
+        .flat_map(|at| {
+            at.again
+                .iter()
+                .filter(|(name, n)| {
+                    let share = ASKED_AGAIN
+                        .iter()
+                        .find(|(report, _)| report == *name)
+                        .map_or(1, |(_, share)| *share);
+                    **n * share > at.whole_design[*name]
+                })
+                .map(|(name, n)| {
+                    format!(
+                        "{name}: {} the first time, {n} asked again",
+                        at.whole_design[*name]
+                    )
+                })
+        })
+        .collect();
+    assert!(
+        worked_out_again.is_empty(),
+        "a report asked again of an unchanged design read more than its share of what it read the first time, so \
+         the findings were not kept with the view (interface 6, section 8):\n{}",
+        worked_out_again.join("\n")
+    );
     let grew: Vec<_> = small
         .held
         .iter()

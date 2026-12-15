@@ -29,7 +29,7 @@ One crate, `schema`.
 | `check.rs` | the three checks (a record, a link, one value) |
 | `hints.rs` | what a check says beyond yes or no, held once for every module that checks: a whole number widened where a number is declared, the properties that name a record, what a refused link should have been, the link types modelled for a pair (build 5 step 7: before it, `graph`, `kinds` and `exchange` held copies) |
 | `describe.rs` | the data `describe_schema` replies with |
-| `value.rs` | the value of a property |
+| `value.rs` | the value of a property, and how one is read from stored bytes: by hand, since build 5 step 11 (below the choices) |
 | `dates.rs` | calendar arithmetic on the dates a property holds |
 | `fnv.rs` | the hash an id is made with, held once (decided 2026-12-14: before it, `checks` and `kinds` held copies) |
 | `names.rs` | the type names the code uses, as constants (choice S5) |
@@ -133,6 +133,15 @@ copy of its own for the id of a new design, because it may use neither `schema` 
 | S5 | The type names the code uses | written by hand where they are used (reflow2's `nodes.rs`); constants in `schema` | **Constants in `names.rs`, with a test that each one names a type the files declare, and a test that no module's source writes a declared name out as a literal** | A name that drifts from the files then fails a test, not a write at run time. Until 2026-12-14 only `schema`'s own test used the constants and the modules wrote the names out, about 1,030 times; since then a module's source takes each name from the table (`use schema::names;`), and the second test fails on one written out. The same test fails on a constant of a module's own whose whole value is one of the table's, so each type has one name in the code: `kinds` (40) and `exchange` (4) kept such constants until 2026-12-15. Code built only for tests, and the `tests/` and `examples/` folders, may write a name out |
 | S6 | What is not carried | — | **The ways to add a type or swap the schema while running, the matching and extraction settings' asks, and the summary text written for a model** | None is used by a kept tool (interface 2, section 6). reflow2 uses the summary text only in its own tests. The settings stay in the files as data, unchanged |
 
+**Set by measurement (build 5, step 11, 2026-12-15): a value is read by hand.** reflow2's value is read by serde's
+derived reading of an enum whose variants carry no tag: it keeps a copy of each value, tries the variants in
+order, and writes the words of an error for each one that does not fit, so a text value pays for two errors
+before it is read as text. Every property of every record and link a tool reads comes through it. Sampled on a
+design of the everyday size, about half the time of `detect_gaps` and `loop_status` went there. The reading is
+now written out in `value.rs`: one pass, no error on the way. It gives what the derived reading gave, input for
+input, from MessagePack, JSON and YAML, including where the derived reading refused; and it takes at most two
+thirds of the derived reading's time on a record's properties (measured: a little over a third). `crates/schema/tests/decoding_a_value.rs` holds both.
+
 ## 5. Failures
 
 | Failure | When | What happens |
@@ -157,7 +166,7 @@ No ask fails after start. A check that refuses is an answer, not a failure.
 | `src/schema.rs`: the files built in and read once | kept |
 | `foundation/core/schema.rs`: the types, the checks of a record and a link, the indexed and full-text lists, the full-text mark | kept, with the two checks of each kind made one check that returns every refusal (interface 2, section 6) |
 | `foundation/core/schema.rs`: adding a type or a property while running, merging a schema after start, the summary text for a model | not kept (S6) |
-| `foundation/core/value.rs` | kept, with a map's names sorted (S4) |
+| `foundation/core/value.rs` | kept, with a map's names sorted (S4); read from stored bytes by hand and not by serde's derived reading (build 5, step 11) |
 | `foundation/core/error.rs`: one error type for everything | not kept: `schema` has the two failures of section 5 |
 | `nodes.rs`: type names and a small property builder | the names kept as constants (S5); the builder goes with the code that uses it |
 | `dates.rs` | kept |

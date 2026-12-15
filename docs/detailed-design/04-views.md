@@ -32,7 +32,7 @@ One crate, `views`, with no optional parts.
 | `counts.rs` | records per type and links per type |
 | `discontinued.rs` | the set of records a rule says are withdrawn, from the definition `kinds` hands in (choice V1) |
 | `network.rs` | the design network, from the definition `kinds` hands in (choice V3); and a network of any other definition, built on the ask and not kept (`Network::build`, public since build 5 step 7, for `checks`' network of a design's parts) |
-| `centrality.rs` | reflow2's betweenness centrality over the design network, unchanged (choice V5) |
+| `centrality.rs` | reflow2's betweenness centrality over the design network: its numbers to the last bit (choice V5), worked out without its lists made anew for every source (build 5, step 11) |
 
 The public types:
 
@@ -153,6 +153,18 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
   centrality is one number per member record. Nothing is held for a design that never asks.
 - **Disk:** none. `views` keeps nothing in the store; after a restart every slot starts empty.
 - **Set by measurement:** whether neighbours need an in-memory copy (V2), and the centrality's cost (V5).
+- **Measured with build 5, step 11 (2026-12-15):** the centrality's cost, on a design of the everyday size (9,498
+  records, 83,086 links, two thirds of them a release's links to what it ships), on a four-core laptop, not
+  flo2.io's box. Worked out reflow2's way it took about 9.3 s, about four tenths of it making and freeing a list
+  of lists for every source. It is now worked out from one flat run of neighbours with working lists made once:
+  about 3.1 s, the same numbers to the last bit, which a test holds on made-up networks. It is paid by the first
+  `propagate_from` after every write that changes the network; the times of the tools are in
+  [checks.md](../checks.md), section 5. Working it out on several threads would divide it by the cores, and can
+  be done with the same bits (the sources worked out side by side, their shares added in the sources' order);
+  that changes "threads: none of its own" above and is the owner's to decide.
+- **A result its user keeps (added with build 5, step 11):** a slot per name beside the four, holding what a
+  user of `views` worked out from the view (`checks`' finding sets, interface 6, section 8). `views` neither
+  reads nor moves it: the state of the next commit starts with none.
 
 ## 7. What comes from reflow2 0.105.0
 
@@ -177,7 +189,11 @@ The planned checks of interfaces 5 and 14 run against `views` on `graph` with th
 - a result asked twice on one view is built once (by its build counter), and a design never asked builds none;
 - two callers asking at once on one view: one build;
 - a stopped build fills nothing, and the next ask builds;
-- the centrality equals reflow2 0.105.0's on a sample design;
+- the centrality equals reflow2 0.105.0's on a sample design; and, bit for bit, reflow2's own way of working it
+  out on made-up networks, in at most two thirds of its time (added with build 5, step 11; the time is run by
+  hand in a release build);
+- a result kept by a user is answered on a later view of the same commit and gone after a commit (added with
+  build 5, step 11; held where it is used, by `crates/host/tests/reads_do_not_grow.rs`);
 - the network's records come out in the same order in two runs, so the communities found from it do too;
 - the crate's sources name no module but `graph`. Its tests alone may name `schema`, and only as `schema::the_schema()`, to open a design (added 2026-12-15: `graph` is handed its schema).
 

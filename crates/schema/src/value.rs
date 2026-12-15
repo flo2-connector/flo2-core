@@ -13,8 +13,10 @@
 //! the same bytes, which the export's content hash relies on.
 
 use std::collections::BTreeMap;
+use std::fmt;
 
-use serde::{Deserialize, Serialize};
+use serde::de::{self, MapAccess, SeqAccess, Unexpected, Visitor};
+use serde::{Deserialize, Deserializer, Serialize};
 
 /// The properties of one record or link: each name and its value, in sorted
 /// order of the names (choice S4). Stored by `graph` as one MessagePack map.
@@ -22,7 +24,7 @@ pub type Properties = BTreeMap<String, Value>;
 
 /// The value of a property: nothing, true or false, a whole number, a number,
 /// text, a list of values, or a map from names to values.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize)]
 #[serde(untagged)]
 #[non_exhaustive]
 pub enum Value {
@@ -34,6 +36,148 @@ pub enum Value {
     List(Vec<Value>),
     /// Names to values, in sorted order of the names (choice S4).
     Map(BTreeMap<String, Value>),
+}
+
+// Read by hand, and not by serde's derived reading of an enum whose variants carry no tag (build 5, step 11). The
+// derived reading keeps a copy of each value, tries the variants in turn and writes the words of an error for each
+// one that does not fit, so a text value paid for two errors before it was read as text. Every property of every
+// record and link a check reads comes through here: measured on a design of the everyday size, about half the
+// time of `detect_gaps` and `loop_status` went on those errors. What is read is what the derived reading gave, input
+// for input, which `tests/decoding_a_value.rs` holds beside the cost:
+//
+// - a whole number that fits is `Int`; an unsigned one too large for it is `Float`, as the derived reading gave by
+//   falling through to the next variant;
+// - bytes that are text are `String`, and other bytes are refused;
+// - a map's names are text, and a name given twice keeps its last value. A name the input gives as a number is
+//   refused, also where the input's own format would have turned it into text (YAML's does).
+impl<'de> Deserialize<'de> for Value {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct AnyValue;
+
+        impl<'de> Visitor<'de> for AnyValue {
+            type Value = Value;
+
+            fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.write_str(
+                    "nothing, true or false, a number, text, a list, or a map with text for names",
+                )
+            }
+
+            fn visit_unit<E>(self) -> Result<Value, E> {
+                Ok(Value::Null)
+            }
+
+            fn visit_none<E>(self) -> Result<Value, E> {
+                Ok(Value::Null)
+            }
+
+            fn visit_bool<E>(self, v: bool) -> Result<Value, E> {
+                Ok(Value::Bool(v))
+            }
+
+            fn visit_i64<E>(self, v: i64) -> Result<Value, E> {
+                Ok(Value::Int(v))
+            }
+
+            fn visit_u64<E>(self, v: u64) -> Result<Value, E> {
+                Ok(i64::try_from(v).map_or(Value::Float(v as f64), Value::Int))
+            }
+
+            fn visit_f64<E>(self, v: f64) -> Result<Value, E> {
+                Ok(Value::Float(v))
+            }
+
+            fn visit_char<E: de::Error>(self, v: char) -> Result<Value, E> {
+                Err(E::invalid_type(Unexpected::Char(v), &self))
+            }
+
+            fn visit_str<E>(self, v: &str) -> Result<Value, E> {
+                Ok(Value::String(v.to_string()))
+            }
+
+            fn visit_string<E>(self, v: String) -> Result<Value, E> {
+                Ok(Value::String(v))
+            }
+
+            fn visit_bytes<E: de::Error>(self, v: &[u8]) -> Result<Value, E> {
+                match std::str::from_utf8(v) {
+                    Ok(text) => Ok(Value::String(text.to_string())),
+                    Err(_) => Err(E::invalid_value(Unexpected::Bytes(v), &self)),
+                }
+            }
+
+            fn visit_byte_buf<E: de::Error>(self, v: Vec<u8>) -> Result<Value, E> {
+                match String::from_utf8(v) {
+                    Ok(text) => Ok(Value::String(text)),
+                    Err(e) => Err(E::invalid_value(Unexpected::Bytes(e.as_bytes()), &self)),
+                }
+            }
+
+            fn visit_seq<A: SeqAccess<'de>>(self, mut seq: A) -> Result<Value, A::Error> {
+                // No more room is set aside than a small list needs, whatever length the input claims.
+                let mut list = Vec::with_capacity(seq.size_hint().unwrap_or(0).min(1024));
+                while let Some(item) = seq.next_element()? {
+                    list.push(item);
+                }
+                Ok(Value::List(list))
+            }
+
+            fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> Result<Value, A::Error> {
+                let mut named = BTreeMap::new();
+                while let Some((Name(name), value)) = map.next_entry::<Name, Value>()? {
+                    named.insert(name, value);
+                }
+                Ok(Value::Map(named))
+            }
+        }
+
+        deserializer.deserialize_any(AnyValue)
+    }
+}
+
+/// A name in a map value: text as the input gives it, and nothing the input gives as another kind of value.
+struct Name(String);
+
+impl<'de> Deserialize<'de> for Name {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        struct AnyName;
+
+        impl Visitor<'_> for AnyName {
+            type Value = Name;
+
+            fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                f.write_str("text for a name")
+            }
+
+            fn visit_char<E: de::Error>(self, v: char) -> Result<Name, E> {
+                Err(E::invalid_type(Unexpected::Char(v), &self))
+            }
+
+            fn visit_str<E>(self, v: &str) -> Result<Name, E> {
+                Ok(Name(v.to_string()))
+            }
+
+            fn visit_string<E>(self, v: String) -> Result<Name, E> {
+                Ok(Name(v))
+            }
+
+            fn visit_bytes<E: de::Error>(self, v: &[u8]) -> Result<Name, E> {
+                match std::str::from_utf8(v) {
+                    Ok(text) => Ok(Name(text.to_string())),
+                    Err(_) => Err(E::invalid_value(Unexpected::Bytes(v), &self)),
+                }
+            }
+
+            fn visit_byte_buf<E: de::Error>(self, v: Vec<u8>) -> Result<Name, E> {
+                match String::from_utf8(v) {
+                    Ok(text) => Ok(Name(text)),
+                    Err(e) => Err(E::invalid_value(Unexpected::Bytes(e.as_bytes()), &self)),
+                }
+            }
+        }
+
+        deserializer.deserialize_any(AnyName)
+    }
 }
 
 impl Value {

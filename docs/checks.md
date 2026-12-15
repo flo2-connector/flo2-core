@@ -128,6 +128,77 @@ flo2.io's present box, with the design already open, except the last.
 flo2's nightly timing run is the judge. The seventeen tools that joined the starting set have no limit of their own
 yet.
 
+### Measured with build 5, step 11, on 2026-12-15
+
+**Not on flo2.io's box, so this does not pass the limits: it says where flo2-core stands before the run there.**
+Putting flo2-core's program on the box to time it is the owner's to allow.
+
+What was run: flo2's own timing script (`ops/flo2-tool-timing-session.mjs`, one program over stdio, each call
+timed once, the plan's order), on a four-core laptop (Intel N95), against throwaway copies of two real designs
+taken from flo2.io's backup of that day. One is reflow2's own design, which is also the largest design stored:
+9,498 records and 83,086 links, two thirds of the links a release's to what it ships. The other is the second
+largest: 3,486 records and 10,507 links. flo2-core read each from its export; reflow2 0.105.0 ran on a copy of
+the design's own store. Three rounds each; the middle one is given, in seconds. Only times and sizes were read
+from the answers.
+
+| What | Limit | flo2-core, 9,498 records | reflow2 0.105.0, same | flo2-core, 3,486 records | reflow2 0.105.0, same |
+|---|---:|---:|---:|---:|---:|
+| Opening the design | 1 | 0.11 | 1.92 | 0.11 | 0.53 |
+| `get_node` | 1 | 0.05 | 0.12 | 0.02 | 0.03 |
+| `search_design` | 1 | 0.01 | 0.01 | 0.01 | 0.01 |
+| `propagate_from`, the first after the design is opened | 5 | 3.91 | 12.28 | 0.19 | 0.53 |
+| `detect_gaps` | 5 | 2.95 | 4.33 | 0.37 | 0.82 |
+| `add_change_event` | 1 | 0.01 | 0.08 | 0.01 | 0.08 |
+| `replace_text` | 1 | 0.01 | 1.34 | 0.01 | 0.39 |
+| `loop_status`, after `detect_gaps` | none yet | 1.40 | 6.52 | 0.40 | 1.91 |
+| `what_next` | none yet | 0.07 | 0.15 | 0.02 | 0.04 |
+| `open_questions`, after `detect_gaps` | none yet | 0.01 | 0.01 | 0.00 | 0.01 |
+| `graph_report`, after `loop_status` | none yet | 1.15 | 1.38 | 0.23 | 0.29 |
+| `closure_report` | none yet | 0.18 | 0.26 | 0.04 | 0.07 |
+| `choices_in_doubt` | none yet | 0.36 | 0.55 | 0.03 | 0.06 |
+| `repair_report` | none yet | 0.02 | 0.03 | 0.01 | 0.02 |
+| `release_includes_all`, the largest release | none yet | 0.03 | 0.06 | 0.01 | 0.03 |
+| Reading the export into a new store (not a limit) | | 6.1 | | 1.4 | |
+
+Asked by itself on a commit nothing has been asked of, on the larger design: `loop_status` 4.3, `open_questions`
+2.6, `graph_report` 2.3 after `open_questions`. Asked again with nothing written in between: `detect_gaps` 0.01,
+`loop_status` 0.4, `open_questions` 0.01, `graph_report` 1.2, and `propagate_from` 0.9.
+
+**The first run, before three changes, did not hold the limits.** `propagate_from` took 10.5 s, and `detect_gaps`
+4.7 s, which is within its limit on the laptop only. Each cause was found by sampling the program while it
+answered, and is recorded in the design:
+
+1. **The centrality measure** took 9.3 s of `propagate_from`'s 10.5, about four tenths of it making and freeing
+   lists for every source. It is worked out without them, to the same bits: 3.1 s
+   ([detailed design 4](detailed-design/04-views.md), section 6).
+2. **Reading a stored value** wrote two errors for every text value before reading it as text, and every
+   property of every record read came through it: about half of `detect_gaps` and `loop_status`. It is read by
+   hand ([detailed design 2](detailed-design/02-schema.md)).
+3. **The findings of a run of the checks were not kept with the view**, though interface 6, section 8 says they
+   are, so every report worked every check out again on every call: `open_questions` took 4.6 s each time and
+   `graph_report` 9.1 s. They are kept ([interface 6](interfaces/06-a-check.md), section 8).
+
+**What is still open.**
+
+- **The box.** reflow2's nightly run there took 14 s for `propagate_from`, 6.2 s for `detect_gaps`, 1.85 s for
+  `replace_text` and 3.07 s to open on the same night's copy: between 1.1 and 1.6 times its times on the laptop.
+  By that ratio flo2-core's first `propagate_from` would take between 4.5 and 6.3 s there and `detect_gaps`
+  between 3.4 and 4.7 s. That is an estimate from another program's times, not a measurement.
+- **`propagate_from` after a write.** The centrality measure is dropped by every write that changes the design
+  network and worked out again by the next `propagate_from`: about 3 s of the 3.9. The measure can be worked
+  out on several threads with the same bits, which would divide that by the cores; `views` has no threads of
+  its own today, and changing that is the owner's to decide.
+- **The seventeen tools without a limit** are timed above where they read a whole design; none has a limit yet.
+
+**How it is run.** On a made-up design of the everyday size (9,636 records and 84,261 links, with 120 releases
+shipping their share of it, so that it is linked as much as the real one):
+`cargo test -p host --release --all-features --test tool_timing -- --ignored --nocapture`. It fails when a
+limited tool is over its limit, is refused or answers nothing, and when the made-up design holds fewer links for
+its records than the everyday one. On the test machine (eight cores) on 2026-12-15: opening 0.34 s,
+`propagate_from` 2.74 s, `detect_gaps` 1.14 s, the other four under 0.02 s. On a real design, with flo2's own
+plan: set `FLO2_CORE_TIMING_EXPORT` and `FLO2_CORE_TIMING_PLAN`. The centrality's own time against reflow2's way:
+`cargo test -p views --release --lib -- --ignored --nocapture`.
+
 ### The load that "100 people at once" means
 
 Decided by the owner on 2026-12-02. The numbers were put forward by the agent as a first definition that can be run

@@ -16,6 +16,7 @@ mod neighbours;
 mod network;
 mod state;
 
+use std::any::Any;
 use std::sync::Arc;
 
 use graph::{ConsumerId, Design, GraphError, View};
@@ -105,6 +106,25 @@ impl Views {
             id,
             builds: Arc::new(Builds::default()),
         })
+    }
+
+    /// What a user of `views` kept with `view` under `name` (interface 14, section 2), when it kept a `T` there:
+    /// a result it worked out from this view and would otherwise work out again on every ask. Every copy of the
+    /// view sees it, and so does every later view of the same commit. It is not moved forward: after any commit
+    /// nothing is kept, and the user works its result out again from the new view.
+    pub fn kept<T: Any + Send + Sync>(&self, view: &View, name: &'static str) -> Option<Arc<T>> {
+        self.state(view).kept(name)
+    }
+
+    /// Keep `result` with `view` under `name`, for [`Views::kept`]. When two callers worked the result out at the
+    /// same time, the first to keep it wins; both are answered with the one kept.
+    pub fn keep<T: Any + Send + Sync>(
+        &self,
+        view: &View,
+        name: &'static str,
+        result: Arc<T>,
+    ) -> Arc<T> {
+        self.state(view).keep(name, result)
     }
 
     /// Whether an accepted decision has withdrawn the record `id`, as of `view`'s commit.
