@@ -259,3 +259,29 @@ For step 4.
 - A call on a design of 10,000 records reads a fixed, small number of records outside its handler (read counter).
 - No stage walks a call's arguments more than once (a counter of the passes, read after the call).
 - Only the handler of `import_graph` is handed an open design (read from the crates' sources).
+
+## 10. The names in the code
+
+Every name `callpath` makes public outside its session facts (those are in [interface 9](09-a-session.md),
+section 9), beside what it belongs to. A test reads this section and fails when it and the module's public names
+differ, either way (`crates/host/tests/public_names.rs`; `callpath` came under it on 2026-12-15). A name that is
+not here or there is private to the module. Each name has one path. Changing what `callpath` offers means
+changing this table in the same pull request.
+
+`host` may use `callpath` and `store` and nothing else, so three names are `tools`' own, handed on by `callpath`
+for `host` to open a design with.
+
+| What it belongs to | Names in `callpath` |
+|---|---|
+| The call path, made once at start, with every stage kept (section 4) | `callpath::Program`, `callpath::Program::new` |
+| The call path with stages marked "step 4" left out, for the check of rule 9 | `callpath::Program::leaving_out`, `callpath::StepFour` |
+| The program's version, as the shell and a connection name it | `callpath::VERSION` |
+| The answer to a new connection | `callpath::Program::opening` |
+| The tool list, in the protocol's reply and plain ([interface 10](10-the-tools-as-a-client-sees-them.md), section 4) | `callpath::Program::list_tools`, `callpath::listing::Listing`, `callpath::listing::Listing::new`, `callpath::listing::Listing::result`, `callpath::listing::Listing::tools` |
+| Whether a tool writes | `callpath::Program::writes`, `callpath::Ready::writes` |
+| Stages 1 to 4, which need no design, and where a call stands after them | `callpath::Program::prepare`, `callpath::Stage`, `callpath::Ready` |
+| Stages 5 to 8, on the open design | `callpath::Program::run` |
+| One call on one open design, stage by stage | `callpath::Program::run_call` |
+| What one call did, counted as it ran, for the checks of section 9 | `callpath::Trace`, `callpath::Program::prepare_traced`, `callpath::Program::run_traced` |
+| A refusal made before the handler ran, and what a refusal of an unknown tool says to do next ([interface 10](10-the-tools-as-a-client-sees-them.md), section 3) | `callpath::reply::refused_before_running`, `callpath::reply::where_to_look` |
+| `tools`' own, handed on for `host`: an open design put together with its rules and consumers, and the key spaces a store is opened with | `callpath::OpenDesign`, `callpath::put_together`, `callpath::key_spaces` |

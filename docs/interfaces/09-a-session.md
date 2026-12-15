@@ -176,3 +176,18 @@ For step 4.
 - No handler's source names the session (read from the crates' sources and held by the types).
 - A call on a design of 10,000 contributors reads the same number of records to establish its caller as on a
   design of ten (read counter).
+
+## 9. The names in the code
+
+Every name `callpath` makes public for a session's facts, beside what it belongs to in this document; the rest of
+`callpath`'s names are in [interface 7](07-a-tool.md), section 10. A test reads both sections and fails when they
+and the module's public names differ, either way (`crates/host/tests/public_names.rs`; `callpath` came under it
+on 2026-12-15). Changing what `callpath` offers means changing these tables in the same pull request.
+
+| What it belongs to | Names in `callpath` |
+|---|---|
+| How the program is running, and what that way of running allows (section 2) | `callpath::session::WayOfRunning`, `callpath::session::Allows` |
+| The facts said once, for a connection | `callpath::session::Connection` |
+| The facts said with every call; a call on a person's own machine that names nobody; the seat as sent | `callpath::session::CallFacts`, `callpath::session::CallFacts::nobody_named`, `callpath::session::CallFacts::with_seat` |
+| A named contributor, and how a fact about the caller was established (rule 2) | `callpath::session::Named`, `callpath::session::Established` |
+| A connection's counts of reads and writes, where a connection lasts (section 7) | `callpath::session::Counts`, `callpath::session::Counts::count`, `callpath::session::Counts::read` |
