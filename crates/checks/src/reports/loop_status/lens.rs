@@ -7,6 +7,7 @@
 //! `automated_agent` is counted apart; one with no kind is a person. Every Contributor is read, a withdrawn one
 //! included, as reflow2's scan reads them.
 
+use schema::names;
 use std::collections::BTreeMap;
 
 use graph::{Reader, View};
@@ -30,7 +31,7 @@ pub struct ReaderLens {
 /// The design's contributors, sorted into those four.
 pub fn reader_lens(view: &View) -> Result<ReaderLens, ChecksError> {
     let mut lens = ReaderLens::default();
-    for c in view.records_of_type("Contributor")? {
+    for c in view.records_of_type(names::record::CONTRIBUTOR)? {
         let c = c?;
         if text(&c.properties, "kind") == Some("automated_agent") {
             lens.agents.push(c.id);

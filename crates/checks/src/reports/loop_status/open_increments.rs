@@ -15,6 +15,7 @@
 //! apart beyond those two are not worked out. `graph_report` names them by id (`by_id`) and lists them as a
 //! document (`OpenIncrement::line`).
 
+use schema::names;
 use std::collections::{HashMap, HashSet, VecDeque};
 
 use graph::{Reader, Record, Value, View};
@@ -311,7 +312,7 @@ fn created_stamps(
 /// Every open increment (reflow2's `open_increments`).
 pub fn open_increments(view: &View) -> Result<OpenIncrements, ChecksError> {
     let epochs: Vec<Record> = view
-        .records_of_type("DesignEpoch")?
+        .records_of_type(names::record::DESIGN_EPOCH)?
         .collect::<Result<_, _>>()?;
     let arrived: HashSet<&str> = epochs
         .iter()
@@ -319,7 +320,9 @@ pub fn open_increments(view: &View) -> Result<OpenIncrements, ChecksError> {
         .map(|e| e.id.as_str())
         .collect();
     let created: HashMap<String, Option<String>> =
-        created_stamps(view, "DesignEpoch")?.into_iter().collect();
+        created_stamps(view, names::record::DESIGN_EPOCH)?
+            .into_iter()
+            .collect();
     let mut open: Vec<(Option<&str>, &Record)> = epochs
         .iter()
         .filter(|e| status(e) == Some("planned"))
@@ -419,8 +422,8 @@ pub fn open_increments(view: &View) -> Result<OpenIncrements, ChecksError> {
             changes_since_it_moved,
             or_more,
             why_never,
-            precedes: out_of(view, id, "PRECEDES")?.len(),
-            preceded_by: into(view, id, "PRECEDES")?.len(),
+            precedes: out_of(view, id, names::link::PRECEDES)?.len(),
+            preceded_by: into(view, id, names::link::PRECEDES)?.len(),
         });
     }
     Ok(report)
@@ -435,26 +438,26 @@ fn scheduled_now(
 ) -> Result<(usize, usize, usize, Vec<(String, String)>), ChecksError> {
     let mut items = Vec::new();
     let (mut delivered, mut withdrawn) = (0, 0);
-    for l in into(view, epoch_id, "SCHEDULED_FOR")? {
+    for l in into(view, epoch_id, names::link::SCHEDULED_FOR)? {
         let Some(item) = record_by_id(view, &l.from)? else {
             continue;
         };
         let question_status = || -> Result<String, ChecksError> {
             Ok(view
-                .record("Question", &l.from)?
+                .record(names::record::QUESTION, &l.from)?
                 .and_then(|q| text(&q.properties, "status").map(str::to_string))
                 .unwrap_or_else(|| "asked".to_string()))
         };
         let is_delivered = match item.record_type.as_str() {
-            "Requirement" => requirement_is_delivered(view, &l.from)?,
-            "Capability" => {
+            names::record::REQUIREMENT => requirement_is_delivered(view, &l.from)?,
+            names::record::CAPABILITY => {
                 checked_somewhere(view, &l.from)?
                     && (view
-                        .record("Capability", &l.from)?
+                        .record(names::record::CAPABILITY, &l.from)?
                         .is_some_and(|c| text(&c.properties, "delivery") == Some("model"))
                         || capability_is_realized(view, &l.from)?)
             }
-            "Question" => question_status()? == "answered",
+            names::record::QUESTION => question_status()? == "answered",
             _ => false,
         };
         // reflow2 tells an undelivered item pointed only elsewhere (deferred) or nowhere (discontinued) from one
@@ -462,7 +465,7 @@ fn scheduled_now(
         // here, so only a withdrawn question is discontinued.
         if is_delivered {
             delivered += 1;
-        } else if item.record_type == "Question" && question_status()? == "withdrawn" {
+        } else if item.record_type == names::record::QUESTION && question_status()? == "withdrawn" {
             withdrawn += 1;
         }
         items.push((item.record_type, l.from));
@@ -478,7 +481,7 @@ fn overtaken_by(
     let mut seen: HashSet<String> = HashSet::from([start.to_string()]);
     let mut queue: VecDeque<String> = VecDeque::from([start.to_string()]);
     while let Some(at) = queue.pop_front() {
-        let mut later: Vec<String> = out_of(view, &at, "PRECEDES")?
+        let mut later: Vec<String> = out_of(view, &at, names::link::PRECEDES)?
             .into_iter()
             .map(|l| l.to)
             .collect();
@@ -499,7 +502,7 @@ fn overtaken_by(
 fn changes_by_recency(view: &View) -> Result<ChangeOrder, ChecksError> {
     let mut timed: Vec<(String, String)> = Vec::new();
     let mut untimed: Vec<String> = Vec::new();
-    for (id, created) in created_stamps(view, "ChangeEvent")? {
+    for (id, created) in created_stamps(view, names::record::CHANGE_EVENT)? {
         match created {
             Some(at) => timed.push((at, id)),
             None => untimed.push(id),
@@ -523,12 +526,12 @@ fn changes_by_recency(view: &View) -> Result<ChangeOrder, ChecksError> {
 
 fn what_moves(view: &View, item_type: &str, item_id: &str) -> Result<Vec<String>, ChecksError> {
     let mut watched = vec![item_id.to_string()];
-    for file in into(view, item_id, "REALIZES")? {
+    for file in into(view, item_id, names::link::REALIZES)? {
         watched.push(file.from);
     }
-    if item_type == "Requirement" {
-        for by in into(view, item_id, "SATISFIES")? {
-            for file in into(view, &by.from, "REALIZES")? {
+    if item_type == names::record::REQUIREMENT {
+        for by in into(view, item_id, names::link::SATISFIES)? {
+            for file in into(view, &by.from, names::link::REALIZES)? {
                 watched.push(file.from);
             }
             watched.push(by.from);
@@ -542,7 +545,7 @@ fn last_change_naming(
     order: &ChangeOrder,
     id: &str,
 ) -> Result<Option<(usize, bool)>, ChecksError> {
-    Ok(into(view, id, "CHANGED")?
+    Ok(into(view, id, names::link::CHANGED)?
         .iter()
         .filter_map(|l| order.after.get(&l.from).copied())
         .min())

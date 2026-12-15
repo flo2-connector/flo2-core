@@ -8,6 +8,7 @@ use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
+use schema::names;
 
 /// The interface-pairing check.
 #[derive(Debug)]
@@ -35,12 +36,12 @@ impl Check for InterfacePairing {
             return Ok(Ran::Findings(Vec::new()));
         }
         let mut found = Vec::new();
-        for iface in live_records(view, views, "Interface")? {
+        for iface in live_records(view, views, names::record::INTERFACE)? {
             if text(&iface.properties, "designation") == Some("required") {
                 continue;
             }
-            let providers = into(view, &iface.id, "PROVIDES")?.len();
-            let consumers = into(view, &iface.id, "CONSUMES")?.len();
+            let providers = into(view, &iface.id, names::link::PROVIDES)?.len();
+            let consumers = into(view, &iface.id, names::link::CONSUMES)?.len();
             let name = name_of(&iface);
             if providers == 0 && consumers > 0 {
                 found.push(Finding::new(

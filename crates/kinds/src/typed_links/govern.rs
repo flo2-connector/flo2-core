@@ -7,6 +7,7 @@
 //! else's name, and the acting agent beside the person, are the unit's registered rules: they run at the link's put,
 //! as reflow2's run at its one link write.
 
+use schema::names;
 use serde::{Deserialize, Serialize};
 
 use graph::{Batch, ById, GraphError, Link, Reader};
@@ -19,7 +20,7 @@ use crate::common::resolve::{Unresolved, resolve};
 use crate::{Refused, checked};
 
 /// The link from a record to the ruling that shapes it.
-pub const GOVERNED_BY: &str = "GOVERNED_BY";
+pub const GOVERNED_BY: &str = names::link::GOVERNED_BY;
 
 /// `governed_by`'s arguments (reflow2's `GovernedByReq`, whose name a refusal of arguments that are not an object
 /// gives).
@@ -104,11 +105,13 @@ enum Effect {
 }
 
 fn effect(batch: &Batch, ruling: &str) -> Result<Effect, GraphError> {
-    if batch.record("Decision", ruling)?.is_some() {
-        return Ok(match prior_status(batch, "Decision", ruling)? {
-            Some(s) if s == "accepted" => Effect::InForce,
-            status => Effect::NotYet(status),
-        });
+    if batch.record(names::record::DECISION, ruling)?.is_some() {
+        return Ok(
+            match prior_status(batch, names::record::DECISION, ruling)? {
+                Some(s) if s == "accepted" => Effect::InForce,
+                status => Effect::NotYet(status),
+            },
+        );
     }
     Ok(Effect::Never(match batch.record_by_id(ruling)? {
         ById::One(r) => Some(r.record_type),
@@ -161,8 +164,8 @@ pub fn governed_by(batch: &mut Batch, args: GovernedBy) -> Result<Governed, Refu
             "the GOVERNED_BY from '{from}' to '{to}' was not stored"
         ))
     })?;
-    let settled =
-        to_type == "Decision" && prior_status(batch, &to_type, to)?.as_deref() == Some("accepted");
+    let settled = to_type == names::record::DECISION
+        && prior_status(batch, &to_type, to)?.as_deref() == Some("accepted");
     let hits: Vec<OpenProse> = if settled {
         batch
             .record(&from_type, from)?
@@ -220,7 +223,11 @@ pub fn authored_by(batch: &mut Batch, args: AuthoredBy) -> Result<Link, Refused>
         args.acted_at.as_deref(),
     ))?;
     batch
-        .link("AUTHORED_BY", &args.from_id, &args.contributor_id)?
+        .link(
+            names::link::AUTHORED_BY,
+            &args.from_id,
+            &args.contributor_id,
+        )?
         .ok_or_else(|| {
             Refused::Failure(format!(
                 "the AUTHORED_BY from '{}' to '{}' was not stored",

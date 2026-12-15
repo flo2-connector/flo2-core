@@ -8,6 +8,7 @@
 //! `graph`, `kinds`, `exchange` and `checks` each read them; before build 5 step 7 `graph` and `exchange` each held a
 //! copy of the widening and of the reference reader, and `kinds` and `exchange` each a copy of the file hint.
 
+use crate::names;
 use std::collections::BTreeMap;
 
 use crate::{EndMatch, Ends, Properties, PropertyDef, Schema, Value, ValueKind};
@@ -46,7 +47,11 @@ pub fn declared_refs(
 }
 
 /// The types a file may realize (reflow2's `REALIZES_TARGETS`).
-pub const REALIZES_TARGETS: &[&str] = &["Capability", "Component", "Interface"];
+pub const REALIZES_TARGETS: &[&str] = &[
+    names::record::CAPABILITY,
+    names::record::COMPONENT,
+    names::record::INTERFACE,
+];
 
 /// For a target a file may not realize, the link that says what was meant; `None` for the three it may (reflow2's
 /// `realizes_target_hint`).
@@ -55,13 +60,13 @@ pub fn realizes_target_hint(target_type: &str) -> Option<String> {
         return None;
     }
     Some(match target_type {
-        "Verification" => {
+        names::record::VERIFICATION => {
             "a file that IS a check IMPLEMENTS it (link_artifact draws that for a Verification)".to_string()
         }
-        "ChangeEvent" => "a file does not realize a change — the change records the files it touched with CHANGED \
+        names::record::CHANGE_EVENT => "a file does not realize a change — the change records the files it touched with CHANGED \
                           (change → artifact; add_change_event's `affected`)"
             .to_string(),
-        "Requirement" => "a file does not realize a requirement — code REALIZES the Capability that SATISFIES it, \
+        names::record::REQUIREMENT => "a file does not realize a requirement — code REALIZES the Capability that SATISFIES it, \
                           and a test IMPLEMENTS a Verification that VERIFIES it"
             .to_string(),
         other => format!(
@@ -73,7 +78,7 @@ pub fn realizes_target_hint(target_type: &str) -> Option<String> {
 
 /// For a check aimed at a type it may not verify, what it should have been (reflow2's `verifies_target_hint`).
 pub(crate) fn verifies_target_hint(schema: &Schema, to_type: &str) -> Option<String> {
-    let def = schema.link_type("VERIFIES")?;
+    let def = schema.link_type(names::link::VERIFIES)?;
     if def.to.accepts(to_type) {
         return None;
     }
@@ -85,9 +90,9 @@ pub(crate) fn verifies_target_hint(schema: &Schema, to_type: &str) -> Option<Str
     may.dedup();
     let may = may.join(", ");
     Some(match to_type {
-        "Decision" => "a check on a ruling is GOVERNED_BY the Decision (governed_by) rather than a VERIFIES of it"
+        names::record::DECISION => "a check on a ruling is GOVERNED_BY the Decision (governed_by) rather than a VERIFIES of it"
             .to_string(),
-        "Project" => format!(
+        names::record::PROJECT => format!(
             "a check on the whole design is evidence for something in it — VERIFIES the Requirement or Capability it \
              actually checks (a check verifies only {may})"
         ),
@@ -107,8 +112,8 @@ pub fn named_replacement(
     to_type: &str,
 ) -> Option<String> {
     match link_type {
-        "REALIZES" => realizes_target_hint(to_type),
-        "VERIFIES" => verifies_target_hint(schema, to_type),
+        names::link::REALIZES => realizes_target_hint(to_type),
+        names::link::VERIFIES => verifies_target_hint(schema, to_type),
         _ => None,
     }
 }

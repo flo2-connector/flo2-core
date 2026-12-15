@@ -3,6 +3,7 @@
 //! names nothing, or names a record that is not a DesignEpoch or a Release. The reply is not held to a size, as
 //! reflow2's is not.
 
+use schema::names;
 use serde_json::Value;
 
 use checks::reports::arrival::arrival_delta as delta_of;
@@ -25,7 +26,10 @@ pub fn arrival_delta(given: &Given<'_>, view: &graph::View) -> Answer {
         Ok(None) => return Answer::BadArguments(not_found("*", target_id)),
         Err(e) => return Answer::Failure(e.to_string()),
     };
-    if !matches!(target_type.as_str(), "DesignEpoch" | "Release") {
+    if !matches!(
+        target_type.as_str(),
+        names::record::DESIGN_EPOCH | names::record::RELEASE
+    ) {
         return Answer::BadArguments(format!(
             "Validation error on {target_type}.arrival_delta: '{target_id}' is a {target_type}; a schedule arrives \
              at a moment, so ask this of a DesignEpoch or a Release."

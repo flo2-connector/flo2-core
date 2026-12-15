@@ -9,6 +9,7 @@
 //! none of the link's properties it is not given (the owner's word of 2026-12-13; interface 10, rule 7 and
 //! section 8).
 
+use schema::names;
 use std::collections::BTreeSet;
 
 use super::budget::{self, Verdict};
@@ -90,7 +91,7 @@ impl Breach {
 /// Everything recorded broken and not closed, most recently recorded first (reflow2's `breaches_not_closed`).
 fn breaches(view: &graph::View, views: &views::Views) -> Result<Vec<Breach>, ChecksError> {
     let mut out = Vec::new();
-    for fact in live_records(view, views, "TemporalFact")? {
+    for fact in live_records(view, views, names::record::TEMPORAL_FACT)? {
         let prop = |k: &str| text(&fact.properties, k).map(str::to_string);
         if prop("fact_type").as_deref() != Some("defect") {
             continue;
@@ -114,7 +115,7 @@ fn breaches(view: &graph::View, views: &views::Views) -> Result<Vec<Breach>, Che
             affected,
         ));
     }
-    for c in live_records(view, views, "Constraint")? {
+    for c in live_records(view, views, names::record::CONSTRAINT)? {
         if is_parked(view, &c.id)? {
             continue;
         }
@@ -157,7 +158,7 @@ fn breaches(view: &graph::View, views: &views::Views) -> Result<Vec<Breach>, Che
                 ));
             }
         }
-        for l in into(view, &c.id, "VIOLATES")? {
+        for l in into(view, &c.id, names::link::VIOLATES)? {
             let evidence = text(&l.properties, "evidence")
                 .filter(|s| !s.is_empty())
                 .map(|s| format!(": {s}"))
@@ -174,8 +175,8 @@ fn breaches(view: &graph::View, views: &views::Views) -> Result<Vec<Breach>, Che
             ));
         }
     }
-    for rule in live_records(view, views, "EnvironmentRule")? {
-        for l in into(view, &rule.id, "VIOLATES_RULE")? {
+    for rule in live_records(view, views, names::record::ENVIRONMENT_RULE)? {
+        for l in into(view, &rule.id, names::link::VIOLATES_RULE)? {
             let p = |k: &str| text(&l.properties, k);
             if p("status") != Some("rejected") || p("resolved_at").is_some_and(|s| !s.is_empty()) {
                 continue;

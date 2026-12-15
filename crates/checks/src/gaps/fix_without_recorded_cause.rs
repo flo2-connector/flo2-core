@@ -12,6 +12,7 @@ use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
 use graph::Value;
+use schema::names;
 
 /// The fix-without-a-cause check.
 #[derive(Debug)]
@@ -36,12 +37,12 @@ impl Check for FixWithoutRecordedCause {
         let mut mislabelled: Vec<String> = Vec::new();
         let mut total = 0usize;
         let mut parked = 0usize;
-        for ev in live_records(view, views, "ChangeEvent")? {
+        for ev in live_records(view, views, names::record::CHANGE_EVENT)? {
             let change_type = text(&ev.properties, "change_type").unwrap_or("");
             if change_type != "defect_fix" && change_type != "test_failure_fix" {
                 continue;
             }
-            let is_acceptance = out_of(view, &ev.id, "CHANGED")?.iter().any(|l| {
+            let is_acceptance = out_of(view, &ev.id, names::link::CHANGED)?.iter().any(|l| {
                 l.properties
                     .get("accepted_baseline")
                     .and_then(Value::as_bool)
@@ -54,12 +55,12 @@ impl Check for FixWithoutRecordedCause {
                 parked += 1;
                 continue;
             }
-            let on_a_cause = !into(view, &ev.id, "CAUSES")?.is_empty()
-                || !out_of(view, &ev.id, "CAUSES")?.is_empty();
+            let on_a_cause = !into(view, &ev.id, names::link::CAUSES)?.is_empty()
+                || !out_of(view, &ev.id, names::link::CAUSES)?.is_empty();
             if on_a_cause {
                 continue;
             }
-            if !out_of(view, &ev.id, "INVALIDATES")?.is_empty() {
+            if !out_of(view, &ev.id, names::link::INVALIDATES)?.is_empty() {
                 continue;
             }
             if is_acceptance {

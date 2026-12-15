@@ -18,6 +18,7 @@ use super::{Category, Defect, DefectCheck, Severity};
 use crate::check::{ChecksError, Reading};
 use crate::gaps::common::text;
 use crate::shared::{is_a_statement, takes_part_in_reasoning};
+use schema::names;
 
 /// The contradiction check.
 #[derive(Debug)]
@@ -40,7 +41,7 @@ impl DefectCheck for Contradiction {
                 .is_some_and(|n| matches!(status(&n), Some("rejected" | "superseded"))))
         };
         let mut found = Vec::new();
-        for e in links_from_held(view, index, "CONTRADICTS")? {
+        for e in links_from_held(view, index, names::link::CONTRADICTS)? {
             if e.from == e.to {
                 found.push(Defect::new(
                     Category::Contradiction,

@@ -12,6 +12,7 @@
 //! unit's hand-off ([`crate::requirement::handoff`]).
 
 use graph::{Batch, Properties, Reader as _, Record, Value, View};
+use schema::names;
 use serde::Deserialize;
 use views::{Views, ViewsError};
 
@@ -43,7 +44,7 @@ pub fn send(
     let sent = record_sent(batch, &args)?;
     let reference = record_where_it_went(batch, this_design, &args, &sent)?;
     batch.put_link(
-        "GOVERNED_BY",
+        names::link::GOVERNED_BY,
         crate::typed_links::RESOURCE,
         &reference,
         DECISION,
@@ -54,14 +55,14 @@ pub fn send(
 }
 
 /// The record type of a decision.
-pub const DECISION: &str = "Decision";
+pub const DECISION: &str = names::record::DECISION;
 
 pub mod acknowledge;
 pub mod add;
 pub use add::{AddDecision, DecisionAdded, add, landing_hint};
 
 /// The link an accepted decision withdraws a record with.
-pub const OBSOLETES: &str = "OBSOLETES";
+pub const OBSOLETES: &str = names::link::OBSOLETES;
 
 /// Whether an accepted decision has withdrawn the record `id`, as of `view`'s commit.
 pub fn discontinued(views: &Views, view: &View, id: &str) -> Result<bool, ViewsError> {

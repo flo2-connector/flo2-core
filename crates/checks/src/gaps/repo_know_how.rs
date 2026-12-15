@@ -14,6 +14,7 @@ use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
 use graph::Value;
+use schema::names;
 
 /// The repository know-how check.
 #[derive(Debug)]
@@ -40,7 +41,7 @@ impl Check for RepoKnowHow {
         let mut found = Vec::new();
         let mut undelivered: Vec<String> = Vec::new();
         let mut conventions = 0usize;
-        for r in live_records(view, views, "DesignRule")? {
+        for r in live_records(view, views, names::record::DESIGN_RULE)? {
             if text(&r.properties, "category") != Some("convention") {
                 continue;
             }
@@ -85,11 +86,11 @@ impl Check for RepoKnowHow {
             ));
         }
 
-        let artifacts = live_records(view, views, "Artifact")?.len();
+        let artifacts = live_records(view, views, names::record::ARTIFACT)?.len();
         if artifacts < 5 || reading.shared.population(view, views)?.reasoning_only {
             return Ok(Ran::Findings(found));
         }
-        let mut projects: Vec<String> = live_records(view, views, "Project")?
+        let mut projects: Vec<String> = live_records(view, views, names::record::PROJECT)?
             .into_iter()
             .filter(|p| text(&p.properties, "mirror_of").is_none())
             .map(|p| p.id)
@@ -99,7 +100,7 @@ impl Check for RepoKnowHow {
             return Ok(Ran::Findings(found));
         }
         for pid in &projects {
-            for l in into(view, pid, "DOCUMENTS")? {
+            for l in into(view, pid, names::link::DOCUMENTS)? {
                 if text(&l.properties, "doc_kind") == Some("agent_instructions") {
                     return Ok(Ran::Findings(found));
                 }

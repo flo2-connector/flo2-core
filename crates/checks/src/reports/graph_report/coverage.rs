@@ -8,6 +8,7 @@
 //! step's rule instead, which needs the evaluator (detailed design 7, choice C1).
 
 use graph::{Reader as _, Value, View};
+use schema::names;
 use serde::Serialize;
 use views::Views;
 
@@ -97,7 +98,7 @@ fn certainty(properties: &graph::Properties) -> usize {
 /// The certainty of every requirement (reflow2's `requirement_certainty_breakdown`).
 pub(crate) fn requirement_certainty(view: &View) -> Result<CertaintyBreakdown, ChecksError> {
     let mut n = [0usize; 4];
-    for r in view.records_of_type("Requirement")? {
+    for r in view.records_of_type(names::record::REQUIREMENT)? {
         n[certainty(&r?.properties)] += 1;
     }
     Ok(CertaintyBreakdown {
@@ -111,11 +112,11 @@ pub(crate) fn requirement_certainty(view: &View) -> Result<CertaintyBreakdown, C
 /// Whether a passing check verifies the record and a file implements that check (reflow2's
 /// `has_runnable_passing_verification`).
 fn has_runnable_passing_verification(view: &View, id: &str) -> Result<bool, ChecksError> {
-    for l in into(view, id, "VERIFIES")? {
+    for l in into(view, id, names::link::VERIFIES)? {
         let passing = view
-            .record("Verification", &l.from)?
+            .record(names::record::VERIFICATION, &l.from)?
             .is_some_and(|v| text(&v.properties, "status") == Some("passing"));
-        if passing && !into(view, &l.from, "IMPLEMENTS")?.is_empty() {
+        if passing && !into(view, &l.from, names::link::IMPLEMENTS)?.is_empty() {
             return Ok(true);
         }
     }
@@ -132,7 +133,7 @@ pub(crate) fn verification_coverage(view: &View) -> Result<VerificationCoverage,
         artifacts: 0,
         artifacts_verified: 0,
     };
-    for cap in view.records_of_type("Capability")? {
+    for cap in view.records_of_type(names::record::CAPABILITY)? {
         let cap = cap?;
         v.capabilities += 1;
         if has_passing_verification(view, &cap.id)? {
@@ -142,14 +143,14 @@ pub(crate) fn verification_coverage(view: &View) -> Result<VerificationCoverage,
             }
             continue;
         }
-        for l in out_of(view, &cap.id, "ALLOCATED_TO")? {
+        for l in out_of(view, &cap.id, names::link::ALLOCATED_TO)? {
             if has_passing_verification(view, &l.to)? {
                 v.capabilities_component_verified += 1;
                 break;
             }
         }
     }
-    for art in view.records_of_type("Artifact")? {
+    for art in view.records_of_type(names::record::ARTIFACT)? {
         let art = art?;
         v.artifacts += 1;
         if has_passing_verification(view, &art.id)? {
@@ -162,9 +163,9 @@ pub(crate) fn verification_coverage(view: &View) -> Result<VerificationCoverage,
 /// Whether a component the capability is allocated to is marked realized or verified (reflow2's
 /// `owner_claims_built`).
 fn owner_claims_built(view: &View, cap: &str) -> Result<bool, ChecksError> {
-    for l in out_of(view, cap, "ALLOCATED_TO")? {
+    for l in out_of(view, cap, names::link::ALLOCATED_TO)? {
         if view
-            .record("Component", &l.to)?
+            .record(names::record::COMPONENT, &l.to)?
             .is_some_and(|c| matches!(text(&c.properties, "status"), Some("realized" | "verified")))
         {
             return Ok(true);
@@ -180,7 +181,7 @@ pub(crate) fn realization_coverage(view: &View) -> Result<RealizationCoverage, C
         realized: 0,
         built_but_unmodelled: 0,
     };
-    for cap in view.records_of_type("Capability")? {
+    for cap in view.records_of_type(names::record::CAPABILITY)? {
         let cap = cap?;
         c.capabilities += 1;
         if capability_is_realized(view, &cap.id)? {
@@ -210,14 +211,14 @@ pub(crate) fn delivery_coverage(
         partially_satisfied: 0,
         satisfied_only_by_discontinued: 0,
     };
-    for req in view.records_of_type("Requirement")? {
+    for req in view.records_of_type(names::record::REQUIREMENT)? {
         let req = req?;
         if text(&req.properties, "status").unwrap_or("proposed") == "dropped" {
             continue;
         }
         d.requirements += 1;
         let mut satisfiers: Vec<String> = Vec::new();
-        for l in into(view, &req.id, "SATISFIES")? {
+        for l in into(view, &req.id, names::link::SATISFIES)? {
             if views.is_withdrawn(view, &l.from)? {
                 d.satisfied_only_by_discontinued += 1;
                 continue;

@@ -39,6 +39,7 @@ pub mod owed;
 pub mod recency;
 pub mod repair;
 
+use schema::names;
 use std::collections::{BTreeSet, HashSet};
 
 use graph::{Reader, View};
@@ -327,7 +328,7 @@ fn section<T>(
 
 /// The records a contributor owns: each with an OWNED_BY link to them (reflow2's `owned_by_contributor`).
 fn owned_by_contributor(view: &View, id: &str) -> Result<BTreeSet<String>, ChecksError> {
-    Ok(into(view, id, "OWNED_BY")?
+    Ok(into(view, id, names::link::OWNED_BY)?
         .into_iter()
         .map(|l| l.from)
         .collect())
@@ -341,7 +342,7 @@ pub fn loop_status_for(
     until: Until,
 ) -> Result<LoopStatus, LoopStatusError> {
     if let Some(id) = contributor
-        && view.record("Contributor", id)?.is_none()
+        && view.record(names::record::CONTRIBUTOR, id)?.is_none()
     {
         return Err(LoopStatusError::NoSuchContributor(id.to_string()));
     }
@@ -373,12 +374,12 @@ pub fn loop_status_for(
         None => BTreeSet::new(),
     };
     let mut assigned_decisions = Vec::new();
-    for dec in view.records_of_type("Decision")? {
+    for dec in view.records_of_type(names::record::DECISION)? {
         let dec = dec?;
         if text(&dec.properties, "status") != Some("proposed") {
             continue;
         }
-        for l in out_of(view, &dec.id, "AUTHORED_BY")? {
+        for l in out_of(view, &dec.id, names::link::AUTHORED_BY)? {
             if !link_has_role(&l, "approver") {
                 continue;
             }
@@ -394,7 +395,7 @@ pub fn loop_status_for(
     }
     let unsettled_assigned_decisions = assigned_decisions.len();
     let mut unproven_capabilities = 0usize;
-    for cap in view.records_of_type("Capability")? {
+    for cap in view.records_of_type(names::record::CAPABILITY)? {
         let cap = cap?;
         let claims_built = matches!(
             text(&cap.properties, "status"),
@@ -405,7 +406,7 @@ pub fn loop_status_for(
         }
     }
     let mut undispositioned_drift = 0usize;
-    for d in view.records_of_type("DriftEvent")? {
+    for d in view.records_of_type(names::record::DRIFT_EVENT)? {
         let d = d?;
         if !d
             .properties
@@ -441,7 +442,7 @@ pub fn loop_status_for(
         Ok(Ok(confirm::unexamined(view)?))
     })?;
     let reasoning = section(&mut not_computed, &SECTION_REASONING, view, until, || {
-        let steps = view.records_of_type("Inference")?.count();
+        let steps = view.records_of_type(names::record::INFERENCE)?.count();
         Ok(Ok((steps > 0).then_some(ReasoningReading {
             steps,
             note: REASONING_NOTE,
@@ -471,7 +472,7 @@ pub fn loop_status_for(
         let answered_with_open_gap = questions.iter().filter(|q| q.status == "answered").count();
         let mut answered_naming_their_record = 0usize;
         for q in questions.iter().filter(|q| q.status == "answered") {
-            if !into(view, &q.question_id, "ANSWERS")?.is_empty() {
+            if !into(view, &q.question_id, names::link::ANSWERS)?.is_empty() {
                 answered_naming_their_record += 1;
             }
         }

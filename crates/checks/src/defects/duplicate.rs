@@ -7,6 +7,7 @@
 //! `survivor_reading`, `provenance_rank`, `is_withdrawn_status`, `settled_rank`, `priority_rank`), with its words.
 //! Only the order of the pair is carried: the merge it recommends belongs to the repair, which no kept tool does.
 
+use schema::names;
 use std::collections::BTreeMap;
 
 use graph::{Reader as _, Value, View};
@@ -35,7 +36,7 @@ impl DefectCheck for Duplicate {
         let index = reading.shared.index(view)?;
         let equivalent = equivalent_pairs(view)?;
         let mut found = Vec::new();
-        for e in links_from_held(view, index, "DUPLICATES")? {
+        for e in links_from_held(view, index, names::link::DUPLICATES)? {
             if text(&e.properties, "basis") != Some("asserted") {
                 continue;
             }
@@ -120,13 +121,13 @@ fn survivor_reading(
     let mut connections = 0;
     for l in view.links_out(id, None)? {
         let l = l?;
-        if l.link_type != "DUPLICATES" && l.to != other {
+        if l.link_type != names::link::DUPLICATES && l.to != other {
             connections += 1;
         }
     }
     for l in view.links_in(id, None)? {
         let l = l?;
-        if l.link_type != "DUPLICATES" && l.from != other {
+        if l.link_type != names::link::DUPLICATES && l.from != other {
             connections += 1;
         }
     }

@@ -14,6 +14,7 @@ use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records, takes_part_in_reasoning};
 use graph::Reader;
+use schema::names;
 
 /// The unlinked-intent check.
 #[derive(Debug)]
@@ -27,7 +28,11 @@ fn linked(view: &graph::View, id: &str) -> Result<bool, ChecksError> {
     if has_review_relation(view, id)? {
         return Ok(true);
     }
-    for t in ["DECOMPOSES", "GOVERNED_BY", "EQUIVALENT_TO"] {
+    for t in [
+        names::link::DECOMPOSES,
+        names::link::GOVERNED_BY,
+        names::link::EQUIVALENT_TO,
+    ] {
         if linked_either_way(view, id, t)? {
             return Ok(true);
         }
@@ -39,7 +44,7 @@ fn linked(view: &graph::View, id: &str) -> Result<bool, ChecksError> {
 /// reads them (reflow2's `unlinked_intent`).
 fn unlinked(view: &graph::View) -> Result<Vec<String>, ChecksError> {
     let mut out = Vec::new();
-    for r in view.records_of_type("Requirement")? {
+    for r in view.records_of_type(names::record::REQUIREMENT)? {
         let r = r?;
         if matches!(text(&r.properties, "status"), Some("dropped" | "met")) {
             continue;
@@ -55,7 +60,7 @@ fn unlinked(view: &graph::View) -> Result<Vec<String>, ChecksError> {
             out.push(r.id);
         }
     }
-    for d in view.records_of_type("Decision")? {
+    for d in view.records_of_type(names::record::DECISION)? {
         let d = d?;
         if text(&d.properties, "status") != Some("accepted") {
             continue;
@@ -89,11 +94,11 @@ impl Check for UnlinkedIntent {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
-        let mut total = live_records(view, views, "Requirement")?
+        let mut total = live_records(view, views, names::record::REQUIREMENT)?
             .iter()
             .filter(|r| !matches!(text(&r.properties, "status"), Some("dropped" | "met")))
             .count();
-        total += live_records(view, views, "Decision")?
+        total += live_records(view, views, names::record::DECISION)?
             .iter()
             .filter(|d| text(&d.properties, "status") == Some("accepted"))
             .count();

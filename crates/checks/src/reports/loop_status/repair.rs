@@ -7,6 +7,7 @@
 //! it does (interface 10, rule 7 and section 8).
 
 use graph::{Reader, View};
+use schema::names;
 use serde::Serialize;
 use views::Views;
 
@@ -27,7 +28,7 @@ pub(crate) fn fixes_answering_nothing(
     views: &Views,
 ) -> Result<Vec<String>, ChecksError> {
     let mut out = Vec::new();
-    for ev in live_records(view, views, "ChangeEvent")? {
+    for ev in live_records(view, views, names::record::CHANGE_EVENT)? {
         let change_type = text(&ev.properties, "change_type").unwrap_or("");
         if !REPAIR_CHANGE_TYPES.contains(&change_type) {
             continue;
@@ -43,7 +44,7 @@ pub(crate) fn fixes_answering_nothing(
         let (mut accepted, mut answers) = (false, false);
         for l in view.links_out(&ev.id, None)? {
             let l = l?;
-            if l.link_type == "CHANGED"
+            if l.link_type == names::link::CHANGED
                 && l.properties
                     .get("accepted_baseline")
                     .and_then(graph::Value::as_bool)
@@ -51,7 +52,7 @@ pub(crate) fn fixes_answering_nothing(
             {
                 accepted = true;
             }
-            if l.link_type == "INVALIDATES" {
+            if l.link_type == names::link::INVALIDATES {
                 answers = true;
             }
         }
@@ -76,7 +77,7 @@ impl RepairLine {
     /// The two counts over the live repairs.
     pub fn of(view: &View, views: &Views) -> Result<Self, ChecksError> {
         let mut line = Self::default();
-        for ev in live_records(view, views, "ChangeEvent")? {
+        for ev in live_records(view, views, names::record::CHANGE_EVENT)? {
             let change_type = text(&ev.properties, "change_type").unwrap_or_default();
             if !REPAIR_CHANGE_TYPES.contains(&change_type) {
                 continue;

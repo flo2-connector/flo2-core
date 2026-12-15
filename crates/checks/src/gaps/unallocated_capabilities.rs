@@ -8,6 +8,7 @@ use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
+use schema::names;
 
 /// The unallocated-capabilities check.
 #[derive(Debug)]
@@ -33,9 +34,9 @@ impl Check for UnallocatedCapabilities {
             return Ok(Ran::Findings(Vec::new()));
         }
         let mut found = Vec::new();
-        for cap in live_records(view, views, "Capability")? {
-            if !out_of(view, &cap.id, "ALLOCATED_TO")?.is_empty()
-                || !out_of(view, &cap.id, "PART_OF_FLOW")?.is_empty()
+        for cap in live_records(view, views, names::record::CAPABILITY)? {
+            if !out_of(view, &cap.id, names::link::ALLOCATED_TO)?.is_empty()
+                || !out_of(view, &cap.id, names::link::PART_OF_FLOW)?.is_empty()
             {
                 continue;
             }

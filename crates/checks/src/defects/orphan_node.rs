@@ -10,6 +10,7 @@
 //! with its words. The repair names the parking route in the words `detect_gaps` gives it.
 
 use graph::{Reader as _, Value};
+use schema::names;
 
 use super::dangling_reference::naming_nothing;
 use super::{Category, Defect, DefectCheck, Severity};
@@ -22,13 +23,23 @@ use crate::reports::gaps::parks_route;
 pub(crate) struct OrphanNode;
 
 /// The links that record a file's history, not what it is for.
-const ARTIFACT_BOOKKEEPING: &[&str] = &["INCLUDES", "CHANGED", "YIELDED", "AT_EPOCH"];
+const ARTIFACT_BOOKKEEPING: &[&str] = &[
+    names::link::INCLUDES,
+    names::link::CHANGED,
+    names::link::YIELDED,
+    names::link::AT_EPOCH,
+];
 
 /// The types the gap checks ask about when unlinked, instead.
-const DETECT_ASKS_INSTEAD: &[&str] = &["Requirement", "Capability", "Interface"];
+const DETECT_ASKS_INSTEAD: &[&str] = &[
+    names::record::REQUIREMENT,
+    names::record::CAPABILITY,
+    names::record::INTERFACE,
+];
 
 /// The types for which being unattached is a resting state.
-const UNATTACHED_IS_A_RESTING_STATE: &[&str] = &["Project", "DesignRule"];
+const UNATTACHED_IS_A_RESTING_STATE: &[&str] =
+    &[names::record::PROJECT, names::record::DESIGN_RULE];
 
 impl DefectCheck for OrphanNode {
     fn name(&self) -> &'static str {
@@ -43,7 +54,7 @@ impl DefectCheck for OrphanNode {
         let view = reading.view;
         let index = reading.shared.index(view)?;
         let mut found = Vec::new();
-        for art in view.records_of_type("Artifact")? {
+        for art in view.records_of_type(names::record::ARTIFACT)? {
             let art = art?;
             if is_parked(view, &art.id)? {
                 continue;
@@ -54,8 +65,8 @@ impl DefectCheck for OrphanNode {
                 .chain(view.links_in(&art.id, None)?)
             {
                 let l = l?;
-                let parks_claim =
-                    l.link_type == "GOVERNED_BY" && text(&l.properties, "ruling") == Some("parks");
+                let parks_claim = l.link_type == names::link::GOVERNED_BY
+                    && text(&l.properties, "ruling") == Some("parks");
                 if !parks_claim && !ARTIFACT_BOOKKEEPING.contains(&l.link_type.as_str()) {
                     attached = true;
                     break;
@@ -64,7 +75,7 @@ impl DefectCheck for OrphanNode {
             if !attached {
                 found.push(orphan(
                     &art.id,
-                    "Artifact",
+                    names::record::ARTIFACT,
                     "is attached to nothing — no edge says what it is for \
                      (REALIZES / DOCUMENTS / SPECIFIES / PRODUCES / SATISFIES); \
                      release, change, provenance and epoch links do not count",
@@ -73,7 +84,7 @@ impl DefectCheck for OrphanNode {
             }
         }
         for node_type in schema::the_schema().record_types() {
-            if node_type == "Artifact"
+            if node_type == names::record::ARTIFACT
                 || DETECT_ASKS_INSTEAD.contains(&node_type)
                 || UNATTACHED_IS_A_RESTING_STATE.contains(&node_type)
             {
@@ -110,47 +121,47 @@ impl DefectCheck for OrphanNode {
 /// The words and severity for a record of this type with no links (reflow2's `zero_degree_finding`).
 fn zero_degree_finding(node_type: &str, accepted: bool) -> (&'static str, Severity) {
     match node_type {
-        "Decision" if accepted => (
+        names::record::DECISION if accepted => (
             "is accepted but governs nothing — nothing links to it, so it shapes no part of the \
              design, cannot appear in any impact analysis, and if it is a disposition it can \
              never expire",
             Severity::Warning,
         ),
-        "Decision" => (
+        names::record::DECISION => (
             "has no links yet — a parked decision point, recorded but governing nothing",
             Severity::Info,
         ),
-        "Component" => (
+        names::record::COMPONENT => (
             "is attached to nothing — it holds no capability, provides and consumes no \
              interface, and sits in no containment, so it is a part of nothing",
             Severity::Warning,
         ),
-        "Verification" => (
+        names::record::VERIFICATION => (
             "checks nothing — no VERIFIES edge says what it is a check OF, so whatever it \
              reports is counted among the passing and credited to no capability",
             Severity::Warning,
         ),
-        "DesignEpoch" => (
+        names::record::DESIGN_EPOCH => (
             "is attached to nothing — no snapshot, change or node is recorded against it, so it \
              marks a moment in which, as far as the graph can tell, nothing happened",
             Severity::Info,
         ),
-        "TemporalFact" | "Snapshot" => (
+        names::record::TEMPORAL_FACT | names::record::SNAPSHOT => (
             "points at nothing that exists — its subject/target id resolves to no node and it \
              carries no edge either, so the record is about something the design no longer has",
             Severity::Info,
         ),
-        "Fragment" => (
+        names::record::FRAGMENT => (
             "is attached to nothing — nothing says which artifact or corpus it came from, so it \
              cannot be traced back to its source",
             Severity::Info,
         ),
-        "Question" | "ChangeEvent" | "DriftEvent" => (
+        names::record::QUESTION | names::record::CHANGE_EVENT | names::record::DRIFT_EVENT => (
             "is attached to nothing — this is a provenance record with nothing to be provenance \
              FOR, so it documents no part of the design",
             Severity::Info,
         ),
-        "Contributor" => (
+        names::record::CONTRIBUTOR => (
             "is attached to nothing — nobody owns, authors or approves anything through them, \
              so the design cannot say what this person is here for",
             Severity::Info,

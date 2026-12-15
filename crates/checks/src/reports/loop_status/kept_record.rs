@@ -11,6 +11,7 @@
 //! only the records' properties are read. Every Artifact is read, a withdrawn one included, as reflow2's scan
 //! reads them.
 
+use schema::names;
 use std::collections::{BTreeMap, HashMap};
 
 use graph::{Properties, Reader, Value, View};
@@ -61,7 +62,7 @@ fn location_path(location: &str) -> &str {
 /// Every Artifact by its location.
 pub(crate) fn artifacts_by_location(view: &View) -> Result<ByLocation, ChecksError> {
     let mut index: ByLocation = HashMap::new();
-    for a in view.records_of_type("Artifact")? {
+    for a in view.records_of_type(names::record::ARTIFACT)? {
         let a = a?;
         if let Some(theirs) = str_prop(&a.properties, "location") {
             index.entry(theirs.to_string()).or_default().push(a.id);
@@ -77,16 +78,16 @@ fn records_of_check(
     by_location: &mut Option<ByLocation>,
 ) -> Result<Vec<CheckRecord>, ChecksError> {
     let mut named: BTreeMap<String, ()> = BTreeMap::new();
-    for l in into(view, check_id, "DOCUMENTS")? {
+    for l in into(view, check_id, names::link::DOCUMENTS)? {
         named.insert(l.from, ());
     }
-    for l in out_of(view, check_id, "PRODUCES")? {
+    for l in out_of(view, check_id, names::link::PRODUCES)? {
         named.insert(l.to, ());
     }
     if let Some(loc) = str_prop(check, "location") {
         let mut found = false;
         for id in artifact_ids_in(loc) {
-            if view.record("Artifact", &id)?.is_some() {
+            if view.record(names::record::ARTIFACT, &id)?.is_some() {
                 named.insert(id, ());
                 found = true;
             }
@@ -110,7 +111,7 @@ fn records_of_check(
     }
     let mut out = Vec::with_capacity(named.len());
     for id in named.into_keys() {
-        let Some(a) = view.record("Artifact", &id)? else {
+        let Some(a) = view.record(names::record::ARTIFACT, &id)? else {
             continue;
         };
         out.push(CheckRecord {
@@ -123,8 +124,8 @@ fn records_of_check(
 }
 
 fn record_has_drifted(view: &View, artifact_id: &str) -> Result<bool, ChecksError> {
-    for l in into(view, artifact_id, "DEPENDS_ON")? {
-        let Some(d) = view.record("DriftEvent", &l.from)? else {
+    for l in into(view, artifact_id, names::link::DEPENDS_ON)? {
+        let Some(d) = view.record(names::record::DRIFT_EVENT, &l.from)? else {
             continue;
         };
         let resolved = d

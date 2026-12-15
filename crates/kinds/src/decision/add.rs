@@ -14,6 +14,7 @@
 //! named behind a gateway is the caller; here the signature rule refuses that at the signature's put, and since a
 //! refused call writes nothing, only the words differ ("on '{id}'"). That is reachable only when hosted (build 7).
 
+use schema::names;
 use serde::Deserialize;
 
 use graph::{Batch, GraphError, Properties, Reader, Record, Value};
@@ -225,17 +226,30 @@ pub fn landing_hint(
 /// Draw `artifact DOCUMENTS` the decision, keeping a stored `doc_kind` the entry leaves out (reflow2's core
 /// `documents`).
 fn documents(batch: &mut Batch, id: &str, d: &DocumentedBy) -> Result<(), Refused> {
-    if batch.record("Artifact", &d.artifact_id)?.is_none() {
-        return Err(Refused::Refusal(not_found("Artifact", &d.artifact_id)));
+    if batch
+        .record(names::record::ARTIFACT, &d.artifact_id)?
+        .is_none()
+    {
+        return Err(Refused::Refusal(not_found(
+            names::record::ARTIFACT,
+            &d.artifact_id,
+        )));
     }
     let mut props = batch
-        .link("DOCUMENTS", &d.artifact_id, id)?
+        .link(names::link::DOCUMENTS, &d.artifact_id, id)?
         .map(|l| l.properties)
         .unwrap_or_default();
     if let Some(k) = &d.doc_kind {
         props.insert("doc_kind".into(), Value::String(k.clone()));
     }
-    batch.put_link("DOCUMENTS", "Artifact", &d.artifact_id, DECISION, id, props)?;
+    batch.put_link(
+        names::link::DOCUMENTS,
+        names::record::ARTIFACT,
+        &d.artifact_id,
+        DECISION,
+        id,
+        props,
+    )?;
     Ok(())
 }
 
@@ -427,7 +441,9 @@ pub fn add(
         ))?;
     }
     for a in args.authored_by.iter().flatten() {
-        let present = batch.link("AUTHORED_BY", &id, &a.contributor_id)?.is_some();
+        let present = batch
+            .link(names::link::AUTHORED_BY, &id, &a.contributor_id)?
+            .is_some();
         checked(authored_by(
             batch,
             DECISION,
@@ -437,18 +453,20 @@ pub fn add(
             a.acted_at.as_deref(),
         ))?;
         if present {
-            drawn.found(&id, "AUTHORED_BY", &a.contributor_id);
+            drawn.found(&id, names::link::AUTHORED_BY, &a.contributor_id);
         } else {
-            drawn.drew(&id, "AUTHORED_BY", &a.contributor_id);
+            drawn.drew(&id, names::link::AUTHORED_BY, &a.contributor_id);
         }
     }
     for d in args.documented_by.iter().flatten() {
-        let present = batch.link("DOCUMENTS", &d.artifact_id, &id)?.is_some();
+        let present = batch
+            .link(names::link::DOCUMENTS, &d.artifact_id, &id)?
+            .is_some();
         documents(batch, &id, d)?;
         if present {
-            drawn.found(&d.artifact_id, "DOCUMENTS", &id);
+            drawn.found(&d.artifact_id, names::link::DOCUMENTS, &id);
         } else {
-            drawn.drew(&d.artifact_id, "DOCUMENTS", &id);
+            drawn.drew(&d.artifact_id, names::link::DOCUMENTS, &id);
         }
     }
     let kept = keep_the_choice(

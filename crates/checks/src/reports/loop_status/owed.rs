@@ -11,6 +11,7 @@
 //! `show_number`, `with_unit`, `input_moved`, `owed_computations`, `resting_on`). Every Artifact and Constraint is
 //! read, as reflow2's scan reads them, a withdrawn one included.
 
+use schema::names;
 use std::collections::{BTreeMap, VecDeque};
 
 use graph::{Link, Properties, Reader, Value, View};
@@ -108,7 +109,7 @@ fn number(p: &Properties, k: &str) -> Option<f64> {
 /// Whether the input a link names moved since the output used it.
 fn input_moved(view: &View, l: &Link) -> Result<Option<OwedBecause>, ChecksError> {
     let input = text(&l.properties, "input").map(str::to_string);
-    if let Some(q) = view.record("Constraint", &l.to)? {
+    if let Some(q) = view.record(names::record::CONSTRAINT, &l.to)? {
         let used = number(&l.properties, "value_used");
         let used_unit = text(&l.properties, "unit_used");
         let now = number(&q.properties, "limit");
@@ -126,7 +127,7 @@ fn input_moved(view: &View, l: &Link) -> Result<Option<OwedBecause>, ChecksError
         }
         return Ok(None);
     }
-    if let Some(a) = view.record("Artifact", &l.to)? {
+    if let Some(a) = view.record(names::record::ARTIFACT, &l.to)? {
         let used = text(&l.properties, "checksum_used");
         let now = text(&a.properties, "checksum");
         if used != now {
@@ -188,7 +189,7 @@ pub(crate) fn owed_computations(view: &View) -> Result<OwedReport, ChecksError> 
     }
     let mut computations = Vec::new();
     for (id, d) in &distance {
-        let n = view.record("Artifact", id)?;
+        let n = view.record(names::record::ARTIFACT, id)?;
         let props = n.as_ref().map(|n| &n.properties);
         computations.push(OwedComputation {
             artifact_id: id.clone(),
@@ -248,27 +249,27 @@ fn resting_on(
             Ok(())
         };
     let mut limit_sources: Vec<(String, String)> = Vec::new();
-    for c in view.records_of_type("Constraint")? {
+    for c in view.records_of_type(names::record::CONSTRAINT)? {
         let c = c?;
         if let Some(s) = text(&c.properties, "limit_source") {
             limit_sources.push((c.id.clone(), s.to_string()));
         }
     }
     for (out, d) in outputs {
-        for l in out_of(view, out, "DOCUMENTS")? {
+        for l in out_of(view, out, names::link::DOCUMENTS)? {
             if !outputs.contains_key(&l.to) {
                 note(&l.to, out, "documents", *d)?;
             }
         }
-        for l in out_of(view, out, "PREMISE_OF")? {
+        for l in out_of(view, out, names::link::PREMISE_OF)? {
             note(&l.to, out, "premise", *d)?;
         }
-        for l in into(view, out, "DEPENDS_ON")? {
+        for l in into(view, out, names::link::DEPENDS_ON)? {
             if !is_input_link(&l) && !inputs.contains_key(&l.from) {
                 note(&l.from, out, "depends_on", *d)?;
             }
         }
-        for l in into(view, out, "PRODUCES")? {
+        for l in into(view, out, names::link::PRODUCES)? {
             note(&l.from, out, "check_record", *d)?;
         }
         for (c, src) in &limit_sources {

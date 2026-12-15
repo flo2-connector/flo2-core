@@ -16,6 +16,7 @@
 //! Drawn from reflow2 0.105.0's `report.rs` (`what_next`, `WhatNext`, `RankedDecision`, `ShapingDecision`,
 //! `AssignedDecision`, `NO_AGENT_KNOWN`) and `graph.rs` (`edge_has_role`, `role_via`), with its words.
 
+use schema::names;
 use std::collections::{BTreeSet, HashSet};
 
 use graph::{Link, Reader, View};
@@ -70,7 +71,7 @@ pub(crate) fn link_has_role(link: &Link, role: &str) -> bool {
 
 /// The first author link of `decision_id` that names an approver, as reflow2 finds it.
 pub(crate) fn approver_link(view: &View, decision_id: &str) -> Result<Option<Link>, ChecksError> {
-    Ok(out_of(view, decision_id, "AUTHORED_BY")?
+    Ok(out_of(view, decision_id, names::link::AUTHORED_BY)?
         .into_iter()
         .find(|l| link_has_role(l, "approver")))
 }
@@ -136,7 +137,7 @@ fn is_withdrawn_decision(view: &View, views: &Views, id: &str) -> Result<bool, C
     if !views.is_withdrawn(view, id)? {
         return Ok(false);
     }
-    Ok(record_by_id(view, id)?.is_some_and(|r| r.record_type == "Decision"))
+    Ok(record_by_id(view, id)?.is_some_and(|r| r.record_type == names::record::DECISION))
 }
 
 /// Rank the open decisions into the four bands, `limit` of each (reflow2's `what_next`).
@@ -144,7 +145,7 @@ pub fn what_next(view: &View, views: &Views, limit: usize) -> Result<WhatNext, C
     let mut open: Vec<(String, String)> = Vec::new();
     let mut accepted: HashSet<String> = HashSet::new();
     let mut accepted_named: Vec<(String, String)> = Vec::new();
-    for record in view.records_of_type("Decision")? {
+    for record in view.records_of_type(names::record::DECISION)? {
         let dec = record?;
         if is_review(&dec.id) || views.is_withdrawn(view, &dec.id)? {
             continue;
@@ -163,7 +164,7 @@ pub fn what_next(view: &View, views: &Views, limit: usize) -> Result<WhatNext, C
     }
     accepted_named.sort();
     let mut settled_intent: HashSet<String> = HashSet::new();
-    for record in view.records_of_type("Requirement")? {
+    for record in view.records_of_type(names::record::REQUIREMENT)? {
         let req = record?;
         if matches!(text(&req.properties, "status"), Some("accepted" | "met")) {
             settled_intent.insert(req.id.clone());
@@ -180,20 +181,20 @@ pub fn what_next(view: &View, views: &Views, limit: usize) -> Result<WhatNext, C
         }
         let mut governs = 0u32;
         let mut blocks_scheduled = 0u32;
-        for l in into(view, id, "GOVERNED_BY")? {
+        for l in into(view, id, names::link::GOVERNED_BY)? {
             if is_review(&l.from) || is_withdrawn_decision(view, views, &l.from)? {
                 continue;
             }
             governs += 1;
-            if !out_of(view, &l.from, "SCHEDULED_FOR")?.is_empty() {
+            if !out_of(view, &l.from, names::link::SCHEDULED_FOR)?.is_empty() {
                 blocks_scheduled += 1;
             }
         }
         let mut contradicts = 0u32;
         let mut contradicts_intent = 0u32;
-        for l in out_of(view, id, "CONTRADICTS")?
+        for l in out_of(view, id, names::link::CONTRADICTS)?
             .into_iter()
-            .chain(into(view, id, "CONTRADICTS")?)
+            .chain(into(view, id, names::link::CONTRADICTS)?)
         {
             if matches!(
                 text(&l.properties, "alignment"),
@@ -259,20 +260,22 @@ pub fn what_next(view: &View, views: &Views, limit: usize) -> Result<WhatNext, C
         let mut live = 0usize;
         let mut retired = 0usize;
         let mut shapes: BTreeSet<String> = BTreeSet::new();
-        for l in into(view, id, "GOVERNED_BY")? {
+        for l in into(view, id, names::link::GOVERNED_BY)? {
             if is_review(&l.from) {
                 continue;
             }
             let Some(source) = record_by_id(view, &l.from)? else {
                 continue;
             };
-            if source.record_type == "Decision" && views.is_withdrawn(view, &source.id)? {
+            if source.record_type == names::record::DECISION
+                && views.is_withdrawn(view, &source.id)?
+            {
                 continue;
             }
             let status = text(&source.properties, "status").unwrap_or_default();
             let dead = match source.record_type.as_str() {
-                "Requirement" => matches!(status, "dropped" | "deferred"),
-                "Decision" => matches!(status, "superseded" | "rejected"),
+                names::record::REQUIREMENT => matches!(status, "dropped" | "deferred"),
+                names::record::DECISION => matches!(status, "superseded" | "rejected"),
                 _ => false,
             };
             if dead {

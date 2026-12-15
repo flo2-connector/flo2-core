@@ -12,6 +12,7 @@
 //! is recorded and nothing more.
 
 use graph::{Batch, Properties, Reader as _, Record, Value};
+use schema::names;
 use serde::Deserialize;
 
 use crate::Refused;
@@ -24,7 +25,7 @@ use crate::common::prose::{ProseCurrency, prior_status, prose_currency};
 use crate::common::resolve::{Unresolved, resolve};
 
 /// The record type of a check.
-pub const VERIFICATION: &str = "Verification";
+pub const VERIFICATION: &str = names::record::VERIFICATION;
 
 /// One thing a check verifies, for `add_verification`'s `verifies` (reflow2's `VerifyTargetReq`).
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -175,10 +176,17 @@ pub fn add(batch: &mut Batch, args: AddVerification, nulled: &[String]) -> Resul
     revise_or_create(batch, VERIFICATION, &id, set)?;
     let mut drawn = Drawn::default();
     for (ty, target) in &targets {
-        if drawn.classify(&*batch, &id, "VERIFIES", target)? {
+        if drawn.classify(&*batch, &id, names::link::VERIFIES, target)? {
             continue;
         }
-        batch.put_link("VERIFIES", VERIFICATION, &id, ty, target, Properties::new())?;
+        batch.put_link(
+            names::link::VERIFIES,
+            VERIFICATION,
+            &id,
+            ty,
+            target,
+            Properties::new(),
+        )?;
     }
     let unset = unset_nulled(batch, VERIFICATION, &id, nulled)?;
     let record = batch.record(VERIFICATION, &id)?.ok_or_else(|| {

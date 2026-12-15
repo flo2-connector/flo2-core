@@ -7,6 +7,7 @@
 //! Drawn from reflow2 0.105.0's `heal.rs` (`detect_structural_defects`, its circular-dependency rule) and
 //! `structure.rs` (`dependency_pairs`, `circular_dependencies`), with its words.
 
+use schema::names;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 use graph::View;
@@ -109,16 +110,16 @@ fn dependencies(
     let mut pairs: BTreeSet<(String, String)> = BTreeSet::new();
     let mut direct = HashSet::new();
     let mut contract: BTreeMap<(String, String), BTreeSet<String>> = BTreeMap::new();
-    for l in links_from_held(view, index, "DEPENDS_ON")? {
+    for l in links_from_held(view, index, names::link::DEPENDS_ON)? {
         pairs.insert((l.from.clone(), l.to.clone()));
         direct.insert((l.from, l.to));
     }
     for (id, record_type) in index {
-        if record_type != "Interface" {
+        if record_type != names::record::INTERFACE {
             continue;
         }
-        let providers = into(view, id, "PROVIDES")?;
-        let consumers = into(view, id, "CONSUMES")?;
+        let providers = into(view, id, names::link::PROVIDES)?;
+        let consumers = into(view, id, names::link::CONSUMES)?;
         for c in &consumers {
             for p in &providers {
                 if c.from != p.from {

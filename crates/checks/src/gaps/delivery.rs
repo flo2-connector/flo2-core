@@ -11,13 +11,14 @@
 use super::common::{checked_somewhere, into, out_of};
 use crate::check::ChecksError;
 use graph::View;
+use schema::names;
 
 /// How deep a split is followed before the answer is no (reflow2's bound of 64).
 const DEPTH: usize = 64;
 
 /// The requirements this one was split into, by id (reflow2's `decomposed_children`).
 pub(crate) fn decomposed_children(view: &View, id: &str) -> Result<Vec<String>, ChecksError> {
-    let mut kids: Vec<String> = into(view, id, "DECOMPOSES")?
+    let mut kids: Vec<String> = into(view, id, names::link::DECOMPOSES)?
         .into_iter()
         .map(|l| l.from)
         .collect();
@@ -28,11 +29,11 @@ pub(crate) fn decomposed_children(view: &View, id: &str) -> Result<Vec<String>, 
 /// Whether the capability is built: a file realizes it, or a component it is allocated to (reflow2's
 /// `capability_is_realized`).
 pub(crate) fn capability_is_realized(view: &View, cap: &str) -> Result<bool, ChecksError> {
-    if !into(view, cap, "REALIZES")?.is_empty() {
+    if !into(view, cap, names::link::REALIZES)?.is_empty() {
         return Ok(true);
     }
-    for a in out_of(view, cap, "ALLOCATED_TO")? {
-        if !into(view, &a.to, "REALIZES")?.is_empty() {
+    for a in out_of(view, cap, names::link::ALLOCATED_TO)? {
+        if !into(view, &a.to, names::link::REALIZES)?.is_empty() {
             return Ok(true);
         }
     }
@@ -64,7 +65,7 @@ fn delivered_within(
         return Ok(None);
     }
     let mut by = Vec::new();
-    for l in into(view, id, "SATISFIES")? {
+    for l in into(view, id, names::link::SATISFIES)? {
         if checked_somewhere(view, &l.from)? && capability_is_realized(view, &l.from)? {
             by.push(l.from);
         }

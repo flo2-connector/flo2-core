@@ -7,6 +7,7 @@
 //! it does the interface is recorded with `create_node` and the links with `draw_edges` items (interface 10, rule 7
 //! and section 8).
 
+use schema::names;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::common::{component_label, into, out_of};
@@ -40,12 +41,12 @@ pub(crate) fn seam_sets(
 ) -> Result<(BTreeSet<(String, String)>, BTreeSet<(String, String)>), ChecksError> {
     let mut provided: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let mut consumed: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    for i in view.records_of_type("Interface")? {
+    for i in view.records_of_type(names::record::INTERFACE)? {
         let i = i?;
-        for l in into(view, &i.id, "PROVIDES")? {
+        for l in into(view, &i.id, names::link::PROVIDES)? {
             provided.entry(i.id.clone()).or_default().insert(l.from);
         }
-        for l in into(view, &i.id, "CONSUMES")? {
+        for l in into(view, &i.id, names::link::CONSUMES)? {
             consumed.entry(i.id.clone()).or_default().insert(l.from);
         }
     }
@@ -62,10 +63,10 @@ pub(crate) fn seam_sets(
         }
     }
     let mut couplings = BTreeSet::new();
-    for c in view.records_of_type("Component")? {
+    for c in view.records_of_type(names::record::COMPONENT)? {
         let c = c?;
-        for l in out_of(view, &c.id, "DEPENDS_ON")? {
-            if l.to != c.id && view.record("Component", &l.to)?.is_some() {
+        for l in out_of(view, &c.id, names::link::DEPENDS_ON)? {
+            if l.to != c.id && view.record(names::record::COMPONENT, &l.to)?.is_some() {
                 couplings.insert(pair(&c.id, &l.to));
             }
         }

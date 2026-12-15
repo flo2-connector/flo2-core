@@ -10,6 +10,7 @@
 //! hub's address, and leaves every other reply as it was, as this one is.
 
 use graph::Reader;
+use schema::names;
 use serde_json::{Map, Value, json};
 
 use checks::reports::propagate::{
@@ -160,7 +161,7 @@ fn answer(given: &Given<'_>, view: &graph::View) -> Result<Answer, checks::Check
     }
     let mut changes: Vec<&str> = Vec::new();
     for id in &asked.seeds {
-        if view.record("ChangeEvent", id)?.is_some() {
+        if view.record(names::record::CHANGE_EVENT, id)?.is_some() {
             changes.push(id);
         }
     }

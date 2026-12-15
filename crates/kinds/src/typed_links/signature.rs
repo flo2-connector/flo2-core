@@ -15,11 +15,12 @@
 //! (`the trusted gateway \`flo2.io\``); flo2-core's writer facts do not carry its name, so the words leave it out.
 
 use graph::{Batch, Established, GraphError, Link, LinkPut, Properties, Reader as _, WriterFacts};
+use schema::names;
 
 use crate::common::owners_word::{list_of_strings, normalize};
 
 /// The author link's type.
-pub const AUTHORED_BY: &str = "AUTHORED_BY";
+pub const AUTHORED_BY: &str = names::link::AUTHORED_BY;
 
 /// The rule refusing an author link in someone else's name.
 pub const SIGNATURE_RULE: &str = "a signature is the caller's own";

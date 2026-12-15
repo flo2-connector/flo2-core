@@ -14,6 +14,7 @@
 //! `open_questions` lists the questions put and not settled; an empty list always says whether the loop is owed
 //! anything else, as reflow2's does.
 
+use schema::names;
 use std::time::Duration;
 
 use serde_json::{Value, json};
@@ -118,9 +119,9 @@ impl CallTime {
 /// The answer when the report could not be given.
 fn refused(e: LoopStatusError) -> Answer {
     match e {
-        LoopStatusError::NoSuchContributor(id) => {
-            Answer::BadArguments(kinds::common::fields::not_found("Contributor", &id))
-        }
+        LoopStatusError::NoSuchContributor(id) => Answer::BadArguments(
+            kinds::common::fields::not_found(names::record::CONTRIBUTOR, &id),
+        ),
         LoopStatusError::Checks(e) => Answer::Failure(e.to_string()),
     }
 }

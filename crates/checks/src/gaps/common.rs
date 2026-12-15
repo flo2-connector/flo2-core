@@ -6,6 +6,7 @@
 //! `equivalence.rs` (`equivalent_pairs`), `alternatives.rs` (`alternatives_for`) and `relate.rs`
 //! (`has_review_relation`).
 
+use schema::names;
 use std::collections::BTreeSet;
 
 use graph::{ById, Link, Properties, Reader, Record, Value, View};
@@ -27,7 +28,7 @@ pub fn name_of(record: &Record) -> String {
 /// A component's name, or its id when there is no such component or it has no name (reflow2's
 /// `component_label`).
 pub fn component_label(view: &View, id: &str) -> String {
-    match view.record("Component", id) {
+    match view.record(names::record::COMPONENT, id) {
         Ok(Some(c)) => name_of(&c),
         _ => id.to_string(),
     }
@@ -94,11 +95,11 @@ pub fn links_of_type(view: &View, link_type: &str) -> Result<Vec<Link>, ChecksEr
 /// Whether an accepted ruling declares the record's unattached or unsatisfied state deliberate: a GOVERNED_BY with
 /// `ruling: parks` to an accepted decision (reflow2's `is_parked`).
 pub fn is_parked(view: &View, id: &str) -> Result<bool, ChecksError> {
-    for l in out_of(view, id, "GOVERNED_BY")? {
+    for l in out_of(view, id, names::link::GOVERNED_BY)? {
         if text(&l.properties, "ruling") != Some("parks") {
             continue;
         }
-        if let Some(d) = view.record("Decision", &l.to)?
+        if let Some(d) = view.record(names::record::DECISION, &l.to)?
             && text(&d.properties, "status") == Some("accepted")
         {
             return Ok(true);
@@ -110,7 +111,7 @@ pub fn is_parked(view: &View, id: &str) -> Result<bool, ChecksError> {
 /// Whether a step of reasoning concludes the record (reflow2's `is_concluded`).
 pub fn is_concluded(view: &View, id: &str) -> Result<bool, ChecksError> {
     Ok(view
-        .links_in(id, Some("CONCLUDES"))?
+        .links_in(id, Some(names::link::CONCLUDES))?
         .next()
         .transpose()?
         .is_some())
@@ -118,8 +119,8 @@ pub fn is_concluded(view: &View, id: &str) -> Result<bool, ChecksError> {
 
 /// Whether a passing check verifies the record (reflow2's `has_passing_verification`).
 pub fn has_passing_verification(view: &View, id: &str) -> Result<bool, ChecksError> {
-    for l in into(view, id, "VERIFIES")? {
-        if let Some(v) = view.record("Verification", &l.from)?
+    for l in into(view, id, names::link::VERIFIES)? {
+        if let Some(v) = view.record(names::record::VERIFICATION, &l.from)?
             && text(&v.properties, "status") == Some("passing")
         {
             return Ok(true);
@@ -154,7 +155,7 @@ pub struct Deferral {
 /// `open_deferrals`).
 pub fn open_deferrals(view: &View) -> Result<Vec<Deferral>, ChecksError> {
     let mut out = Vec::new();
-    for n in view.records_of_type("TemporalFact")? {
+    for n in view.records_of_type(names::record::TEMPORAL_FACT)? {
         let n = n?;
         let prop = |k: &str| trimmed(&n.properties, k).map(str::to_string);
         if prop("fact_type").as_deref() != Some("deferred_derivation") || prop("valid_to").is_some()
@@ -162,7 +163,7 @@ pub fn open_deferrals(view: &View) -> Result<Vec<Deferral>, ChecksError> {
             continue;
         }
         if view
-            .links_in(&n.id, Some("INVALIDATES"))?
+            .links_in(&n.id, Some(names::link::INVALIDATES))?
             .next()
             .transpose()?
             .is_some()
@@ -194,7 +195,7 @@ pub fn deferred_subjects(view: &View) -> Result<BTreeSet<String>, ChecksError> {
 
 /// The pairs of records recorded equivalent, each pair in order (reflow2's `equivalent_pairs`).
 pub fn equivalent_pairs(view: &View) -> Result<BTreeSet<(String, String)>, ChecksError> {
-    Ok(links_of_type(view, "EQUIVALENT_TO")?
+    Ok(links_of_type(view, names::link::EQUIVALENT_TO)?
         .iter()
         .map(|l| ordered_pair(&l.from, &l.to))
         .collect())
@@ -217,8 +218,8 @@ pub fn linked_either_way(view: &View, id: &str, link_type: &str) -> Result<bool,
 /// The alternatives a decision holds open: the Artifacts GOVERNED_BY it, by id (reflow2's `alternatives_for`).
 pub fn alternatives_for(view: &View, decision_id: &str) -> Result<Vec<String>, ChecksError> {
     let mut out = Vec::new();
-    for l in into(view, decision_id, "GOVERNED_BY")? {
-        if view.record("Artifact", &l.from)?.is_some() {
+    for l in into(view, decision_id, names::link::GOVERNED_BY)? {
+        if view.record(names::record::ARTIFACT, &l.from)?.is_some() {
             out.push(l.from);
         }
     }
@@ -243,7 +244,7 @@ pub fn checked_somewhere(view: &graph::View, cap: &str) -> Result<bool, ChecksEr
     if has_passing_verification(view, cap)? {
         return Ok(true);
     }
-    for l in out_of(view, cap, "ALLOCATED_TO")? {
+    for l in out_of(view, cap, names::link::ALLOCATED_TO)? {
         if has_passing_verification(view, &l.to)? {
             return Ok(true);
         }

@@ -11,13 +11,14 @@
 //! hosted call path's, and comes with build 7 (the owner's word of 2026-12-13).
 
 use graph::{Batch, Expect, Properties, Reader as _, Value};
+use schema::names;
 
 use crate::Refused;
 use crate::common::owners_word::{contributor_name_hint, sign_as_approver};
 use crate::common::resolve::first_type_holding;
 
 /// The record type of a decision.
-const DECISION: &str = "Decision";
+const DECISION: &str = names::record::DECISION;
 
 /// One finding accepted, with why (reflow2's `GapAck`).
 #[derive(Debug, Clone, Default)]
@@ -65,7 +66,7 @@ fn no_such_approver(batch: &Batch, who: &str) -> Result<String, Refused> {
 /// decision's id.
 pub fn record_acknowledgement(batch: &mut Batch, ack: &Acknowledge) -> Result<String, Refused> {
     if let Some(who) = ack.approver.as_deref()
-        && batch.record("Contributor", who)?.is_none()
+        && batch.record(names::record::CONTRIBUTOR, who)?.is_none()
     {
         return Err(Refused::Refusal(no_such_approver(batch, who)?));
     }
@@ -88,10 +89,17 @@ pub fn record_acknowledgement(batch: &mut Batch, ack: &Acknowledge) -> Result<St
             continue;
         };
         let kept = batch
-            .link("GOVERNED_BY", target, &id)?
+            .link(names::link::GOVERNED_BY, target, &id)?
             .map(|l| l.properties)
             .unwrap_or_default();
-        batch.put_link("GOVERNED_BY", &target_type, target, DECISION, &id, kept)?;
+        batch.put_link(
+            names::link::GOVERNED_BY,
+            &target_type,
+            target,
+            DECISION,
+            &id,
+            kept,
+        )?;
     }
     if let Err(words) = sign_as_approver(
         batch,

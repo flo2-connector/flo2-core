@@ -17,6 +17,7 @@ pub mod maturity;
 pub mod surprises;
 
 use graph::{Reader as _, View};
+use schema::names;
 use serde::Serialize;
 use views::Views;
 
@@ -40,21 +41,21 @@ pub(crate) const TOP_N: usize = 5;
 
 /// The design types, in the order a design is worked out (reflow2's `DESIGN_TYPES`).
 pub(crate) const DESIGN_TYPES: [&str; 15] = [
-    "Project",
-    "Requirement",
-    "Constraint",
-    "DesignRule",
-    "Capability",
-    "Flow",
-    "Actor",
-    "Component",
-    "Interface",
-    "Decision",
-    "Artifact",
-    "Verification",
-    "Release",
-    "Environment",
-    "Resource",
+    names::record::PROJECT,
+    names::record::REQUIREMENT,
+    names::record::CONSTRAINT,
+    names::record::DESIGN_RULE,
+    names::record::CAPABILITY,
+    names::record::FLOW,
+    names::record::ACTOR,
+    names::record::COMPONENT,
+    names::record::INTERFACE,
+    names::record::DECISION,
+    names::record::ARTIFACT,
+    names::record::VERIFICATION,
+    names::record::RELEASE,
+    names::record::ENVIRONMENT,
+    names::record::RESOURCE,
 ];
 
 /// The confirmation counts (reflow2's `ConfirmationSummary`).
@@ -149,7 +150,7 @@ pub fn graph_report(view: &View, views: &Views) -> Result<GraphReport, ChecksErr
         }
     }
     let verification = coverage::verification_coverage(view)?;
-    let requirement_certainty = if count(view, "Requirement")? > 0 {
+    let requirement_certainty = if count(view, names::record::REQUIREMENT)? > 0 {
         Some(coverage::requirement_certainty(view)?)
     } else {
         None

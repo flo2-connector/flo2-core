@@ -9,6 +9,7 @@
 
 use graph::{Reader, Record, View};
 use kinds::artifact::{BuildState, component_build, is_built_status};
+use schema::names;
 
 use super::common::{into, name_of, text};
 use crate::check::{Check, ChecksError, Ran, Reading};
@@ -42,24 +43,24 @@ fn direct_build_evidence(
 ) -> Result<(Vec<String>, Vec<String>), ChecksError> {
     let (view, views): (&View, _) = (reading.view, reading.views);
     let mut built_by = Vec::new();
-    for l in into(view, id, "REALIZES")? {
+    for l in into(view, id, names::link::REALIZES)? {
         if views.is_withdrawn(view, &l.from)? {
             continue;
         }
         if view
-            .record("Artifact", &l.from)?
+            .record(names::record::ARTIFACT, &l.from)?
             .is_some_and(|a| is_built_status(text(&a.properties, "status")))
         {
             built_by.push(l.from);
         }
     }
     let mut checked_by = Vec::new();
-    for l in into(view, id, "VERIFIES")? {
+    for l in into(view, id, names::link::VERIFIES)? {
         if views.is_withdrawn(view, &l.from)? {
             continue;
         }
         if view
-            .record("Verification", &l.from)?
+            .record(names::record::VERIFICATION, &l.from)?
             .is_some_and(|v| text(&v.properties, "status") == Some("passing"))
         {
             checked_by.push(l.from);
@@ -98,7 +99,7 @@ impl Check for UnderstatedStatuses {
         let (view, views) = (reading.view, reading.views);
         let mut found = Vec::new();
 
-        for cap in live_records(view, views, "Capability")? {
+        for cap in live_records(view, views, names::record::CAPABILITY)? {
             if !still_planned(&cap) {
                 continue;
             }
@@ -147,7 +148,7 @@ impl Check for UnderstatedStatuses {
             ));
         }
 
-        let components = live_records(view, views, "Component")?;
+        let components = live_records(view, views, names::record::COMPONENT)?;
         let total = components.len();
         let mut kept = 0usize;
         let mut reads_built = 0usize;
@@ -284,15 +285,16 @@ impl Check for UnderstatedStatuses {
             ));
         }
 
-        for rel in live_records(view, views, "Release")? {
+        for rel in live_records(view, views, names::record::RELEASE)? {
             if !still_planned(&rel) {
                 continue;
             }
-            let mut deployed_to: Vec<String> = super::common::out_of(view, &rel.id, "DEPLOYED_TO")?
-                .into_iter()
-                .filter(|l| text(&l.properties, "status") != Some("planned"))
-                .map(|l| l.to)
-                .collect();
+            let mut deployed_to: Vec<String> =
+                super::common::out_of(view, &rel.id, names::link::DEPLOYED_TO)?
+                    .into_iter()
+                    .filter(|l| text(&l.properties, "status") != Some("planned"))
+                    .map(|l| l.to)
+                    .collect();
             if deployed_to.is_empty() {
                 continue;
             }

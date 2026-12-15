@@ -9,6 +9,7 @@
 //! `edge_aware`). One change, choice K3: the snapshots of a record are read by `target_id`, an indexed property,
 //! where reflow2 read every snapshot in the design.
 
+use schema::names;
 use std::collections::BTreeMap;
 
 use graph::{Batch, Expect, GraphError, Properties, Reader, Record, Value};
@@ -21,19 +22,19 @@ pub(crate) const PRESERVE_EPOCH: &str = "epoch:preserved-on-write";
 
 /// The record types whose links are bookkeeping about the design, not part of it: a snapshot leaves them out.
 pub(crate) const BOOKKEEPING_TYPES: &[&str] = &[
-    "DesignEpoch",
-    "Snapshot",
-    "ChangeEvent",
-    "TemporalFact",
-    "DimensionAssessment",
-    "DimensionObservation",
-    "Fragment",
-    "DriftEvent",
-    "Question",
+    names::record::DESIGN_EPOCH,
+    names::record::SNAPSHOT,
+    names::record::CHANGE_EVENT,
+    names::record::TEMPORAL_FACT,
+    names::record::DIMENSION_ASSESSMENT,
+    names::record::DIMENSION_OBSERVATION,
+    names::record::FRAGMENT,
+    names::record::DRIFT_EVENT,
+    names::record::QUESTION,
 ];
 
 /// The link types that are design content even though they reach a bookkeeping record: a snapshot keeps them.
-pub(crate) const COMMITMENT_LINKS: &[&str] = &["SCHEDULED_FOR"];
+pub(crate) const COMMITMENT_LINKS: &[&str] = &[names::link::SCHEDULED_FOR];
 
 /// How many distinct snapshots one record may have in one epoch.
 const MAX_SNAPSHOT_REVISIONS: usize = 64;
@@ -44,7 +45,10 @@ const STATUS_SNAPSHOT_PREFIX: &str = "snap:release-status:";
 /// Make the epoch [`PRESERVE_EPOCH`] if the design has none (reflow2's `add_epoch` with its name, kind and
 /// sequence; its status is the schema's default, `arrived`).
 pub(crate) fn ensure_preserve_epoch(batch: &mut Batch) -> Result<(), GraphError> {
-    if batch.record("DesignEpoch", PRESERVE_EPOCH)?.is_none() {
+    if batch
+        .record(names::record::DESIGN_EPOCH, PRESERVE_EPOCH)?
+        .is_none()
+    {
         let props = Properties::from_iter([
             (
                 "name".to_string(),
@@ -53,7 +57,12 @@ pub(crate) fn ensure_preserve_epoch(batch: &mut Batch) -> Result<(), GraphError>
             ("epoch_type".to_string(), Value::String("revision".into())),
             ("sequence".to_string(), Value::Int(0)),
         ]);
-        batch.put_record("DesignEpoch", PRESERVE_EPOCH, props, Expect::New)?;
+        batch.put_record(
+            names::record::DESIGN_EPOCH,
+            PRESERVE_EPOCH,
+            props,
+            Expect::New,
+        )?;
     }
     Ok(())
 }
@@ -126,7 +135,7 @@ pub(crate) fn snapshot_state(
     };
     let mut revision = 1usize;
     let mut tail = None;
-    while let Some(existing) = batch.record("Snapshot", &id_at(revision))? {
+    while let Some(existing) = batch.record(names::record::SNAPSHOT, &id_at(revision))? {
         tail = Some(existing);
         revision += 1;
     }
@@ -154,20 +163,20 @@ pub(crate) fn snapshot_state(
         ("state".to_string(), Value::String(state_json)),
         ("edges".to_string(), Value::String(links_json)),
     ]);
-    batch.put_record("Snapshot", &snap, props, Expect::New)?;
+    batch.put_record(names::record::SNAPSHOT, &snap, props, Expect::New)?;
     batch.put_link(
-        "HAS_SNAPSHOT",
+        names::link::HAS_SNAPSHOT,
         record_type,
         id,
-        "Snapshot",
+        names::record::SNAPSHOT,
         &snap,
         Properties::new(),
     )?;
     batch.put_link(
-        "AT_EPOCH",
-        "Snapshot",
+        names::link::AT_EPOCH,
+        names::record::SNAPSHOT,
         &snap,
-        "DesignEpoch",
+        names::record::DESIGN_EPOCH,
         epoch,
         Properties::new(),
     )?;
@@ -179,23 +188,23 @@ pub(crate) fn snapshot_state(
 /// status snapshot keeps no earlier content and is left out.
 pub fn snapshots_of<R: Reader + ?Sized>(reader: &R, id: &str) -> Result<Vec<Record>, GraphError> {
     let held: Vec<graph::Link> = reader
-        .links_out(id, Some("HAS_SNAPSHOT"))?
+        .links_out(id, Some(names::link::HAS_SNAPSHOT))?
         .collect::<Result<_, _>>()?;
     let mut rows: Vec<(i64, usize, String, Record)> = Vec::new();
     for link in held {
         if link.to.starts_with(STATUS_SNAPSHOT_PREFIX) {
             continue;
         }
-        let Some(snapshot) = reader.record("Snapshot", &link.to)? else {
+        let Some(snapshot) = reader.record(names::record::SNAPSHOT, &link.to)? else {
             continue;
         };
         let at = reader
-            .links_out(&link.to, Some("AT_EPOCH"))?
+            .links_out(&link.to, Some(names::link::AT_EPOCH))?
             .next()
             .transpose()?;
         let sequence = match at {
             Some(at) => reader
-                .record("DesignEpoch", &at.to)?
+                .record(names::record::DESIGN_EPOCH, &at.to)?
                 .and_then(|e| e.properties.get("sequence").and_then(Value::as_i64))
                 .unwrap_or(0),
             None => 0,
@@ -232,7 +241,7 @@ pub fn coverage<R: Reader + ?Sized>(
 ) -> Result<Coverage, GraphError> {
     let mut out = Coverage::default();
     for snapshot in reader.records_by_property(
-        "Snapshot",
+        names::record::SNAPSHOT,
         "target_id",
         &Value::String(target_id.to_string()),
     )? {

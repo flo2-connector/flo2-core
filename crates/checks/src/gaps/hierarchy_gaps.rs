@@ -7,6 +7,7 @@
 //! flo2-core runs only as a `draw_edges` item, so the cure says so (interface 10, rule 7 and section 8). The ladder
 //! is read by `kinds`' own reading of it (reflow2's `decomposition_ladder`).
 
+use schema::names;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::common::{into, out_of, text};
@@ -52,7 +53,7 @@ fn severity_and_title(name: FindingName) -> (f64, &'static str) {
 /// reflow2's `hierarchy_issues`, sorted by kind and then by the parts named.
 fn issues(view: &graph::View) -> Result<Vec<Issue>, ChecksError> {
     let mut levels: BTreeMap<String, String> = BTreeMap::new();
-    for c in view.records_of_type("Component")? {
+    for c in view.records_of_type(names::record::COMPONENT)? {
         let c = c?;
         let lvl = text(&c.properties, "level")
             .unwrap_or(DEFAULT_RUNGS[0])
@@ -86,7 +87,7 @@ fn issues(view: &graph::View) -> Result<Vec<Issue>, ChecksError> {
         let Some(&lvl_rank) = ranked.get(id.as_str()) else {
             continue;
         };
-        for e in out_of(view, id, "CONTAINS")? {
+        for e in out_of(view, id, names::link::CONTAINS)? {
             let Some(&child_rank) = ranked.get(e.to.as_str()) else {
                 continue;
             };
@@ -118,7 +119,7 @@ fn issues(view: &graph::View) -> Result<Vec<Issue>, ChecksError> {
                 });
             }
         }
-        for e in out_of(view, id, "DEPENDS_ON")? {
+        for e in out_of(view, id, names::link::DEPENDS_ON)? {
             let Some(&other_rank) = ranked.get(e.to.as_str()) else {
                 continue;
             };
@@ -137,7 +138,7 @@ fn issues(view: &graph::View) -> Result<Vec<Issue>, ChecksError> {
         }
     }
     let mut projects: BTreeSet<String> = BTreeSet::new();
-    for p in view.records_of_type("Project")? {
+    for p in view.records_of_type(names::record::PROJECT)? {
         projects.insert(p?.id);
     }
     for (id, lvl) in &levels {
@@ -147,10 +148,10 @@ fn issues(view: &graph::View) -> Result<Vec<Issue>, ChecksError> {
         if lvl_rank == 0 {
             continue;
         }
-        let has_higher_parent = into(view, id, "CONTAINS")?.iter().any(|e| {
+        let has_higher_parent = into(view, id, names::link::CONTAINS)?.iter().any(|e| {
             projects.contains(&e.from) || ranked.get(e.from.as_str()).is_some_and(|&p| p > lvl_rank)
         });
-        let has_lower_child = out_of(view, id, "CONTAINS")?
+        let has_lower_child = out_of(view, id, names::link::CONTAINS)?
             .iter()
             .any(|e| ranked.get(e.to.as_str()).is_some_and(|&c| c < lvl_rank));
         if !has_higher_parent && !has_lower_child {
@@ -167,7 +168,7 @@ fn issues(view: &graph::View) -> Result<Vec<Issue>, ChecksError> {
         }
     }
     for id in levels.keys() {
-        let parents: Vec<String> = into(view, id, "CONTAINS")?
+        let parents: Vec<String> = into(view, id, names::link::CONTAINS)?
             .iter()
             .filter(|e| projects.contains(&e.from) || levels.contains_key(&e.from))
             .map(|e| e.from.clone())
@@ -198,7 +199,7 @@ fn issues(view: &graph::View) -> Result<Vec<Issue>, ChecksError> {
             if lvl_rank >= top_rank {
                 continue;
             }
-            let has_parent = into(view, id, "CONTAINS")?
+            let has_parent = into(view, id, names::link::CONTAINS)?
                 .iter()
                 .any(|e| projects.contains(&e.from) || levels.contains_key(&e.from));
             if !has_parent {

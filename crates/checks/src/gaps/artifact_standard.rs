@@ -6,6 +6,7 @@
 //! they point to a tool: a standard is recorded here with `create_node` and type `EnvironmentRule`, and reflow2's
 //! `complies_with` and `violates_rule` are run as `draw_edges` items (interface 10, rule 7 and section 8).
 
+use schema::names;
 use std::collections::{BTreeMap, BTreeSet};
 
 use graph::Record;
@@ -39,12 +40,13 @@ impl Check for ArtifactStandard {
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
         let reasoning_only = reading.shared.population(view, views)?.reasoning_only;
-        let standards: BTreeMap<String, Record> = live_records(view, views, "EnvironmentRule")?
-            .into_iter()
-            .filter(|r| text(&r.properties, "rule_type") == Some("standard"))
-            .map(|r| (r.id.clone(), r))
-            .collect();
-        let mut domain_artifacts: Vec<Record> = live_records(view, views, "Artifact")?
+        let standards: BTreeMap<String, Record> =
+            live_records(view, views, names::record::ENVIRONMENT_RULE)?
+                .into_iter()
+                .filter(|r| text(&r.properties, "rule_type") == Some("standard"))
+                .map(|r| (r.id.clone(), r))
+                .collect();
+        let mut domain_artifacts: Vec<Record> = live_records(view, views, names::record::ARTIFACT)?
             .into_iter()
             .filter(|a| {
                 matches!(
@@ -56,11 +58,11 @@ impl Check for ArtifactStandard {
         domain_artifacts.sort_by(|a, b| a.id.cmp(&b.id));
 
         let mut found = Vec::new();
-        for project in live_records(view, views, "Project")? {
+        for project in live_records(view, views, names::record::PROJECT)? {
             if project.properties.contains_key("mirror_of") {
                 continue;
             }
-            let declared: Vec<&Record> = out_of(view, &project.id, "COMPLIES_WITH")?
+            let declared: Vec<&Record> = out_of(view, &project.id, names::link::COMPLIES_WITH)?
                 .iter()
                 .filter_map(|l| standards.get(&l.to))
                 .collect();
@@ -133,9 +135,9 @@ impl Check for ArtifactStandard {
             let mut unsaid: Vec<String> = Vec::new();
             for a in &domain_artifacts {
                 let mut answered = false;
-                for l in out_of(view, &a.id, "COMPLIES_WITH")?
+                for l in out_of(view, &a.id, names::link::COMPLIES_WITH)?
                     .into_iter()
-                    .chain(out_of(view, &a.id, "VIOLATES_RULE")?)
+                    .chain(out_of(view, &a.id, names::link::VIOLATES_RULE)?)
                 {
                     answered |= declared_ids.contains(l.to.as_str());
                 }

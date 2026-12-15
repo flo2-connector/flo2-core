@@ -15,6 +15,7 @@ use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
 use graph::{Reader, Record, View};
 use kinds::artifact::is_built_status;
+use schema::names;
 
 /// The decision-overtaken check.
 #[derive(Debug)]
@@ -26,11 +27,11 @@ fn finding_arrived(view: &View, fact: &Record) -> Result<bool, ChecksError> {
     if finding_is_closed(view, fact)? {
         return Ok(true);
     }
-    for l in into(view, &fact.id, "MITIGATES")? {
+    for l in into(view, &fact.id, names::link::MITIGATES)? {
         let answered = match type_of(view, &l.from)?.as_deref() {
-            Some("ChangeEvent") => true,
-            Some("Decision") => view
-                .record("Decision", &l.from)?
+            Some(names::record::CHANGE_EVENT) => true,
+            Some(names::record::DECISION) => view
+                .record(names::record::DECISION, &l.from)?
                 .is_some_and(|d| text(&d.properties, "status") == Some("accepted")),
             _ => false,
         };
@@ -38,11 +39,15 @@ fn finding_arrived(view: &View, fact: &Record) -> Result<bool, ChecksError> {
             return Ok(true);
         }
     }
-    for t in ["CAUSES", "TRIGGERS"] {
+    for t in [names::link::CAUSES, names::link::TRIGGERS] {
         for l in out_of(view, &fact.id, t)? {
             if matches!(
                 type_of(view, &l.to)?.as_deref(),
-                Some("Decision" | "ChangeEvent" | "Requirement")
+                Some(
+                    names::record::DECISION
+                        | names::record::CHANGE_EVENT
+                        | names::record::REQUIREMENT
+                )
             ) && asserts_a_link(&l)
             {
                 return Ok(true);
@@ -56,16 +61,18 @@ fn finding_arrived(view: &View, fact: &Record) -> Result<bool, ChecksError> {
 fn has_arrived(view: &View, ty: &str, n: &Record) -> Result<bool, ChecksError> {
     let status = text(&n.properties, "status");
     Ok(match ty {
-        "Decision" => status == Some("accepted"),
-        "Capability" | "Component" | "Artifact" => is_built_status(status),
-        "Requirement" => match status {
+        names::record::DECISION => status == Some("accepted"),
+        names::record::CAPABILITY | names::record::COMPONENT | names::record::ARTIFACT => {
+            is_built_status(status)
+        }
+        names::record::REQUIREMENT => match status {
             Some("met") => true,
             Some("dropped") => false,
             _ => requirement_is_delivered(view, &n.id)?,
         },
-        "DesignEpoch" => status == Some("arrived"),
-        "ChangeEvent" | "DesignRule" => true,
-        "TemporalFact" => finding_arrived(view, n)?,
+        names::record::DESIGN_EPOCH => status == Some("arrived"),
+        names::record::CHANGE_EVENT | names::record::DESIGN_RULE => true,
+        names::record::TEMPORAL_FACT => finding_arrived(view, n)?,
         _ => false,
     })
 }
@@ -76,7 +83,7 @@ fn promotion_has_landed(view: &View, ty: &str, n: &Record) -> Result<bool, Check
     if has_arrived(view, ty, n)? {
         return Ok(true);
     }
-    Ok(ty == "Requirement" && text(&n.properties, "status") == Some("accepted"))
+    Ok(ty == names::record::REQUIREMENT && text(&n.properties, "status") == Some("accepted"))
 }
 
 /// The live proposed decisions, how many, and those not parked whose promotion landed: each with what it became
@@ -88,7 +95,7 @@ pub(crate) fn ideas_whose_promotion_landed(
 ) -> Result<(usize, Vec<(Record, Vec<(String, String)>)>), ChecksError> {
     let mut proposed = 0usize;
     let mut open: Vec<(Record, Vec<(String, String)>)> = Vec::new();
-    for dec in live_records(view, views, "Decision")? {
+    for dec in live_records(view, views, names::record::DECISION)? {
         if text(&dec.properties, "status") != Some("proposed") {
             continue;
         }
@@ -97,7 +104,7 @@ pub(crate) fn ideas_whose_promotion_landed(
             continue;
         }
         let mut taken_up: Vec<(String, String)> = Vec::new();
-        for l in out_of(view, &dec.id, "EVOLVES_INTO")? {
+        for l in out_of(view, &dec.id, names::link::EVOLVES_INTO)? {
             let Some(ty) = type_of(view, &l.to)? else {
                 continue;
             };

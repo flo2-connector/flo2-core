@@ -9,6 +9,7 @@
 //! `graph_report` read are worked out. Every Capability is read, a withdrawn one included, as reflow2's scan reads
 //! them.
 
+use schema::names;
 use std::collections::HashMap;
 
 use graph::{Reader, Value, View};
@@ -30,8 +31,8 @@ fn artifact_facts(view: &View, art: &str) -> Result<ArtifactFacts, ChecksError> 
         examined: false,
         unresolved: false,
     };
-    for l in into(view, art, "DEPENDS_ON")? {
-        if let Some(ev) = view.record("DriftEvent", &l.from)? {
+    for l in into(view, art, names::link::DEPENDS_ON)? {
+        if let Some(ev) = view.record(names::record::DRIFT_EVENT, &l.from)? {
             facts.examined = true;
             if !ev
                 .properties
@@ -52,18 +53,18 @@ fn artifact_facts(view: &View, art: &str) -> Result<ArtifactFacts, ChecksError> 
 /// Whether anything about an Artifact other than a divergence was recorded that examines it.
 fn artifact_examined(view: &View, art: &str) -> Result<bool, ChecksError> {
     if view
-        .record("Artifact", art)?
+        .record(names::record::ARTIFACT, art)?
         .is_some_and(|a| text(&a.properties, "last_confirmed_at").is_some())
     {
         return Ok(true);
     }
-    for l in into(view, art, "CHANGED")? {
+    for l in into(view, art, names::link::CHANGED)? {
         let is_claim = l
             .properties
             .get("accepted_baseline")
             .and_then(Value::as_bool)
             .unwrap_or(false);
-        if is_claim && view.record("ChangeEvent", &l.from)?.is_some() {
+        if is_claim && view.record(names::record::CHANGE_EVENT, &l.from)?.is_some() {
             return Ok(true);
         }
     }
@@ -72,12 +73,14 @@ fn artifact_examined(view: &View, art: &str) -> Result<bool, ChecksError> {
 
 /// Whether a change's reason was given after the fact: `recalled` or `unknown`.
 fn after_the_fact(view: &View, change: &str) -> Result<bool, ChecksError> {
-    Ok(view.record("ChangeEvent", change)?.is_some_and(|ev| {
-        matches!(
-            text(&ev.properties, "rationale_basis"),
-            Some("recalled" | "unknown")
-        )
-    }))
+    Ok(view
+        .record(names::record::CHANGE_EVENT, change)?
+        .is_some_and(|ev| {
+            matches!(
+                text(&ev.properties, "rationale_basis"),
+                Some("recalled" | "unknown")
+            )
+        }))
 }
 
 /// The confirmation ledger's counts: how many built capabilities are drifting, confirmed and unexamined.
@@ -107,15 +110,15 @@ pub(crate) fn unexamined(view: &View) -> Result<usize, ChecksError> {
 pub fn confirmation(view: &View) -> Result<Confirmation, ChecksError> {
     let mut facts: HashMap<String, ArtifactFacts> = HashMap::new();
     let mut counts = Confirmation::default();
-    for cap in view.records_of_type("Capability")? {
+    for cap in view.records_of_type(names::record::CAPABILITY)? {
         let cap = cap?;
-        let mut artifacts: Vec<String> = into(view, &cap.id, "REALIZES")?
+        let mut artifacts: Vec<String> = into(view, &cap.id, names::link::REALIZES)?
             .into_iter()
             .map(|l| l.from)
             .collect();
-        for alloc in out_of(view, &cap.id, "ALLOCATED_TO")? {
+        for alloc in out_of(view, &cap.id, names::link::ALLOCATED_TO)? {
             artifacts.extend(
-                into(view, &alloc.to, "REALIZES")?
+                into(view, &alloc.to, names::link::REALIZES)?
                     .into_iter()
                     .map(|l| l.from),
             );
@@ -140,7 +143,7 @@ pub fn confirmation(view: &View) -> Result<Confirmation, ChecksError> {
             unresolved |= f.unresolved;
         }
         if !examined {
-            for l in into(view, &cap.id, "CHANGED")? {
+            for l in into(view, &cap.id, names::link::CHANGED)? {
                 if !after_the_fact(view, &l.from)? {
                     examined = true;
                     break;

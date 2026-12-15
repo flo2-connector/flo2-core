@@ -9,6 +9,7 @@
 //! `AskedRecord`, `EvidenceLink`) and `detect_gaps`, whose open findings are every finding no accepted
 //! acknowledgement answers.
 
+use schema::names;
 use std::collections::BTreeSet;
 
 use graph::View;
@@ -109,7 +110,7 @@ pub(crate) fn open_questions_among(
     asked_of: Option<&str>,
 ) -> Result<Vec<AskedRecord>, ChecksError> {
     let mut out = Vec::new();
-    for n in live_records(view, views, "Question")? {
+    for n in live_records(view, views, names::record::QUESTION)? {
         let get = |k: &str| text(&n.properties, k).unwrap_or_default().to_string();
         let status = get("status");
         let gap_id = get("gap_id");
@@ -127,7 +128,7 @@ pub(crate) fn open_questions_among(
             continue;
         }
         let mut evidence = Vec::new();
-        for l in out_of(view, &n.id, "ASKS_ABOUT")? {
+        for l in out_of(view, &n.id, names::link::ASKS_ABOUT)? {
             let (node_type, name) = match record_by_id(view, &l.to)? {
                 Some(r) => {
                     let name = text(&r.properties, "name")
@@ -144,7 +145,7 @@ pub(crate) fn open_questions_among(
             });
         }
         evidence.sort_by(|a, b| a.id.cmp(&b.id));
-        let mut answered_in: Vec<String> = into(view, &n.id, "ANSWERS")?
+        let mut answered_in: Vec<String> = into(view, &n.id, names::link::ANSWERS)?
             .into_iter()
             .map(|l| l.from)
             .collect();

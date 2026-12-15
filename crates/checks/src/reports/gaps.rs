@@ -9,6 +9,7 @@
 //! `scope_region`, `reasoning_held_by`, `containment_closure`, `detect_gaps_in_scope`,
 //! `detect_gaps_in_scope_within`, `require_scope`) and `heal.rs` (`PARKING_READERS`, `parks_route`).
 
+use schema::names;
 use std::collections::BTreeSet;
 
 use graph::{Reader, View};
@@ -76,7 +77,7 @@ pub fn holds(view: &View, seed: &str) -> Result<bool, ChecksError> {
 /// to them reaches (reflow2's `scope_region`).
 pub fn region(view: &View, seed: &str, depth: usize) -> Result<BTreeSet<String>, ChecksError> {
     let mut owned = containment_closure(view, seed)?;
-    if view.record("Project", seed)?.is_some() {
+    if view.record(names::record::PROJECT, seed)?.is_some() {
         owned.extend(reasoning_held_by(view, seed)?);
     }
     let seeds: Vec<String> = owned.iter().cloned().collect();
@@ -90,7 +91,7 @@ fn containment_closure(view: &View, seed: &str) -> Result<BTreeSet<String>, Chec
     let mut owned = BTreeSet::from([seed.to_string()]);
     let mut queue = vec![seed.to_string()];
     while let Some(id) = queue.pop() {
-        for link in view.links_out(&id, Some("CONTAINS"))? {
+        for link in view.links_out(&id, Some(names::link::CONTAINS))? {
             let to = link?.to;
             if owned.insert(to.clone()) {
                 queue.push(to);
@@ -104,20 +105,20 @@ fn containment_closure(view: &View, seed: &str) -> Result<BTreeSet<String>, Chec
 /// contains: the reasoning a Project holds (reflow2's `reasoning_held_by`).
 fn reasoning_held_by(view: &View, project: &str) -> Result<BTreeSet<String>, ChecksError> {
     let mut elsewhere: BTreeSet<String> = BTreeSet::new();
-    for p in view.records_of_type("Project")? {
+    for p in view.records_of_type(names::record::PROJECT)? {
         let p = p?;
         if p.id != project {
             elsewhere.extend(containment_closure(view, &p.id)?);
         }
     }
     let mut held: BTreeSet<String> = BTreeSet::new();
-    for step in view.records_of_type("Inference")? {
+    for step in view.records_of_type(names::record::INFERENCE)? {
         let step = step?;
-        for link in view.links_in(&step.id, Some("PREMISE_OF"))? {
+        for link in view.links_in(&step.id, Some(names::link::PREMISE_OF))? {
             held.insert(link?.from);
         }
         let mut conclusion: Option<String> = None;
-        for link in view.links_out(&step.id, Some("CONCLUDES"))? {
+        for link in view.links_out(&step.id, Some(names::link::CONCLUDES))? {
             let to = link?.to;
             if conclusion.as_ref().is_none_or(|c| to < *c) {
                 conclusion = Some(to);
@@ -128,7 +129,7 @@ fn reasoning_held_by(view: &View, project: &str) -> Result<BTreeSet<String>, Che
     }
     let mut attacks = Vec::new();
     for id in &held {
-        for link in view.links_in(id, Some("CONTRADICTS"))? {
+        for link in view.links_in(id, Some(names::link::CONTRADICTS))? {
             attacks.push(link?.from);
         }
     }

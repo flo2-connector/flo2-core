@@ -15,6 +15,7 @@
 //!   back down to the parent's other parts;
 //! - a path that left a check for what it checks (VERIFIES, upstream) never crosses a GOVERNED_BY.
 
+use schema::names;
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use graph::{ById, Link, Reader, Value, View};
@@ -128,7 +129,7 @@ fn impact_neighbours(
 /// `internal` (reflow2's `published_interfaces`).
 fn published_interfaces(view: &View) -> Result<BTreeSet<String>, ChecksError> {
     let mut out = BTreeSet::new();
-    for record in view.records_of_type("Interface")? {
+    for record in view.records_of_type(names::record::INTERFACE)? {
         let record = record?;
         let d = record
             .properties
@@ -203,7 +204,8 @@ fn walk<'a>(view: &'a View, seeds: &[String], max_depth: usize) -> Result<Walked
             if seed_set.contains(other.as_str()) {
                 continue;
             }
-            let reasoning_hop = hop.edge_type == "PREMISE_OF" || hop.edge_type == "CONCLUDES";
+            let reasoning_hop =
+                hop.edge_type == names::link::PREMISE_OF || hop.edge_type == names::link::CONCLUDES;
             let next_way = if reasoning_hop {
                 match (item.way, hop.direction) {
                     (Way::Up, ImpactDirection::Downstream)
@@ -211,12 +213,12 @@ fn walk<'a>(view: &'a View, seeds: &[String], max_depth: usize) -> Result<Walked
                     (_, ImpactDirection::Upstream) => Way::Up,
                     (_, _) => Way::Down,
                 }
-            } else if hop.edge_type == "CONTRADICTS" && item.way == Way::Up {
+            } else if hop.edge_type == names::link::CONTRADICTS && item.way == Way::Up {
                 continue;
             } else {
                 item.way
             };
-            let decomposes = hop.edge_type == "DECOMPOSES";
+            let decomposes = hop.edge_type == names::link::DECOMPOSES;
             if item.reasoned
                 && item.climbed
                 && decomposes
@@ -226,11 +228,10 @@ fn walk<'a>(view: &'a View, seeds: &[String], max_depth: usize) -> Result<Walked
             }
             let next_climbed =
                 item.climbed || (decomposes && hop.direction == ImpactDirection::Upstream);
-            if hop.edge_type == "GOVERNED_BY"
-                && item
-                    .via
-                    .iter()
-                    .any(|h| h.edge_type == "VERIFIES" && h.direction == ImpactDirection::Upstream)
+            if hop.edge_type == names::link::GOVERNED_BY
+                && item.via.iter().any(|h| {
+                    h.edge_type == names::link::VERIFIES && h.direction == ImpactDirection::Upstream
+                })
             {
                 continue;
             }
@@ -354,12 +355,12 @@ pub fn propagate_from(
     }
     let mut interfaces_reached: BTreeSet<String> = BTreeSet::new();
     for s in seeds {
-        if types.of(s)?.as_deref() == Some("Interface") {
+        if types.of(s)?.as_deref() == Some(names::record::INTERFACE) {
             interfaces_reached.insert(s.clone());
         }
     }
     for n in &impacted {
-        if n.node_type == "Interface" {
+        if n.node_type == names::record::INTERFACE {
             interfaces_reached.insert(n.node_id.clone());
         }
     }
@@ -448,7 +449,7 @@ fn continuations(
     if !pin_reached {
         for n in impacted.iter().filter(|n| n.node_id == m.id) {
             if let Some(h) = n.via.last()
-                && types.of(&h.from_id)?.as_deref() != Some("Project")
+                && types.of(&h.from_id)?.as_deref() != Some(names::record::PROJECT)
             {
                 pin_reached = true;
             }
@@ -482,7 +483,7 @@ fn owning_design(
     record_type: &str,
     used_interface_owner: &HashMap<&str, &str>,
 ) -> Result<Option<String>, ChecksError> {
-    if record_type == "Interface"
+    if record_type == names::record::INTERFACE
         && let Some(g) = used_interface_owner.get(id)
     {
         return Ok(Some((*g).to_string()));
@@ -528,7 +529,7 @@ fn arrival_seeds(
         if d.is("uses") {
             let mut seeds = Vec::new();
             for i in d.interfaces.iter().filter(|i| interfaces.contains(i)) {
-                if view.record("Interface", i)?.is_some() {
+                if view.record(names::record::INTERFACE, i)?.is_some() {
                     seeds.push(i.clone());
                 }
             }
@@ -549,9 +550,9 @@ fn arrival_seeds(
         }
         if d.is("part_of") {
             let mut requirers: BTreeSet<String> = BTreeSet::new();
-            for l in view.links_in(&d.id, Some("REQUIRES_RESOURCE"))? {
+            for l in view.links_in(&d.id, Some(names::link::REQUIRES_RESOURCE))? {
                 let l = l?;
-                if types.of(&l.from)?.as_deref() != Some("Project") {
+                if types.of(&l.from)?.as_deref() != Some(names::record::PROJECT) {
                     requirers.insert(l.from);
                 }
             }
@@ -618,11 +619,11 @@ pub fn propagate_arriving(
 /// The records a recorded change CHANGED, in the order its links are read: the seeds of its spread (reflow2's
 /// `propagate_change`). `None` when no ChangeEvent has the id.
 pub fn change_seeds(view: &View, change: &str) -> Result<Option<Vec<String>>, ChecksError> {
-    if view.record("ChangeEvent", change)?.is_none() {
+    if view.record(names::record::CHANGE_EVENT, change)?.is_none() {
         return Ok(None);
     }
     let mut out = Vec::new();
-    for l in view.links_out(change, Some("CHANGED"))? {
+    for l in view.links_out(change, Some(names::link::CHANGED))? {
         out.push(l?.to);
     }
     Ok(Some(out))

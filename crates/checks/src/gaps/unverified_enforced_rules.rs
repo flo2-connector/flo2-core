@@ -4,6 +4,7 @@
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_unverified_enforced_rules`), with its words and severities.
 
 use graph::Value;
+use schema::names;
 
 use super::common::{has_passing_verification, into, name_of};
 use crate::check::{Check, ChecksError, Ran, Reading};
@@ -36,7 +37,7 @@ impl Check for UnverifiedEnforcedRules {
         let pop = reading.shared.population(view, views)?;
         let mut found = Vec::new();
         let mut unstated = Vec::new();
-        for rule in live_records(view, views, "DesignRule")? {
+        for rule in live_records(view, views, names::record::DESIGN_RULE)? {
             let enforced = rule.properties.get("enforced").and_then(Value::as_bool);
             if enforced != Some(true) {
                 if enforced.is_none() {
@@ -48,7 +49,7 @@ impl Check for UnverifiedEnforcedRules {
                 continue;
             }
             let name = name_of(&rule);
-            let attached = into(view, &rule.id, "VERIFIES")?.len();
+            let attached = into(view, &rule.id, names::link::VERIFIES)?.len();
             let evidence = if attached == 0 {
                 format!(
                     "DesignRule '{}' has enforced=true and 0 incoming VERIFIES; project has {} verification(s).",

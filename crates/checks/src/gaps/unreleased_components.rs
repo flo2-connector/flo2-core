@@ -3,6 +3,7 @@
 //!
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_unreleased_components`), with its words and severity.
 
+use schema::names;
 use std::collections::BTreeSet;
 
 use super::common::{into, name_of, out_of};
@@ -30,13 +31,13 @@ impl Check for UnreleasedComponents {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
-        let releases = live_records(view, views, "Release")?;
+        let releases = live_records(view, views, names::record::RELEASE)?;
         if releases.is_empty() {
             return Ok(Ran::Findings(Vec::new()));
         }
         let mut shipped: BTreeSet<String> = BTreeSet::new();
         for rel in &releases {
-            for l in out_of(view, &rel.id, "INCLUDES")? {
+            for l in out_of(view, &rel.id, names::link::INCLUDES)? {
                 shipped.insert(l.to);
             }
         }
@@ -45,23 +46,23 @@ impl Check for UnreleasedComponents {
         }
         let mut frontier: Vec<String> = shipped.iter().cloned().collect();
         while let Some(id) = frontier.pop() {
-            for l in out_of(view, &id, "CONTAINS")? {
+            for l in out_of(view, &id, names::link::CONTAINS)? {
                 if shipped.insert(l.to.clone()) {
                     frontier.push(l.to);
                 }
             }
         }
         let mut found = Vec::new();
-        for cmp in live_records(view, views, "Component")? {
+        for cmp in live_records(view, views, names::record::COMPONENT)? {
             if shipped.contains(&cmp.id) {
                 continue;
             }
-            let mut built_by: Vec<String> = into(view, &cmp.id, "REALIZES")?
+            let mut built_by: Vec<String> = into(view, &cmp.id, names::link::REALIZES)?
                 .into_iter()
                 .map(|l| l.from)
                 .collect();
-            for alloc in into(view, &cmp.id, "ALLOCATED_TO")? {
-                for l in into(view, &alloc.from, "REALIZES")? {
+            for alloc in into(view, &cmp.id, names::link::ALLOCATED_TO)? {
+                for l in into(view, &alloc.from, names::link::REALIZES)? {
                     built_by.push(l.from);
                 }
             }

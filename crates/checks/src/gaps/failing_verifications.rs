@@ -7,6 +7,7 @@ use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
+use schema::names;
 
 /// The failing-verifications check.
 #[derive(Debug)]
@@ -16,7 +17,7 @@ pub(crate) struct FailingVerifications;
 pub(super) fn checked(view: &graph::View, id: &str) -> Result<(Vec<String>, String), ChecksError> {
     let mut affected = vec![id.to_string()];
     let mut names = Vec::new();
-    for l in out_of(view, id, "VERIFIES")? {
+    for l in out_of(view, id, names::link::VERIFIES)? {
         if let Some(r) = record_by_id(view, &l.to)? {
             names.push(name_of(&r));
         }
@@ -48,7 +49,7 @@ impl Check for FailingVerifications {
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
         let mut found = Vec::new();
-        for ver in live_records(view, views, "Verification")? {
+        for ver in live_records(view, views, names::record::VERIFICATION)? {
             if text(&ver.properties, "status").unwrap_or("planned") != "failing" {
                 continue;
             }

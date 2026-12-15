@@ -14,6 +14,7 @@
 //! design. flo2-core keeps neither, so those clauses are left out (interface 10, rule 7; the owner's word of
 //! 2026-12-09); the snapshot is still kept as reflow2 keeps it, so an exported design carries it.
 
+use schema::names;
 use std::collections::{BTreeMap, BTreeSet};
 
 use graph::{Batch, Properties, Reader as _, Record, Value};
@@ -23,19 +24,23 @@ use super::RELEASE;
 use crate::Refused;
 use crate::common::fields::not_found;
 
-const ARTIFACT: &str = "Artifact";
-const COMPONENT: &str = "Component";
-const SNAPSHOT: &str = "Snapshot";
-const EPOCH: &str = "DesignEpoch";
-const INCLUDES: &str = "INCLUDES";
+const ARTIFACT: &str = names::record::ARTIFACT;
+const COMPONENT: &str = names::record::COMPONENT;
+const SNAPSHOT: &str = names::record::SNAPSHOT;
+const EPOCH: &str = names::record::DESIGN_EPOCH;
+const INCLUDES: &str = names::link::INCLUDES;
 
 /// The id prefix of a release's status snapshot.
 pub(crate) const STATUS_SNAPSHOT_PREFIX: &str = "snap:release-status:";
 const STATUS_SNAPSHOT_KIND: &str = "release_status_snapshot";
 const STATUS_SNAPSHOT_FORMAT: u32 = 1;
 /// The record types whose statuses a release's snapshot keeps.
-pub(crate) const STATUS_SNAPSHOT_COVERS: [&str; 4] =
-    ["Capability", "Decision", "Requirement", "Verification"];
+pub(crate) const STATUS_SNAPSHOT_COVERS: [&str; 4] = [
+    names::record::CAPABILITY,
+    names::record::DECISION,
+    names::record::REQUIREMENT,
+    names::record::VERIFICATION,
+];
 
 /// The id of a release's status snapshot.
 pub(crate) fn status_snapshot_id(release_id: &str) -> String {
@@ -289,9 +294,9 @@ pub fn includes_all(batch: &mut Batch, args: IncludesAll) -> Result<Manifest, Re
 /// The ids an accepted decision has withdrawn (reflow2's `discontinued_ids`), read from every withdrawing link.
 fn withdrawn(batch: &Batch) -> Result<BTreeSet<String>, Refused> {
     let mut out = BTreeSet::new();
-    for link in batch.links_of_type("OBSOLETES")? {
+    for link in batch.links_of_type(names::link::OBSOLETES)? {
         let link = link?;
-        if let Some(decision) = batch.record("Decision", &link.from)?
+        if let Some(decision) = batch.record(names::record::DECISION, &link.from)?
             && decision.properties.get("status").and_then(Value::as_str) == Some("accepted")
         {
             out.insert(link.to);
@@ -424,7 +429,7 @@ fn kept_statuses(batch: &Batch, release_id: &str) -> Result<Kept, Refused> {
 
 /// The sequence of the first epoch a release is pinned to.
 fn release_epoch_sequence(batch: &Batch, release_id: &str) -> Result<Option<i64>, Refused> {
-    for link in batch.links_out(release_id, Some("AT_EPOCH"))? {
+    for link in batch.links_out(release_id, Some(names::link::AT_EPOCH))? {
         let link = link?;
         if let Some(epoch) = batch.record(EPOCH, &link.to)? {
             return Ok(epoch.properties.get("sequence").and_then(Value::as_i64));

@@ -15,6 +15,7 @@
 use graph::{
     Batch, ById, Fields, GraphError, Properties, Reader as _, Value, WriterFacts, Written,
 };
+use schema::names;
 
 use crate::common::owners_word::{list_of_strings, normalize, role_date_key, role_via_key};
 
@@ -22,7 +23,7 @@ use crate::common::owners_word::{list_of_strings, normalize, role_date_key, role
 pub(crate) const ACTING_RULE: &str = "the acting agent is recorded beside the person";
 
 /// The link from an agent to the person it acts for.
-pub const ACTS_FOR: &str = "ACTS_FOR";
+pub const ACTS_FOR: &str = names::link::ACTS_FOR;
 
 /// How the agent was named, in reflow2's word for a call's own metadata.
 const ROUTE: &str = "request";
@@ -86,7 +87,7 @@ pub(crate) fn record_the_agent(
                 &link.link_type,
                 &from.record_type,
                 &link.from,
-                "Contributor",
+                names::record::CONTRIBUTOR,
                 &link.to,
                 stored.clone(),
             )?;
@@ -111,9 +112,9 @@ pub(crate) fn draw_acts_for(
     if batch.link(ACTS_FOR, agent, person)?.is_none() {
         batch.put_link(
             ACTS_FOR,
-            "Contributor",
+            names::record::CONTRIBUTOR,
             agent,
-            "Contributor",
+            names::record::CONTRIBUTOR,
             person,
             Properties::from_iter([("route".to_string(), Value::String(ROUTE.into()))]),
         )?;

@@ -11,6 +11,7 @@
 
 use graph::{Reader as _, View};
 use kinds::common::definitions::{OPERATING_TYPES, part_network_definition};
+use schema::names;
 use views::Network;
 
 use super::structure::{cut_records, groups_of_two_or_more};
@@ -43,7 +44,7 @@ impl DefectCheck for SinglePointOfFailure {
                 continue;
             }
             let id = parts.id(cut);
-            if record_type == "Interface" && is_a_foundation(view, id)? {
+            if record_type == names::record::INTERFACE && is_a_foundation(view, id)? {
                 continue;
             }
             if couples_only_as_a_library(view, id)? {
@@ -75,13 +76,13 @@ pub(super) fn is_a_foundation_medium(medium: &str) -> bool {
 /// Whether the id names an Interface whose medium is `library` or `data`.
 pub(super) fn is_a_foundation(view: &View, id: &str) -> Result<bool, ChecksError> {
     Ok(view
-        .record("Interface", id)?
+        .record(names::record::INTERFACE, id)?
         .is_some_and(|i| text(&i.properties, "medium").is_some_and(is_a_foundation_medium)))
 }
 
 /// Whether the record provides contracts, and each of them is a foundation.
 fn couples_only_as_a_library(view: &View, id: &str) -> Result<bool, ChecksError> {
-    let provided = out_of(view, id, "PROVIDES")?;
+    let provided = out_of(view, id, names::link::PROVIDES)?;
     if provided.is_empty() {
         return Ok(false);
     }

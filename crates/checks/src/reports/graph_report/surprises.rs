@@ -6,6 +6,7 @@
 //! design network: a record's degree is how many records it is linked to, and its community is found with each pair
 //! weighted by how many links join it (`crate::communities`).
 
+use schema::names;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use graph::{Reader as _, View};
@@ -17,7 +18,7 @@ use crate::communities::{leiden, weighted_links};
 use crate::gaps::common::into;
 
 /// The link types that couple two parts sideways.
-const LATERAL_COUPLING: [&str; 2] = ["DEPENDS_ON", "PART_OF_FLOW"];
+const LATERAL_COUPLING: [&str; 2] = [names::link::DEPENDS_ON, names::link::PART_OF_FLOW];
 
 /// The resolution the communities are found at.
 const RESOLUTION: f64 = 1.0;
@@ -123,10 +124,10 @@ pub(crate) fn surprising_connections(
             });
         }
     }
-    for iface in view.records_of_type("Interface")? {
+    for iface in view.records_of_type(names::record::INTERFACE)? {
         let iface = iface?;
-        let providers = into(view, &iface.id, "PROVIDES")?;
-        let consumers = into(view, &iface.id, "CONSUMES")?;
+        let providers = into(view, &iface.id, names::link::PROVIDES)?;
+        let consumers = into(view, &iface.id, names::link::CONSUMES)?;
         for consumer in &consumers {
             for provider in &providers {
                 if consumer.from == provider.from {

@@ -10,6 +10,7 @@
 //! `hierarchy_issues` is not kept, and `add_component` is kept (since 2026-12-14) and not served yet (interface 10,
 //! rule 7; the owner's word of 2026-12-09).
 
+use schema::names;
 use serde::Deserialize;
 
 use graph::{Batch, Properties, Reader, Value};
@@ -18,7 +19,7 @@ use crate::Refused;
 use crate::common::fields::not_found;
 
 /// The record type the spine is made of.
-pub const COMPONENT: &str = "Component";
+pub const COMPONENT: &str = names::record::COMPONENT;
 
 /// The ladder a design has when its Project declares none, bottom first (reflow2's `DEFAULT_RUNGS`).
 pub const DEFAULT_RUNGS: [&str; 5] = [
@@ -70,7 +71,7 @@ pub struct Moved {
 /// [`DEFAULT_RUNGS`] (reflow2's `decomposition_ladder`). The hierarchy gap check reads it too.
 pub fn ladder<R: Reader + ?Sized>(reader: &R) -> Result<Vec<String>, graph::GraphError> {
     let mut projects = Vec::new();
-    for project in reader.records_of_type("Project")? {
+    for project in reader.records_of_type(names::record::PROJECT)? {
         projects.push(project?);
     }
     projects.sort_by(|a, b| a.id.cmp(&b.id));
@@ -158,7 +159,7 @@ pub fn move_component(batch: &mut Batch, a: MoveComponent) -> Result<Moved, Refu
     }
 
     let parents: Vec<String> = batch
-        .links_in(&child_id, Some("CONTAINS"))?
+        .links_in(&child_id, Some(names::link::CONTAINS))?
         .map(|l| l.map(|l| l.from))
         .collect::<Result<_, _>>()?;
     let mut detached = Vec::new();
@@ -166,15 +167,17 @@ pub fn move_component(batch: &mut Batch, a: MoveComponent) -> Result<Moved, Refu
         if parent == new_parent_id {
             continue;
         }
-        batch.delete_link("CONTAINS", &parent, &child_id)?;
+        batch.delete_link(names::link::CONTAINS, &parent, &child_id)?;
         detached.push(parent);
     }
     detached.sort();
 
-    let already_there = batch.link("CONTAINS", &new_parent_id, &child_id)?.is_some();
+    let already_there = batch
+        .link(names::link::CONTAINS, &new_parent_id, &child_id)?
+        .is_some();
     if !already_there {
         batch.put_link(
-            "CONTAINS",
+            names::link::CONTAINS,
             COMPONENT,
             &new_parent_id,
             COMPONENT,

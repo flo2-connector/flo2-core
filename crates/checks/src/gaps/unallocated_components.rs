@@ -7,6 +7,7 @@
 //! and is left out (interface 10, rule 7 and section 8).
 
 use graph::Reader;
+use schema::names;
 
 use super::common::{component_label, deferred_subjects, into, is_parked, out_of};
 use crate::check::{Check, ChecksError, Ran, Reading};
@@ -42,15 +43,15 @@ impl Check for UnallocatedComponents {
         let deferred = deferred_subjects(view)?;
         let mut parked = 0usize;
         let mut any_allocation = false;
-        for cmp in live_records(view, views, "Component")? {
+        for cmp in live_records(view, views, names::record::COMPONENT)? {
             let mut has_child_component = false;
-            for l in out_of(view, &cmp.id, "CONTAINS")? {
-                if view.record("Component", &l.to)?.is_some() {
+            for l in out_of(view, &cmp.id, names::link::CONTAINS)? {
+                if view.record(names::record::COMPONENT, &l.to)?.is_some() {
                     has_child_component = true;
                     break;
                 }
             }
-            let allocated = !into(view, &cmp.id, "ALLOCATED_TO")?.is_empty();
+            let allocated = !into(view, &cmp.id, names::link::ALLOCATED_TO)?.is_empty();
             if has_child_component {
                 any_allocation |= allocated;
                 continue;

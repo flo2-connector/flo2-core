@@ -12,6 +12,7 @@ use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
 use graph::View;
+use schema::names;
 use views::Views;
 
 /// The defect-overtaken check.
@@ -21,7 +22,7 @@ pub(crate) struct DefectOvertakenByChange;
 /// The findings, one for each open defect a change may have fixed. The open breaches check reads them too.
 pub(super) fn findings(view: &View, views: &Views) -> Result<Vec<Finding>, ChecksError> {
     let mut found = Vec::new();
-    for fact in live_records(view, views, "TemporalFact")? {
+    for fact in live_records(view, views, names::record::TEMPORAL_FACT)? {
         let prop = |k: &str| text(&fact.properties, k);
         if prop("fact_type") != Some("defect") {
             continue;

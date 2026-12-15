@@ -17,6 +17,7 @@
 //! `design_trace_gap_within`, `leg`), with its words. A requirement a step of reasoning concludes is read as
 //! delivered through its capabilities only, as every report here reads it (choice C1).
 
+use schema::names;
 use std::collections::BTreeSet;
 
 use graph::{Reader as _, Record, Value, View};
@@ -162,7 +163,7 @@ fn is_review(id: &str) -> bool {
 
 /// The report (reflow2's `closure_report`).
 pub fn closure_report(view: &View, views: &Views) -> Result<ClosureReport, ChecksError> {
-    let mut projects = live_records(view, views, "Project")?;
+    let mut projects = live_records(view, views, names::record::PROJECT)?;
     projects.sort_by(|a, b| a.id.cmp(&b.id));
     let mut project_id = projects.first().map(|p| p.id.clone());
     let mut criterion: Option<ClosureCriterion> = None;
@@ -323,7 +324,7 @@ fn traceability(
     views: &Views,
     phase: ClosurePhase,
 ) -> Result<ClosureLeg, ChecksError> {
-    let mut reqs = live_records(view, views, "Requirement")?;
+    let mut reqs = live_records(view, views, names::record::REQUIREMENT)?;
     reqs.sort_by(|a, b| a.id.cmp(&b.id));
     let (mut swept, mut closed, mut parked) = (0usize, 0usize, 0usize);
     let mut worst: Option<ClosureHole> = None;
@@ -395,9 +396,9 @@ fn design_trace_gap(
     if kinds::typed_links::reference_target(view, requirement_id)?.is_some() {
         return Ok(None);
     }
-    let requirement_checked = !into(view, requirement_id, "VERIFIES")?.is_empty();
+    let requirement_checked = !into(view, requirement_id, names::link::VERIFIES)?.is_empty();
     let mut first_miss: Option<String> = None;
-    let mut caps: Vec<String> = into(view, requirement_id, "SATISFIES")?
+    let mut caps: Vec<String> = into(view, requirement_id, names::link::SATISFIES)?
         .into_iter()
         .map(|l| l.from)
         .collect();
@@ -406,8 +407,8 @@ fn design_trace_gap(
         if views.is_withdrawn(view, cap)? {
             continue;
         }
-        let allocated = !out_of(view, cap, "ALLOCATED_TO")?.is_empty();
-        let checked = requirement_checked || !into(view, cap, "VERIFIES")?.is_empty();
+        let allocated = !out_of(view, cap, names::link::ALLOCATED_TO)?.is_empty();
+        let checked = requirement_checked || !into(view, cap, names::link::VERIFIES)?.is_empty();
         let miss = match (allocated, checked) {
             (true, true) => return Ok(None),
             (false, false) => format!(
@@ -442,7 +443,7 @@ fn design_trace_gap(
 
 /// The budgets leg (reflow2's `leg_budgets`).
 fn budgets(view: &View, views: &Views, phase: ClosurePhase) -> Result<ClosureLeg, ChecksError> {
-    let mut cons = live_records(view, views, "Constraint")?;
+    let mut cons = live_records(view, views, names::record::CONSTRAINT)?;
     cons.sort_by(|a, b| a.id.cmp(&b.id));
     let (mut swept, mut closed, mut with_margin) = (0usize, 0usize, 0usize);
     let mut worst: Option<ClosureHole> = None;
@@ -586,7 +587,7 @@ fn seams(view: &View, phase: ClosurePhase) -> Result<ClosureLeg, ChecksError> {
 
 /// The decisions leg (reflow2's `leg_decisions`).
 fn decisions(view: &View, views: &Views, phase: ClosurePhase) -> Result<ClosureLeg, ChecksError> {
-    let mut epochs = live_records(view, views, "DesignEpoch")?;
+    let mut epochs = live_records(view, views, names::record::DESIGN_EPOCH)?;
     epochs.sort_by(|a, b| a.id.cmp(&b.id));
     let mut items: BTreeSet<String> = BTreeSet::new();
     let mut planned = 0usize;
@@ -595,14 +596,14 @@ fn decisions(view: &View, views: &Views, phase: ClosurePhase) -> Result<ClosureL
             continue;
         }
         planned += 1;
-        for l in into(view, &ep.id, "SCHEDULED_FOR")? {
+        for l in into(view, &ep.id, names::link::SCHEDULED_FOR)? {
             items.insert(l.from);
         }
     }
     let mut closed = 0usize;
     let mut worst: Option<ClosureHole> = None;
     for item in &items {
-        let mut govs: Vec<String> = out_of(view, item, "GOVERNED_BY")?
+        let mut govs: Vec<String> = out_of(view, item, names::link::GOVERNED_BY)?
             .into_iter()
             .map(|l| l.to)
             .filter(|id| !is_review(id))
@@ -610,7 +611,7 @@ fn decisions(view: &View, views: &Views, phase: ClosurePhase) -> Result<ClosureL
         govs.sort();
         let mut open_governor: Option<String> = None;
         for d in govs {
-            if let Some(dec) = view.record("Decision", &d)?
+            if let Some(dec) = view.record(names::record::DECISION, &d)?
                 && text(&dec.properties, "status") == Some("proposed")
             {
                 open_governor = Some(d);

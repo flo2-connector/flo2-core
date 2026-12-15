@@ -3,6 +3,7 @@
 //!
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_possible_duplicates`), with its words and severities.
 
+use schema::names;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::common::{into, name_of, ordered_pair, out_of};
@@ -40,8 +41,8 @@ impl Check for PossibleDuplicates {
             return Ok(Ran::Findings(Vec::new()));
         }
         let mut by_component: BTreeMap<String, (String, BTreeSet<String>)> = BTreeMap::new();
-        for cmp in live_records(view, views, "Component")? {
-            let caps: BTreeSet<String> = into(view, &cmp.id, "ALLOCATED_TO")?
+        for cmp in live_records(view, views, names::record::COMPONENT)? {
+            let caps: BTreeSet<String> = into(view, &cmp.id, names::link::ALLOCATED_TO)?
                 .into_iter()
                 .map(|l| l.from)
                 .collect();
@@ -49,10 +50,9 @@ impl Check for PossibleDuplicates {
         }
         let mut already_known: BTreeSet<(String, String)> = BTreeSet::new();
         for id in by_component.keys() {
-            for l in
-                out_of(view, id, "DUPLICATES")?
-                    .into_iter()
-                    .chain(into(view, id, "DUPLICATES")?)
+            for l in out_of(view, id, names::link::DUPLICATES)?
+                .into_iter()
+                .chain(into(view, id, names::link::DUPLICATES)?)
             {
                 already_known.insert(ordered_pair(&l.from, &l.to));
             }

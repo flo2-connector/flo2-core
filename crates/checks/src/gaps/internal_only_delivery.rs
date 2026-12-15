@@ -5,6 +5,7 @@
 //! words. reflow2's say to mark a deliverable with `set_artifact_intent`; flo2-core does not keep it, so the
 //! audience is set with `create_node` (interface 10, rule 7 and section 8).
 
+use schema::names;
 use std::collections::BTreeMap;
 
 use super::common::{into, text};
@@ -33,13 +34,13 @@ impl Check for InternalOnlyDelivery {
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
         let mut audience_of: BTreeMap<String, String> = BTreeMap::new();
-        for art in live_records(view, views, "Artifact")? {
+        for art in live_records(view, views, names::record::ARTIFACT)? {
             if let Some(a) = text(&art.properties, "audience") {
                 audience_of.insert(art.id.clone(), a.to_string());
             }
         }
         let mut found = Vec::new();
-        for req in live_records(view, views, "Requirement")? {
+        for req in live_records(view, views, names::record::REQUIREMENT)? {
             let status = text(&req.properties, "status").unwrap_or("proposed");
             if matches!(status, "dropped" | "deferred") {
                 continue;
@@ -47,8 +48,8 @@ impl Check for InternalOnlyDelivery {
             let mut declared_internal: Vec<String> = Vec::new();
             let mut declared_consumer = false;
             let mut undeclared = 0usize;
-            for sat in into(view, &req.id, "SATISFIES")? {
-                for real in into(view, &sat.from, "REALIZES")? {
+            for sat in into(view, &req.id, names::link::SATISFIES)? {
+                for real in into(view, &sat.from, names::link::REALIZES)? {
                     match audience_of.get(&real.from).map(String::as_str) {
                         Some("consumer") => declared_consumer = true,
                         Some("internal") => declared_internal.push(real.from.clone()),

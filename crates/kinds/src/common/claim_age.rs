@@ -7,9 +7,10 @@
 
 use graph::dates::{ClaimAge, claim_age as dated};
 use graph::{GraphError, Reader, Record};
+use schema::names;
 
 /// The link a record that overturns a claim draws to it.
-pub const INVALIDATES: &str = "INVALIDATES";
+pub const INVALIDATES: &str = names::link::INVALIDATES;
 
 /// The age of `record`'s claim as of `today` (`YYYY-MM-DD`), with the first record that INVALIDATES it by id, so
 /// the answer does not depend on the order links are read in.

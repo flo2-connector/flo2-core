@@ -13,18 +13,19 @@ pub mod checksums;
 pub mod register;
 
 use graph::{Reader as _, Value, View};
+use schema::names;
 use serde::Serialize;
 use views::{Views, ViewsError};
 
 /// The record type the reading is given on.
-pub const COMPONENT: &str = "Component";
+pub const COMPONENT: &str = names::record::COMPONENT;
 
-const CAPABILITY: &str = "Capability";
-const ARTIFACT: &str = "Artifact";
-const VERIFICATION: &str = "Verification";
-const ALLOCATED_TO: &str = "ALLOCATED_TO";
-const REALIZES: &str = "REALIZES";
-const VERIFIES: &str = "VERIFIES";
+const CAPABILITY: &str = names::record::CAPABILITY;
+const ARTIFACT: &str = names::record::ARTIFACT;
+const VERIFICATION: &str = names::record::VERIFICATION;
+const ALLOCATED_TO: &str = names::link::ALLOCATED_TO;
+const REALIZES: &str = names::link::REALIZES;
+const VERIFIES: &str = names::link::VERIFIES;
 
 /// Whether a status says the thing is built: `realized` or `verified` (reflow2's `is_built_status`, the
 /// one clause every arrival reads).

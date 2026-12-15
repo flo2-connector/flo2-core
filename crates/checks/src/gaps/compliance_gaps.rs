@@ -7,6 +7,7 @@
 //! owner's word of 2026-12-12 (interface 10, rule 7 and section 8).
 
 use graph::Value;
+use schema::names;
 
 use super::common::{into, name_of, text};
 use crate::check::{Check, ChecksError, Ran, Reading};
@@ -34,15 +35,15 @@ impl Check for ComplianceGaps {
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
         let mut found = Vec::new();
-        for rule in live_records(view, views, "EnvironmentRule")? {
+        for rule in live_records(view, views, names::record::ENVIRONMENT_RULE)? {
             let mandatory = rule
                 .properties
                 .get("mandatory")
                 .and_then(Value::as_bool)
                 .unwrap_or(true);
-            let violations = into(view, &rule.id, "VIOLATES_RULE")?;
-            let answered =
-                !into(view, &rule.id, "COMPLIES_WITH")?.is_empty() || !violations.is_empty();
+            let violations = into(view, &rule.id, names::link::VIOLATES_RULE)?;
+            let answered = !into(view, &rule.id, names::link::COMPLIES_WITH)?.is_empty()
+                || !violations.is_empty();
             let name = name_of(&rule);
             let authority = text(&rule.properties, "authority").unwrap_or("an unnamed authority");
             if mandatory && !answered {

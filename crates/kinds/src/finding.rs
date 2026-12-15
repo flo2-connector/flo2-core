@@ -12,6 +12,7 @@
 //! asked (choice S4; the owner's word of 2026-12-10), and come here checked.
 
 use graph::{Batch, Properties, Reader as _, Record, Value};
+use schema::names;
 use serde::Deserialize;
 
 use crate::Refused;
@@ -22,7 +23,7 @@ use crate::common::fields::{
 use crate::common::resolve::{Unresolved, resolve};
 
 /// The record type of a finding.
-pub const TEMPORAL_FACT: &str = "TemporalFact";
+pub const TEMPORAL_FACT: &str = names::record::TEMPORAL_FACT;
 
 /// The `fact_type` of a round of a proof search, which is not recorded here (choice K7).
 pub(crate) const SEARCH_ROUND: &str = "search_round";
@@ -234,13 +235,13 @@ pub fn record(
 
     // The subject's link is read before the write: the record's `subject_id` draws it.
     let mut drawn = Drawn::default();
-    drawn.classify(&*batch, &subject_id, "HAS_TEMPORAL_FACT", &id)?;
+    drawn.classify(&*batch, &subject_id, names::link::HAS_TEMPORAL_FACT, &id)?;
     revise_or_create(batch, TEMPORAL_FACT, &id, set)?;
     if let Some((cause_id, cause_type)) = &cause {
-        drawn.classify(&*batch, cause_id, "CAUSES", &id)?;
+        drawn.classify(&*batch, cause_id, names::link::CAUSES, &id)?;
         let evidence = args.cause_evidence.unwrap_or_default();
         batch.put_link(
-            "CAUSES",
+            names::link::CAUSES,
             cause_type,
             cause_id,
             TEMPORAL_FACT,

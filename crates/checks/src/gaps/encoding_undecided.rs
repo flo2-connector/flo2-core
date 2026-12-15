@@ -7,6 +7,7 @@
 //! rule 7 and section 8).
 
 use graph::Reader;
+use schema::names;
 
 use super::common::{out_of, text};
 use crate::check::{Check, ChecksError, Ran, Reading};
@@ -16,10 +17,22 @@ use crate::shared::{SharedResult, live_records};
 
 /// The record types asked, the property that says their kind, and what it says.
 const DISCRIMINATORS: &[(&str, &str, &str)] = &[
-    ("Component", "kind", "what kind of part it is"),
-    ("Interface", "medium", "what medium the contract runs over"),
-    ("Requirement", "kind", "what kind of need it is"),
-    ("Verification", "method", "how the check is done"),
+    (names::record::COMPONENT, "kind", "what kind of part it is"),
+    (
+        names::record::INTERFACE,
+        "medium",
+        "what medium the contract runs over",
+    ),
+    (
+        names::record::REQUIREMENT,
+        "kind",
+        "what kind of need it is",
+    ),
+    (
+        names::record::VERIFICATION,
+        "method",
+        "how the check is done",
+    ),
 ];
 
 /// The encoding check.
@@ -45,7 +58,7 @@ impl Check for EncodingUndecided {
         for (ty, prop, what) in DISCRIMINATORS {
             let mut nodes = live_records(view, views, ty)?;
             nodes.retain(|n| {
-                *ty != "Requirement"
+                *ty != names::record::REQUIREMENT
                     || text(&n.properties, "statement_kind").is_none_or(|k| k.trim().is_empty())
             });
             nodes.sort_by(|a, b| a.id.cmp(&b.id));
@@ -70,8 +83,8 @@ impl Check for EncodingUndecided {
             let mut ungoverned: Vec<String> = Vec::new();
             for id in &unstated {
                 let mut governed = false;
-                for l in out_of(view, id, "GOVERNED_BY")? {
-                    if let Some(d) = view.record("Decision", &l.to)?
+                for l in out_of(view, id, names::link::GOVERNED_BY)? {
+                    if let Some(d) = view.record(names::record::DECISION, &l.to)?
                         && text(&d.properties, "status") == Some("accepted")
                     {
                         governed = true;

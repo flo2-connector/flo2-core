@@ -12,6 +12,7 @@ use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
+use schema::names;
 
 /// The published-surface check.
 #[derive(Debug)]
@@ -32,20 +33,21 @@ impl Check for PublishedSurfaceCarriesNoIntent {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
-        let published_boundaries: Vec<String> = live_records(view, views, "Interface")?
-            .into_iter()
-            .filter(|n| {
-                matches!(
-                    text(&n.properties, "designation"),
-                    Some("published" | "both")
-                )
-            })
-            .map(|n| n.id)
-            .collect();
+        let published_boundaries: Vec<String> =
+            live_records(view, views, names::record::INTERFACE)?
+                .into_iter()
+                .filter(|n| {
+                    matches!(
+                        text(&n.properties, "designation"),
+                        Some("published" | "both")
+                    )
+                })
+                .map(|n| n.id)
+                .collect();
         if published_boundaries.is_empty() {
             return Ok(Ran::Findings(Vec::new()));
         }
-        let requirements = live_records(view, views, "Requirement")?;
+        let requirements = live_records(view, views, names::record::REQUIREMENT)?;
         if requirements
             .iter()
             .any(|n| text(&n.properties, "designation") == Some("published"))

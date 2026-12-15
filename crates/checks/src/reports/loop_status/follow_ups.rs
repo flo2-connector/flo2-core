@@ -7,6 +7,7 @@
 //! included.
 
 use graph::{Reader, View};
+use schema::names;
 use serde::Serialize;
 
 use crate::ChecksError;
@@ -71,7 +72,7 @@ fn settle_toward(tag: Option<&str>) -> String {
 /// The open follow-ups, oldest first, then by id.
 pub(crate) fn open_follow_ups(view: &View) -> Result<Vec<FollowUp>, ChecksError> {
     let mut out = Vec::new();
-    for n in view.records_of_type("TemporalFact")? {
+    for n in view.records_of_type(names::record::TEMPORAL_FACT)? {
         let n = n?;
         let prop = |k: &str| text(&n.properties, k).map(str::to_string);
         let fact_type = prop("fact_type").unwrap_or_default();

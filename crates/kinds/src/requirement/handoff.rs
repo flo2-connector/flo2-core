@@ -16,6 +16,7 @@
 //! Every registered rule runs on what is written, as on every write.
 
 use graph::{Batch, Expect, Properties, Reader as _, Record, Value};
+use schema::names;
 use serde::{Deserialize, Serialize};
 
 use super::{LANDING_STATUS, REQUIREMENT};
@@ -190,8 +191,8 @@ pub fn receive(
     put("received_kind", args.kind.as_str());
     batch.put_record(REQUIREMENT, &id, props, Expect::Either)?;
     let link = match args.kind {
-        Handoff::Piece => Some("DECOMPOSES"),
-        Handoff::Derived => Some("GOVERNED_BY"),
+        Handoff::Piece => Some(names::link::DECOMPOSES),
+        Handoff::Derived => Some(names::link::GOVERNED_BY),
         Handoff::Moved => None,
     };
     if let Some(link) = link {
@@ -300,7 +301,7 @@ pub fn send(batch: &mut Batch, this_design: &str, args: SendToDesign) -> Result<
     let id = &args.node_id;
     if args.kind == Handoff::Moved {
         let mut satisfiers = Vec::new();
-        for link in batch.links_in(id, Some("SATISFIES"))? {
+        for link in batch.links_in(id, Some(names::link::SATISFIES))? {
             satisfiers.push(link?.from);
         }
         if !satisfiers.is_empty() {
@@ -348,7 +349,7 @@ pub fn send(batch: &mut Batch, this_design: &str, args: SendToDesign) -> Result<
         }
         Handoff::Piece | Handoff::Derived => {
             batch.put_link(
-                "DECOMPOSES",
+                names::link::DECOMPOSES,
                 RESOURCE,
                 &reference,
                 REQUIREMENT,

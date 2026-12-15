@@ -7,6 +7,7 @@
 //!
 //! Drawn from reflow2 0.105.0's `verify.rs` (`unclaimed_findings_near`, `UnclaimedFindings`, `UnclaimedFinding`).
 
+use schema::names;
 use std::collections::{BTreeMap, BTreeSet};
 
 use graph::{Reader, Record, View};
@@ -47,18 +48,18 @@ pub fn unclaimed_findings_near(
     let mut unknown_events = Vec::new();
     let mut subjects: BTreeSet<String> = BTreeSet::new();
     for id in change_event_ids {
-        if view.record("ChangeEvent", id)?.is_none() {
+        if view.record(names::record::CHANGE_EVENT, id)?.is_none() {
             unknown_events.push((*id).to_string());
             continue;
         }
-        for l in out_of(view, id, "CHANGED")? {
+        for l in out_of(view, id, names::link::CHANGED)? {
             subjects.insert(l.to);
         }
     }
     let mut by_subject: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut open_facts: BTreeMap<String, Record> = BTreeMap::new();
     if !subjects.is_empty() {
-        for record in view.records_of_type("TemporalFact")? {
+        for record in view.records_of_type(names::record::TEMPORAL_FACT)? {
             let n = record?;
             if text(&n.properties, "valid_to").is_some_and(|v| !v.is_empty()) {
                 continue;
@@ -78,17 +79,17 @@ pub fn unclaimed_findings_near(
         for id in by_subject.get(subject).into_iter().flatten() {
             reached.insert(id.clone());
         }
-        for l in out_of(view, subject, "HAS_TEMPORAL_FACT")? {
+        for l in out_of(view, subject, names::link::HAS_TEMPORAL_FACT)? {
             reached.insert(l.to);
         }
-        for l in into(view, subject, "ABOUT_ENTITY")? {
+        for l in into(view, subject, names::link::ABOUT_ENTITY)? {
             reached.insert(l.from);
         }
         for fact_id in reached {
             let Some(n) = open_facts.get(&fact_id) else {
                 continue;
             };
-            if !into(view, &fact_id, "INVALIDATES")?.is_empty() {
+            if !into(view, &fact_id, names::link::INVALIDATES)?.is_empty() {
                 continue;
             }
             let entry = candidates

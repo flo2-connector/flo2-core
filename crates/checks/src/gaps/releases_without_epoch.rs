@@ -9,6 +9,7 @@ use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
 use graph::Reader;
+use schema::names;
 
 /// The releases-without-an-epoch check.
 #[derive(Debug)]
@@ -16,8 +17,8 @@ pub(crate) struct ReleasesWithoutEpoch;
 
 /// Whether a release is pinned to an epoch the design holds.
 pub(super) fn pinned(view: &graph::View, id: &str) -> Result<bool, ChecksError> {
-    for l in out_of(view, id, "AT_EPOCH")? {
-        if view.record("DesignEpoch", &l.to)?.is_some() {
+    for l in out_of(view, id, names::link::AT_EPOCH)? {
+        if view.record(names::record::DESIGN_EPOCH, &l.to)?.is_some() {
             return Ok(true);
         }
     }
@@ -39,12 +40,12 @@ impl Check for ReleasesWithoutEpoch {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
-        if live_records(view, views, "DesignEpoch")?.is_empty() {
+        if live_records(view, views, names::record::DESIGN_EPOCH)?.is_empty() {
             return Ok(Ran::Findings(Vec::new()));
         }
         let mut found = Vec::new();
-        for rel in live_records(view, views, "Release")? {
-            let deployed = !out_of(view, &rel.id, "DEPLOYED_TO")?.is_empty();
+        for rel in live_records(view, views, names::record::RELEASE)? {
+            let deployed = !out_of(view, &rel.id, names::link::DEPLOYED_TO)?.is_empty();
             if !deployed && text(&rel.properties, "status") == Some("planned") {
                 continue;
             }

@@ -7,6 +7,7 @@
 //! every record to every other in two steps. The table's link types are `kinds`' list of the links that couple
 //! records in the design network, in the same order, which a test holds.
 
+use schema::names;
 use serde::Serialize;
 
 /// Which way a change travels across one link.
@@ -24,7 +25,13 @@ pub enum ImpactDirection {
 }
 
 /// The links whose crossing ranks a row first among those as near (reflow2's `RISK_EDGES`).
-pub(crate) const RISK_LINKS: [&str; 5] = ["RISKS", "BLOCKS", "CONTRADICTS", "VIOLATES", "MASKS"];
+pub(crate) const RISK_LINKS: [&str; 5] = [
+    names::link::RISKS,
+    names::link::BLOCKS,
+    names::link::CONTRADICTS,
+    names::link::VIOLATES,
+    names::link::MASKS,
+];
 
 /// How a link type carries a change: walked forward (along a link out of the record), then backward (along a link
 /// into it). `None` on a side: not walked that way.
@@ -34,27 +41,42 @@ pub type Rule = (Option<ImpactDirection>, Option<ImpactDirection>);
 pub(crate) const TABLE: [(&str, Rule); 21] = {
     use ImpactDirection::{Downstream, Lateral, Upstream};
     [
-        ("SATISFIES", (Some(Upstream), Some(Downstream))),
-        ("DECOMPOSES", (Some(Upstream), Some(Downstream))),
-        ("CONSTRAINS", (Some(Downstream), Some(Upstream))),
-        ("ALLOCATED_TO", (Some(Downstream), Some(Upstream))),
-        ("REALIZES", (Some(Upstream), Some(Downstream))),
-        ("VERIFIES", (Some(Upstream), Some(Downstream))),
-        ("GOVERNED_BY", (Some(Upstream), Some(Downstream))),
-        ("PROVIDES", (Some(Lateral), Some(Lateral))),
-        ("CONSUMES", (Some(Lateral), Some(Lateral))),
-        ("DEPENDS_ON", (Some(Lateral), Some(Lateral))),
-        ("PART_OF_FLOW", (Some(Lateral), Some(Lateral))),
-        ("DEPLOYED_TO", (Some(Downstream), Some(Upstream))),
-        ("REQUIRES_RESOURCE", (Some(Downstream), Some(Upstream))),
-        ("INCLUDES", (Some(Upstream), Some(Downstream))),
-        ("SCHEDULED_FOR", (Some(Downstream), Some(Upstream))),
-        ("CALIBRATED_AGAINST", (Some(Upstream), Some(Downstream))),
-        ("GATED_ON", (Some(Upstream), Some(Downstream))),
-        ("PREMISE_OF", (Some(Downstream), Some(Upstream))),
-        ("CONCLUDES", (Some(Downstream), Some(Upstream))),
-        ("PUTS_TOGETHER", (Some(Upstream), Some(Downstream))),
-        ("CLOSES", (Some(Upstream), Some(Downstream))),
+        (names::link::SATISFIES, (Some(Upstream), Some(Downstream))),
+        (names::link::DECOMPOSES, (Some(Upstream), Some(Downstream))),
+        (names::link::CONSTRAINS, (Some(Downstream), Some(Upstream))),
+        (
+            names::link::ALLOCATED_TO,
+            (Some(Downstream), Some(Upstream)),
+        ),
+        (names::link::REALIZES, (Some(Upstream), Some(Downstream))),
+        (names::link::VERIFIES, (Some(Upstream), Some(Downstream))),
+        (names::link::GOVERNED_BY, (Some(Upstream), Some(Downstream))),
+        (names::link::PROVIDES, (Some(Lateral), Some(Lateral))),
+        (names::link::CONSUMES, (Some(Lateral), Some(Lateral))),
+        (names::link::DEPENDS_ON, (Some(Lateral), Some(Lateral))),
+        (names::link::PART_OF_FLOW, (Some(Lateral), Some(Lateral))),
+        (names::link::DEPLOYED_TO, (Some(Downstream), Some(Upstream))),
+        (
+            names::link::REQUIRES_RESOURCE,
+            (Some(Downstream), Some(Upstream)),
+        ),
+        (names::link::INCLUDES, (Some(Upstream), Some(Downstream))),
+        (
+            names::link::SCHEDULED_FOR,
+            (Some(Downstream), Some(Upstream)),
+        ),
+        (
+            names::link::CALIBRATED_AGAINST,
+            (Some(Upstream), Some(Downstream)),
+        ),
+        (names::link::GATED_ON, (Some(Upstream), Some(Downstream))),
+        (names::link::PREMISE_OF, (Some(Downstream), Some(Upstream))),
+        (names::link::CONCLUDES, (Some(Downstream), Some(Upstream))),
+        (
+            names::link::PUTS_TOGETHER,
+            (Some(Upstream), Some(Downstream)),
+        ),
+        (names::link::CLOSES, (Some(Upstream), Some(Downstream))),
     ]
 };
 

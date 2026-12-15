@@ -9,6 +9,7 @@ use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
+use schema::names;
 
 /// The quality-target check.
 #[derive(Debug)]
@@ -35,7 +36,7 @@ impl Check for QualityTargetUnstated {
         }
         let mut settled = false;
         let mut leaning: Vec<String> = Vec::new();
-        for dec in live_records(view, views, "Decision")? {
+        for dec in live_records(view, views, names::record::DECISION)? {
             let Some(t) = text(&dec.properties, "quality_target") else {
                 continue;
             };

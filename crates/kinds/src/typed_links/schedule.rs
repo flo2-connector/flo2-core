@@ -14,6 +14,7 @@
 //! and before a record is deleted; the links a record's deletion takes with it are the record's rule's to guard
 //! (owner's word of 2026-12-11), so a moment whose plan is on the record is deleted whole.
 
+use schema::names;
 use std::collections::BTreeSet;
 
 use serde::Deserialize;
@@ -57,7 +58,7 @@ fn modality_of(modality: Option<&str>) -> String {
 /// one reading.
 pub fn live_plan<R: Reader + ?Sized>(reader: &R, target_id: &str) -> Result<Plan, GraphError> {
     let links: Vec<graph::Link> = reader
-        .links_in(target_id, Some("SCHEDULED_FOR"))?
+        .links_in(target_id, Some(names::link::SCHEDULED_FOR))?
         .collect::<Result<_, _>>()?;
     let mut plan = Plan::new();
     for link in links {
@@ -91,7 +92,7 @@ pub fn snapshot_plan(snapshot: &Record) -> Result<Plan, String> {
         serde_json::from_str(edges).map_err(|e| format!("parse snapshot edges: {e}"))?;
     Ok(kept
         .into_iter()
-        .filter(|k| k.direction == "in" && k.edge_type == "SCHEDULED_FOR")
+        .filter(|k| k.direction == "in" && k.edge_type == names::link::SCHEDULED_FOR)
         .map(|k| {
             let modality = modality_of(k.properties.get("modality").and_then(|v| v.as_str()));
             (k.other_type, k.other_id, modality)
@@ -157,7 +158,7 @@ pub(crate) fn check_unscheduling(
 pub(crate) fn check_record_deletion(batch: &Batch, record: &Record) -> Result<(), GraphError> {
     let id = &record.id;
     let scheduled_for: Vec<Link> = batch
-        .links_out(id, Some("SCHEDULED_FOR"))?
+        .links_out(id, Some(names::link::SCHEDULED_FOR))?
         .collect::<Result<_, _>>()?;
     for link in scheduled_for {
         guard_plan_loss(
@@ -166,7 +167,7 @@ pub(crate) fn check_record_deletion(batch: &Batch, record: &Record) -> Result<()
             &format!("deleting '{id}', which is scheduled for it"),
         )?;
     }
-    if let Some(first) = batch.links_in(id, Some("SCHEDULED_FOR"))?.next() {
+    if let Some(first) = batch.links_in(id, Some(names::link::SCHEDULED_FOR))?.next() {
         first?;
         guard_plan_loss(batch, id, &format!("deleting '{id}' itself"))?;
     }
@@ -177,7 +178,7 @@ pub(crate) fn check_record_deletion(batch: &Batch, record: &Record) -> Result<()
 /// [`check_record_deletion`] guards. An end the schema leaves open to any type would make it every type.
 pub(crate) fn planned_types() -> Vec<String> {
     let schema = schema::the_schema();
-    let Some(link) = schema.link_type("SCHEDULED_FOR") else {
+    let Some(link) = schema.link_type(names::link::SCHEDULED_FOR) else {
         return Vec::new();
     };
     let named: BTreeSet<String> = [&link.from, &link.to]
@@ -208,13 +209,16 @@ pub fn schedule_for(batch: &mut Batch, a: ScheduleFor) -> Result<Linked, Refused
              There is no `achieved` — delivery is computed from the golden thread, never recorded here."
         )));
     }
-    if !matches!(target_type.as_str(), "DesignEpoch" | "Release") {
+    if !matches!(
+        target_type.as_str(),
+        names::record::DESIGN_EPOCH | names::record::RELEASE
+    ) {
         return Err(Refused::Refusal(format!(
             "Validation error on {target_type}.SCHEDULED_FOR.to: a schedule points at a moment, so '{target_type}' \
              cannot be one: use a DesignEpoch for the time axis or a Release for the capability-increment axis."
         )));
     }
-    let existing = batch.link("SCHEDULED_FOR", &a.item_id, &a.target_id)?;
+    let existing = batch.link(names::link::SCHEDULED_FOR, &a.item_id, &a.target_id)?;
     if let Some(existing) = &existing {
         let had = modality_of(existing.properties.get("modality").and_then(Value::as_str));
         if had != modality && !plan_is_recorded(&*batch, &a.target_id)? {
@@ -230,7 +234,7 @@ pub fn schedule_for(batch: &mut Batch, a: ScheduleFor) -> Result<Linked, Refused
         properties.insert("recorded_at".into(), Value::String(at));
     }
     batch.put_link(
-        "SCHEDULED_FOR",
+        names::link::SCHEDULED_FOR,
         &item_type,
         &a.item_id,
         &target_type,

@@ -12,6 +12,7 @@ use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
+use schema::names;
 
 /// The undecided-decision-points check.
 #[derive(Debug)]
@@ -33,7 +34,7 @@ impl Check for UndecidedDecisionPoints {
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
         let mut found = Vec::new();
-        for dec in live_records(view, views, "Decision")? {
+        for dec in live_records(view, views, names::record::DECISION)? {
             if text(&dec.properties, "status") != Some("proposed") {
                 continue;
             }

@@ -13,6 +13,7 @@
 //! in `tools`, which names each only while it is served (interface 10, rule 7).
 
 use graph::{Batch, Expect, Properties, Reader as _, Record, Value};
+use schema::names;
 use serde::Deserialize;
 
 use crate::Refused;
@@ -20,7 +21,7 @@ use crate::common::fields::not_found;
 use crate::epoch::{AddEpoch, EPOCH};
 
 /// The record type of a project.
-pub const PROJECT: &str = "Project";
+pub const PROJECT: &str = names::record::PROJECT;
 
 /// The id of the epoch `genesis` plants as the design's first, the anchor every later epoch follows.
 pub const GENESIS_EPOCH_ID: &str = "epoch:genesis";

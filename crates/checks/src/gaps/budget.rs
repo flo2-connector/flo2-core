@@ -8,6 +8,7 @@
 //! (`cannot_be_judged`), in reflow2's words, its `depends_on` named as the `draw_edges` item it is here (interface 10,
 //! rule 7). The others are not carried; no check says them (the owner's word of 2026-12-13).
 
+use schema::names;
 use std::collections::BTreeMap;
 
 use super::common::{into, out_of, text};
@@ -66,7 +67,7 @@ pub(crate) fn report(view: &View, c: &graph::Record) -> Result<Report, ChecksErr
     let limit = c.properties.get("limit").and_then(Value::as_f64);
     let direction = owned(&c.properties, "direction").unwrap_or_else(|| "maximum".to_string());
     let mut contributors = Vec::new();
-    for l in out_of(view, &c.id, "CONSTRAINS")? {
+    for l in out_of(view, &c.id, names::link::CONSTRAINS)? {
         contributors.push(Contributor {
             node_id: l.to.clone(),
             contribution: l.properties.get("contribution").and_then(Value::as_f64),
@@ -231,13 +232,13 @@ fn worst_path(
         .collect();
     let mut arcs: Vec<(String, String)> = Vec::new();
     for id in &ids {
-        for l in out_of(view, id, "DEPENDS_ON")? {
+        for l in out_of(view, id, names::link::DEPENDS_ON)? {
             if member(&l.to) && l.from != l.to {
                 arcs.push((l.from, l.to));
             }
         }
-        for c in out_of(view, id, "CONSUMES")? {
-            for p in into(view, &c.to, "PROVIDES")? {
+        for c in out_of(view, id, names::link::CONSUMES)? {
+            for p in into(view, &c.to, names::link::PROVIDES)? {
                 if member(&p.from) && p.from != *id {
                     arcs.push(((*id).to_string(), p.from));
                 }
