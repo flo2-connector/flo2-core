@@ -372,7 +372,6 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
             ("add_interface", 1),
             ("close_increment", 1),
             ("external_dependency", 1),
-            ("reconcile_verification", 1),
             ("set_interface_spec", 1),
         ],
     ),
@@ -396,18 +395,10 @@ const NOT_READ: &[(&str, &str)] = &[
 const PENDING: &[(&str, &str)] = &[
     // The eight tools kept since 2026-12-14: where reflow2's words point to one, they are said otherwise or left
     // out until it is served.
-    (
-        "checks/src/reports/loop_status.rs",
-        "reconcile_verification",
-    ),
     ("checks/src/reports/loop_status/repair.rs", "repair_report"),
     (
         "checks/src/reports/graph_report/maturity.rs",
         "coverage_report",
-    ),
-    (
-        "checks/src/gaps/unresolved_drift.rs",
-        "reconcile_verification",
     ),
     ("checks/src/gaps/understated_statuses.rs", "add_component"),
     ("checks/src/gaps/undeclared_seams.rs", "add_interface"),

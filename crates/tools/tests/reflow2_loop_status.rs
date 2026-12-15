@@ -60,12 +60,8 @@ const SAID_OTHERWISE: &[(&str, &str)] = &[
         "and draw `answers` as you write",
         "and draw `answers` with draw_edges as you write",
     ),
-    // `frontier` is not kept; `reconcile_verification` and `repair_report` are kept and not served yet.
+    // `frontier` is not kept; `repair_report` is kept and not served yet.
     ("; `frontier` says where to resume. Settle", ". Settle"),
-    (
-        " The route in is reconcile_verification with record_events and a detected_at.",
-        "",
-    ),
     (
         "repair_report lists each patch with the proper fix it stands in for; label",
         "label",

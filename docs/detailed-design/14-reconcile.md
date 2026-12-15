@@ -6,7 +6,8 @@ your recommendations", for the last three). One choice comes back to him once it
 the fourteenth detailed design ([the order](README.md)), added after step 5 was closed with the thirteenth. It says
 how `reconcile` keeps [interface 17 (the design compared with what the outside reports)](../interfaces/17-the-design-compared-with-what-the-outside-reports.md),
 on top of `graph` as its detailed design ([3](03-graph.md)) was agreed. The crate holds the module's read ask and
-the comparison of the registered files; the other two comparisons are not built (section 3, "As built").
+the comparisons of the registered files and of a test run; the comparison of a list of paths is not built
+(section 3, "As built").
 
 It is built on interface 17; on interfaces [3 (read view and write batch)](../interfaces/03-read-view-and-write-batch.md),
 [7 (a tool)](../interfaces/07-a-tool.md) and [13 (what a kind offers)](../interfaces/13-what-a-kind-offers.md); on the
@@ -36,13 +37,14 @@ One crate, `reconcile`.
 | `ids.rs` | a drift event's id for a file and for a check, made with the hash `graph` hands on (choice E5) | `drift_event_id`, `verification_event_id` |
 | `says.rs` | the answers it is handed (withdrawn; the one form of a checksum; whether two agree) as one small trait | new; in reflow2 these are calls into the type that owns the design |
 
-`lib.rs`, `files.rs`, `record.rs`, `ids.rs` and `says.rs` exist since build 5 step 10; `run.rs` and `paths.rs` do
-not yet. The public types, as built for the registered files: what was observed and asked (`ObservedFile`,
-`FilesAsked`); the answer and a divergence (`FilesCompared`, `FileDivergence`, `FileKind`, `Direction`); what is to
-be recorded (`ToRecord`, with a drift event to write, `EventToWrite`, and a file to mark confirmed);
-`WhatTheKindsSay`; the names of the types read (`Types`, choice E13); and the module's failure (`Failed`). The
-other parts bring, as proposals: `ObservedOutcome`, `ObservedTestFile`, `ObservedPath`; `RunCompared`,
-`PathsCompared`; and the two items of `ToRecord` a test run needs.
+`lib.rs`, `files.rs`, `record.rs`, `ids.rs` and `says.rs` exist since build 5 step 10 and `run.rs` since step 13;
+`paths.rs` does not yet. The public types, as built: for the registered files, what was observed and asked
+(`ObservedFile`, `FilesAsked`) and the answer and a divergence (`FilesCompared`, `FileDivergence`, `FileKind`,
+`Direction`); for a test run, what was reported and asked (`ObservedOutcome`, `ObservedTestFile`, `RunAsked`) and
+the answer and a divergence (`RunCompared`, `RunDivergence`); what is to be recorded (`ToRecord`: a drift event
+to write, `EventToWrite`, with what it depends on, `DependsOn`; a file to mark confirmed; a check to stamp; a drift
+event to mark resolved); `WhatTheKindsSay`; the names of the types read (`Types`, choice E13); and the module's
+failure (`Failed`). The last part brings, as proposals: `ObservedPath` and `PathsCompared`.
 
 What arrives in other crates with the comparisons:
 
@@ -114,7 +116,7 @@ block, and holds that one reply to its size (choice E12).
 ### As built
 
 Build 5 step 12 states the module: the crate, with the read ask and a test in which a stand-in of two lists answers
-the four reads with no store opened. `reconcile_verification` arrives in step 13 and `coverage_report` in step 14.
+the four reads with no store opened. `coverage_report` arrives in step 14.
 
 Build 5 step 10 (2026-12-15) builds the comparison of the registered files and serves `reconcile_artifacts`:
 
@@ -141,6 +143,29 @@ Build 5 step 10 (2026-12-15) builds the comparison of the registered files and s
   difference (choice E6) does not show there: reflow2 held those designs in memory and held no folder either.
 - **Reads**: one record and one read of its links for each observation, and one read of every registered file for a
   complete sweep only; the same at 1,000 and at 10,000 records (interface 17, section 10).
+
+Build 5 step 13 (2026-12-15) builds the comparison of a test run and serves `reconcile_verification`:
+
+- **`reconcile`**: `compare_run` turns test files into the checks they cover (only when test files were given,
+  choice E10), judges each outcome against the check's recorded status in the order given, the outcomes named by
+  id first, and returns reflow2's fields and the list of what is to be recorded: a stamp for every check reached,
+  the earlier drift events this run answers, and a drift event for each divergence. It asks nothing of the kinds.
+  `Types` carries five more names, and a drift event says whether it depends on a file or on a check.
+- **`kinds`**, the verification unit's `reconciled.rs`: `stamp_compared` writes the outcome always, the time when
+  one was given, and a failed run's time apart, and leaves the check's status alone; `mark_drift_resolved` sets an
+  event's `resolved` and nothing else. Neither writes what is already so. The artifact unit's
+  `record_drift_event` draws the link to a check as it does to a file.
+- **`tools`**, `on_reconcile.rs`: the handler refuses nothing of its own: a run of nothing is answered, as reflow2
+  answers it. The reply is not cut to size (choice E12).
+- **reflow2's words put back**: the advice to run `reconcile_verification` again, on the finding for a divergence
+  nobody has answered, and `loop_status`' pointer to it on the line that no real result ever came back.
+- **Compared with reflow2 0.105.0**: 29 calls of `reconcile_verification`, 7 refusals and 23 reads back of what
+  was written, on five designs made for the purpose, answer field for field as reflow2 answered. The three
+  behaviours kept from reflow2 are among them: a look that resolves an earlier drift event, a check named by its
+  id and by its test file compared twice, and a resolved event left resolved when its divergence is seen again.
+- **Reads**: set as built (interface 17, section 10). One read fewer than reflow2 where a run reached no check:
+  the drift events are not read then (interface 17, section 9).
+- **The replay helpers** of the two comparison tests are one file (`tools/tests/shared/replay.rs`).
 
 ## 4. Choices
 
@@ -213,8 +238,12 @@ As interface 17, section 8.
   is (checked by the compiler). For the registered files (build 5 step 10): the checks of interface 17, section 11
   that are about them, alone in `reconcile` (`src/files/tests.rs`, `tests/its_sources.rs`) and joined in `tools`
   (`tests/reflow2_reconcile_artifacts.rs`, with reflow2's replies in `tests/captured/reconcile_artifacts.json`);
-  and the two writes in `kinds` (`artifact/drift.rs`). The count-only comparison on real exported designs is not
-  made yet: it is made with the other two comparisons, when the made-up evidence covers a run as well.
+  and the two writes in `kinds` (`artifact/drift.rs`). For a test run (step 13): the same, in
+  `src/run/tests.rs`, `tools/tests/reflow2_reconcile_verification.rs` with
+  `tests/captured/reconcile_verification.json`, and `kinds`' `verification/reconciled.rs`; and both tools are
+  among the calls whose reads are measured on a design ten times larger (`host/tests/reads_do_not_grow.rs`). The
+  count-only comparison on real exported designs is not made yet: it is made when all three comparisons are
+  built.
 
 ## 9. Changes this asks of interface documents
 

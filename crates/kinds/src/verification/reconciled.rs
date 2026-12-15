@@ -1,0 +1,199 @@
+//! What a comparison of a test run records on a check and on an earlier drift event (detailed design 6, the
+//! verification unit; interface 13, section 2: "stamp a check as compared", "mark a drift event resolved").
+//!
+//! Drawn from reflow2 0.105.0 `crates/reflow2-core/src/verify.rs` (`stamp_reconciled`, and the resolving write
+//! inside `reconcile_verification`). The comparison itself is `reconcile`'s, which writes nothing and returns what
+//! is to be recorded; the handler of `reconcile_verification` has these two functions write each item through the
+//! batch (interface 17, rule 2). One difference, decided (interface 17, section 9): reflow2 writes the whole record
+//! again with its other properties copied; here only the properties that move are changed, and the record ends the
+//! same. A write that would change nothing is not made, so a pass made twice commits nothing the second time.
+
+use graph::{Batch, Properties, Reader as _, Value};
+use schema::names;
+
+use crate::Refused;
+
+/// Stamp a check as compared with a real run (reflow2's `stamp_reconciled`): the outcome the run reported always;
+/// the caller's time when one was given; and, for a failed run with a time, that time apart, where a later pass
+/// does not clear it. The check's `status`, the design's claim, is not touched. Answers whether the check is there
+/// to stamp.
+pub fn stamp_compared(
+    batch: &mut Batch,
+    verification_id: &str,
+    outcome: &str,
+    at: Option<&str>,
+) -> Result<bool, Refused> {
+    let Some(check) = batch.record(names::record::VERIFICATION, verification_id)? else {
+        return Ok(false);
+    };
+    let mut set = Properties::new();
+    let mut stamp = |property: &str, value: &str| {
+        if check.properties.get(property).and_then(Value::as_str) != Some(value) {
+            set.insert(property.into(), Value::String(value.into()));
+        }
+    };
+    stamp("last_reconciled_outcome", outcome);
+    if let Some(at) = at {
+        stamp("last_reconciled_at", at);
+        if outcome == "failed" {
+            stamp("last_failed_run_at", at);
+        }
+    }
+    if !set.is_empty() {
+        batch.change_record(names::record::VERIFICATION, verification_id, set, &[])?;
+    }
+    Ok(true)
+}
+
+/// Mark a drift event resolved: a later run reached the check it is about and no longer shows its divergence.
+/// Nothing else of the event is changed, and one already resolved is not written again. Answers whether the event
+/// is there to mark.
+pub fn mark_drift_resolved(batch: &mut Batch, event_id: &str) -> Result<bool, Refused> {
+    let Some(event) = batch.record(names::record::DRIFT_EVENT, event_id)? else {
+        return Ok(false);
+    };
+    if event.properties.get("resolved").and_then(Value::as_bool) != Some(true) {
+        let mut set = Properties::new();
+        set.insert("resolved".into(), Value::Bool(true));
+        batch.change_record(names::record::DRIFT_EVENT, event_id, set, &[])?;
+    }
+    Ok(true)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::{batch, design, put};
+
+    fn stamps(
+        b: &Batch,
+        id: &str,
+    ) -> (
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+    ) {
+        let check = b.record(names::record::VERIFICATION, id).unwrap().unwrap();
+        let text = |p: &str| {
+            check
+                .properties
+                .get(p)
+                .and_then(Value::as_str)
+                .map(str::to_string)
+        };
+        (
+            text("status"),
+            text("last_reconciled_outcome"),
+            text("last_reconciled_at"),
+            text("last_failed_run_at"),
+        )
+    }
+
+    fn some(s: &str) -> Option<String> {
+        Some(s.to_string())
+    }
+
+    #[test]
+    fn a_stamp_writes_the_outcome_always_the_time_when_given_and_a_failed_runs_time_apart() {
+        let (d, _s) = design();
+        put(
+            &d,
+            names::record::VERIFICATION,
+            "ver:a",
+            &[("name", "A"), ("status", "passing")],
+        );
+        let mut b = batch(&d);
+        // No time: the outcome alone.
+        assert!(stamp_compared(&mut b, "ver:a", "failed", None).unwrap());
+        assert_eq!(
+            stamps(&b, "ver:a"),
+            (some("passing"), some("failed"), None, None)
+        );
+        // A failed run with a time.
+        assert!(stamp_compared(&mut b, "ver:a", "failed", Some("day 1")).unwrap());
+        assert_eq!(
+            stamps(&b, "ver:a"),
+            (
+                some("passing"),
+                some("failed"),
+                some("day 1"),
+                some("day 1")
+            )
+        );
+        // A later pass moves the outcome and the time, and does not clear the failed run's time.
+        assert!(stamp_compared(&mut b, "ver:a", "passed", Some("day 2")).unwrap());
+        assert_eq!(
+            stamps(&b, "ver:a"),
+            (
+                some("passing"),
+                some("passed"),
+                some("day 2"),
+                some("day 1")
+            )
+        );
+        // A pass with no time moves the outcome alone.
+        assert!(stamp_compared(&mut b, "ver:a", "skipped", None).unwrap());
+        assert_eq!(
+            stamps(&b, "ver:a"),
+            (
+                some("passing"),
+                some("skipped"),
+                some("day 2"),
+                some("day 1")
+            )
+        );
+        b.commit().unwrap();
+
+        // The same stamp again changes nothing: the commit is empty.
+        let mut b = batch(&d);
+        assert!(stamp_compared(&mut b, "ver:a", "skipped", Some("day 2")).unwrap());
+        assert!(!b.commit().unwrap().committed);
+
+        // A check that is not there is left alone.
+        let mut b = batch(&d);
+        assert!(!stamp_compared(&mut b, "ver:nobody", "passed", Some("day 3")).unwrap());
+        assert!(!b.commit().unwrap().committed);
+    }
+
+    #[test]
+    fn a_drift_event_is_marked_resolved_once_and_nothing_else_of_it_moves() {
+        let (d, _s) = design();
+        put(
+            &d,
+            names::record::DRIFT_EVENT,
+            "drift:1",
+            &[
+                ("name", "ver:a status drift"),
+                ("summary", "it drifted"),
+                ("drift_type", "status_mismatch"),
+                ("severity", "high"),
+            ],
+        );
+        let mut b = batch(&d);
+        let before = b
+            .record(names::record::DRIFT_EVENT, "drift:1")
+            .unwrap()
+            .unwrap();
+        assert!(mark_drift_resolved(&mut b, "drift:1").unwrap());
+        let after = b
+            .record(names::record::DRIFT_EVENT, "drift:1")
+            .unwrap()
+            .unwrap();
+        assert_eq!(after.properties["resolved"], Value::Bool(true));
+        for (property, value) in &before.properties {
+            if property != "resolved" {
+                assert_eq!(&after.properties[property], value, "{property}");
+            }
+        }
+        b.commit().unwrap();
+
+        let mut b = batch(&d);
+        assert!(mark_drift_resolved(&mut b, "drift:1").unwrap());
+        assert!(!mark_drift_resolved(&mut b, "drift:nobody").unwrap());
+        assert!(
+            !b.commit().unwrap().committed,
+            "already resolved: nothing is written"
+        );
+    }
+}

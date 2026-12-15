@@ -458,3 +458,9 @@ observation in reflow2's words before the design is read, asks `reconcile` for t
 of `kinds` write each drift event and each mark, adds the `measurement` block, and holds the reply to its size with
 the cutting reflow2 uses for it. It answered as reflow2 0.105.0 did on every captured call. With it served, the two
 sentences of `checks` that point to it and `link_artifact`'s loop hint are reflow2's again (interface 10, section 8).
+
+Also on 2026-12-15 `reconcile_verification` was served (`on_reconcile.rs`), the second of `reconcile`'s three and
+the 59th tool served ([detailed design 14](14-reconcile.md), section 3, "As built"). Its handler asks `reconcile`
+for the comparison of a test run, has `kinds` write each stamp, each resolution and each drift event, and replies
+with reflow2's fields, not cut to size. It answered as reflow2 0.105.0 did on every captured call. With it served,
+the advice to run it again and `loop_status`' pointer to it are reflow2's again (interface 10, section 8).

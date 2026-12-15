@@ -159,6 +159,7 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
             "realizes",
             "receive_from_design",
             "reconcile_artifacts",
+            "reconcile_verification",
             "record_finding",
             "release_includes_all",
             "replace_text",
