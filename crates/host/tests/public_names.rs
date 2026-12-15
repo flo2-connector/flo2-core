@@ -236,8 +236,8 @@ fn every_module() -> BTreeMap<String, Offered> {
 
 /// The modules whose interface documents do not carry their names yet. Take a module out in the
 /// change that writes its names into its documents; never add one.
-const NOT_YET: [&str; 8] = [
-    "callpath", "checks", "exchange", "graph", "kinds", "schema", "store", "tools",
+const NOT_YET: [&str; 7] = [
+    "callpath", "checks", "exchange", "graph", "kinds", "schema", "tools",
 ];
 
 /// The title every such section carries, after its number.
