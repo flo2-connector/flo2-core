@@ -3,9 +3,9 @@
 //!
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_undeclared_seams`) and `maturity.rs` (`seam_sets`, read with
 //! no altitude), with its severity and most of its words. reflow2's say to record a contract with `add_interface`
-//! plus `provides`/`consumes`; flo2-core keeps `add_interface` (since 2026-12-14) and does not serve it yet, so until
-//! it does the interface is recorded with `create_node` and the links with `draw_edges` items (interface 10, rule 7
-//! and section 8).
+//! plus `provides`/`consumes`; `add_interface` is named as reflow2 names it since it is served (build 5 step 16),
+//! and the two links are named as the `draw_edges` items flo2-core runs them as (interface 10, rule 7 and
+//! section 8).
 
 use schema::names;
 use std::collections::{BTreeMap, BTreeSet};
@@ -130,8 +130,8 @@ impl Check for UndeclaredSeams {
             format!(
                 "{sample} — each of these pairs is coupled in the design, and nothing records what passes between \
                  them. What is the contract on each: what crosses the boundary, in which direction, over what? \
-                 Record it with create_node (type `Interface`) and the `draw_edges` items `provides` and \
-                 `consumes`, or acknowledge that these boundaries are held somewhere other than the design.",
+                 Record it with add_interface plus the `draw_edges` items `provides` and `consumes`, or acknowledge \
+                 that these boundaries are held somewhere other than the design.",
             ),
             affected,
             2,

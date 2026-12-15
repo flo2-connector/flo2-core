@@ -21,7 +21,8 @@ and the schema files.
 `add_component`, `add_interface` and `set_interface_spec`, for which a part and an interface become two new units
 (build 5 step 16). The module also gains four small functions a handler calls for `reconcile`
 ([interface 13](../interfaces/13-what-a-kind-offers.md), section 2). Where this document says 33 tools or thirteen
-units it is as agreed on 2026-12-05; each addition is designed in detail when it is built.
+units it is as agreed on 2026-12-05; each addition is designed in detail when it is built. The part unit and the
+interface unit were built on 2026-12-15 (build 5 step 16): section 3, "A part and an interface".
 
 ## 1. What `kinds` is for
 
@@ -41,6 +42,8 @@ One crate, `kinds`. One module per unit of the module list, and a shared part th
 | project start | `genesis`, `set_closure_criterion` | none |
 | requirement | `add_requirement`, `set_requirement_status`, `set_requirement_lineage`; the writes of `receive_from_design` and of `send_to_design` with `moved` or `piece`, through `hub` (detailed design 9, choice H1; built 2026-12-11) | intent moves only on the owner's word (before a record is put), registered once for the four types reflow2 guards: requirement, decision, design rule and epoch |
 | capability | `add_capability`, `set_capability_status` | none |
+| part (added 2026-12-14, built 2026-12-15) | `add_component` | none |
+| interface (added 2026-12-14, built 2026-12-15) | `add_interface`, `set_interface_spec` | none |
 | decision | `add_decision`, `set_decision_status`, `set_quality_target`; the write of `send_to_design` with `derived`, through `hub` (the same) | the discontinued mark (read, every type) |
 | constraint and targets | `add_constraint` | a budget summed down its parts (read) |
 | verification | `add_verification`, `set_verification_status` | the kept-record rule (decided 2026-12-03), built with build 5's checks, its first readers (the owner's word of 2026-12-10) |
@@ -153,6 +156,52 @@ The unit returns its named fields (`edges_drawn`, `replaced`, `judged_distinct`,
 `approver_not_drawn`, the kind's own hint, and the like). The handler in `tools` adds what is not the kind's: the
 cue blocks and the hints already offered to this caller's seat (decided 2026-12-03, interface 7, section 8).
 
+### A part and an interface (`add_component`, `add_interface`, `set_interface_spec`)
+
+Designed in detail when built, on 2026-12-15 (build 5 step 16), as the note at the top says. Two units,
+`component.rs` and `interface.rs`, each drawn from reflow2 0.105.0's handler in `capture.rs`, its request type in
+`service.rs` and the functions of `graph.rs` it calls.
+
+**A part** (`add_component`) is a constructor as above. A new one needs `name` and `description`; the
+description is stored as the part's `purpose`, as in reflow2, so a null for `description` names no property and
+unsets nothing. `level`, `kind`, `tier` and `status` are written when given; `graph` fills in a level of
+`component` and a status of `planned`. A null unsets `kind` or `tier`, puts `level` back to its default, and is
+refused for `name` and for `status`. The near-match check reads the name and the description together, and for a
+part it may refuse: the three ways on are to sharpen the existing part, to judge the new one distinct
+(`distinct_from`), or to say it takes the old one's place (`replaces`), which moves the functions allocated to the
+old part (`ALLOCATED_TO`) to the new one, draws `OBSOLETES` and records the old part's ending. A part replaces
+only a part. reflow2's reply ends with a hint to run its defect report; flo2-core does not keep that tool, so a
+part is written with no hint (interface 10, section 8).
+
+**An interface** (`add_interface`) needs `name`; `description` and `spec` are written when given. Its two sides
+may be named in the same call. Each id in `provided_by` must be a part. Each id in `consumed_by` may be a record
+of any type that is there (a part, a capability, a requirement, an actor), and is taken as a part when no record
+holds it, so the refusal names a part. Every side is resolved and refused before anything is written, so an
+interface is never left with half its sides. `PROVIDES` and `CONSUMES` are then drawn; a side already drawn is
+reported as present and not drawn twice. A null for a side means none. The near-match check reads the name alone
+and never refuses: what reads alike is reported in the reply and the interface is written. The hint says the
+sides named are drawn, or to name them; it depends only on the sides named in this call. Where reflow2's refusal
+of a missing side says to draw `provides` or `consumes` later, flo2-core names the `draw_edges` item, and where
+its hint goes on to its defect report, flo2-core's ends (interface 10, section 8).
+
+**What a consumer of an interface must agree with** (`set_interface_spec`) is not a constructor: the interface
+must be there. Each field given (`medium`, `paradigm`, `payload_format`, `payload_schema`, `endpoint`,
+`operations`, `auth`, `transport_security`, `error_model`) is written and every other property is kept, so a
+contract can be filled in over time; a null leaves a field alone, as leaving it out does. `units` is stored as
+the list given, each entry trimmed and an empty one dropped. No earlier copy is kept and the reply is the record
+alone, as in reflow2. A value outside a field's list never reaches the unit: the tool's published arguments list
+each field's values, so the call is refused before it runs, as it is in reflow2, whose own words for an `auth`
+that names a role are therefore never said; the schema's check stands behind the argument check here.
+
+The tests (`crates/tools/tests/reflow2_parts_and_interfaces.rs`) import five designs reflow2 made in memory and
+make the 134 calls it answered, in order: 62 answers, 44 refusals and 28 reads back, each reflow2's field for
+field but for the three differences above. Two things in that file are read as interface 15 already says they
+are: records of equal score are compared as a group, because reflow2 lists them in the order its index holds
+them and flo2-core by id; and the design whose calls depend on a near record's score is one where every record
+was written once, because reflow2's scores on an index that has seen revisions differ from a fresh one's
+(measured again on 2026-12-15: after 17 interface writes reflow2 named no near record for a long name, and with
+the same records written once it named one, as flo2-core does).
+
 ### A status move (`set_requirement_status`, `set_decision_status`, and the like)
 
 Read the record (absent is refused); check the status; where the move settles intent and names no approver,
@@ -240,10 +289,11 @@ Differences, each decided:
 - An item names its tool as an item to send again, where reflow2 says to call it (rule 7).
 - reflow2's refusal of a name it does not run lists all 30 and points to `create_edges`; here it lists the 30 too.
   The pointer waited for `create_edges` to be served (rule 7), and came back with it on 2026-12-11.
-- A move's note on the levels names no tool: where reflow2 says to set the levels with `add_component` and that
-  `hierarchy_issues` will report the mismatch, tools flo2-core does not keep, it says what the mismatch is
-  (`level_mismatch`, `missing_intermediate_level`, `unknown_level`) (rule 7; the owner's word of 2026-12-09 that a
-  refusal or note says what is true). The two retired helpers reflow2 still answers for
+- A move's note on the levels does not name `hierarchy_issues`: where reflow2 says that tool will report the
+  mismatch, a tool flo2-core does not keep, it says what the mismatch is (`level_mismatch`,
+  `missing_intermediate_level`, `unknown_level`) (rule 7; the owner's word of 2026-12-09 that a refusal or note
+  says what is true). reflow2's "Set the levels with add_component" was left out until that tool was served, and
+  is back since 2026-12-15 (build 5 step 16). The two retired helpers reflow2 still answers for
   (`verifies`, `gate_on`) were never flo2-core's, and are names it does not run.
 - A claim that argues for a link (`argued_by`) is stored and must name a record, and is not read beside the link
   (decided 2026-12-03).

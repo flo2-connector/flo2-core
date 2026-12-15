@@ -258,6 +258,12 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("answers", 1)],
     ),
     (
+        "kinds/src/interface.rs",
+        "a side that is not there may be drawn later with a `draw_edges` item `provides` or `consumes`: items to \
+         send, not tools to call",
+        &[("consumes", 1), ("provides", 1)],
+    ),
+    (
         "kinds/src/question.rs",
         "`answers`, drawn as a `draw_edges` item, as the words say",
         &[("answers", 1)],
@@ -367,13 +373,7 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         "tools/src/writers.rs",
         "reflow2's map of which kept tool writes which record type: a tool is named from it only while it is \
          served",
-        &[
-            ("add_component", 1),
-            ("add_interface", 1),
-            ("close_increment", 1),
-            ("external_dependency", 1),
-            ("set_interface_spec", 1),
-        ],
+        &[("close_increment", 1), ("external_dependency", 1)],
     ),
 ];
 
@@ -395,13 +395,6 @@ const NOT_READ: &[(&str, &str)] = &[
 const PENDING: &[(&str, &str)] = &[
     // The eight tools kept since 2026-12-14: where reflow2's words point to one, they are said otherwise or left
     // out until it is served.
-    ("checks/src/gaps/understated_statuses.rs", "add_component"),
-    ("checks/src/gaps/undeclared_seams.rs", "add_interface"),
-    (
-        "checks/src/gaps/incomplete_published_contracts.rs",
-        "set_interface_spec",
-    ),
-    ("kinds/src/typed_links/spine.rs", "add_component"),
     ("kinds/src/epoch.rs", "close_increment"),
 ];
 

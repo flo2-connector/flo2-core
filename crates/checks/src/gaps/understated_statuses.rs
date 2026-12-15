@@ -3,9 +3,9 @@
 //! release still `planned` that is deployed.
 //!
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_understated_statuses`, `direct_build_evidence`), with its words
-//! and severities; how built a component reads is `kinds`' (reflow2's `arrival.rs`), as `get_node` serves it. One
-//! pointer is said otherwise: reflow2's `add_component` is kept (since 2026-12-14) and not served yet, so until it
-//! is a component's status is moved with `create_node` (interface 10, rule 7 and section 8).
+//! and severities; how built a component reads is `kinds`' (reflow2's `arrival.rs`), as `get_node` serves it. The
+//! pointer to `add_component` was said otherwise until that tool was served, and is reflow2's again since build 5
+//! step 16 (interface 10, rule 7 and section 8).
 
 use graph::{Reader, Record, View};
 use kinds::artifact::{BuildState, component_build, is_built_status};
@@ -265,10 +265,10 @@ impl Check for UnderstatedStatuses {
                      is attached to it directly. By that evidence {reads_built} of {total} read built and \
                      {reads_partly} partly built, whatever their status says: each one's `built_reading`, on \
                      get_node and scan_nodes, says which. Most built first: {}{more}. {posture} Move each one with \
-                     `create_node` — type `Component`, its id and `status`: `in_progress` while some of its \
-                     function is still unbuilt, `realized` once it all is. If `planned` is deliberate for one, say \
-                     why not with `acknowledge_gaps`: this finding is keyed on the set, so an acknowledged set stays \
-                     acknowledged and a component newly built behind a `planned` status asks again.",
+                     `add_component` — its id and `status`: `in_progress` while some of its function is still \
+                     unbuilt, `realized` once it all is. If `planned` is deliberate for one, say why not with \
+                     `acknowledge_gaps`: this finding is keyed on the set, so an acknowledged set stays acknowledged \
+                     and a component newly built behind a `planned` status asks again.",
                     top.join(", ")
                 ),
                 affected,

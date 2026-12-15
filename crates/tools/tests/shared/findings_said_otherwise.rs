@@ -111,14 +111,12 @@ pub const SAID_OTHERWISE: &[(&str, &str)] = &[
         "so release_report answers with an empty manifest and “does",
         "so “does",
     ),
-    // `add_component` is kept and not served yet: until it is, a component's status is moved with `create_node`.
-    (
-        "Move each one with `add_component` — its id and `status`",
-        "Move each one with `create_node` — type `Component`, its id and `status`",
-    ), // `add_interface` is kept and not served yet: until it is, an interface is recorded with `create_node`, its links with `draw_edges` items.
+    // `provides` and `consumes` are run here only as `draw_edges` items. (`add_interface` is named as reflow2 names
+    // it since it is served, and so is `add_component` in the finding on parts built and still planned: build 5
+    // step 16.)
     (
         "Record it with add_interface plus provides/consumes, or",
-        "Record it with create_node (type `Interface`) and the `draw_edges` items `provides` and `consumes`, or",
+        "Record it with add_interface plus the `draw_edges` items `provides` and `consumes`, or",
     ),
     // `contains` is run here only as a `draw_edges` item.
     (
@@ -165,7 +163,8 @@ pub const SAID_OTHERWISE: &[(&str, &str)] = &[
         "and draw `constrains` to what it binds",
         "and join it to what it binds with a `draw_edges` item `constrains`",
     ),
-    // `set_artifact_intent` and `set_interface_designation` are not kept, and `set_interface_spec` is kept and not served yet: the property is set with `create_node`.
+    // `set_artifact_intent` and `set_interface_designation` are not kept: the property is set with `create_node`.
+    // (`set_interface_spec` is named as reflow2 names it since it is served: build 5 step 16.)
     (
         "`set_artifact_intent(audience: consumer)`",
         "`create_node` (type `Artifact`, its id, `audience: consumer`)",
@@ -177,9 +176,5 @@ pub const SAID_OTHERWISE: &[(&str, &str)] = &[
     (
         "published surface, set_interface_designation says so.",
         "published surface, create_node (type `Interface`, its id, `designation: internal`) says so.",
-    ),
-    (
-        "with set_interface_spec.",
-        "with create_node (type `Interface`, its id, and each axis).",
     ),
 ];

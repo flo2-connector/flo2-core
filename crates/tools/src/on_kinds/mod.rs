@@ -14,10 +14,12 @@ use kinds::common::near_match::{JudgedDistinct, SearchFirst, Supersession};
 pub mod artifact;
 pub mod capability;
 pub mod change_event;
+pub mod component;
 pub mod constraint;
 pub mod decision;
 pub mod epoch;
 pub mod finding;
+pub mod interface;
 pub mod project_start;
 pub mod question;
 pub mod requirement;
@@ -98,8 +100,9 @@ impl Named<'_> {
         if let Some(note) = self.source_note {
             reply.insert("source_note".into(), Value::String(note.into()));
         }
-        // A hint that names a kept tool not served yet is left out whole until it is (interface 10, rule 7).
-        if crate::writers::names_only_served(self.loop_hint) {
+        // A hint that names a kept tool not served yet is left out whole until it is (interface 10, rule 7); a
+        // unit with no hint gives an empty one.
+        if !self.loop_hint.is_empty() && crate::writers::names_only_served(self.loop_hint) {
             reply.insert("loop_hint".into(), Value::String(self.loop_hint.into()));
         }
         if let Some(found) = self.search_first.filter(|f| f.speaks()) {

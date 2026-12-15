@@ -538,6 +538,28 @@ fn measure(size: usize) -> Measured {
     // piece of bad news a walk of two links, so neither reads more because the design holds more of anything else.
     write("choices_in_doubt", json!({}));
     write("repair_report", json!({}));
+    // Build 5 step 16's three: a part with its near-match check, an interface with both its sides named, and what
+    // its consumer must agree with. Each reads the records it names, whatever else the design holds. The part's
+    // words are unlike any record's here: the near-match check reads each near record it names, six at most, and
+    // which ones reach half the new record's score moves with how rare their words are in the design (measured
+    // 2026-12-15 with words close to the valve's: one near record named at 1,000 records, two at 10,000, one read
+    // more).
+    write(
+        "add_component",
+        json!({"id": "comp:gauge", "name": "Tank dial",
+               "description": "Shows how full the header tank is on a dial mounted beside the door of the shed.",
+               "level": "component", "kind": "module"}),
+    );
+    write(
+        "add_interface",
+        json!({"id": "ifc:line-pressure", "name": "Line pressure reading", "description": "The pressure of the line, twice a second.",
+               "provided_by": ["comp:gauge"], "consumed_by": ["comp:valve"]}),
+    );
+    write(
+        "set_interface_spec",
+        json!({"interface_id": "ifc:line-pressure", "medium": "electrical", "paradigm": "streaming",
+               "payload_format": "binary", "auth": "none", "transport_security": "physical", "units": ["pressure=kPa"]}),
+    );
     // Build 4's questions: one put to the tester in a batch, about the valve and what it serves (its number in the
     // batch read by the batch's name), then answered by them and drawn from the decision it became.
     write(

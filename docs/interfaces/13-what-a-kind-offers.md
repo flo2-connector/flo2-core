@@ -49,6 +49,7 @@ flowchart TB
 | The definitions | nothing | the definitions `views` and `search` need, as data: the withdrawn set and the design network for `views`, the link types of a hit's linked records for `search`. `tools` hands them on when it attaches each (added 2026-12-05); and the network of a design's parts, which `checks` builds through `views` on each run (added 2026-12-13, build 5 step 7) |
 | Make a record of this kind | a write batch, which carries the writer's facts; the tool's arguments | the record, and named fields for the reply; or a refusal in the kind's own words |
 | Move a status | a write batch; the record; the status asked for; the tool's arguments | the same |
+| State what an interface's consumer must agree with | a write batch; the interface's id; the fields given | the record as stored, every field not given kept; or a refusal: the interface is not there (added 2026-12-15, build 5 step 16) |
 | Draw a typed link | a write batch; both ends; the tool's arguments | the same. For `draw_edges`, every item is checked and nothing is written if one fails |
 
 These are the 37 tools the module list gives to `kinds` (33 until 2026-12-14). Which rules run in a constructor, and which are

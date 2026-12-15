@@ -6,9 +6,9 @@
 //! `MoveOutcome`, `Ladder`, `DEFAULT_RUNGS`, `decomposition_ladder`, `component_level`) and `graph.rs`
 //! (`contain_component`). `contain_component` is a move with its ends the other way round, as in reflow2: a child
 //! has one parent on the spine. How the two levels relate is said, never enforced. Where reflow2's note on the
-//! levels sends the reader to `add_component` or `hierarchy_issues`, it says what is true and names no tool:
-//! `hierarchy_issues` is not kept, and `add_component` is kept (since 2026-12-14) and not served yet (interface 10,
-//! rule 7; the owner's word of 2026-12-09).
+//! levels sends the reader to `hierarchy_issues`, it says what is true and does not name it: that tool is not kept
+//! (interface 10, rule 7; the owner's word of 2026-12-09). Its pointer to `add_component` was left out until that
+//! tool was served, and is back since build 5 step 16.
 
 use schema::names;
 use serde::Deserialize;
@@ -108,7 +108,8 @@ fn level_note(rungs: &[String], parent: (&str, &str), child: (&str, &str)) -> Op
             1 => None,
             0 => Some(format!(
                 "'{parent_id}' and '{child_id}' are both at level '{child_level}', so this containment is a \
-                 level_mismatch — a parent should sit exactly one rung above its child."
+                 level_mismatch — a parent should sit exactly one rung above its child. Set the levels with \
+                 add_component."
             )),
             d if d < 0 => Some(format!(
                 "'{parent_id}' (level '{parent_level}') sits BELOW '{child_id}' (level '{child_level}') — the \
@@ -289,7 +290,7 @@ mod tests {
                 .level_note
                 .as_deref()
                 .unwrap()
-                .ends_with("a parent should sit exactly one rung above its child.")
+                .ends_with("a parent should sit exactly one rung above its child. Set the levels with add_component.")
         );
         let parents: Vec<String> = b
             .links_in("comp:a", Some("CONTAINS"))
