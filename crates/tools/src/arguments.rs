@@ -69,7 +69,7 @@ use serde_json::{Map, Value};
 
 /// The schema extension naming a field's accepted aliases. Read by the check,
 /// stripped from the published listing.
-pub const ALIASES: &str = "x-reflow2-aliases";
+pub(crate) const ALIASES: &str = "x-reflow2-aliases";
 
 /// The schema extension marking a field that is NOT A FIELD: a name accepted
 /// only so a mistake can be answered with a redirect, whose value is that
@@ -77,7 +77,7 @@ pub const ALIASES: &str = "x-reflow2-aliases";
 /// other problem in the call; stripped from the published listing WITH the
 /// property, so no catalogue offers it
 /// (fact:the-changeevent-description-decoy-is-listed-by-find-tools-and-passes-the-argument-check-2026-10-05).
-pub const NOT_A_FIELD: &str = "x-reflow2-not-a-field";
+pub(crate) const NOT_A_FIELD: &str = "x-reflow2-not-a-field";
 
 /// Keywords this validator CHECKS.
 pub const CHECKED: &[&str] = &[
@@ -668,7 +668,7 @@ pub fn refusal(tool: &str, violations: &[Violation], transport: Transport) -> St
 /// are checked against that tool's (reflow2's, `crate::link_tools`), which no tool list here publishes, so the
 /// refusal says what they do not fit, and leaves out the advice about a client's tool list (owner's word of
 /// 2026-12-09). The problems are listed as for any call.
-pub fn item_refusal(tool: &str, violations: &[Violation]) -> String {
+pub(crate) fn item_refusal(tool: &str, violations: &[Violation]) -> String {
     refused_as(
         tool,
         violations,
@@ -831,7 +831,7 @@ fn parent_of(path: &str) -> Option<String> {
 /// otherwise a candidate sharing a whole `_` token or a four-letter prefix with
 /// the unknown (`props`/`properties`) wins, closest by letters among those; (3)
 /// only then letters alone, and only when the distance is under half the name.
-pub fn nearest_name(unknown: &str, legal: &[&str]) -> Option<String> {
+pub(crate) fn nearest_name(unknown: &str, legal: &[&str]) -> Option<String> {
     if legal.is_empty() {
         return None;
     }
@@ -906,7 +906,7 @@ fn edit_distance(a: &str, b: &str) -> usize {
 /// A schema with the server-internal extensions taken out — what a client is
 /// shown: every [`ALIASES`] declaration, and every property marked
 /// [`NOT_A_FIELD`], whole.
-pub fn strip_internal(schema: &Map<String, Value>) -> Map<String, Value> {
+pub(crate) fn strip_internal(schema: &Map<String, Value>) -> Map<String, Value> {
     fn strip(v: &mut Value) {
         match v {
             Value::Object(m) => {
@@ -969,7 +969,7 @@ pub fn close_empty_schema(schema: &mut Map<String, Value>) {
 /// the published schema and the request type say different things — and the
 /// refusal says so, names the tool, and keeps the deserialiser's words.
 /// Anything that is not a deserialisation refusal is returned unchanged.
-pub fn deserializer_refusal(tool: &str, text: &str, transport: Transport) -> Option<String> {
+pub(crate) fn deserializer_refusal(tool: &str, text: &str, transport: Transport) -> Option<String> {
     let rest = text
         .strip_prefix("failed to deserialize parameters:")?
         .trim();

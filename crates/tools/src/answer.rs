@@ -96,7 +96,7 @@ impl Answer {
 
     /// A reply of data whose list or object is empty carries `empty_because` (reflow2's
     /// `ok_json_or_why`).
-    pub fn data_or_why(value: Value, because: &str) -> Self {
+    pub(crate) fn data_or_why(value: Value, because: &str) -> Self {
         match Self::data(value) {
             Answer::Reply(Reply::Data(mut map)) => {
                 let empty = match (map.get("items"), map.get("count")) {

@@ -26,7 +26,7 @@ const SILENT_POINTER: &str = "No prior snapshot: see stale_edge_evidence_silent_
 
 /// The lists a walk's reply withholds rows from, whole, to fit its size: the walk's own lists, and each group of
 /// the redo list (reflow2's `RADIUS_ROWS`).
-pub const RADIUS_ROWS: [&str; 14] = [
+pub(crate) const RADIUS_ROWS: [&str; 14] = [
     "seeds",
     "stale_edge_evidence",
     "stale_edge_evidence_silent_on.seeds",

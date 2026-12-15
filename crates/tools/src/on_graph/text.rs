@@ -25,12 +25,12 @@ use crate::on_kinds::Named;
 use crate::served::Given;
 
 /// The hint when the text already read as asked: nothing moved.
-pub const NOTHING_MOVED: &str = "loop: nothing moved — the text already read this way";
+pub(crate) const NOTHING_MOVED: &str = "loop: nothing moved — the text already read this way";
 
 /// The hint when a field moved, for a call that can give the owner's word, and for one that cannot.
 pub const MOVED_FOR_AN_OWNER: &str = "loop: one field moved — if the change is a settlement, set_decision_status \
                                       carries the owner's word; loop_status says what else is owed";
-pub const MOVED_FOR_NO_OWNER: &str = "loop: one field moved — if the change is a settlement, that is the owner's word \
+pub(crate) const MOVED_FOR_NO_OWNER: &str = "loop: one field moved — if the change is a settlement, that is the owner's word \
                                       and this call was made for nobody who owns this design: a question for the \
                                       owner (ask_question), not your next call; loop_status says what else is owed";
 

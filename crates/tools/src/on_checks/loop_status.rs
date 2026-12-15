@@ -33,10 +33,10 @@ use crate::answer::budget::{
 use crate::served::{Given, Session};
 
 /// How long `loop_status` may take when the call names no time (reflow2's `DEFAULT_MS`).
-pub const DEFAULT_MS: u64 = 20_000;
+pub(crate) const DEFAULT_MS: u64 = 20_000;
 
 /// A session that may write and has read this often with no write is told a finding is owed.
-pub const READS_BEFORE_A_WRITE_IS_OWED: u64 = 25;
+pub(crate) const READS_BEFORE_A_WRITE_IS_OWED: u64 = 25;
 
 /// What `served_by.stale_note` says when the program's file was replaced (reflow2's `STALE_NOTE`, its refresh
 /// reworded: flo2-core has no shared daemon to stop, so restarting the server is the refresh).
@@ -46,7 +46,7 @@ pub const STALE_NOTE: &str = "STALE: this server's program file has been replace
 
 /// What `served_by.stale_note` says when it could not be told (reflow2's `UNKNOWN_NOTE`, with the one check
 /// flo2-core makes).
-pub const UNKNOWN_NOTE: &str = "unknown: /proc/self/exe is unreadable, so the check could not run. Unknown is not \
+pub(crate) const UNKNOWN_NOTE: &str = "unknown: /proc/self/exe is unreadable, so the check could not run. Unknown is not \
      `false` — this server cannot tell you whether it is current, so verify the running version another way before \
      trusting a rollup.";
 
@@ -247,7 +247,7 @@ pub fn loop_status(given: &Given<'_>, view: &graph::View) -> Answer {
 }
 
 /// The one line saying what the loop is owed, for an empty read (reflow2's `read_debt_summary`).
-pub fn read_debt_summary(s: &LoopStatus) -> String {
+pub(crate) fn read_debt_summary(s: &LoopStatus) -> String {
     let mut parts = Vec::new();
     let mut add = |n: usize, label: &str| {
         if n > 0 {

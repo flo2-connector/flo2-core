@@ -143,7 +143,7 @@ pub fn link_tools() -> &'static [LinkTool] {
 }
 
 /// The arguments `tool` takes as a `draw_edges` item, when `draw_edges` runs it.
-pub fn schema_of(tool: &str) -> Option<&'static Map<String, Value>> {
+pub(crate) fn schema_of(tool: &str) -> Option<&'static Map<String, Value>> {
     link_tools()
         .iter()
         .find(|t| t.name == tool)

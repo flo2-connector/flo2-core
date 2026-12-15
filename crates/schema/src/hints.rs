@@ -72,7 +72,7 @@ pub fn realizes_target_hint(target_type: &str) -> Option<String> {
 }
 
 /// For a check aimed at a type it may not verify, what it should have been (reflow2's `verifies_target_hint`).
-pub fn verifies_target_hint(schema: &Schema, to_type: &str) -> Option<String> {
+pub(crate) fn verifies_target_hint(schema: &Schema, to_type: &str) -> Option<String> {
     let def = schema.link_type("VERIFIES")?;
     if def.to.accepts(to_type) {
         return None;
