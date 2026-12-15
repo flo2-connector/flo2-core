@@ -16,6 +16,9 @@ owner on 2026-12-14), as a reply's words are. By a count of the lines below that
 `coverage_report` 28, `add_component` 17, `reconcile_verification` 16, `add_interface` 13, `repair_report` 4,
 `choices_in_doubt` 3, `set_interface_spec` 3. No skill text was changed with this note.
 
+**Looked at again so far:** the changes that name `reconcile_verification`, on 2026-12-15, with build 5 step 13,
+which serves it (section 2, the second table; each is marked in section 5).
+
 ## 1. What was read, and how far to trust it
 
 - **The texts:** reflow2 0.105.0's fourteen kept skills, `getting-started/skills/<name>/SKILL.md`, and its
@@ -62,6 +65,18 @@ owner on 2026-12-14), as a reply's words are. By a count of the lines below that
 
 A change is the smallest piece that reads on its own: a sentence, a list item or a table row. Where an item of a
 numbered list is removed, the list is renumbered; that is not listed change by change.
+
+**Since 2026-12-14, as the eight added tools are served.** The table above counts the changes as agreed on
+2026-12-05. The step that serves one of the eight looks again at every change that names it. A change made only
+because of that tool is withdrawn, and the text stays as reflow2 has it. A change that also names a tool that is
+still not kept stays, with the served tool's words back in it. A change that also names another of the eight not
+served yet waits for that tool's step.
+
+| Step | Tool | Changes that name it | Withdrawn | Stay, with its words back | Wait for another tool |
+|---|---|---:|---:|---:|---|
+| 13 | `reconcile_verification` | 5 | 2 (AGENTS.md 490, adopt 185) | 2 (AGENTS.md 382 and 484) | 1 (root-cause 142, with `choices_in_doubt`, step 15) |
+
+So 167 of the 169 changes stand.
 
 ## 3. The rules applied
 
@@ -341,16 +356,17 @@ are written as decided; a change a question covers says so.
 
 > no one of the 14 writes and files a redacted report on the tool itself. capture-session records hand-rolled work against the tool as a finding (its manual-work section, lines 215-247: tool_missing / tool_not_found / tool_refused) but keeps it in the design and files nothing, so it is not proposed. The section's first paragraph (lines 355-358) and the sentence after (362-364) stay; the owner may want the section pointed at flo2-core's own channel.
 
-**Line 382** · `compare_designs`, `reconcile_verification` · removed
+**Line 382** · `compare_designs` · removed · `reconcile_verification` put back on 2026-12-15 (build 5 step 13)
 
 ```diff
 - The graph against the committed export
 -   (`compare_designs`), the design against the files on disk (`reconcile_artifacts`), what you
 -   recorded against what a real run reported (`reconcile_verification`).
-+ The design against the files on disk (`reconcile_artifacts`).
++ The design against the files on disk (`reconcile_artifacts`), what you
++   recorded against what a real run reported (`reconcile_verification`).
 ```
 
-> compare_designs (crates/reflow2-mcp/src/tools/exchange.rs:670) and reconcile_verification (assure.rs:511) are the diffs; no kept tool compares the graph with an export or a recorded status with a run's outcomes.
+> compare_designs (crates/reflow2-mcp/src/tools/exchange.rs:670) is not kept, and no kept tool compares the graph with an export. As agreed on 2026-12-05 the clause on reconcile_verification (assure.rs:511) went too; it is kept since 2026-12-14 and served since build 5 step 13, so that clause is reflow2's again.
 
 **Line 390** · `coverage_report` · removed
 
@@ -446,7 +462,7 @@ are written as decided; a change a question covers says so.
 
 > The list is rebuilt rather than edited name by name: kept tools in their order, the four types without a kept constructor under create_node, the eight helpers under draw_edges, apply_heal removed.
 
-**Line 484** · `add_environment`, `add_resource`, `deploy_to`, `require_resource`, `release_includes`, `release_report`, `reconcile_verification`, `reconcile_deployment` · create_node + draw_edges item + removed
+**Line 484** · `add_environment`, `add_resource`, `deploy_to`, `require_resource`, `release_includes`, `release_report`, `reconcile_deployment` · create_node + draw_edges item + removed · `reconcile_verification` put back on 2026-12-15 (build 5 step 13)
 
 ```diff
 - - **Verify & operate:** `add_verification` (its `verifies` says what it checks),
@@ -457,24 +473,27 @@ are written as decided; a change a question covers says so.
 -   environment, each compared against what the design records. A recorded divergence nags as a
 -   gap until the record or the reality is fixed and a later observation agrees.
 + - **Verify & operate:** `add_verification` (its `verifies` says what it checks),
-+   `set_verification_status`, `add_release`, `create_node` (an `Environment` or a `Resource`), and
-+   the `deploy_to`, `require_resource` and `release_includes` items of `draw_edges`.
++   `set_verification_status`, `add_release`, `create_node` (an `Environment` or a `Resource`),
++   the `deploy_to`, `require_resource` and `release_includes` items of `draw_edges`, and
++   `reconcile_verification` — it feeds
++   *reality* back in: what a real test run reported per check, compared against what the design
++   records. A recorded divergence nags as a
++   gap until the record or the reality is fixed and a later observation agrees.
 ```
 
-> release_report (crates/reflow2-mcp/src/tools/operate_tools.rs:428), reconcile_verification (assure.rs:511) and reconcile_deployment (operate_tools.rs:645) have no kept equivalent, so the clause about the last two ('feed *reality* back in… a later observation agrees') goes with them. `verifies` here is add_verification's argument (VerificationReq, service.rs:3498) and is unchanged.
+> release_report (crates/reflow2-mcp/src/tools/operate_tools.rs:428) and reconcile_deployment (operate_tools.rs:645) have no kept equivalent. As agreed on 2026-12-05 the clause about 'the last two' ('feed *reality* back in… a later observation agrees') went with reconcile_verification (assure.rs:511) and reconcile_deployment. **Put back on 2026-12-15 (build 5 step 13)** for reconcile_verification, which is served: the clause is reflow2's, said of the one tool, without the half about what was observed running per environment (reconcile_deployment's). `verifies` here is add_verification's argument (VerificationReq, service.rs:3498) and is unchanged.
 
-**Line 490** · `reconcile_verification` · pointed at set_verification_status · question 3
+**Line 490** · `reconcile_verification` · withdrawn on 2026-12-15 (build 5 step 13)
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- **After any real
--   test run, call `reconcile_verification` with the outcomes** — a status written once and
--   believed forever is how a design erodes into fiction.
-+ **After any real
-+   test run, record each check's outcome with `set_verification_status`** — a status written once and
-+   believed forever is how a design erodes into fiction.
+  **After any real
+    test run, call `reconcile_verification` with the outcomes** — a status written once and
+    believed forever is how a design erodes into fiction.
 ```
 
-> (same as adopt 185): set_verification_status writes one status; reconcile_verification compared the run with every recorded status and kept each divergence as a DriftEvent, which is lost.
+> As agreed on 2026-12-05 (question 3) this pointed at set_verification_status, which writes one status and keeps no record of a divergence. reconcile_verification is kept since 2026-12-14 and served since build 5 step 13, so the sentence is not changed.
 
 **Line 495** · `reviewed_gaps`, `withdraw_gap_acknowledgement` · removed + pointed at set_decision_status
 
@@ -671,18 +690,17 @@ are written as decided; a change a question covers says so.
 
 > detect_defects: no kept tool lists the defects; loop_status and graph_report only count them (crates/reflow2-core/src/report.rs:473 structural_defects, :354 defect_count), so it is removed. hierarchy_issues: detect_gaps raises each issue as a gap (detect.rs:6707-6760). evaluate_allocation: graph_report holds a SUMMARY of the same evaluation (report.rs:2312 calls evaluate_allocation; AllocationSummary at report.rs:274: component_count, modularity, components_with_coupling, misplaced_count, god_components), not the per-component coupling. whether the owner counts that summary as the same report.
 
-**Line 185** · `reconcile_verification` · pointed at set_verification_status · question 3
+**Line 185** · `reconcile_verification` · withdrawn on 2026-12-15 (build 5 step 13)
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- - **Run the test suite** and feed the real outcomes to `reconcile_verification`
--   (`record_events: true`). A recorded `passing` the run fails is the system telling you its own
--   documentation lies — the highest-value finding this phase produces.
-+ - **Run the test suite** and record each check's real outcome with
-+   `set_verification_status`. A recorded `passing` the run fails is the system telling you its own
-+   documentation lies — the highest-value finding this phase produces.
+  - **Run the test suite** and feed the real outcomes to `reconcile_verification`
+    (`record_events: true`). A recorded `passing` the run fails is the system telling you its own
+    documentation lies — the highest-value finding this phase produces.
 ```
 
-> reconcile_verification compared the run with every recorded status, sorted a recorded 'passing' the run failed first, and kept each divergence as a DriftEvent (crates/reflow2-mcp/src/tools/assure.rs:511). set_verification_status records one outcome and compares nothing, so noticing the 'passing' the run failed is left to the agent. reconcile_verification's own description names set_verification_status as the design-side answer. The alternative is to remove the item.
+> As agreed on 2026-12-05 (question 3) this pointed at set_verification_status, which records one outcome and compares nothing. reconcile_verification compares the run with every recorded status, puts a recorded 'passing' the run failed first, and keeps each divergence as a DriftEvent (crates/reflow2-mcp/src/tools/assure.rs:511). It is kept since 2026-12-14 and served since build 5 step 13, so the item is not changed.
 
 **Line 188** · `wall_check` · removed
 
@@ -1900,7 +1918,7 @@ are written as decided; a change a question covers says so.
 
 *Removed.*
 
-> The whole row goes: its answer cell is only choices_in_doubt (crates/reflow2-mcp/src/tools/assure.rs:642) and reconcile_verification (assure.rs:511), and no kept tool walks bad news back to the accepted decisions it reaches.
+> The whole row goes: its answer cell is only choices_in_doubt (crates/reflow2-mcp/src/tools/assure.rs:642) and reconcile_verification (assure.rs:511), and no kept tool walks bad news back to the accepted decisions it reaches. **Looked at again on 2026-12-15 (build 5 step 13):** reconcile_verification is served, and the row still names choices_in_doubt, which is kept and not served yet; the row comes back whole in the step that serves it (step 15).
 
 **Line 153** · `changelog_view` · removed · question 4
 

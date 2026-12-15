@@ -11,6 +11,8 @@
 //! record) comes with build 5's checks, which are its first readers (the owner's word of 2026-12-10); here `computed`
 //! is recorded and nothing more.
 
+pub mod reconciled;
+
 use graph::{Batch, Properties, Reader as _, Record, Value};
 use schema::names;
 use serde::Deserialize;

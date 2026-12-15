@@ -1,6 +1,8 @@
 //! What a comparison of the registered files records (detailed design 6, the artifact and checksums unit;
 //! interface 13, section 2: "record a drift event", "mark a file confirmed"): a drift event written once with the
-//! link to the file it depends on, and the time a file was last seen to match its recorded checksum.
+//! link to the file it depends on, and the time a file was last seen to match its recorded checksum. A drift event
+//! of a test run is written here too, with its link to the check (reflow2 0.105.0 `verify.rs`, the write inside
+//! `reconcile_verification`).
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-core/src/drift.rs` (`write_drift_event`, `stamp_confirmed`). The
 //! comparison itself is `reconcile`'s, which writes nothing and returns what is to be recorded; the handler of
@@ -12,6 +14,15 @@ use graph::{Batch, Expect, Properties, Reader as _, Value};
 use schema::names;
 
 use crate::Refused;
+
+/// What a drift event depends on: the record its divergence is about.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DependsOn<'a> {
+    /// A registered file, by its id.
+    File(&'a str),
+    /// A check, by its id.
+    Check(&'a str),
+}
 
 /// A drift event to write once.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,12 +39,12 @@ pub struct DriftEvent<'a> {
     pub severity: &'a str,
     /// The caller's time, when one was given.
     pub detected_at: Option<&'a str>,
-    /// The registered file it depends on, when there is one.
-    pub depends_on: Option<&'a str>,
+    /// The registered file or the check it depends on, when there is one.
+    pub depends_on: Option<DependsOn<'a>>,
 }
 
-/// Write a drift event once, and draw its `DEPENDS_ON` link to the file it is about (reflow2's
-/// `write_drift_event`). An event already there under the id is left as it is, resolved or not, and nothing is
+/// Write a drift event once, and draw its `DEPENDS_ON` link to the file or the check it is about, where that
+/// record is there (reflow2's `write_drift_event`). An event already there under the id is left as it is, resolved or not, and nothing is
 /// written: the same divergence seen twice is one record (interface 17, rule 7). Answers whether it was written.
 pub fn record_drift_event(batch: &mut Batch, event: &DriftEvent<'_>) -> Result<bool, Refused> {
     if batch
@@ -56,17 +67,19 @@ pub fn record_drift_event(batch: &mut Batch, event: &DriftEvent<'_>) -> Result<b
         properties,
         Expect::New,
     )?;
-    if let Some(artifact_id) = event.depends_on
-        && batch
-            .record(names::record::ARTIFACT, artifact_id)?
-            .is_some()
+    let about = event.depends_on.map(|about| match about {
+        DependsOn::File(id) => (names::record::ARTIFACT, id),
+        DependsOn::Check(id) => (names::record::VERIFICATION, id),
+    });
+    if let Some((record_type, id)) = about
+        && batch.record(record_type, id)?.is_some()
     {
         batch.put_link(
             names::link::DEPENDS_ON,
             names::record::DRIFT_EVENT,
             event.id,
-            names::record::ARTIFACT,
-            artifact_id,
+            record_type,
+            id,
             Properties::new(),
         )?;
     }
@@ -107,7 +120,7 @@ mod tests {
             drift_type: "checksum_change",
             severity: "medium",
             detected_at: Some("2026-12-15T09:00:00Z"),
-            depends_on,
+            depends_on: depends_on.map(DependsOn::File),
         }
     }
 
@@ -263,5 +276,28 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+    }
+
+    #[test]
+    fn a_drift_event_of_a_test_run_is_linked_to_its_check() {
+        let (d, _s) = design();
+        put(&d, names::record::VERIFICATION, "ver:a", &[("name", "A")]);
+        let mut b = batch(&d);
+        let of_a_run = DriftEvent {
+            name: "ver:a status drift",
+            drift_type: "status_mismatch",
+            severity: "high",
+            depends_on: Some(DependsOn::Check("ver:a")),
+            ..event("drift:3", None)
+        };
+        assert!(record_drift_event(&mut b, &of_a_run).unwrap());
+        assert_eq!(links_into(&b, "ver:a"), ["drift:3"]);
+        // A check's id is not looked for among the files.
+        let wrong_kind = DriftEvent {
+            depends_on: Some(DependsOn::File("ver:a")),
+            ..event("drift:4", None)
+        };
+        assert!(record_drift_event(&mut b, &wrong_kind).unwrap());
+        assert_eq!(links_into(&b, "ver:a"), ["drift:3"]);
     }
 }

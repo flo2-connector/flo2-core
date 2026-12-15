@@ -22,12 +22,12 @@
 //! withdrawn one included, where reflow2 scans them all, and the live ones where it scans those. Where its words name
 //! a tool flo2-core does not keep, they are reworded to the kept way or the pointer is left out (the owner's choice
 //! of 2026-12-13; interface 10, rule 7 and section 8): the defects line names no tool, a follow-up or deferral is
-//! closed with a `draw_edges` item `invalidates`, the deferral line does not point to `frontier`, the line that no
-//! real result ever came back does not point to `reconcile_verification`, and a section's own call, where reflow2
-//! names `confirmation_ledger`, `reasoning_report` or `detect_defects`, is `loop_status` with more time. The pointers
-//! to `reconcile_verification` and to `repair_report`, kept since 2026-12-14, are left out until each tool is
-//! served; the pointer to `reconcile_artifacts` on the claims never checked was left out the same way until build 5
-//! step 10 served it, and is reflow2's again.
+//! closed with a `draw_edges` item `invalidates`, the deferral line does not point to `frontier`, and a section's
+//! own call, where reflow2 names `confirmation_ledger`, `reasoning_report` or `detect_defects`, is `loop_status`
+//! with more time. The pointer to `repair_report`, kept since 2026-12-14, is left out until the tool is served; the
+//! pointers to `reconcile_artifacts` on the claims never checked and to `reconcile_verification` on the line that
+//! no real result ever came back were left out the same way until build 5 steps 10 and 13 served them, and are
+//! reflow2's again.
 
 pub mod awaiting;
 pub mod confirm;
@@ -772,7 +772,8 @@ pub fn loop_status_for(
         {
             next.push(format!(
                 "NO REAL RESULT HAS EVER COME BACK: {} Not counted against `clean` — feeding \
-                 runs back is the owner's choice — but say it when reporting status.",
+                 runs back is the owner's choice — but say it when reporting status. The \
+                 route in is reconcile_verification with record_events and a detected_at.",
                 loop_closure.summary
             ));
         }

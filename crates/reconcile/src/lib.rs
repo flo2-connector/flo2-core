@@ -5,19 +5,23 @@
 //! `graph` only the reading of a view: it opens no batch, writes nothing, opens no file, runs no test and reads
 //! no clock.
 //!
-//! It carries the module's read ask, [`Reads`], and the comparison of the registered files for
-//! `reconcile_artifacts` ([`compare_files`], build 5 step 10). The comparisons for `reconcile_verification` and
-//! `coverage_report` arrive in steps 13 and 14.
+//! It carries the module's read ask, [`Reads`], the comparison of the registered files for `reconcile_artifacts`
+//! ([`compare_files`], build 5 step 10) and the comparison of a test run for `reconcile_verification`
+//! ([`compare_run`], step 13). The one for `coverage_report` arrives in step 14.
 
 mod files;
 mod ids;
 mod record;
+mod run;
 mod says;
 
 pub use files::{
     Direction, FileDivergence, FileKind, FilesAsked, FilesCompared, ObservedFile, compare_files,
 };
-pub use record::{EventToWrite, ToRecord};
+pub use record::{DependsOn, EventToWrite, ToRecord};
+pub use run::{
+    ObservedOutcome, ObservedTestFile, RunAsked, RunCompared, RunDivergence, compare_run,
+};
 pub use says::WhatTheKindsSay;
 
 use graph::{GraphError, Link, Record, Stream};
@@ -69,6 +73,16 @@ pub struct Types<'a> {
     pub artifact: &'a str,
     /// The link type from a registered file to what it implements.
     pub realizes: &'a str,
+    /// The record type of a check.
+    pub verification: &'a str,
+    /// The record type of a drift event.
+    pub drift_event: &'a str,
+    /// The link type from a check to what it verifies.
+    pub verifies: &'a str,
+    /// The link type from a registered file to the check it carries out.
+    pub implements: &'a str,
+    /// The link type from a drift event to the record it is about.
+    pub depends_on: &'a str,
 }
 
 /// Why a comparison ended with no answer (interface 17, section 8). Nothing is to be recorded, and there is no part

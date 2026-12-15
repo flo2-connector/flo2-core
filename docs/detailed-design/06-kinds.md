@@ -505,3 +505,11 @@ draws its `DEPENDS_ON` link to the file, leaving an event already there as it is
 reflow2 wrote the whole record again. The comparison is `reconcile`'s ([detailed design 14](14-reconcile.md)); the
 handler of `reconcile_artifacts` asks these two for each item. The unit's two checksum functions (the one form of a
 checksum; whether two agree) and reflow2's words for a server that holds no folder are public for that handler.
+
+Also on 2026-12-15, with build 5 step 13, the verification unit gained the two writes a comparison of a test run
+asks for (interface 13, section 2; `verification/reconciled.rs`): `stamp_compared`, which writes on a check the
+outcome a real run reported, the caller's time when one was given, and a failed run's time apart, where a later
+pass does not clear it, and never the check's status; and `mark_drift_resolved`, which sets a drift event's
+`resolved` and nothing else. Neither writes what is already so. The artifact unit's `record_drift_event` draws
+its link to a check as it does to a file. The comparison is `reconcile`'s; the handler of
+`reconcile_verification` asks these for each item.

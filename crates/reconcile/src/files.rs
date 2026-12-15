@@ -13,7 +13,7 @@ use std::collections::{BTreeSet, HashSet};
 use serde::Serialize;
 
 use crate::ids::file_event_id;
-use crate::record::{EventToWrite, ToRecord};
+use crate::record::{DependsOn, EventToWrite, ToRecord};
 use crate::says::WhatTheKindsSay;
 use crate::{Failed, Reads, Types};
 
@@ -409,7 +409,7 @@ pub fn compare_files<R: Reads + ?Sized>(
                 detected_at: asked.at.clone(),
                 // No file is registered under the id of an undocumented addition, so its event depends on nothing.
                 depends_on: (finding.kind != FileKind::UndocumentedAddition)
-                    .then(|| finding.artifact_id.clone()),
+                    .then(|| DependsOn::File(finding.artifact_id.clone())),
             }));
             finding.event_id = Some(event_id);
         }

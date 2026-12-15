@@ -101,14 +101,10 @@ pub const SAID_OTHERWISE: &[(&str, &str)] = &[
         "adopt, link-artifacts, root-cause, ci-gate —",
         "adopt, link-artifacts, root-cause —",
     ),
-    // `reconcile_deployment` is not kept; `reconcile_verification` is kept and not served yet.
+    // `reconcile_deployment` is not kept.
     (
         " or fix the deployment, then reconcile_deployment again.",
         " or fix the deployment.",
-    ),
-    (
-        ", or fix the thing under test, then reconcile_verification again.",
-        ", or fix the thing under test.",
     ),
     // `release_report` is not kept (the owner's word of 2026-12-12).
     (

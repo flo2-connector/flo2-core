@@ -1,7 +1,8 @@
 //! A drift event's id, fixed by what it is about (interface 17, rule 6; detailed design 14, choice E5): `drift:`
 //! and 16 hex digits of the hash reflow2 makes an id with, which is held once in `schema` and handed on by `graph`.
 //!
-//! Drawn from reflow2 0.105.0 `crates/reflow2-core/src/drift.rs` (`drift_event_id`).
+//! Drawn from reflow2 0.105.0 `crates/reflow2-core/src/drift.rs` (`drift_event_id`) and `verify.rs`
+//! (`verification_event_id`).
 
 use graph::fnv1a;
 
@@ -13,6 +14,17 @@ pub(crate) fn file_event_id(kind: &str, artifact_id: &str, checksum_seen: Option
         fnv1a(&format!(
             "{kind}|{artifact_id}|{}",
             checksum_seen.unwrap_or("")
+        ))
+    )
+}
+
+/// The id of a run's drift event: made from the check's id, what the design recorded and what the run reported,
+/// so the same pair seen again is the same event and another pair is another (reflow2's `verification_event_id`).
+pub(crate) fn run_event_id(verification_id: &str, declared: &str, observed: &str) -> String {
+    format!(
+        "drift:{:016x}",
+        fnv1a(&format!(
+            "status_mismatch|{verification_id}|{declared}|{observed}"
         ))
     )
 }

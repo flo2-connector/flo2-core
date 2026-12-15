@@ -76,7 +76,8 @@ registered with `graph` so that `create_node` meets them too, is the table in in
 of `kinds` ([interface 17](17-the-design-compared-with-what-the-outside-reports.md), sections 3 and 5; decided
 2026-12-14). The first was listed under `checks` until `reconcile_artifacts` moved. The first two are built
 (build 5 step 10, 2026-12-15: the artifact unit's `drift.rs`), and the two checksum answers of the last row are
-public for the handler; the two of the verification unit arrive with `reconcile_verification`.
+public for the handler. The two of the verification unit are built too (step 13, 2026-12-15: its
+`reconciled.rs`), and "record a drift event" draws the link to a check as it does to a file.
 
 | Ask | Given | Answer |
 |---|---|---|

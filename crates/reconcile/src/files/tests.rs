@@ -2,12 +2,7 @@
 //! stand-in of two lists is the design, and three small functions are what the kinds say. No store is opened.
 
 use super::*;
-use crate::stand_in::{Fault, Said, TwoLists};
-
-const TYPES: Types<'static> = Types {
-    artifact: "Artifact",
-    realizes: "REALIZES",
-};
+use crate::stand_in::{Fault, Said, TYPES, TwoLists};
 
 fn seen(id: &str) -> ObservedFile {
     ObservedFile {
@@ -331,7 +326,7 @@ fn asked_to_record_each_divergence_that_records_is_a_drift_event_and_each_match_
         .iter()
         .filter_map(|item| match item {
             ToRecord::Event(e) => Some(e),
-            ToRecord::FileConfirmed { .. } => None,
+            _ => None,
         })
         .collect();
     let told: Vec<(&str, &str, &str, Option<&str>)> = events
@@ -341,7 +336,11 @@ fn asked_to_record_each_divergence_that_records_is_a_drift_event_and_each_match_
                 e.name.as_str(),
                 e.drift_type,
                 e.severity,
-                e.depends_on.as_deref(),
+                match &e.depends_on {
+                    Some(DependsOn::File(id)) => Some(id.as_str()),
+                    Some(DependsOn::Check(_)) => panic!("a file's event depends on a file"),
+                    None => None,
+                },
             )
         })
         .collect();
@@ -391,7 +390,7 @@ fn asked_to_record_each_divergence_that_records_is_a_drift_event_and_each_match_
         .iter()
         .map(|item| match item {
             ToRecord::FileConfirmed { artifact_id, at } => (artifact_id.as_str(), at.as_str()),
-            ToRecord::Event(e) => panic!("an event after a date: {e:?}"),
+            other => panic!("not a file to mark: {other:?}"),
         })
         .collect();
     assert_eq!(

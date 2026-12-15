@@ -4,8 +4,8 @@
 holds, and agreed its entry in the module list in six pieces (section 10 lists what each settled). What this
 document says beyond those points is not agreed yet.** It is the interface document of the fourteenth module of
 the [module list](../modules.md). It says what `reconcile` takes and what it returns, what it reads, and what it
-leaves for others to write. The module's crate holds its read ask and, since 2026-12-15 (build 5 step 10), the
-comparison of the registered files; the other two comparisons are not built.
+leaves for others to write. The module's crate holds its read ask and, since 2026-12-15, the comparison of the
+registered files (build 5 step 10) and of a test run (step 13); the comparison of a list of paths is not built.
 
 It is built on a reading of reflow2 0.105.0's source for this document (`drift.rs`, `verify.rs`
 and `coverage.rs` in the library, and the three handlers in `tools/built.rs` and
@@ -286,6 +286,7 @@ An id that no record has is not a failure in either comparison: it is part of th
 | A date or a mark is set by writing the whole record again with its other properties copied | the kind's function changes the named properties only | interface 3 offers that write; the record ends the same |
 | An outcome outside the four values, reaching the library, is listed in `rejected` and the rest go on | it is refused by the check of arguments, as reflow2's own description of the argument says; `rejected` stays in the reply and is empty | the published arguments list the four values |
 | `reconcile_verification` reads every check, the links into each and the file at the end of each, on every call | only when test files were given | the reply is the same; a read not made |
+| `reconcile_verification` reads every drift event on every call | only when the run reached a check (added as built, 2026-12-15) | a run that reached no check answers no earlier event; the reply is the same; a read not made |
 | The three live in three files of the library, beside the kinds they read | one module, with one boundary | the owner's decision of 2026-12-14 |
 
 Each line that changes what a client sees is also a row of interface 10, section 8, when it is
@@ -325,7 +326,13 @@ Not decided:
 - The number of reads each comparison is held to at 1,000 and at 10,000 records (rule 14; section 11). For the
   registered files it is set as built on 2026-12-15, on the agent's judgement under the owner's deferral of open
   questions: one record and one read of its links for each observation, and one read of every registered file for a
-  complete sweep only, the same at 1,000 and at 10,000 records. The other two are set when they are built.
+  complete sweep only, the same at 1,000 and at 10,000 records. For a test run it is set the same way, as built
+  (step 13): one record for each outcome, and one read of its links when it diverges; one read of the drift events
+  when the run reached a check, and one read of the links of each unresolved one of the type `status_mismatch`;
+  one read of every check for a complete run; and, only when test files were given, one more read of every check,
+  one of the links into each, and one record for each file that carries one out. It grows with the checks and the
+  unanswered drift events, as reflow2's does, and not with the records of other types. The last is set when it is
+  built.
 
 The smaller points of [detailed design 14](../detailed-design/14-reconcile.md) were decided the same day
 (its section 4): the earlier drift events a run answers are found as reflow2 finds them, test files are turned
@@ -395,5 +402,7 @@ same pull request.
 | What the kinds say (section 3) | `reconcile::WhatTheKindsSay` |
 | Compare the registered files, and what was seen of one (section 3) | `reconcile::compare_files`, `reconcile::ObservedFile`, `reconcile::FilesAsked` |
 | The answer for the registered files, and a divergence of a file (section 5) | `reconcile::FilesCompared`, `reconcile::FileDivergence`, `reconcile::FileKind`, `reconcile::Direction` |
-| What is to be recorded (section 5) | `reconcile::ToRecord`, `reconcile::EventToWrite` |
+| Compare a test run, and what a run reported for a check or a test file (section 3) | `reconcile::compare_run`, `reconcile::ObservedOutcome`, `reconcile::ObservedTestFile`, `reconcile::RunAsked` |
+| The answer for a test run, and a divergence of a check (section 5) | `reconcile::RunCompared`, `reconcile::RunDivergence` |
+| What is to be recorded, and what a drift event depends on (section 5) | `reconcile::ToRecord`, `reconcile::EventToWrite`, `reconcile::DependsOn` |
 | Stopped, storage failed, or an answer of the kinds failed (section 8) | `reconcile::Failed` |

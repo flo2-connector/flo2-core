@@ -1,9 +1,10 @@
 //! A divergence recorded and never answered: a drift record that is not resolved.
 //!
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_unresolved_drift`), with its words and severity, except where
-//! they point to a tool: reflow2's `deploy_to` is run here as a `draw_edges` item; its `reconcile_deployment` is not
-//! kept, and its `reconcile_verification` is kept (since 2026-12-14) and not served yet, so the advice to run them
-//! again is left out, for the second until it is served (interface 10, rule 7 and section 8).
+//! they point to a tool: reflow2's `deploy_to` is run here as a `draw_edges` item, and its `reconcile_deployment` is
+//! not kept, so the advice to run that one again is left out (interface 10, rule 7 and section 8). The advice to
+//! run `reconcile_verification` again was left out the same way until build 5 step 13 served it, and is reflow2's
+//! again.
 
 use graph::Value;
 use schema::names;
@@ -56,7 +57,7 @@ impl Check for UnresolvedDrift {
                  declaration (a `draw_edges` item `deploy_to` with the true status) or fix the deployment."
             } else if drift_type == "status_mismatch" {
                 "the recorded outcome and the real run disagree. Set the status to what the run actually reported \
-                 (set_verification_status), or fix the thing under test."
+                 (set_verification_status), or fix the thing under test, then reconcile_verification again."
             } else {
                 "the code moved and nobody has said what it means. Accept the new baseline with a disposition \
                  (design_holds or design_updated), or fix the build back."

@@ -1,11 +1,12 @@
 //! The handlers whose work is `reconcile`'s (detailed design 11; detailed design 14, section 3, "What the handler
 //! does around each"): `reconcile_artifacts`, answering as reflow2 0.105.0's `crates/reflow2-mcp/src/tools/built.rs`
-//! does. `reconcile_verification` and `coverage_report` arrive in steps 13 and 14.
+//! does, and `reconcile_verification`, answering as its `tools/assure.rs` does. `coverage_report` arrives in
+//! step 14.
 //!
 //! A handler refuses what the module is not asked, makes "what the kinds say" from `kinds`, asks `reconcile` for
 //! the comparison of the design as the batch found it, has `kinds` write each item of what is to be recorded through
-//! the batch, and builds the reply. `reconcile` writes nothing, and no handler here writes a drift event or a mark
-//! straight through the batch (interface 17, rule 2).
+//! the batch, and builds the reply. `reconcile` writes nothing, and no handler here writes a drift event, a mark or
+//! a stamp straight through the batch (interface 17, rule 2).
 //!
 //! One difference from reflow2, decided on 2026-12-14 (interface 17, section 9; detailed design 14, choice E6):
 //! with no observation sent, reflow2 on a server that holds the project's folder measures every registered file
@@ -22,9 +23,11 @@ use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply_sampling};
 use crate::on_kinds::{decode, refused};
 use crate::served::Given;
 use kinds::artifact::checksums::{NOT_MEASURED, canonical_checksum, checksums_agree};
-use kinds::artifact::drift::{DriftEvent, mark_confirmed, record_drift_event};
+use kinds::artifact::drift::{self, DriftEvent, mark_confirmed, record_drift_event};
+use kinds::verification::reconciled::{mark_drift_resolved, stamp_compared};
 use reconcile::{
-    Failed, FilesAsked, ObservedFile, ToRecord, Types, WhatTheKindsSay, compare_files,
+    DependsOn, Failed, FilesAsked, ObservedFile, ObservedOutcome, ObservedTestFile, RunAsked,
+    ToRecord, Types, WhatTheKindsSay, compare_files, compare_run,
 };
 use views::ViewsError;
 
@@ -34,6 +37,11 @@ fn types() -> Types<'static> {
     Types {
         artifact: names::record::ARTIFACT,
         realizes: names::link::REALIZES,
+        verification: names::record::VERIFICATION,
+        drift_event: names::record::DRIFT_EVENT,
+        verifies: names::link::VERIFIES,
+        implements: names::link::IMPLEMENTS,
+        depends_on: names::link::DEPENDS_ON,
     }
 }
 
@@ -112,12 +120,25 @@ fn record(batch: &mut graph::Batch, items: &[ToRecord]) -> Result<(), kinds::Ref
                         drift_type: event.drift_type,
                         severity: event.severity,
                         detected_at: event.detected_at.as_deref(),
-                        depends_on: event.depends_on.as_deref(),
+                        depends_on: event.depends_on.as_ref().map(|about| match about {
+                            DependsOn::File(id) => drift::DependsOn::File(id),
+                            DependsOn::Check(id) => drift::DependsOn::Check(id),
+                        }),
                     },
                 )?;
             }
             ToRecord::FileConfirmed { artifact_id, at } => {
                 mark_confirmed(batch, artifact_id, at)?;
+            }
+            ToRecord::CheckCompared {
+                verification_id,
+                outcome,
+                at,
+            } => {
+                stamp_compared(batch, verification_id, outcome, at.as_deref())?;
+            }
+            ToRecord::EventResolved { id } => {
+                mark_drift_resolved(batch, id)?;
             }
         }
     }
@@ -178,4 +199,77 @@ pub fn reconcile_artifacts(given: &Given<'_>, batch: &mut graph::Batch) -> Answe
         usize::try_from(b).unwrap_or(usize::MAX)
     });
     Answer::data(bound_reply_sampling(Value::Object(out), budget, CUT_HINT))
+}
+
+/// What a run reported for one check (reflow2's `ObservedVerificationReq`).
+#[derive(Debug, Deserialize)]
+struct Outcome {
+    verification_id: String,
+    outcome: String,
+}
+
+/// What a run reported for one test file (reflow2's `ObservedFileReq`).
+#[derive(Debug, Deserialize)]
+struct FileOutcome {
+    location: String,
+    outcome: String,
+}
+
+/// `reconcile_verification`'s arguments (reflow2's `ReconcileVerificationReq`).
+#[derive(Debug, Deserialize)]
+struct ReconcileVerification {
+    #[serde(default)]
+    observed: Vec<Outcome>,
+    #[serde(default)]
+    observed_by_file: Vec<FileOutcome>,
+    #[serde(default)]
+    record_events: bool,
+    #[serde(default)]
+    exhaustive: bool,
+    #[serde(default)]
+    detected_at: Option<String>,
+}
+
+/// `reconcile_verification`. A run of nothing is answered, as reflow2 answers it: nothing is refused here. The
+/// reply is not cut to size (detailed design 14, choice E12).
+pub fn reconcile_verification(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+    let args: ReconcileVerification = match decode("reconcile_verification", &given.args) {
+        Ok(args) => args,
+        Err(answer) => return answer,
+    };
+    let by_id: Vec<ObservedOutcome> = args
+        .observed
+        .into_iter()
+        .map(|o| ObservedOutcome {
+            verification_id: o.verification_id,
+            outcome: o.outcome,
+        })
+        .collect();
+    let by_file: Vec<ObservedTestFile> = args
+        .observed_by_file
+        .into_iter()
+        .map(|f| ObservedTestFile {
+            location: f.location,
+            outcome: f.outcome,
+        })
+        .collect();
+    let asked = RunAsked {
+        record: args.record_events,
+        complete: args.exhaustive,
+        at: args.detected_at,
+    };
+    // Read through the batch, which holds no write yet, as `reconcile_artifacts` reads.
+    let compared = match compare_run(&*batch, &types(), &by_id, &by_file, &asked) {
+        Ok(compared) => compared,
+        Err(e) => return Answer::Failure(e.to_string()),
+    };
+    if let Err(r) = record(batch, &compared.to_record) {
+        return refused(r);
+    }
+    match serde_json::to_value(&compared) {
+        Ok(reply @ Value::Object(_)) => Answer::data(reply),
+        Ok(_) | Err(_) => {
+            Answer::Failure("reconcile_verification: its reply did not serialise".into())
+        }
+    }
 }

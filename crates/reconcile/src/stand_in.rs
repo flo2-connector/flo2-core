@@ -7,7 +7,19 @@ use std::collections::BTreeSet;
 
 use graph::{GraphError, Link, Properties, Record, Stream, Value};
 
-use crate::{Failed, Reads, WhatTheKindsSay};
+use crate::{Failed, Reads, Types, WhatTheKindsSay};
+
+/// The names the stand-in's records and links are written with. A test writes them out: nothing below `reconcile`
+/// is asked for them.
+pub(crate) const TYPES: Types<'static> = Types {
+    artifact: "Artifact",
+    realizes: "REALIZES",
+    verification: "Verification",
+    drift_event: "DriftEvent",
+    verifies: "VERIFIES",
+    implements: "IMPLEMENTS",
+    depends_on: "DEPENDS_ON",
+};
 
 /// What the n-th read answers instead of its records.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,6 +67,24 @@ impl TwoLists {
             properties: properties
                 .iter()
                 .map(|(k, v)| ((*k).to_string(), Value::String((*v).to_string())))
+                .collect::<Properties>(),
+        });
+        self
+    }
+
+    /// A record with properties of any value.
+    pub(crate) fn with_values(
+        mut self,
+        record_type: &str,
+        id: &str,
+        properties: &[(&str, Value)],
+    ) -> Self {
+        self.records.push(Record {
+            record_type: record_type.to_string(),
+            id: id.to_string(),
+            properties: properties
+                .iter()
+                .map(|(k, v)| ((*k).to_string(), v.clone()))
                 .collect::<Properties>(),
         });
         self
