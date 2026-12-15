@@ -126,7 +126,7 @@ Decided on 2026-12-05, with [detailed design 4](../detailed-design/04-views.md):
   this line once said would be added later is not needed: decided with detailed design 6 (choice K3), a record's
   snapshots are read by their `target_id`, an indexed property.
 
-Settled on 2026-12-15, with build 5, step 11, and not yet confirmed by the owner:
+Settled on 2026-12-15, with build 5, step 11, and accepted by the owner the same day:
 
 - **A user of `views` can keep a result with the view it worked it out on** (section 2). The owner decided on
   2026-12-02 that a finding set is kept with its view (interface 6, section 8); it had not been built, and every
