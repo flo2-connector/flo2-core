@@ -21,11 +21,11 @@ use serde::Serialize;
 /// The author link's type.
 pub const AUTHORED_BY: &str = "AUTHORED_BY";
 /// The roles of an author link, in their order.
-pub const AUTHORED_ROLES: [&str; 3] = ["author", "reviewer", "approver"];
+pub(crate) const AUTHORED_ROLES: [&str; 3] = ["author", "reviewer", "approver"];
 
 /// An older link written as the one it meant.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct EdgeRewrite {
+pub(crate) struct EdgeRewrite {
     /// The link type as the file holds it.
     pub edge_type: &'static str,
     /// The type at its start.
@@ -39,7 +39,7 @@ pub struct EdgeRewrite {
 }
 
 /// reflow2 0.105.0's one rewrite of an older link.
-pub const EDGE_REWRITES: &[EdgeRewrite] = &[EdgeRewrite {
+pub(crate) const EDGE_REWRITES: &[EdgeRewrite] = &[EdgeRewrite {
     edge_type: "REALIZES",
     from_type: "Artifact",
     to_type: "Verification",
@@ -48,7 +48,7 @@ pub const EDGE_REWRITES: &[EdgeRewrite] = &[EdgeRewrite {
 }];
 
 /// The rewrite for a link of this type between records of these types, if it is an older form.
-pub fn edge_rewrite_for(
+pub(crate) fn edge_rewrite_for(
     edge_type: &str,
     from_type: &str,
     to_type: &str,
@@ -69,7 +69,7 @@ const RETIRED_NODE_TYPES: &[(&str, &str, &str)] = &[
 ];
 
 /// What a fault says about a record of a type reflow2 retired.
-pub fn retired_node_type_hint(node_type: &str) -> Option<String> {
+pub(crate) fn retired_node_type_hint(node_type: &str) -> Option<String> {
     RETIRED_NODE_TYPES
         .iter()
         .find(|(t, _, _)| *t == node_type)
@@ -83,7 +83,7 @@ pub fn retired_node_type_hint(node_type: &str) -> Option<String> {
 
 /// What a fault on a link says the link should have been, for the two link types whose misuse has a named fit
 /// (`schema::hints`, where every module that checks reads it).
-pub fn named_replacement(edge_type: &str, from_type: &str, to_type: &str) -> Option<String> {
+pub(crate) fn named_replacement(edge_type: &str, from_type: &str, to_type: &str) -> Option<String> {
     schema::hints::named_replacement(schema::the_schema(), edge_type, from_type, to_type)
 }
 
@@ -118,7 +118,7 @@ fn roles_value(mut roles: Vec<String>) -> Value {
 
 /// Bring an author link's properties into the set shape. A single `role` (default `author`) joins `roles`; an
 /// `acted_at` becomes that role's date when it has none. Answers whether anything changed.
-pub fn normalize_authored_by(props: &mut Properties) -> bool {
+pub(crate) fn normalize_authored_by(props: &mut Properties) -> bool {
     let legacy_role = props
         .remove("role")
         .and_then(|v| v.as_str().map(str::to_string));
@@ -144,7 +144,7 @@ pub fn normalize_authored_by(props: &mut Properties) -> bool {
 }
 
 /// The roles an author link's properties hold.
-pub fn authored_roles(props: &Properties) -> Vec<String> {
+pub(crate) fn authored_roles(props: &Properties) -> Vec<String> {
     let set = list_of_strings(props.get("roles"));
     if !set.is_empty() {
         return set;
@@ -158,11 +158,11 @@ pub fn authored_roles(props: &Properties) -> Vec<String> {
     ]
 }
 
-pub use schema::hints::{declared_refs, widen_whole_numbers};
+pub(crate) use schema::hints::{declared_refs, widen_whole_numbers};
 
 /// Put back the `checksum` (and its `checksum_basis`) an export left off an artifact because its current
 /// acceptance carries it. A value the record states is never overridden. Answers whether it filled.
-pub fn fill_accepted_checksum(
+pub(crate) fn fill_accepted_checksum(
     node_type: &str,
     node_id: &str,
     props: &mut Properties,
@@ -184,7 +184,7 @@ pub fn fill_accepted_checksum(
 }
 
 /// Stored values reflow2 retired, removed when a file is read: type, property, and the record that says why.
-pub const RETIRED_PROPERTIES: &[(&str, &str, &str)] = &[
+pub(crate) const RETIRED_PROPERTIES: &[(&str, &str, &str)] = &[
     (
         "Flow",
         "entry_point",
@@ -257,12 +257,12 @@ impl TwinRepairs {
 }
 
 /// A link as `(type, from, to)`.
-pub type LinkKey = (String, String, String);
+pub(crate) type LinkKey = (String, String, String);
 
 /// A paired link `graph` took away when it wrote a record whose property moved: reflow2 left it for the repair
 /// to read as a stray, so the repair reads it here as reflow2 would have.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TakenAway {
+pub(crate) struct TakenAway {
     /// The record carrying the property.
     pub owner: String,
     /// The property.
@@ -321,7 +321,7 @@ fn resolve_named(
 
 /// The paired links `graph` keeps with a record's write (interface 3, rule 8), in reflow2's order: by type, then
 /// property.
-pub fn pairs_in_order() -> Vec<&'static PairedLink> {
+pub(crate) fn pairs_in_order() -> Vec<&'static PairedLink> {
     let mut pairs: Vec<&PairedLink> = schema::the_schema().paired_links().iter().collect();
     pairs.sort_by(|a, b| {
         a.record_type
@@ -333,7 +333,7 @@ pub fn pairs_in_order() -> Vec<&'static PairedLink> {
 
 /// The paired link a record's write will take away: the copy of the value the property held, when the write moves
 /// the property off it and the link is there. `graph` deletes it at the write (interface 3, rule 8).
-pub fn about_to_be_taken_away(
+pub(crate) fn about_to_be_taken_away(
     batch: &Batch,
     record_type: &str,
     id: &str,
@@ -371,7 +371,7 @@ pub fn about_to_be_taken_away(
 /// `graph` already keeps a pair in step at each record's write, which reflow2's import did not do. So a link is
 /// reported `added` when it is there now but in neither the file (`from_file`) nor the design before the import
 /// (`base`), and the links `graph` took away (`taken`) are read as reflow2's repair read them: strays.
-pub fn repair_pairs(
+pub(crate) fn repair_pairs(
     batch: &mut Batch,
     base: &View,
     from_file: &HashSet<LinkKey>,

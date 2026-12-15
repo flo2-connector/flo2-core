@@ -7,10 +7,10 @@
 use rmcp::model::{Implementation, InitializeResult, ServerCapabilities};
 
 /// The program's name, as a client sees it on a person's own machine.
-pub const PROGRAM_NAME: &str = "flo2-core";
+pub(crate) const PROGRAM_NAME: &str = "flo2-core";
 
 /// reflow2's warning for a design held only in memory, in its words, first in the opening text.
-pub const HELD_IN_MEMORY: &str = "🛑 THIS DESIGN IS EPHEMERAL. It lives only in this server's memory and is GONE \
+pub(crate) const HELD_IN_MEMORY: &str = "🛑 THIS DESIGN IS EPHEMERAL. It lives only in this server's memory and is GONE \
      when the process stops — nothing is written to disk and nothing will be \
      recovered. Anything you want to keep must be written out with `export_graph` and \
      a `path` before this server stops. This is a scratch or measurement surface, not \

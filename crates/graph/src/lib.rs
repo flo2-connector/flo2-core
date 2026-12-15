@@ -61,8 +61,8 @@ pub use layout::key_spaces;
 pub use open::{Design, Identity};
 pub use rules::{Fields, LinkPut, RecordPut, Rule, RuleSet, Scope, Written};
 pub use stamps::{
-    Clock, ImportedTimes, STAMP_CHANGED, STAMP_CREATED, STAMP_NAMES, STAMP_SEAL, StampOrigin,
-    Stamps, format_stamp_time, system_clock,
+    Clock, ImportedTimes, STAMP_CHANGED, STAMP_CREATED, STAMP_NAMES, StampOrigin, Stamps,
+    format_stamp_time,
 };
 pub use view::{ById, ReadCounter, ReadKind, Reader, Reading, StopSignal, Stream, View};
 

@@ -24,16 +24,16 @@ use sha2::{Digest, Sha256};
 pub const READS_AND_WRITES_AS: &str = "0.105.0";
 
 /// The record type of an artifact, whose checksum an export may leave out.
-pub const ARTIFACT: &str = "Artifact";
+pub(crate) const ARTIFACT: &str = "Artifact";
 /// The link type that carries an accepted checksum.
 pub const CHANGED: &str = "CHANGED";
 
 /// The key of [`ARTIFACT_CHECKSUMS_NOTE`] in `reading_notes`.
-pub const ARTIFACT_CHECKSUMS_NOTE_KEY: &str = "artifact_checksums";
+pub(crate) const ARTIFACT_CHECKSUMS_NOTE_KEY: &str = "artifact_checksums";
 
 /// What a reader of the file is told when the export left an artifact's checksum off its record (reflow2's
 /// words).
-pub const ARTIFACT_CHECKSUMS_NOTE: &str = "An Artifact whose record here has no `checksum` may still have one. \
+pub(crate) const ARTIFACT_CHECKSUMS_NOTE: &str = "An Artifact whose record here has no `checksum` may still have one. \
      An accepted checksum is written once, on the CHANGED edge from the change that accepted it \
      (`checksum_after`, with its `checksum_basis`), and left off the Artifact's record while the \
      two are equal. The current one is on the CHANGED edge into the Artifact with the highest \
@@ -97,7 +97,7 @@ pub struct WrittenBy {
 
 impl WrittenBy {
     /// This program: flo2-core, at the version it was built as.
-    pub fn this_program() -> WrittenBy {
+    pub(crate) fn this_program() -> WrittenBy {
         WrittenBy {
             program: "flo2-core".to_string(),
             version: env!("CARGO_PKG_VERSION").to_string(),
@@ -141,7 +141,7 @@ impl Stamp {
 }
 
 /// A version as a comparable key (`"0.61.1"` is `[0, 61, 1]`); a segment's leading digits only, none read as 0.
-pub fn version_key(v: &str) -> Vec<u64> {
+pub(crate) fn version_key(v: &str) -> Vec<u64> {
     v.trim()
         .split('.')
         .map(|seg| {
@@ -155,7 +155,7 @@ pub fn version_key(v: &str) -> Vec<u64> {
 }
 
 /// Whether `candidate` is a strictly later version than `than`.
-pub fn is_newer(candidate: &str, than: &str) -> bool {
+pub(crate) fn is_newer(candidate: &str, than: &str) -> bool {
     version_key(candidate) > version_key(than)
 }
 
@@ -184,7 +184,11 @@ struct NodeOnDisk {
 
 impl ExportedNode {
     /// A record from properties as a file holds them: any time among them is moved into `stamps`.
-    pub fn from_disk(node_type: String, node_id: String, mut properties: Properties) -> Self {
+    pub(crate) fn from_disk(
+        node_type: String,
+        node_id: String,
+        mut properties: Properties,
+    ) -> Self {
         let mut stamps = Properties::new();
         for k in STAMP_NAMES {
             if let Some(v) = properties.remove(k) {
@@ -401,7 +405,7 @@ impl ExportDocument {
 
     /// Write `reading_notes` from what the document holds: the note on left-out checksums, present exactly when an
     /// artifact's record has no `checksum` and a link holds its current acceptance.
-    pub fn note_what_the_records_leave_out(&mut self) {
+    pub(crate) fn note_what_the_records_leave_out(&mut self) {
         let current = current_acceptances(&self.edges);
         let left_off = self.nodes.iter().any(|n| {
             n.node_type == ARTIFACT
@@ -421,7 +425,9 @@ impl ExportDocument {
 
 /// For each artifact, the checksum its current acceptance carries and that acceptance's basis: among the `CHANGED`
 /// links into it with `checksum_after`, the highest `accepted_seq` (none reads as 0), ties to the smaller change id.
-pub fn current_acceptances(edges: &[ExportedEdge]) -> BTreeMap<String, (String, Option<String>)> {
+pub(crate) fn current_acceptances(
+    edges: &[ExportedEdge],
+) -> BTreeMap<String, (String, Option<String>)> {
     let mut best: BTreeMap<String, (i64, &str, String, Option<String>)> = BTreeMap::new();
     for e in edges.iter().filter(|e| e.edge_type == CHANGED) {
         let Some(checksum) = e.properties.get("checksum_after").and_then(Value::as_str) else {

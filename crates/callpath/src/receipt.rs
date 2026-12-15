@@ -63,10 +63,10 @@ use serde_json::{Map, Value};
 /// is given by size. Chosen to keep what a writer checks — a status, a kind, a
 /// short name, a reference — and to drop what it wrote at length and already
 /// holds.
-pub const SHORT: usize = 200;
+pub(crate) const SHORT: usize = 200;
 
 /// The argument every write tool takes.
-pub const ECHO: &str = "echo";
+pub(crate) const ECHO: &str = "echo";
 
 /// What a write's reply carries.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -93,7 +93,7 @@ pub fn take_echo(args: Option<&mut JsonObject>) -> Result<Echo, String> {
 }
 
 /// What an `echo` argument asks for, taken out of the arguments already: none sent is a receipt.
-pub fn echo_of(raw: Option<Value>) -> Result<Echo, String> {
+pub(crate) fn echo_of(raw: Option<Value>) -> Result<Echo, String> {
     let Some(raw) = raw else {
         return Ok(Echo::Receipt);
     };

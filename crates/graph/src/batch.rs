@@ -243,7 +243,7 @@ impl Batch {
     }
 
     /// Whether this is an import batch.
-    pub fn is_import(&self) -> bool {
+    pub(crate) fn is_import(&self) -> bool {
         self.import.is_some()
     }
 
