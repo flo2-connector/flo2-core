@@ -3,6 +3,7 @@ name = "schema"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish = false
 description = "flo2-core: The record types and link types, and the check of one record or link against them"
 

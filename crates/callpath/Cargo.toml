@@ -3,6 +3,7 @@ name = "callpath"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish = false
 description = "flo2-core: The steps around every call, as an ordered list of separate stages"
 

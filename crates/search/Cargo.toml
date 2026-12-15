@@ -3,6 +3,7 @@ name = "search"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish = false
 description = "flo2-core: Full-text search over the prose of records, kept in step with each batch's list of changes"
 
