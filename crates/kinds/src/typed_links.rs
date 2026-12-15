@@ -12,6 +12,7 @@
 //! once, while a design is put together; those choice X2 names run on an import too.
 
 use graph::{Design, GraphError, Reader, Rule, Scope, Value};
+use schema::names;
 
 pub mod acting;
 pub mod draw;
@@ -25,7 +26,7 @@ pub mod signature;
 pub mod spine;
 
 /// The record type a reference is kept as.
-pub const RESOURCE: &str = "Resource";
+pub const RESOURCE: &str = names::record::RESOURCE;
 
 /// The `resource_type` of a reference to a record in another design.
 pub const DESIGN_NODE_REFERENCE: &str = "design-node-reference";
@@ -76,7 +77,7 @@ pub fn register(design: &Design) -> Result<(), GraphError> {
     ))?;
     design.register_rule(Rule::before_link_delete(
         schedule::PLAN_RULE,
-        Scope::of("SCHEDULED_FOR"),
+        Scope::of(names::link::SCHEDULED_FOR),
         schedule::check_unscheduling,
     ))?;
     for record_type in schedule::planned_types() {

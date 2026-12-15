@@ -6,6 +6,7 @@
 //! is back (build 5 step 9; interface 10, rule 7; the owner's word of 2026-12-12).
 
 use graph::Value;
+use schema::names;
 
 use super::common::text;
 use crate::check::{Check, ChecksError, Ran, Reading};
@@ -35,14 +36,14 @@ impl Check for ClosureCriterion {
         if reading.shared.population(view, views)?.reasoning_only {
             return Ok(Ran::Findings(Vec::new()));
         }
-        let live_reqs = live_records(view, views, "Requirement")?
+        let live_reqs = live_records(view, views, names::record::REQUIREMENT)?
             .into_iter()
             .filter(|r| text(&r.properties, "status") != Some("dropped"))
             .count();
         if live_reqs == 0 {
             return Ok(Ran::Findings(Vec::new()));
         }
-        let mut projects = live_records(view, views, "Project")?;
+        let mut projects = live_records(view, views, names::record::PROJECT)?;
         projects.sort_by(|a, b| a.id.cmp(&b.id));
         if projects.is_empty() {
             return Ok(Ran::Findings(Vec::new()));

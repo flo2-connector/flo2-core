@@ -18,6 +18,7 @@
 //! The note has no reflow2 words (reflow2 evaluates the line instead); it is the import report's sentence
 //! (`exchange`, `ReasoningSteps`), as the owner decided the two say the same.
 
+use schema::names;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use graph::{
@@ -25,13 +26,13 @@ use graph::{
 };
 
 /// The step's record type.
-pub const STEP: &str = "Inference";
+pub const STEP: &str = names::record::INFERENCE;
 /// A premise, or an assumption, of a step: premise → step.
-pub const PREMISE_OF: &str = "PREMISE_OF";
+pub const PREMISE_OF: &str = names::link::PREMISE_OF;
 /// A step's one conclusion: step → conclusion.
-pub const CONCLUDES: &str = "CONCLUDES";
+pub const CONCLUDES: &str = names::link::CONCLUDES;
 /// An objection, or a supporting or conceding word, between two records.
-pub const CONTRADICTS: &str = "CONTRADICTS";
+pub const CONTRADICTS: &str = names::link::CONTRADICTS;
 /// The statement kind of a route recorded as tried and failing.
 pub(crate) const FAILED_ROUTE: &str = "failed_route";
 
@@ -163,7 +164,7 @@ pub(crate) fn check_step_link(batch: &Batch, put: &LinkPut<'_>) -> Result<(), Gr
 /// statement kind says so).
 fn is_a_failed_route(reader: &dyn Reader, id: &str) -> Result<bool, GraphError> {
     Ok(reader
-        .record("Requirement", id)?
+        .record(names::record::REQUIREMENT, id)?
         .is_some_and(|r| text(&r, "statement_kind") == Some(FAILED_ROUTE)))
 }
 

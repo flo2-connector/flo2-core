@@ -16,6 +16,7 @@
 //! name `open_questions` only while that tool is served (interface 10, rule 7).
 
 use graph::{Batch, Expect, Properties, Reader as _, Record, Value};
+use schema::names;
 use serde::Deserialize;
 
 use crate::Refused;
@@ -25,10 +26,10 @@ use crate::typed_links::acting::draw_acts_for;
 use crate::typed_links::link_tools::{Answers, answers};
 
 /// The record type of a question.
-pub const QUESTION: &str = "Question";
+pub const QUESTION: &str = names::record::QUESTION;
 
 /// The link from a question to what it asks about.
-pub const ASKS_ABOUT: &str = "ASKS_ABOUT";
+pub const ASKS_ABOUT: &str = names::link::ASKS_ABOUT;
 
 /// The note on each `ASKS_ABOUT` link a question of the asker's own draws.
 const ABOUT_NOTE: &str = "what the asker's own question is about";

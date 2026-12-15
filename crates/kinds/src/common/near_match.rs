@@ -17,6 +17,7 @@
 //! the check.
 
 use graph::{Batch, ById, GraphError, Properties, Reader as _, Record, Value};
+use schema::names;
 
 use crate::common::drawn::{Drawn, sentence};
 use crate::common::keep_prior::{
@@ -44,8 +45,8 @@ pub(crate) const NEAR_MATCH_MIN_WORDS: usize = 12;
 /// The property a `distinct_from` judgement is kept in, on the record the call made (reflow2's `DISTINCT_FROM`).
 pub(crate) const DISTINCT_FROM: &str = "distinct_from";
 
-const INFERENCE: &str = "Inference";
-const DECISION: &str = "Decision";
+const INFERENCE: &str = names::record::INFERENCE;
+const DECISION: &str = names::record::DECISION;
 
 /// A record the design already holds that reads like what is being written (reflow2's `NearMatch`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -127,8 +128,8 @@ pub(crate) enum Side {
 /// ones that say what the record is for. The refusal names them, so its promise and the write agree.
 pub(crate) fn inherited_links(record_type: &str) -> &'static [(&'static str, Side)] {
     match record_type {
-        "Capability" => &[("SATISFIES", Side::Outgoing)],
-        "Component" => &[("ALLOCATED_TO", Side::Incoming)],
+        names::record::CAPABILITY => &[(names::link::SATISFIES, Side::Outgoing)],
+        names::record::COMPONENT => &[(names::link::ALLOCATED_TO, Side::Incoming)],
         _ => &[],
     }
 }
@@ -413,11 +414,11 @@ pub fn judged_distinct(
 
 /// The record types a record may say it replaces (reflow2's `REPLACEABLE_TYPES`).
 pub(crate) const REPLACEABLE_TYPES: &[&str] = &[
-    "Requirement",
-    "Capability",
-    "Component",
-    "Decision",
-    "DesignRule",
+    names::record::REQUIREMENT,
+    names::record::CAPABILITY,
+    names::record::COMPONENT,
+    names::record::DECISION,
+    names::record::DESIGN_RULE,
 ];
 
 fn replaces_refusal(record_type: &str, message: String) -> String {
@@ -514,7 +515,7 @@ pub struct Supersession {
 /// Whether an accepted decision has withdrawn `id` (reflow2's `is_discontinued`), read through the batch by the
 /// record's withdrawing links, so a decision this batch accepted counts.
 fn withdrawn<R: graph::Reader + ?Sized>(reader: &R, id: &str) -> Result<bool, GraphError> {
-    for link in reader.links_in(id, Some("OBSOLETES"))? {
+    for link in reader.links_in(id, Some(names::link::OBSOLETES))? {
         let link = link?;
         if let Some(src) = reader.record(DECISION, &link.from)?
             && src.properties.get("status").and_then(Value::as_str) == Some("accepted")
@@ -556,7 +557,7 @@ fn standing<R: graph::Reader + ?Sized>(
                     .map(str::to_string))
                 .unwrap_or_else(|| "proposed".into())
         ),
-        "Requirement" => format!(
+        names::record::REQUIREMENT => format!(
             "{old_id} still stands `{}` and still counts — a requirement leaves the design on the owner's word: \
              set_requirement_status `dropped` with their approver (retire-from-design). Its satisfiers were NOT \
              moved: whether what was built for its wording meets {new_id}'s is a delivery claim, so draw \
@@ -637,7 +638,7 @@ pub(crate) fn supersede(
         .chain(inn.into_iter().map(|l| (l, false)))
     {
         let other = if is_out { &l.to } else { &l.from };
-        if other == new_id || l.link_type == "AUTHORED_BY" {
+        if other == new_id || l.link_type == names::link::AUTHORED_BY {
             continue;
         }
         if inherited
@@ -659,7 +660,9 @@ pub(crate) fn supersede(
     }
     stays.sort();
 
-    let already_retired = batch.link("OBSOLETES", new_id, old_id)?.is_some();
+    let already_retired = batch
+        .link(names::link::OBSOLETES, new_id, old_id)?
+        .is_some();
     let (change_event, snapshot) = if already_retired {
         (None, None)
     } else {
@@ -683,18 +686,18 @@ pub(crate) fn supersede(
             ),
             ("summary".to_string(), Value::String(summary)),
         ]);
-        crate::common::fields::revise_or_create(batch, "ChangeEvent", &chg, props)?;
+        crate::common::fields::revise_or_create(batch, names::record::CHANGE_EVENT, &chg, props)?;
         batch.put_link(
-            "AT_EPOCH",
-            "ChangeEvent",
+            names::link::AT_EPOCH,
+            names::record::CHANGE_EVENT,
             &chg,
-            "DesignEpoch",
+            names::record::DESIGN_EPOCH,
             PRESERVE_EPOCH,
             Properties::new(),
         )?;
         batch.put_link(
-            "CHANGED",
-            "ChangeEvent",
+            names::link::CHANGED,
+            names::record::CHANGE_EVENT,
             &chg,
             record_type,
             old_id,
@@ -737,7 +740,7 @@ pub(crate) fn supersede(
         moved.push(format!("{old_s} → {new_s}"));
     }
 
-    let retired_by = sentence(new_id, "OBSOLETES", old_id);
+    let retired_by = sentence(new_id, names::link::OBSOLETES, old_id);
     if already_retired {
         drawn.already_present.push(retired_by.clone());
     } else {
@@ -747,7 +750,7 @@ pub(crate) fn supersede(
              {new_id}."
         );
         batch.put_link(
-            "OBSOLETES",
+            names::link::OBSOLETES,
             record_type,
             new_id,
             record_type,

@@ -7,6 +7,7 @@ use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
+use schema::names;
 
 /// The change-axis check.
 #[derive(Debug)]
@@ -26,7 +27,7 @@ impl Check for ChangeAxisUnstated {
     }
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
-        let events = live_records(reading.view, reading.views, "ChangeEvent")?;
+        let events = live_records(reading.view, reading.views, names::record::CHANGE_EVENT)?;
         let total = events.len();
         let unstated: Vec<String> = events
             .iter()

@@ -7,6 +7,7 @@
 //! longer does. With no snapshot there is no "used to say", and the answer says the check could not run rather
 //! than that nothing was found.
 
+use schema::names;
 use std::collections::BTreeSet;
 
 use graph::{Reader, Value, View};
@@ -153,7 +154,7 @@ pub fn stale_edge_evidence(view: &View, id: &str) -> Result<EdgeProseReport, Che
     let mut edges_with_prose = 0usize;
     for (links, direction) in [(out, "outgoing"), (inn, "incoming")] {
         for l in links {
-            if l.link_type == "HAS_SNAPSHOT" || l.link_type == "AT_EPOCH" {
+            if l.link_type == names::link::HAS_SNAPSHOT || l.link_type == names::link::AT_EPOCH {
                 continue;
             }
             for field in ["evidence", "note"] {

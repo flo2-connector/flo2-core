@@ -5,6 +5,7 @@
 //! `MIN_DISTINCTIONS`, `MIN_POPULATION`), with its words; only what `graph_report` reads is kept: the observations
 //! and the median.
 
+use schema::names;
 use std::collections::{BTreeMap, BTreeSet};
 
 use graph::{Reader as _, View};
@@ -70,14 +71,14 @@ fn median(sorted: &[usize]) -> f64 {
 /// The granularity reading (reflow2's `granularity_report`).
 pub(crate) fn granularity(view: &View) -> Result<Granularity, ChecksError> {
     let mut capability_ids: BTreeSet<String> = BTreeSet::new();
-    for cap in view.records_of_type("Capability")? {
+    for cap in view.records_of_type(names::record::CAPABILITY)? {
         capability_ids.insert(cap?.id);
     }
     let mut per_artifact: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut names: BTreeMap<String, (Option<String>, Option<String>)> = BTreeMap::new();
-    for art in view.records_of_type("Artifact")? {
+    for art in view.records_of_type(names::record::ARTIFACT)? {
         let art = art?;
-        let mut caps: Vec<String> = out_of(view, &art.id, "REALIZES")?
+        let mut caps: Vec<String> = out_of(view, &art.id, names::link::REALIZES)?
             .into_iter()
             .map(|l| l.to)
             .filter(|to| capability_ids.contains(to))

@@ -3,6 +3,7 @@
 //! `unset` and `inputs` when there are any; the link made, with what was measured; the bulk report; the link drawn.
 
 use graph::GraphError;
+use schema::names;
 use serde_json::{Map, Value, json};
 
 use super::{decode, nulled, refused};
@@ -154,7 +155,7 @@ pub fn realizes(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
     ) {
         Ok(properties) => {
             let mut reply = Map::new();
-            reply.insert("edge_type".into(), json!("REALIZES"));
+            reply.insert("edge_type".into(), json!(names::link::REALIZES));
             reply.insert("from_id".into(), json!(args.artifact_id));
             reply.insert("graph_id".into(), json!(given.design.id));
             reply.insert("properties".into(), json!(properties));
@@ -166,7 +167,7 @@ pub fn realizes(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
             Answer::Refusal(format!(
                 "{}{}",
                 GraphError::RefusedBySchema(r.clone()),
-                crate::on_links::invalid_pair_detail("Artifact", &target_type)
+                crate::on_links::invalid_pair_detail(names::record::ARTIFACT, &target_type)
             ))
         }
         Err(e) => refused(Refused::from(e)),

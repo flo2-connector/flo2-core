@@ -6,6 +6,7 @@
 //! (`quantity_provenance_sweep`), with their words and severities, except where they point to a tool: reflow2's
 //! `constrains` is run here as a `draw_edges` item (interface 10, rule 7 and section 8).
 
+use schema::names;
 use std::collections::BTreeSet;
 
 use graph::Value;
@@ -43,7 +44,7 @@ fn sourced(properties: &graph::Properties, key: &str) -> bool {
 pub(crate) fn sweep(view: &graph::View, views: &views::Views) -> Result<Sweep, ChecksError> {
     let mut s = Sweep::default();
     let mut checks_seen = BTreeSet::new();
-    for c in live_records(view, views, "Constraint")? {
+    for c in live_records(view, views, names::record::CONSTRAINT)? {
         if c.properties.get("limit").and_then(Value::as_f64).is_none() {
             continue;
         }
@@ -53,7 +54,7 @@ pub(crate) fn sweep(view: &graph::View, views: &views::Views) -> Result<Sweep, C
             s.unsourced
                 .push((c.id.clone(), format!("the limit of '{}'", c.id)));
         }
-        for l in out_of(view, &c.id, "CONSTRAINS")? {
+        for l in out_of(view, &c.id, names::link::CONSTRAINS)? {
             if l.properties
                 .get("contribution")
                 .and_then(Value::as_f64)
@@ -69,11 +70,11 @@ pub(crate) fn sweep(view: &graph::View, views: &views::Views) -> Result<Sweep, C
                 ));
             }
         }
-        for v in into(view, &c.id, "VERIFIES")? {
+        for v in into(view, &c.id, names::link::VERIFIES)? {
             if !checks_seen.insert(v.from.clone()) {
                 continue;
             }
-            if into(view, &v.from, "IMPLEMENTS")?.is_empty() {
+            if into(view, &v.from, names::link::IMPLEMENTS)?.is_empty() {
                 s.checks_without_form.push((v.from.clone(), c.id.clone()));
             }
         }

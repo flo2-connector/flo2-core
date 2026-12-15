@@ -4,6 +4,7 @@
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_declining_dimensions`), `dimensions.rs` (`dimension_drifts`,
 //! `dimension_drift`) and `stats.rs` (`linear_regression_slope`, `mean`), with its words and severity.
 
+use schema::names;
 use std::collections::BTreeSet;
 
 use super::common::{out_of, text};
@@ -87,8 +88,8 @@ fn drift(
     dimension: &'static str,
 ) -> Result<Option<DimensionDrift>, ChecksError> {
     let mut series: Vec<(String, f64)> = Vec::new();
-    for l in out_of(view, target_id, "HAS_OBSERVATION")? {
-        let Some(obs) = view.record("DimensionObservation", &l.to)? else {
+    for l in out_of(view, target_id, names::link::HAS_OBSERVATION)? {
+        let Some(obs) = view.record(names::record::DIMENSION_OBSERVATION, &l.to)? else {
             continue;
         };
         if text(&obs.properties, "dimension") != Some(dimension) {
@@ -136,7 +137,7 @@ fn drift(
 /// (reflow2's `dimension_drifts`).
 pub(crate) fn dimension_drifts(view: &graph::View) -> Result<Vec<DimensionDrift>, ChecksError> {
     let mut seen: BTreeSet<(String, &'static str)> = BTreeSet::new();
-    for obs in view.records_of_type("DimensionObservation")? {
+    for obs in view.records_of_type(names::record::DIMENSION_OBSERVATION)? {
         let obs = obs?;
         let (Some(t), Some(d)) = (
             text(&obs.properties, "target_id"),

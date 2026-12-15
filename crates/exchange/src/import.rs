@@ -10,6 +10,7 @@
 //! order; the names that name nothing; each link; the paired properties and links brought into step; then, on any
 //! fault, a check reports and an import is refused with nothing written. Every fault is collected.
 
+use schema::names;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::time::Duration;
 
@@ -131,18 +132,18 @@ pub struct ImportReport {
 pub(crate) const REMOVED_FROM_SHOWN: usize = 5;
 
 /// The step type of a line of reasoning.
-const STEP_TYPE: &str = "Inference";
+const STEP_TYPE: &str = names::record::INFERENCE;
 
 /// The types whose records make a design: a store holding none of them takes a file's id.
 const HOLDS_A_DESIGN: [&str; 8] = [
-    "Project",
-    "Requirement",
-    "Capability",
-    "Component",
-    "Decision",
-    "Artifact",
-    "Verification",
-    "Fragment",
+    names::record::PROJECT,
+    names::record::REQUIREMENT,
+    names::record::CAPABILITY,
+    names::record::COMPONENT,
+    names::record::DECISION,
+    names::record::ARTIFACT,
+    names::record::VERIFICATION,
+    names::record::FRAGMENT,
 ];
 
 /// reflow2's words for a file written by a later version (`provenance::BEHIND_HAZARD`).

@@ -10,6 +10,7 @@ use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
+use schema::names;
 
 /// The unverified-published-contracts check.
 #[derive(Debug)]
@@ -33,7 +34,7 @@ impl Check for UnverifiedPublishedContracts {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
-        let interfaces = live_records(view, views, "Interface")?;
+        let interfaces = live_records(view, views, names::record::INTERFACE)?;
         if interfaces.is_empty() {
             return Ok(Ran::Findings(Vec::new()));
         }
@@ -78,7 +79,7 @@ impl Check for UnverifiedPublishedContracts {
                 continue;
             }
             let name = name_of(n);
-            let attached = into(view, &n.id, "VERIFIES")?.len();
+            let attached = into(view, &n.id, names::link::VERIFIES)?.len();
             found.push(Finding::new(
                 FindingName::UnverifiedPublishedContract,
                 Scope::Project,

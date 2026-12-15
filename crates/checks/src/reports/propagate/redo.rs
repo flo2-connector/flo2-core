@@ -9,6 +9,7 @@
 //! quantities describing a part that kept outputs took, and the model files and drawings of a part. Nothing is
 //! re-run here; the list says what must be.
 
+use schema::names;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use graph::{Link, Reader, Value, View};
@@ -79,7 +80,7 @@ pub(crate) const REDO_NOTE: &str = "Read from the links the design records, each
 
 /// Whether a link is a kept output's input.
 pub(crate) fn is_input_link(l: &Link) -> bool {
-    l.link_type == "DEPENDS_ON" && l.properties.contains_key(USED_BASIS)
+    l.link_type == names::link::DEPENDS_ON && l.properties.contains_key(USED_BASIS)
 }
 
 /// `computation`, `drawing` or `model`, from an Artifact's `artifact_type`.
@@ -101,12 +102,12 @@ pub(crate) fn input_links_by_output(
 ) -> Result<BTreeMap<String, Vec<Link>>, ChecksError> {
     let mut out: BTreeMap<String, Vec<Link>> = BTreeMap::new();
     let ids: Vec<String> = view
-        .records_of_type("Artifact")?
+        .records_of_type(names::record::ARTIFACT)?
         .map(|r| r.map(|r| r.id))
         .collect::<Result<_, _>>()?;
     for id in ids {
         let mut ins: Vec<Link> = Vec::new();
-        for l in view.links_out(&id, Some("DEPENDS_ON"))? {
+        for l in view.links_out(&id, Some(names::link::DEPENDS_ON))? {
             let l = l?;
             if is_input_link(&l) {
                 ins.push(l);
@@ -122,7 +123,7 @@ pub(crate) fn input_links_by_output(
 
 fn kind_of(view: &View, id: &str) -> Result<Option<&'static str>, ChecksError> {
     Ok(view
-        .record("Artifact", id)?
+        .record(names::record::ARTIFACT, id)?
         .map(|r| output_kind(text(&r.properties, "artifact_type"))))
 }
 
@@ -189,13 +190,13 @@ impl RedoWalk<'_, '_> {
             return Ok(());
         }
         let row = self.row(id, from, d, because)?;
-        let group = if row.node_type == "Artifact" {
+        let group = if row.node_type == names::record::ARTIFACT {
             match kind_of(self.view, id)?.unwrap_or("computation") {
                 "drawing" => &mut self.list.drawings,
                 "model" => &mut self.list.models,
                 _ => &mut self.list.computations,
             }
-        } else if row.node_type == "Component" {
+        } else if row.node_type == names::record::COMPONENT {
             &mut self.list.parts
         } else {
             &mut self.list.decisions_and_limits
@@ -217,7 +218,7 @@ pub fn redo_list(view: &View, seeds: &[String]) -> Result<Option<RedoList>, Chec
         }
     }
     let mut limit_sources: Vec<(String, String)> = Vec::new();
-    for c in view.records_of_type("Constraint")? {
+    for c in view.records_of_type(names::record::CONSTRAINT)? {
         let c = c?;
         if let Some(s) = text(&c.properties, "limit_source") {
             limit_sources.push((c.id.clone(), s.to_string()));
@@ -246,22 +247,22 @@ pub fn redo_list(view: &View, seeds: &[String]) -> Result<Option<RedoList>, Chec
         for c in consumers.get(&id).cloned().unwrap_or_default() {
             w.reach(&c, &id, next, format!("it took {id} as an input"))?;
         }
-        if ty == "Artifact" {
+        if ty == names::record::ARTIFACT {
             let kind = kind_of(view, &id)?;
             if !matches!(kind, Some("model" | "drawing")) {
-                for l in out_of(view, &id, "DOCUMENTS")? {
+                for l in out_of(view, &id, names::link::DOCUMENTS)? {
                     w.reach(&l.to, &id, next, format!("{id} documents it"))?;
                 }
             }
-            for l in out_of(view, &id, "PREMISE_OF")? {
+            for l in out_of(view, &id, names::link::PREMISE_OF)? {
                 w.reach(&l.to, &id, next, format!("{id} is a premise of it"))?;
             }
-            for l in into(view, &id, "DEPENDS_ON")? {
+            for l in into(view, &id, names::link::DEPENDS_ON)? {
                 if !is_input_link(&l) {
                     w.reach(&l.from, &id, next, format!("it depends on {id}"))?;
                 }
             }
-            for l in into(view, &id, "PRODUCES")? {
+            for l in into(view, &id, names::link::PRODUCES)? {
                 w.reach(&l.from, &id, next, format!("{id} is its kept record"))?;
             }
             for (c, src) in &limit_sources {
@@ -269,30 +270,30 @@ pub fn redo_list(view: &View, seeds: &[String]) -> Result<Option<RedoList>, Chec
                     w.reach(c, &id, next, format!("its limit came from {id}"))?;
                 }
             }
-        } else if ty == "Decision" {
-            for l in into(view, &id, "GOVERNED_BY")? {
-                if w.types.of(&l.from)?.as_deref() == Some("Component") {
+        } else if ty == names::record::DECISION {
+            for l in into(view, &id, names::link::GOVERNED_BY)? {
+                if w.types.of(&l.from)?.as_deref() == Some(names::record::COMPONENT) {
                     w.reach(&l.from, &id, next, format!("it is governed by {id}"))?;
                 }
             }
-        } else if ty == "Constraint" {
+        } else if ty == names::record::CONSTRAINT {
             if d > 0 {
-                for l in out_of(view, &id, "CONSTRAINS")? {
-                    if w.types.of(&l.to)?.as_deref() == Some("Component") {
+                for l in out_of(view, &id, names::link::CONSTRAINS)? {
+                    if w.types.of(&l.to)?.as_deref() == Some(names::record::COMPONENT) {
                         w.reach(&l.to, &id, next, format!("it is bounded by {id}"))?;
                     }
                 }
             }
-        } else if ty == "Component" {
-            for l in into(view, &id, "DEPENDS_ON")? {
-                if w.types.of(&l.from)?.as_deref() == Some("Component") {
+        } else if ty == names::record::COMPONENT {
+            for l in into(view, &id, names::link::DEPENDS_ON)? {
+                if w.types.of(&l.from)?.as_deref() == Some(names::record::COMPONENT) {
                     w.reach(&l.from, &id, next, format!("it depends on {id}"))?;
                 }
             }
-            for l in into(view, &id, "CONSTRAINS")? {
+            for l in into(view, &id, names::link::CONSTRAINS)? {
                 let q = l.from.as_str();
                 let is_quantity = view
-                    .record("Constraint", q)?
+                    .record(names::record::CONSTRAINT, q)?
                     .is_some_and(|c| c.properties.contains_key("limit"));
                 if is_quantity && consumers.contains_key(q) && w.seen.insert(q.to_string()) {
                     let row = w.row(
@@ -307,7 +308,10 @@ pub fn redo_list(view: &View, seeds: &[String]) -> Result<Option<RedoList>, Chec
                     }
                 }
             }
-            for (link_type, verb) in [("REALIZES", "realizes"), ("DOCUMENTS", "documents")] {
+            for (link_type, verb) in [
+                (names::link::REALIZES, "realizes"),
+                (names::link::DOCUMENTS, "documents"),
+            ] {
                 for l in into(view, &id, link_type)? {
                     if matches!(kind_of(view, &l.from)?, Some("model" | "drawing")) {
                         w.reach(&l.from, &id, next, format!("it {verb} {id}"))?;

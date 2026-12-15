@@ -11,12 +11,13 @@
 //! inside the batch, before the commit, and a failure fails the batch.
 
 use graph::{Batch, GraphError, Reader, WriterFacts};
+use schema::names;
 
 use crate::common::owners_word::{authored_by, require_contributor};
 
 /// The record types a write is never credited on (reflow2's `NOT_CREDITED`): a snapshot is the machine's, and a
 /// contributor is the person.
-pub(crate) const NOT_CREDITED: [&str; 2] = ["Snapshot", "Contributor"];
+pub(crate) const NOT_CREDITED: [&str; 2] = [names::record::SNAPSHOT, names::record::CONTRIBUTOR];
 
 /// reflow2's words when the person a write is for cannot be recorded (`writes_for_refusal`).
 ///
@@ -59,7 +60,7 @@ pub fn check_writer<R: Reader + ?Sized>(
             return Ok(Err(acting_agent_refusal(agent, &why)));
         }
         let kind = reader
-            .record("Contributor", agent)?
+            .record(names::record::CONTRIBUTOR, agent)?
             .and_then(|c| {
                 c.properties
                     .get("kind")

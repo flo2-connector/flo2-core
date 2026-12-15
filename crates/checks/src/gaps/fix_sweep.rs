@@ -7,6 +7,7 @@
 //! `recorded_as_fixing_another`, `repairs_judged_for`, `FixLink`, `FixCandidate`, `FixSweep`) and `arrival.rs`
 //! (`finding_is_closed`, `asserts_a_link`).
 
+use schema::names;
 use std::collections::BTreeSet;
 
 use super::common::{into, name_of, out_of, record_by_id, text};
@@ -19,7 +20,7 @@ pub(crate) fn finding_is_closed(view: &View, fact: &Record) -> Result<bool, Chec
     if text(&fact.properties, "valid_to").is_some_and(|s| !s.is_empty()) {
         return Ok(true);
     }
-    Ok(!into(view, &fact.id, "INVALIDATES")?.is_empty())
+    Ok(!into(view, &fact.id, names::link::INVALIDATES)?.is_empty())
 }
 
 /// Whether a link still asserts what it says: not refuted, and not marked spurious (reflow2's `asserts_a_link`).
@@ -224,7 +225,7 @@ fn fix_candidate(
     id: &str,
     link: FixLink,
 ) -> Result<Option<FixCandidate>, ChecksError> {
-    let Some(ev) = view.record("ChangeEvent", id)? else {
+    let Some(ev) = view.record(names::record::CHANGE_EVENT, id)? else {
         return Ok(None);
     };
     let change_type = text(&ev.properties, "change_type").unwrap_or("");
@@ -250,16 +251,16 @@ fn recorded_as_fixing_another(
     fact_id: &str,
 ) -> Result<bool, ChecksError> {
     let is_finding = |id: &str| -> Result<bool, ChecksError> {
-        Ok(type_of(view, id)?.as_deref() == Some("TemporalFact"))
+        Ok(type_of(view, id)?.as_deref() == Some(names::record::TEMPORAL_FACT))
     };
-    for t in ["INVALIDATES", "MITIGATES"] {
+    for t in [names::link::INVALIDATES, names::link::MITIGATES] {
         for l in out_of(view, change_id, t)? {
             if l.to != fact_id && is_finding(&l.to)? {
                 return Ok(true);
             }
         }
     }
-    for l in into(view, change_id, "CAUSES")? {
+    for l in into(view, change_id, names::link::CAUSES)? {
         if l.from != fact_id && is_finding(&l.from)? {
             return Ok(true);
         }
@@ -275,7 +276,7 @@ fn repairs_judged_for(
 ) -> Result<(BTreeSet<String>, BTreeSet<String>), ChecksError> {
     let mut judged = BTreeSet::new();
     let mut decisions = BTreeSet::new();
-    for l in out_of(view, fact_id, "GOVERNED_BY")? {
+    for l in out_of(view, fact_id, names::link::GOVERNED_BY)? {
         let Some(hash) = l.to.strip_prefix("decision:ack:") else {
             continue;
         };
@@ -285,8 +286,8 @@ fn repairs_judged_for(
             continue;
         }
         let mut any = false;
-        for g in into(view, &l.to, "GOVERNED_BY")? {
-            if type_of(view, &g.from)?.as_deref() == Some("ChangeEvent") {
+        for g in into(view, &l.to, names::link::GOVERNED_BY)? {
+            if type_of(view, &g.from)?.as_deref() == Some(names::record::CHANGE_EVENT) {
                 judged.insert(g.from);
                 any = true;
             }
@@ -308,10 +309,10 @@ pub(super) fn changes_that_may_have_fixed(
     recorded_on: Option<i64>,
 ) -> Result<FixSweep, ChecksError> {
     let is_change = |id: &str| -> Result<bool, ChecksError> {
-        Ok(type_of(view, id)?.as_deref() == Some("ChangeEvent"))
+        Ok(type_of(view, id)?.as_deref() == Some(names::record::CHANGE_EVENT))
     };
     let mut introduced: BTreeSet<String> = BTreeSet::new();
-    for l in into(view, fact_id, "CAUSES")? {
+    for l in into(view, fact_id, names::link::CAUSES)? {
         if is_change(&l.from)? && asserts_a_link(&l) {
             introduced.insert(l.from);
         }
@@ -319,17 +320,17 @@ pub(super) fn changes_that_may_have_fixed(
     let mut sweep = FixSweep::default();
     let mut seen: BTreeSet<String> = BTreeSet::new();
     let mut joins: Vec<(String, FixLink)> = Vec::new();
-    for l in out_of(view, fact_id, "CAUSES")? {
+    for l in out_of(view, fact_id, names::link::CAUSES)? {
         if is_change(&l.to)? && asserts_a_link(&l) {
             joins.push((l.to, FixLink::CausedByTheDefect));
         }
     }
-    for l in into(view, fact_id, "MITIGATES")? {
+    for l in into(view, fact_id, names::link::MITIGATES)? {
         if is_change(&l.from)? {
             joins.push((l.from, FixLink::Mitigates));
         }
     }
-    for l in into(view, fact_id, "CHANGED")? {
+    for l in into(view, fact_id, names::link::CHANGED)? {
         joins.push((l.from, FixLink::NamesTheDefect));
     }
     for (id, link) in joins {
@@ -352,8 +353,8 @@ pub(super) fn changes_that_may_have_fixed(
         let mut watched: Vec<(String, FixLink)> =
             vec![(subject.to_string(), FixLink::ChangedTheSubject)];
         let mut shared: Vec<String> = Vec::new();
-        for l in into(view, subject, "REALIZES")? {
-            let realizes: BTreeSet<String> = out_of(view, &l.from, "REALIZES")?
+        for l in into(view, subject, names::link::REALIZES)? {
+            let realizes: BTreeSet<String> = out_of(view, &l.from, names::link::REALIZES)?
                 .into_iter()
                 .map(|r| r.to)
                 .collect();
@@ -364,7 +365,7 @@ pub(super) fn changes_that_may_have_fixed(
             }
         }
         for (w, link) in watched {
-            for l in into(view, &w, "CHANGED")? {
+            for l in into(view, &w, names::link::CHANGED)? {
                 let id = l.from;
                 if seen.contains(&id)
                     || introduced.contains(&id)
@@ -398,7 +399,7 @@ pub(super) fn changes_that_may_have_fixed(
             }
         }
         for file in shared {
-            for l in into(view, &file, "CHANGED")? {
+            for l in into(view, &file, names::link::CHANGED)? {
                 let id = l.from;
                 if seen.contains(&id) || introduced.contains(&id) || !is_change(&id)? {
                     continue;
@@ -430,7 +431,7 @@ pub(super) fn changes_that_may_have_fixed(
     let (judged, decisions) = repairs_judged_for(view, fact_id)?;
     for c in &mut sweep.offered {
         c.judged = judged.contains(&c.id);
-        c.breadth = out_of(view, &c.id, "CHANGED")?.len();
+        c.breadth = out_of(view, &c.id, names::link::CHANGED)?.len();
     }
     sweep.judged_by = decisions;
     sweep.offered.sort_by_key(FixCandidate::rank);

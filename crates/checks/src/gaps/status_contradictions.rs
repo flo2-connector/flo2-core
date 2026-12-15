@@ -10,6 +10,7 @@ use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
+use schema::names;
 
 /// The status-contradictions check.
 #[derive(Debug)]
@@ -31,7 +32,7 @@ impl Check for StatusContradictions {
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
         let mut found = Vec::new();
-        for cap in live_records(view, views, "Capability")? {
+        for cap in live_records(view, views, names::record::CAPABILITY)? {
             if text(&cap.properties, "status") != Some("verified")
                 || checked_somewhere(view, &cap.id)?
                 || is_concluded(view, &cap.id)?
@@ -55,9 +56,9 @@ impl Check for StatusContradictions {
                 ),
             ));
         }
-        for req in live_records(view, views, "Requirement")? {
+        for req in live_records(view, views, names::record::REQUIREMENT)? {
             if text(&req.properties, "status") != Some("met")
-                || !into(view, &req.id, "SATISFIES")?.is_empty()
+                || !into(view, &req.id, names::link::SATISFIES)?.is_empty()
                 || is_concluded(view, &req.id)?
             {
                 continue;

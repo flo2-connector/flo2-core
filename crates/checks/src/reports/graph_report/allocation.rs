@@ -9,6 +9,7 @@
 //! `cut_structure`; here a component is a cut point when its loss leaves more groups than there were, which is the
 //! same set.
 
+use schema::names;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use graph::{Reader as _, Value, View};
@@ -42,13 +43,13 @@ struct Dep {
 /// The allocation of the design, when it has a component, or nothing (reflow2's `evaluate_allocation`, read as
 /// `graph_report` reads it).
 pub fn allocation(view: &View) -> Result<Option<AllocationSummary>, ChecksError> {
-    if view.count_records(Some("Component"))? == 0 {
+    if view.count_records(Some(names::record::COMPONENT))? == 0 {
         return Ok(None);
     }
     let mut cap_to_comp: BTreeMap<String, String> = BTreeMap::new();
-    for cap in view.records_of_type("Capability")? {
+    for cap in view.records_of_type(names::record::CAPABILITY)? {
         let cap = cap?;
-        if let Some(comp) = out_of(view, &cap.id, "ALLOCATED_TO")?
+        if let Some(comp) = out_of(view, &cap.id, names::link::ALLOCATED_TO)?
             .into_iter()
             .map(|l| l.to)
             .min()
@@ -58,7 +59,7 @@ pub fn allocation(view: &View) -> Result<Option<AllocationSummary>, ChecksError>
     }
     let mut deps = Vec::new();
     for cap in cap_to_comp.keys() {
-        for l in out_of(view, cap, "DEPENDS_ON")? {
+        for l in out_of(view, cap, names::link::DEPENDS_ON)? {
             if !cap_to_comp.contains_key(&l.to) {
                 continue;
             }

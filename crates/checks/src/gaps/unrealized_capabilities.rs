@@ -5,6 +5,7 @@
 //! `owner_claims_built`), with its words and severity.
 
 use graph::Reader;
+use schema::names;
 
 use super::common::{into, name_of, out_of, text};
 use crate::check::{Check, ChecksError, Ran, Reading};
@@ -36,11 +37,11 @@ impl Check for UnrealizedCapabilities {
             return Ok(Ran::Findings(Vec::new()));
         }
         let mut found = Vec::new();
-        for cap in live_records(view, views, "Capability")? {
+        for cap in live_records(view, views, names::record::CAPABILITY)? {
             if views.is_withdrawn(view, &cap.id)? {
                 continue;
             }
-            if !into(view, &cap.id, "REALIZES")?.is_empty()
+            if !into(view, &cap.id, names::link::REALIZES)?.is_empty()
                 || built_through_a_component(view, &cap.id)?
             {
                 continue;
@@ -67,14 +68,14 @@ impl Check for UnrealizedCapabilities {
 /// Whether a file realizes a component the capability is allocated to (reflow2's `realized_via_component`), or such
 /// a component says it is built, `realized` or `verified` (`owner_claims_built`).
 fn built_through_a_component(view: &graph::View, cap: &str) -> Result<bool, ChecksError> {
-    let allocations = out_of(view, cap, "ALLOCATED_TO")?;
+    let allocations = out_of(view, cap, names::link::ALLOCATED_TO)?;
     for a in &allocations {
-        if !into(view, &a.to, "REALIZES")?.is_empty() {
+        if !into(view, &a.to, names::link::REALIZES)?.is_empty() {
             return Ok(true);
         }
     }
     for a in &allocations {
-        if let Some(c) = view.record("Component", &a.to)?
+        if let Some(c) = view.record(names::record::COMPONENT, &a.to)?
             && matches!(text(&c.properties, "status"), Some("realized" | "verified"))
         {
             return Ok(true);

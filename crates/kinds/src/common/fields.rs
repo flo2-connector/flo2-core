@@ -8,6 +8,7 @@
 //! they are one put of the whole record, which leaves the same record (detailed design 6, section 3, step 3).
 
 use graph::{Batch, Expect, GraphError, Properties, Reader as _, Record, Value};
+use schema::names;
 
 /// The required fields of a record, each the value the call passed or else the one stored (reflow2's
 /// `RequiredFields`). `missing` names those neither holds.
@@ -114,11 +115,11 @@ pub fn in_a_line_of_reasoning<R: graph::Reader + ?Sized>(
     record: &Record,
 ) -> Result<bool, GraphError> {
     if reader
-        .links_in(&record.id, Some("CONCLUDES"))?
+        .links_in(&record.id, Some(names::link::CONCLUDES))?
         .next()
         .is_some()
         || reader
-            .links_out(&record.id, Some("PREMISE_OF"))?
+            .links_out(&record.id, Some(names::link::PREMISE_OF))?
             .next()
             .is_some()
     {
@@ -143,7 +144,7 @@ pub fn source_note<R: graph::Reader + ?Sized>(
         return Ok(None);
     }
     if reader
-        .links_in(&record.id, Some("DOCUMENTS"))?
+        .links_in(&record.id, Some(names::link::DOCUMENTS))?
         .next()
         .is_some()
     {
@@ -212,10 +213,10 @@ impl From<GraphError> for NotUnset {
 /// The tool that moves a status, for reflow2's words when a null would unset one (`nulls::status_setter`).
 fn status_setter(record_type: &str) -> Option<&'static str> {
     match record_type {
-        "Requirement" => Some("set_requirement_status"),
-        "Capability" => Some("set_capability_status"),
-        "Decision" => Some("set_decision_status"),
-        "Verification" => Some("set_verification_status"),
+        names::record::REQUIREMENT => Some("set_requirement_status"),
+        names::record::CAPABILITY => Some("set_capability_status"),
+        names::record::DECISION => Some("set_decision_status"),
+        names::record::VERIFICATION => Some("set_verification_status"),
         // reflow2 names `set_epoch_status`, which flo2-core does not keep: an epoch's status is moved by sending
         // `add_epoch` again with it (interface 10, rule 7; the owner's word of 2026-12-09).
         _ => None,

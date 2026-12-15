@@ -7,6 +7,7 @@
 //! delivery here is (detailed design 7, choice C1).
 
 use graph::{Record, View};
+use schema::names;
 use serde::Serialize;
 use views::Views;
 
@@ -58,7 +59,7 @@ fn name_of(n: &Record) -> String {
 /// The requirements first, then the ideas, each in order of id.
 pub fn awaiting_word(view: &View, views: &Views) -> Result<Vec<AwaitingWord>, ChecksError> {
     let mut requirements = Vec::new();
-    for req in live_records(view, views, "Requirement")? {
+    for req in live_records(view, views, names::record::REQUIREMENT)? {
         let status = text(&req.properties, "status").unwrap_or("proposed");
         if status != "proposed" || req.properties.contains_key("statement_kind") {
             continue;
@@ -68,7 +69,9 @@ pub fn awaiting_word(view: &View, views: &Views) -> Result<Vec<AwaitingWord>, Ch
         };
         let mut through_children = true;
         for id in &by {
-            if record_by_id(view, id)?.map(|r| r.record_type).as_deref() != Some("Requirement") {
+            if record_by_id(view, id)?.map(|r| r.record_type).as_deref()
+                != Some(names::record::REQUIREMENT)
+            {
                 through_children = false;
                 break;
             }
@@ -87,7 +90,7 @@ pub fn awaiting_word(view: &View, views: &Views) -> Result<Vec<AwaitingWord>, Ch
         requirements.push(AwaitingWord {
             kind: AwaitingKind::DeliveredRequirement,
             node_id: req.id.clone(),
-            node_type: "Requirement",
+            node_type: names::record::REQUIREMENT,
             name: name_of(&req),
             status: status.to_string(),
             evidence_ids: by,
@@ -104,7 +107,7 @@ pub fn awaiting_word(view: &View, views: &Views) -> Result<Vec<AwaitingWord>, Ch
             AwaitingWord {
                 kind: AwaitingKind::PromotedIdea,
                 node_id: dec.id.clone(),
-                node_type: "Decision",
+                node_type: names::record::DECISION,
                 name: name_of(&dec),
                 status: "proposed".to_string(),
                 evidence: format!(

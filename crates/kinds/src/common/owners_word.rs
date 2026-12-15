@@ -19,6 +19,7 @@
 //! does from build 7 of 8; its rule comes with the requirement unit's.
 
 use graph::{Batch, GraphError, Properties, Reader, Value, WriterFacts};
+use schema::names;
 
 /// Whether this call can give the design owner's word (reflow2's `call_can_give_the_owners_word`): with no writer
 /// named, on a person's own machine, it can; a writer named can when the design names no owner, or names them.
@@ -34,8 +35,8 @@ pub fn owner_can_settle(batch: &Batch) -> Result<bool, GraphError> {
         return Ok(true);
     };
     let mut owners = Vec::new();
-    for project in batch.records_of_type("Project")? {
-        for link in batch.links_out(&project?.id, Some("OWNED_BY"))? {
+    for project in batch.records_of_type(names::record::PROJECT)? {
+        for link in batch.links_out(&project?.id, Some(names::link::OWNED_BY))? {
             owners.push(link?.to);
         }
     }
@@ -86,22 +87,22 @@ pub struct Settling {
 /// planning settle nothing.
 pub const SETTLING: &[Settling] = &[
     Settling {
-        record_type: "Requirement",
+        record_type: names::record::REQUIREMENT,
         property: "status",
         when: SettleWhen::NotIn(&["proposed"]),
     },
     Settling {
-        record_type: "Decision",
+        record_type: names::record::DECISION,
         property: "status",
         when: SettleWhen::In(&["accepted", "deferred", "contested"]),
     },
     Settling {
-        record_type: "DesignRule",
+        record_type: names::record::DESIGN_RULE,
         property: "enforced",
         when: SettleWhen::Present,
     },
     Settling {
-        record_type: "DesignEpoch",
+        record_type: names::record::DESIGN_EPOCH,
         property: "status",
         when: SettleWhen::In(&["deferred", "dropped", "superseded"]),
     },
@@ -247,7 +248,11 @@ fn contributors_named<R: Reader + ?Sized>(
         return Ok(Vec::new());
     }
     let mut ids = Vec::new();
-    for c in reader.records_by_property("Contributor", "name", &Value::String(want.to_string()))? {
+    for c in reader.records_by_property(
+        names::record::CONTRIBUTOR,
+        "name",
+        &Value::String(want.to_string()),
+    )? {
         ids.push(c?.id);
     }
     ids.sort();
@@ -288,10 +293,10 @@ pub fn require_contributor<R: Reader + ?Sized>(
     tool: &str,
     verb: &str,
 ) -> Result<Result<(), String>, GraphError> {
-    if reader.record("Contributor", id)?.is_some() {
+    if reader.record(names::record::CONTRIBUTOR, id)?.is_some() {
         return Ok(Ok(()));
     }
-    let message = if reader.record("Actor", id)?.is_some() {
+    let message = if reader.record(names::record::ACTOR, id)?.is_some() {
         format!(
             "'{id}' EXISTS BUT IS AN Actor, and `{tool}` needs a Contributor — so this is a wrong TYPE, not a wrong \
              id, and looking for a better id will not find one. The two are different on purpose: an Actor is a \
@@ -323,7 +328,7 @@ pub fn approver_must_exist<R: Reader + ?Sized>(
     let Some(who) = approver else {
         return Ok(Ok(()));
     };
-    if reader.record("Contributor", who)?.is_some() {
+    if reader.record(names::record::CONTRIBUTOR, who)?.is_some() {
         return Ok(Ok(()));
     }
     Ok(Err(match contributor_name_hint(reader, who)? {
@@ -449,7 +454,7 @@ pub fn authored_by(
     if let Err(words) = require_contributor(&*batch, who, "authored_by", "author this")? {
         return Ok(Err(words));
     }
-    let mut props = match batch.link("AUTHORED_BY", from_id, who)? {
+    let mut props = match batch.link(names::link::AUTHORED_BY, from_id, who)? {
         Some(existing) => {
             let mut p = existing.properties;
             normalize(&mut p);
@@ -477,7 +482,14 @@ pub fn authored_by(
             Value::List(via.into_iter().map(Value::String).collect()),
         );
     }
-    batch.put_link("AUTHORED_BY", from_type, from_id, "Contributor", who, props)?;
+    batch.put_link(
+        names::link::AUTHORED_BY,
+        from_type,
+        from_id,
+        names::record::CONTRIBUTOR,
+        who,
+        props,
+    )?;
     Ok(Ok(()))
 }
 

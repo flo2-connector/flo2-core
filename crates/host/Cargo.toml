@@ -32,3 +32,5 @@ workspace = true
 [dev-dependencies]
 # The public-names check (tests/public_names.rs) reads each module's source by Rust's own grammar.
 syn = { version = "2", features = ["full"] }
+# The type-names check (tests/type_names.rs) reads each module's source by Rust's own tokens, with the line of each.
+proc-macro2 = { version = "1", features = ["span-locations"] }

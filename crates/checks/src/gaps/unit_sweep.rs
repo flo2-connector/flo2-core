@@ -5,6 +5,7 @@
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_unit_sweep`), with its words and severities, except where they
 //! point to a tool: reflow2's `constrains` is run here as a `draw_edges` item (interface 10, rule 7 and section 8).
 
+use schema::names;
 use std::collections::BTreeSet;
 
 use graph::Value;
@@ -60,7 +61,7 @@ impl Check for UnitSweep {
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
         let mut bearings: Vec<Bearing> = Vec::new();
-        for c in live_records(view, views, "Constraint")? {
+        for c in live_records(view, views, names::record::CONSTRAINT)? {
             let has_limit = c.properties.get("limit").and_then(Value::as_f64).is_some();
             let unit = clean(c.properties.get("unit"));
             if has_limit || unit.is_some() {
@@ -70,7 +71,7 @@ impl Check for UnitSweep {
                     unit,
                 });
             }
-            for l in out_of(view, &c.id, "CONSTRAINS")? {
+            for l in out_of(view, &c.id, names::link::CONSTRAINS)? {
                 let has = l
                     .properties
                     .get("contribution")
@@ -86,7 +87,7 @@ impl Check for UnitSweep {
                 }
             }
         }
-        for i in live_records(view, views, "Interface")? {
+        for i in live_records(view, views, names::record::INTERFACE)? {
             let Some(Value::List(items)) = i.properties.get("units") else {
                 continue;
             };
@@ -145,7 +146,7 @@ impl Check for UnitSweep {
         }
 
         let mut system: Option<(Vec<String>, bool, BTreeSet<String>)> = None;
-        for r in live_records(view, views, "DesignRule")? {
+        for r in live_records(view, views, names::record::DESIGN_RULE)? {
             if text(&r.properties, "category") != Some("unit_system") {
                 continue;
             }

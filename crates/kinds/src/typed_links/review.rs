@@ -14,6 +14,7 @@
 //! writes nothing. And reflow2's refutation watch, which said what a contradiction had just refuted, is not carried
 //! with the reasoning evaluator (the reasoning rules, section 5).
 
+use schema::names;
 use serde::{Deserialize, Serialize};
 
 use graph::{Batch, Expect, Properties, Reader, Value};
@@ -26,19 +27,19 @@ use crate::typed_links::RESOURCE;
 
 /// The relations a review may draw (reflow2's `REVIEW_RELATIONS`).
 pub const REVIEW_RELATIONS: [&str; 13] = [
-    "CONTRADICTS",
-    "EVOLVES_INTO",
-    "DEPENDS_ON",
-    "CAUSES",
-    "TRIGGERS",
-    "BLOCKS",
-    "DUPLICATES",
-    "ANTICIPATES",
-    "OBSOLETES",
-    "RISKS",
-    "MITIGATES",
-    "MASKS",
-    "VIOLATES",
+    names::link::CONTRADICTS,
+    names::link::EVOLVES_INTO,
+    names::link::DEPENDS_ON,
+    names::link::CAUSES,
+    names::link::TRIGGERS,
+    names::link::BLOCKS,
+    names::link::DUPLICATES,
+    names::link::ANTICIPATES,
+    names::link::OBSOLETES,
+    names::link::RISKS,
+    names::link::MITIGATES,
+    names::link::MASKS,
+    names::link::VIOLATES,
 ];
 
 /// `review_relations`' arguments (reflow2's `ReviewRelationsReq`).

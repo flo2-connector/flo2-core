@@ -8,6 +8,7 @@
 //! link once more as it draws it; after the first check that cannot refuse, so it is not done twice here. A part or
 //! join an earlier call named and this one leaves out is kept.
 
+use schema::names;
 use std::collections::BTreeSet;
 
 use serde::Deserialize;
@@ -92,7 +93,14 @@ fn keeping(
     if let Some((key, value)) = given {
         properties.insert(key.to_string(), value);
     }
-    batch.put_link(link_type, "Capability", from, to_type, to, properties)?;
+    batch.put_link(
+        link_type,
+        names::record::CAPABILITY,
+        from,
+        to_type,
+        to,
+        properties,
+    )?;
     batch.link(link_type, from, to)?.ok_or_else(|| {
         Refused::Failure(format!(
             "the {link_type} from '{from}' to '{to}' was not stored"
@@ -106,7 +114,10 @@ fn keeping(
 pub fn part_of_flow(batch: &mut Batch, a: PartOfFlow) -> Result<Linked, Refused> {
     let mut edges = Drawn::default();
     let mut seen = BTreeSet::new();
-    for (relation, ids) in [("PUTS_TOGETHER", &a.puts_together), ("CLOSES", &a.closes)] {
+    for (relation, ids) in [
+        (names::link::PUTS_TOGETHER, &a.puts_together),
+        (names::link::CLOSES, &a.closes),
+    ] {
         for id in ids {
             if seen.insert((relation, id.as_str())) {
                 edges.classify(&*batch, &a.capability_id, relation, id)?;
@@ -116,24 +127,28 @@ pub fn part_of_flow(batch: &mut Batch, a: PartOfFlow) -> Result<Linked, Refused>
     let parts = distinct(&a.puts_together);
     let joins = distinct(&a.closes);
     let order = a.step_order.map(|n| ("step_order", Value::Int(n)));
-    let step = (&*a.capability_id, ("Flow", &*a.flow_id));
+    let step = (&*a.capability_id, (names::record::FLOW, &*a.flow_id));
     if parts.is_empty() && joins.is_empty() {
-        let link = keeping(batch, "PART_OF_FLOW", step, order)?;
+        let link = keeping(batch, names::link::PART_OF_FLOW, step, order)?;
         return Ok(Linked::Step { link, edges });
     }
 
     let mut wrong: Vec<(&str, String)> = Vec::new();
     for (arg, id, want) in [
-        ("capability_id", a.capability_id.as_str(), "Capability"),
-        ("flow_id", a.flow_id.as_str(), "Flow"),
+        (
+            "capability_id",
+            a.capability_id.as_str(),
+            names::record::CAPABILITY,
+        ),
+        ("flow_id", a.flow_id.as_str(), names::record::FLOW),
     ] {
         if let Some(what) = what_is_wrong_with(&*batch, id, want)? {
             wrong.push((arg, what));
         }
     }
     for (arg, ids, want) in [
-        ("puts_together", &parts, "Component"),
-        ("closes", &joins, "Interface"),
+        ("puts_together", &parts, names::record::COMPONENT),
+        ("closes", &joins, names::record::INTERFACE),
     ] {
         for id in ids {
             if let Some(what) = what_is_wrong_with(&*batch, id, want)? {
@@ -161,20 +176,20 @@ pub fn part_of_flow(batch: &mut Batch, a: PartOfFlow) -> Result<Linked, Refused>
         )));
     }
 
-    let link = keeping(batch, "PART_OF_FLOW", step, order)?;
+    let link = keeping(batch, names::link::PART_OF_FLOW, step, order)?;
     for part in &parts {
         keeping(
             batch,
-            "PUTS_TOGETHER",
-            (&a.capability_id, ("Component", part)),
+            names::link::PUTS_TOGETHER,
+            (&a.capability_id, (names::record::COMPONENT, part)),
             None,
         )?;
     }
     for join in &joins {
         keeping(
             batch,
-            "CLOSES",
-            (&a.capability_id, ("Interface", join)),
+            names::link::CLOSES,
+            (&a.capability_id, (names::record::INTERFACE, join)),
             None,
         )?;
     }

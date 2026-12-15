@@ -8,6 +8,7 @@ use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
+use schema::names;
 
 /// The blocked-verifications check.
 #[derive(Debug)]
@@ -29,7 +30,7 @@ impl Check for BlockedVerifications {
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
         let mut found = Vec::new();
-        for ver in live_records(view, views, "Verification")? {
+        for ver in live_records(view, views, names::record::VERIFICATION)? {
             if text(&ver.properties, "status").unwrap_or("planned") != "blocked" {
                 continue;
             }

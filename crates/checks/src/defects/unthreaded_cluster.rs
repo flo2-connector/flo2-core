@@ -7,6 +7,7 @@
 //! `structure_declared`, `island_attached_by_containment`) and `nodes.rs` (`traceability_edge_types`), with its
 //! words.
 
+use schema::names;
 use std::collections::BTreeSet;
 
 use graph::{Reader as _, View};
@@ -41,7 +42,10 @@ impl DefectCheck for UnthreadedCluster {
         let net = reading.views.network(view)?;
         let total_nodes = index.len();
         let swept = net.len();
-        let structure_declared = view.records_of_type("Component")?.next().is_some();
+        let structure_declared = view
+            .records_of_type(names::record::COMPONENT)?
+            .next()
+            .is_some();
         let mut clusters: Vec<Vec<usize>> =
             groups(&net).into_iter().filter(|g| g.len() >= 2).collect();
         let mut found = Vec::new();
@@ -112,13 +116,13 @@ fn attached_by_containment(
     body: &BTreeSet<&str>,
 ) -> Result<bool, ChecksError> {
     for &id in island {
-        if out_of(view, id, "CONTAINS")?
+        if out_of(view, id, names::link::CONTAINS)?
             .iter()
             .any(|l| body.contains(l.to.as_str()))
         {
             return Ok(true);
         }
-        if into(view, id, "CONTAINS")?
+        if into(view, id, names::link::CONTAINS)?
             .iter()
             .any(|l| body.contains(l.from.as_str()))
         {

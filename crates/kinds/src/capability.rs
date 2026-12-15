@@ -8,6 +8,7 @@
 //! near-match refusal comes before the thread's, as in reflow2.
 
 use graph::{Batch, Properties, Reader as _, Record, Value};
+use schema::names;
 use search::Search;
 use serde::Deserialize;
 
@@ -25,7 +26,7 @@ use crate::common::prose::{ProseCurrency, prior_status, prose_currency};
 use crate::{Refused, checked};
 
 /// The record type of a capability.
-pub const CAPABILITY: &str = "Capability";
+pub const CAPABILITY: &str = names::record::CAPABILITY;
 
 /// `add_capability`'s arguments, decoded after `tools` has taken out the ones sent as null (reflow2's
 /// `CapabilityReq`, read through `Nullable`).
@@ -163,10 +164,10 @@ pub fn add(
     // written, in reflow2's words.
     let mut thread: Vec<(&str, &str, &str)> = Vec::new();
     if let Some(r) = args.satisfies.as_deref() {
-        thread.push(("SATISFIES", "Requirement", r));
+        thread.push((names::link::SATISFIES, names::record::REQUIREMENT, r));
     }
     if let Some(c) = args.allocated_to.as_deref() {
-        thread.push(("ALLOCATED_TO", "Component", c));
+        thread.push((names::link::ALLOCATED_TO, names::record::COMPONENT, c));
     }
     for (_, ty, end) in &thread {
         if batch.record(ty, end)?.is_none() {
@@ -210,7 +211,7 @@ pub fn add(
     let moved_satisfies = kept
         .replaced
         .iter()
-        .any(|s| s.moved.iter().any(|m| m.contains("SATISFIES")));
+        .any(|s| s.moved.iter().any(|m| m.contains(names::link::SATISFIES)));
     let loop_hint = if args.satisfies.is_some() || moved_satisfies {
         THREAD_DRAWN_HINT
     } else {

@@ -9,6 +9,7 @@
 //! sums a budget: totals are worked out when read.
 
 use graph::{Batch, Properties, Reader as _, Record, Value};
+use schema::names;
 use search::Search;
 use serde::Deserialize;
 
@@ -23,7 +24,7 @@ use crate::common::near_match::{self, JudgedDistinct, SearchFirst, as_indexed, k
 use crate::common::resolve::{Unresolved, resolve};
 
 /// The record type of a constraint.
-pub const CONSTRAINT: &str = "Constraint";
+pub const CONSTRAINT: &str = names::record::CONSTRAINT;
 
 /// How a constraint's parts add up (reflow2-core's `COMPOSITIONS`).
 pub(crate) const COMPOSITIONS: [&str; 3] = ["sum", "path", "each"];
@@ -131,7 +132,7 @@ pub(crate) fn draw_constrains(
     target_type: &str,
     t: &Target,
 ) -> Result<bool, Refused> {
-    let present = batch.link("CONSTRAINS", source_id, &t.target_id)?;
+    let present = batch.link(names::link::CONSTRAINS, source_id, &t.target_id)?;
     let was_present = present.is_some();
     let mut props: Properties = present.map(|l| l.properties).unwrap_or_default();
     let trimmed = |v: &Option<String>| {
@@ -163,7 +164,7 @@ pub(crate) fn draw_constrains(
         }
     }
     batch.put_link(
-        "CONSTRAINS",
+        names::link::CONSTRAINS,
         source_type,
         source_id,
         target_type,
@@ -339,9 +340,9 @@ pub fn add(
     for (t, target_type) in targets {
         let was_present = draw_constrains(batch, (CONSTRAINT, &id), &target_type, &t)?;
         if was_present {
-            drawn.found(&id, "CONSTRAINS", &t.target_id);
+            drawn.found(&id, names::link::CONSTRAINS, &t.target_id);
         } else {
-            drawn.drew(&id, "CONSTRAINS", &t.target_id);
+            drawn.drew(&id, names::link::CONSTRAINS, &t.target_id);
         }
     }
     let unset = unset_nulled(batch, CONSTRAINT, &id, &nulled)?;

@@ -6,6 +6,7 @@
 //! words. Every Verification and DriftEvent is read, a withdrawn one included, as reflow2's scan reads them.
 
 use graph::{Properties, Reader, Value, View};
+use schema::names;
 use serde::Serialize;
 
 use super::kept_record::{ByLocation, computed_with_a_kept_record};
@@ -56,19 +57,19 @@ fn str_prop(p: &Properties, k: &str) -> Option<String> {
 /// The reading, asking before each check whether the call was stopped or its time used.
 pub(crate) fn loop_closure(view: &View, until: Until) -> Result<LoopClosure, ChecksError> {
     let mut mismatched = std::collections::BTreeSet::new();
-    for ev in view.records_of_type("DriftEvent")? {
+    for ev in view.records_of_type(names::record::DRIFT_EVENT)? {
         let ev = ev?;
         if str_prop(&ev.properties, "drift_type").as_deref() != Some("status_mismatch") {
             continue;
         }
-        for l in out_of(view, &ev.id, "DEPENDS_ON")? {
+        for l in out_of(view, &ev.id, names::link::DEPENDS_ON)? {
             mismatched.insert(l.to);
         }
     }
     let mut by_location: Option<ByLocation> = None;
     let (mut checks, mut claiming, mut compared, mut failed) = (0, 0, 0, 0);
     let mut last: Option<String> = None;
-    for v in view.records_of_type("Verification")? {
+    for v in view.records_of_type(names::record::VERIFICATION)? {
         if view.is_stopped() || until.is_past() {
             return Err(ChecksError::Stopped);
         }

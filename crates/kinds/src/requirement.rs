@@ -14,6 +14,7 @@
 //! (`watch_attacks`, `now_refuted`).
 
 use graph::{Batch, GraphError, Properties, Reader as _, Record, Value};
+use schema::names;
 use search::Search;
 use serde::Deserialize;
 
@@ -37,7 +38,7 @@ use crate::common::owners_word::{
 pub mod handoff;
 
 /// The record type this unit writes.
-pub const REQUIREMENT: &str = "Requirement";
+pub const REQUIREMENT: &str = names::record::REQUIREMENT;
 
 /// The status a requirement lands at, and the one status that settles nothing.
 pub(crate) const LANDING_STATUS: &str = "proposed";
@@ -203,13 +204,13 @@ fn failed_route_conflict<R: graph::Reader + ?Sized>(
     id: &str,
 ) -> Result<Option<String>, GraphError> {
     let mut parts = std::collections::BTreeSet::new();
-    for l in reader.links_out(id, Some("PREMISE_OF"))? {
+    for l in reader.links_out(id, Some(names::link::PREMISE_OF))? {
         parts.insert(format!("a premise of {}", l?.to));
     }
-    for l in reader.links_in(id, Some("CONCLUDES"))? {
+    for l in reader.links_in(id, Some(names::link::CONCLUDES))? {
         parts.insert(format!("concluded by {}", l?.from));
     }
-    for l in reader.links_out(id, Some("CONTRADICTS"))? {
+    for l in reader.links_out(id, Some(names::link::CONTRADICTS))? {
         let l = l?;
         let alignment = l
             .properties

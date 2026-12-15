@@ -6,6 +6,7 @@
 //! again is left out, for the second until it is served (interface 10, rule 7 and section 8).
 
 use graph::Value;
+use schema::names;
 
 use super::common::{out_of, text};
 use crate::check::{Check, ChecksError, Ran, Reading};
@@ -33,7 +34,7 @@ impl Check for UnresolvedDrift {
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
         let mut found = Vec::new();
-        for ev in live_records(view, views, "DriftEvent")? {
+        for ev in live_records(view, views, names::record::DRIFT_EVENT)? {
             if ev
                 .properties
                 .get("resolved")
@@ -43,7 +44,7 @@ impl Check for UnresolvedDrift {
                 continue;
             }
             let mut affected = vec![ev.id.clone()];
-            for l in out_of(view, &ev.id, "DEPENDS_ON")? {
+            for l in out_of(view, &ev.id, names::link::DEPENDS_ON)? {
                 affected.push(l.to);
             }
             affected.sort();

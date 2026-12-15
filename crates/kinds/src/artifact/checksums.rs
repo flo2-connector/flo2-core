@@ -15,6 +15,7 @@
 //!   with a fresh set, losing what an earlier acceptance put there, and wrote `modified` over `added`.
 
 use graph::{Batch, GraphError, Link, Properties, Reader as _, Record, Value, fnv1a};
+use schema::names;
 use serde::Deserialize;
 
 use crate::Refused;
@@ -24,10 +25,10 @@ use crate::common::fields::revise_or_create;
 use crate::epoch::parse_enum;
 
 /// The record type of a registered file.
-pub const ARTIFACT: &str = "Artifact";
+pub const ARTIFACT: &str = names::record::ARTIFACT;
 
 /// The record type of a recorded divergence between the design and a file.
-pub const DRIFT_EVENT: &str = "DriftEvent";
+pub const DRIFT_EVENT: &str = names::record::DRIFT_EVENT;
 
 /// A bare hex digest is a sha256 one, and is kept with its algorithm named; anything else is kept as given
 /// (reflow2's `canonical_checksum`).
@@ -77,7 +78,7 @@ pub(crate) fn current_acceptance(
             .unwrap_or(0)
     };
     let mut best: Option<Link> = None;
-    for link in batch.links_in(artifact_id, Some("CHANGED"))? {
+    for link in batch.links_in(artifact_id, Some(names::link::CHANGED))? {
         let link = link?;
         if text(&link.properties, "checksum_after").is_none() {
             continue;
@@ -125,7 +126,7 @@ pub(crate) fn set_checksum_basis(
         let mut props = link.properties;
         props.insert("checksum_basis".into(), Value::String(basis.into()));
         batch.put_link(
-            "CHANGED",
+            names::link::CHANGED,
             CHANGE_EVENT,
             &link.from,
             ARTIFACT,
@@ -378,7 +379,7 @@ fn new_event(
 /// Every unresolved drift recorded against the file is resolved by its acceptance.
 fn resolve_drift(batch: &mut Batch, artifact_id: &str) -> Result<(), GraphError> {
     let from: Vec<String> = batch
-        .links_in(artifact_id, Some("DEPENDS_ON"))?
+        .links_in(artifact_id, Some(names::link::DEPENDS_ON))?
         .map(|l| l.map(|l| l.from))
         .collect::<Result<_, _>>()?;
     for id in from {
@@ -406,7 +407,7 @@ fn stamp_acceptance(
 ) -> Result<(), GraphError> {
     let mut max_seq = 0;
     let mut existing: Option<Properties> = None;
-    for link in batch.links_in(artifact_id, Some("CHANGED"))? {
+    for link in batch.links_in(artifact_id, Some(names::link::CHANGED))? {
         let link = link?;
         if text(&link.properties, "checksum_after").is_some() {
             max_seq = max_seq.max(
@@ -439,7 +440,7 @@ fn stamp_acceptance(
     props.insert("checksum_after".into(), Value::String(checksum.into()));
     props.insert("accepted_seq".into(), Value::Int(seq));
     batch.put_link(
-        "CHANGED",
+        names::link::CHANGED,
         CHANGE_EVENT,
         event_id,
         ARTIFACT,

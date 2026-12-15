@@ -14,6 +14,7 @@ use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
 use graph::Reader;
+use schema::names;
 
 /// The key-performance-parameter check.
 #[derive(Debug)]
@@ -39,12 +40,12 @@ impl Check for KppViolations {
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
         let mut found = Vec::new();
-        for c in live_records(view, views, "Constraint")? {
+        for c in live_records(view, views, names::record::CONSTRAINT)? {
             if text(&c.properties, "category") != Some("kpp") {
                 continue;
             }
             let name = name_of(&c);
-            let bound: Vec<String> = out_of(view, &c.id, "CONSTRAINS")?
+            let bound: Vec<String> = out_of(view, &c.id, names::link::CONSTRAINS)?
                 .into_iter()
                 .map(|l| l.to)
                 .collect();
@@ -100,11 +101,11 @@ impl Check for KppViolations {
             }
             let mut reaching: Vec<String> = Vec::new();
             for target in &bound {
-                for l in out_of(view, target, "GOVERNED_BY")? {
+                for l in out_of(view, target, names::link::GOVERNED_BY)? {
                     if reaching.contains(&l.to) {
                         continue;
                     }
-                    if let Some(dec) = view.record("Decision", &l.to)?
+                    if let Some(dec) = view.record(names::record::DECISION, &l.to)?
                         && text(&dec.properties, "status") == Some("accepted")
                     {
                         reaching.push(l.to);

@@ -12,6 +12,7 @@ use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
 use kinds::common::prose::name_leads_with_open;
+use schema::names;
 
 /// The settled-but-named-open check.
 #[derive(Debug)]
@@ -34,7 +35,7 @@ impl Check for SettledDecisionNamedOpen {
         let (view, views) = (reading.view, reading.views);
         let mut accepted = 0usize;
         let mut hits: Vec<(String, String)> = Vec::new();
-        for dec in live_records(view, views, "Decision")? {
+        for dec in live_records(view, views, names::record::DECISION)? {
             if text(&dec.properties, "status") != Some("accepted") {
                 continue;
             }

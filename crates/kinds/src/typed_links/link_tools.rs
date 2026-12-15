@@ -14,6 +14,7 @@
 //! named in `argued_by`, which needs the reasoning evaluator (decided on 2026-12-03): the name is stored and shown
 //! among the link's properties.
 
+use schema::names;
 use std::collections::BTreeSet;
 
 use serde::Deserialize;
@@ -145,9 +146,9 @@ pub struct Allocate {
 pub fn allocate(batch: &mut Batch, a: Allocate) -> Result<Linked, Refused> {
     keeping(
         batch,
-        "ALLOCATED_TO",
-        ("Capability", &a.from_id),
-        ("Component", &a.to_id),
+        names::link::ALLOCATED_TO,
+        (names::record::CAPABILITY, &a.from_id),
+        (names::record::COMPONENT, &a.to_id),
         &[],
     )
     .map(Linked::Link)
@@ -172,9 +173,9 @@ pub fn answers(batch: &mut Batch, a: Answers) -> Result<Linked, Refused> {
     let from_type = resolved(&*batch, a.from_type.as_deref(), &a.from_id, "from_type")?;
     keeping(
         batch,
-        "ANSWERS",
+        names::link::ANSWERS,
         (&from_type, &a.from_id),
-        ("Question", &a.question_id),
+        (names::record::QUESTION, &a.question_id),
         &[("note", text(&a.note))],
     )
     .map(Linked::Link)
@@ -208,7 +209,7 @@ pub fn calibrated_against(batch: &mut Batch, a: CalibratedAgainst) -> Result<Lin
     let from_type = resolved(&*batch, a.from_type.as_deref(), &a.from_id, "from_type")?;
     keeping(
         batch,
-        "CALIBRATED_AGAINST",
+        names::link::CALIBRATED_AGAINST,
         (&from_type, &a.from_id),
         (&evidence_type, &a.evidence_id),
         &[
@@ -245,9 +246,9 @@ pub fn complies_with(batch: &mut Batch, a: CompliesWith) -> Result<Linked, Refus
     )?;
     keeping(
         batch,
-        "COMPLIES_WITH",
+        names::link::COMPLIES_WITH,
         (&element_type, &a.element_id),
-        ("EnvironmentRule", &a.rule_id),
+        (names::record::ENVIRONMENT_RULE, &a.rule_id),
         &[
             ("evidence", text(&a.evidence)),
             ("verified", a.verified.map(Value::Bool)),
@@ -320,7 +321,13 @@ pub fn constrains(batch: &mut Batch, a: Constrains) -> Result<Linked, Refused> {
         &target_type,
         &target,
     )?;
-    stored(&*batch, "CONSTRAINS", &a.constraint_id, &target.target_id).map(Linked::Link)
+    stored(
+        &*batch,
+        names::link::CONSTRAINS,
+        &a.constraint_id,
+        &target.target_id,
+    )
+    .map(Linked::Link)
 }
 
 /// `consumes`' arguments: a record that CONSUMES an Interface.
@@ -342,13 +349,13 @@ pub fn consumes(batch: &mut Batch, a: Consumes) -> Result<Linked, Refused> {
         a.from_type.as_deref(),
         &a.from_id,
         "from_type",
-        "Component",
+        names::record::COMPONENT,
     )?;
     keeping(
         batch,
-        "CONSUMES",
+        names::link::CONSUMES,
         (&consumer_type, &a.from_id),
-        ("Interface", &a.to_id),
+        (names::record::INTERFACE, &a.to_id),
         &[],
     )
     .map(Linked::Link)
@@ -371,8 +378,8 @@ pub fn contains(batch: &mut Batch, a: Contains) -> Result<Linked, Refused> {
     let child_type = resolved(&*batch, a.child_type.as_deref(), &a.child_id, "child_type")?;
     keeping(
         batch,
-        "CONTAINS",
-        ("Project", &a.project_id),
+        names::link::CONTAINS,
+        (names::record::PROJECT, &a.project_id),
         (&child_type, &a.child_id),
         &[],
     )
@@ -418,18 +425,18 @@ pub fn decomposes(batch: &mut Batch, a: Decomposes) -> Result<Linked, Refused> {
         if !seen.insert(id.clone()) {
             continue;
         }
-        for link in batch.links_out(&id, Some("DECOMPOSES"))? {
+        for link in batch.links_out(&id, Some(names::link::DECOMPOSES))? {
             frontier.push(link?.to);
         }
     }
     let end_type = |id: &str| -> Result<&'static str, Refused> {
         Ok(
             if batch.record(super::RESOURCE, id)?.is_some()
-                && batch.record("Requirement", id)?.is_none()
+                && batch.record(names::record::REQUIREMENT, id)?.is_none()
             {
                 super::RESOURCE
             } else {
-                "Requirement"
+                names::record::REQUIREMENT
             },
         )
     };
@@ -437,12 +444,12 @@ pub fn decomposes(batch: &mut Batch, a: Decomposes) -> Result<Linked, Refused> {
     let parent_type = end_type(parent)?;
     let link = keeping(
         batch,
-        "DECOMPOSES",
+        names::link::DECOMPOSES,
         (child_type, child),
         (parent_type, parent),
         &[],
     )?;
-    if child_type == "Requirement" {
+    if child_type == names::record::REQUIREMENT {
         set_lineage(
             batch,
             SetRequirementLineage {
@@ -478,18 +485,18 @@ pub fn depends_on(batch: &mut Batch, a: DependsOn) -> Result<Linked, Refused> {
         a.from_type.as_deref(),
         &a.from_id,
         "from_type",
-        "Component",
+        names::record::COMPONENT,
     )?;
     let to_type = resolved_or(
         &*batch,
         a.to_type.as_deref(),
         &a.to_id,
         "to_type",
-        "Component",
+        names::record::COMPONENT,
     )?;
     keeping(
         batch,
-        "DEPENDS_ON",
+        names::link::DEPENDS_ON,
         (&from_type, &a.from_id),
         (&to_type, &a.to_id),
         &[("argued_by", text(&a.argued_by))],
@@ -513,9 +520,9 @@ pub struct DeployTo {
 pub fn deploy_to(batch: &mut Batch, a: DeployTo) -> Result<Linked, Refused> {
     keeping(
         batch,
-        "DEPLOYED_TO",
-        ("Release", &a.release_id),
-        ("Environment", &a.environment_id),
+        names::link::DEPLOYED_TO,
+        (names::record::RELEASE, &a.release_id),
+        (names::record::ENVIRONMENT, &a.environment_id),
         &[("status", text(&a.status))],
     )
     .map(Linked::Link)
@@ -543,16 +550,22 @@ pub fn documents(batch: &mut Batch, a: Documents) -> Result<Linked, Refused> {
         &a.target_id,
         "target_type",
     )?;
-    if batch.record("Artifact", &a.artifact_id)?.is_none() {
-        return Err(Refused::Refusal(not_found("Artifact", &a.artifact_id)));
+    if batch
+        .record(names::record::ARTIFACT, &a.artifact_id)?
+        .is_none()
+    {
+        return Err(Refused::Refusal(not_found(
+            names::record::ARTIFACT,
+            &a.artifact_id,
+        )));
     }
     if batch.record(&target_type, &a.target_id)?.is_none() {
         return Err(Refused::Refusal(not_found(&target_type, &a.target_id)));
     }
     keeping(
         batch,
-        "DOCUMENTS",
-        ("Artifact", &a.artifact_id),
+        names::link::DOCUMENTS,
+        (names::record::ARTIFACT, &a.artifact_id),
         (&target_type, &a.target_id),
         &[("doc_kind", text(&a.doc_kind))],
     )
@@ -573,9 +586,9 @@ pub struct Imposes {
 pub fn imposes(batch: &mut Batch, a: Imposes) -> Result<Linked, Refused> {
     plain(
         batch,
-        "IMPOSES",
-        ("Environment", &a.environment_id),
-        ("EnvironmentRule", &a.rule_id),
+        names::link::IMPOSES,
+        (names::record::ENVIRONMENT, &a.environment_id),
+        (names::record::ENVIRONMENT_RULE, &a.rule_id),
     )?;
     Ok(Linked::Imposes {
         environment: a.environment_id,
@@ -612,7 +625,7 @@ pub fn invalidates(batch: &mut Batch, a: Invalidates) -> Result<Linked, Refused>
     let from_type = resolved(&*batch, a.from_type.as_deref(), &a.from_id, "from_type")?;
     keeping(
         batch,
-        "INVALIDATES",
+        names::link::INVALIDATES,
         (&from_type, &a.from_id),
         (&finding_type, &a.finding_id),
         &[("note", text(&a.note)), ("at", text(&a.at))],
@@ -634,9 +647,9 @@ pub struct OperatesIn {
 pub fn operates_in(batch: &mut Batch, a: OperatesIn) -> Result<Linked, Refused> {
     plain(
         batch,
-        "OPERATES_IN",
-        ("Project", &a.project_id),
-        ("Environment", &a.environment_id),
+        names::link::OPERATES_IN,
+        (names::record::PROJECT, &a.project_id),
+        (names::record::ENVIRONMENT, &a.environment_id),
     )?;
     Ok(Linked::OperatesIn {
         project: a.project_id,
@@ -668,9 +681,9 @@ pub fn owned_by(batch: &mut Batch, a: OwnedBy) -> Result<Linked, Refused> {
         .map_err(|words| Refused::Refusal(as_an_item(&words, "owned_by")))?;
     keeping(
         batch,
-        "OWNED_BY",
+        names::link::OWNED_BY,
         (&from_type, &a.from_id),
-        ("Contributor", &a.contributor_id),
+        (names::record::CONTRIBUTOR, &a.contributor_id),
         &[("note", text(&a.note)), ("since", text(&a.since))],
     )
     .map(Linked::Link)
@@ -699,9 +712,9 @@ pub struct PerformedIn {
 pub fn performed_in(batch: &mut Batch, a: PerformedIn) -> Result<Linked, Refused> {
     keeping(
         batch,
-        "PERFORMED_IN",
-        ("Verification", &a.verification_id),
-        ("Environment", &a.environment_id),
+        names::link::PERFORMED_IN,
+        (names::record::VERIFICATION, &a.verification_id),
+        (names::record::ENVIRONMENT, &a.environment_id),
         &[],
     )
     .map(Linked::Link)
@@ -724,9 +737,9 @@ pub fn pin_at_epoch(batch: &mut Batch, a: PinAtEpoch) -> Result<Linked, Refused>
     let node_type = resolved(&*batch, a.node_type.as_deref(), &a.node_id, "node_type")?;
     plain(
         batch,
-        "AT_EPOCH",
+        names::link::AT_EPOCH,
         (&node_type, &a.node_id),
-        ("DesignEpoch", &a.epoch_id),
+        (names::record::DESIGN_EPOCH, &a.epoch_id),
     )?;
     Ok(Linked::Pinned {
         pinned: a.node_id,
@@ -748,9 +761,9 @@ pub struct Precedes {
 pub fn precedes(batch: &mut Batch, a: Precedes) -> Result<Linked, Refused> {
     plain(
         batch,
-        "PRECEDES",
-        ("DesignEpoch", &a.earlier_epoch),
-        ("DesignEpoch", &a.later_epoch),
+        names::link::PRECEDES,
+        (names::record::DESIGN_EPOCH, &a.earlier_epoch),
+        (names::record::DESIGN_EPOCH, &a.later_epoch),
     )?;
     Ok(Linked::Precedes {
         earlier: a.earlier_epoch,
@@ -772,9 +785,9 @@ pub struct Provides {
 pub fn provides(batch: &mut Batch, a: Provides) -> Result<Linked, Refused> {
     keeping(
         batch,
-        "PROVIDES",
-        ("Component", &a.from_id),
-        ("Interface", &a.to_id),
+        names::link::PROVIDES,
+        (names::record::COMPONENT, &a.from_id),
+        (names::record::INTERFACE, &a.to_id),
         &[],
     )
     .map(Linked::Link)
@@ -802,15 +815,15 @@ pub fn release_includes(batch: &mut Batch, a: ReleaseIncludes) -> Result<Linked,
         &a.target_id,
         "target_type",
     )?;
-    if target_type != "Artifact" && target_type != "Component" {
+    if target_type != names::record::ARTIFACT && target_type != names::record::COMPONENT {
         return Err(Refused::Refusal(format!(
             "Invalid edge: INCLUDES cannot connect Release to {target_type}"
         )));
     }
     keeping(
         batch,
-        "INCLUDES",
-        ("Release", &a.release_id),
+        names::link::INCLUDES,
+        (names::record::RELEASE, &a.release_id),
         (&target_type, &a.target_id),
         &[("as_checksum", text(&a.as_checksum))],
     )
@@ -836,7 +849,7 @@ pub fn require_resource(batch: &mut Batch, a: RequireResource) -> Result<Linked,
     let from_type = resolved(&*batch, a.from_type.as_deref(), &a.from_id, "from_type")?;
     keeping(
         batch,
-        "REQUIRES_RESOURCE",
+        names::link::REQUIRES_RESOURCE,
         (&from_type, &a.from_id),
         (super::RESOURCE, &a.resource_id),
         &[("criticality", text(&a.criticality))],
@@ -872,18 +885,18 @@ pub fn satisfies(batch: &mut Batch, a: Satisfies) -> Result<Linked, Refused> {
         a.from_type.as_deref(),
         &a.from_id,
         "from_type",
-        "Capability",
+        names::record::CAPABILITY,
     )?;
     let to_type = resolved_or(
         &*batch,
         a.to_type.as_deref(),
         &a.to_id,
         "to_type",
-        "Requirement",
+        names::record::REQUIREMENT,
     )?;
     keeping(
         batch,
-        "SATISFIES",
+        names::link::SATISFIES,
         (&from_type, &a.from_id),
         (&to_type, &a.to_id),
         &[
@@ -926,9 +939,9 @@ pub fn violates_rule(batch: &mut Batch, a: ViolatesRule) -> Result<Linked, Refus
     )?;
     keeping(
         batch,
-        "VIOLATES_RULE",
+        names::link::VIOLATES_RULE,
         (&element_type, &a.element_id),
-        ("EnvironmentRule", &a.rule_id),
+        (names::record::ENVIRONMENT_RULE, &a.rule_id),
         &[
             ("proposer", text(&a.proposer)),
             ("severity", text(&a.severity)),

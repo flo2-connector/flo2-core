@@ -11,6 +11,7 @@ use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
 use graph::Value;
+use schema::names;
 
 /// The incomplete-published-contracts check.
 #[derive(Debug)]
@@ -50,7 +51,7 @@ impl Check for IncompletePublishedContracts {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let mut found = Vec::new();
-        for n in live_records(reading.view, reading.views, "Interface")? {
+        for n in live_records(reading.view, reading.views, names::record::INTERFACE)? {
             if !matches!(
                 text(&n.properties, "designation"),
                 Some("published" | "both")

@@ -14,6 +14,7 @@
 //!   call gives new ones, where reflow2 wrote its defaults over them (owner's word of 2026-12-08).
 
 use graph::{Batch, ById, GraphError, Properties, Reader as _, Record, Value};
+use schema::names;
 use serde::{Deserialize, Serialize};
 
 use super::checksums::{
@@ -235,7 +236,7 @@ fn set_inputs(
         let mut props = Properties::new();
         props.insert("dependency_type".into(), Value::String("data_flow".into()));
         put_text(&mut props, "input", input.as_deref());
-        let recorded = if let Some(q) = batch.record("Constraint", &id)? {
+        let recorded = if let Some(q) = batch.record(names::record::CONSTRAINT, &id)? {
             let held = q.properties.get("limit").and_then(Value::as_f64);
             let held_unit = text(&q.properties, "unit");
             let Some(held) = held else {
@@ -268,7 +269,7 @@ fn set_inputs(
             put_text(&mut props, "unit_used", unit_used.as_deref());
             RecordedInput {
                 node_id: id,
-                node_type: "Constraint".into(),
+                node_type: names::record::CONSTRAINT.into(),
                 input,
                 value_used: Some(value),
                 unit_used,
@@ -318,7 +319,7 @@ fn set_inputs(
         planned.push((props, recorded));
     }
     let gone: Vec<String> = batch
-        .links_out(artifact_id, Some("DEPENDS_ON"))?
+        .links_out(artifact_id, Some(names::link::DEPENDS_ON))?
         .filter_map(|l| match l {
             Ok(l)
                 if l.properties.contains_key("used_basis")
@@ -331,13 +332,13 @@ fn set_inputs(
         })
         .collect::<Result<_, GraphError>>()?;
     for to in gone {
-        batch.delete_link("DEPENDS_ON", artifact_id, &to)?;
+        batch.delete_link(names::link::DEPENDS_ON, artifact_id, &to)?;
     }
     let mut out = Vec::new();
     for (props, recorded) in planned {
-        batch.delete_link("DEPENDS_ON", artifact_id, &recorded.node_id)?;
+        batch.delete_link(names::link::DEPENDS_ON, artifact_id, &recorded.node_id)?;
         batch.put_link(
-            "DEPENDS_ON",
+            names::link::DEPENDS_ON,
             ARTIFACT,
             artifact_id,
             &recorded.node_type,
@@ -413,7 +414,7 @@ pub fn link_artifact(
             &target_id,
         )));
     }
-    let verification = target_type == "Verification";
+    let verification = target_type == names::record::VERIFICATION;
     if !verification && let Some(hint) = realizes_target_hint(target_type) {
         return Err(Refused::Refusal(format!(
             "Validation error on REALIZES.target_type: a file cannot be linked to `{target_id}` ({target_type}) \
@@ -486,8 +487,8 @@ pub fn link_artifact(
     put_text(&mut fragment, "provenance", Some(&provenance));
     put_text(&mut fragment, "content_ref", args.content_ref.as_deref());
     put_text(&mut fragment, "note_kind", args.note_kind.as_deref());
-    check("Fragment", &fragment)?;
-    revise_or_create(batch, "Fragment", &fragment_id, fragment)?;
+    check(names::record::FRAGMENT, &fragment)?;
+    revise_or_create(batch, names::record::FRAGMENT, &fragment_id, fragment)?;
 
     let first_registration = stored
         .as_ref()
@@ -510,8 +511,8 @@ pub fn link_artifact(
     let mut yielded = Properties::new();
     put_text(&mut yielded, "action", Some("created"));
     batch.put_link(
-        "YIELDED",
-        "Fragment",
+        names::link::YIELDED,
+        names::record::FRAGMENT,
         &fragment_id,
         ARTIFACT,
         &artifact_id,
@@ -520,7 +521,7 @@ pub fn link_artifact(
 
     let (completeness, conformance) = if verification {
         let mut props = batch
-            .link("IMPLEMENTS", &artifact_id, &target_id)?
+            .link(names::link::IMPLEMENTS, &artifact_id, &target_id)?
             .map(|l| l.properties)
             .unwrap_or_default();
         if let Some(c) = args.completeness.as_deref() {
@@ -532,10 +533,10 @@ pub fn link_artifact(
             props.insert("note".into(), Value::String(note));
         }
         batch.put_link(
-            "IMPLEMENTS",
+            names::link::IMPLEMENTS,
             ARTIFACT,
             &artifact_id,
-            "Verification",
+            names::record::VERIFICATION,
             &target_id,
             props,
         )?;
@@ -548,7 +549,9 @@ pub fn link_artifact(
                 .unwrap_or_else(|| "unchecked".into()),
         )
     } else {
-        let first_link = batch.link("REALIZES", &artifact_id, &target_id)?.is_none();
+        let first_link = batch
+            .link(names::link::REALIZES, &artifact_id, &target_id)?
+            .is_none();
         let completeness = args
             .completeness
             .clone()
@@ -619,7 +622,7 @@ pub(crate) fn realizes_link(batch: &mut Batch, a: Realizes) -> Result<graph::Lin
         a.conformance.as_deref(),
     )?;
     batch
-        .link("REALIZES", &a.artifact_id, &a.target_id)?
+        .link(names::link::REALIZES, &a.artifact_id, &a.target_id)?
         .ok_or_else(|| {
             Refused::Failure(format!(
                 "the REALIZES from '{}' to '{}' was not stored",
@@ -640,13 +643,13 @@ pub fn realizes(
     conformance: Option<&str>,
 ) -> Result<Properties, GraphError> {
     let mut props = batch
-        .link("REALIZES", artifact_id, target_id)?
+        .link(names::link::REALIZES, artifact_id, target_id)?
         .map(|l| l.properties)
         .unwrap_or_default();
     put_text(&mut props, "completeness", completeness);
     put_text(&mut props, "conformance", conformance);
     batch.put_link(
-        "REALIZES",
+        names::link::REALIZES,
         ARTIFACT,
         artifact_id,
         target_type,
@@ -654,7 +657,7 @@ pub fn realizes(
         props,
     )?;
     Ok(batch
-        .link("REALIZES", artifact_id, target_id)?
+        .link(names::link::REALIZES, artifact_id, target_id)?
         .map(|l| l.properties)
         .unwrap_or_default())
 }

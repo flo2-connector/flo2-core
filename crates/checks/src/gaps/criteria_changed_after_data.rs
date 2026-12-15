@@ -4,6 +4,7 @@
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_criteria_changed_after_data`, `criteria_gap_affected`), with
 //! its words and severity. What moved is read as reflow2's `hypothesis.rs` reads it ([`super::hypothesis`]).
 
+use schema::names;
 use std::collections::BTreeSet;
 
 use super::common::name_of;
@@ -33,7 +34,7 @@ impl Check for CriteriaChangedAfterData {
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
         let mut found = Vec::new();
-        for ver in live_records(view, views, "Verification")? {
+        for ver in live_records(view, views, names::record::VERIFICATION)? {
             if !ver.properties.contains_key("criteria_at_data") {
                 continue;
             }

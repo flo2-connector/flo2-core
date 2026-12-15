@@ -6,6 +6,7 @@
 //! each a comma-separated list.
 
 use graph::{GraphError, Reader, Value};
+use schema::names;
 
 /// The `resource_type` of a pin.
 pub(crate) const DESIGN_DEPENDENCY: &str = "design-dependency";
@@ -35,7 +36,7 @@ impl Pin {
 /// Every pin, in id order.
 pub fn pins<R: Reader + ?Sized>(reader: &R) -> Result<Vec<Pin>, GraphError> {
     let mut out = Vec::new();
-    for record in reader.records_of_type("Resource")? {
+    for record in reader.records_of_type(names::record::RESOURCE)? {
         let record = record?;
         let get = |k: &str| {
             record

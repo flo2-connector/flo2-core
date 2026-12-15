@@ -6,6 +6,7 @@
 //! `own_criteria`, `shown`), only what the check needs: a change's dates and epoch, the criteria not locked, and the
 //! rest of a test's reading are not carried.
 
+use schema::names;
 use std::collections::BTreeMap;
 
 use graph::{Properties, Reader, Value, View};
@@ -135,8 +136,8 @@ fn quoted(v: &Option<String>) -> String {
 /// The recorded changes to a record, each with its date when it has one, in order of their ids.
 fn changes_to(view: &View, id: &str) -> Result<Vec<(String, Option<String>)>, ChecksError> {
     let mut out = Vec::new();
-    for l in into(view, id, "CHANGED")? {
-        let Some(ce) = view.record("ChangeEvent", &l.from)? else {
+    for l in into(view, id, names::link::CHANGED)? {
+        let Some(ce) = view.record(names::record::CHANGE_EVENT, &l.from)? else {
             continue;
         };
         let detected_at = text(&ce.properties, "detected_at")

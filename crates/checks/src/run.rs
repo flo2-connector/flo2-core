@@ -10,6 +10,7 @@
 //! `gap_acknowledgement`. reflow2 asks its clock at a check point before each detecting function and fails the
 //! whole call when the time is used; here the time is asked the same way, and only the checks not yet run are lost.
 
+use schema::names;
 use std::time::Instant;
 
 use graph::{Reader, View};
@@ -139,7 +140,7 @@ pub struct Acknowledgement {
 /// The accepted acknowledgement of the finding `id`, if one exists (reflow2's `gap_acknowledgement`).
 pub fn acknowledgement(view: &View, id: &str) -> Result<Option<Acknowledgement>, ChecksError> {
     let decision_id = acknowledgement_id(id);
-    let Some(decision) = view.record("Decision", &decision_id)? else {
+    let Some(decision) = view.record(names::record::DECISION, &decision_id)? else {
         return Ok(None);
     };
     if decision.properties.get("status").and_then(|v| v.as_str()) != Some("accepted") {

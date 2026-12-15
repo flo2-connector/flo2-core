@@ -6,6 +6,7 @@
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_unsatisfied_requirements`), with its words and severities.
 
 use graph::Reader;
+use schema::names;
 
 use super::common::{is_concluded, is_parked, name_of, priority_bump, text};
 use crate::check::{Check, ChecksError, Ran, Reading};
@@ -37,7 +38,7 @@ impl Check for UnsatisfiedRequirements {
             return Ok(Ran::Findings(Vec::new()));
         }
         let mut found = Vec::new();
-        for req in live_records(view, views, "Requirement")? {
+        for req in live_records(view, views, names::record::REQUIREMENT)? {
             let status = text(&req.properties, "status").unwrap_or("proposed");
             if status == "dropped" || status == "met" {
                 continue;
@@ -49,7 +50,7 @@ impl Check for UnsatisfiedRequirements {
                 continue;
             }
             let mut live_satisfiers = 0usize;
-            for l in view.links_in(&req.id, Some("SATISFIES"))? {
+            for l in view.links_in(&req.id, Some(names::link::SATISFIES))? {
                 if !views.is_withdrawn(view, &l?.from)? {
                     live_satisfiers += 1;
                 }

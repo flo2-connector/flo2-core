@@ -6,6 +6,7 @@
 //! `governed_by_a_methodology_rule`), with its words.
 
 use graph::{Reader as _, View};
+use schema::names;
 
 use super::{Category, Defect, DefectCheck, Severity};
 use crate::check::{ChecksError, Reading};
@@ -37,16 +38,16 @@ impl DefectCheck for UntriagedReport {
         let view = reading.view;
         let index = reading.shared.index(view)?;
         let mut found = Vec::new();
-        for art in view.records_of_type("Artifact")? {
+        for art in view.records_of_type(names::record::ARTIFACT)? {
             let art = art?;
             let node_id = &art.id;
-            if index.get(node_id).map(String::as_str) != Some("Artifact") {
+            if index.get(node_id).map(String::as_str) != Some(names::record::ARTIFACT) {
                 continue;
             }
             if !governed_by_a_methodology_rule(view, node_id)? {
                 continue;
             }
-            if !out_of(view, node_id, "CAUSES")?.is_empty() {
+            if !out_of(view, node_id, names::link::CAUSES)?.is_empty() {
                 continue;
             }
             found.push(Defect::new(
@@ -69,8 +70,8 @@ impl DefectCheck for UntriagedReport {
 
 /// Whether the record is governed by a design rule whose category is `methodology`.
 fn governed_by_a_methodology_rule(view: &View, id: &str) -> Result<bool, ChecksError> {
-    for l in out_of(view, id, "GOVERNED_BY")? {
-        if let Some(rule) = view.record("DesignRule", &l.to)?
+    for l in out_of(view, id, names::link::GOVERNED_BY)? {
+        if let Some(rule) = view.record(names::record::DESIGN_RULE, &l.to)?
             && text(&rule.properties, "category") == Some("methodology")
         {
             return Ok(true);

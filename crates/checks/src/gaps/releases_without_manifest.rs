@@ -11,6 +11,7 @@ use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
+use schema::names;
 
 /// The releases-without-a-manifest check.
 #[derive(Debug)]
@@ -31,13 +32,13 @@ impl Check for ReleasesWithoutManifest {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
-        let releases = live_records(view, views, "Release")?;
+        let releases = live_records(view, views, names::record::RELEASE)?;
         if releases.is_empty() {
             return Ok(Ran::Findings(Vec::new()));
         }
         let mut with_manifest = 0usize;
         for rel in &releases {
-            if !out_of(view, &rel.id, "INCLUDES")?.is_empty() {
+            if !out_of(view, &rel.id, names::link::INCLUDES)?.is_empty() {
                 with_manifest += 1;
             }
         }
@@ -46,10 +47,11 @@ impl Check for ReleasesWithoutManifest {
         }
         let mut found = Vec::new();
         for rel in &releases {
-            if !out_of(view, &rel.id, "INCLUDES")?.is_empty() || !pinned(view, &rel.id)? {
+            if !out_of(view, &rel.id, names::link::INCLUDES)?.is_empty() || !pinned(view, &rel.id)?
+            {
                 continue;
             }
-            if out_of(view, &rel.id, "DEPLOYED_TO")?.is_empty() {
+            if out_of(view, &rel.id, names::link::DEPLOYED_TO)?.is_empty() {
                 continue;
             }
             let name = name_of(rel);

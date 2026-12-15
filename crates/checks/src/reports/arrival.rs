@@ -12,6 +12,7 @@
 //! finding on an undeclared standard names `create_node` for its record (interface 10, rule 7 and section 8). A
 //! requirement a step of reasoning concludes is read as delivered through its capabilities only (choice C1).
 
+use schema::names;
 use std::collections::BTreeSet;
 
 use graph::{Reader as _, View};
@@ -155,7 +156,7 @@ pub fn arrival_delta(
             .collect();
         movement.push(PlanRevision {
             snapshot_id: snap.id.clone(),
-            recorded_in_epoch: out_of(view, &snap.id, "AT_EPOCH")?
+            recorded_in_epoch: out_of(view, &snap.id, names::link::AT_EPOCH)?
                 .into_iter()
                 .next()
                 .map(|l| l.to),
@@ -213,7 +214,7 @@ pub fn arrival_delta(
     let mut checked_but_unbuilt: Vec<&str> = Vec::new();
     for i in &items {
         if i.outcome == ScheduleOutcome::Outstanding
-            && i.item_type == "Capability"
+            && i.item_type == names::record::CAPABILITY
             && checked_somewhere(view, &i.item_id)?
             && !capability_is_realized(view, &i.item_id)?
         {
@@ -259,7 +260,7 @@ pub fn arrival_delta(
 /// A question's status, `asked` when it states none.
 fn question_status(view: &View, id: &str) -> Result<String, ChecksError> {
     Ok(view
-        .record("Question", id)?
+        .record(names::record::QUESTION, id)?
         .and_then(|q| text(&q.properties, "status").map(str::to_string))
         .unwrap_or_else(|| "asked".to_string()))
 }
@@ -268,15 +269,15 @@ fn question_status(view: &View, id: &str) -> Result<String, ChecksError> {
 /// delivered by the design change itself; a question answered (reflow2's `item_is_delivered`).
 fn item_is_delivered(view: &View, item_type: &str, item_id: &str) -> Result<bool, ChecksError> {
     Ok(match item_type {
-        "Requirement" => requirement_is_delivered(view, item_id)?,
-        "Capability" => {
+        names::record::REQUIREMENT => requirement_is_delivered(view, item_id)?,
+        names::record::CAPABILITY => {
             checked_somewhere(view, item_id)?
                 && (view
-                    .record("Capability", item_id)?
+                    .record(names::record::CAPABILITY, item_id)?
                     .is_some_and(|c| text(&c.properties, "delivery") == Some("model"))
                     || capability_is_realized(view, item_id)?)
         }
-        "Question" => question_status(view, item_id)? == "answered",
+        names::record::QUESTION => question_status(view, item_id)? == "answered",
         _ => false,
     })
 }
@@ -291,10 +292,11 @@ fn scheduled_item(
 ) -> Result<ScheduledItem, ChecksError> {
     let outcome = if item_is_delivered(view, item_type, item_id)? {
         ScheduleOutcome::Delivered
-    } else if item_type == "Question" && question_status(view, item_id)? == "withdrawn" {
+    } else if item_type == names::record::QUESTION && question_status(view, item_id)? == "withdrawn"
+    {
         ScheduleOutcome::Discontinued
     } else {
-        let mut elsewhere: Vec<String> = out_of(view, item_id, "SCHEDULED_FOR")?
+        let mut elsewhere: Vec<String> = out_of(view, item_id, names::link::SCHEDULED_FOR)?
             .into_iter()
             .map(|l| l.to)
             .collect();

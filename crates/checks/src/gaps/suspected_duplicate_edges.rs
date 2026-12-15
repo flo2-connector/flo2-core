@@ -5,6 +5,7 @@
 //! `equivalence.rs`'s `equivalent_pairs`, the one helper of that file it needs.
 
 use graph::Value;
+use schema::names;
 
 use super::common::{equivalent_pairs, links_of_type, name_of, ordered_pair, record_by_id, text};
 use crate::check::{Check, ChecksError, Ran, Reading};
@@ -36,7 +37,7 @@ impl Check for SuspectedDuplicateEdges {
         };
         let equivalent = equivalent_pairs(view)?;
         let mut found = Vec::new();
-        for l in links_of_type(view, "DUPLICATES")? {
+        for l in links_of_type(view, names::link::DUPLICATES)? {
             if text(&l.properties, "basis") == Some("asserted") {
                 continue;
             }

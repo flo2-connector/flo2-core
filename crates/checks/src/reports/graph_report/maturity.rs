@@ -6,6 +6,7 @@
 //! flo2-core does not keep (`seam_coverage`) or keeps and does not serve yet (`coverage_report`, kept since
 //! 2026-12-14), that sentence is left out (interface 10, rule 7 and section 8).
 
+use schema::names;
 use std::collections::{BTreeSet, HashSet};
 
 use graph::{Reader as _, View};
@@ -126,7 +127,7 @@ pub fn maturity(view: &View) -> Result<MaturityProfile, ChecksError> {
     let mut live = 0usize;
     let mut confirmed = 0usize;
     let mut live_ids: Vec<String> = Vec::new();
-    for r in view.records_of_type("Requirement")? {
+    for r in view.records_of_type(names::record::REQUIREMENT)? {
         let r = r?;
         let status = text(&r.properties, "status");
         if matches!(status, Some("dropped" | "deferred")) {
@@ -142,17 +143,17 @@ pub fn maturity(view: &View) -> Result<MaturityProfile, ChecksError> {
     let mut satisfied: HashSet<String> = HashSet::new();
     let mut allocated = 0usize;
     let mut realized = 0usize;
-    for c in view.records_of_type("Capability")? {
+    for c in view.records_of_type(names::record::CAPABILITY)? {
         let c = c?;
-        for l in out_of(view, &c.id, "SATISFIES")? {
+        for l in out_of(view, &c.id, names::link::SATISFIES)? {
             satisfied.insert(l.to);
         }
-        if !out_of(view, &c.id, "ALLOCATED_TO")?.is_empty() {
+        if !out_of(view, &c.id, names::link::ALLOCATED_TO)?.is_empty() {
             allocated += 1;
         }
         let mut built = false;
-        for l in into(view, &c.id, "REALIZES")? {
-            if view.record("Artifact", &l.from)?.is_some() {
+        for l in into(view, &c.id, names::link::REALIZES)? {
+            if view.record(names::record::ARTIFACT, &l.from)?.is_some() {
                 built = true;
                 break;
             }
@@ -163,12 +164,12 @@ pub fn maturity(view: &View) -> Result<MaturityProfile, ChecksError> {
         cap_ids.insert(c.id);
     }
     let mut assured: HashSet<String> = HashSet::new();
-    for v in view.records_of_type("Verification")? {
+    for v in view.records_of_type(names::record::VERIFICATION)? {
         let v = v?;
         if text(&v.properties, "status") != Some("passing") {
             continue;
         }
-        for l in out_of(view, &v.id, "VERIFIES")? {
+        for l in out_of(view, &v.id, names::link::VERIFIES)? {
             if cap_ids.contains(&l.to) {
                 assured.insert(l.to);
             }
@@ -178,10 +179,10 @@ pub fn maturity(view: &View) -> Result<MaturityProfile, ChecksError> {
     let covered = couplings.intersection(&declared).count();
     let mut releases = 0usize;
     let mut deployed = 0usize;
-    for r in view.records_of_type("Release")? {
+    for r in view.records_of_type(names::record::RELEASE)? {
         let r = r?;
         releases += 1;
-        if !out_of(view, &r.id, "DEPLOYED_TO")?.is_empty() {
+        if !out_of(view, &r.id, names::link::DEPLOYED_TO)?.is_empty() {
             deployed += 1;
         }
     }

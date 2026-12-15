@@ -11,6 +11,7 @@
 //! it and says only a person can tell.
 
 use graph::{ById, GraphError, Properties, Reader, Value};
+use schema::names;
 use serde::Serialize;
 
 /// How much of a record's prose a block quotes (reflow2's `EXCERPT_CHARS`).
@@ -183,7 +184,7 @@ pub(crate) fn governed_open_prose<R: Reader + ?Sized>(
     decision_id: &str,
 ) -> Result<Vec<OpenProse>, GraphError> {
     let mut hits = Vec::new();
-    for link in reader.links_in(decision_id, Some("GOVERNED_BY"))? {
+    for link in reader.links_in(decision_id, Some(names::link::GOVERNED_BY))? {
         let link = link?;
         let ById::One(record) = reader.record_by_id(&link.from)? else {
             continue;

@@ -12,6 +12,7 @@
 //! records an acknowledgement writes left out; `relate.rs` (`REVIEW_RELATIONS`) and `search.rs`
 //! (`LINKED_PER_HIT`): a hit's linked records.
 
+use schema::names;
 use views::{NetworkDefinition, Withdrawn};
 
 use crate::common::owners_word::{SETTLING, Settling};
@@ -38,7 +39,7 @@ pub fn search_definitions() -> search::Definitions {
     search::Definitions {
         linked_types: REVIEW_RELATIONS
             .iter()
-            .chain(&["DECOMPOSES"])
+            .chain(&[names::link::DECOMPOSES])
             .map(|t| (*t).to_string())
             .collect(),
         linked_at_most: LINKED_PER_HIT,
@@ -62,19 +63,19 @@ pub(crate) fn withdrawn_definition() -> Withdrawn {
 /// The review relations: a hit's linked records are read along these and DECOMPOSES (reflow2's
 /// `REVIEW_RELATIONS`, in its order).
 pub const REVIEW_RELATIONS: [&str; 13] = [
-    "CONTRADICTS",
-    "EVOLVES_INTO",
-    "DEPENDS_ON",
-    "CAUSES",
-    "TRIGGERS",
-    "BLOCKS",
-    "DUPLICATES",
-    "ANTICIPATES",
-    "OBSOLETES",
-    "RISKS",
-    "MITIGATES",
-    "MASKS",
-    "VIOLATES",
+    names::link::CONTRADICTS,
+    names::link::EVOLVES_INTO,
+    names::link::DEPENDS_ON,
+    names::link::CAUSES,
+    names::link::TRIGGERS,
+    names::link::BLOCKS,
+    names::link::DUPLICATES,
+    names::link::ANTICIPATES,
+    names::link::OBSOLETES,
+    names::link::RISKS,
+    names::link::MITIGATES,
+    names::link::MASKS,
+    names::link::VIOLATES,
 ];
 
 /// How many linked records a search hit carries at most (reflow2's `LINKED_PER_HIT`).
@@ -84,41 +85,41 @@ pub(crate) const LINKED_PER_HIT: usize = 8;
 /// in its order. The same list a change's spread walks. CONTAINS is not one: it would make the project a hub that
 /// joins every record to every other in two steps.
 pub const COUPLING_LINKS: [&str; 21] = [
-    "SATISFIES",
-    "DECOMPOSES",
-    "CONSTRAINS",
-    "ALLOCATED_TO",
-    "REALIZES",
-    "VERIFIES",
-    "GOVERNED_BY",
-    "PROVIDES",
-    "CONSUMES",
-    "DEPENDS_ON",
-    "PART_OF_FLOW",
-    "DEPLOYED_TO",
-    "REQUIRES_RESOURCE",
-    "INCLUDES",
-    "SCHEDULED_FOR",
-    "CALIBRATED_AGAINST",
-    "GATED_ON",
-    "PREMISE_OF",
-    "CONCLUDES",
-    "PUTS_TOGETHER",
-    "CLOSES",
+    names::link::SATISFIES,
+    names::link::DECOMPOSES,
+    names::link::CONSTRAINS,
+    names::link::ALLOCATED_TO,
+    names::link::REALIZES,
+    names::link::VERIFIES,
+    names::link::GOVERNED_BY,
+    names::link::PROVIDES,
+    names::link::CONSUMES,
+    names::link::DEPENDS_ON,
+    names::link::PART_OF_FLOW,
+    names::link::DEPLOYED_TO,
+    names::link::REQUIRES_RESOURCE,
+    names::link::INCLUDES,
+    names::link::SCHEDULED_FOR,
+    names::link::CALIBRATED_AGAINST,
+    names::link::GATED_ON,
+    names::link::PREMISE_OF,
+    names::link::CONCLUDES,
+    names::link::PUTS_TOGETHER,
+    names::link::CLOSES,
 ];
 
 /// The record types left out of the design network: bookkeeping, history and observation, which say how the design
 /// came to be rather than how it is put together (reflow2's `NON_DESIGN_TYPES`).
 pub const LEFT_OUT: [&str; 9] = [
-    "Project",
-    "DesignEpoch",
-    "TemporalFact",
-    "Snapshot",
-    "ChangeEvent",
-    "DimensionAssessment",
-    "DimensionObservation",
-    "Fragment",
-    "DriftEvent",
+    names::record::PROJECT,
+    names::record::DESIGN_EPOCH,
+    names::record::TEMPORAL_FACT,
+    names::record::SNAPSHOT,
+    names::record::CHANGE_EVENT,
+    names::record::DIMENSION_ASSESSMENT,
+    names::record::DIMENSION_OBSERVATION,
+    names::record::FRAGMENT,
+    names::record::DRIFT_EVENT,
 ];
 
 /// The id prefix of a review record, the decision an acknowledgement writes, left out whatever its type: it is a
@@ -144,16 +145,21 @@ pub fn network_definition() -> NetworkDefinition {
 /// `OPERATIONAL_TYPES`) and the files that make them. Intent is left out, so it neither joins parts nor is counted as
 /// one: a part's loss is measured by what it cuts among parts (reflow2's `is_operational_member`).
 pub(crate) const PART_TYPES: [&str; 5] = [
-    "Artifact",
-    "Component",
-    "Environment",
-    "Interface",
-    "Resource",
+    names::record::ARTIFACT,
+    names::record::COMPONENT,
+    names::record::ENVIRONMENT,
+    names::record::INTERFACE,
+    names::record::RESOURCE,
 ];
 
 /// The types among the parts that can fail and so be a single point of failure: every part type but Artifact, whose
 /// failure is its part's (reflow2's `OPERATIONAL_TYPES`).
-pub const OPERATING_TYPES: [&str; 4] = ["Component", "Environment", "Interface", "Resource"];
+pub const OPERATING_TYPES: [&str; 4] = [
+    names::record::COMPONENT,
+    names::record::ENVIRONMENT,
+    names::record::INTERFACE,
+    names::record::RESOURCE,
+];
 
 /// The definition of the network of a design's parts: the part types, linked by the design network's links, review
 /// records left out. Worked out by `checks` on each run and not kept (the owner's choice of 2026-12-13).

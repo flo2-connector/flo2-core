@@ -3,6 +3,7 @@
 //!
 //! Drawn from reflow2 0.105.0's `heal.rs` (`is_parked_idea`, `resolving_decision`, `common_governor`).
 
+use schema::names;
 use std::collections::BTreeMap;
 
 use graph::{Link, Reader as _, Record, View};
@@ -34,10 +35,10 @@ pub(super) fn is_parked_idea(
     index: &BTreeMap<String, String>,
     id: &str,
 ) -> Result<bool, ChecksError> {
-    if index.get(id).map(String::as_str) != Some("Decision") {
+    if index.get(id).map(String::as_str) != Some(names::record::DECISION) {
         return Ok(false);
     }
-    Ok(view.record("Decision", id)?.is_some_and(|d| {
+    Ok(view.record(names::record::DECISION, id)?.is_some_and(|d| {
         status(&d) == Some("proposed") && text(&d.properties, "kind") != Some("choice")
     }))
 }
@@ -52,12 +53,12 @@ pub(super) fn common_governor(
 ) -> Result<Option<String>, ChecksError> {
     let governors = |id: &str| -> Result<Vec<String>, ChecksError> {
         let mut out = Vec::new();
-        for l in out_of(view, id, "GOVERNED_BY")? {
-            if index.get(&l.to).map(String::as_str) != Some("Decision") {
+        for l in out_of(view, id, names::link::GOVERNED_BY)? {
+            if index.get(&l.to).map(String::as_str) != Some(names::record::DECISION) {
                 continue;
             }
             if view
-                .record("Decision", &l.to)?
+                .record(names::record::DECISION, &l.to)?
                 .is_some_and(|d| status(&d) == Some(wanted))
             {
                 out.push(l.to);

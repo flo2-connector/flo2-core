@@ -6,6 +6,7 @@
 //! `every_live_requirement_takes_part`, `is_a_statement`, `names_a_line_of_reasoning`) and `inference.rs`
 //! (`takes_part_in_reasoning`, `inferences_concluding`): one-link reads, carried with the checks that ask them.
 
+use schema::names;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
@@ -71,15 +72,17 @@ impl Shared {
         let reasoning_only = self.reasoning_only(view, views)?;
         let count = |t: &str| views.count(view, Count::Records(t));
         let p = Population {
-            requirements: count("Requirement")?,
-            capabilities: count("Capability")?,
-            components: count("Component")?,
-            interfaces: count("Interface")?,
-            flows: count("Flow")?,
-            artifacts: count("Artifact")?,
-            verifications: count("Verification")?,
-            operate: count("Release")? + count("Environment")? + count("Resource")?,
-            design_rules: count("DesignRule")?,
+            requirements: count(names::record::REQUIREMENT)?,
+            capabilities: count(names::record::CAPABILITY)?,
+            components: count(names::record::COMPONENT)?,
+            interfaces: count(names::record::INTERFACE)?,
+            flows: count(names::record::FLOW)?,
+            artifacts: count(names::record::ARTIFACT)?,
+            verifications: count(names::record::VERIFICATION)?,
+            operate: count(names::record::RELEASE)?
+                + count(names::record::ENVIRONMENT)?
+                + count(names::record::RESOURCE)?,
+            design_rules: count(names::record::DESIGN_RULE)?,
             reasoning_only,
         };
         Ok(*self.population.get_or_init(|| p))
@@ -134,7 +137,7 @@ pub(crate) fn live_records(
 /// Whether a record takes part in a line of reasoning: a step concludes it, or it is a premise of a step.
 pub fn takes_part_in_reasoning(view: &View, id: &str) -> Result<bool, ChecksError> {
     if view
-        .links_in(id, Some("CONCLUDES"))?
+        .links_in(id, Some(names::link::CONCLUDES))?
         .next()
         .transpose()?
         .is_some()
@@ -142,7 +145,7 @@ pub fn takes_part_in_reasoning(view: &View, id: &str) -> Result<bool, ChecksErro
         return Ok(true);
     }
     Ok(view
-        .links_out(id, Some("PREMISE_OF"))?
+        .links_out(id, Some(names::link::PREMISE_OF))?
         .next()
         .transpose()?
         .is_some())
@@ -173,17 +176,17 @@ pub(crate) fn names_a_line_of_reasoning(domain: &str) -> bool {
 
 fn is_a_reasoning_design(view: &View, views: &Views) -> Result<bool, ChecksError> {
     let count = |t: &str| views.count(view, Count::Records(t));
-    if count("Inference")? == 0
-        || count("Capability")? > 0
-        || count("Component")? > 0
-        || count("Flow")? > 0
+    if count(names::record::INFERENCE)? == 0
+        || count(names::record::CAPABILITY)? > 0
+        || count(names::record::COMPONENT)? > 0
+        || count(names::record::FLOW)? > 0
     {
         return Ok(false);
     }
     if every_live_requirement_takes_part(view, views)? {
         return Ok(true);
     }
-    for project in live_records(view, views, "Project")? {
+    for project in live_records(view, views, names::record::PROJECT)? {
         if project
             .properties
             .get("domain")
@@ -200,7 +203,7 @@ fn is_a_reasoning_design(view: &View, views: &Views) -> Result<bool, ChecksError
 /// joined by a contradiction to a record that does.
 fn every_live_requirement_takes_part(view: &View, views: &Views) -> Result<bool, ChecksError> {
     let mut any = false;
-    for r in live_records(view, views, "Requirement")? {
+    for r in live_records(view, views, names::record::REQUIREMENT)? {
         if r.properties.get("status").and_then(|v| v.as_str()) == Some("dropped") {
             continue;
         }
@@ -210,10 +213,10 @@ fn every_live_requirement_takes_part(view: &View, views: &Views) -> Result<bool,
         }
         let mut joined = false;
         let mut others = Vec::new();
-        for l in view.links_in(&r.id, Some("CONTRADICTS"))? {
+        for l in view.links_in(&r.id, Some(names::link::CONTRADICTS))? {
             others.push(l?.from);
         }
-        for l in view.links_out(&r.id, Some("CONTRADICTS"))? {
+        for l in view.links_out(&r.id, Some(names::link::CONTRADICTS))? {
             others.push(l?.to);
         }
         for other in others {

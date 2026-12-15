@@ -6,6 +6,7 @@
 //! a verb and as a tool to call, so the words say what it does and how it is drawn (interface 10, rule 7 and
 //! section 8).
 
+use schema::names;
 use std::collections::BTreeMap;
 
 use super::common::{into, is_parked, text};
@@ -30,11 +31,11 @@ const PROHIBITION_PHRASES: [&str; 6] = [
 
 /// The record types read, in reflow2's order.
 const SCANNED: [&str; 5] = [
-    "Requirement",
-    "Capability",
-    "Component",
-    "Interface",
-    "Decision",
+    names::record::REQUIREMENT,
+    names::record::CAPABILITY,
+    names::record::COMPONENT,
+    names::record::INTERFACE,
+    names::record::DECISION,
 ];
 
 /// The properties whose text is read.
@@ -59,7 +60,9 @@ impl Check for ProhibitionsInProse {
         let mut hits: Vec<(String, String, &'static str)> = Vec::new();
         for ty in SCANNED {
             for n in live_records(view, views, ty)? {
-                if ty == "Decision" && text(&n.properties, "status") != Some("accepted") {
+                if ty == names::record::DECISION
+                    && text(&n.properties, "status") != Some("accepted")
+                {
                     continue;
                 }
                 population += 1;
@@ -79,7 +82,7 @@ impl Check for ProhibitionsInProse {
                 if is_parked(view, &n.id)? {
                     continue;
                 }
-                if !into(view, &n.id, "CONSTRAINS")?.is_empty() {
+                if !into(view, &n.id, names::link::CONSTRAINS)?.is_empty() {
                     continue;
                 }
                 hits.push((n.id.clone(), ty.to_string(), phrase));

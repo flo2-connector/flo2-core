@@ -10,6 +10,7 @@ use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
 use graph::Reader;
+use schema::names;
 
 /// The unreviewed-ideas check.
 #[derive(Debug)]
@@ -19,7 +20,7 @@ pub(crate) struct UnreviewedIdeas;
 /// reads them (reflow2's `unreviewed_ideas`).
 fn unreviewed(view: &graph::View) -> Result<Vec<String>, ChecksError> {
     let mut out = Vec::new();
-    for dec in view.records_of_type("Decision")? {
+    for dec in view.records_of_type(names::record::DECISION)? {
         let dec = dec?;
         if text(&dec.properties, "status") != Some("proposed") {
             continue;
@@ -61,7 +62,7 @@ impl Check for UnreviewedIdeas {
         if unreviewed.is_empty() {
             return Ok(Ran::Findings(Vec::new()));
         }
-        let proposed = live_records(view, views, "Decision")?
+        let proposed = live_records(view, views, names::record::DECISION)?
             .iter()
             .filter(|d| text(&d.properties, "status") == Some("proposed"))
             .count();

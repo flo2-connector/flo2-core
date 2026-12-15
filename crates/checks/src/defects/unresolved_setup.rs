@@ -6,6 +6,7 @@
 //! their words. A requirement is delivered through its satisfying and decomposing links only, as the gap checks read
 //! it: reflow2 also reads a step of reasoning's rule, which needs the evaluator (choice C1, a named difference).
 
+use schema::names;
 use std::collections::BTreeMap;
 
 use graph::{Reader as _, Record, View};
@@ -34,7 +35,7 @@ impl DefectCheck for UnresolvedSetup {
         let view = reading.view;
         let index = reading.shared.index(view)?;
         let mut found = Vec::new();
-        for e in links_from_held(view, index, "ANTICIPATES")? {
+        for e in links_from_held(view, index, names::link::ANTICIPATES)? {
             if is_parked_idea(view, index, &e.from)? || is_parked_idea(view, index, &e.to)? {
                 continue;
             }
@@ -62,18 +63,24 @@ impl DefectCheck for UnresolvedSetup {
 /// How a record of this type arrives, in words (reflow2's `arrival_condition`).
 fn arrival_condition(node_type: Option<&str>) -> String {
     match node_type {
-        Some("Decision") => "a Decision arrives when it is `accepted`".to_string(),
-        Some(t @ ("Capability" | "Component" | "Artifact")) => {
+        Some(names::record::DECISION) => "a Decision arrives when it is `accepted`".to_string(),
+        Some(
+            t @ (names::record::CAPABILITY | names::record::COMPONENT | names::record::ARTIFACT),
+        ) => {
             format!("a {t} arrives when it is `realized` or `verified`")
         }
-        Some("Requirement") => "a Requirement arrives when it is delivered (a realized \
+        Some(names::record::REQUIREMENT) => {
+            "a Requirement arrives when it is delivered (a realized \
              capability whose check passes satisfies it) or set `met`"
-            .to_string(),
-        Some("DesignEpoch") => "an epoch arrives when it is `arrived`".to_string(),
-        Some("TemporalFact") => "a finding arrives when it is closed (a `valid_to`, or \
+                .to_string()
+        }
+        Some(names::record::DESIGN_EPOCH) => "an epoch arrives when it is `arrived`".to_string(),
+        Some(names::record::TEMPORAL_FACT) => {
+            "a finding arrives when it is closed (a `valid_to`, or \
              INVALIDATES from a change), answered (MITIGATES from an accepted Decision or a \
              change), or has led to a decision, change or requirement (CAUSES or TRIGGERS)"
-            .to_string(),
+                .to_string()
+        }
         Some(t) => format!("a {t} has no way to arrive of its own, so only evolving counts"),
         None => "it names no node in this design".to_string(),
     }
@@ -85,7 +92,7 @@ fn follows_through(
     index: &BTreeMap<String, String>,
     id: &str,
 ) -> Result<bool, ChecksError> {
-    if !out_of(view, id, "EVOLVES_INTO")?.is_empty() {
+    if !out_of(view, id, names::link::EVOLVES_INTO)?.is_empty() {
         return Ok(true);
     }
     has_arrived(view, index, id)
@@ -105,16 +112,18 @@ fn has_arrived(
     };
     let st = status(&n);
     Ok(match node_type.as_str() {
-        "Decision" => st == Some("accepted"),
-        "Capability" | "Component" | "Artifact" => matches!(st, Some("realized" | "verified")),
-        "Requirement" => match st {
+        names::record::DECISION => st == Some("accepted"),
+        names::record::CAPABILITY | names::record::COMPONENT | names::record::ARTIFACT => {
+            matches!(st, Some("realized" | "verified"))
+        }
+        names::record::REQUIREMENT => match st {
             Some("met") => true,
             Some("dropped") => false,
             _ => requirement_is_delivered(view, id)?,
         },
-        "DesignEpoch" => st == Some("arrived"),
-        "ChangeEvent" | "DesignRule" => true,
-        "TemporalFact" => finding_has_arrived(view, index, &n)?,
+        names::record::DESIGN_EPOCH => st == Some("arrived"),
+        names::record::CHANGE_EVENT | names::record::DESIGN_RULE => true,
+        names::record::TEMPORAL_FACT => finding_has_arrived(view, index, &n)?,
         _ => false,
     })
 }
@@ -130,11 +139,11 @@ fn finding_has_arrived(
         return Ok(true);
     }
     let ty = |id: &str| index.get(id).map(String::as_str);
-    for e in into(view, &fact.id, "MITIGATES")? {
+    for e in into(view, &fact.id, names::link::MITIGATES)? {
         let answered = match ty(&e.from) {
-            Some("ChangeEvent") => true,
-            Some("Decision") => view
-                .record("Decision", &e.from)?
+            Some(names::record::CHANGE_EVENT) => true,
+            Some(names::record::DECISION) => view
+                .record(names::record::DECISION, &e.from)?
                 .is_some_and(|d| status(&d) == Some("accepted")),
             _ => false,
         };
@@ -142,10 +151,16 @@ fn finding_has_arrived(
             return Ok(true);
         }
     }
-    for link_type in ["CAUSES", "TRIGGERS"] {
+    for link_type in [names::link::CAUSES, names::link::TRIGGERS] {
         for e in out_of(view, &fact.id, link_type)? {
-            if matches!(ty(&e.to), Some("Decision" | "ChangeEvent" | "Requirement"))
-                && asserts_a_link(&e)
+            if matches!(
+                ty(&e.to),
+                Some(
+                    names::record::DECISION
+                        | names::record::CHANGE_EVENT
+                        | names::record::REQUIREMENT
+                )
+            ) && asserts_a_link(&e)
             {
                 return Ok(true);
             }

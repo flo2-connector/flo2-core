@@ -11,6 +11,7 @@
 //! reflow2 replaced the whole link.
 
 use graph::{Batch, Properties, Reader as _, Record, Value};
+use schema::names;
 use serde::Deserialize;
 
 use crate::Refused;
@@ -20,7 +21,7 @@ use crate::common::resolve::{Unresolved, resolve};
 use crate::epoch::{EPOCH, parse_enum};
 
 /// The record type of a change event.
-pub const CHANGE_EVENT: &str = "ChangeEvent";
+pub const CHANGE_EVENT: &str = names::record::CHANGE_EVENT;
 
 /// Why a change happened (reflow2's `ChangeType`, in its order).
 pub(crate) const CHANGE_TYPES: &[&str] = &[
@@ -181,12 +182,12 @@ pub fn changed(
     action: &str,
 ) -> Result<(), Refused> {
     let mut props = batch
-        .link("CHANGED", change_event_id, target_id)?
+        .link(names::link::CHANGED, change_event_id, target_id)?
         .map(|l| l.properties)
         .unwrap_or_default();
     props.insert("action".into(), Value::String(action.to_string()));
     batch.put_link(
-        "CHANGED",
+        names::link::CHANGED,
         CHANGE_EVENT,
         change_event_id,
         target_type,
@@ -204,7 +205,7 @@ pub fn pin_at_epoch(
     epoch_id: &str,
 ) -> Result<(), Refused> {
     batch.put_link(
-        "AT_EPOCH",
+        names::link::AT_EPOCH,
         record_type,
         id,
         EPOCH,
@@ -278,7 +279,7 @@ pub fn snapshot_before_change(
             &args.target_id,
             &current.properties,
         )?;
-        batch.record("Snapshot", &id)?
+        batch.record(names::record::SNAPSHOT, &id)?
     };
 
     let mut set = Properties::new();
@@ -584,7 +585,7 @@ fn change_event_steps(
             "answers[].finding_type",
         )
         .map_err(unresolved)?;
-        if f_type != "Verification" && f_type != "TemporalFact" {
+        if f_type != names::record::VERIFICATION && f_type != names::record::TEMPORAL_FACT {
             return Err(Refused::Refusal(format!(
                 "answers: {} is a {f_type}; a change answers a FINDING — a Verification whose last run found it, \
                  or a TemporalFact that recorded it. Nothing was written.",
@@ -640,10 +641,11 @@ fn change_event_steps(
     let mut touched_files = 0;
     for (a, a_type) in affected.iter().zip(&affected_types) {
         let action = a.action.as_deref().unwrap_or("modified");
-        drawn.classify(&*batch, &id, "CHANGED", &a.node_id)?;
+        drawn.classify(&*batch, &id, names::link::CHANGED, &a.node_id)?;
         changed(batch, &id, a_type, &a.node_id, action)?;
         changed_out.push((a.node_id.clone(), action.to_string()));
-        if a_type == "Artifact" && action != "removed" && !covered.contains(&a.node_id) {
+        if a_type == names::record::ARTIFACT && action != "removed" && !covered.contains(&a.node_id)
+        {
             touched_files += 1;
         }
     }
@@ -655,9 +657,9 @@ fn change_event_steps(
     });
     let mut answers_out = Vec::new();
     for (f_type, f_id, note) in &answered {
-        drawn.classify(&*batch, &id, "INVALIDATES", f_id)?;
+        drawn.classify(&*batch, &id, names::link::INVALIDATES, f_id)?;
         let mut props = batch
-            .link("INVALIDATES", &id, f_id)?
+            .link(names::link::INVALIDATES, &id, f_id)?
             .map(|l| l.properties)
             .unwrap_or_default();
         if let Some(n) = note {
@@ -666,7 +668,14 @@ fn change_event_steps(
         if let Some(at) = &at {
             props.insert("at".into(), text(at));
         }
-        batch.put_link("INVALIDATES", CHANGE_EVENT, &id, f_type, f_id, props)?;
+        batch.put_link(
+            names::link::INVALIDATES,
+            CHANGE_EVENT,
+            &id,
+            f_type,
+            f_id,
+            props,
+        )?;
         answers_out.push((f_id.clone(), note.clone()));
     }
     let said_none = batch

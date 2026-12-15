@@ -8,6 +8,7 @@
 //! list in `graph_report` included. Every Verification is read, a withdrawn one included, as reflow2's scan reads
 //! them.
 
+use schema::names;
 use std::collections::BTreeMap;
 
 use graph::{Reader, View};
@@ -43,10 +44,10 @@ pub struct VerificationRecency {
 pub(crate) fn verification_recency(view: &View) -> Result<Vec<VerificationRecency>, ChecksError> {
     let mut by_location: Option<ByLocation> = None;
     let mut out = Vec::new();
-    for v in view.records_of_type("Verification")? {
+    for v in view.records_of_type(names::record::VERIFICATION)? {
         let v = v?;
-        let verifies = out_of(view, &v.id, "VERIFIES")?.len();
-        let has_executable_form = !into(view, &v.id, "IMPLEMENTS")?.is_empty()
+        let verifies = out_of(view, &v.id, names::link::VERIFIES)?.len();
+        let has_executable_form = !into(view, &v.id, names::link::IMPLEMENTS)?.is_empty()
             || computed_with_a_kept_record(view, &v.id, &v.properties, &mut by_location)?;
         out.push(VerificationRecency {
             name: text(&v.properties, "name").unwrap_or(&v.id).to_string(),
@@ -106,10 +107,10 @@ pub fn invalidated_verifications(
 ) -> Result<Vec<InvalidatedCheck>, ChecksError> {
     let mut out = Vec::new();
     for id in ids {
-        let Some(n) = view.record("Verification", id)? else {
+        let Some(n) = view.record(names::record::VERIFICATION, id)? else {
             continue;
         };
-        let claims = into(view, id, "INVALIDATES")?;
+        let claims = into(view, id, names::link::INVALIDATES)?;
         if claims.is_empty() {
             continue;
         }

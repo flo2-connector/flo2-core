@@ -12,6 +12,7 @@
 //! - an artifact's left-out checksum put back from its current acceptance;
 //! - each paired property and its link brought into step, and the retired stored values removed.
 
+use schema::names;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
 use graph::{Batch, GraphError, Properties, Reader as _, Value, View};
@@ -19,7 +20,7 @@ use schema::{PairedLink, TwinEnd};
 use serde::Serialize;
 
 /// The author link's type.
-pub const AUTHORED_BY: &str = "AUTHORED_BY";
+pub const AUTHORED_BY: &str = names::link::AUTHORED_BY;
 /// The roles of an author link, in their order.
 pub(crate) const AUTHORED_ROLES: [&str; 3] = ["author", "reviewer", "approver"];
 
@@ -40,10 +41,10 @@ pub(crate) struct EdgeRewrite {
 
 /// reflow2 0.105.0's one rewrite of an older link.
 pub(crate) const EDGE_REWRITES: &[EdgeRewrite] = &[EdgeRewrite {
-    edge_type: "REALIZES",
-    from_type: "Artifact",
-    to_type: "Verification",
-    becomes: "IMPLEMENTS",
+    edge_type: names::link::REALIZES,
+    from_type: names::record::ARTIFACT,
+    to_type: names::record::VERIFICATION,
+    becomes: names::link::IMPLEMENTS,
     why: "a file that is a check implements it",
 }];
 
@@ -186,22 +187,22 @@ pub(crate) fn fill_accepted_checksum(
 /// Stored values reflow2 retired, removed when a file is read: type, property, and the record that says why.
 pub(crate) const RETIRED_PROPERTIES: &[(&str, &str, &str)] = &[
     (
-        "Flow",
+        names::record::FLOW,
         "entry_point",
         "dec:a-flows-order-is-its-step-order-and-entry-and-exit-are-computed",
     ),
     (
-        "Flow",
+        names::record::FLOW,
         "exit_point",
         "dec:a-flows-order-is-its-step-order-and-entry-and-exit-are-computed",
     ),
     (
-        "Capability",
+        names::record::CAPABILITY,
         "is_entry_point",
         "dec:a-flows-order-is-its-step-order-and-entry-and-exit-are-computed",
     ),
     (
-        "Capability",
+        names::record::CAPABILITY,
         "is_exit_point",
         "dec:a-flows-order-is-its-step-order-and-entry-and-exit-are-computed",
     ),

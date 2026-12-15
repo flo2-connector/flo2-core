@@ -6,6 +6,7 @@
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_unverified_capabilities`) and `verify.rs`
 //! (`has_passing_verification`), with their words and severities.
 
+use schema::names;
 use std::collections::BTreeMap;
 
 use graph::Reader;
@@ -44,16 +45,16 @@ impl Check for UnverifiedCapabilities {
         }
         let mut found = Vec::new();
         let mut riding: BTreeMap<String, Vec<String>> = BTreeMap::new();
-        for cap in live_records(view, views, "Capability")? {
+        for cap in live_records(view, views, names::record::CAPABILITY)? {
             if has_passing_verification(view, &cap.id)? || views.is_withdrawn(view, &cap.id)? {
                 continue;
             }
             let not_started = text(&cap.properties, "status") == Some("planned");
-            if not_started && into(view, &cap.id, "REALIZES")?.is_empty() {
+            if not_started && into(view, &cap.id, names::link::REALIZES)?.is_empty() {
                 continue;
             }
             let mut carrier = None;
-            for l in out_of(view, &cap.id, "ALLOCATED_TO")? {
+            for l in out_of(view, &cap.id, names::link::ALLOCATED_TO)? {
                 if has_passing_verification(view, &l.to)? {
                     carrier = Some(l.to);
                     break;
@@ -64,7 +65,7 @@ impl Check for UnverifiedCapabilities {
                 continue;
             }
             let name = name_of(&cap);
-            let attached = into(view, &cap.id, "VERIFIES")?.len();
+            let attached = into(view, &cap.id, names::link::VERIFIES)?.len();
             let evidence = if attached == 0 {
                 format!(
                     "Capability '{}' has 0 incoming VERIFIES; project has {} verification(s).",
@@ -92,7 +93,7 @@ impl Check for UnverifiedCapabilities {
             caps.sort();
             let count = caps.len();
             let cmp_name = view
-                .record("Component", &component)?
+                .record(names::record::COMPONENT, &component)?
                 .map_or_else(|| component.clone(), |c| name_of(&c));
             let listed = caps.join(", ");
             let mut affected = vec![component.clone()];

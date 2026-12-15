@@ -9,6 +9,7 @@ use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
 use graph::Reader;
+use schema::names;
 
 /// The unvalidated-capabilities check.
 #[derive(Debug)]
@@ -30,11 +31,11 @@ impl Check for UnvalidatedCapabilities {
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
         let mut unvalidated: Vec<(String, String)> = Vec::new();
-        for cap in live_records(view, views, "Capability")? {
+        for cap in live_records(view, views, names::record::CAPABILITY)? {
             let mut has_verification = false;
             let mut has_validation = false;
-            for l in into(view, &cap.id, "VERIFIES")? {
-                let Some(ver) = view.record("Verification", &l.from)? else {
+            for l in into(view, &cap.id, names::link::VERIFIES)? {
+                let Some(ver) = view.record(names::record::VERIFICATION, &l.from)? else {
                     continue;
                 };
                 if text(&ver.properties, "status") != Some("passing") {

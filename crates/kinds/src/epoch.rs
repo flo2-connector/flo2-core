@@ -10,6 +10,7 @@
 //! read it not at all.
 
 use graph::{Batch, Properties, Reader as _, Record, Value};
+use schema::names;
 use serde::Deserialize;
 
 use crate::Refused;
@@ -20,10 +21,10 @@ use crate::common::fields::{
 pub mod includes_all;
 
 /// The record type of an epoch.
-pub(crate) const EPOCH: &str = "DesignEpoch";
+pub(crate) const EPOCH: &str = names::record::DESIGN_EPOCH;
 
 /// The record type of a release.
-pub const RELEASE: &str = "Release";
+pub const RELEASE: &str = names::record::RELEASE;
 
 /// The kinds of epoch, in reflow2's order (`EpochType`).
 pub(crate) const EPOCH_TYPES: &[&str] = &[

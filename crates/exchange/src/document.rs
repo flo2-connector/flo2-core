@@ -8,6 +8,7 @@
 //! file has its names in sorted order. Here each object's fields are declared in that sorted order and written
 //! directly, which gives the same bytes without building the whole document a second time as a `Value`.
 
+use schema::names;
 use std::collections::BTreeMap;
 use std::io;
 
@@ -24,9 +25,9 @@ use sha2::{Digest, Sha256};
 pub const READS_AND_WRITES_AS: &str = "0.105.0";
 
 /// The record type of an artifact, whose checksum an export may leave out.
-pub(crate) const ARTIFACT: &str = "Artifact";
+pub(crate) const ARTIFACT: &str = names::record::ARTIFACT;
 /// The link type that carries an accepted checksum.
-pub const CHANGED: &str = "CHANGED";
+pub const CHANGED: &str = names::link::CHANGED;
 
 /// The key of [`ARTIFACT_CHECKSUMS_NOTE`] in `reading_notes`.
 pub(crate) const ARTIFACT_CHECKSUMS_NOTE_KEY: &str = "artifact_checksums";
