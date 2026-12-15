@@ -5,7 +5,9 @@
 //! constant to a type the schema files declare. That only protects the code if the code uses the
 //! constants: a name written out as a literal can drift from the files and nothing fails until a
 //! write is refused at run time. This file reads every module's source, by Rust's own tokens, and
-//! fails on a string literal that is exactly a declared name.
+//! fails on a string literal that is exactly a declared name. It also fails on a constant whose whole
+//! value is one of the table's (`const DECISION: &str = names::record::DECISION;`): a second name for
+//! one type, which `kinds` and `exchange` kept 44 of until 2026-12-15.
 //!
 //! Read: every `.rs` file under a module's `src/`. Not read: the table itself; code that is only
 //! built for tests (an item under `#[cfg(test)]` or `#[test]`, and a file such an item names with
@@ -85,8 +87,45 @@ fn table(source: &str) -> BTreeMap<String, String> {
 struct Read {
     /// Each literal that is a declared name: its line, and the name.
     written_out: Vec<(usize, String)>,
+    /// Each constant whose whole value is one of the table's: its line, its own name, and the table's.
+    second_names: Vec<(usize, String, String)>,
     /// The modules this file declares for tests only, `#[cfg(test)] mod name;`.
     test_modules: Vec<String>,
+}
+
+/// When `trees[at]` opens `const NAME: ... = names::record::X;` (or `static`, or `names::link::X`): the
+/// constant's own name and the table's.
+fn second_name(trees: &[TokenTree], at: usize) -> Option<(String, String)> {
+    if !is_ident(trees.get(at), "const") && !is_ident(trees.get(at), "static") {
+        return None;
+    }
+    let Some(TokenTree::Ident(own)) = trees.get(at + 1) else {
+        return None;
+    };
+    if !is_punct(trees.get(at + 2), ':') {
+        return None;
+    }
+    let mut equals = at + 3;
+    while !is_punct(trees.get(equals), '=') {
+        if equals >= trees.len() || is_punct(trees.get(equals), ';') {
+            return None;
+        }
+        equals += 1;
+    }
+    let value = &trees[equals + 1..];
+    let kind = ["record", "link"]
+        .into_iter()
+        .find(|kind| is_ident(value.get(3), kind))?;
+    let Some(TokenTree::Ident(constant)) = value.get(6) else {
+        return None;
+    };
+    let is_a_table_name = is_ident(value.first(), "names")
+        && is_punct(value.get(1), ':')
+        && is_punct(value.get(2), ':')
+        && is_punct(value.get(4), ':')
+        && is_punct(value.get(5), ':')
+        && is_punct(value.get(7), ';');
+    is_a_table_name.then(|| (own.to_string(), format!("names::{kind}::{constant}")))
 }
 
 fn read(tokens: TokenStream, names: &BTreeMap<String, String>, found: &mut Read) {
@@ -111,6 +150,11 @@ fn read(tokens: TokenStream, names: &BTreeMap<String, String>, found: &mut Read)
                 }
                 continue;
             }
+        }
+        if let Some((own, constant)) = second_name(&trees, at) {
+            found
+                .second_names
+                .push((trees[at].span().start().line, own, constant));
         }
         match &trees[at] {
             TokenTree::Group(group) => read(group.stream(), names, found),
@@ -207,10 +251,10 @@ fn written_out_in_the_modules(root: &Path) -> (Vec<String>, usize) {
             only_for_tests.push(below.join(format!("{module}.rs")));
             only_for_tests.push(below.join(module));
         }
-        by_file.push((file.clone(), found.written_out));
+        by_file.push((file.clone(), found.written_out, found.second_names));
     }
     let mut lines = Vec::new();
-    for (file, written_out) in &by_file {
+    for (file, written_out, second_names) in &by_file {
         if only_for_tests.iter().any(|t| file.starts_with(t)) {
             continue;
         }
@@ -219,6 +263,11 @@ fn written_out_in_the_modules(root: &Path) -> (Vec<String>, usize) {
             lines.push(format!(
                 "{shown}:{line} writes \"{name}\": use {}",
                 names[name]
+            ));
+        }
+        for (line, own, constant) in second_names {
+            lines.push(format!(
+                "{shown}:{line} keeps `{own}` as a second name for {constant}: use {constant} where it is used"
             ));
         }
     }
@@ -231,8 +280,9 @@ fn a_type_name_in_a_modules_source_comes_from_schemas_table() {
     assert!(files_read > 100, "only {files_read} source files were read");
     assert!(
         written_out.is_empty(),
-        "{} type name(s) are written out as literals in module source. Take each from schema's table \
-         (`use schema::names;`), so a name that drifts from the schema files fails the build:\n{}",
+        "{} type name(s) in module source do not come straight from schema's table: written out as a \
+         literal, or kept under a second name. Take each from the table (`use schema::names;`), so a \
+         name that drifts from the schema files fails the build and each type has one name:\n{}",
         written_out.len(),
         written_out.join("\n")
     );
@@ -290,6 +340,40 @@ fn a_name_written_out_is_found_wherever_the_code_puts_it() {
         ["Requirement", "Requirement", "Requirement", "DEPENDS_ON"]
     );
     assert_eq!(found.written_out[0].0, 2, "the line is the literal's own");
+}
+
+#[test]
+fn a_constant_that_only_renames_a_table_name_is_found() {
+    let found = read_source(
+        r#"
+        use schema::names;
+        pub const DECISION: &str = names::record::DECISION;
+        impl Unit {
+            const STEP: &'static str = names::link::DEPENDS_ON;
+        }
+        static KEPT: &str = names::record::REQUIREMENT;
+        const BOTH: &[&str] = &[names::record::REQUIREMENT, names::link::DEPENDS_ON];
+        const PROPERTY: &str = "decision";
+        fn f() -> &'static str { names::record::REQUIREMENT }
+        #[cfg(test)]
+        const FOR_TESTS: &str = names::record::REQUIREMENT;
+        "#,
+    );
+    let second: Vec<(&str, &str)> = found
+        .second_names
+        .iter()
+        .map(|(_, own, constant)| (own.as_str(), constant.as_str()))
+        .collect();
+    assert_eq!(
+        second,
+        [
+            ("DECISION", "names::record::DECISION"),
+            ("STEP", "names::link::DEPENDS_ON"),
+            ("KEPT", "names::record::REQUIREMENT"),
+        ],
+        "a list of names, another text and a use are not second names; nor is one built only for tests"
+    );
+    assert_eq!(found.second_names[0].0, 3, "the line is the constant's own");
 }
 
 #[test]

@@ -15,6 +15,7 @@
 //! an export file beside the store has moved, and no such file is kept (detailed design 11, "Hints").
 
 use graph::{ById, Reader as _, Record};
+use schema::names;
 use serde_json::{Map, Value, json};
 
 use crate::answer::Answer;
@@ -238,7 +239,7 @@ pub fn scan_nodes(given: &Given<'_>, view: &graph::View) -> Answer {
     // level" are different facts.
     let level = given.args.get("level").and_then(Value::as_str);
     if let Some(level) = level {
-        if node_type != kinds::artifact::COMPONENT {
+        if node_type != names::record::COMPONENT {
             // The runs of spaces are reflow2 0.105.0's, as its server answers.
             return Answer::Refusal(format!(
                 "`level` narrows the decomposition ladder and only `Component`                          \

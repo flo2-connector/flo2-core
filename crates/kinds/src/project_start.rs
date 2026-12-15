@@ -18,10 +18,7 @@ use serde::Deserialize;
 
 use crate::Refused;
 use crate::common::fields::not_found;
-use crate::epoch::{AddEpoch, EPOCH};
-
-/// The record type of a project.
-pub const PROJECT: &str = names::record::PROJECT;
+use crate::epoch::AddEpoch;
 
 /// The id of the epoch `genesis` plants as the design's first, the anchor every later epoch follows.
 pub const GENESIS_EPOCH_ID: &str = "epoch:genesis";
@@ -79,8 +76,11 @@ pub struct SetClosureCriterion {
 /// A design that already holds a Project is left as it is unless `rescan` is asked for; then the mode reported is
 /// that of the first Project in id order.
 pub fn genesis(batch: &mut Batch, args: Genesis) -> Result<Started, Refused> {
-    if !args.rescan && batch.count_records(Some(PROJECT))? > 0 {
-        let first = batch.records_of_type(PROJECT)?.next().transpose()?;
+    if !args.rescan && batch.count_records(Some(names::record::PROJECT))? > 0 {
+        let first = batch
+            .records_of_type(names::record::PROJECT)?
+            .next()
+            .transpose()?;
         return Ok(Started {
             project_id: args.project_id,
             already_initialized: true,
@@ -100,9 +100,17 @@ pub fn genesis(batch: &mut Batch, args: Genesis) -> Result<Started, Refused> {
             properties.insert(field.into(), Value::String(v));
         }
     }
-    batch.put_record(PROJECT, &args.project_id, properties, Expect::Either)?;
+    batch.put_record(
+        names::record::PROJECT,
+        &args.project_id,
+        properties,
+        Expect::Either,
+    )?;
 
-    if batch.record(EPOCH, GENESIS_EPOCH_ID)?.is_none() {
+    if batch
+        .record(names::record::DESIGN_EPOCH, GENESIS_EPOCH_ID)?
+        .is_none()
+    {
         let anchor = AddEpoch {
             id: GENESIS_EPOCH_ID.into(),
             name: Some("Genesis".into()),
@@ -128,8 +136,8 @@ pub fn set_closure_criterion(
     args: SetClosureCriterion,
 ) -> Result<Record, Refused> {
     let id = args.project_id;
-    let Some(existing) = batch.record(PROJECT, &id)? else {
-        return Err(Refused::Refusal(not_found(PROJECT, &id)));
+    let Some(existing) = batch.record(names::record::PROJECT, &id)? else {
+        return Err(Refused::Refusal(not_found(names::record::PROJECT, &id)));
     };
     if args.legs.is_empty() {
         return Err(invalid(
@@ -172,7 +180,7 @@ pub fn set_closure_criterion(
         Value::List(args.legs.into_iter().map(Value::String).collect()),
     );
     properties.insert("closure_threshold".into(), Value::Float(threshold));
-    batch.put_record(PROJECT, &id, properties, Expect::Existing)?;
+    batch.put_record(names::record::PROJECT, &id, properties, Expect::Existing)?;
     stored(batch, &id, "set_closure_criterion")
 }
 
@@ -187,16 +195,18 @@ fn mode_of(project: &Record) -> String {
 }
 
 fn stored(batch: &Batch, id: &str, tool: &str) -> Result<Record, Refused> {
-    batch.record(PROJECT, id)?.ok_or_else(|| {
+    batch.record(names::record::PROJECT, id)?.ok_or_else(|| {
         Refused::Failure(format!(
-            "{tool}: the {PROJECT} '{id}' was written and is not there"
+            "{tool}: the {} '{id}' was written and is not there",
+            names::record::PROJECT
         ))
     })
 }
 
 fn invalid(property: &str, message: String) -> Refused {
     Refused::Refusal(format!(
-        "Validation error on {PROJECT}.{property}: {message}"
+        "Validation error on {}.{property}: {message}",
+        names::record::PROJECT
     ))
 }
 
@@ -232,9 +242,12 @@ mod tests {
         let started = genesis(&mut b, starting("proj:a", "A")).unwrap();
         assert!(!started.already_initialized);
         assert_eq!(started.project_mode, "flexible");
-        let project = b.record(PROJECT, "proj:a").unwrap().unwrap();
+        let project = b.record(names::record::PROJECT, "proj:a").unwrap().unwrap();
         assert_eq!(project.properties["status"], text("active"));
-        let epoch = b.record(EPOCH, GENESIS_EPOCH_ID).unwrap().unwrap();
+        let epoch = b
+            .record(names::record::DESIGN_EPOCH, GENESIS_EPOCH_ID)
+            .unwrap()
+            .unwrap();
         assert_eq!(epoch.properties["epoch_type"], text("baseline"));
         assert_eq!(epoch.properties["sequence"], Value::Int(0));
         assert_eq!(epoch.properties["status"], text("arrived"));
@@ -251,7 +264,9 @@ mod tests {
             "the mode of the Project there"
         );
         assert!(
-            b.record(PROJECT, "proj:b").unwrap().is_none(),
+            b.record(names::record::PROJECT, "proj:b")
+                .unwrap()
+                .is_none(),
             "nothing is written"
         );
     }
@@ -276,11 +291,11 @@ mod tests {
             started.project_mode, "flexible",
             "a mode not given again is not kept"
         );
-        let project = b.record(PROJECT, "proj:a").unwrap().unwrap();
+        let project = b.record(names::record::PROJECT, "proj:a").unwrap().unwrap();
         assert!(!project.properties.contains_key("closure_legs"));
         assert_eq!(project.properties["name"], text("A again"));
         assert_eq!(
-            b.record(EPOCH, GENESIS_EPOCH_ID)
+            b.record(names::record::DESIGN_EPOCH, GENESIS_EPOCH_ID)
                 .unwrap()
                 .unwrap()
                 .properties["name"],
@@ -343,7 +358,10 @@ mod tests {
             "{words}"
         );
         assert_eq!(
-            b.record(PROJECT, "proj:a").unwrap().unwrap().properties["closure_threshold"],
+            b.record(names::record::PROJECT, "proj:a")
+                .unwrap()
+                .unwrap()
+                .properties["closure_threshold"],
             Value::Float(50.5),
             "a refusal writes nothing"
         );

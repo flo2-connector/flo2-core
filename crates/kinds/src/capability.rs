@@ -25,9 +25,6 @@ use crate::common::near_match::{
 use crate::common::prose::{ProseCurrency, prior_status, prose_currency};
 use crate::{Refused, checked};
 
-/// The record type of a capability.
-pub const CAPABILITY: &str = names::record::CAPABILITY;
-
 /// `add_capability`'s arguments, decoded after `tools` has taken out the ones sent as null (reflow2's
 /// `CapabilityReq`, read through `Nullable`).
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -86,7 +83,7 @@ pub fn add(
 ) -> Result<Added, Refused> {
     let tool = "add_capability";
     let id = args.id.clone();
-    let prior = batch.record(CAPABILITY, &id)?;
+    let prior = batch.record(names::record::CAPABILITY, &id)?;
     let required = required_text(
         prior.as_ref(),
         &[
@@ -94,19 +91,21 @@ pub fn add(
             ("description", args.description.as_deref()),
         ],
     );
-    refuse_nulled_required(CAPABILITY, &["name", "description"], nulled)
+    refuse_nulled_required(names::record::CAPABILITY, &["name", "description"], nulled)
         .map_err(Refused::Refusal)?;
     if !required.missing.is_empty() {
         let missing: Vec<&str> = required.missing.iter().map(String::as_str).collect();
         return Err(Refused::Refusal(required_to_create(
-            CAPABILITY, &id, &missing,
+            names::record::CAPABILITY,
+            &id,
+            &missing,
         )));
     }
     let replaces = args.replaces.clone().unwrap_or_default();
     let distinct_from = args.distinct_from.clone().unwrap_or_default();
     checked(check_replaces(
         &*batch,
-        CAPABILITY,
+        names::record::CAPABILITY,
         &id,
         &replaces,
         &distinct_from,
@@ -128,7 +127,7 @@ pub fn add(
     let schema = schema::the_schema();
     for field in ["name", "description", "status", "tier"] {
         if let Some(v) = set.get(field)
-            && let Some(refusal) = schema.check_value(CAPABILITY, field, v)
+            && let Some(refusal) = schema.check_value(names::record::CAPABILITY, field, v)
         {
             return Err(Refused::Refusal(refusal.to_string()));
         }
@@ -143,7 +142,7 @@ pub fn add(
         .flatten()
         .collect();
     if prior.is_none() {
-        let new = as_indexed(batch, CAPABILITY, &id, &set)?;
+        let new = as_indexed(batch, names::record::CAPABILITY, &id, &set)?;
         let found =
             near_match::search_first(batch, search, &new, &format!("{name} {description}"))?;
         refuse_unless_deliberate(
@@ -151,7 +150,7 @@ pub fn add(
             &distinct_from,
             &replaces,
             &id,
-            CAPABILITY,
+            names::record::CAPABILITY,
             false,
             &declared,
         )
@@ -178,29 +177,38 @@ pub fn add(
         }
     }
 
-    revise_or_create(batch, CAPABILITY, &id, set)?;
+    revise_or_create(batch, names::record::CAPABILITY, &id, set)?;
     let mut drawn = Drawn::default();
     for (link_type, ty, end) in &thread {
         if drawn.classify(&*batch, &id, link_type, end)? {
             continue;
         }
-        batch.put_link(link_type, CAPABILITY, &id, ty, end, Properties::new())?;
+        batch.put_link(
+            link_type,
+            names::record::CAPABILITY,
+            &id,
+            ty,
+            end,
+            Properties::new(),
+        )?;
     }
     let kept = keep_the_choice(
         batch,
-        CAPABILITY,
+        names::record::CAPABILITY,
         &id,
         tool,
         &replaces,
         args.distinct_from.as_deref(),
         &mut drawn,
     )?;
-    let unset = unset_nulled(batch, CAPABILITY, &id, nulled)?;
-    let record = batch.record(CAPABILITY, &id)?.ok_or_else(|| {
-        Refused::Failure(format!(
-            "the Capability '{id}' was written and is not there"
-        ))
-    })?;
+    let unset = unset_nulled(batch, names::record::CAPABILITY, &id, nulled)?;
+    let record = batch
+        .record(names::record::CAPABILITY, &id)?
+        .ok_or_else(|| {
+            Refused::Failure(format!(
+                "the Capability '{id}' was written and is not there"
+            ))
+        })?;
     let revision = match &prior {
         Some(prior) => {
             preserve_prior(batch, prior, &record.properties)?;
@@ -252,17 +260,19 @@ pub struct StatusMoved {
 /// supports). Every other property is kept; no link, no signature, no snapshot.
 pub fn set_status(batch: &mut Batch, args: SetCapabilityStatus) -> Result<StatusMoved, Refused> {
     let id = args.capability_id;
-    let prior = prior_status(&*batch, CAPABILITY, &id)?;
-    if batch.record(CAPABILITY, &id)?.is_none() {
-        return Err(Refused::Refusal(not_found(CAPABILITY, &id)));
+    let prior = prior_status(&*batch, names::record::CAPABILITY, &id)?;
+    if batch.record(names::record::CAPABILITY, &id)?.is_none() {
+        return Err(Refused::Refusal(not_found(names::record::CAPABILITY, &id)));
     }
     let set = Properties::from_iter([("status".to_string(), Value::String(args.status))]);
-    batch.change_record(CAPABILITY, &id, set, &[])?;
-    let record = batch.record(CAPABILITY, &id)?.ok_or_else(|| {
-        Refused::Failure(format!(
-            "the Capability '{id}' was written and is not there"
-        ))
-    })?;
+    batch.change_record(names::record::CAPABILITY, &id, set, &[])?;
+    let record = batch
+        .record(names::record::CAPABILITY, &id)?
+        .ok_or_else(|| {
+            Refused::Failure(format!(
+                "the Capability '{id}' was written and is not there"
+            ))
+        })?;
     let prose_currency = prose_currency(&record.properties, prior.as_deref());
     Ok(StatusMoved {
         record,
@@ -338,7 +348,7 @@ mod tests {
         a_requirement(&d);
         let mut b = batch(&d);
         b.put_record(
-            CAPABILITY,
+            names::record::CAPABILITY,
             "cap:a",
             Properties::from_iter([
                 ("name".to_string(), Value::String(NAME.into())),
@@ -350,7 +360,7 @@ mod tests {
         let weight = Properties::from_iter([("weight".to_string(), Value::Float(0.5))]);
         b.put_link(
             "SATISFIES",
-            CAPABILITY,
+            names::record::CAPABILITY,
             "cap:a",
             "Requirement",
             "req:a",
@@ -384,7 +394,11 @@ mod tests {
             "no Component 'comp:none' in this design, so the thread cannot be drawn and nothing was written. Create \
              it first, or drop the parameter and draw the edge later."
         );
-        assert!(b.record(CAPABILITY, "cap:a").unwrap().is_none());
+        assert!(
+            b.record(names::record::CAPABILITY, "cap:a")
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[test]
@@ -419,7 +433,11 @@ mod tests {
             ),
             "{words}"
         );
-        assert!(b.record(CAPABILITY, "cap:b").unwrap().is_none());
+        assert!(
+            b.record(names::record::CAPABILITY, "cap:b")
+                .unwrap()
+                .is_none()
+        );
         let mut a = args("cap:b");
         a.distinct_from = Some(vec!["cap:a".into()]);
         let added = add(&mut b, &s, a, &[]).unwrap();

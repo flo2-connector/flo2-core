@@ -19,9 +19,6 @@ use crate::common::prose::{
 use crate::common::resolve::{Unresolved, resolve};
 use crate::{Refused, checked};
 
-/// The link from a record to the ruling that shapes it.
-pub const GOVERNED_BY: &str = names::link::GOVERNED_BY;
-
 /// `governed_by`'s arguments (reflow2's `GovernedByReq`, whose name a refusal of arguments that are not an object
 /// gives).
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -150,7 +147,7 @@ pub fn governed_by(batch: &mut Batch, args: GovernedBy) -> Result<Governed, Refu
         )));
     }
     let mut properties = batch
-        .link(GOVERNED_BY, from, to)?
+        .link(names::link::GOVERNED_BY, from, to)?
         .map(|l| l.properties)
         .unwrap_or_default();
     for (key, value) in [("ruling", &args.ruling), ("note", &args.note)] {
@@ -158,12 +155,21 @@ pub fn governed_by(batch: &mut Batch, args: GovernedBy) -> Result<Governed, Refu
             properties.insert(key.to_string(), graph::Value::String(v.clone()));
         }
     }
-    batch.put_link(GOVERNED_BY, &from_type, from, &to_type, to, properties)?;
-    let link = batch.link(GOVERNED_BY, from, to)?.ok_or_else(|| {
-        Refused::Failure(format!(
-            "the GOVERNED_BY from '{from}' to '{to}' was not stored"
-        ))
-    })?;
+    batch.put_link(
+        names::link::GOVERNED_BY,
+        &from_type,
+        from,
+        &to_type,
+        to,
+        properties,
+    )?;
+    let link = batch
+        .link(names::link::GOVERNED_BY, from, to)?
+        .ok_or_else(|| {
+            Refused::Failure(format!(
+                "the GOVERNED_BY from '{from}' to '{to}' was not stored"
+            ))
+        })?;
     let settled = to_type == names::record::DECISION
         && prior_status(batch, &to_type, to)?.as_deref() == Some("accepted");
     let hits: Vec<OpenProse> = if settled {

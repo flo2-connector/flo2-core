@@ -19,13 +19,12 @@ use graph::{Batch, Expect, Properties, Reader as _, Record, Value};
 use schema::names;
 use serde::{Deserialize, Serialize};
 
-use super::{LANDING_STATUS, REQUIREMENT};
+use super::LANDING_STATUS;
 use crate::common::design_reference::ensure_reference;
 use crate::common::fields::not_found;
 use crate::common::owners_word::{
     Unsigned, approver_must_exist, authored_by, gate, sign_as_approver,
 };
-use crate::typed_links::RESOURCE;
 use crate::{Refused, checked};
 
 /// How intent travels (reflow2's `SEND_KINDS`).
@@ -53,8 +52,8 @@ impl Handoff {
     /// The type of the record the sending design hands over: a decision for `derived`, else a requirement.
     pub(crate) fn sent_type(self) -> &'static str {
         match self {
-            Handoff::Derived => crate::decision::DECISION,
-            Handoff::Moved | Handoff::Piece => REQUIREMENT,
+            Handoff::Derived => names::record::DECISION,
+            Handoff::Moved | Handoff::Piece => names::record::REQUIREMENT,
         }
     }
 
@@ -128,7 +127,8 @@ pub struct Sent {
 
 fn validation(property: &str, message: impl std::fmt::Display) -> Refused {
     Refused::Refusal(format!(
-        "Validation error on {REQUIREMENT}.{property}: {message}"
+        "Validation error on {}.{property}: {message}",
+        names::record::REQUIREMENT
     ))
 }
 
@@ -156,7 +156,7 @@ pub fn receive(
         ))?;
     }
     let id = args.id;
-    if let Some(existing) = batch.record(REQUIREMENT, &id)? {
+    if let Some(existing) = batch.record(names::record::REQUIREMENT, &id)? {
         let status = text(&existing.properties, "status").unwrap_or_default();
         if !status.is_empty() && status != LANDING_STATUS {
             return Err(validation(
@@ -177,7 +177,7 @@ pub fn receive(
         args.from_name.as_deref(),
     )?;
     let mut props = batch
-        .record(REQUIREMENT, &id)?
+        .record(names::record::REQUIREMENT, &id)?
         .map(|r| r.properties)
         .unwrap_or_default();
     let mut put = |k: &str, v: &str| props.insert(k.to_string(), Value::String(v.to_string()));
@@ -189,7 +189,7 @@ pub fn receive(
     put("received_from_design", &args.from_design);
     put("received_from_node", &args.from_node_id);
     put("received_kind", args.kind.as_str());
-    batch.put_record(REQUIREMENT, &id, props, Expect::Either)?;
+    batch.put_record(names::record::REQUIREMENT, &id, props, Expect::Either)?;
     let link = match args.kind {
         Handoff::Piece => Some(names::link::DECOMPOSES),
         Handoff::Derived => Some(names::link::GOVERNED_BY),
@@ -198,9 +198,9 @@ pub fn receive(
     if let Some(link) = link {
         batch.put_link(
             link,
-            REQUIREMENT,
+            names::record::REQUIREMENT,
             &id,
-            RESOURCE,
+            names::record::RESOURCE,
             &reference,
             Properties::new(),
         )?;
@@ -211,7 +211,14 @@ pub fn receive(
         .map(str::trim)
         .filter(|s| !s.is_empty())
     {
-        checked(authored_by(batch, REQUIREMENT, &id, who, "author", None))?;
+        checked(authored_by(
+            batch,
+            names::record::REQUIREMENT,
+            &id,
+            who,
+            "author",
+            None,
+        ))?;
     }
     Ok(Received {
         requirement_id: id,
@@ -264,16 +271,16 @@ pub(crate) fn record_where_it_went(
         this_design,
         &args.to_design,
         &args.to_node_id,
-        Some(REQUIREMENT),
+        Some(names::record::REQUIREMENT),
         shown.as_deref(),
     )?;
     let mut props = batch
-        .record(RESOURCE, &reference)?
+        .record(names::record::RESOURCE, &reference)?
         .map(|r| r.properties)
         .unwrap_or_default();
     props.insert("sent_kind".into(), Value::String(args.kind.as_str().into()));
     props.insert("sent_from_node".into(), Value::String(args.node_id.clone()));
-    batch.put_record(RESOURCE, &reference, props, Expect::Existing)?;
+    batch.put_record(names::record::RESOURCE, &reference, props, Expect::Existing)?;
     Ok(reference)
 }
 
@@ -326,10 +333,10 @@ pub fn send(batch: &mut Batch, this_design: &str, args: SendToDesign) -> Result<
                 )),
             )]);
             batch.put_link(
-                crate::decision::OBSOLETES,
-                RESOURCE,
+                names::link::OBSOLETES,
+                names::record::RESOURCE,
                 &reference,
-                REQUIREMENT,
+                names::record::REQUIREMENT,
                 id,
                 evidence,
             )?;
@@ -343,16 +350,22 @@ pub fn send(batch: &mut Batch, this_design: &str, args: SendToDesign) -> Result<
                 "moved_to_node".into(),
                 Value::String(args.to_node_id.clone()),
             );
-            batch.put_record(REQUIREMENT, id, props, Expect::Existing)?;
+            batch.put_record(names::record::REQUIREMENT, id, props, Expect::Existing)?;
             let approver = args.approver.as_deref().map(str::trim);
-            checked(sign_as_approver(batch, REQUIREMENT, id, approver, None))?;
+            checked(sign_as_approver(
+                batch,
+                names::record::REQUIREMENT,
+                id,
+                approver,
+                None,
+            ))?;
         }
         Handoff::Piece | Handoff::Derived => {
             batch.put_link(
                 names::link::DECOMPOSES,
-                RESOURCE,
+                names::record::RESOURCE,
                 &reference,
-                REQUIREMENT,
+                names::record::REQUIREMENT,
                 id,
                 Properties::new(),
             )?;

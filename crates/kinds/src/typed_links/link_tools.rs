@@ -27,7 +27,7 @@ use crate::common::drawn::Drawn;
 use crate::common::fields::not_found;
 use crate::common::owners_word;
 use crate::common::resolve::{Unresolved, resolve_or};
-use crate::constraint::{CONSTRAINT, Target, draw_constrains, finite};
+use crate::constraint::{Target, draw_constrains, finite};
 use crate::requirement::{SetRequirementLineage, set_lineage};
 
 /// What one of these tools answers, before `tools` shapes it as reflow2's reply.
@@ -302,7 +302,7 @@ pub fn constrains(batch: &mut Batch, a: Constrains) -> Result<Linked, Refused> {
         a.constraint_type.as_deref(),
         &a.constraint_id,
         "constraint_type",
-        CONSTRAINT,
+        names::record::CONSTRAINT,
     )?;
     finite(a.contribution)?;
     let target = Target {
@@ -431,10 +431,10 @@ pub fn decomposes(batch: &mut Batch, a: Decomposes) -> Result<Linked, Refused> {
     }
     let end_type = |id: &str| -> Result<&'static str, Refused> {
         Ok(
-            if batch.record(super::RESOURCE, id)?.is_some()
+            if batch.record(names::record::RESOURCE, id)?.is_some()
                 && batch.record(names::record::REQUIREMENT, id)?.is_none()
             {
-                super::RESOURCE
+                names::record::RESOURCE
             } else {
                 names::record::REQUIREMENT
             },
@@ -851,7 +851,7 @@ pub fn require_resource(batch: &mut Batch, a: RequireResource) -> Result<Linked,
         batch,
         names::link::REQUIRES_RESOURCE,
         (&from_type, &a.from_id),
-        (super::RESOURCE, &a.resource_id),
+        (names::record::RESOURCE, &a.resource_id),
         &[("criticality", text(&a.criticality))],
     )
     .map(Linked::Link)

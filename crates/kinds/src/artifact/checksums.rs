@@ -19,16 +19,10 @@ use schema::names;
 use serde::Deserialize;
 
 use crate::Refused;
-use crate::change_event::{BASELINE_ESTABLISHED, CHANGE_EVENT, CHANGE_TYPES};
+use crate::change_event::{BASELINE_ESTABLISHED, CHANGE_TYPES};
 pub use crate::common::bulk::{Failure, rejected_words};
 use crate::common::fields::revise_or_create;
 use crate::epoch::parse_enum;
-
-/// The record type of a registered file.
-pub const ARTIFACT: &str = names::record::ARTIFACT;
-
-/// The record type of a recorded divergence between the design and a file.
-pub const DRIFT_EVENT: &str = names::record::DRIFT_EVENT;
 
 /// A bare hex digest is a sha256 one, and is kept with its algorithm named; anything else is kept as given
 /// (reflow2's `canonical_checksum`).
@@ -101,9 +95,12 @@ pub(crate) fn set_checksum_basis(
     artifact_id: &str,
     basis: &str,
 ) -> Result<(), Refused> {
-    if batch.record(ARTIFACT, artifact_id)?.is_none() {
+    if batch
+        .record(names::record::ARTIFACT, artifact_id)?
+        .is_none()
+    {
         return Err(Refused::Refusal(crate::common::fields::not_found(
-            ARTIFACT,
+            names::record::ARTIFACT,
             artifact_id,
         )));
     }
@@ -115,9 +112,9 @@ pub(crate) fn set_checksum_basis(
     }
     let mut set = Properties::new();
     set.insert("checksum_basis".into(), Value::String(basis.into()));
-    batch.change_record(ARTIFACT, artifact_id, set, &[])?;
+    batch.change_record(names::record::ARTIFACT, artifact_id, set, &[])?;
     let current = batch
-        .record(ARTIFACT, artifact_id)?
+        .record(names::record::ARTIFACT, artifact_id)?
         .and_then(|r| stored_checksum(&r).map(str::to_string));
     if let Some(current) = current
         && let Some(link) = current_acceptance(batch, artifact_id)?
@@ -127,9 +124,9 @@ pub(crate) fn set_checksum_basis(
         props.insert("checksum_basis".into(), Value::String(basis.into()));
         batch.put_link(
             names::link::CHANGED,
-            CHANGE_EVENT,
+            names::record::CHANGE_EVENT,
             &link.from,
-            ARTIFACT,
+            names::record::ARTIFACT,
             artifact_id,
             props,
         )?;
@@ -226,7 +223,7 @@ pub(crate) fn given_checksum(
         return Ok(c.to_string());
     }
     let located = batch
-        .record(ARTIFACT, artifact_id)?
+        .record(names::record::ARTIFACT, artifact_id)?
         .is_some_and(|r| text(&r.properties, "location").is_some());
     if located {
         Err(Refused::Refusal(format!(
@@ -266,8 +263,14 @@ pub(crate) fn accept_checksum(
     at: Option<&str>,
 ) -> Result<(Record, String), String> {
     let graph = |e: GraphError| e.to_string();
-    let Some(existing) = batch.record(ARTIFACT, artifact_id).map_err(graph)? else {
-        return Err(format!("Node not found: {ARTIFACT} {artifact_id}"));
+    let Some(existing) = batch
+        .record(names::record::ARTIFACT, artifact_id)
+        .map_err(graph)?
+    else {
+        return Err(format!(
+            "Node not found: {} {artifact_id}",
+            names::record::ARTIFACT
+        ));
     };
     let mut checksum = canonical_checksum(checksum);
     let recorded = stored_checksum(&existing).map(canonical_checksum);
@@ -320,11 +323,14 @@ pub(crate) fn accept_checksum(
         }
         Disposition::DesignUpdated { change_event_id } => {
             if batch
-                .record(CHANGE_EVENT, &change_event_id)
+                .record(names::record::CHANGE_EVENT, &change_event_id)
                 .map_err(graph)?
                 .is_none()
             {
-                return Err(format!("Node not found: {CHANGE_EVENT} {change_event_id}"));
+                return Err(format!(
+                    "Node not found: {} {change_event_id}",
+                    names::record::CHANGE_EVENT
+                ));
             }
             change_event_id
         }
@@ -343,12 +349,12 @@ pub(crate) fn accept_checksum(
     let mut set = Properties::new();
     set.insert("checksum".into(), Value::String(checksum));
     batch
-        .change_record(ARTIFACT, artifact_id, set, &[])
+        .change_record(names::record::ARTIFACT, artifact_id, set, &[])
         .map_err(graph)?;
     let artifact = batch
-        .record(ARTIFACT, artifact_id)
+        .record(names::record::ARTIFACT, artifact_id)
         .map_err(graph)?
-        .ok_or_else(|| format!("Node not found: {ARTIFACT} {artifact_id}"))?;
+        .ok_or_else(|| format!("Node not found: {} {artifact_id}", names::record::ARTIFACT))?;
     Ok((artifact, event))
 }
 
@@ -362,7 +368,7 @@ fn new_event(
     subject: &str,
     at: Option<&str>,
 ) -> Result<(), GraphError> {
-    if batch.record(CHANGE_EVENT, id)?.is_some() {
+    if batch.record(names::record::CHANGE_EVENT, id)?.is_some() {
         return Ok(());
     }
     let mut set = Properties::new();
@@ -372,7 +378,7 @@ fn new_event(
     if let Some(at) = at {
         set.insert("detected_at".into(), Value::String(at.into()));
     }
-    revise_or_create(batch, CHANGE_EVENT, id, set)?;
+    revise_or_create(batch, names::record::CHANGE_EVENT, id, set)?;
     Ok(())
 }
 
@@ -383,7 +389,7 @@ fn resolve_drift(batch: &mut Batch, artifact_id: &str) -> Result<(), GraphError>
         .map(|l| l.map(|l| l.from))
         .collect::<Result<_, _>>()?;
     for id in from {
-        let Some(drift) = batch.record(DRIFT_EVENT, &id)? else {
+        let Some(drift) = batch.record(names::record::DRIFT_EVENT, &id)? else {
             continue;
         };
         if drift.properties.get("resolved").and_then(Value::as_bool) == Some(true) {
@@ -391,7 +397,7 @@ fn resolve_drift(batch: &mut Batch, artifact_id: &str) -> Result<(), GraphError>
         }
         let mut set = Properties::new();
         set.insert("resolved".into(), Value::Bool(true));
-        batch.change_record(DRIFT_EVENT, &id, set, &[])?;
+        batch.change_record(names::record::DRIFT_EVENT, &id, set, &[])?;
     }
     Ok(())
 }
@@ -441,9 +447,9 @@ fn stamp_acceptance(
     props.insert("accepted_seq".into(), Value::Int(seq));
     batch.put_link(
         names::link::CHANGED,
-        CHANGE_EVENT,
+        names::record::CHANGE_EVENT,
         event_id,
-        ARTIFACT,
+        names::record::ARTIFACT,
         artifact_id,
         props,
     )?;
@@ -513,7 +519,7 @@ pub fn set_artifact_checksums(batch: &mut Batch, args: SetChecksums) -> Result<C
     let mut ready = Vec::new();
     for (index, a) in args.accepts.iter().enumerate() {
         let has_baseline = batch
-            .record(ARTIFACT, &a.artifact_id)?
+            .record(names::record::ARTIFACT, &a.artifact_id)?
             .is_some_and(|r| stored_checksum(&r).is_some_and(|c| !c.trim().is_empty()));
         let read = parse_disposition(
             &a.disposition,
@@ -612,7 +618,7 @@ mod tests {
     #[test]
     fn a_first_checksum_is_a_baseline_with_its_own_event_and_basis() {
         let (d, _s) = design();
-        put(&d, ARTIFACT, "art:a", &[("name", "A")]);
+        put(&d, names::record::ARTIFACT, "art:a", &[("name", "A")]);
         let mut b = batch(&d);
         let out = set_artifact_checksums(
             &mut b,
@@ -626,7 +632,7 @@ mod tests {
             panic!("{out:?}")
         };
         assert!(items[0].change_event_id.starts_with("chg:baseline-"));
-        let a = b.record(ARTIFACT, "art:a").unwrap().unwrap();
+        let a = b.record(names::record::ARTIFACT, "art:a").unwrap().unwrap();
         assert_eq!(
             a.properties["checksum"],
             Value::String("sha256:aa11".into())
@@ -651,13 +657,13 @@ mod tests {
         let (d, _s) = design();
         put(
             &d,
-            ARTIFACT,
+            names::record::ARTIFACT,
             "art:a",
             &[("name", "A"), ("checksum", "sha256:aa")],
         );
         put(
             &d,
-            ARTIFACT,
+            names::record::ARTIFACT,
             "art:b",
             &[("name", "B"), ("location", "b.rs")],
         );
@@ -695,7 +701,7 @@ mod tests {
                 "Validation error on Artifact.checksum: 'art:a' already has a baseline"
             )
         );
-        let a = b.record(ARTIFACT, "art:a").unwrap().unwrap();
+        let a = b.record(names::record::ARTIFACT, "art:a").unwrap().unwrap();
         assert_eq!(a.properties["checksum"], Value::String("sha256:aa".into()));
         assert!(rejected_words(&failures).contains("[1] art:b: `art:b` was not measured"));
     }
@@ -705,13 +711,13 @@ mod tests {
         let (d, _s) = design();
         put(
             &d,
-            ARTIFACT,
+            names::record::ARTIFACT,
             "art:a",
             &[("name", "A"), ("checksum", "sha256:aa")],
         );
         put(
             &d,
-            CHANGE_EVENT,
+            names::record::CHANGE_EVENT,
             "chg:x",
             &[("name", "X"), ("change_type", "new_feature")],
         );
@@ -719,8 +725,15 @@ mod tests {
         let mut props = Properties::new();
         props.insert("action".into(), Value::String("added".into()));
         props.insert("field".into(), Value::String("body".into()));
-        b.put_link("CHANGED", CHANGE_EVENT, "chg:x", ARTIFACT, "art:a", props)
-            .unwrap();
+        b.put_link(
+            "CHANGED",
+            names::record::CHANGE_EVENT,
+            "chg:x",
+            names::record::ARTIFACT,
+            "art:a",
+            props,
+        )
+        .unwrap();
         let (_, event) = accept_checksum(
             &mut b,
             "art:a",

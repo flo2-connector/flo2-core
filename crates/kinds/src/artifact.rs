@@ -17,16 +17,6 @@ use schema::names;
 use serde::Serialize;
 use views::{Views, ViewsError};
 
-/// The record type the reading is given on.
-pub const COMPONENT: &str = names::record::COMPONENT;
-
-const CAPABILITY: &str = names::record::CAPABILITY;
-const ARTIFACT: &str = names::record::ARTIFACT;
-const VERIFICATION: &str = names::record::VERIFICATION;
-const ALLOCATED_TO: &str = names::link::ALLOCATED_TO;
-const REALIZES: &str = names::link::REALIZES;
-const VERIFIES: &str = names::link::VERIFIES;
-
 /// Whether a status says the thing is built: `realized` or `verified` (reflow2's `is_built_status`, the
 /// one clause every arrival reads).
 pub fn is_built_status(status: Option<&str>) -> bool {
@@ -143,8 +133,8 @@ pub fn component_build(
     component_id: &str,
 ) -> Result<ComponentBuild, ViewsError> {
     let mut build = ComponentBuild::default();
-    for from in live_sources(views, view, component_id, ALLOCATED_TO)? {
-        let Some(status) = status_of(view, CAPABILITY, &from)? else {
+    for from in live_sources(views, view, component_id, names::link::ALLOCATED_TO)? {
+        let Some(status) = status_of(view, names::record::CAPABILITY, &from)? else {
             continue;
         };
         if is_built_status(status.as_deref()) {
@@ -152,13 +142,17 @@ pub fn component_build(
         }
         build.capabilities_allocated.push(from);
     }
-    for from in live_sources(views, view, component_id, REALIZES)? {
-        if status_of(view, ARTIFACT, &from)?.is_some_and(|s| is_built_status(s.as_deref())) {
+    for from in live_sources(views, view, component_id, names::link::REALIZES)? {
+        if status_of(view, names::record::ARTIFACT, &from)?
+            .is_some_and(|s| is_built_status(s.as_deref()))
+        {
             build.files_built.push(from);
         }
     }
-    for from in live_sources(views, view, component_id, VERIFIES)? {
-        if status_of(view, VERIFICATION, &from)?.is_some_and(|s| s.as_deref() == Some("passing")) {
+    for from in live_sources(views, view, component_id, names::link::VERIFIES)? {
+        if status_of(view, names::record::VERIFICATION, &from)?
+            .is_some_and(|s| s.as_deref() == Some("passing"))
+        {
             build.checks_passing.push(from);
         }
     }

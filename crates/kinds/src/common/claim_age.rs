@@ -9,9 +9,6 @@ use graph::dates::{ClaimAge, claim_age as dated};
 use graph::{GraphError, Reader, Record};
 use schema::names;
 
-/// The link a record that overturns a claim draws to it.
-pub const INVALIDATES: &str = names::link::INVALIDATES;
-
 /// The age of `record`'s claim as of `today` (`YYYY-MM-DD`), with the first record that INVALIDATES it by id, so
 /// the answer does not depend on the order links are read in.
 pub fn claim_age<R: Reader + ?Sized>(
@@ -21,7 +18,7 @@ pub fn claim_age<R: Reader + ?Sized>(
 ) -> Result<ClaimAge, GraphError> {
     let mut age = dated(&record.properties, today);
     let mut invalidators = Vec::new();
-    for link in reader.links_in(&record.id, Some(INVALIDATES))? {
+    for link in reader.links_in(&record.id, Some(names::link::INVALIDATES))? {
         invalidators.push(link?.from);
     }
     invalidators.sort();

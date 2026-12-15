@@ -40,8 +40,6 @@ use crate::common::prose::{
 use crate::typed_links::review::{ReviewLink, across, goes_across, local, relate};
 use crate::{Refused, checked};
 
-use super::DECISION;
-
 /// What closing a proof hole does to the claim it serves (reflow2's `search_map::CLOSING_IT`).
 pub(crate) const CLOSING_IT: [&str; 3] = ["closes", "narrows", "restates"];
 
@@ -246,7 +244,7 @@ fn documents(batch: &mut Batch, id: &str, d: &DocumentedBy) -> Result<(), Refuse
         names::link::DOCUMENTS,
         names::record::ARTIFACT,
         &d.artifact_id,
-        DECISION,
+        names::record::DECISION,
         id,
         props,
     )?;
@@ -269,12 +267,13 @@ pub fn add(
         .cloned()
         .collect();
     let id = args.id.clone();
-    status_must_be_known(tool, DECISION, args.status.as_deref()).map_err(Refused::Refusal)?;
+    status_must_be_known(tool, names::record::DECISION, args.status.as_deref())
+        .map_err(Refused::Refusal)?;
     let not_drawn =
         approver_has_a_status_to_sign(args.status.as_deref(), args.approver.as_deref(), "proposed");
     let settles = args.status.as_deref().is_some_and(|s| {
         let p = Properties::from_iter([("status".to_string(), Value::String(s.to_string()))]);
-        settles_intent(DECISION, &p)
+        settles_intent(names::record::DECISION, &p)
     });
     gate(
         tool,
@@ -285,7 +284,7 @@ pub fn add(
     )
     .map_err(Refused::Refusal)?;
     checked(approver_must_exist(&*batch, args.approver.as_deref(), tool))?;
-    let prior = batch.record(DECISION, &id)?;
+    let prior = batch.record(names::record::DECISION, &id)?;
     checked(hole_fields_must_fit(
         &*batch,
         &args,
@@ -299,18 +298,21 @@ pub fn add(
             ("decision", args.decision.as_deref()),
         ],
     );
-    refuse_nulled_required(DECISION, &["name", "decision"], &nulled).map_err(Refused::Refusal)?;
+    refuse_nulled_required(names::record::DECISION, &["name", "decision"], &nulled)
+        .map_err(Refused::Refusal)?;
     if !required.missing.is_empty() {
         let missing: Vec<&str> = required.missing.iter().map(String::as_str).collect();
         return Err(Refused::Refusal(required_to_create(
-            DECISION, &id, &missing,
+            names::record::DECISION,
+            &id,
+            &missing,
         )));
     }
     let replaces = args.replaces.clone().unwrap_or_default();
     let distinct_from = args.distinct_from.clone().unwrap_or_default();
     checked(check_replaces(
         &*batch,
-        DECISION,
+        names::record::DECISION,
         &id,
         &replaces,
         &distinct_from,
@@ -332,7 +334,7 @@ pub fn add(
     }
     let schema = schema::the_schema();
     for (field, v) in &set {
-        if let Some(refusal) = schema.check_value(DECISION, field, v) {
+        if let Some(refusal) = schema.check_value(names::record::DECISION, field, v) {
             return Err(Refused::Refusal(refusal.to_string()));
         }
     }
@@ -352,7 +354,7 @@ pub fn add(
     let mut search_first_found = None;
     let mut rebuilt = Vec::new();
     if prior.is_none() {
-        let new = as_indexed(batch, DECISION, &id, &set)?;
+        let new = as_indexed(batch, names::record::DECISION, &id, &set)?;
         let found = search_first(batch, search, &new, &format!("{name} {decision}"))?;
         let declared: Vec<&str> = args
             .related_to
@@ -365,7 +367,7 @@ pub fn add(
             &distinct_from,
             &replaces,
             &id,
-            DECISION,
+            names::record::DECISION,
             false,
             &declared,
         )
@@ -398,7 +400,7 @@ pub fn add(
         rebuilt = found.rebuilt;
     }
 
-    revise_or_create(batch, DECISION, &id, set)?;
+    revise_or_create(batch, names::record::DECISION, &id, set)?;
     let mut drawn = Drawn::default();
     if args.related_to.is_some() || args.no_relation_note.is_some() {
         // Links into another design first, then this design's, as reflow2 put them.
@@ -417,7 +419,7 @@ pub fn add(
         }
         let outcome = relate(
             batch,
-            DECISION,
+            names::record::DECISION,
             &id,
             &links,
             args.no_relation_note.as_deref(),
@@ -429,12 +431,12 @@ pub fn add(
     if let Some(status) = args.status.as_deref() {
         let status =
             Properties::from_iter([("status".to_string(), Value::String(status.to_string()))]);
-        revise_or_create(batch, DECISION, &id, status)?;
+        revise_or_create(batch, names::record::DECISION, &id, status)?;
     }
     if not_drawn.is_none() {
         checked(sign_as_approver(
             batch,
-            DECISION,
+            names::record::DECISION,
             &id,
             args.approver.as_deref(),
             args.acted_at.as_deref(),
@@ -446,7 +448,7 @@ pub fn add(
             .is_some();
         checked(authored_by(
             batch,
-            DECISION,
+            names::record::DECISION,
             &id,
             &a.contributor_id,
             a.role.as_deref().unwrap_or("author"),
@@ -471,15 +473,15 @@ pub fn add(
     }
     let kept = keep_the_choice(
         batch,
-        DECISION,
+        names::record::DECISION,
         &id,
         tool,
         &replaces,
         args.distinct_from.as_deref(),
         &mut drawn,
     )?;
-    let unset = unset_nulled(batch, DECISION, &id, &nulled)?;
-    let record = batch.record(DECISION, &id)?.ok_or_else(|| {
+    let unset = unset_nulled(batch, names::record::DECISION, &id, &nulled)?;
+    let record = batch.record(names::record::DECISION, &id)?.ok_or_else(|| {
         Refused::Failure(format!("the Decision '{id}' was written and is not there"))
     })?;
     let revision = match &prior {

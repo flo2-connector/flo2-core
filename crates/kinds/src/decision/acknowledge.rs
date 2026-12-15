@@ -17,9 +17,6 @@ use crate::Refused;
 use crate::common::owners_word::{contributor_name_hint, sign_as_approver};
 use crate::common::resolve::first_type_holding;
 
-/// The record type of a decision.
-const DECISION: &str = names::record::DECISION;
-
 /// One finding accepted, with why (reflow2's `GapAck`).
 #[derive(Debug, Clone, Default)]
 pub struct Acknowledge {
@@ -58,7 +55,8 @@ fn no_such_approver(batch: &Batch, who: &str) -> Result<String, Refused> {
         ),
     };
     Ok(format!(
-        "Validation error on {DECISION}.approver: {message}"
+        "Validation error on {}.approver: {message}",
+        names::record::DECISION
     ))
 }
 
@@ -82,7 +80,7 @@ pub fn record_acknowledgement(batch: &mut Batch, ack: &Acknowledge) -> Result<St
     );
     set.insert("rationale".into(), Value::String(ack.reason.clone()));
     set.insert("status".into(), Value::String("accepted".into()));
-    batch.put_record(DECISION, &id, set, Expect::Either)?;
+    batch.put_record(names::record::DECISION, &id, set, Expect::Either)?;
     for target in &ack.affected_ids {
         // The finding outlived the record: there is nothing to attach to.
         let Some(target_type) = first_type_holding(&*batch, target)? else {
@@ -96,14 +94,14 @@ pub fn record_acknowledgement(batch: &mut Batch, ack: &Acknowledge) -> Result<St
             names::link::GOVERNED_BY,
             &target_type,
             target,
-            DECISION,
+            names::record::DECISION,
             &id,
             kept,
         )?;
     }
     if let Err(words) = sign_as_approver(
         batch,
-        DECISION,
+        names::record::DECISION,
         &id,
         ack.approver.as_deref(),
         ack.acted_at.as_deref(),

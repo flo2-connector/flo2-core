@@ -3,14 +3,13 @@
 // hash. Read from one view, where reflow2 held the design's one lock.
 //! Writing the document from one view (detailed design 8, file `export.rs`; interface 11, section 3).
 
+use schema::names;
 use std::collections::BTreeMap;
 
 use graph::{Properties, Reader, STAMP_CHANGED, STAMP_CREATED, Value};
 
 use crate::ExchangeError;
-use crate::document::{
-    ARTIFACT, ExportDocument, ExportedEdge, ExportedNode, Stamp, current_acceptances,
-};
+use crate::document::{ExportDocument, ExportedEdge, ExportedNode, Stamp, current_acceptances};
 
 /// The whole design as of `view`'s commit, as one document: records of every type the schema declares (types by
 /// name, records by id), each record's links (by type and ends), an artifact's checksum left out while it equals
@@ -82,7 +81,10 @@ pub fn export(
 /// two are equal; its `checksum_basis` with it when that is equal too. A record that disagrees keeps its own.
 fn leave_out_accepted_checksums(nodes: &mut [ExportedNode], edges: &[ExportedEdge]) {
     let current = current_acceptances(edges);
-    for n in nodes.iter_mut().filter(|n| n.node_type == ARTIFACT) {
+    for n in nodes
+        .iter_mut()
+        .filter(|n| n.node_type == names::record::ARTIFACT)
+    {
         let Some((checksum, basis)) = current.get(&n.node_id) else {
             continue;
         };

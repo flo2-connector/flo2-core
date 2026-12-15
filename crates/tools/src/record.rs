@@ -13,6 +13,7 @@
 //! the typed-links unit's read rule (`reasoning_note`). A read rule that fails does not fail the read: the
 //! record is given without its fields, and `readings_missing` names it (interface 4, section 9).
 
+use schema::names;
 use serde_json::{Map, Value};
 
 /// `{graph_id, node_id, node_type, properties}`, the fields reflow2 gives every record it returns.
@@ -63,7 +64,7 @@ pub(crate) fn decorate(
 ) -> Result<Map<String, Value>, views::ViewsError> {
     let withdrawn = kinds::decision::discontinued(views, view, id)?;
     rendered.insert("discontinued".into(), Value::Bool(withdrawn));
-    if record_type == kinds::artifact::COMPONENT {
+    if record_type == names::record::COMPONENT {
         let reading = kinds::artifact::built_reading(views, view, id)?;
         rendered.insert(
             "built_reading".into(),

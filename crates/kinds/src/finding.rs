@@ -22,9 +22,6 @@ use crate::common::fields::{
 };
 use crate::common::resolve::{Unresolved, resolve};
 
-/// The record type of a finding.
-pub const TEMPORAL_FACT: &str = names::record::TEMPORAL_FACT;
-
 /// The `fact_type` of a round of a proof search, which is not recorded here (choice K7).
 pub(crate) const SEARCH_ROUND: &str = "search_round";
 
@@ -141,7 +138,7 @@ pub fn record(
              was written."
         )));
     }
-    let prior = batch.record(TEMPORAL_FACT, &id)?;
+    let prior = batch.record(names::record::TEMPORAL_FACT, &id)?;
     let required = required_text(
         prior.as_ref(),
         &[
@@ -159,8 +156,12 @@ pub fn record(
         .basis
         .clone()
         .or_else(|| creating.then(|| "measured".to_string()));
-    refuse_nulled_required(TEMPORAL_FACT, &["statement", "subject_id"], nulled)
-        .map_err(Refused::Refusal)?;
+    refuse_nulled_required(
+        names::record::TEMPORAL_FACT,
+        &["statement", "subject_id"],
+        nulled,
+    )
+    .map_err(Refused::Refusal)?;
     // A round of a proof search (choice K7): a new one is refused, and so is anything that would write its reading.
     // A round already held (one brought in with a design) may still be revised otherwise.
     let stored_type = text_of(prior.as_ref(), "fact_type");
@@ -172,7 +173,7 @@ pub fn record(
     if !required.missing.is_empty() {
         let missing: Vec<&str> = required.missing.iter().map(String::as_str).collect();
         return Err(Refused::Refusal(required_to_create(
-            TEMPORAL_FACT,
+            names::record::TEMPORAL_FACT,
             &id,
             &missing,
         )));
@@ -236,7 +237,7 @@ pub fn record(
     // The subject's link is read before the write: the record's `subject_id` draws it.
     let mut drawn = Drawn::default();
     drawn.classify(&*batch, &subject_id, names::link::HAS_TEMPORAL_FACT, &id)?;
-    revise_or_create(batch, TEMPORAL_FACT, &id, set)?;
+    revise_or_create(batch, names::record::TEMPORAL_FACT, &id, set)?;
     if let Some((cause_id, cause_type)) = &cause {
         drawn.classify(&*batch, cause_id, names::link::CAUSES, &id)?;
         let evidence = args.cause_evidence.unwrap_or_default();
@@ -244,17 +245,19 @@ pub fn record(
             names::link::CAUSES,
             cause_type,
             cause_id,
-            TEMPORAL_FACT,
+            names::record::TEMPORAL_FACT,
             &id,
             Properties::from_iter([("evidence".to_string(), Value::String(evidence))]),
         )?;
     }
-    let unset = unset_nulled(batch, TEMPORAL_FACT, &id, nulled)?;
-    let record = batch.record(TEMPORAL_FACT, &id)?.ok_or_else(|| {
-        Refused::Failure(format!(
-            "the TemporalFact '{id}' was written and is not there"
-        ))
-    })?;
+    let unset = unset_nulled(batch, names::record::TEMPORAL_FACT, &id, nulled)?;
+    let record = batch
+        .record(names::record::TEMPORAL_FACT, &id)?
+        .ok_or_else(|| {
+            Refused::Failure(format!(
+                "the TemporalFact '{id}' was written and is not there"
+            ))
+        })?;
     Ok(Recorded {
         record,
         subject: (subject_id, subject_type),
@@ -346,7 +349,9 @@ mod tests {
             cause_not_found("Component", "comp:none")
         );
         assert!(
-            b.record(TEMPORAL_FACT, "fact:a").unwrap().is_none(),
+            b.record(names::record::TEMPORAL_FACT, "fact:a")
+                .unwrap()
+                .is_none(),
             "nothing was written"
         );
         a.caused_by = Some("comp:a".into());

@@ -19,8 +19,6 @@ use graph::{Batch, GraphError, Properties, Reader as _, Value, View};
 use schema::{PairedLink, TwinEnd};
 use serde::Serialize;
 
-/// The author link's type.
-pub const AUTHORED_BY: &str = names::link::AUTHORED_BY;
 /// The roles of an author link, in their order.
 pub(crate) const AUTHORED_ROLES: [&str; 3] = ["author", "reviewer", "approver"];
 
@@ -169,7 +167,7 @@ pub(crate) fn fill_accepted_checksum(
     props: &mut Properties,
     accepted: &BTreeMap<String, (String, Option<String>)>,
 ) -> bool {
-    if node_type != crate::document::ARTIFACT || props.contains_key("checksum") {
+    if node_type != names::record::ARTIFACT || props.contains_key("checksum") {
         return false;
     }
     let Some((checksum, basis)) = accepted.get(node_id) else {

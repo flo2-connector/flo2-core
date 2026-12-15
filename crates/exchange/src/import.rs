@@ -22,9 +22,9 @@ use serde::Serialize;
 
 use crate::ExchangeError;
 use crate::conversions::{
-    self, AUTHORED_BY, LinkKey, TakenAway, TwinRepairs, authored_roles, declared_refs,
-    edge_rewrite_for, fill_accepted_checksum, named_replacement, normalize_authored_by,
-    retired_node_type_hint, widen_whole_numbers,
+    self, LinkKey, TakenAway, TwinRepairs, authored_roles, declared_refs, edge_rewrite_for,
+    fill_accepted_checksum, named_replacement, normalize_authored_by, retired_node_type_hint,
+    widen_whole_numbers,
 };
 use crate::document::{ExportDocument, READS_AND_WRITES_AS, current_acceptances, is_newer};
 
@@ -130,9 +130,6 @@ pub struct ImportReport {
 
 /// How many records that lost values `removed_from` names.
 pub(crate) const REMOVED_FROM_SHOWN: usize = 5;
-
-/// The step type of a line of reasoning.
-const STEP_TYPE: &str = names::record::INFERENCE;
 
 /// The types whose records make a design: a store holding none of them takes a file's id.
 const HOLDS_A_DESIGN: [&str; 8] = [
@@ -309,7 +306,7 @@ fn in_set_shape(p: &Properties) -> Properties {
 }
 
 fn has_approver(batch: &Batch, id: &str) -> Result<bool, GraphError> {
-    for link in batch.links_out(id, Some(AUTHORED_BY))? {
+    for link in batch.links_out(id, Some(names::link::AUTHORED_BY))? {
         if authored_roles(&link?.properties)
             .iter()
             .any(|r| r == "approver")
@@ -384,7 +381,7 @@ fn reasoning_steps(doc: &ExportDocument, check_only: bool) -> Option<ReasoningSt
     let count = doc
         .nodes
         .iter()
-        .filter(|n| n.node_type == STEP_TYPE)
+        .filter(|n| n.node_type == names::record::INFERENCE)
         .count();
     let stored = if check_only {
         "would be stored"
@@ -394,9 +391,9 @@ fn reasoning_steps(doc: &ExportDocument, check_only: bool) -> Option<ReasoningSt
     (count > 0).then(|| ReasoningSteps {
         count,
         note: format!(
-            "This document holds {count} step(s) of a line of reasoning (records of type {STEP_TYPE}). They \
+            "This document holds {count} step(s) of a line of reasoning (records of type {}). They \
              {stored} as the document holds them. flo2-core stores a line of reasoning and does not \
-             evaluate it: no reply works out whether a record it concludes reads as supported or refuted."
+             evaluate it: no reply works out whether a record it concludes reads as supported or refuted.", names::record::INFERENCE
         ),
     })
 }
@@ -529,7 +526,7 @@ fn walk(
     if options.add_only || options.proposals_only {
         let mut read: HashSet<&str> = HashSet::new();
         for e in &doc.edges {
-            let asked = options.add_only || e.edge_type == AUTHORED_BY;
+            let asked = options.add_only || e.edge_type == names::link::AUTHORED_BY;
             if !asked || existing.type_of(&e.from_id)?.is_none() || !read.insert(e.from_id.as_str())
             {
                 continue;
@@ -728,7 +725,7 @@ fn walk(
             continue;
         };
         let mut props = e.properties.clone();
-        if e.edge_type == AUTHORED_BY {
+        if e.edge_type == names::link::AUTHORED_BY {
             normalize_authored_by(&mut props);
         }
         let rewrite = edge_rewrite_for(&e.edge_type, &ft, &tt);
@@ -778,7 +775,7 @@ fn walk(
                     .map(|l| l.properties)
                     .unwrap_or_default();
                 if options.proposals_only
-                    && edge_type == AUTHORED_BY
+                    && edge_type == names::link::AUTHORED_BY
                     && let Some(why) = approval_more_than_a_proposal(
                         held.map(in_set_shape).as_ref(),
                         &in_set_shape(&stored),
