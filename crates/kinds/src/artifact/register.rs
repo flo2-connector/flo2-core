@@ -18,8 +18,7 @@ use schema::names;
 use serde::{Deserialize, Serialize};
 
 use super::checksums::{
-    ARTIFACT, NOT_MEASURED, canonical_checksum, checksums_agree, set_checksum_basis,
-    stored_checksum,
+    NOT_MEASURED, canonical_checksum, checksums_agree, set_checksum_basis, stored_checksum,
 };
 use crate::Refused;
 use crate::common::fields::{
@@ -134,12 +133,12 @@ pub fn add_artifact(
     nulled: &[String],
 ) -> Result<Added, Refused> {
     let id = args.id.clone();
-    let prior = batch.record(ARTIFACT, &id)?;
+    let prior = batch.record(names::record::ARTIFACT, &id)?;
     let required = required_text(prior.as_ref(), &[("name", args.name.as_deref())]);
-    refuse_nulled_required(ARTIFACT, &["name"], nulled).map_err(Refused::Refusal)?;
+    refuse_nulled_required(names::record::ARTIFACT, &["name"], nulled).map_err(Refused::Refusal)?;
     if !required.missing.is_empty() {
         return Err(Refused::Refusal(required_to_create(
-            ARTIFACT,
+            names::record::ARTIFACT,
             &id,
             &["name"],
         )));
@@ -165,7 +164,7 @@ pub fn add_artifact(
     if let Some(w) = args.waiting {
         set.insert("waiting".into(), Value::Bool(w));
     }
-    check(ARTIFACT, &set)?;
+    check(names::record::ARTIFACT, &set)?;
     if let Some(r) = args.promise_rank {
         if r < 1 {
             return Err(Refused::Refusal(format!(
@@ -187,13 +186,13 @@ pub fn add_artifact(
         }
         set.insert("checksum".into(), Value::String(canonical_checksum(c)));
     }
-    revise_or_create(batch, ARTIFACT, &id, set)?;
+    revise_or_create(batch, names::record::ARTIFACT, &id, set)?;
     let inputs = match args.inputs {
         Some(inputs) => Some(set_inputs(batch, &id, inputs)?),
         None => None,
     };
-    let unset = unset_nulled(batch, ARTIFACT, &id, nulled)?;
-    let record = batch.record(ARTIFACT, &id)?.ok_or_else(|| {
+    let unset = unset_nulled(batch, names::record::ARTIFACT, &id, nulled)?;
+    let record = batch.record(names::record::ARTIFACT, &id)?.ok_or_else(|| {
         Refused::Failure(format!(
             "add_artifact: the Artifact '{id}' was written and is not there"
         ))
@@ -276,7 +275,7 @@ fn set_inputs(
                 checksum_used: None,
                 used_basis: basis,
             }
-        } else if let Some(a) = batch.record(ARTIFACT, &id)? {
+        } else if let Some(a) = batch.record(names::record::ARTIFACT, &id)? {
             if i.value.is_some() || unit.is_some() {
                 return Err(input_refusal(format!(
                     "`{id}` is a kept output: give the `checksum` of the version the record used (or nothing, for \
@@ -291,7 +290,7 @@ fn set_inputs(
             put_text(&mut props, "checksum_used", checksum.as_deref());
             RecordedInput {
                 node_id: id,
-                node_type: ARTIFACT.into(),
+                node_type: names::record::ARTIFACT.into(),
                 input,
                 value_used: None,
                 unit_used: None,
@@ -339,7 +338,7 @@ fn set_inputs(
         batch.delete_link(names::link::DEPENDS_ON, artifact_id, &recorded.node_id)?;
         batch.put_link(
             names::link::DEPENDS_ON,
-            ARTIFACT,
+            names::record::ARTIFACT,
             artifact_id,
             &recorded.node_type,
             &recorded.node_id,
@@ -422,7 +421,7 @@ pub fn link_artifact(
         )));
     }
     let artifact_id = args.artifact_id.clone();
-    let stored = batch.record(ARTIFACT, &artifact_id)?;
+    let stored = batch.record(names::record::ARTIFACT, &artifact_id)?;
     let Some(name) = args
         .name
         .clone()
@@ -506,15 +505,15 @@ pub fn link_artifact(
     );
     put_text(&mut artifact, "location", args.location.as_deref());
     put_text(&mut artifact, "checksum", checksum.as_deref());
-    check(ARTIFACT, &artifact)?;
-    revise_or_create(batch, ARTIFACT, &artifact_id, artifact)?;
+    check(names::record::ARTIFACT, &artifact)?;
+    revise_or_create(batch, names::record::ARTIFACT, &artifact_id, artifact)?;
     let mut yielded = Properties::new();
     put_text(&mut yielded, "action", Some("created"));
     batch.put_link(
         names::link::YIELDED,
         names::record::FRAGMENT,
         &fragment_id,
-        ARTIFACT,
+        names::record::ARTIFACT,
         &artifact_id,
         yielded,
     )?;
@@ -534,7 +533,7 @@ pub fn link_artifact(
         }
         batch.put_link(
             names::link::IMPLEMENTS,
-            ARTIFACT,
+            names::record::ARTIFACT,
             &artifact_id,
             names::record::VERIFICATION,
             &target_id,
@@ -650,7 +649,7 @@ pub fn realizes(
     put_text(&mut props, "conformance", conformance);
     batch.put_link(
         names::link::REALIZES,
-        ARTIFACT,
+        names::record::ARTIFACT,
         artifact_id,
         target_type,
         target_id,
@@ -713,7 +712,7 @@ mod tests {
             (again.completeness.as_str(), again.conformance.as_str()),
             ("stub", "unchecked")
         );
-        let a = b.record(ARTIFACT, "art:a").unwrap().unwrap();
+        let a = b.record(names::record::ARTIFACT, "art:a").unwrap().unwrap();
         assert_eq!(a.properties["status"], Value::String("realized".into()));
         assert!(b.link("YIELDED", "frag:art:a", "art:a").unwrap().is_some());
     }
@@ -738,7 +737,7 @@ mod tests {
         )
         .unwrap();
         assert!(first.replaced_checksum.is_none());
-        let a = b.record(ARTIFACT, "art:a").unwrap().unwrap();
+        let a = b.record(names::record::ARTIFACT, "art:a").unwrap().unwrap();
         assert_eq!(
             a.properties["checksum_basis"],
             Value::String("asserted".into())
@@ -831,7 +830,7 @@ mod tests {
         let (d, _s) = design();
         put(
             &d,
-            ARTIFACT,
+            names::record::ARTIFACT,
             "art:in",
             &[("name", "In"), ("checksum", "sha256:cc")],
         );

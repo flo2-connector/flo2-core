@@ -25,14 +25,6 @@ use graph::{
     Batch, Expect, Fields, GraphError, LinkPut, Reader, Record, Value, WriterFacts, Written,
 };
 
-/// The step's record type.
-pub const STEP: &str = names::record::INFERENCE;
-/// A premise, or an assumption, of a step: premise → step.
-pub const PREMISE_OF: &str = names::link::PREMISE_OF;
-/// A step's one conclusion: step → conclusion.
-pub const CONCLUDES: &str = names::link::CONCLUDES;
-/// An objection, or a supporting or conceding word, between two records.
-pub const CONTRADICTS: &str = names::link::CONTRADICTS;
 /// The statement kind of a route recorded as tried and failing.
 pub(crate) const FAILED_ROUTE: &str = "failed_route";
 
@@ -71,7 +63,7 @@ fn text<'a>(record: &'a Record, key: &str) -> Option<&'a str> {
 /// The one record a step concludes, the least id when a stored design holds more (reflow2's `conclusion_of`).
 fn conclusion_of(reader: &dyn Reader, step: &str) -> Result<Option<String>, GraphError> {
     let mut least: Option<String> = None;
-    for link in reader.links_out(step, Some(CONCLUDES))? {
+    for link in reader.links_out(step, Some(names::link::CONCLUDES))? {
         let to = link?.to;
         if least.as_ref().is_none_or(|l| to < *l) {
             least = Some(to);
@@ -101,7 +93,7 @@ fn support_path(
             return Ok(Some(path));
         }
         let mut next = Vec::new();
-        for link_type in [PREMISE_OF, CONCLUDES] {
+        for link_type in [names::link::PREMISE_OF, names::link::CONCLUDES] {
             for link in reader.links_out(&x, Some(link_type))? {
                 next.push(link?.to);
             }
@@ -136,7 +128,7 @@ pub(crate) fn check_step_link(batch: &Batch, put: &LinkPut<'_>) -> Result<(), Gr
             ),
         ));
     }
-    if link_type == CONCLUDES
+    if link_type == names::link::CONCLUDES
         && let Some(other) = conclusion_of(batch, from)?
     {
         return Err(refused(
@@ -177,9 +169,9 @@ pub(crate) fn check_failed_route_link(batch: &Batch, put: &LinkPut<'_>) -> Resul
         put.link.to.as_str(),
     );
     let (route, as_what) = match link_type {
-        PREMISE_OF => (from, "a premise or an assumption of a step"),
-        CONCLUDES => (to, "the conclusion of a step"),
-        CONTRADICTS => {
+        names::link::PREMISE_OF => (from, "a premise or an assumption of a step"),
+        names::link::CONCLUDES => (to, "the conclusion of a step"),
+        names::link::CONTRADICTS => {
             let alignment = match put.link.properties.get("alignment") {
                 Some(Value::String(a)) => a.as_str(),
                 _ => "opposing",
@@ -217,7 +209,7 @@ pub(crate) fn refresh_step_name(
         return Ok(Vec::new());
     };
     let step = link.to.as_str();
-    let Some(record) = batch.record(STEP, step)? else {
+    let Some(record) = batch.record(names::record::INFERENCE, step)? else {
         return Ok(Vec::new());
     };
     let Some(name) = text(&record, "name").map(str::to_string) else {
@@ -239,7 +231,7 @@ pub(crate) fn refresh_step_name(
         return Ok(Vec::new());
     }
     let mut premises = 0usize;
-    for l in batch.links_in(step, Some(PREMISE_OF))? {
+    for l in batch.links_in(step, Some(names::link::PREMISE_OF))? {
         l?;
         premises += 1;
     }
@@ -247,7 +239,7 @@ pub(crate) fn refresh_step_name(
     if now != name {
         let mut properties = record.properties.clone();
         properties.insert("name".to_string(), Value::String(now));
-        batch.put_record(STEP, step, properties, Expect::Existing)?;
+        batch.put_record(names::record::INFERENCE, step, properties, Expect::Existing)?;
     }
     Ok(Vec::new())
 }
@@ -256,14 +248,14 @@ pub(crate) fn refresh_step_name(
 /// or it is a statement (reflow2's `is_in_a_line_of_reasoning`, with the step itself counted). It reads the record's
 /// own links and properties and scans nothing.
 pub(crate) fn takes_part(reader: &dyn Reader, record: &Record) -> Result<bool, GraphError> {
-    if record.record_type == STEP
+    if record.record_type == names::record::INFERENCE
         || record.properties.contains_key("statement_kind")
         || record.properties.contains_key("taken_as_given")
     {
         return Ok(true);
     }
     if reader
-        .links_out(&record.id, Some(PREMISE_OF))?
+        .links_out(&record.id, Some(names::link::PREMISE_OF))?
         .next()
         .transpose()?
         .is_some()
@@ -272,7 +264,7 @@ pub(crate) fn takes_part(reader: &dyn Reader, record: &Record) -> Result<bool, G
     }
     // Only a step concludes anything (the schema pins the link's source).
     Ok(reader
-        .links_in(&record.id, Some(CONCLUDES))?
+        .links_in(&record.id, Some(names::link::CONCLUDES))?
         .next()
         .transpose()?
         .is_some())

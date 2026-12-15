@@ -23,9 +23,6 @@ use crate::common::keep_prior::{Revision, preserve_prior, revision_of};
 use crate::common::near_match::{self, JudgedDistinct, SearchFirst, as_indexed, keep_the_choice};
 use crate::common::resolve::{Unresolved, resolve};
 
-/// The record type of a constraint.
-pub const CONSTRAINT: &str = names::record::CONSTRAINT;
-
 /// How a constraint's parts add up (reflow2-core's `COMPOSITIONS`).
 pub(crate) const COMPOSITIONS: [&str; 3] = ["sum", "path", "each"];
 
@@ -107,7 +104,8 @@ pub const LOOP_HINT: &str =
 
 fn validation(property: &str, message: String) -> Refused {
     Refused::Refusal(format!(
-        "Validation error on {CONSTRAINT}.{property}: {message}"
+        "Validation error on {}.{property}: {message}",
+        names::record::CONSTRAINT
     ))
 }
 
@@ -190,7 +188,7 @@ pub fn add(
         .filter(|f| *f != "constrains")
         .cloned()
         .collect();
-    let prior = batch.record(CONSTRAINT, &id)?;
+    let prior = batch.record(names::record::CONSTRAINT, &id)?;
     let required = required_text(
         prior.as_ref(),
         &[
@@ -198,12 +196,14 @@ pub fn add(
             ("statement", args.statement.as_deref()),
         ],
     );
-    refuse_nulled_required(CONSTRAINT, &["name", "statement"], &nulled)
+    refuse_nulled_required(names::record::CONSTRAINT, &["name", "statement"], &nulled)
         .map_err(Refused::Refusal)?;
     if !required.missing.is_empty() {
         let missing: Vec<&str> = required.missing.iter().map(String::as_str).collect();
         return Err(Refused::Refusal(required_to_create(
-            CONSTRAINT, &id, &missing,
+            names::record::CONSTRAINT,
+            &id,
+            &missing,
         )));
     }
 
@@ -252,7 +252,7 @@ pub fn add(
     let schema = schema::the_schema();
     for (field, value) in &fields {
         if let Some(v) = value
-            && let Some(refusal) = schema.check_value(CONSTRAINT, field, v)
+            && let Some(refusal) = schema.check_value(names::record::CONSTRAINT, field, v)
         {
             return Err(Refused::Refusal(refusal.to_string()));
         }
@@ -264,7 +264,7 @@ pub fn add(
     ] {
         if let Some(items) = list {
             let names = list_of_names(field, items).map_err(Refused::Refusal)?;
-            if let Some(refusal) = schema.check_value(CONSTRAINT, field, &names) {
+            if let Some(refusal) = schema.check_value(names::record::CONSTRAINT, field, &names) {
                 return Err(Refused::Refusal(refusal.to_string()));
             }
             fields.push((field, Some(names)));
@@ -320,17 +320,17 @@ pub fn add(
     let mut search_first = None;
     let mut rebuilt = Vec::new();
     if prior.is_none() {
-        let new = as_indexed(batch, CONSTRAINT, &id, &set)?;
+        let new = as_indexed(batch, names::record::CONSTRAINT, &id, &set)?;
         let found = near_match::search_first(batch, search, &new, &format!("{name} {statement}"))?;
         search_first = found.found;
         rebuilt = found.rebuilt;
     }
 
-    revise_or_create(batch, CONSTRAINT, &id, set)?;
+    revise_or_create(batch, names::record::CONSTRAINT, &id, set)?;
     let mut drawn = Drawn::default();
     let kept = keep_the_choice(
         batch,
-        CONSTRAINT,
+        names::record::CONSTRAINT,
         &id,
         tool,
         &[],
@@ -338,19 +338,22 @@ pub fn add(
         &mut drawn,
     )?;
     for (t, target_type) in targets {
-        let was_present = draw_constrains(batch, (CONSTRAINT, &id), &target_type, &t)?;
+        let was_present =
+            draw_constrains(batch, (names::record::CONSTRAINT, &id), &target_type, &t)?;
         if was_present {
             drawn.found(&id, names::link::CONSTRAINS, &t.target_id);
         } else {
             drawn.drew(&id, names::link::CONSTRAINS, &t.target_id);
         }
     }
-    let unset = unset_nulled(batch, CONSTRAINT, &id, &nulled)?;
-    let record = batch.record(CONSTRAINT, &id)?.ok_or_else(|| {
-        Refused::Failure(format!(
-            "the Constraint '{id}' was written and is not there"
-        ))
-    })?;
+    let unset = unset_nulled(batch, names::record::CONSTRAINT, &id, &nulled)?;
+    let record = batch
+        .record(names::record::CONSTRAINT, &id)?
+        .ok_or_else(|| {
+            Refused::Failure(format!(
+                "the Constraint '{id}' was written and is not there"
+            ))
+        })?;
     let revision = match &prior {
         Some(prior) => {
             preserve_prior(batch, prior, &record.properties)?;
@@ -408,7 +411,7 @@ mod tests {
         assert_eq!(p["priority"], Value::String("medium".into()));
         // A revise that moves the limit keeps the direction the record has.
         b.change_record(
-            CONSTRAINT,
+            names::record::CONSTRAINT,
             "con:a",
             Properties::from_iter([("direction".to_string(), Value::String("minimum".into()))]),
             &[],
@@ -484,7 +487,11 @@ mod tests {
         assert!(refusal(add(&mut b, &s, a, &[])).starts_with(
             "Validation error on Constraint.composition: `max` is not a composition: `sum`"
         ));
-        assert!(b.record(CONSTRAINT, "con:a").unwrap().is_none());
+        assert!(
+            b.record(names::record::CONSTRAINT, "con:a")
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[test]
@@ -521,7 +528,11 @@ mod tests {
             refusal(add(&mut b, &s, a, &[])),
             "Validation error on Constraint.contribution: must be a finite number, got inf"
         );
-        assert!(b.record(CONSTRAINT, "con:a").unwrap().is_none());
+        assert!(
+            b.record(names::record::CONSTRAINT, "con:a")
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[test]

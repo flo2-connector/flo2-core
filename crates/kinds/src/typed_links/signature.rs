@@ -19,9 +19,6 @@ use schema::names;
 
 use crate::common::owners_word::{list_of_strings, normalize};
 
-/// The author link's type.
-pub const AUTHORED_BY: &str = names::link::AUTHORED_BY;
-
 /// The rule refusing an author link in someone else's name.
 pub const SIGNATURE_RULE: &str = "a signature is the caller's own";
 
@@ -74,7 +71,7 @@ pub(crate) fn check_write(batch: &Batch, put: &LinkPut<'_>) -> Result<(), GraphE
     }
     let after = normalized(put.link.properties.clone());
     let before = batch
-        .link(AUTHORED_BY, from, to)?
+        .link(names::link::AUTHORED_BY, from, to)?
         .map(|l| normalized(l.properties));
     if before.as_ref() == Some(&after) {
         return Ok(());

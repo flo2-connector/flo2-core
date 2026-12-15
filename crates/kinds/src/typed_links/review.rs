@@ -23,7 +23,6 @@ use schema::{PropertyDef, ValueKind};
 use crate::Refused;
 use crate::common::fields::not_found;
 use crate::common::resolve::{Unresolved, resolve};
-use crate::typed_links::RESOURCE;
 
 /// The relations a review may draw (reflow2's `REVIEW_RELATIONS`).
 pub const REVIEW_RELATIONS: [&str; 13] = [
@@ -311,7 +310,7 @@ pub(crate) fn across(
     )?;
     Ok(Relation {
         relation: l.relation,
-        other_type: RESOURCE.to_string(),
+        other_type: names::record::RESOURCE.to_string(),
         other_id: id,
         evidence: l.evidence,
         incoming: l.incoming.unwrap_or(false),

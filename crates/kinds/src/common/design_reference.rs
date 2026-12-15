@@ -8,9 +8,10 @@
 //! and `crates/reflow2-core/src/depends.rs` (`declared_dependencies`).
 
 use graph::{Batch, Expect, GraphError, Properties, Reader as _, Value};
+use schema::names;
 
 use crate::Refused;
-use crate::typed_links::{DESIGN_NODE_REFERENCE, RESOURCE};
+use crate::typed_links::DESIGN_NODE_REFERENCE;
 
 fn validation(on: &str, property: &str, message: impl std::fmt::Display) -> Refused {
     Refused::Refusal(format!("Validation error on {on}.{property}: {message}"))
@@ -24,7 +25,7 @@ fn fingerprint(batch: &Batch, design: &str) -> Result<Option<String>, GraphError
         _ => None,
     };
     for r in batch.records_by_property(
-        RESOURCE,
+        names::record::RESOURCE,
         "resource_type",
         &Value::String("design-dependency".into()),
     )? {
@@ -51,14 +52,14 @@ pub(crate) fn ensure_reference(
     let (design, node_id) = (design.trim(), node_id.trim());
     if design.is_empty() || node_id.is_empty() {
         return Err(validation(
-            RESOURCE,
+            names::record::RESOURCE,
             "other_design",
             "a link into another design needs that design's id and the node's id there",
         ));
     }
     if design == this_design {
         return Err(validation(
-            RESOURCE,
+            names::record::RESOURCE,
             "other_design",
             format!(
                 "'{design}' is THIS design. Link to {node_id} directly, without other_design: a reference stands in \
@@ -69,7 +70,7 @@ pub(crate) fn ensure_reference(
     let id = format!("xref:{design}:{node_id}");
     let fingerprint = fingerprint(batch, design)?;
     let mut props = batch
-        .record(RESOURCE, &id)?
+        .record(names::record::RESOURCE, &id)?
         .map(|r| r.properties)
         .unwrap_or_default();
     let stored_name = match props.get("name") {
@@ -98,6 +99,6 @@ pub(crate) fn ensure_reference(
             props.remove("design_fingerprint_at_link");
         }
     }
-    batch.put_record(RESOURCE, &id, props, Expect::Either)?;
+    batch.put_record(names::record::RESOURCE, &id, props, Expect::Either)?;
     Ok(id)
 }

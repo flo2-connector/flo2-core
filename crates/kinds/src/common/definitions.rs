@@ -16,7 +16,6 @@ use schema::names;
 use views::{NetworkDefinition, Withdrawn};
 
 use crate::common::owners_word::{SETTLING, Settling};
-use crate::decision::{DECISION, OBSOLETES};
 
 /// The definitions handed to `views` when a design is put together (choice V1).
 pub fn view_definitions() -> views::Definitions {
@@ -53,10 +52,10 @@ pub fn search_definitions() -> search::Definitions {
 /// What withdraws a record: an accepted decision's OBSOLETES link.
 pub(crate) fn withdrawn_definition() -> Withdrawn {
     Withdrawn {
-        by_type: DECISION.into(),
+        by_type: names::record::DECISION.into(),
         property: "status".into(),
         value: "accepted".into(),
-        link_type: OBSOLETES.into(),
+        link_type: names::link::OBSOLETES.into(),
     }
 }
 

@@ -22,9 +22,6 @@ use crate::common::owners_word::{list_of_strings, normalize, role_date_key, role
 /// The rule's name.
 pub(crate) const ACTING_RULE: &str = "the acting agent is recorded beside the person";
 
-/// The link from an agent to the person it acts for.
-pub const ACTS_FOR: &str = names::link::ACTS_FOR;
-
 /// How the agent was named, in reflow2's word for a call's own metadata.
 const ROUTE: &str = "request";
 
@@ -109,9 +106,9 @@ pub(crate) fn draw_acts_for(
     agent: &str,
     person: &str,
 ) -> Result<(), GraphError> {
-    if batch.link(ACTS_FOR, agent, person)?.is_none() {
+    if batch.link(names::link::ACTS_FOR, agent, person)?.is_none() {
         batch.put_link(
-            ACTS_FOR,
+            names::link::ACTS_FOR,
             names::record::CONTRIBUTOR,
             agent,
             names::record::CONTRIBUTOR,

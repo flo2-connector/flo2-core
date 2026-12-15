@@ -45,24 +45,18 @@ pub fn send(
     let reference = record_where_it_went(batch, this_design, &args, &sent)?;
     batch.put_link(
         names::link::GOVERNED_BY,
-        crate::typed_links::RESOURCE,
+        names::record::RESOURCE,
         &reference,
-        DECISION,
+        names::record::DECISION,
         &args.node_id,
         Properties::new(),
     )?;
     Ok(sent_reply(&args, reference))
 }
 
-/// The record type of a decision.
-pub const DECISION: &str = names::record::DECISION;
-
 pub mod acknowledge;
 pub mod add;
 pub use add::{AddDecision, DecisionAdded, add, landing_hint};
-
-/// The link an accepted decision withdraws a record with.
-pub const OBSOLETES: &str = names::link::OBSOLETES;
 
 /// Whether an accepted decision has withdrawn the record `id`, as of `view`'s commit.
 pub fn discontinued(views: &Views, view: &View, id: &str) -> Result<bool, ViewsError> {
@@ -126,7 +120,7 @@ pub fn set_status(batch: &mut Batch, args: SetDecisionStatus) -> Result<StatusMo
     let tool = "set_decision_status";
     let id = args.decision_id;
     checked(approver_must_exist(&*batch, args.approver.as_deref(), tool))?;
-    let settles = settling_property(DECISION)
+    let settles = settling_property(names::record::DECISION)
         .is_some_and(|s| s.when.settles(Some(&Value::String(args.status.clone()))));
     let note = gate(
         tool,
@@ -145,7 +139,8 @@ pub fn set_status(batch: &mut Batch, args: SetDecisionStatus) -> Result<StatusMo
                 .into(),
         ));
     }
-    let was_accepted = prior_status(&*batch, DECISION, &id)?.as_deref() == Some("accepted");
+    let was_accepted =
+        prior_status(&*batch, names::record::DECISION, &id)?.as_deref() == Some("accepted");
     if !DECISION_STATUSES.contains(&args.status.as_str()) {
         return Err(Refused::Refusal(format!(
             "Validation error on Decision.status: '{}' is not a Decision status (one of {})",
@@ -153,15 +148,15 @@ pub fn set_status(batch: &mut Batch, args: SetDecisionStatus) -> Result<StatusMo
             DECISION_STATUSES.join(", ")
         )));
     }
-    if batch.record(DECISION, &id)?.is_none() {
-        return Err(Refused::Refusal(not_found(DECISION, &id)));
+    if batch.record(names::record::DECISION, &id)?.is_none() {
+        return Err(Refused::Refusal(not_found(names::record::DECISION, &id)));
     }
     let accepted = args.status == "accepted";
     let mut set = Properties::from_iter([("status".to_string(), Value::String(args.status))]);
-    batch.change_record(DECISION, &id, set.clone(), &[])?;
+    batch.change_record(names::record::DECISION, &id, set.clone(), &[])?;
     checked(sign_as_approver(
         batch,
-        DECISION,
+        names::record::DECISION,
         &id,
         args.approver.as_deref(),
         args.acted_at.as_deref(),
@@ -174,14 +169,14 @@ pub fn set_status(batch: &mut Batch, args: SetDecisionStatus) -> Result<StatusMo
         set.insert("name".into(), Value::String(name.trim().to_string()));
     }
     if !set.is_empty() {
-        batch.change_record(DECISION, &id, set, &[])?;
+        batch.change_record(names::record::DECISION, &id, set, &[])?;
     }
-    let record = batch.record(DECISION, &id)?.ok_or_else(|| {
+    let record = batch.record(names::record::DECISION, &id)?.ok_or_else(|| {
         Refused::Failure(format!("the Decision '{id}' was written and is not there"))
     })?;
     let settled_question_prose = if accepted && !was_accepted {
         let mut hits = governed_open_prose(&*batch, &id)?;
-        if let Some(own) = open_prose(&id, DECISION, &record.properties) {
+        if let Some(own) = open_prose(&id, names::record::DECISION, &record.properties) {
             hits.push(own);
         }
         settled_question_block(&id, hits)
@@ -219,15 +214,15 @@ pub fn set_quality_target(batch: &mut Batch, args: SetQualityTarget) -> Result<R
             QUALITY_TARGETS.join(", ")
         )));
     }
-    if batch.record(DECISION, &id)?.is_none() {
-        return Err(Refused::Refusal(not_found(DECISION, &id)));
+    if batch.record(names::record::DECISION, &id)?.is_none() {
+        return Err(Refused::Refusal(not_found(names::record::DECISION, &id)));
     }
     let set = Properties::from_iter([(
         "quality_target".to_string(),
         Value::String(args.quality_target),
     )]);
-    batch.change_record(DECISION, &id, set, &[])?;
-    batch.record(DECISION, &id)?.ok_or_else(|| {
+    batch.change_record(names::record::DECISION, &id, set, &[])?;
+    batch.record(names::record::DECISION, &id)?.ok_or_else(|| {
         Refused::Failure(format!("the Decision '{id}' was written and is not there"))
     })
 }
@@ -242,7 +237,7 @@ mod tests {
     fn a_decision(d: &Design) {
         put(
             d,
-            DECISION,
+            names::record::DECISION,
             "dec:a",
             &[
                 ("name", "One store holds every design"),
@@ -260,12 +255,15 @@ mod tests {
     }
 
     fn status(d: &Design) -> Option<String> {
-        d.view().record(DECISION, "dec:a").unwrap().and_then(|r| {
-            r.properties
-                .get("status")
-                .and_then(Value::as_str)
-                .map(str::to_string)
-        })
+        d.view()
+            .record(names::record::DECISION, "dec:a")
+            .unwrap()
+            .and_then(|r| {
+                r.properties
+                    .get("status")
+                    .and_then(Value::as_str)
+                    .map(str::to_string)
+            })
     }
 
     #[test]
@@ -332,7 +330,10 @@ mod tests {
             "{words}"
         );
         assert_eq!(
-            b.record(DECISION, "dec:a").unwrap().unwrap().properties["status"],
+            b.record(names::record::DECISION, "dec:a")
+                .unwrap()
+                .unwrap()
+                .properties["status"],
             Value::String("proposed".into())
         );
     }
@@ -350,7 +351,10 @@ mod tests {
              keep the one it has. The status was NOT moved — nothing about this call was written."
         );
         assert_eq!(
-            b.record(DECISION, "dec:a").unwrap().unwrap().properties["status"],
+            b.record(names::record::DECISION, "dec:a")
+                .unwrap()
+                .unwrap()
+                .properties["status"],
             Value::String("proposed".into())
         );
     }
@@ -414,7 +418,7 @@ mod tests {
             "GOVERNED_BY",
             "Requirement",
             "req:a",
-            DECISION,
+            names::record::DECISION,
             "dec:a",
             Properties::new(),
         )

@@ -18,9 +18,6 @@ use graph::{Batch, Properties, Reader, Value};
 use crate::Refused;
 use crate::common::fields::not_found;
 
-/// The record type the spine is made of.
-pub const COMPONENT: &str = names::record::COMPONENT;
-
 /// The ladder a design has when its Project declares none, bottom first (reflow2's `DEFAULT_RUNGS`).
 pub const DEFAULT_RUNGS: [&str; 5] = [
     "component",
@@ -92,7 +89,7 @@ pub fn ladder<R: Reader + ?Sized>(reader: &R) -> Result<Vec<String>, graph::Grap
 /// A Component's declared level, or the bottom of the default ladder (reflow2's `component_level`).
 fn level_of<R: Reader + ?Sized>(reader: &R, id: &str) -> Result<String, Refused> {
     Ok(reader
-        .record(COMPONENT, id)?
+        .record(names::record::COMPONENT, id)?
         .and_then(|r| {
             r.properties
                 .get("level")
@@ -146,13 +143,14 @@ pub fn move_component(batch: &mut Batch, a: MoveComponent) -> Result<Moved, Refu
     let (child_id, new_parent_id) = (a.child_id, a.new_parent_id);
     if child_id == new_parent_id {
         return Err(Refused::Refusal(format!(
-            "Validation error on {COMPONENT}.move_component: '{child_id}' cannot contain itself."
+            "Validation error on {}.move_component: '{child_id}' cannot contain itself.",
+            names::record::COMPONENT
         )));
     }
     for (role, id) in [("child", &child_id), ("new parent", &new_parent_id)] {
-        if batch.record(COMPONENT, id)?.is_none() {
+        if batch.record(names::record::COMPONENT, id)?.is_none() {
             return Err(Refused::Refusal(not_found(
-                &format!("{COMPONENT} ({role})"),
+                &format!("{} ({role})", names::record::COMPONENT),
                 id,
             )));
         }
@@ -178,9 +176,9 @@ pub fn move_component(batch: &mut Batch, a: MoveComponent) -> Result<Moved, Refu
     if !already_there {
         batch.put_link(
             names::link::CONTAINS,
-            COMPONENT,
+            names::record::COMPONENT,
             &new_parent_id,
-            COMPONENT,
+            names::record::COMPONENT,
             &child_id,
             Properties::new(),
         )?;
@@ -238,7 +236,7 @@ mod tests {
         if let Some(level) = level {
             fields.push(("level", level));
         }
-        put(d, COMPONENT, id, &fields);
+        put(d, names::record::COMPONENT, id, &fields);
     }
 
     fn moved(child: &str, parent: &str) -> MoveComponent {
@@ -271,7 +269,7 @@ mod tests {
             "CONTAINS",
             "Project",
             "proj:a",
-            COMPONENT,
+            names::record::COMPONENT,
             "comp:a",
             Properties::new(),
         )

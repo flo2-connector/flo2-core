@@ -24,9 +24,6 @@ use crate::common::fields::{
 use crate::common::prose::{ProseCurrency, prior_status, prose_currency};
 use crate::common::resolve::{Unresolved, resolve};
 
-/// The record type of a check.
-pub const VERIFICATION: &str = names::record::VERIFICATION;
-
 /// One thing a check verifies, for `add_verification`'s `verifies` (reflow2's `VerifyTargetReq`).
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -118,16 +115,17 @@ fn resolved(batch: &Batch, given: Option<&str>, id: &str, field: &str) -> Result
 /// as null.
 pub fn add(batch: &mut Batch, args: AddVerification, nulled: &[String]) -> Result<Added, Refused> {
     let id = args.id.clone();
-    let prior = batch.record(VERIFICATION, &id)?;
+    let prior = batch.record(names::record::VERIFICATION, &id)?;
     let required = required_text(prior.as_ref(), &[("name", args.name.as_deref())]);
     // A finding belongs to a run, and a run has an outcome.
     if args.status.is_none() && (args.findings.is_some() || args.last_run_at.is_some()) {
         return Err(Refused::Refusal(a_run_needs_its_status(prior.as_ref())));
     }
-    refuse_nulled_required(VERIFICATION, &["name"], nulled).map_err(Refused::Refusal)?;
+    refuse_nulled_required(names::record::VERIFICATION, &["name"], nulled)
+        .map_err(Refused::Refusal)?;
     if !required.missing.is_empty() {
         return Err(Refused::Refusal(required_to_create(
-            VERIFICATION,
+            names::record::VERIFICATION,
             &id,
             &["name"],
         )));
@@ -173,7 +171,7 @@ pub fn add(batch: &mut Batch, args: AddVerification, nulled: &[String]) -> Resul
         }
     }
 
-    revise_or_create(batch, VERIFICATION, &id, set)?;
+    revise_or_create(batch, names::record::VERIFICATION, &id, set)?;
     let mut drawn = Drawn::default();
     for (ty, target) in &targets {
         if drawn.classify(&*batch, &id, names::link::VERIFIES, target)? {
@@ -181,17 +179,19 @@ pub fn add(batch: &mut Batch, args: AddVerification, nulled: &[String]) -> Resul
         }
         batch.put_link(
             names::link::VERIFIES,
-            VERIFICATION,
+            names::record::VERIFICATION,
             &id,
             ty,
             target,
             Properties::new(),
         )?;
     }
-    let unset = unset_nulled(batch, VERIFICATION, &id, nulled)?;
-    let record = batch.record(VERIFICATION, &id)?.ok_or_else(|| {
-        Refused::Failure(format!("verification '{id}' vanished after its own create"))
-    })?;
+    let unset = unset_nulled(batch, names::record::VERIFICATION, &id, nulled)?;
+    let record = batch
+        .record(names::record::VERIFICATION, &id)?
+        .ok_or_else(|| {
+            Refused::Failure(format!("verification '{id}' vanished after its own create"))
+        })?;
     Ok(Added {
         record,
         drawn,
@@ -226,9 +226,12 @@ pub struct StatusMoved {
 /// Every other property is kept.
 pub fn set_status(batch: &mut Batch, args: SetVerificationStatus) -> Result<StatusMoved, Refused> {
     let id = args.verification_id;
-    let prior = prior_status(&*batch, VERIFICATION, &id)?;
-    if batch.record(VERIFICATION, &id)?.is_none() {
-        return Err(Refused::Refusal(not_found(VERIFICATION, &id)));
+    let prior = prior_status(&*batch, names::record::VERIFICATION, &id)?;
+    if batch.record(names::record::VERIFICATION, &id)?.is_none() {
+        return Err(Refused::Refusal(not_found(
+            names::record::VERIFICATION,
+            &id,
+        )));
     }
     let mut set = Properties::from_iter([("status".to_string(), Value::String(args.status))]);
     for (field, value) in [
@@ -239,12 +242,14 @@ pub fn set_status(batch: &mut Batch, args: SetVerificationStatus) -> Result<Stat
             set.insert(field.into(), Value::String(v));
         }
     }
-    batch.change_record(VERIFICATION, &id, set, &[])?;
-    let record = batch.record(VERIFICATION, &id)?.ok_or_else(|| {
-        Refused::Failure(format!(
-            "the Verification '{id}' was written and is not there"
-        ))
-    })?;
+    batch.change_record(names::record::VERIFICATION, &id, set, &[])?;
+    let record = batch
+        .record(names::record::VERIFICATION, &id)?
+        .ok_or_else(|| {
+            Refused::Failure(format!(
+                "the Verification '{id}' was written and is not there"
+            ))
+        })?;
     let prose_currency = prose_currency(&record.properties, prior.as_deref());
     Ok(StatusMoved {
         record,

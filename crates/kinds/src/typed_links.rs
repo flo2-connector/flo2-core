@@ -25,9 +25,6 @@ pub mod schedule;
 pub mod signature;
 pub mod spine;
 
-/// The record type a reference is kept as.
-pub const RESOURCE: &str = names::record::RESOURCE;
-
 /// The `resource_type` of a reference to a record in another design.
 pub const DESIGN_NODE_REFERENCE: &str = "design-node-reference";
 
@@ -40,7 +37,7 @@ pub fn reference_target<R: Reader + ?Sized>(
     if !id.starts_with("xref:") {
         return Ok(None);
     }
-    let Some(record) = reader.record(RESOURCE, id)? else {
+    let Some(record) = reader.record(names::record::RESOURCE, id)? else {
         return Ok(None);
     };
     let text = |key: &str| {
@@ -60,19 +57,17 @@ pub fn reference_target<R: Reader + ?Sized>(
 /// Register the unit's rules with `graph`, in a fixed order (interface 4, rule 6). The signature, acting-agent and
 /// reasoning-link rules run on an import too (choice X2); the step's name and the read note do not concern one.
 pub fn register(design: &Design) -> Result<(), GraphError> {
-    use reasoning::{CONCLUDES, CONTRADICTS, PREMISE_OF};
-    use signature::AUTHORED_BY;
     design.register_rule(
         Rule::before_link_put(
             signature::SIGNATURE_RULE,
-            Scope::of(AUTHORED_BY),
+            Scope::of(names::link::AUTHORED_BY),
             signature::check_write,
         )
         .on_import_too(),
     )?;
     design.register_rule(Rule::before_link_delete(
         signature::REMOVAL_RULE,
-        Scope::of(AUTHORED_BY),
+        Scope::of(names::link::AUTHORED_BY),
         signature::check_removal,
     ))?;
     design.register_rule(Rule::before_link_delete(
@@ -90,12 +85,12 @@ pub fn register(design: &Design) -> Result<(), GraphError> {
     design.register_rule(
         Rule::after_write(
             acting::ACTING_RULE,
-            Scope::of(AUTHORED_BY),
+            Scope::of(names::link::AUTHORED_BY),
             acting::record_the_agent,
         )
         .on_import_too(),
     )?;
-    for link_type in [PREMISE_OF, CONCLUDES] {
+    for link_type in [names::link::PREMISE_OF, names::link::CONCLUDES] {
         design.register_rule(
             Rule::before_link_put(
                 format!(
@@ -107,7 +102,11 @@ pub fn register(design: &Design) -> Result<(), GraphError> {
             .on_import_too(),
         )?;
     }
-    for link_type in [PREMISE_OF, CONCLUDES, CONTRADICTS] {
+    for link_type in [
+        names::link::PREMISE_OF,
+        names::link::CONCLUDES,
+        names::link::CONTRADICTS,
+    ] {
         design.register_rule(
             Rule::before_link_put(
                 format!("a failed route supports nothing ({link_type})"),
@@ -119,7 +118,7 @@ pub fn register(design: &Design) -> Result<(), GraphError> {
     }
     design.register_rule(Rule::after_write(
         "a step's generated name follows its premises",
-        Scope::of(PREMISE_OF),
+        Scope::of(names::link::PREMISE_OF),
         reasoning::refresh_step_name,
     ))?;
     design.register_rule(Rule::when_read(
@@ -132,8 +131,7 @@ pub fn register(design: &Design) -> Result<(), GraphError> {
 
 #[cfg(test)]
 mod tests {
-    use super::reasoning::{CONCLUDES, CONTRADICTS, NOTE, NOTE_FIELD, PREMISE_OF};
-    use super::signature::AUTHORED_BY;
+    use super::reasoning::{NOTE, NOTE_FIELD};
     use super::*;
     use graph::{Batch, Established, Expect, GraphError, Properties, WriterFacts};
     use std::time::Duration;
@@ -206,9 +204,27 @@ mod tests {
         )
         .unwrap();
         for (link, from_type, from, to_type, to) in [
-            (PREMISE_OF, "Requirement", "st:p", "Inference", "inf:s"),
-            (PREMISE_OF, "Requirement", "st:q", "Inference", "inf:s"),
-            (CONCLUDES, "Inference", "inf:s", "Requirement", "st:c"),
+            (
+                names::link::PREMISE_OF,
+                "Requirement",
+                "st:p",
+                "Inference",
+                "inf:s",
+            ),
+            (
+                names::link::PREMISE_OF,
+                "Requirement",
+                "st:q",
+                "Inference",
+                "inf:s",
+            ),
+            (
+                names::link::CONCLUDES,
+                "Inference",
+                "inf:s",
+                "Requirement",
+                "st:c",
+            ),
         ] {
             b.put_link(link, from_type, from, to_type, to, Properties::new())
                 .unwrap();
@@ -228,7 +244,7 @@ mod tests {
         properties: Properties,
     ) -> Result<(), GraphError> {
         b.put_link(
-            AUTHORED_BY,
+            names::link::AUTHORED_BY,
             "Requirement",
             from,
             "Contributor",
@@ -282,18 +298,24 @@ mod tests {
 
         let mut b = batch(&d, gateway());
         assert_eq!(
-            words(b.delete_link(AUTHORED_BY, "req:a", "who:bob")),
+            words(b.delete_link(names::link::AUTHORED_BY, "req:a", "who:bob")),
             "Validation error on AUTHORED_BY.to_id: REFUSED, and nothing was written: this call is who:ann's (the \
              trusted gateway named them on this call in _meta[\"reflow2/writes_for\"]), and it would REMOVE \
              who:bob's AUTHORED_BY on 'req:a' (author). On a server that establishes who is calling, a signature is \
              the signer's own to write and to withdraw: who:bob withdraws it through their own sign-in. Your own \
              AUTHORED_BY (who:ann) is yours to remove."
         );
-        assert!(b.delete_link(AUTHORED_BY, "req:a", "who:ann").unwrap());
+        assert!(
+            b.delete_link(names::link::AUTHORED_BY, "req:a", "who:ann")
+                .unwrap()
+        );
         b.commit().unwrap();
         // With nobody named, nothing is checked either.
         let mut b = batch(&d, WriterFacts::nobody("a test"));
-        assert!(b.delete_link(AUTHORED_BY, "req:a", "who:bob").unwrap());
+        assert!(
+            b.delete_link(names::link::AUTHORED_BY, "req:a", "who:bob")
+                .unwrap()
+        );
         b.commit().unwrap();
     }
 
@@ -306,13 +328,16 @@ mod tests {
         sign(&mut b, "req:a", "who:ann", first).unwrap();
         b.commit().unwrap();
         let v = d.view();
-        let link = v.link(AUTHORED_BY, "req:a", "who:ann").unwrap().unwrap();
+        let link = v
+            .link(names::link::AUTHORED_BY, "req:a", "who:ann")
+            .unwrap()
+            .unwrap();
         assert_eq!(
             link.properties.get("authored_via"),
             Some(&roles(&["who:bot"]))
         );
         let acts = v
-            .link(acting::ACTS_FOR, "who:bot", "who:ann")
+            .link(names::link::ACTS_FOR, "who:bot", "who:ann")
             .unwrap()
             .unwrap();
         assert_eq!(
@@ -327,7 +352,10 @@ mod tests {
         sign(&mut b, "req:a", "who:ann", both).unwrap();
         b.commit().unwrap();
         let v = d.view();
-        let link = v.link(AUTHORED_BY, "req:a", "who:ann").unwrap().unwrap();
+        let link = v
+            .link(names::link::AUTHORED_BY, "req:a", "who:ann")
+            .unwrap()
+            .unwrap();
         assert_eq!(
             link.properties.get("authored_via"),
             Some(&roles(&["who:bot"]))
@@ -337,7 +365,7 @@ mod tests {
             Some(&roles(&["who:bot2"]))
         );
         assert!(
-            v.link(acting::ACTS_FOR, "who:bot2", "who:ann")
+            v.link(names::link::ACTS_FOR, "who:bot2", "who:ann")
                 .unwrap()
                 .is_some()
         );
@@ -349,20 +377,23 @@ mod tests {
         let mut b = batch(&d, facts(Established::Gateway, "who:bob", Some("who:bot2")));
         let stored = d
             .view()
-            .link(AUTHORED_BY, "req:a", "who:bob")
+            .link(names::link::AUTHORED_BY, "req:a", "who:bob")
             .unwrap()
             .unwrap()
             .properties;
         sign(&mut b, "req:a", "who:bob", stored).unwrap();
         b.commit().unwrap();
         let v = d.view();
-        let link = v.link(AUTHORED_BY, "req:a", "who:bob").unwrap().unwrap();
+        let link = v
+            .link(names::link::AUTHORED_BY, "req:a", "who:bob")
+            .unwrap()
+            .unwrap();
         assert_eq!(
             link.properties.get("authored_via"),
             Some(&roles(&["who:bot"]))
         );
         assert!(
-            v.link(acting::ACTS_FOR, "who:bot2", "who:bob")
+            v.link(names::link::ACTS_FOR, "who:bot2", "who:bob")
                 .unwrap()
                 .is_none()
         );
@@ -377,12 +408,18 @@ mod tests {
                 .map(|_| ())
         };
         assert_eq!(
-            words(link(CONCLUDES, "Inference", "inf:s", "Requirement", "st:d")),
+            words(link(
+                names::link::CONCLUDES,
+                "Inference",
+                "inf:s",
+                "Requirement",
+                "st:d"
+            )),
             "Validation error on edge CONCLUDES.endpoints: 'inf:s' already concludes 'st:c'. One Inference \
              concludes exactly one node; to support 'st:d' too, record a second step"
         );
         let circle = words(link(
-            PREMISE_OF,
+            names::link::PREMISE_OF,
             "Requirement",
             "st:c",
             "Inference",
@@ -396,7 +433,14 @@ mod tests {
             "{circle}"
         );
         // A link already stored is written again.
-        link(PREMISE_OF, "Requirement", "st:p", "Inference", "inf:s").unwrap();
+        link(
+            names::link::PREMISE_OF,
+            "Requirement",
+            "st:p",
+            "Inference",
+            "inf:s",
+        )
+        .unwrap();
         b.discard();
     }
 
@@ -405,7 +449,7 @@ mod tests {
         let d = design();
         let mut b = batch(&d, WriterFacts::nobody("a test"));
         let premise = words(b.put_link(
-            PREMISE_OF,
+            names::link::PREMISE_OF,
             "Requirement",
             "st:f",
             "Inference",
@@ -424,7 +468,7 @@ mod tests {
             "{premise}"
         );
         let objection = words(b.put_link(
-            CONTRADICTS,
+            names::link::CONTRADICTS,
             "Requirement",
             "st:f",
             "Requirement",
@@ -437,7 +481,7 @@ mod tests {
         );
         // As corroboration it is allowed.
         b.put_link(
-            CONTRADICTS,
+            names::link::CONTRADICTS,
             "Requirement",
             "st:f",
             "Requirement",
@@ -452,11 +496,14 @@ mod tests {
     fn a_steps_generated_name_follows_its_premises_when_one_is_taken_away() {
         let d = design();
         let mut b = batch(&d, WriterFacts::nobody("a test"));
-        assert!(b.delete_link(PREMISE_OF, "st:q", "inf:s").unwrap());
+        assert!(
+            b.delete_link(names::link::PREMISE_OF, "st:q", "inf:s")
+                .unwrap()
+        );
         b.commit().unwrap();
         let name = |d: &Design| {
             d.view()
-                .record(reasoning::STEP, "inf:s")
+                .record(names::record::INFERENCE, "inf:s")
                 .unwrap()
                 .unwrap()
                 .properties["name"]
@@ -469,14 +516,14 @@ mod tests {
         // A name somebody wrote is theirs, and is kept.
         let mut b = batch(&d, WriterFacts::nobody("a test"));
         b.put_record(
-            reasoning::STEP,
+            names::record::INFERENCE,
             "inf:s",
             text(&[("name", "Modus ponens on the pump"), ("rule", "all")]),
             Expect::Existing,
         )
         .unwrap();
         b.put_link(
-            PREMISE_OF,
+            names::link::PREMISE_OF,
             "Requirement",
             "st:q",
             "Inference",
@@ -486,7 +533,10 @@ mod tests {
         .unwrap();
         b.commit().unwrap();
         let mut b = batch(&d, WriterFacts::nobody("a test"));
-        assert!(b.delete_link(PREMISE_OF, "st:q", "inf:s").unwrap());
+        assert!(
+            b.delete_link(names::link::PREMISE_OF, "st:q", "inf:s")
+                .unwrap()
+        );
         b.commit().unwrap();
         assert_eq!(name(&d), Value::String("Modus ponens on the pump".into()));
     }
@@ -499,7 +549,7 @@ mod tests {
         for (record_type, id) in [
             ("Requirement", "st:c"),
             ("Requirement", "st:p"),
-            (reasoning::STEP, "inf:s"),
+            (names::record::INFERENCE, "inf:s"),
         ] {
             let reading = v.reading(record_type, id).unwrap().unwrap();
             assert_eq!(reading.fields, note, "{id}");

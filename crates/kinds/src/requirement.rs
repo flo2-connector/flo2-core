@@ -37,9 +37,6 @@ use crate::common::owners_word::{
 
 pub mod handoff;
 
-/// The record type this unit writes.
-pub const REQUIREMENT: &str = names::record::REQUIREMENT;
-
 /// The status a requirement lands at, and the one status that settles nothing.
 pub(crate) const LANDING_STATUS: &str = "proposed";
 
@@ -242,7 +239,8 @@ pub fn add(
 ) -> Result<Added, Refused> {
     let tool = "add_requirement";
     let id = args.id.clone();
-    status_must_be_known(tool, REQUIREMENT, args.status.as_deref()).map_err(Refused::Refusal)?;
+    status_must_be_known(tool, names::record::REQUIREMENT, args.status.as_deref())
+        .map_err(Refused::Refusal)?;
     let not_drawn = approver_has_a_status_to_sign(
         args.status.as_deref(),
         args.approver.as_deref(),
@@ -258,7 +256,7 @@ pub fn add(
     )
     .map_err(Refused::Refusal)?;
     checked(approver_must_exist(&*batch, args.approver.as_deref(), tool))?;
-    let prior = batch.record(REQUIREMENT, &id)?;
+    let prior = batch.record(names::record::REQUIREMENT, &id)?;
     checked(failed_route_fields_must_fit(&*batch, &args, prior.as_ref()))?;
     let required = required_text(
         prior.as_ref(),
@@ -267,12 +265,12 @@ pub fn add(
             ("statement", args.statement.as_deref()),
         ],
     );
-    refuse_nulled_required(REQUIREMENT, &["name", "statement"], nulled)
+    refuse_nulled_required(names::record::REQUIREMENT, &["name", "statement"], nulled)
         .map_err(Refused::Refusal)?;
     if !required.missing.is_empty() {
         let missing: Vec<&str> = required.missing.iter().map(String::as_str).collect();
         return Err(Refused::Refusal(required_to_create(
-            REQUIREMENT,
+            names::record::REQUIREMENT,
             &id,
             &missing,
         )));
@@ -281,7 +279,7 @@ pub fn add(
     let distinct_from = args.distinct_from.clone().unwrap_or_default();
     checked(check_replaces(
         &*batch,
-        REQUIREMENT,
+        names::record::REQUIREMENT,
         &id,
         &replaces,
         &distinct_from,
@@ -314,14 +312,14 @@ pub fn add(
             ("name".to_string(), Value::String(name.clone())),
             ("statement".to_string(), Value::String(statement.clone())),
         ]);
-        let new = as_indexed(batch, REQUIREMENT, &id, &scored)?;
+        let new = as_indexed(batch, names::record::REQUIREMENT, &id, &scored)?;
         let found = near_match::search_first(batch, search, &new, &format!("{name} {statement}"))?;
         refuse_unless_deliberate(
             found.found.as_ref(),
             &distinct_from,
             &replaces,
             &id,
-            REQUIREMENT,
+            names::record::REQUIREMENT,
             args.statement_kind.is_some(),
             &[],
         )
@@ -366,11 +364,11 @@ pub fn add(
     for (field, value) in lists {
         set.insert(field.into(), value);
     }
-    revise_or_create(batch, REQUIREMENT, &id, set)?;
+    revise_or_create(batch, names::record::REQUIREMENT, &id, set)?;
     if not_drawn.is_none() {
         checked(sign_as_approver(
             batch,
-            REQUIREMENT,
+            names::record::REQUIREMENT,
             &id,
             args.approver.as_deref(),
             args.acted_at.as_deref(),
@@ -379,19 +377,21 @@ pub fn add(
     let mut drawn = Drawn::default();
     let kept = keep_the_choice(
         batch,
-        REQUIREMENT,
+        names::record::REQUIREMENT,
         &id,
         tool,
         &replaces,
         args.distinct_from.as_deref(),
         &mut drawn,
     )?;
-    let unset = unset_nulled(batch, REQUIREMENT, &id, nulled)?;
-    let record = batch.record(REQUIREMENT, &id)?.ok_or_else(|| {
-        Refused::Failure(format!(
-            "the Requirement '{id}' was written and is not there"
-        ))
-    })?;
+    let unset = unset_nulled(batch, names::record::REQUIREMENT, &id, nulled)?;
+    let record = batch
+        .record(names::record::REQUIREMENT, &id)?
+        .ok_or_else(|| {
+            Refused::Failure(format!(
+                "the Requirement '{id}' was written and is not there"
+            ))
+        })?;
     let revision = match &prior {
         Some(prior) => {
             preserve_prior(batch, prior, &record.properties)?;
@@ -449,23 +449,25 @@ pub fn set_status(batch: &mut Batch, args: SetRequirementStatus) -> Result<Statu
         Unsigned::RecordedWithNote,
     )
     .map_err(Refused::Refusal)?;
-    if batch.record(REQUIREMENT, &id)?.is_none() {
-        return Err(Refused::Refusal(not_found(REQUIREMENT, &id)));
+    if batch.record(names::record::REQUIREMENT, &id)?.is_none() {
+        return Err(Refused::Refusal(not_found(names::record::REQUIREMENT, &id)));
     }
     let set = Properties::from_iter([("status".to_string(), Value::String(args.status))]);
-    batch.change_record(REQUIREMENT, &id, set, &[])?;
+    batch.change_record(names::record::REQUIREMENT, &id, set, &[])?;
     checked(sign_as_approver(
         batch,
-        REQUIREMENT,
+        names::record::REQUIREMENT,
         &id,
         args.approver.as_deref(),
         args.acted_at.as_deref(),
     ))?;
-    let record = batch.record(REQUIREMENT, &id)?.ok_or_else(|| {
-        Refused::Failure(format!(
-            "the Requirement '{id}' was written and is not there"
-        ))
-    })?;
+    let record = batch
+        .record(names::record::REQUIREMENT, &id)?
+        .ok_or_else(|| {
+            Refused::Failure(format!(
+                "the Requirement '{id}' was written and is not there"
+            ))
+        })?;
     Ok(StatusMoved {
         record,
         carries_nobodys_name: note,
@@ -495,16 +497,18 @@ pub fn set_lineage(batch: &mut Batch, args: SetRequirementLineage) -> Result<Rec
             LINEAGES.join(", ")
         )));
     }
-    if batch.record(REQUIREMENT, &id)?.is_none() {
-        return Err(Refused::Refusal(not_found(REQUIREMENT, &id)));
+    if batch.record(names::record::REQUIREMENT, &id)?.is_none() {
+        return Err(Refused::Refusal(not_found(names::record::REQUIREMENT, &id)));
     }
     let set = Properties::from_iter([("lineage".to_string(), Value::String(args.lineage))]);
-    batch.change_record(REQUIREMENT, &id, set, &[])?;
-    batch.record(REQUIREMENT, &id)?.ok_or_else(|| {
-        Refused::Failure(format!(
-            "the Requirement '{id}' was written and is not there"
-        ))
-    })
+    batch.change_record(names::record::REQUIREMENT, &id, set, &[])?;
+    batch
+        .record(names::record::REQUIREMENT, &id)?
+        .ok_or_else(|| {
+            Refused::Failure(format!(
+                "the Requirement '{id}' was written and is not there"
+            ))
+        })
 }
 
 #[cfg(test)]
@@ -546,7 +550,12 @@ mod tests {
         assert_eq!(p["lineage"], Value::String("original".into()));
         assert_eq!(p["provenance"], Value::String("authored".into()));
         assert!(added.revision.is_none());
-        assert!(d.view().record(REQUIREMENT, "req:a").unwrap().is_some());
+        assert!(
+            d.view()
+                .record(names::record::REQUIREMENT, "req:a")
+                .unwrap()
+                .is_some()
+        );
     }
 
     #[test]
@@ -559,7 +568,11 @@ mod tests {
         assert!(words.starts_with(
             "`name` is required to CREATE Requirement 'req:a', and no such node exists yet"
         ));
-        assert!(b.record(REQUIREMENT, "req:a").unwrap().is_none());
+        assert!(
+            b.record(names::record::REQUIREMENT, "req:a")
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[test]
@@ -722,7 +735,10 @@ mod tests {
             changed.properties["action"],
             Value::String("removed".into())
         );
-        let old = b.record(REQUIREMENT, "req:old").unwrap().unwrap();
+        let old = b
+            .record(names::record::REQUIREMENT, "req:old")
+            .unwrap()
+            .unwrap();
         assert_eq!(old.properties["status"], Value::String("proposed".into()));
 
         let words = refusal(add(

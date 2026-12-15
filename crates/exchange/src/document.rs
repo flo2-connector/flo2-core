@@ -24,11 +24,6 @@ use sha2::{Digest, Sha256};
 // refused without `accept_newer`; with 0.105.0 the two programs' files of one design stay byte-equal.
 pub const READS_AND_WRITES_AS: &str = "0.105.0";
 
-/// The record type of an artifact, whose checksum an export may leave out.
-pub(crate) const ARTIFACT: &str = names::record::ARTIFACT;
-/// The link type that carries an accepted checksum.
-pub const CHANGED: &str = names::link::CHANGED;
-
 /// The key of [`ARTIFACT_CHECKSUMS_NOTE`] in `reading_notes`.
 pub(crate) const ARTIFACT_CHECKSUMS_NOTE_KEY: &str = "artifact_checksums";
 
@@ -409,7 +404,7 @@ impl ExportDocument {
     pub(crate) fn note_what_the_records_leave_out(&mut self) {
         let current = current_acceptances(&self.edges);
         let left_off = self.nodes.iter().any(|n| {
-            n.node_type == ARTIFACT
+            n.node_type == names::record::ARTIFACT
                 && current.contains_key(&n.node_id)
                 && !n.properties.contains_key("checksum")
         });
@@ -430,7 +425,7 @@ pub(crate) fn current_acceptances(
     edges: &[ExportedEdge],
 ) -> BTreeMap<String, (String, Option<String>)> {
     let mut best: BTreeMap<String, (i64, &str, String, Option<String>)> = BTreeMap::new();
-    for e in edges.iter().filter(|e| e.edge_type == CHANGED) {
+    for e in edges.iter().filter(|e| e.edge_type == names::link::CHANGED) {
         let Some(checksum) = e.properties.get("checksum_after").and_then(Value::as_str) else {
             continue;
         };
@@ -542,7 +537,7 @@ mod tests {
     #[test]
     fn the_current_acceptance_is_the_highest_sequence_ties_to_the_smaller_change() {
         let changed = |from: &str, seq: i64, sum: &str| ExportedEdge {
-            edge_type: CHANGED.into(),
+            edge_type: names::link::CHANGED.into(),
             from_id: from.into(),
             properties: props! {"accepted_seq" => seq, "checksum_after" => sum},
             to_id: "art:a".into(),

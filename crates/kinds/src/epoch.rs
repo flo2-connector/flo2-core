@@ -20,12 +20,6 @@ use crate::common::fields::{
 
 pub mod includes_all;
 
-/// The record type of an epoch.
-pub(crate) const EPOCH: &str = names::record::DESIGN_EPOCH;
-
-/// The record type of a release.
-pub const RELEASE: &str = names::record::RELEASE;
-
 /// The kinds of epoch, in reflow2's order (`EpochType`).
 pub(crate) const EPOCH_TYPES: &[&str] = &[
     "baseline",
@@ -88,12 +82,16 @@ fn validation(record_type: &str, property: &str, message: String) -> Refused {
 /// place it (`refuse_without_a_sequence_hint`). Every epoch is read, and only here: one of the whole-type reads
 /// detailed design 6 allows (choice K4).
 fn refuse_without_a_sequence(batch: &Batch, args: &AddEpoch) -> Result<(), Refused> {
-    if args.sequence.is_some() || batch.record(EPOCH, &args.id)?.is_some() {
+    if args.sequence.is_some()
+        || batch
+            .record(names::record::DESIGN_EPOCH, &args.id)?
+            .is_some()
+    {
         return Ok(());
     }
     let mut count = 0usize;
     let mut max: Option<i64> = None;
-    for epoch in batch.records_of_type(EPOCH)? {
+    for epoch in batch.records_of_type(names::record::DESIGN_EPOCH)? {
         let epoch = epoch?;
         count += 1;
         if let Some(s) = epoch.properties.get("sequence").and_then(Value::as_i64) {
@@ -141,7 +139,7 @@ fn refuse_without_a_sequence(batch: &Batch, args: &AddEpoch) -> Result<(), Refus
 pub(crate) fn status_move(epoch_id: &str, was: &str, to: &str) -> Result<bool, Refused> {
     if is_closed_status(to) {
         return Err(validation(
-            EPOCH,
+            names::record::DESIGN_EPOCH,
             "status",
             format!(
                 "'{to}' closes an increment without it arriving, and flo2-core does not close an increment without \
@@ -153,7 +151,7 @@ pub(crate) fn status_move(epoch_id: &str, was: &str, to: &str) -> Result<bool, R
     }
     if !matches!(to, "planned" | "arrived") {
         return Err(validation(
-            EPOCH,
+            names::record::DESIGN_EPOCH,
             "status",
             format!(
                 "'{to}' is not an epoch status this call sets (planned, arrived). `planned` is a claim about a \
@@ -164,7 +162,7 @@ pub(crate) fn status_move(epoch_id: &str, was: &str, to: &str) -> Result<bool, R
     }
     if to == "arrived" && matches!(was, "dropped" | "superseded") {
         return Err(validation(
-            EPOCH,
+            names::record::DESIGN_EPOCH,
             "status",
             format!(
                 "'{epoch_id}' was closed as `{was}`, and what was unfinished in it was moved or dropped then. To \
@@ -205,7 +203,7 @@ pub fn add(
     }
     refuse_without_a_sequence(batch, &args)?;
     let id = args.id.clone();
-    let prior = batch.record(EPOCH, &id)?;
+    let prior = batch.record(names::record::DESIGN_EPOCH, &id)?;
     let required = required_text(
         prior.as_ref(),
         &[
@@ -223,10 +221,18 @@ pub fn add(
     if sequence.is_none() {
         missing.push("sequence");
     }
-    refuse_nulled_required(EPOCH, &["epoch_type", "name", "sequence"], nulled)
-        .map_err(Refused::Refusal)?;
+    refuse_nulled_required(
+        names::record::DESIGN_EPOCH,
+        &["epoch_type", "name", "sequence"],
+        nulled,
+    )
+    .map_err(Refused::Refusal)?;
     if !missing.is_empty() {
-        return Err(Refused::Refusal(required_to_create(EPOCH, &id, &missing)));
+        return Err(Refused::Refusal(required_to_create(
+            names::record::DESIGN_EPOCH,
+            &id,
+            &missing,
+        )));
     }
     let epoch_type = required.get("epoch_type").to_string();
     parse_enum(&epoch_type, "epoch type", EPOCH_TYPES).map_err(Refused::Refusal)?;
@@ -281,16 +287,16 @@ pub fn add(
     }
     let schema = schema::the_schema();
     for (field, v) in &set {
-        if let Some(refusal) = schema.check_value(EPOCH, field, v) {
+        if let Some(refusal) = schema.check_value(names::record::DESIGN_EPOCH, field, v) {
             return Err(Refused::Refusal(refusal.to_string()));
         }
     }
-    revise_or_create(batch, EPOCH, &id, set)?;
+    revise_or_create(batch, names::record::DESIGN_EPOCH, &id, set)?;
     if !clear.is_empty() {
-        batch.change_record(EPOCH, &id, Properties::new(), &clear)?;
+        batch.change_record(names::record::DESIGN_EPOCH, &id, Properties::new(), &clear)?;
     }
-    let unset = unset_nulled(batch, EPOCH, &id, nulled)?;
-    written(batch, EPOCH, &id, unset, tool)
+    let unset = unset_nulled(batch, names::record::DESIGN_EPOCH, &id, nulled)?;
+    written(batch, names::record::DESIGN_EPOCH, &id, unset, tool)
 }
 
 fn written(
@@ -339,12 +345,12 @@ pub fn add_release(
     nulled: &[String],
 ) -> Result<Written, Refused> {
     let id = args.id.clone();
-    let prior = batch.record(RELEASE, &id)?;
+    let prior = batch.record(names::record::RELEASE, &id)?;
     let required = required_text(prior.as_ref(), &[("name", args.name.as_deref())]);
-    refuse_nulled_required(RELEASE, &["name"], nulled).map_err(Refused::Refusal)?;
+    refuse_nulled_required(names::record::RELEASE, &["name"], nulled).map_err(Refused::Refusal)?;
     if !required.missing.is_empty() {
         return Err(Refused::Refusal(required_to_create(
-            RELEASE,
+            names::record::RELEASE,
             &id,
             &["name"],
         )));
@@ -363,13 +369,13 @@ pub fn add_release(
     }
     let schema = schema::the_schema();
     for (field, v) in &set {
-        if let Some(refusal) = schema.check_value(RELEASE, field, v) {
+        if let Some(refusal) = schema.check_value(names::record::RELEASE, field, v) {
             return Err(Refused::Refusal(refusal.to_string()));
         }
     }
-    revise_or_create(batch, RELEASE, &id, set)?;
-    let unset = unset_nulled(batch, RELEASE, &id, nulled)?;
-    written(batch, RELEASE, &id, unset, "add_release")
+    revise_or_create(batch, names::record::RELEASE, &id, set)?;
+    let unset = unset_nulled(batch, names::record::RELEASE, &id, nulled)?;
+    written(batch, names::record::RELEASE, &id, unset, "add_release")
 }
 
 #[cfg(test)]
@@ -388,7 +394,7 @@ mod tests {
     }
 
     fn status(b: &Batch, id: &str) -> Option<String> {
-        b.record(EPOCH, id)
+        b.record(names::record::DESIGN_EPOCH, id)
             .unwrap()
             .unwrap()
             .properties
@@ -434,7 +440,7 @@ mod tests {
         let mut b = batch(&d);
         add(&mut b, epoch("epoch:a", Some(10)), &[], true).unwrap();
         b.change_record(
-            EPOCH,
+            names::record::DESIGN_EPOCH,
             "epoch:a",
             Properties::from_iter([
                 ("status".to_string(), Value::String("dropped".into())),

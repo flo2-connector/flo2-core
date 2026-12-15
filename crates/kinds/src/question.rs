@@ -25,12 +25,6 @@ use crate::common::resolve::{Unresolved, first_type_holding, resolve};
 use crate::typed_links::acting::draw_acts_for;
 use crate::typed_links::link_tools::{Answers, answers};
 
-/// The record type of a question.
-pub const QUESTION: &str = names::record::QUESTION;
-
-/// The link from a question to what it asks about.
-pub const ASKS_ABOUT: &str = names::link::ASKS_ABOUT;
-
 /// The note on each `ASKS_ABOUT` link a question of the asker's own draws.
 const ABOUT_NOTE: &str = "what the asker's own question is about";
 
@@ -108,7 +102,8 @@ pub struct Answered {
 
 fn invalid(property: &str, message: String) -> Refused {
     Refused::Refusal(format!(
-        "Validation error on {QUESTION}.{property}: {message}"
+        "Validation error on {}.{property}: {message}",
+        names::record::QUESTION
     ))
 }
 
@@ -154,10 +149,10 @@ pub fn asked_question_id(gap_id: &str) -> String {
 /// (reflow2's `resolve_question_id`).
 pub(crate) fn question_named(batch: &Batch, id: &str) -> Result<Option<String>, Refused> {
     let derived = asked_question_id(id);
-    if batch.record(QUESTION, &derived)?.is_some() {
+    if batch.record(names::record::QUESTION, &derived)?.is_some() {
         return Ok(Some(derived));
     }
-    if batch.record(QUESTION, id)?.is_some() {
+    if batch.record(names::record::QUESTION, id)?.is_some() {
         return Ok(Some(id.to_string()));
     }
     Ok(None)
@@ -166,7 +161,7 @@ pub(crate) fn question_named(batch: &Batch, id: &str) -> Result<Option<String>, 
 /// Every question's id, in id order (reflow2's `known_question_ids`).
 pub(crate) fn known_question_ids(batch: &Batch) -> Result<Vec<String>, Refused> {
     let mut ids = Vec::new();
-    for record in batch.records_of_type(QUESTION)? {
+    for record in batch.records_of_type(names::record::QUESTION)? {
         ids.push(record?.id);
     }
     Ok(ids)
@@ -189,7 +184,11 @@ fn no_such_question(batch: &Batch, id: &str) -> Result<Refused, Refused> {
 /// `next_batch_position`), read by `batch`, an indexed property.
 fn next_batch_position(batch: &Batch, name: &str) -> Result<i64, Refused> {
     let mut highest = 0;
-    for record in batch.records_by_property(QUESTION, "batch", &Value::String(name.to_string()))? {
+    for record in batch.records_by_property(
+        names::record::QUESTION,
+        "batch",
+        &Value::String(name.to_string()),
+    )? {
         if let Some(p) = record?
             .properties
             .get("batch_position")
@@ -248,7 +247,7 @@ pub fn ask(batch: &mut Batch, args: AskQuestion) -> Result<Asked, Refused> {
         Some(id) if !id.is_empty() => id.to_string(),
         _ => own_question_id(question),
     };
-    let prior = batch.record(QUESTION, &id)?;
+    let prior = batch.record(names::record::QUESTION, &id)?;
     if let Some(stored) = &prior {
         if stored
             .properties
@@ -319,18 +318,18 @@ pub fn ask(batch: &mut Batch, args: AskQuestion) -> Result<Asked, Refused> {
         set.insert("batch".into(), Value::String(name));
         set.insert("batch_position".into(), Value::Int(position));
     }
-    batch.put_record(QUESTION, &id, set, Expect::Either)?;
+    batch.put_record(names::record::QUESTION, &id, set, Expect::Either)?;
     for (record_type, about_id) in &about {
         batch.put_link(
-            ASKS_ABOUT,
-            QUESTION,
+            names::link::ASKS_ABOUT,
+            names::record::QUESTION,
             &id,
             record_type,
             about_id,
             Properties::from_iter([("note".to_string(), Value::String(ABOUT_NOTE.into()))]),
         )?;
     }
-    let record = batch.record(QUESTION, &id)?.ok_or_else(|| {
+    let record = batch.record(names::record::QUESTION, &id)?.ok_or_else(|| {
         Refused::Failure(format!("the Question '{id}' was written and is not there"))
     })?;
     Ok(Asked { id, record })
@@ -390,7 +389,7 @@ pub fn record_put_for_finding(batch: &mut Batch, put: &PutForFinding) -> Result<
             }
         }
     }
-    let prior = batch.record(QUESTION, &id)?;
+    let prior = batch.record(names::record::QUESTION, &id)?;
     let prior = prior.as_ref();
     let mut set = Properties::new();
     set.insert("question".into(), Value::String(put.question.clone()));
@@ -442,11 +441,11 @@ pub fn record_put_for_finding(batch: &mut Batch, put: &PutForFinding) -> Result<
         set.insert("batch".into(), Value::String(name));
         set.insert("batch_position".into(), Value::Int(position));
     }
-    batch.put_record(QUESTION, &id, set, Expect::Either)?;
+    batch.put_record(names::record::QUESTION, &id, set, Expect::Either)?;
     for (record_type, e) in &evidence {
         batch.put_link(
-            ASKS_ABOUT,
-            QUESTION,
+            names::link::ASKS_ABOUT,
+            names::record::QUESTION,
             &id,
             record_type,
             e,
@@ -459,8 +458,8 @@ pub fn record_put_for_finding(batch: &mut Batch, put: &PutForFinding) -> Result<
             continue;
         };
         batch.put_link(
-            ASKS_ABOUT,
-            QUESTION,
+            names::link::ASKS_ABOUT,
+            names::record::QUESTION,
             &id,
             &record_type,
             target,
@@ -503,7 +502,7 @@ pub fn answer(batch: &mut Batch, named: &str, args: AnswerQuestion) -> Result<An
             ),
         ));
     }
-    let Some(stored) = batch.record(QUESTION, &question_id)? else {
+    let Some(stored) = batch.record(names::record::QUESTION, &question_id)? else {
         return Err(no_such_question(batch, named)?);
     };
     // The agent the answer went through, beside the answerer, never in their place, and never for an agent answering
@@ -531,7 +530,7 @@ pub fn answer(batch: &mut Batch, named: &str, args: AnswerQuestion) -> Result<An
             set.insert(field.clone(), value.clone());
         }
     }
-    batch.put_record(QUESTION, &question_id, set, Expect::Existing)?;
+    batch.put_record(names::record::QUESTION, &question_id, set, Expect::Existing)?;
     let mut drawn_from: Vec<(String, String)> = record.into_iter().collect();
     drawn_from.extend(also.iter().cloned());
     for (from_type, from_id) in drawn_from {
@@ -636,7 +635,10 @@ mod tests {
             ..Default::default()
         };
         answer(&mut b, "question:a", unsigned).unwrap();
-        let stored = b.record(QUESTION, "question:a").unwrap().unwrap();
+        let stored = b
+            .record(names::record::QUESTION, "question:a")
+            .unwrap()
+            .unwrap();
         assert_eq!(stored.properties["answer"], Value::String("No.".into()));
         assert!(!stored.properties.contains_key("answered_by"));
         assert!(!stored.properties.contains_key("answered_at"));

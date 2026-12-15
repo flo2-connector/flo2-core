@@ -20,15 +20,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use graph::{Batch, Properties, Reader as _, Record, Value};
 use serde::{Deserialize, Serialize};
 
-use super::RELEASE;
 use crate::Refused;
 use crate::common::fields::not_found;
-
-const ARTIFACT: &str = names::record::ARTIFACT;
-const COMPONENT: &str = names::record::COMPONENT;
-const SNAPSHOT: &str = names::record::SNAPSHOT;
-const EPOCH: &str = names::record::DESIGN_EPOCH;
-const INCLUDES: &str = names::link::INCLUDES;
 
 /// The id prefix of a release's status snapshot.
 pub(crate) const STATUS_SNAPSHOT_PREFIX: &str = "snap:release-status:";
@@ -189,11 +182,14 @@ enum Kept {
 /// (reflow2's `release_includes_all`). Nothing is written unless `args.apply`.
 pub fn includes_all(batch: &mut Batch, args: IncludesAll) -> Result<Manifest, Refused> {
     let release_id = args.release_id;
-    if batch.record(RELEASE, &release_id)?.is_none() {
-        return Err(Refused::Refusal(not_found(RELEASE, &release_id)));
+    if batch.record(names::record::RELEASE, &release_id)?.is_none() {
+        return Err(Refused::Refusal(not_found(
+            names::record::RELEASE,
+            &release_id,
+        )));
     }
     let mut candidates: Vec<Record> = Vec::new();
-    for ty in [ARTIFACT, COMPONENT] {
+    for ty in [names::record::ARTIFACT, names::record::COMPONENT] {
         for record in batch.records_of_type(ty)? {
             candidates.push(record?);
         }
@@ -202,14 +198,18 @@ pub fn includes_all(batch: &mut Batch, args: IncludesAll) -> Result<Manifest, Re
     for id in &args.exclude {
         if !known.contains(id.as_str()) {
             return Err(Refused::Refusal(not_found(
-                &format!("{ARTIFACT} or {COMPONENT}"),
+                &format!(
+                    "{} or {}",
+                    names::record::ARTIFACT,
+                    names::record::COMPONENT
+                ),
                 id,
             )));
         }
     }
     let excluded: BTreeSet<&str> = args.exclude.iter().map(String::as_str).collect();
     let mut existing: BTreeMap<String, Option<String>> = BTreeMap::new();
-    for link in batch.links_out(&release_id, Some(INCLUDES))? {
+    for link in batch.links_out(&release_id, Some(names::link::INCLUDES))? {
         let link = link?;
         let frozen = link
             .properties
@@ -223,8 +223,12 @@ pub fn includes_all(batch: &mut Batch, args: IncludesAll) -> Result<Manifest, Re
     let mut without_checksum = Vec::new();
     let mut to_write: Vec<(&'static str, String, Option<String>)> = Vec::new();
     for record in &candidates {
-        let is_artifact = record.record_type == ARTIFACT;
-        let target_type = if is_artifact { ARTIFACT } else { COMPONENT };
+        let is_artifact = record.record_type == names::record::ARTIFACT;
+        let target_type = if is_artifact {
+            names::record::ARTIFACT
+        } else {
+            names::record::COMPONENT
+        };
         let entry = |as_checksum, disposition| Entry {
             target_type: target_type.to_string(),
             target_id: record.id.clone(),
@@ -260,7 +264,10 @@ pub fn includes_all(batch: &mut Batch, args: IncludesAll) -> Result<Manifest, Re
     let plan = plan_status_snapshot(batch, &release_id, existing.is_empty())?;
     if args.apply {
         for (target_type, target_id, checksum) in &to_write {
-            if batch.link(INCLUDES, &release_id, target_id)?.is_some() {
+            if batch
+                .link(names::link::INCLUDES, &release_id, target_id)?
+                .is_some()
+            {
                 continue;
             }
             let mut props = Properties::new();
@@ -268,8 +275,8 @@ pub fn includes_all(batch: &mut Batch, args: IncludesAll) -> Result<Manifest, Re
                 props.insert("as_checksum".into(), Value::String(c.clone()));
             }
             batch.put_link(
-                INCLUDES,
-                RELEASE,
+                names::link::INCLUDES,
+                names::record::RELEASE,
                 &release_id,
                 target_type,
                 target_id,
@@ -383,7 +390,7 @@ fn apply_payload(state: &mut StatusMap, payload: &Payload) {
 /// The statuses release `release_id` keeps, its chain of deltas followed back to a whole snapshot.
 fn kept_statuses(batch: &Batch, release_id: &str) -> Result<Kept, Refused> {
     let first = status_snapshot_id(release_id);
-    let Some(node) = batch.record(SNAPSHOT, &first)? else {
+    let Some(node) = batch.record(names::record::SNAPSHOT, &first)? else {
         return Ok(Kept::Absent);
     };
     let mut chain: Vec<Payload> = Vec::new();
@@ -407,7 +414,7 @@ fn kept_statuses(batch: &Batch, release_id: &str) -> Result<Kept, Refused> {
                     snapshot.id
                 )));
             };
-            let Some(base) = batch.record(SNAPSHOT, &base_id)? else {
+            let Some(base) = batch.record(names::record::SNAPSHOT, &base_id)? else {
                 return Ok(Kept::Unreadable(format!(
                     "status snapshot '{}' is a delta from '{base_id}', which is no longer in the design",
                     snapshot.id
@@ -431,7 +438,7 @@ fn kept_statuses(batch: &Batch, release_id: &str) -> Result<Kept, Refused> {
 fn release_epoch_sequence(batch: &Batch, release_id: &str) -> Result<Option<i64>, Refused> {
     for link in batch.links_out(release_id, Some(names::link::AT_EPOCH))? {
         let link = link?;
-        if let Some(epoch) = batch.record(EPOCH, &link.to)? {
+        if let Some(epoch) = batch.record(names::record::DESIGN_EPOCH, &link.to)? {
             return Ok(epoch.properties.get("sequence").and_then(Value::as_i64));
         }
     }
@@ -441,12 +448,16 @@ fn release_epoch_sequence(batch: &Batch, release_id: &str) -> Result<Option<i64>
 /// Every other release that keeps a status snapshot and is pinned to an epoch with a sequence, by sequence.
 fn releases_keeping_a_snapshot(batch: &Batch, except: &str) -> Result<Vec<(i64, String)>, Refused> {
     let ids: Vec<String> = batch
-        .records_of_type(RELEASE)?
+        .records_of_type(names::record::RELEASE)?
         .map(|r| r.map(|r| r.id))
         .collect::<Result<_, _>>()?;
     let mut out = Vec::new();
     for id in ids {
-        if id == except || batch.record(SNAPSHOT, &status_snapshot_id(&id))?.is_none() {
+        if id == except
+            || batch
+                .record(names::record::SNAPSHOT, &status_snapshot_id(&id))?
+                .is_none()
+        {
             continue;
         }
         if let Some(seq) = release_epoch_sequence(batch, &id)? {
@@ -533,7 +544,7 @@ fn plan_status_snapshot(
         statuses: None,
         note,
     };
-    if let Some(existing) = batch.record(SNAPSHOT, &snapshot_id)? {
+    if let Some(existing) = batch.record(names::record::SNAPSHOT, &snapshot_id)? {
         let parsed = parse_payload(&existing);
         let read_back = kept_statuses(batch, release_id)?;
         let mut report = settled(Outcome::AlreadyKept, String::new());
@@ -669,10 +680,18 @@ fn settle_status_snapshot(
             "target_id".to_string(),
             Value::String(release_id.to_string()),
         ),
-        ("target_type".to_string(), Value::String(RELEASE.into())),
+        (
+            "target_type".to_string(),
+            Value::String(names::record::RELEASE.into()),
+        ),
         ("state".to_string(), Value::String(state)),
     ]);
-    batch.put_record(SNAPSHOT, &snapshot_id, props, graph::Expect::New)?;
+    batch.put_record(
+        names::record::SNAPSHOT,
+        &snapshot_id,
+        props,
+        graph::Expect::New,
+    )?;
     report.outcome = Outcome::Written;
     report.note = format!(
         "Kept this release's status snapshot '{snapshot_id}': {statuses} statuses of requirements, capabilities, \
@@ -739,7 +758,7 @@ mod tests {
         );
         assert_eq!(dry.status_snapshot.outcome, Outcome::DryRun);
         assert!(
-            b.links_out("rel:1", Some(INCLUDES))
+            b.links_out("rel:1", Some(names::link::INCLUDES))
                 .unwrap()
                 .next()
                 .is_none()
@@ -757,7 +776,10 @@ mod tests {
         assert_eq!((applied.added, applied.excluded), (2, 1));
         assert_eq!(applied.status_snapshot.outcome, Outcome::Written);
         assert_eq!(applied.status_snapshot.statuses, Some(1));
-        let frozen = b.link(INCLUDES, "rel:1", "art:a").unwrap().unwrap();
+        let frozen = b
+            .link(names::link::INCLUDES, "rel:1", "art:a")
+            .unwrap()
+            .unwrap();
         assert_eq!(
             frozen.properties["as_checksum"],
             Value::String("sha256:aa".into())
@@ -829,7 +851,7 @@ mod tests {
         for (rel, epoch, seq) in [("rel:1", "epoch:1", 10), ("rel:2", "epoch:2", 20)] {
             release(&mut b, rel);
             b.put_record(
-                EPOCH,
+                names::record::DESIGN_EPOCH,
                 epoch,
                 Properties::from_iter([
                     ("name".to_string(), Value::String(epoch.into())),
@@ -838,8 +860,15 @@ mod tests {
                 graph::Expect::New,
             )
             .unwrap();
-            b.put_link("AT_EPOCH", RELEASE, rel, EPOCH, epoch, Properties::new())
-                .unwrap();
+            b.put_link(
+                "AT_EPOCH",
+                names::record::RELEASE,
+                rel,
+                names::record::DESIGN_EPOCH,
+                epoch,
+                Properties::new(),
+            )
+            .unwrap();
         }
         includes_all(
             &mut b,

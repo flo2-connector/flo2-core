@@ -18,10 +18,7 @@ use crate::Refused;
 use crate::common::fields::not_found;
 use crate::common::keep_prior::snapshot_state;
 use crate::common::resolve::{Unresolved, resolve};
-use crate::epoch::{EPOCH, parse_enum};
-
-/// The record type of a change event.
-pub const CHANGE_EVENT: &str = names::record::CHANGE_EVENT;
+use crate::epoch::parse_enum;
 
 /// Why a change happened (reflow2's `ChangeType`, in its order).
 pub(crate) const CHANGE_TYPES: &[&str] = &[
@@ -147,12 +144,14 @@ pub(crate) fn parse_commits(raw: &str) -> Result<String, String> {
 /// reflow2's refusal of a planned epoch names `set_epoch_status`, which flo2-core does not keep; it names
 /// `add_epoch`, which moves an epoch's status here (interface 10, rule 7).
 pub(crate) fn epoch_has_happened(batch: &Batch, epoch_id: &str) -> Result<(), Refused> {
-    let status = batch.record(EPOCH, epoch_id)?.and_then(|e| {
-        e.properties
-            .get("status")
-            .and_then(Value::as_str)
-            .map(str::to_string)
-    });
+    let status = batch
+        .record(names::record::DESIGN_EPOCH, epoch_id)?
+        .and_then(|e| {
+            e.properties
+                .get("status")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+        });
     let refuse = |message: String| {
         Err(Refused::Refusal(format!(
             "Validation error on DesignEpoch.status: {message}"
@@ -188,7 +187,7 @@ pub fn changed(
     props.insert("action".into(), Value::String(action.to_string()));
     batch.put_link(
         names::link::CHANGED,
-        CHANGE_EVENT,
+        names::record::CHANGE_EVENT,
         change_event_id,
         target_type,
         target_id,
@@ -208,7 +207,7 @@ pub fn pin_at_epoch(
         names::link::AT_EPOCH,
         record_type,
         id,
-        EPOCH,
+        names::record::DESIGN_EPOCH,
         epoch_id,
         Properties::new(),
     )?;
@@ -294,8 +293,18 @@ pub fn snapshot_before_change(
             set.insert("stands_in_for".into(), Value::String(s.clone()));
         }
     }
-    crate::common::fields::revise_or_create(batch, CHANGE_EVENT, &args.change_event_id, set)?;
-    pin_at_epoch(batch, CHANGE_EVENT, &args.change_event_id, &args.epoch_id)?;
+    crate::common::fields::revise_or_create(
+        batch,
+        names::record::CHANGE_EVENT,
+        &args.change_event_id,
+        set,
+    )?;
+    pin_at_epoch(
+        batch,
+        names::record::CHANGE_EVENT,
+        &args.change_event_id,
+        &args.epoch_id,
+    )?;
     changed(
         batch,
         &args.change_event_id,
@@ -304,7 +313,7 @@ pub fn snapshot_before_change(
         &args.action,
     )?;
     let current = batch
-        .record(CHANGE_EVENT, &args.change_event_id)?
+        .record(names::record::CHANGE_EVENT, &args.change_event_id)?
         .ok_or_else(|| {
             Refused::Failure(format!(
                 "snapshot_before_change: the ChangeEvent '{}' was written and is not there",
@@ -423,7 +432,7 @@ pub fn add_change_event(
     nulled: &[String],
 ) -> Result<ChangeAdded, Refused> {
     use crate::artifact::checksums::{
-        ARTIFACT, Accept, Checksums, SetChecksums, rejected_words, set_artifact_checksums,
+        Accept, Checksums, SetChecksums, rejected_words, set_artifact_checksums,
     };
     let nulled: Vec<String> = nulled
         .iter()
@@ -433,7 +442,10 @@ pub fn add_change_event(
     let files = args.checksums.take().unwrap_or_default();
     let mut covered: Vec<String> = Vec::new();
     for f in &files {
-        if batch.record(ARTIFACT, &f.artifact_id)?.is_none() {
+        if batch
+            .record(names::record::ARTIFACT, &f.artifact_id)?
+            .is_none()
+        {
             return Err(Refused::Refusal(format!(
                 "checksums: no registered Artifact {:?}. Nothing was written: every file a change accepts must \
                  already be registered (add_artifact, or link_artifact), and its checksum is then accepted here.",
@@ -460,7 +472,7 @@ pub fn add_change_event(
                 }
                 Some(_) => {}
                 None => affected.push(Affected {
-                    node_type: Some(ARTIFACT.into()),
+                    node_type: Some(names::record::ARTIFACT.into()),
                     node_id: id.clone(),
                     action: None,
                 }),
@@ -518,7 +530,7 @@ fn change_event_steps(
         return Err(Refused::Refusal(HAS_NO_DESCRIPTION.into()));
     }
     let id = args.id.clone();
-    let prior = batch.record(CHANGE_EVENT, &id)?;
+    let prior = batch.record(names::record::CHANGE_EVENT, &id)?;
     let required = required_text(
         prior.as_ref(),
         &[
@@ -526,12 +538,16 @@ fn change_event_steps(
             ("name", args.name.as_deref()),
         ],
     );
-    refuse_nulled_required(CHANGE_EVENT, &["change_type", "name"], nulled)
-        .map_err(Refused::Refusal)?;
+    refuse_nulled_required(
+        names::record::CHANGE_EVENT,
+        &["change_type", "name"],
+        nulled,
+    )
+    .map_err(Refused::Refusal)?;
     if !required.missing.is_empty() {
         let missing: Vec<&str> = required.missing.iter().map(String::as_str).collect();
         return Err(Refused::Refusal(required_to_create(
-            CHANGE_EVENT,
+            names::record::CHANGE_EVENT,
             &id,
             &missing,
         )));
@@ -630,11 +646,11 @@ fn change_event_steps(
     }
     let schema = schema::the_schema();
     for (field, v) in &set {
-        if let Some(refusal) = schema.check_value(CHANGE_EVENT, field, v) {
+        if let Some(refusal) = schema.check_value(names::record::CHANGE_EVENT, field, v) {
             return Err(Refused::Refusal(refusal.to_string()));
         }
     }
-    revise_or_create(batch, CHANGE_EVENT, &id, set)?;
+    revise_or_create(batch, names::record::CHANGE_EVENT, &id, set)?;
 
     let mut drawn = crate::common::drawn::Drawn::default();
     let mut changed_out = Vec::new();
@@ -649,12 +665,14 @@ fn change_event_steps(
             touched_files += 1;
         }
     }
-    let at = batch.record(CHANGE_EVENT, &id)?.and_then(|e| {
-        e.properties
-            .get("detected_at")
-            .and_then(Value::as_str)
-            .map(str::to_string)
-    });
+    let at = batch
+        .record(names::record::CHANGE_EVENT, &id)?
+        .and_then(|e| {
+            e.properties
+                .get("detected_at")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+        });
     let mut answers_out = Vec::new();
     for (f_type, f_id, note) in &answered {
         drawn.classify(&*batch, &id, names::link::INVALIDATES, f_id)?;
@@ -670,7 +688,7 @@ fn change_event_steps(
         }
         batch.put_link(
             names::link::INVALIDATES,
-            CHANGE_EVENT,
+            names::record::CHANGE_EVENT,
             &id,
             f_type,
             f_id,
@@ -679,7 +697,7 @@ fn change_event_steps(
         answers_out.push((f_id.clone(), note.clone()));
     }
     let said_none = batch
-        .record(CHANGE_EVENT, &id)?
+        .record(names::record::CHANGE_EVENT, &id)?
         .and_then(|e| e.properties.get("answered_none").and_then(Value::as_bool))
         .unwrap_or(false);
     let answered_none = match &args.answers {
@@ -690,14 +708,16 @@ fn change_event_steps(
     if let Some(v) = answered_none {
         let mut set = Properties::new();
         set.insert("answered_none".into(), Value::Bool(v));
-        batch.change_record(CHANGE_EVENT, &id, set, &[])?;
+        batch.change_record(names::record::CHANGE_EVENT, &id, set, &[])?;
     }
-    let unset = unset_nulled(batch, CHANGE_EVENT, &id, nulled)?;
-    let event = batch.record(CHANGE_EVENT, &id)?.ok_or_else(|| {
-        Refused::Failure(format!(
-            "add_change_event: the ChangeEvent '{id}' was written and is not there"
-        ))
-    })?;
+    let unset = unset_nulled(batch, names::record::CHANGE_EVENT, &id, nulled)?;
+    let event = batch
+        .record(names::record::CHANGE_EVENT, &id)?
+        .ok_or_else(|| {
+            Refused::Failure(format!(
+                "add_change_event: the ChangeEvent '{id}' was written and is not there"
+            ))
+        })?;
     let absorbed_markup = crate::common::prose::absorbed_markup(&[
         ("name", Some(&name)),
         ("summary", args.summary.as_deref()),
@@ -740,7 +760,12 @@ mod tests {
             "req:a",
             &[("name", "A"), ("statement", "It holds.")],
         );
-        put(&d, EPOCH, "epoch:a", &[("name", "One"), ("status", status)]);
+        put(
+            &d,
+            names::record::DESIGN_EPOCH,
+            "epoch:a",
+            &[("name", "One"), ("status", status)],
+        );
         d
     }
 
@@ -773,7 +798,7 @@ mod tests {
         props.insert("accepted_seq".into(), Value::Int(3));
         b.put_link(
             "CHANGED",
-            CHANGE_EVENT,
+            names::record::CHANGE_EVENT,
             "chg:a",
             "Requirement",
             "req:a",

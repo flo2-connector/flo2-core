@@ -45,9 +45,6 @@ pub(crate) const NEAR_MATCH_MIN_WORDS: usize = 12;
 /// The property a `distinct_from` judgement is kept in, on the record the call made (reflow2's `DISTINCT_FROM`).
 pub(crate) const DISTINCT_FROM: &str = "distinct_from";
 
-const INFERENCE: &str = names::record::INFERENCE;
-const DECISION: &str = names::record::DECISION;
-
 /// A record the design already holds that reads like what is being written (reflow2's `NearMatch`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct NearMatch {
@@ -68,7 +65,7 @@ pub struct NearMatch {
 impl NearMatch {
     /// Whether it is a record of a line of reasoning: an Inference, or a statement carrying a `statement_kind`.
     fn in_reasoning(&self) -> bool {
-        self.node_type == INFERENCE || self.statement_kind.is_some()
+        self.node_type == names::record::INFERENCE || self.statement_kind.is_some()
     }
 }
 
@@ -273,7 +270,7 @@ fn near_match(record: &Record) -> NearMatch {
         node_id: record.id.clone(),
         node_type: record.record_type.clone(),
         name: text("name").unwrap_or_default(),
-        kind: (record.record_type == DECISION)
+        kind: (record.record_type == names::record::DECISION)
             .then(|| text("kind"))
             .flatten(),
         statement_kind: text("statement_kind"),
@@ -290,7 +287,7 @@ fn may_refuse(creating: &str, creating_reasons: bool, hit: &NearMatch) -> bool {
     if creating_reasons && hit.in_reasoning() {
         return false;
     }
-    !(creating == DECISION && hit.kind.as_deref() == Some("exploratory"))
+    !(creating == names::record::DECISION && hit.kind.as_deref() == Some("exploratory"))
 }
 
 /// Refuse the write unless the caller has already chosen (reflow2's `refuse_unless_deliberate`): a same-type near
@@ -517,7 +514,7 @@ pub struct Supersession {
 fn withdrawn<R: graph::Reader + ?Sized>(reader: &R, id: &str) -> Result<bool, GraphError> {
     for link in reader.links_in(id, Some(names::link::OBSOLETES))? {
         let link = link?;
-        if let Some(src) = reader.record(DECISION, &link.from)?
+        if let Some(src) = reader.record(names::record::DECISION, &link.from)?
             && src.properties.get("status").and_then(Value::as_str) == Some("accepted")
         {
             return Ok(true);
@@ -544,12 +541,12 @@ fn standing<R: graph::Reader + ?Sized>(
         ));
     }
     Ok(match record_type {
-        DECISION => format!(
+        names::record::DECISION => format!(
             "{old_id} still counts until {new_id} is accepted — an ACCEPTED Decision that OBSOLETES a node \
              withdraws it, and {new_id} stands `{}`; only the owner's word moves it (set_decision_status with their \
              approver)",
             reader
-                .record(DECISION, new_id)?
+                .record(names::record::DECISION, new_id)?
                 .and_then(|n| n
                     .properties
                     .get("status")
