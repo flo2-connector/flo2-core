@@ -159,7 +159,7 @@ mod tests {
     /// reasoning: `st:p` is a premise of the step `inf:s`, which concludes `st:c`. That the rules run on an import
     /// is tested through the import itself (`tools`' `exchange_handlers`): only `exchange` opens an import batch.
     fn design() -> Design {
-        let d = Design::in_memory("0123456789abcdef", "test").unwrap();
+        let d = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
         crate::register_rules(&d).unwrap();
         let mut b = batch(&d, WriterFacts::nobody("a test"));
         for (id, name) in [

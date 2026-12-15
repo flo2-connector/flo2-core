@@ -146,7 +146,7 @@ For step 4. That each result equals the same result built fresh is a point of in
 - A rule of `kinds`, a check and a search hit that each need a record's neighbours make no link scan of their own
   (read counter).
 - A result made to fail fails the ask by name, fails no write, and is right on the next ask.
-- The sources of `views` name no module but `graph` (read from the crate).
+- The sources of `views` name no module but `graph` (read from the crate). Its tests alone may name `schema`, and only as `schema::the_schema()`, to open a design (added 2026-12-15: `graph` is handed its schema).
 
 ## 9. The names in the code
 

@@ -9,7 +9,7 @@ const WAIT: Duration = Duration::from_secs(1);
 
 #[test]
 fn an_import_batch_sets_the_id_with_its_commit_and_a_discarded_one_leaves_it() {
-    let design = Design::in_memory("00000000000000aa", "a design").unwrap();
+    let design = Design::in_memory(schema::the_schema(), "00000000000000aa", "a design").unwrap();
 
     let mut b = design
         .import_batch(WAIT, WriterFacts::nobody("a test"), false)
@@ -33,13 +33,13 @@ fn an_import_batch_sets_the_id_with_its_commit_and_a_discarded_one_leaves_it() {
     );
 
     let store = design.into_store().unwrap();
-    let reopened = Design::from_store(store, None).unwrap();
+    let reopened = Design::from_store(schema::the_schema(), store, None).unwrap();
     assert_eq!(reopened.identity().id, "the-file-s-id");
 }
 
 #[test]
 fn an_ordinary_batch_cannot_set_the_id() {
-    let design = Design::in_memory("00000000000000aa", "a design").unwrap();
+    let design = Design::in_memory(schema::the_schema(), "00000000000000aa", "a design").unwrap();
     let mut b = design.batch(WAIT, WriterFacts::nobody("a test")).unwrap();
     assert!(matches!(
         b.set_id("another"),

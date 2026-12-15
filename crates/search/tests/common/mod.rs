@@ -189,6 +189,7 @@ impl Fixture {
     /// A new design, with its index attached, as `tools` puts one together.
     pub fn make(&self) -> Open {
         let design = Design::open(
+            schema::the_schema(),
             &self.store_place(),
             OpenMode::MakeNew,
             Some(Identity::new(DESIGN_ID, "test-design")),
@@ -248,10 +249,16 @@ impl Fixture {
                 let store = design
                     .into_store()
                     .unwrap_or_else(|_| panic!("another handle still holds the design"));
-                Design::from_store(store, None).expect("the design opened again")
+                Design::from_store(schema::the_schema(), store, None)
+                    .expect("the design opened again")
             }
-            None => Design::open(&self.store_place(), OpenMode::OpenExisting, None)
-                .expect("the design opened again"),
+            None => Design::open(
+                schema::the_schema(),
+                &self.store_place(),
+                OpenMode::OpenExisting,
+                None,
+            )
+            .expect("the design opened again"),
         };
         self.attach(design)
     }

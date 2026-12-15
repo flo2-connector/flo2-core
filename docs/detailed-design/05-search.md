@@ -235,7 +235,7 @@ RocksDB. Its own tests:
 - many lists taken in make one index commit (T3);
 - an open design with nothing to take in holds no writer, and a writer runs one indexing thread (T4);
 - an empty search on an index short of the store rebuilds and finds the record (T7);
-- the crate's sources name `graph` and `views` and no other module.
+- the crate's sources name `graph` and `views` and no other module. Its tests alone may name `schema`, and only as `schema::the_schema()`, to open a design (added 2026-12-15: `graph` is handed its schema).
 
 ## 9. Changes this asks of interface documents
 

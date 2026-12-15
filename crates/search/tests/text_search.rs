@@ -403,7 +403,9 @@ on_both_backends!(
 
 /// Interface 15, section 8, and detailed design 5, section 8: "The sources of `search` name `graph` and `views`
 /// and no other module (read from the crate)". Its manifest depends on no other module, and no source file names
-/// one as a path, or reads a link itself.
+/// one as a path, or reads a link itself. Its tests alone may name `schema`, and only as `schema::the_schema()`, to
+/// open a design (the module list's tests-only line, added 2026-12-15): the manifest carries `schema` for the tests
+/// and nowhere else, so the compiler refuses the name in the crate's own code.
 #[test]
 fn the_sources_of_search_name_graph_and_views_and_no_other_module() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
@@ -413,21 +415,29 @@ fn the_sources_of_search_name_graph_and_views_and_no_other_module() {
     ];
     let manifest = std::fs::read_to_string(root.join("Cargo.toml")).unwrap();
     let mut in_dependencies = false;
+    let mut for_tests = false;
     let mut modules = BTreeSet::new();
+    let mut modules_for_tests = BTreeSet::new();
     for line in manifest.lines().map(str::trim) {
         if line.starts_with('[') {
             in_dependencies = line.ends_with("dependencies]");
+            for_tests = line.ends_with("dev-dependencies]");
             continue;
         }
         let name = line.split(['=', '.']).next().unwrap_or("").trim();
         if in_dependencies && (others.contains(&name) || ["graph", "views"].contains(&name)) {
-            modules.insert(name.to_string());
+            if for_tests {
+                modules_for_tests.insert(name.to_string());
+            } else {
+                modules.insert(name.to_string());
+            }
         }
     }
     assert_eq!(
         modules,
         BTreeSet::from(["graph".to_string(), "views".to_string()])
     );
+    assert_eq!(modules_for_tests, BTreeSet::from(["schema".to_string()]));
 
     let mut breaches = Vec::new();
     let mut files = 0;
@@ -436,7 +446,13 @@ fn the_sources_of_search_name_graph_and_views_and_no_other_module() {
         let source = std::fs::read_to_string(&path).unwrap();
         files += 1;
         for (n, line) in source.lines().enumerate() {
-            let code = line.split("//").next().unwrap_or("");
+            // The one use of `schema` the tests are allowed; any other path into it is still a breach.
+            let code = line
+                .split("//")
+                .next()
+                .unwrap_or("")
+                .replace("schema::the_schema()", "");
+            let code = code.as_str();
             for other in others {
                 let named = code.match_indices(&format!("{other}::")).any(|(at, _)| {
                     at == 0

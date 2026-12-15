@@ -69,6 +69,7 @@ impl Backend {
             }
         };
         let design = Design::open(
+            schema::the_schema(),
             &place,
             OpenMode::MakeNew,
             Some(Identity::new("0123456789abcdef", "test-design")),
@@ -91,11 +92,16 @@ impl TestDesign {
             .into_store()
             .unwrap_or_else(|_| panic!("another handle still holds the design"));
         let reopened = match &self.folder {
-            None => Design::from_store(store, None).expect("opened again"),
+            None => Design::from_store(schema::the_schema(), store, None).expect("opened again"),
             Some(folder) => {
                 store.close().expect("closed");
-                Design::open(&Place::Folder(folder.clone()), OpenMode::OpenExisting, None)
-                    .expect("opened again")
+                Design::open(
+                    schema::the_schema(),
+                    &Place::Folder(folder.clone()),
+                    OpenMode::OpenExisting,
+                    None,
+                )
+                .expect("opened again")
             }
         };
         TestDesign {

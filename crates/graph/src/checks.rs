@@ -63,8 +63,11 @@ pub(crate) fn text_of<'p>(properties: &'p Properties, name: &str) -> Option<&'p 
 }
 
 /// The pairs a record type carries the ruling property of.
-pub(crate) fn pairs_of_record(record_type: &str) -> impl Iterator<Item = &'static PairedLink> + '_ {
-    schema::the_schema()
+pub(crate) fn pairs_of_record<'a>(
+    schema: &'static schema::Schema,
+    record_type: &'a str,
+) -> impl Iterator<Item = &'static PairedLink> + 'a {
+    schema
         .paired_links()
         .iter()
         .filter(move |p| p.record_type == record_type)
@@ -97,7 +100,7 @@ pub(crate) fn paired_refusal(
     to: &str,
     deleting: bool,
 ) -> Result<Option<GraphError>, GraphError> {
-    for pair in schema::the_schema().paired_links() {
+    for pair in ctx.layout.schema().paired_links() {
         if pair.twin.edge != link_type {
             continue;
         }
@@ -105,7 +108,7 @@ pub(crate) fn paired_refusal(
             TwinEnd::Source => (to, from),
             TwinEnd::Target => (from, to),
         };
-        let code = crate::layout::record_code(&pair.record_type)?;
+        let code = ctx.layout.record_code(&pair.record_type)?;
         let Some((_, owner)) = ctx.raw_record(code, owner_id)? else {
             // Not this pair's record type at that end, or a missing end, which the end check refuses in its own
             // words.

@@ -145,7 +145,7 @@ mod tests {
     }
 
     fn attached_over(dir: &std::path::Path) -> (Design, Search) {
-        let design = Design::in_memory("0123456789abcdef", "test").unwrap();
+        let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
         let search = Search::attach(
             &design,
             definitions(),
@@ -221,7 +221,7 @@ mod tests {
 
     #[test]
     fn a_stopped_rebuild_keeps_nothing_and_the_next_ask_rebuilds() {
-        let design = Design::in_memory("0123456789abcdef", "test").unwrap();
+        let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
         let search = Search::attach(
             &design,
             definitions(),

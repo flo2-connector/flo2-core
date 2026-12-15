@@ -1367,6 +1367,7 @@ name = "search"
 version = "0.1.0"
 dependencies = [
  "graph",
+ "schema",
  "serde",
  "serde_json",
  "tantivy",
@@ -1980,6 +1981,7 @@ name = "views"
 version = "0.1.0"
 dependencies = [
  "graph",
+ "schema",
 ]
 
 [[package]]

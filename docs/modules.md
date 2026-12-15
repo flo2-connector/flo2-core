@@ -129,6 +129,8 @@ list is in each entry below.
 - **Job:** full-text search over the prose of records, kept in step with the store from each batch's list of
   changes.
 - **May use:** `graph`, `views`.
+- **May use in its tests only:** `schema`, to open a design: `graph` is handed its schema and reads none of its
+  own (added 2026-12-15).
 - **Does the work for:** `search_design`.
 - **Different from reflow2:** no index commit on every write; a hit's linked records come from `views`, not from
   about 27 link scans per hit.
@@ -138,6 +140,8 @@ list is in each entry below.
 - **Job:** the results worked out from the records and kept current: each record's neighbours, counts beyond
   what a count of keys gives, and the centrality measure, which reflow2 also keeps as a derived result.
 - **May use:** `graph`.
+- **May use in its tests only:** `schema`, to open a design: `graph` is handed its schema and reads none of its
+  own (added 2026-12-15).
 - **Answers:** rule 4.
 
 ### kinds

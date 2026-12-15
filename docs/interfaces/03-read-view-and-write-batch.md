@@ -50,6 +50,15 @@ its properties.
 
 ## 3. What crosses
 
+### Opening a design
+
+Whoever opens a design hands `graph` the schema the design is read and written by, with the place of its store (or
+the store itself, already open) and, for a store just made, the design's id and name. The design keeps that schema
+for as long as it is open; a view and a batch read it from the design. `graph` names no schema of its own: it does
+not ask `schema` for the one built into the program (added 2026-12-15 on the owner's word; before that `graph` read
+the program's schema itself in twenty places, and could be tried with no other). In the program as built, `tools`
+hands in the program's one schema when it puts a design together.
+
 ### Asked of an open design
 
 | Ask | Given | Answer |

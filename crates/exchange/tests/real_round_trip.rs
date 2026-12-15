@@ -29,7 +29,7 @@ fn import_then_export(path: &Path) -> (String, usize, usize, Duration, Duration,
     let doc = ExportDocument::from_text(&text).expect("an export document");
     drop(text);
     let read = started.elapsed();
-    let design = Design::in_memory("0000000000000000", "round trip").unwrap();
+    let design = Design::in_memory(schema::the_schema(), "0000000000000000", "round trip").unwrap();
     let started = Instant::now();
     let report = exchange::import(
         &design,

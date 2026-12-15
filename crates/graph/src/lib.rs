@@ -16,7 +16,7 @@
 //! use graph::{Design, Expect, Reader, WriterFacts, props};
 //! use std::time::Duration;
 //!
-//! let design = Design::in_memory("0123456789abcdef", "my-project").unwrap();
+//! let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "my-project").unwrap();
 //! let mut batch = design.batch(Duration::from_secs(1), WriterFacts::nobody("a test")).unwrap();
 //! batch.put_record("Requirement", "req:one", props! {"name" => "One", "statement" => "It works."}, Expect::New).unwrap();
 //! batch.put_record("Capability", "cap:one", props! {"name" => "Do it", "description" => "Does it."}, Expect::New).unwrap();

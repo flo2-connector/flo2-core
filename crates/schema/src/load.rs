@@ -359,6 +359,15 @@ fn build(file: FileSchema, code_of: fn(&str) -> TypeCode) -> Result<Schema, Load
             .map(String::as_str),
         code_of,
     )?;
+    let coded = codes
+        .iter()
+        .map(|(name, code)| {
+            (
+                code.bytes(),
+                (name.clone(), record_types.contains_key(name)),
+            )
+        })
+        .collect();
     Ok(Schema {
         name,
         version,
@@ -368,6 +377,7 @@ fn build(file: FileSchema, code_of: fn(&str) -> TypeCode) -> Result<Schema, Load
         extraction_modes,
         paired,
         codes,
+        coded,
     })
 }
 

@@ -23,7 +23,7 @@ mod load;
 pub mod names;
 mod value;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::sync::LazyLock;
 
@@ -118,6 +118,8 @@ pub struct Schema {
     paired: Vec<PairedLink>,
     fulltext_mark: String,
     codes: BTreeMap<String, TypeCode>,
+    /// Each code back to its type's name, and whether that type is a record type: made once, when the schema is read.
+    coded: HashMap<[u8; TypeCode::LEN], (String, bool)>,
 }
 
 impl Schema {
@@ -185,6 +187,23 @@ impl Schema {
     /// build (rule 6).
     pub fn type_code(&self, name: &str) -> Option<TypeCode> {
         self.codes.get(name).copied()
+    }
+
+    /// The record type with this code, or `None`: no record type has it. [`Schema::type_code`] the other way
+    /// round, so a module that reads a code out of a key gets the name back without a table of its own.
+    pub fn record_type_coded(&self, code: [u8; TypeCode::LEN]) -> Option<&str> {
+        match self.coded.get(&code) {
+            Some((name, true)) => Some(name),
+            _ => None,
+        }
+    }
+
+    /// The link type with this code, or `None`: no link type has it.
+    pub fn link_type_coded(&self, code: [u8; TypeCode::LEN]) -> Option<&str> {
+        match self.coded.get(&code) {
+            Some((name, false)) => Some(name),
+            _ => None,
+        }
     }
 }
 

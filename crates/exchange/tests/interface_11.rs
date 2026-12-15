@@ -184,7 +184,7 @@ fn after_an_import_opening_the_design_reads_no_record_and_the_conversions_leave_
         let store = g.into_store().expect("nothing else holds it");
         let before = store.stats().values_copied_out;
         let read_at_open = {
-            let reopened = Design::from_store(store, None).unwrap();
+            let reopened = Design::from_store(schema::the_schema(), store, None).unwrap();
             let opened = reopened.store_stats().values_copied_out - before;
             let again = export(&reopened);
             assert_eq!(

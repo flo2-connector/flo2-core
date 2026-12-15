@@ -299,7 +299,7 @@ mod tests {
 
     #[test]
     fn a_revise_keeps_every_field_it_was_not_given_and_a_create_fills_the_defaults() {
-        let d = Design::in_memory("0123456789abcdef", "test").unwrap();
+        let d = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
         let mut b = batch(&d);
         let before = revise_or_create(
             &mut b,
@@ -325,7 +325,7 @@ mod tests {
 
     #[test]
     fn a_null_unsets_an_optional_field_and_is_refused_on_history_and_status_in_reflow2s_words() {
-        let d = Design::in_memory("0123456789abcdef", "test").unwrap();
+        let d = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
         let mut b = batch(&d);
         revise_or_create(
             &mut b,

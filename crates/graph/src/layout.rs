@@ -15,9 +15,7 @@
 //! follows it. Where an id is last in a key, it runs to the end. Every key looked up by an id begins with the id's
 //! 8-byte hash, and the id follows in full, so two ids with one hash are still two keys.
 
-use std::collections::HashMap;
-use std::sync::LazyLock;
-
+use schema::Schema;
 use store::{KeySpace, ReadBy};
 
 use crate::{GraphError, Value};
@@ -99,54 +97,6 @@ pub(crate) enum Kind {
     Link,
 }
 
-/// Each type's code, back to its name and kind: a key holds the code, a reader wants the name.
-static NAMES_BY_CODE: LazyLock<HashMap<[u8; CODE_LEN], (&'static str, Kind)>> =
-    LazyLock::new(|| {
-        let schema = schema::the_schema();
-        let mut out = HashMap::new();
-        for name in schema.record_types() {
-            if let Some(code) = schema.type_code(name) {
-                out.insert(code.bytes(), (name, Kind::Record));
-            }
-        }
-        for name in schema.link_types() {
-            if let Some(code) = schema.type_code(name) {
-                out.insert(code.bytes(), (name, Kind::Link));
-            }
-        }
-        out
-    });
-
-/// The name of the type with this code.
-pub(crate) fn type_name(code: &[u8], kind: Kind) -> Result<&'static str, GraphError> {
-    let code: [u8; CODE_LEN] = code.try_into().map_err(|_| unreadable("a type code"))?;
-    match NAMES_BY_CODE.get(&code) {
-        Some((name, k)) if *k == kind => Ok(name),
-        _ => Err(unreadable("a type code this schema does not know")),
-    }
-}
-
-/// The code of a record type, or "type not known".
-pub(crate) fn record_code(record_type: &str) -> Result<[u8; CODE_LEN], GraphError> {
-    let schema = schema::the_schema();
-    match (
-        schema.record_type(record_type),
-        schema.type_code(record_type),
-    ) {
-        (Some(_), Some(code)) => Ok(code.bytes()),
-        _ => Err(GraphError::RecordTypeNotKnown(record_type.to_string())),
-    }
-}
-
-/// The code of a link type, or "type not known".
-pub(crate) fn link_code(link_type: &str) -> Result<[u8; CODE_LEN], GraphError> {
-    let schema = schema::the_schema();
-    match (schema.link_type(link_type), schema.type_code(link_type)) {
-        (Some(_), Some(code)) => Ok(code.bytes()),
-        _ => Err(GraphError::LinkTypeNotKnown(link_type.to_string())),
-    }
-}
-
 /// A stored key that does not read back.
 pub(crate) fn unreadable(what: &str) -> GraphError {
     GraphError::Storage(format!("a stored key does not read: {what}"))
@@ -160,20 +110,61 @@ fn text(bytes: &[u8]) -> Result<&str, GraphError> {
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Layout {
     hash: IdHasher,
+    /// The schema the design was opened with (interface 3): every type name and code a key holds is read from it.
+    schema: &'static Schema,
 }
 
 impl Layout {
     /// The layout every design uses: the id hash is the first 8 bytes of its SHA-256.
-    pub(crate) fn standard() -> Self {
+    pub(crate) fn standard(schema: &'static Schema) -> Self {
         Layout {
             hash: crate::hash::id_hash,
+            schema,
+        }
+    }
+
+    /// The schema the design was opened with.
+    pub(crate) fn schema(&self) -> &'static Schema {
+        self.schema
+    }
+
+    /// The name of the type with this code: a key holds the code, a reader wants the name.
+    pub(crate) fn type_name(&self, code: &[u8], kind: Kind) -> Result<&'static str, GraphError> {
+        let code: [u8; CODE_LEN] = code.try_into().map_err(|_| unreadable("a type code"))?;
+        let schema = self.schema;
+        let name = match kind {
+            Kind::Record => schema.record_type_coded(code),
+            Kind::Link => schema.link_type_coded(code),
+        };
+        name.ok_or_else(|| unreadable("a type code this schema does not know"))
+    }
+
+    /// The code of a record type, or "type not known".
+    pub(crate) fn record_code(&self, record_type: &str) -> Result<[u8; CODE_LEN], GraphError> {
+        match (
+            self.schema.record_type(record_type),
+            self.schema.type_code(record_type),
+        ) {
+            (Some(_), Some(code)) => Ok(code.bytes()),
+            _ => Err(GraphError::RecordTypeNotKnown(record_type.to_string())),
+        }
+    }
+
+    /// The code of a link type, or "type not known".
+    pub(crate) fn link_code(&self, link_type: &str) -> Result<[u8; CODE_LEN], GraphError> {
+        match (
+            self.schema.link_type(link_type),
+            self.schema.type_code(link_type),
+        ) {
+            (Some(_), Some(code)) => Ok(code.bytes()),
+            _ => Err(GraphError::LinkTypeNotKnown(link_type.to_string())),
         }
     }
 
     /// A layout with another id hash: for tests that force two ids onto one hash.
     #[cfg(test)]
-    pub(crate) fn with_hasher(hash: IdHasher) -> Self {
-        Layout { hash }
+    pub(crate) fn with_hasher(hash: IdHasher, schema: &'static Schema) -> Self {
+        Layout { hash, schema }
     }
 
     fn hashed(&self, id: &str) -> Vec<u8> {
@@ -454,7 +445,10 @@ mod tests {
         let record_code = schema.type_code("Requirement").unwrap().bytes();
         let link_code = schema.type_code("SATISFIES").unwrap().bytes();
         let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
-        for layout in [Layout::standard(), Layout::with_hasher(colliding)] {
+        for layout in [
+            Layout::standard(schema),
+            Layout::with_hasher(colliding, schema),
+        ] {
             for _ in 0..500 {
                 let a = rng.id();
                 let b = rng.id();
@@ -500,7 +494,7 @@ mod tests {
 
     #[test]
     fn with_one_hash_two_ids_that_start_alike_keep_apart() {
-        let layout = Layout::with_hasher(colliding);
+        let layout = Layout::with_hasher(colliding, schema::the_schema());
         let code = schema::the_schema()
             .type_code("Requirement")
             .unwrap()

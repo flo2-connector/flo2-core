@@ -50,7 +50,8 @@ fn assemble(
     new: Option<(String, String)>,
 ) -> Result<Assembled, String> {
     let identity = new.map(|(id, name)| graph::Identity::new(id, name));
-    let design = graph::Design::from_store(store, identity).map_err(|e| e.to_string())?;
+    let design = graph::Design::from_store(schema::the_schema(), store, identity)
+        .map_err(|e| e.to_string())?;
     kinds::register_rules(&design).map_err(|e| e.to_string())?;
     let views =
         views::Views::register(&design, kinds::view_definitions()).map_err(|e| e.to_string())?;

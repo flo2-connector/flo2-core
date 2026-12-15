@@ -179,7 +179,7 @@ The planned checks of interfaces 5 and 14 run against `views` on `graph` with th
 - a stopped build fills nothing, and the next ask builds;
 - the centrality equals reflow2 0.105.0's on a sample design;
 - the network's records come out in the same order in two runs, so the communities found from it do too;
-- the crate's sources name no module but `graph`.
+- the crate's sources name no module but `graph`. Its tests alone may name `schema`, and only as `schema::the_schema()`, to open a design (added 2026-12-15: `graph` is handed its schema).
 
 ## 9. Changes this asks of interface 14
 

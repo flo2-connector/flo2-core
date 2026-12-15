@@ -203,7 +203,7 @@ mod tests {
 
     #[test]
     fn views_builds_the_design_network_from_the_definitions_kinds_hands_it() {
-        let design = Design::in_memory("0123456789abcdef", "test").unwrap();
+        let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
         let views = Views::register(&design, view_definitions()).unwrap();
         let mut b = design
             .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))

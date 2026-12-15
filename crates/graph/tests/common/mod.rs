@@ -28,7 +28,8 @@ fn set_test_clock(design: &Design, tick: &Arc<AtomicU64>) {
 
 /// A new in-memory design, its clock counting up one microsecond a call from a fixed time.
 pub fn design() -> Design {
-    let design = Design::in_memory("0123456789abcdef", "test-design").expect("a new design");
+    let design = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test-design")
+        .expect("a new design");
     set_test_clock(&design, &Arc::new(AtomicU64::new(0)));
     design
 }
@@ -95,6 +96,7 @@ impl Backend {
             }
         };
         let design = Design::open(
+            schema::the_schema(),
             &place,
             OpenMode::MakeNew,
             Some(Identity::new("0123456789abcdef", "test-design")),
@@ -123,15 +125,20 @@ impl TestDesign {
         let (reopened, read) = match &self.folder {
             None => {
                 let before = read_at_the_store(store.stats());
-                let reopened = Design::from_store(store, None).expect("opened again");
+                let reopened =
+                    Design::from_store(schema::the_schema(), store, None).expect("opened again");
                 let read = read_at_the_store(reopened.store_stats()) - before;
                 (reopened, read)
             }
             Some(folder) => {
                 store.close().expect("closed");
-                let reopened =
-                    Design::open(&Place::Folder(folder.clone()), OpenMode::OpenExisting, None)
-                        .expect("opened again");
+                let reopened = Design::open(
+                    schema::the_schema(),
+                    &Place::Folder(folder.clone()),
+                    OpenMode::OpenExisting,
+                    None,
+                )
+                .expect("opened again");
                 let read = read_at_the_store(reopened.store_stats());
                 (reopened, read)
             }
