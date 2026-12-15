@@ -17,7 +17,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The unit sweep.
 #[derive(Debug)]
-pub struct UnitSweep;
+pub(crate) struct UnitSweep;
 
 /// One number the sweep read: the record it belongs to, what it is, and its unit when one is stated.
 struct Bearing {

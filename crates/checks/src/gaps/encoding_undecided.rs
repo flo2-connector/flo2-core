@@ -24,7 +24,7 @@ const DISCRIMINATORS: &[(&str, &str, &str)] = &[
 
 /// The encoding check.
 #[derive(Debug)]
-pub struct EncodingUndecided;
+pub(crate) struct EncodingUndecided;
 
 impl Check for EncodingUndecided {
     fn name(&self) -> &'static str {

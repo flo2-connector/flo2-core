@@ -18,7 +18,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The artifact-standard check.
 #[derive(Debug)]
-pub struct ArtifactStandard;
+pub(crate) struct ArtifactStandard;
 
 impl Check for ArtifactStandard {
     fn name(&self) -> &'static str {

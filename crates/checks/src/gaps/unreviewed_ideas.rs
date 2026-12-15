@@ -13,7 +13,7 @@ use graph::Reader;
 
 /// The unreviewed-ideas check.
 #[derive(Debug)]
-pub struct UnreviewedIdeas;
+pub(crate) struct UnreviewedIdeas;
 
 /// The proposed decisions nobody has related or noted, by id; withdrawn ones too, as reflow2's `scan_nodes`
 /// reads them (reflow2's `unreviewed_ideas`).

@@ -15,7 +15,7 @@ use graph::{Reader, Value};
 
 /// The declining-dimensions check.
 #[derive(Debug)]
-pub struct DecliningDimensions;
+pub(crate) struct DecliningDimensions;
 
 /// The quality dimensions a reading is taken on, by their keys (reflow2's `Dimension`).
 const DIMENSIONS: [&str; 9] = [
@@ -134,7 +134,7 @@ fn drift(
 
 /// Every record's trend on every dimension it has readings on, the steepest fall first, then by record and dimension
 /// (reflow2's `dimension_drifts`).
-pub fn dimension_drifts(view: &graph::View) -> Result<Vec<DimensionDrift>, ChecksError> {
+pub(crate) fn dimension_drifts(view: &graph::View) -> Result<Vec<DimensionDrift>, ChecksError> {
     let mut seen: BTreeSet<(String, &'static str)> = BTreeSet::new();
     for obs in view.records_of_type("DimensionObservation")? {
         let obs = obs?;

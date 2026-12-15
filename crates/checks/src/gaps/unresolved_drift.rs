@@ -15,7 +15,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The unresolved-drift check.
 #[derive(Debug)]
-pub struct UnresolvedDrift;
+pub(crate) struct UnresolvedDrift;
 
 impl Check for UnresolvedDrift {
     fn name(&self) -> &'static str {

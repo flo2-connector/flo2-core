@@ -30,7 +30,7 @@ use crate::gaps::common::{into, out_of, record_by_id, text};
 pub const DEFAULT_LIMIT: usize = 4;
 
 /// What a read says when no agent was recorded for an act.
-pub const NO_AGENT_KNOWN: &str = "no agent known";
+pub(crate) const NO_AGENT_KNOWN: &str = "no agent known";
 
 /// An open decision a person said they will settle.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -50,7 +50,7 @@ pub struct AssignedDecision {
 
 impl AssignedDecision {
     /// From the decision and its approver link (reflow2's `from_approver_edge`).
-    pub fn from_approver_link(decision_id: &str, name: &str, link: &Link) -> Self {
+    pub(crate) fn from_approver_link(decision_id: &str, name: &str, link: &Link) -> Self {
         let acted_through = role_via(&link.properties, "approver");
         let acted_through_note = acted_through.is_empty().then_some(NO_AGENT_KNOWN);
         Self {
@@ -64,12 +64,12 @@ impl AssignedDecision {
 }
 
 /// Whether an author link carries `role` (reflow2's `edge_has_role`).
-pub fn link_has_role(link: &Link, role: &str) -> bool {
+pub(crate) fn link_has_role(link: &Link, role: &str) -> bool {
     authored_roles(&link.properties).iter().any(|r| r == role)
 }
 
 /// The first author link of `decision_id` that names an approver, as reflow2 finds it.
-pub fn approver_link(view: &View, decision_id: &str) -> Result<Option<Link>, ChecksError> {
+pub(crate) fn approver_link(view: &View, decision_id: &str) -> Result<Option<Link>, ChecksError> {
     Ok(out_of(view, decision_id, "AUTHORED_BY")?
         .into_iter()
         .find(|l| link_has_role(l, "approver")))

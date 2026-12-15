@@ -14,7 +14,7 @@ use graph::Value;
 
 /// The incomplete-published-contracts check.
 #[derive(Debug)]
-pub struct IncompletePublishedContracts;
+pub(crate) struct IncompletePublishedContracts;
 
 /// The units axis, read as a list.
 const UNITS_AXIS: (&str, &str) = ("units", "the unit of each quantity it carries, or `none`");

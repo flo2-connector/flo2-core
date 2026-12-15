@@ -325,7 +325,7 @@ impl FindingName {
 
     /// Whether a finding of this name counts a whole population, so its id is made from its name alone and
     /// stays the same as the population grows (interface 6, rule 4).
-    pub fn is_aggregate(self) -> bool {
+    pub(crate) fn is_aggregate(self) -> bool {
         matches!(
             self,
             FindingName::NoPublishedBoundary

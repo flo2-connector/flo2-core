@@ -43,7 +43,7 @@ fn text<'a>(properties: &'a Properties, field: &str) -> Option<&'a str> {
 }
 
 /// A record's status before a move (reflow2's `prior_status`): none when the record or its status is absent.
-pub fn prior_status<R: Reader + ?Sized>(
+pub(crate) fn prior_status<R: Reader + ?Sized>(
     reader: &R,
     record_type: &str,
     id: &str,
@@ -102,7 +102,7 @@ fn excerpt(s: &str) -> String {
 
 /// Which of the open-question phrases a text holds, in the list's order, case ignored (reflow2's
 /// `open_question_markers`).
-pub fn open_question_markers(prose: &str) -> Vec<&'static str> {
+pub(crate) fn open_question_markers(prose: &str) -> Vec<&'static str> {
     let low = prose.to_lowercase();
     OPEN_QUESTION_MARKERS
         .iter()
@@ -123,7 +123,11 @@ pub struct OpenProse {
 
 /// Whether a record's prose says a question is open (reflow2's `open_prose`): its first non-blank prose field, then
 /// its name, the first that holds a phrase.
-pub fn open_prose(node_id: &str, node_type: &str, properties: &Properties) -> Option<OpenProse> {
+pub(crate) fn open_prose(
+    node_id: &str,
+    node_type: &str,
+    properties: &Properties,
+) -> Option<OpenProse> {
     let body = GOVERNED_PROSE_FIELDS.iter().find_map(|f| {
         let s = text(properties, f)?;
         (!s.trim().is_empty()).then_some((*f, s))
@@ -174,7 +178,7 @@ fn excerpt_around(prose: &str, marker: &str) -> String {
 /// The records a decision governs whose prose still reads open (reflow2's `governed_open_prose`), read by the
 /// decision's incoming GOVERNED_BY links. A record whose id more than one type holds is passed over, as reflow2's
 /// resolver refuses it.
-pub fn governed_open_prose<R: Reader + ?Sized>(
+pub(crate) fn governed_open_prose<R: Reader + ?Sized>(
     reader: &R,
     decision_id: &str,
 ) -> Result<Vec<OpenProse>, GraphError> {
@@ -201,7 +205,7 @@ pub struct SettledQuestionProse {
 
 /// The block for a decision just accepted whose governed records, or its own prose, still read open; none when
 /// nothing does.
-pub fn settled_question_block(
+pub(crate) fn settled_question_block(
     decision_id: &str,
     hits: Vec<OpenProse>,
 ) -> Option<SettledQuestionProse> {

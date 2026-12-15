@@ -13,7 +13,7 @@
 use graph::{ById, GraphError, Reader};
 
 /// The prefix before an id's first `:`, and the record type it names by convention (reflow2's `ID_PREFIXES`).
-pub const ID_PREFIXES: &[(&str, &str)] = &[
+pub(crate) const ID_PREFIXES: &[(&str, &str)] = &[
     ("proj", "Project"),
     ("req", "Requirement"),
     ("con", "Constraint"),
@@ -87,7 +87,7 @@ pub fn resolve<R: Reader + ?Sized>(
 
 /// [`resolve`] for a typed link helper that names a usual type for this end: `default` when no record holds `id`,
 /// so the missing record is refused by the link's own check, in its words (reflow2's `resolve_node_type_or`).
-pub fn resolve_or<R: Reader + ?Sized>(
+pub(crate) fn resolve_or<R: Reader + ?Sized>(
     reader: &R,
     given: Option<&str>,
     id: &str,

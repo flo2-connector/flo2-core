@@ -99,7 +99,7 @@ impl Confirmation {
 }
 
 /// How many built capabilities are unexamined.
-pub fn unexamined(view: &View) -> Result<usize, ChecksError> {
+pub(crate) fn unexamined(view: &View) -> Result<usize, ChecksError> {
     Ok(confirmation(view)?.unexamined)
 }
 

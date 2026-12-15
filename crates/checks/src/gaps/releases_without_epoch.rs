@@ -12,7 +12,7 @@ use graph::Reader;
 
 /// The releases-without-an-epoch check.
 #[derive(Debug)]
-pub struct ReleasesWithoutEpoch;
+pub(crate) struct ReleasesWithoutEpoch;
 
 /// Whether a release is pinned to an epoch the design holds.
 pub(super) fn pinned(view: &graph::View, id: &str) -> Result<bool, ChecksError> {

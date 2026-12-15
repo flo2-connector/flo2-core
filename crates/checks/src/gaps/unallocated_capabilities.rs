@@ -11,7 +11,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The unallocated-capabilities check.
 #[derive(Debug)]
-pub struct UnallocatedCapabilities;
+pub(crate) struct UnallocatedCapabilities;
 
 impl Check for UnallocatedCapabilities {
     fn name(&self) -> &'static str {

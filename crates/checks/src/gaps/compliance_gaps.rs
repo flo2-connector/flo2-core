@@ -16,7 +16,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The compliance check.
 #[derive(Debug)]
-pub struct ComplianceGaps;
+pub(crate) struct ComplianceGaps;
 
 impl Check for ComplianceGaps {
     fn name(&self) -> &'static str {

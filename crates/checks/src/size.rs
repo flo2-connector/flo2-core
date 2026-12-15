@@ -16,7 +16,7 @@ use crate::finding::Finding;
 pub const DEFAULT_REPLY_BUDGET_CHARS: usize = 30_000;
 
 /// How many of a finding's affected ids a reply lists; `affected_total` always says how many there are.
-pub const AFFECTED_CAP: usize = 8;
+pub(crate) const AFFECTED_CAP: usize = 8;
 
 /// What a reader who asked for the whole design should do to see what a cut reply left out. reflow2's sentence also
 /// points to `design_regions` for the parts a design has; that tool is not kept, so the pointer is left out
@@ -25,7 +25,7 @@ pub const NARROW_WITH_SCOPE: &str = "To read the reasoning behind one, narrow wi
      Component, Capability or Project id), or raise `budget_chars` if this client has the room.";
 
 /// What a reader who already asked for one part should do.
-pub const NARROW_THE_SCOPE: &str = "This answer is already scoped, so what gets more of it is a \
+pub(crate) const NARROW_THE_SCOPE: &str = "This answer is already scoped, so what gets more of it is a \
      smaller `depth`, a seed further down the containment spine, or a higher `budget_chars` if \
      this client has the room.";
 

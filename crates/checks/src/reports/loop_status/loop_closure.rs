@@ -54,7 +54,7 @@ fn str_prop(p: &Properties, k: &str) -> Option<String> {
 }
 
 /// The reading, asking before each check whether the call was stopped or its time used.
-pub fn loop_closure(view: &View, until: Until) -> Result<LoopClosure, ChecksError> {
+pub(crate) fn loop_closure(view: &View, until: Until) -> Result<LoopClosure, ChecksError> {
     let mut mismatched = std::collections::BTreeSet::new();
     for ev in view.records_of_type("DriftEvent")? {
         let ev = ev?;

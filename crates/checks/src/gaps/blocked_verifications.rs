@@ -11,7 +11,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The blocked-verifications check.
 #[derive(Debug)]
-pub struct BlockedVerifications;
+pub(crate) struct BlockedVerifications;
 
 impl Check for BlockedVerifications {
     fn name(&self) -> &'static str {

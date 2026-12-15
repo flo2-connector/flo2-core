@@ -14,7 +14,7 @@ use crate::check::{ChecksError, Reading};
 
 /// The dangling-reference check.
 #[derive(Debug)]
-pub struct DanglingReference;
+pub(crate) struct DanglingReference;
 
 const RECORD_REPAIR: &str = "No mechanical repair, and guessing would manufacture the exact kind of                          false record this rule exists to find. Three outcomes are all possible                          and only a person can tell them apart: the id is a TYPO for a node that                          exists (repoint it), the target was RETIRED and the record is now about                          nothing (repoint or retire the record), or the id was WRONG WHEN                          WRITTEN and never named anything (repoint it, and the right target is                          not recoverable from the id). A close-spelling match is not evidence —                          on reflow2's own graph the four capability references repaired                          2026-08-29 were settled by reading each record and asking which node                          OWNED what it was about, and one of the four was decided by a VERIFIES                          edge rather than by any resemblance in the words.";
 

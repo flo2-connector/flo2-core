@@ -19,7 +19,7 @@ use crate::gaps::fix_sweep::{asserts_a_link, finding_is_closed};
 
 /// The unresolved-setup check.
 #[derive(Debug)]
-pub struct UnresolvedSetup;
+pub(crate) struct UnresolvedSetup;
 
 impl DefectCheck for UnresolvedSetup {
     fn name(&self) -> &'static str {

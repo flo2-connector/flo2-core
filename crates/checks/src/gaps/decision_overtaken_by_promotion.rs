@@ -18,7 +18,7 @@ use kinds::artifact::is_built_status;
 
 /// The decision-overtaken check.
 #[derive(Debug)]
-pub struct DecisionOvertakenByPromotion;
+pub(crate) struct DecisionOvertakenByPromotion;
 
 /// Whether a finding has arrived: closed, answered by a change or an accepted decision, or led on to a decision, a
 /// change or a requirement (reflow2's `finding_arrival`).

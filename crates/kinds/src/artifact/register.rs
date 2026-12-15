@@ -603,7 +603,7 @@ pub struct Realizes {
 
 /// `realizes`' one body, for the tool and for a `draw_edges` item (reflow2's `realizes_on`): the target's type is
 /// resolved, then the link drawn keeping what it holds. The link as stored.
-pub fn realizes_link(batch: &mut Batch, a: Realizes) -> Result<graph::Link, Refused> {
+pub(crate) fn realizes_link(batch: &mut Batch, a: Realizes) -> Result<graph::Link, Refused> {
     let target_type = crate::typed_links::govern::resolved(
         &*batch,
         a.target_type.as_deref(),

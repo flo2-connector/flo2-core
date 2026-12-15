@@ -40,10 +40,10 @@ pub mod handoff;
 pub const REQUIREMENT: &str = "Requirement";
 
 /// The status a requirement lands at, and the one status that settles nothing.
-pub const LANDING_STATUS: &str = "proposed";
+pub(crate) const LANDING_STATUS: &str = "proposed";
 
 /// The `statement_kind` a failed route carries (reflow2's `failed_route::FAILED_ROUTE`).
-pub const FAILED_ROUTE: &str = "failed_route";
+pub(crate) const FAILED_ROUTE: &str = "failed_route";
 
 /// Whether a record's properties say it is a failed route (reflow2's `is_failed_route`).
 pub fn is_failed_route(properties: &Properties) -> bool {
@@ -481,7 +481,7 @@ pub struct SetRequirementLineage {
 }
 
 /// The lineages a requirement may state (reflow2's core `set_requirement_lineage`).
-pub const LINEAGES: [&str; 3] = ["original", "decomposed", "derived"];
+pub(crate) const LINEAGES: [&str; 3] = ["original", "decomposed", "derived"];
 
 /// Set where a requirement came from (reflow2's `set_requirement_lineage`): one property, every other kept; no
 /// link is drawn, no signature, no snapshot.

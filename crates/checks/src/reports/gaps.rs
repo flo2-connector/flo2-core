@@ -24,7 +24,7 @@ pub const DEFAULT_SCOPE_DEPTH: usize = 2;
 
 /// Over this share of the findings that could be in any region, a region's answer says it is barely narrower than
 /// the whole design's.
-pub const SCOPE_IS_BARELY_NARROWER_AT: f64 = 0.5;
+pub(crate) const SCOPE_IS_BARELY_NARROWER_AT: f64 = 0.5;
 
 /// The finding names a `parks` ruling clears, in reflow2's order: the ten gap checks that read one, and the defect
 /// check `orphan_node`, which comes with the defect checks.

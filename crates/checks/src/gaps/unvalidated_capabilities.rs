@@ -12,7 +12,7 @@ use graph::Reader;
 
 /// The unvalidated-capabilities check.
 #[derive(Debug)]
-pub struct UnvalidatedCapabilities;
+pub(crate) struct UnvalidatedCapabilities;
 
 impl Check for UnvalidatedCapabilities {
     fn name(&self) -> &'static str {

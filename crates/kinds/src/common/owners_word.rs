@@ -156,7 +156,7 @@ pub enum Unsigned {
 }
 
 /// The key a tool's settle declaration is served under on the tool list (reflow2's `settles::META_KEY`).
-pub const SETTLES_META_KEY: &str = "reflow2/settles";
+pub(crate) const SETTLES_META_KEY: &str = "reflow2/settles";
 
 /// The note on a status settled with nobody's name (reflow2's `NOBODYS_NAME`), the reply's `carries_nobodys_name`.
 pub const NOBODYS_NAME: &str = "This status is settled intent and carries NOBODY'S NAME: no `approver` was passed, \
@@ -193,7 +193,7 @@ pub fn gate(
 /// A status the record type does not declare is refused in reflow2's words (`status_must_be_known`). The
 /// arguments' check against the tool's description refuses it first, so this is reached only by a caller that
 /// skips that check.
-pub fn status_must_be_known(
+pub(crate) fn status_must_be_known(
     tool: &str,
     record_type: &str,
     status: Option<&str>,
@@ -215,7 +215,7 @@ pub fn status_must_be_known(
 
 /// When an approver is named and the call stores no status past `landing`, the approver is not drawn and the
 /// reply's `approver_not_drawn` says why (reflow2's `approver_has_a_status_to_sign`).
-pub fn approver_has_a_status_to_sign(
+pub(crate) fn approver_has_a_status_to_sign(
     status: Option<&str>,
     approver: Option<&str>,
     landing: &str,
@@ -255,7 +255,7 @@ fn contributors_named<R: Reader + ?Sized>(
 }
 
 /// reflow2's hint when a display name is given where a contributor's id belongs (`contributor_name_hint`).
-pub fn contributor_name_hint<R: Reader + ?Sized>(
+pub(crate) fn contributor_name_hint<R: Reader + ?Sized>(
     reader: &R,
     text: &str,
 ) -> Result<Option<String>, GraphError> {
@@ -351,7 +351,7 @@ pub fn role_date_key(role: &str) -> &'static str {
 }
 
 /// The property listing the agents a role acted through (reflow2's `role_via_key`).
-pub fn role_via_key(role: &str) -> &'static str {
+pub(crate) fn role_via_key(role: &str) -> &'static str {
     match role {
         "reviewer" => "reviewed_via",
         "approver" => "approved_via",

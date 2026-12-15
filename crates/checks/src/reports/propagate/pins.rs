@@ -8,7 +8,7 @@
 use graph::{GraphError, Reader, Value};
 
 /// The `resource_type` of a pin.
-pub const DESIGN_DEPENDENCY: &str = "design-dependency";
+pub(crate) const DESIGN_DEPENDENCY: &str = "design-dependency";
 
 /// One pin, the fields a walk reads.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -26,7 +26,7 @@ use crate::common::resolve::{Unresolved, resolve};
 pub const CONSTRAINT: &str = "Constraint";
 
 /// How a constraint's parts add up (reflow2-core's `COMPOSITIONS`).
-pub const COMPOSITIONS: [&str; 3] = ["sum", "path", "each"];
+pub(crate) const COMPOSITIONS: [&str; 3] = ["sum", "path", "each"];
 
 /// One record a new constraint binds, with what it adds to the total (reflow2's `ConstrainedTargetReq`).
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -111,7 +111,7 @@ fn validation(property: &str, message: String) -> Refused {
 }
 
 /// A contribution arithmetic can use, or none (reflow2's `constrains_by`, BL-58): a NaN or an infinity is refused.
-pub fn finite(contribution: Option<f64>) -> Result<(), Refused> {
+pub(crate) fn finite(contribution: Option<f64>) -> Result<(), Refused> {
     match contribution {
         Some(c) if !c.is_finite() => Err(validation(
             "contribution",
@@ -125,7 +125,7 @@ pub fn finite(contribution: Option<f64>) -> Result<(), Refused> {
 /// whose type is `target_type` (reflow2's `constrains_by` through `draw_edge_keeping`): a link already there keeps
 /// the properties this call does not give, a unit or source is trimmed and kept only when not empty, and a basis
 /// or source counts only with a contribution, as either describes a number. Answers whether the link was there.
-pub fn draw_constrains(
+pub(crate) fn draw_constrains(
     batch: &mut Batch,
     (source_type, source_id): (&str, &str),
     target_type: &str,

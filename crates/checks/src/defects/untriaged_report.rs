@@ -13,7 +13,7 @@ use crate::gaps::common::{out_of, text};
 
 /// The untriaged-report check.
 #[derive(Debug)]
-pub struct UntriagedReport;
+pub(crate) struct UntriagedReport;
 
 const REPAIR: &str = "Nothing mechanical can fix this and inventing an edge would be worse than \
                      the gap: a CAUSES edge to a finding nobody took would assert that the \

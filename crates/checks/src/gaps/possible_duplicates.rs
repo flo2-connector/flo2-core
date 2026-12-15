@@ -18,7 +18,7 @@ const MIN_JACCARD: f64 = 0.8;
 
 /// The possible-duplicates check.
 #[derive(Debug)]
-pub struct PossibleDuplicates;
+pub(crate) struct PossibleDuplicates;
 
 impl Check for PossibleDuplicates {
     fn name(&self) -> &'static str {

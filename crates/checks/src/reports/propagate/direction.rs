@@ -24,14 +24,14 @@ pub enum ImpactDirection {
 }
 
 /// The links whose crossing ranks a row first among those as near (reflow2's `RISK_EDGES`).
-pub const RISK_LINKS: [&str; 5] = ["RISKS", "BLOCKS", "CONTRADICTS", "VIOLATES", "MASKS"];
+pub(crate) const RISK_LINKS: [&str; 5] = ["RISKS", "BLOCKS", "CONTRADICTS", "VIOLATES", "MASKS"];
 
 /// How a link type carries a change: walked forward (along a link out of the record), then backward (along a link
 /// into it). `None` on a side: not walked that way.
 pub type Rule = (Option<ImpactDirection>, Option<ImpactDirection>);
 
 /// reflow2's table, in its order.
-pub const TABLE: [(&str, Rule); 21] = {
+pub(crate) const TABLE: [(&str, Rule); 21] = {
     use ImpactDirection::{Downstream, Lateral, Upstream};
     [
         ("SATISFIES", (Some(Upstream), Some(Downstream))),
@@ -60,7 +60,7 @@ pub const TABLE: [(&str, Rule); 21] = {
 
 /// The link types the schema marks as inference (reflow2's `inference_edge_types`): each walked both ways as
 /// causal, ahead of the table.
-pub fn inference_links() -> Vec<String> {
+pub(crate) fn inference_links() -> Vec<String> {
     let schema = schema::the_schema();
     let mut out: Vec<String> = schema
         .link_types()
@@ -77,7 +77,7 @@ pub fn inference_links() -> Vec<String> {
 
 /// Which way a change crosses a link of `link_type` walked forward (`true`) or backward, or `None` when it does
 /// not (reflow2's `direction_for`).
-pub fn direction_for(
+pub(crate) fn direction_for(
     link_type: &str,
     forward: bool,
     inference: &[String],

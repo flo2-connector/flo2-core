@@ -15,7 +15,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The closure-criterion check.
 #[derive(Debug)]
-pub struct ClosureCriterion;
+pub(crate) struct ClosureCriterion;
 
 impl Check for ClosureCriterion {
     fn name(&self) -> &'static str {

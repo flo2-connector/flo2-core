@@ -10,7 +10,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The failing-verifications check.
 #[derive(Debug)]
-pub struct FailingVerifications;
+pub(crate) struct FailingVerifications;
 
 /// A check's own id with the ids of what it verifies, sorted, and what it verifies in words.
 pub(super) fn checked(view: &graph::View, id: &str) -> Result<(Vec<String>, String), ChecksError> {

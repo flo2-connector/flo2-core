@@ -17,7 +17,7 @@ use graph::Value;
 
 /// The repository know-how check.
 #[derive(Debug)]
-pub struct RepoKnowHow;
+pub(crate) struct RepoKnowHow;
 
 impl Check for RepoKnowHow {
     fn name(&self) -> &'static str {

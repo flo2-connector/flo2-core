@@ -23,7 +23,7 @@ use graph::Value;
 
 /// The open-breaches check.
 #[derive(Debug)]
-pub struct OpenBreaches;
+pub(crate) struct OpenBreaches;
 
 /// What kind of breach it is (reflow2's `OpenBreach.kind`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -15,7 +15,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The published-surface check.
 #[derive(Debug)]
-pub struct PublishedSurfaceCarriesNoIntent;
+pub(crate) struct PublishedSurfaceCarriesNoIntent;
 
 impl Check for PublishedSurfaceCarriesNoIntent {
     fn name(&self) -> &'static str {

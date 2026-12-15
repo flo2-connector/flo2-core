@@ -17,10 +17,10 @@ use serde::Serialize;
 use crate::common::resolve::first_type_holding;
 
 /// The epoch the snapshots a write takes to keep earlier content are pinned to, made when one is first needed.
-pub const PRESERVE_EPOCH: &str = "epoch:preserved-on-write";
+pub(crate) const PRESERVE_EPOCH: &str = "epoch:preserved-on-write";
 
 /// The record types whose links are bookkeeping about the design, not part of it: a snapshot leaves them out.
-pub const BOOKKEEPING_TYPES: &[&str] = &[
+pub(crate) const BOOKKEEPING_TYPES: &[&str] = &[
     "DesignEpoch",
     "Snapshot",
     "ChangeEvent",
@@ -33,7 +33,7 @@ pub const BOOKKEEPING_TYPES: &[&str] = &[
 ];
 
 /// The link types that are design content even though they reach a bookkeeping record: a snapshot keeps them.
-pub const COMMITMENT_LINKS: &[&str] = &["SCHEDULED_FOR"];
+pub(crate) const COMMITMENT_LINKS: &[&str] = &["SCHEDULED_FOR"];
 
 /// How many distinct snapshots one record may have in one epoch.
 const MAX_SNAPSHOT_REVISIONS: usize = 64;
@@ -43,7 +43,7 @@ const STATUS_SNAPSHOT_PREFIX: &str = "snap:release-status:";
 
 /// Make the epoch [`PRESERVE_EPOCH`] if the design has none (reflow2's `add_epoch` with its name, kind and
 /// sequence; its status is the schema's default, `arrived`).
-pub fn ensure_preserve_epoch(batch: &mut Batch) -> Result<(), GraphError> {
+pub(crate) fn ensure_preserve_epoch(batch: &mut Batch) -> Result<(), GraphError> {
     if batch.record("DesignEpoch", PRESERVE_EPOCH)?.is_none() {
         let props = Properties::from_iter([
             (
@@ -72,7 +72,7 @@ struct SnapshotLink {
 /// `snapshot_state`): its properties as JSON with sorted names, and its links as they stand now, bookkeeping left
 /// out. The first snapshot of a record in an epoch is `snap:{epoch}:{id}`, later ones `:r2`, `:r3`; one the same as
 /// the last is not taken again. Answers the snapshot's id.
-pub fn snapshot_state(
+pub(crate) fn snapshot_state(
     batch: &mut Batch,
     epoch: &str,
     record_type: &str,

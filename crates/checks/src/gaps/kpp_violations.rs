@@ -17,7 +17,7 @@ use graph::Reader;
 
 /// The key-performance-parameter check.
 #[derive(Debug)]
-pub struct KppViolations;
+pub(crate) struct KppViolations;
 
 impl Check for KppViolations {
     fn name(&self) -> &'static str {

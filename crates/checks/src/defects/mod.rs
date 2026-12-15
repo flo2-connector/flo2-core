@@ -213,7 +213,7 @@ impl Defect {
 }
 
 /// A defect's id: `heal:` and the FNV-1a hash of its kind and its sorted records (reflow2's `issue_id`).
-pub fn defect_id(category: Category, affected: &[String]) -> String {
+pub(crate) fn defect_id(category: Category, affected: &[String]) -> String {
     let mut ids = affected.to_vec();
     ids.sort();
     format!(

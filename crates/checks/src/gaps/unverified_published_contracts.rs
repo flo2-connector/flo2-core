@@ -13,7 +13,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The unverified-published-contracts check.
 #[derive(Debug)]
-pub struct UnverifiedPublishedContracts;
+pub(crate) struct UnverifiedPublishedContracts;
 
 impl Check for UnverifiedPublishedContracts {
     fn name(&self) -> &'static str {

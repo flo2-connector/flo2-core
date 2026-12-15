@@ -14,7 +14,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The unmotivated-capabilities check.
 #[derive(Debug)]
-pub struct UnmotivatedCapabilities;
+pub(crate) struct UnmotivatedCapabilities;
 
 impl Check for UnmotivatedCapabilities {
     fn name(&self) -> &'static str {

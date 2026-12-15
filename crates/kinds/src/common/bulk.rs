@@ -16,11 +16,11 @@ pub struct Failure {
 }
 
 /// What a check of a batch in which every item passed says (`check_only`).
-pub const CHECKED_ALL_PASS: &str =
+pub(crate) const CHECKED_ALL_PASS: &str =
     "every item validated; send the same batch without check_only to write it";
 
 /// What a check of a batch with a failure in it says (`check_only`).
-pub const CHECKED_SOME_FAIL: &str = "fix the listed items and send the WHOLE batch again — a bulk write is all or \
+pub(crate) const CHECKED_SOME_FAIL: &str = "fix the listed items and send the WHOLE batch again — a bulk write is all or \
      nothing, so the valid items are not written until every item passes";
 
 /// reflow2's refusal of a bulk write with a failure in it, every failure listed (`bulk_result`).

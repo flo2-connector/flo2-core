@@ -95,7 +95,7 @@ fn certainty(properties: &graph::Properties) -> usize {
 }
 
 /// The certainty of every requirement (reflow2's `requirement_certainty_breakdown`).
-pub fn requirement_certainty(view: &View) -> Result<CertaintyBreakdown, ChecksError> {
+pub(crate) fn requirement_certainty(view: &View) -> Result<CertaintyBreakdown, ChecksError> {
     let mut n = [0usize; 4];
     for r in view.records_of_type("Requirement")? {
         n[certainty(&r?.properties)] += 1;
@@ -123,7 +123,7 @@ fn has_runnable_passing_verification(view: &View, id: &str) -> Result<bool, Chec
 }
 
 /// The verification coverage (reflow2's `verification_coverage`).
-pub fn verification_coverage(view: &View) -> Result<VerificationCoverage, ChecksError> {
+pub(crate) fn verification_coverage(view: &View) -> Result<VerificationCoverage, ChecksError> {
     let mut v = VerificationCoverage {
         capabilities: 0,
         capabilities_verified: 0,
@@ -174,7 +174,7 @@ fn owner_claims_built(view: &View, cap: &str) -> Result<bool, ChecksError> {
 }
 
 /// The realization coverage (reflow2's `realization_coverage`).
-pub fn realization_coverage(view: &View) -> Result<RealizationCoverage, ChecksError> {
+pub(crate) fn realization_coverage(view: &View) -> Result<RealizationCoverage, ChecksError> {
     let mut c = RealizationCoverage {
         capabilities: 0,
         realized: 0,
@@ -198,7 +198,10 @@ fn checked(view: &View, cap: &str) -> Result<bool, ChecksError> {
 }
 
 /// The delivery coverage (reflow2's `delivery_coverage`).
-pub fn delivery_coverage(view: &View, views: &Views) -> Result<DeliveryCoverage, ChecksError> {
+pub(crate) fn delivery_coverage(
+    view: &View,
+    views: &Views,
+) -> Result<DeliveryCoverage, ChecksError> {
     let mut d = DeliveryCoverage {
         requirements: 0,
         satisfied: 0,

@@ -13,7 +13,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The unverified-enforced-rules check.
 #[derive(Debug)]
-pub struct UnverifiedEnforcedRules;
+pub(crate) struct UnverifiedEnforcedRules;
 
 impl Check for UnverifiedEnforcedRules {
     fn name(&self) -> &'static str {

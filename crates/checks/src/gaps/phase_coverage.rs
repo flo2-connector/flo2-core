@@ -10,7 +10,7 @@ use crate::shared::SharedResult;
 
 /// The phase-coverage check.
 #[derive(Debug)]
-pub struct PhaseCoverage;
+pub(crate) struct PhaseCoverage;
 
 impl Check for PhaseCoverage {
     fn name(&self) -> &'static str {

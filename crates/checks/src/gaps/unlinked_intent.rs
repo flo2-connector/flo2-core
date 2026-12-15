@@ -17,7 +17,7 @@ use graph::Reader;
 
 /// The unlinked-intent check.
 #[derive(Debug)]
-pub struct UnlinkedIntent;
+pub(crate) struct UnlinkedIntent;
 
 /// Below this much live intent the finding is not raised (reflow2's `UNLINKED_INTENT_FLOOR`).
 const UNLINKED_INTENT_FLOOR: usize = 6;

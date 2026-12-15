@@ -14,7 +14,7 @@ use crate::gaps::common::text;
 use crate::gaps::fix_sweep::finding_is_closed;
 
 /// The `fact_type` every follow-up carries, bare or tagged.
-pub const FOLLOW_UP_FACT_TYPE: &str = "follow_up";
+pub(crate) const FOLLOW_UP_FACT_TYPE: &str = "follow_up";
 
 /// One follow-up captured and not yet settled.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -37,7 +37,7 @@ pub struct FollowUp {
 
 /// Whether a `fact_type` is a follow-up, and with which tag: `follow_up` is untagged, `follow_up:issue` is tagged
 /// `issue`, `follow_up:` is untagged, and anything else is not a follow-up (reflow2's `follow_up_tag`).
-pub fn follow_up_tag(fact_type: &str) -> Option<Option<&str>> {
+pub(crate) fn follow_up_tag(fact_type: &str) -> Option<Option<&str>> {
     let rest = fact_type.strip_prefix(FOLLOW_UP_FACT_TYPE)?;
     if rest.is_empty() {
         return Some(None);
@@ -69,7 +69,7 @@ fn settle_toward(tag: Option<&str>) -> String {
 }
 
 /// The open follow-ups, oldest first, then by id.
-pub fn open_follow_ups(view: &View) -> Result<Vec<FollowUp>, ChecksError> {
+pub(crate) fn open_follow_ups(view: &View) -> Result<Vec<FollowUp>, ChecksError> {
     let mut out = Vec::new();
     for n in view.records_of_type("TemporalFact")? {
         let n = n?;

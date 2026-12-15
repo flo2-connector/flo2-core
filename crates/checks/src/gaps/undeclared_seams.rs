@@ -18,7 +18,7 @@ use graph::Reader;
 
 /// The undeclared-seams check.
 #[derive(Debug)]
-pub struct UndeclaredSeams;
+pub(crate) struct UndeclaredSeams;
 
 /// How many pairs the description names before it counts the rest.
 const SHOWN: usize = 6;

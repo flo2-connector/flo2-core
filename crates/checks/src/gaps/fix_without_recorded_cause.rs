@@ -15,7 +15,7 @@ use graph::Value;
 
 /// The fix-without-a-cause check.
 #[derive(Debug)]
-pub struct FixWithoutRecordedCause;
+pub(crate) struct FixWithoutRecordedCause;
 
 impl Check for FixWithoutRecordedCause {
     fn name(&self) -> &'static str {

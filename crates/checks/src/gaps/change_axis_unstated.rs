@@ -10,7 +10,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The change-axis check.
 #[derive(Debug)]
-pub struct ChangeAxisUnstated;
+pub(crate) struct ChangeAxisUnstated;
 
 impl Check for ChangeAxisUnstated {
     fn name(&self) -> &'static str {

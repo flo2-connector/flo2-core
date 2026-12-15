@@ -21,7 +21,7 @@ use crate::shared::{is_a_statement, takes_part_in_reasoning};
 
 /// The contradiction check.
 #[derive(Debug)]
-pub struct Contradiction;
+pub(crate) struct Contradiction;
 
 impl DefectCheck for Contradiction {
     fn name(&self) -> &'static str {

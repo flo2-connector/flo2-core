@@ -14,7 +14,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The decomposition-coverage check.
 #[derive(Debug)]
-pub struct DecompositionCoverage;
+pub(crate) struct DecompositionCoverage;
 
 impl Check for DecompositionCoverage {
     fn name(&self) -> &'static str {

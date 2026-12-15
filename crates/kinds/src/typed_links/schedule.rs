@@ -114,7 +114,7 @@ fn plan_is_recorded<R: Reader + ?Sized>(reader: &R, target_id: &str) -> Result<b
 }
 
 /// The name of the rule that keeps a delete from losing a plan nobody recorded, at both points it is registered.
-pub const PLAN_RULE: &str = "a delete does not lose a plan that is not on the record";
+pub(crate) const PLAN_RULE: &str = "a delete does not lose a plan that is not on the record";
 
 /// reflow2's words for an edit that would destroy part of the plan for `target_id` nobody has recorded; `what` says
 /// what the edit is (reflow2's `guard_schedule_loss`).
@@ -140,7 +140,11 @@ fn guard_plan_loss(batch: &Batch, target_id: &str, what: &str) -> Result<(), Gra
 
 /// Before a SCHEDULED_FOR is deleted on its own (reflow2's core `delete_edge`): un-scheduling an item from a moment
 /// whose plan is not on the record is refused.
-pub fn check_unscheduling(batch: &Batch, link: &Link, _: &WriterFacts) -> Result<(), GraphError> {
+pub(crate) fn check_unscheduling(
+    batch: &Batch,
+    link: &Link,
+    _: &WriterFacts,
+) -> Result<(), GraphError> {
     guard_plan_loss(
         batch,
         &link.to,
@@ -150,7 +154,7 @@ pub fn check_unscheduling(batch: &Batch, link: &Link, _: &WriterFacts) -> Result
 
 /// Before a record that may take part in a plan is deleted, with its links (reflow2's core `delete_node`): each
 /// moment it is scheduled for, in turn, and then itself, when it is a moment something is scheduled for.
-pub fn check_record_deletion(batch: &Batch, record: &Record) -> Result<(), GraphError> {
+pub(crate) fn check_record_deletion(batch: &Batch, record: &Record) -> Result<(), GraphError> {
     let id = &record.id;
     let scheduled_for: Vec<Link> = batch
         .links_out(id, Some("SCHEDULED_FOR"))?
@@ -171,7 +175,7 @@ pub fn check_record_deletion(batch: &Batch, record: &Record) -> Result<(), Graph
 
 /// The record types at either end of a SCHEDULED_FOR, as the schema declares them: the types whose deletion
 /// [`check_record_deletion`] guards. An end the schema leaves open to any type would make it every type.
-pub fn planned_types() -> Vec<String> {
+pub(crate) fn planned_types() -> Vec<String> {
     let schema = schema::the_schema();
     let Some(link) = schema.link_type("SCHEDULED_FOR") else {
         return Vec::new();

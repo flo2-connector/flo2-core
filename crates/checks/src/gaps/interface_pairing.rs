@@ -11,7 +11,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The interface-pairing check.
 #[derive(Debug)]
-pub struct InterfacePairing;
+pub(crate) struct InterfacePairing;
 
 impl Check for InterfacePairing {
     fn name(&self) -> &'static str {

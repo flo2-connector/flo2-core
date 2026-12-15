@@ -15,7 +15,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The undecided-decision-points check.
 #[derive(Debug)]
-pub struct UndecidedDecisionPoints;
+pub(crate) struct UndecidedDecisionPoints;
 
 impl Check for UndecidedDecisionPoints {
     fn name(&self) -> &'static str {

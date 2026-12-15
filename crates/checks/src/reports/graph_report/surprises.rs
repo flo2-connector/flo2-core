@@ -71,7 +71,7 @@ fn ordered<T: Ord + Clone>(a: &T, b: &T) -> (T, T) {
 }
 
 /// Every surprising coupling, most surprising first (reflow2's `surprising_connections`).
-pub fn surprising_connections(
+pub(crate) fn surprising_connections(
     view: &View,
     views: &Views,
 ) -> Result<Vec<SurprisingConnection>, ChecksError> {

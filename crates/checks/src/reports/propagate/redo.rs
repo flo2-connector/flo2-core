@@ -18,7 +18,7 @@ use super::walk::Types;
 use crate::ChecksError;
 
 /// The property that marks a DEPENDS_ON link as a kept output's input.
-pub const USED_BASIS: &str = "used_basis";
+pub(crate) const USED_BASIS: &str = "used_basis";
 
 /// One row of a redo list.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -65,7 +65,7 @@ impl RedoList {
 }
 
 /// reflow2's note, in its words.
-pub const REDO_NOTE: &str = "Read from the links the design records, each group by its own: \
+pub(crate) const REDO_NOTE: &str = "Read from the links the design records, each group by its own: \
      `computations`, a kept output that took a reached record as an input (add_artifact \
      `inputs`); `decisions_and_limits`, what a reached kept output DOCUMENTS or is a PREMISE_OF, \
      the check that PRODUCES it, a limit whose limit_source it is; `parts`, a part GOVERNED_BY a \
@@ -78,12 +78,12 @@ pub const REDO_NOTE: &str = "Read from the links the design records, each group 
      redraws nothing; it says what must be.";
 
 /// Whether a link is a kept output's input.
-pub fn is_input_link(l: &Link) -> bool {
+pub(crate) fn is_input_link(l: &Link) -> bool {
     l.link_type == "DEPENDS_ON" && l.properties.contains_key(USED_BASIS)
 }
 
 /// `computation`, `drawing` or `model`, from an Artifact's `artifact_type`.
-pub fn output_kind(artifact_type: Option<&str>) -> &'static str {
+pub(crate) fn output_kind(artifact_type: Option<&str>) -> &'static str {
     match artifact_type {
         Some("drawing" | "diagram" | "asset") => "drawing",
         Some("model") => "model",

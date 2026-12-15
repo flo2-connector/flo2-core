@@ -16,7 +16,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The unallocated-components check.
 #[derive(Debug)]
-pub struct UnallocatedComponents;
+pub(crate) struct UnallocatedComponents;
 
 impl Check for UnallocatedComponents {
     fn name(&self) -> &'static str {

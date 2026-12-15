@@ -12,7 +12,7 @@ use crate::shared::{SharedResult, live_records};
 
 /// The quality-target check.
 #[derive(Debug)]
-pub struct QualityTargetUnstated;
+pub(crate) struct QualityTargetUnstated;
 
 impl Check for QualityTargetUnstated {
     fn name(&self) -> &'static str {

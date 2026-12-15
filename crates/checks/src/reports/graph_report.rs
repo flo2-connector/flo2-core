@@ -36,10 +36,10 @@ use crate::run::{Until, run_checks, set_acknowledged_apart};
 use crate::{ChecksError, Finding, NotComputed};
 
 /// How many of each list the report shows (reflow2's `TOP_N`).
-pub const TOP_N: usize = 5;
+pub(crate) const TOP_N: usize = 5;
 
 /// The design types, in the order a design is worked out (reflow2's `DESIGN_TYPES`).
-pub const DESIGN_TYPES: [&str; 15] = [
+pub(crate) const DESIGN_TYPES: [&str; 15] = [
     "Project",
     "Requirement",
     "Constraint",

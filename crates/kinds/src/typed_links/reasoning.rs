@@ -33,10 +33,10 @@ pub const CONCLUDES: &str = "CONCLUDES";
 /// An objection, or a supporting or conceding word, between two records.
 pub const CONTRADICTS: &str = "CONTRADICTS";
 /// The statement kind of a route recorded as tried and failing.
-pub const FAILED_ROUTE: &str = "failed_route";
+pub(crate) const FAILED_ROUTE: &str = "failed_route";
 
 /// The read note's field.
-pub const NOTE_FIELD: &str = "reasoning_note";
+pub(crate) const NOTE_FIELD: &str = "reasoning_note";
 
 /// What a record taking part in a line of reasoning says when read in full.
 pub const NOTE: &str = "This record takes part in a line of reasoning. flo2-core stores a line of reasoning and \
@@ -117,7 +117,7 @@ fn support_path(
 
 /// Before a premise or conclusion link is put (reflow2's `refuse_an_unsound_step_link`): no circle, and one
 /// conclusion for a step. A link already stored is never refused.
-pub fn check_step_link(batch: &Batch, put: &LinkPut<'_>) -> Result<(), GraphError> {
+pub(crate) fn check_step_link(batch: &Batch, put: &LinkPut<'_>) -> Result<(), GraphError> {
     let (link_type, from, to) = (
         put.link.link_type.as_str(),
         put.link.from.as_str(),
@@ -169,7 +169,7 @@ fn is_a_failed_route(reader: &dyn Reader, id: &str) -> Result<bool, GraphError> 
 
 /// Before a premise, conclusion or contradiction link is put (reflow2's `refuse_a_failed_route_link`): a failed
 /// route supports, concludes and objects to nothing. A link already stored is never refused.
-pub fn check_failed_route_link(batch: &Batch, put: &LinkPut<'_>) -> Result<(), GraphError> {
+pub(crate) fn check_failed_route_link(batch: &Batch, put: &LinkPut<'_>) -> Result<(), GraphError> {
     let (link_type, from, to) = (
         put.link.link_type.as_str(),
         put.link.from.as_str(),
@@ -207,7 +207,7 @@ pub fn check_failed_route_link(batch: &Batch, put: &LinkPut<'_>) -> Result<(), G
 /// After a premise link is deleted (reflow2's `refresh_generated_step_name`): a step's name its premises generated
 /// ("all of 2 premise(s) support X") is rewritten with the count that stands now. A name the step was given is
 /// left as it is.
-pub fn refresh_step_name(
+pub(crate) fn refresh_step_name(
     batch: &mut Batch,
     written: &Written,
     _: &WriterFacts,
@@ -254,7 +254,7 @@ pub fn refresh_step_name(
 /// Whether a record takes part in a line of reasoning: it is a step, a step concludes it, it is a premise of one,
 /// or it is a statement (reflow2's `is_in_a_line_of_reasoning`, with the step itself counted). It reads the record's
 /// own links and properties and scans nothing.
-pub fn takes_part(reader: &dyn Reader, record: &Record) -> Result<bool, GraphError> {
+pub(crate) fn takes_part(reader: &dyn Reader, record: &Record) -> Result<bool, GraphError> {
     if record.record_type == STEP
         || record.properties.contains_key("statement_kind")
         || record.properties.contains_key("taken_as_given")

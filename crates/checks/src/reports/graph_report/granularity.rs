@@ -47,7 +47,7 @@ pub struct GranularityObservation {
 
 /// The files observed, most unusual first, and the median number of capabilities a file realizes.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Granularity {
+pub(crate) struct Granularity {
     /// The observations.
     pub observations: Vec<GranularityObservation>,
     /// The median, 0 when too few files realize a capability.
@@ -68,7 +68,7 @@ fn median(sorted: &[usize]) -> f64 {
 }
 
 /// The granularity reading (reflow2's `granularity_report`).
-pub fn granularity(view: &View) -> Result<Granularity, ChecksError> {
+pub(crate) fn granularity(view: &View) -> Result<Granularity, ChecksError> {
     let mut capability_ids: BTreeSet<String> = BTreeSet::new();
     for cap in view.records_of_type("Capability")? {
         capability_ids.insert(cap?.id);

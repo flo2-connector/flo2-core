@@ -23,7 +23,7 @@ use crate::epoch::{EPOCH, parse_enum};
 pub const CHANGE_EVENT: &str = "ChangeEvent";
 
 /// Why a change happened (reflow2's `ChangeType`, in its order).
-pub const CHANGE_TYPES: &[&str] = &[
+pub(crate) const CHANGE_TYPES: &[&str] = &[
     "requirement_creep",
     "new_feature",
     "test_failure_fix",
@@ -41,16 +41,16 @@ pub const CHANGE_TYPES: &[&str] = &[
 ];
 
 /// What a change did to a record (reflow2's `ChangeAction`).
-pub const CHANGE_ACTIONS: &[&str] = &["added", "modified", "removed"];
+pub(crate) const CHANGE_ACTIONS: &[&str] = &["added", "modified", "removed"];
 
 /// Which axis a change is on (reflow2's `ChangeSubject`).
-pub const CHANGE_SUBJECTS: &[&str] = &["system", "record"];
+pub(crate) const CHANGE_SUBJECTS: &[&str] = &["system", "record"];
 
 /// How a rationale came to be written (reflow2's `RationaleBasis`).
-pub const RATIONALE_BASES: &[&str] = &["contemporaneous", "recalled", "unknown"];
+pub(crate) const RATIONALE_BASES: &[&str] = &["contemporaneous", "recalled", "unknown"];
 
 /// The change type only `set_artifact_checksums` writes.
-pub const BASELINE_ESTABLISHED: &str = "baseline_established";
+pub(crate) const BASELINE_ESTABLISHED: &str = "baseline_established";
 
 pub(crate) fn unresolved(u: Unresolved) -> Refused {
     match u {
@@ -60,7 +60,7 @@ pub(crate) fn unresolved(u: Unresolved) -> Refused {
 }
 
 /// reflow2's refusal of the change type `set_artifact_checksums` alone writes (`reject_reserved_change_type`).
-pub fn reject_reserved_change_type(change_type: &str) -> Result<(), String> {
+pub(crate) fn reject_reserved_change_type(change_type: &str) -> Result<(), String> {
     if change_type != BASELINE_ESTABLISHED {
         return Ok(());
     }
@@ -74,7 +74,7 @@ pub fn reject_reserved_change_type(change_type: &str) -> Result<(), String> {
 
 /// Whether a fix reached its cause, and what a workaround stands in for (reflow2's `Repair`).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Repair {
+pub(crate) enum Repair {
     CorrectedCause,
     ContainedSymptom(String),
 }
@@ -89,7 +89,7 @@ impl Repair {
 }
 
 /// Read `repair` and `stands_in_for` together (reflow2's `parse_repair`).
-pub fn parse_repair(
+pub(crate) fn parse_repair(
     repair: Option<&str>,
     stands_in_for: Option<String>,
 ) -> Result<Option<Repair>, String> {
@@ -117,7 +117,7 @@ pub fn parse_repair(
 }
 
 /// The commit ids a change names, split on commas or space and joined by commas (reflow2's `parse_commits`).
-pub fn parse_commits(raw: &str) -> Result<String, String> {
+pub(crate) fn parse_commits(raw: &str) -> Result<String, String> {
     let ids: Vec<&str> = raw
         .split(|c: char| c == ',' || c.is_whitespace())
         .filter(|t| !t.is_empty())
@@ -145,7 +145,7 @@ pub fn parse_commits(raw: &str) -> Result<String, String> {
 /// `epoch_not_happened` and `epoch_is_planned`). An epoch that is not there passes here; its link refuses it.
 /// reflow2's refusal of a planned epoch names `set_epoch_status`, which flo2-core does not keep; it names
 /// `add_epoch`, which moves an epoch's status here (interface 10, rule 7).
-pub fn epoch_has_happened(batch: &Batch, epoch_id: &str) -> Result<(), Refused> {
+pub(crate) fn epoch_has_happened(batch: &Batch, epoch_id: &str) -> Result<(), Refused> {
     let status = batch.record(EPOCH, epoch_id)?.and_then(|e| {
         e.properties
             .get("status")
@@ -317,7 +317,7 @@ pub fn snapshot_before_change(
 }
 
 /// reflow2's refusal of a `description` on a change event (`CHANGE_EVENT_HAS_NO_DESCRIPTION`).
-pub const HAS_NO_DESCRIPTION: &str = "a ChangeEvent has no `description`. The prose goes in `summary` (WHAT changed — \
+pub(crate) const HAS_NO_DESCRIPTION: &str = "a ChangeEvent has no `description`. The prose goes in `summary` (WHAT changed — \
      indexed and searchable) or `rationale` (WHY, and the lesson). Re-send with one of those instead of `description`.";
 
 /// What is said of a change event with no date (`add_change_event`'s `undated`). reflow2's note names two readings

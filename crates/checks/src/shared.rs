@@ -106,7 +106,7 @@ impl Shared {
     /// Whether the design is a line of reasoning, a proof or an argument, with nothing to build: it holds a step of
     /// reasoning and no capability, component or flow, and either every live requirement takes part in the
     /// reasoning, or a live project's domain names a line of reasoning.
-    pub fn reasoning_only(&self, view: &View, views: &Views) -> Result<bool, ChecksError> {
+    pub(crate) fn reasoning_only(&self, view: &View, views: &Views) -> Result<bool, ChecksError> {
         if let Some(r) = self.reasoning_only.get() {
             return Ok(*r);
         }
@@ -116,7 +116,7 @@ impl Shared {
 }
 
 /// The live records of a type: those no accepted decision has withdrawn (reflow2's `scan_live_nodes`).
-pub fn live_records(
+pub(crate) fn live_records(
     view: &View,
     views: &Views,
     record_type: &str,
@@ -159,7 +159,7 @@ pub fn is_a_statement(properties: &Properties) -> bool {
 }
 
 /// Whether a project's `domain` names a line of reasoning, by whole word.
-pub fn names_a_line_of_reasoning(domain: &str) -> bool {
+pub(crate) fn names_a_line_of_reasoning(domain: &str) -> bool {
     domain
         .to_lowercase()
         .split(|c: char| !c.is_alphanumeric())
