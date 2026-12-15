@@ -54,6 +54,11 @@ flowchart LR
 | Copy while open | the store; an empty place | a complete copy as of one commit number, usable as a store |
 | Set the memory limit | a size, once per process | every store in the process shares the one limit |
 | Memory in use | nothing | the size in use and the limit |
+| Set whether a commit is forced onto the disk | "forced before the commit answers" or "left to the operating system", for every store of the process | nothing. A forced commit survives a power cut; one left to the system survives a crash of the program alone. Forced is what holds when nothing is set (detailed design 1, choice C3) |
+
+The memory limit that holds when none was set, and the number of table files one store keeps open, are
+constants `store` states, so that `host` can check the process's limits against the numbers a store really uses
+(detailed design 1, choice C6).
 
 ### From `graph`: reading
 
@@ -79,6 +84,17 @@ in. A count that must be fast is kept as a value of its own by `views` (decided 
 | Last commit number | nothing | the number |
 
 There is no write outside a batch.
+
+### About the store itself
+
+| Ask | Given | Answer |
+|---|---|---|
+| Key spaces | nothing | the key spaces the store was opened with, each with its name and how it is read |
+| Is it read-only | nothing | whether the store refuses commits |
+| What it reports of itself | nothing | the views held right now and how long the oldest has been held; the values copied out and the keys passed over since the store opened |
+
+`graph` asks the first when it opens a design, to see that the store has the key spaces it needs. The counts of
+values copied out and keys passed over are what the check "reads do not grow with the size of the design" reads.
 
 ### Back up to the user
 
@@ -155,3 +171,30 @@ For step 4. Each is run against both backends unless it says otherwise.
 - A count and a key scan copy no value out (counted at the backend).
 - A scan of far more keys than fit the memory limit completes in bounded memory (RocksDB only).
 - The commit number is the same after a close and an open, and higher after any commit that changed something.
+
+## 9. The names in the code
+
+Every name `store` makes public, beside what it belongs to in this document. A test reads this section and fails
+when it and the module's public names differ, either way (`crates/host/tests/public_names.rs`; `store` came under
+it on 2026-12-15). A name that is not here is private to the module. Changing what `store` offers means changing
+this table in the same pull request.
+
+| What it belongs to | Names in `store` |
+|---|---|
+| A store, and a place for one (section 3, from `host`) | `store::Store`, `store::Place` |
+| Open: the three ways to open, and a key space with its name and how it is read (sections 2 and 3) | `store::Store::open`, `store::OpenMode`, `store::KeySpace`, `store::KeySpace::new`, `store::KeySpace::name`, `store::KeySpace::read_by`, `store::ReadBy` |
+| Close | `store::Store::close` |
+| Copy while open | `store::Store::copy_while_open` |
+| Set the memory limit, and the limit that holds when none was set | `store::set_memory_limit`, `store::DEFAULT_MEMORY_LIMIT` |
+| Memory in use | `store::memory_in_use`, `store::MemoryUse` |
+| Set whether a commit is forced onto the disk | `store::set_commit_durability`, `store::Durability` |
+| The number of table files one store keeps open | `store::MAX_OPEN_FILES_PER_STORE` |
+| Take a view, and the commit number it stands at (section 3, reading; rule 1) | `store::Store::view`, `store::View`, `store::View::commit_number` |
+| Get, and get many | `store::View::get`, `store::View::get_many` |
+| Scan and scan keys: the range asked for, the direction, and the two streams | `store::View::scan`, `store::View::scan_keys`, `store::KeyRange`, `store::KeyRange::all`, `store::KeyRange::prefix`, `store::KeyRange::between`, `store::Direction`, `store::Scan`, `store::KeyScan` |
+| Count | `store::View::count` |
+| A batch and its three kinds of step (section 3, writing; rules 2 and 4) | `store::Batch`, `store::Batch::new`, `store::Batch::put`, `store::Batch::delete`, `store::Batch::delete_prefix`, `store::Batch::len`, `store::Batch::is_empty` |
+| Commit, and the last commit number | `store::Store::commit`, `store::Store::last_commit_number` |
+| A commit number (section 2) | `store::CommitNumber`, `store::CommitNumber::ZERO`, `store::CommitNumber::get` |
+| About the store itself: its key spaces, whether it is read-only, what it reports of itself | `store::Store::key_spaces`, `store::Store::is_read_only`, `store::Store::stats`, `store::StoreStats` |
+| A failure, and what was found at a place that is not what the open or the copy asked for (section 5) | `store::StoreError`, `store::Found` |

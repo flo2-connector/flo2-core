@@ -30,8 +30,9 @@ pub(crate) const FORMAT_NUMBER: u64 = 1;
 /// (choice C6: reflow2's number, to be set again from the 100-at-once run).
 pub const DEFAULT_MEMORY_LIMIT: usize = 128 * 1024 * 1024;
 
-/// Table files one store keeps open (choice C6). Declared without the `rocksdb` feature, because `host` checks
-/// the process's file limit against it at start, and the number it checks must be the number a store opens with.
+/// Table files one store keeps open (choice C6). Declared without the `rocksdb` feature, so that `host` can check
+/// the process's file limit against it at start: the number it checks must be the number a store opens with. No
+/// module asks for it yet (2026-12-15).
 pub const MAX_OPEN_FILES_PER_STORE: i32 = 64;
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -138,9 +139,9 @@ pub enum Place {
     Memory,
 }
 
-/// One step of a batch.
+/// One step of a batch. A user builds a batch by its three asks and never handles a step.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Step {
+pub(crate) enum Step {
     /// Put this value at this key.
     Put {
         key_space: String,
@@ -155,7 +156,7 @@ pub enum Step {
 
 impl Step {
     /// The key space the step writes in.
-    pub fn key_space(&self) -> &str {
+    pub(crate) fn key_space(&self) -> &str {
         match self {
             Step::Put { key_space, .. }
             | Step::Delete { key_space, .. }
@@ -207,11 +208,6 @@ impl Batch {
             prefix: prefix.into(),
         });
         self
-    }
-
-    /// The steps, in order.
-    pub fn steps(&self) -> &[Step] {
-        &self.steps
     }
 
     /// How many steps.
