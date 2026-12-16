@@ -32,6 +32,16 @@ use crate::served::Given;
 const NOTHING_OPEN: &str = "no open gap: every anchored gap has been put to the user or accepted — or the design \
      holds nothing yet to have a gap about";
 
+/// Why nothing is listed when a check did not run: never the sentence for a design with nothing open, because a
+/// shorter list must not read as a quieter design (interface 6, rule 3). reflow2 fails the whole call instead, so
+/// these words are flo2-core's own (interface 10, section 8).
+fn not_every_check_ran(not_computed: usize) -> String {
+    format!(
+        "no gap is listed, and {not_computed} check(s) did not run: `not_computed` names each, and the call that \
+         computes it. This is not a design with no open gap"
+    )
+}
+
 /// The note on acknowledgements that carry nobody's name. reflow2's also says `check_intent_authority` will report
 /// them, a tool flo2-core does not keep, so that clause is left out (interface 10, rule 7 and section 8).
 const NOBODYS_NAME: &str = "These acknowledgements carry NOBODY'S NAME. Each mints an accepted Decision — settled \
@@ -137,9 +147,14 @@ pub(crate) fn detect_gaps(given: &Given<'_>, view: &View) -> Answer {
                 Ok(v) => v,
                 Err(e) => return failed(e),
             };
+            let because = if not_computed.is_empty() {
+                NOTHING_OPEN.to_string()
+            } else {
+                not_every_check_ran(not_computed.len())
+            };
             Answer::data_or_why(
                 with_not_computed(lift_parks_route(v), not_computed),
-                NOTHING_OPEN,
+                &because,
             )
         }
         Some(seed) => {
