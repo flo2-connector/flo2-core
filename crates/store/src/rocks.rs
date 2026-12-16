@@ -199,8 +199,8 @@ impl RocksStore {
             Vec::new()
         };
         if mode == OpenMode::ReadOnly {
-            // DESIGN-QUESTION: a read-only open cannot add a key space the store lacks (one a later `graph` names,
-            // say). Read here as a place that is not what the open asked for, rather than as an empty key space.
+            // A read-only open cannot add a key space the store lacks (one a later `graph` names, say): that is a
+            // place that is not what the open asked for, not an empty key space (interface 1, section 5).
             if let Some((space, _)) = spaces
                 .list()
                 .iter()
@@ -476,10 +476,10 @@ type Snapshot<'db> = SnapshotWithThreadMode<'db, DB>;
 // The crate ties a snapshot's lifetime to the database it came from. A view that can go to any thread and be
 // held as long as wanted keeps the two together in one owned value.
 //
-// DESIGN-QUESTION: detailed design 1 (section 3, "Take a view") says this takes one small `unsafe` block, and the
-// workspace forbids unsafe code. The block is replaced by `self_cell`, a small, widely used crate whose own
-// `unsafe` code keeps an owner and a value borrowing from it together; no `unsafe` is written here. The test the
-// design asks for (a view outlives every handle the caller had) is in `tests/check_interface.rs`.
+// The view keeps the database and its snapshot together in one owned value through `self_cell`, a small, widely
+// used crate whose own `unsafe` code keeps an owner and a value borrowing from it together: the workspace forbids
+// unsafe code, and none is written here (detailed design 1, section 3, "Take a view"). The test the design asks for
+// (a view outlives every handle the caller had) is in `tests/check_interface.rs`.
 self_cell::self_cell!(
     struct SnapshotCell {
         owner: Arc<DB>,

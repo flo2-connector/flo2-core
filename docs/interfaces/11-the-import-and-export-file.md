@@ -54,7 +54,7 @@ The file is reflow2 0.105.0's export file, unchanged: one JSON document. flo2-co
 
 | Field | What it holds |
 |---|---|
-| `taken_at` | when the export was made |
+| `taken_at` | the working tree the export was taken from: its branch, its commit and whether it held uncommitted changes, as reflow2 0.105.0 writes it from git. flo2-core reads a file that has one and never makes one: an export it makes carries none (settled 2026-12-15) |
 | `stamp` | which file format it is and which program wrote it: `reflow2_version` is the format's version, the reflow2 version whose file it is, which reflow2 compares with its own when it reads one (flo2-core writes 0.105.0); `written_by` names the program and its version (flo2-core writes its own; reflow2 0.105.0 writes none, and reads a file that has one). Outside the content hash. May be absent in a file to be read. `written_by` added on the owner's word of 2026-12-06 |
 | `content_hash` | a SHA-256 of the design's content: the records, the links and the design's id, written compactly with every name in sorted order. `taken_at` is not part of it |
 | `prev_content_hash` | the content hash of the file this one replaced, when it replaced one |
@@ -82,7 +82,9 @@ The file is reflow2 0.105.0's export file, unchanged: one JSON document. flo2-co
 `export_graph`'s arguments are reflow2's: `path` to write to a file, `overwrite` to allow replacing one,
 `accept_divergence` to write even though the file there holds work this design does not, and `stamps`. With no
 `path` the document is the reply. With a `path` (decided 2026-12-05, [detailed design 8](../detailed-design/08-exchange.md), choice X3): hosted, it
-is refused in the words `import_graph` uses; on the stdio way of running, the handler in `tools` writes one file,
+is refused in the words `import_graph` uses, but for the way on: where `import_graph` says to send the document,
+this says to call `export_graph` without `path` (settled 2026-12-15); on the stdio way of running, the handler in
+`tools` writes one file,
 refuses an existing file without `overwrite`, chains `prev_content_hash` from the file it replaces, and refuses
 without `accept_divergence` when the file there holds records or links this design does not. reflow2's layout of
 one file per record, its reading of git and its record of the last export are not carried, to start; a path

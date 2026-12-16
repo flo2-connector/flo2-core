@@ -46,10 +46,9 @@ impl Schema {
     /// A link that is already stored and written again is never refused for
     /// joining a record to itself (reflow2 treats it as an update). Only
     /// `graph` knows whether the link is stored, so that exception is `graph`'s.
-    // DESIGN-QUESTION: interface 2 gives a link check "its type, the types at
-    // both ends, its properties", but a link from a record to itself can only
-    // be told from the records' ids, and reflow2's words for that refusal name
-    // the id; so each end is given as its type and its id (`End`).
+    // Each end is given as its type and its id (`End`): a link from a record
+    // to itself can only be told from the records' ids, and reflow2's words
+    // for that refusal name the id (interface 2, section 3).
     pub fn check_link(
         &self,
         link_type: &str,
@@ -132,10 +131,9 @@ fn refusal(
 }
 
 /// The refusals about a link's ends.
-// DESIGN-QUESTION: the design lists the end types before "whether a record may
-// be linked to itself" and fixes no order between the two. reflow2 0.105.0
-// refuses a self-link before it checks the end types, so a write refused for
-// both gives reflow2's first refusal; that order is kept here.
+// A link to itself is refused before the end types are checked, as in reflow2
+// 0.105.0, so a write refused for both gives reflow2's first refusal
+// (detailed design 2, section 3).
 fn end_refusals(link_type: &str, def: &LinkType, from: End<'_>, to: End<'_>) -> Vec<Refusal> {
     let mut refusals = Vec::new();
     if def.irreflexive && from.id == to.id {

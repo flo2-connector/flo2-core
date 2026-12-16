@@ -173,10 +173,10 @@ pub(crate) fn encode_properties(properties: &Properties) -> Result<Vec<u8>, Grap
 /// - A new record gets both times now.
 /// - A write that changes nothing keeps the stamps it had.
 /// - A write that changes something keeps the created time and writes a new changed time.
-// DESIGN-QUESTION: detailed design 3 says a change "keeps the created time", and says nothing of a record whose times
-// came with an import. reflow2 0.105.0 never turns an imported creation time into one this store vouches for: a changed
-// record whose stamp it did not record keeps no creation time. With one origin for both times, that is kept here: an
-// ordinary write that changes an imported record drops the imported creation time, and the record reads as written here.
+// A change keeps the created time, but for a record whose times came with an import (detailed design 3, section 3).
+// As reflow2 0.105.0 does, an imported creation time is never turned into one this store vouches for: with one
+// origin for both times, an ordinary write that changes an imported record drops the imported creation time, and
+// the record reads as written here.
 pub(crate) fn stamps_for_write(old: Option<&Stamps>, changed: bool, now: &str) -> Stamps {
     match old {
         None => Stamps {

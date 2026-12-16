@@ -19,9 +19,10 @@ use sha2::{Digest, Sha256};
 
 /// The reflow2 version whose file and schema flo2-core keeps: the version a stamp names, and the one a file's
 /// stamp is compared with on import.
-// DESIGN-QUESTION: the stamp names reflow2 0.105.0, the version whose file and schema flo2-core keeps, and not
-// flo2-core's own 0.1.0. With 0.1.0 every file reflow2 writes would read as written by a later version and be
-// refused without `accept_newer`; with 0.105.0 the two programs' files of one design stay byte-equal.
+// The stamp names reflow2 0.105.0, the version whose file and schema flo2-core keeps, and not flo2-core's own
+// version (interface 11, the `stamp` field). With its own, every file reflow2 writes would read as written by a
+// later version and be refused without `accept_newer`; with 0.105.0 the two programs' files of one design stay
+// byte-equal.
 pub const READS_AND_WRITES_AS: &str = "0.105.0";
 
 /// The key of [`ARTIFACT_CHECKSUMS_NOTE`] in `reading_notes`.
@@ -40,9 +41,9 @@ pub(crate) const ARTIFACT_CHECKSUMS_NOTE: &str = "An Artifact whose record here 
 
 /// Where an export was taken: a branch and a commit. flo2-core writes none (git is not carried, detailed design 8,
 /// choice X3) and keeps one a file holds.
-// DESIGN-QUESTION: interface 11 calls `taken_at` "when the export was made"; in reflow2 0.105.0 it is the working
-// tree's branch, commit and whether it was dirty, written only by the layer that reads git. It is kept as reflow2's
-// shape, read and written back, and never made here.
+// `taken_at` is reflow2 0.105.0's: the working tree's branch, commit and whether it was dirty, written only by the
+// layer that reads git. It is kept in reflow2's shape, read from a file that has one, and never made here
+// (interface 11, the `taken_at` field).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TakenAt {
     /// The branch checked out, or none on a detached head.

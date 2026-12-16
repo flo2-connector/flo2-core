@@ -89,7 +89,9 @@ keeps them with the batch and hands them to a rule. It reads none of them itself
 ## 5. Rules that hold
 
 1. **Rules are registered once, when the design is put together, and the set never changes after.** Every design
-   in one build of the program has the same rules.
+   in one build of the program has the same rules. The set is fixed when the one putting the design together says
+   so, or at the first view or batch asked for, whichever comes first: a view handed out must have a place for
+   each in-step consumer's state (settled 2026-12-15).
 2. **Only the rules registered for the type being written or read are run.** Putting a requirement runs the
    requirement's rules and no other kind's.
 3. **Only the rules registered to run on an import run in an import batch** (interface 3, rule 6). They are the

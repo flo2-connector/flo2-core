@@ -71,7 +71,7 @@ Every read is asked of a **view**: the store as it stood at one commit number.
 | Take a view | nothing | a view of the last commit, and its commit number |
 | Get | a key space, a key | the value, or "absent" |
 | Get many | a key space, a list of keys | a value or "absent" for each, in the order asked |
-| Scan | a key space; a key prefix, or a first and last key; forwards or backwards | a stream of key and value pairs, in key order |
+| Scan | a key space; a key prefix, or a first and last key, both included (settled 2026-12-15); forwards or backwards | a stream of key and value pairs, in key order |
 | Scan keys | the same | a stream of keys; no value is copied out |
 | Count | a key space, a key prefix | how many keys; no value is copied out |
 
@@ -111,25 +111,33 @@ Values, streams, commit numbers, and failures (section 5). Nothing else: `store`
    also removes a value the same batch put there earlier; a value put after it stays.
 3. **One commit at a time for a store.** A second commit waits for the first. (`graph` allows one writer for a
    design, so this wait is not expected in practice.)
-4. **A batch that changes nothing commits nothing** and answers with the current commit number.
+4. **A batch that changes nothing commits nothing** and answers with the current commit number. "Changes nothing"
+   is a batch with no step. One whose steps leave every value as it was (a delete of an absent key, a put of the
+   value already there) is a commit and takes a number: telling the two apart would read every key of every
+   commit, and `graph` decides whether anything changed before it writes (settled 2026-12-15).
 5. **A stream uses bounded memory.** It reads from the store as the user pulls, keeps its view alive, and stops
    reading when the user lets go of it.
 6. **Deleting a key that is absent is not a failure. Naming a key space the store was not opened with is.**
 7. **Every ask may wait on the disk.** `store` does not know about the server's worker threads; the caller chooses
    which thread waits. This is what lets rule 7 of the module list be kept above it.
 8. **Both backends keep every rule here**: in memory (for tests) and RocksDB. One set of checks is run against
-   both. The in-memory backend's commit number starts at zero each time, and it refuses "copy while open".
+   both. The in-memory backend's commit number starts at zero each time, and it refuses "copy while open". An
+   in-memory place holds nothing before a store is made in it, so "open existing" and "open read-only" are refused
+   there, as a place that is not what the open asked for (settled 2026-12-15).
 
 ## 5. Failures
 
 | Failure | When |
 |---|---|
-| The place is not what the open asked for | "make new" where a store exists; "open existing" where none does |
+| The place is not what the open asked for | "make new" where a store exists; "open existing" where none does; "open read-only" of a store that lacks a key space the open names, since a read-only open adds none (settled 2026-12-15) |
 | The store is held by another process | open |
 | The format number is higher than this program knows | open |
 | A write was asked of a read-only store | commit |
 | The key space is not one the store was opened with | any ask |
 | The disk or the stored data failed | any ask; the backend's own message is passed up unchanged |
+| The in-memory backend refuses the ask | "copy while open", in memory (added 2026-12-15) |
+| The memory limit is already fixed | setting it a second time, or after a store has opened (added 2026-12-15) |
+| The key spaces cannot be kept | an open given an empty or repeated name, or a prefix length of zero (added 2026-12-15) |
 
 After a failed commit nothing of the batch is in the store.
 

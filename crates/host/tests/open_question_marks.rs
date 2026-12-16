@@ -8,13 +8,15 @@
 //! Twenty-three marks were written in build 2 and stood three builds later with their documents
 //! unchanged (found on 2026-12-14). This test holds the count: it fails when a mark is added, and it
 //! fails when one is taken out until `ALLOWED` is lowered in the same change, so the number only
-//! goes down. At zero the constant stays and the test says no mark may merge.
+//! goes down. It reached zero on 2026-12-15: the constant stays and the test says no mark may merge.
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// The marks that stood on 2026-12-14. Lower it in the change that answers one; never raise it.
-const ALLOWED: usize = 23;
+/// The marks allowed on main. Twenty-three stood on 2026-12-14 and each was settled on 2026-12-15, in its
+/// document and in the code; never raise it. While it was above zero the test also failed when a mark was taken
+/// out and this was not lowered; at zero the one comparison says both.
+const ALLOWED: usize = 0;
 
 fn workspace_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -68,15 +70,10 @@ fn no_question_mark_is_added_and_the_count_only_goes_down() {
             found.push(format!("{count} in {}", shown.display()));
         }
     }
-    assert!(
-        total <= ALLOWED,
+    assert_eq!(
+        total, ALLOWED,
         "{total} question marks stand in the code and {ALLOWED} are allowed. A mark never merges: \
          settle the question and change its document in this pull request.\n{found:#?}"
-    );
-    assert!(
-        total >= ALLOWED,
-        "{total} question marks stand in the code and ALLOWED is still {ALLOWED}: lower ALLOWED to \
-         {total} in this change, so the number cannot go back up."
     );
 }
 

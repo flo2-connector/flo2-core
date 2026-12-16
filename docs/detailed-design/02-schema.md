@@ -101,7 +101,8 @@ Each is a lookup in a table made at start. "Not known" is an answer, not a failu
 
 `check_link` does the same for a link's properties, and before them checks the record types at both ends against
 the link type's ends ("any" is allowed, and where the type is left open on purpose), and whether a record may be
-linked to itself. `check_value` is step 4 alone, for one property.
+linked to itself. The link to itself is looked for first, as reflow2 0.105.0 does, so a link refused for both gives
+reflow2's first refusal (settled 2026-12-15). `check_value` is step 4 alone, for one property.
 
 The words of each refusal are reflow2 0.105.0's, so a refused tool call reads the same (interface 2, rule 3).
 

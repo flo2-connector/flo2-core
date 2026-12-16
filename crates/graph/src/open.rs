@@ -206,10 +206,10 @@ impl Design {
     /// - A store with no identity is given `new` in a first commit of its own; with no `new`, it is refused.
     /// - A store whose identity names another id than `new` is refused.
     /// - A store written by a newer schema version than this program's is refused; an older one opens (G4).
-    // DESIGN-QUESTION: detailed design 3 has `graph` open the store with its eight key spaces ("host gives the place");
-    // interfaces 1 and 7 have `host` open the store and `tools` pass it to `graph`, though `host` may not use `graph`
-    // and so cannot name the key spaces. Both are offered: `Design::open` takes a place, `Design::from_store` a store
-    // opened with `graph::key_spaces()`, which `tools` can hand to `host` through `callpath`.
+    // In the program `host` opens the store and `tools` hands it in here (interfaces 1 and 7; detailed design 3,
+    // "Opening a design"): `host` may not use `graph`, so `tools` hands it `graph::key_spaces()` through
+    // `callpath`. `Design::open`, which takes a place and opens the store itself, is kept for the tests of `graph`
+    // and of the modules just above it.
     pub fn from_store(
         schema: &'static Schema,
         store: Store,
@@ -468,9 +468,8 @@ impl Design {
 
     /// Seal what was registered: the rule set and the consumers are fixed from now on. Asking for a view or a batch
     /// seals them too. Sealing again does nothing.
-    // DESIGN-QUESTION: interface 4 fixes the rule set "once the design is put together" and does not say when that
-    // is. Here: at `seal`, or the first view or batch asked for, whichever comes first, since a view handed out must
-    // have a place for each in-step consumer's state.
+    // The rule set is fixed here, or at the first view or batch asked for, whichever comes first: a view handed out
+    // must have a place for each in-step consumer's state (interface 4, rule 1).
     pub fn seal(&self) {
         let Some(setup) = lock(&self.shared.setup).take() else {
             return;
