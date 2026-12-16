@@ -194,3 +194,17 @@ on 2026-12-15). Changing what `callpath` offers means changing these tables in t
 | The facts said with every call; a call on a person's own machine that names nobody; the seat as sent | `callpath::session::CallFacts`, `callpath::session::CallFacts::nobody_named`, `callpath::session::CallFacts::with_seat` |
 | A named contributor, and how a fact about the caller was established (rule 2) | `callpath::session::Named`, `callpath::session::Established` |
 | A connection's counts of reads and writes, where a connection lasts (section 7) | `callpath::session::Counts`, `callpath::session::Counts::count`, `callpath::session::Counts::read` |
+
+## 10. How each function is called
+
+Every public function the section above lists, and every function of a trait it lists, written as it is called: what
+it is given, in order, and what it answers. A test reads this section and fails when it and the code differ, either
+way (`crates/host/tests/public_names.rs`; added 2026-12-17). Changing how a function is called means changing its
+line here in the same pull request.
+
+```text
+callpath::session::CallFacts::nobody_named() -> Self
+callpath::session::CallFacts::with_seat(self, seat: Option<&str>) -> Self
+callpath::session::Counts::count(&self, wrote: bool)
+callpath::session::Counts::read(&self) -> (u64, u64)
+```

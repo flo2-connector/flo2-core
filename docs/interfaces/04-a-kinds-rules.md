@@ -266,3 +266,30 @@ What `kinds` itself makes public, the function that registers every unit's rules
 | The named fields a rule adds to a reply | `graph::Fields` |
 | Registering a rule while a design is put together, and the seal after which none is taken | `graph::Design::register_rule`, `graph::Design::seal` |
 | The registered rules, and how many times each has run (section 10, counted where the rule runs) | `graph::Design::rules`, `graph::RuleSet`, `graph::RuleSet::len`, `graph::RuleSet::is_empty`, `graph::RuleSet::listed`, `graph::RuleSet::runs` |
+
+## 12. How each function is called
+
+Every public function the section above lists, and every function of a trait it lists, written as it is called: what
+it is given, in order, and what it answers. A test reads this section and fails when it and the code differ, either
+way (`crates/host/tests/public_names.rs`; added 2026-12-17). Changing how a function is called means changing its
+line here in the same pull request.
+
+```text
+graph::Design::register_rule(&self, rule: Rule) -> Result<(), GraphError>
+graph::Design::rules(&self) -> Option<&RuleSet>
+graph::Design::seal(&self)
+graph::Rule::after_write(name: impl Into<String>, scope: Scope, rule: impl Fn(&mut Batch, &Written, &WriterFacts) -> Result<Fields, GraphError> + Send + Sync + 'static) -> Rule
+graph::Rule::before_link_delete(name: impl Into<String>, scope: Scope, rule: impl Fn(&Batch, &Link, &WriterFacts) -> Result<(), GraphError> + Send + Sync + 'static) -> Rule
+graph::Rule::before_link_put(name: impl Into<String>, scope: Scope, rule: impl Fn(&Batch, &LinkPut<'_>) -> Result<(), GraphError> + Send + Sync + 'static) -> Rule
+graph::Rule::before_record_delete(name: impl Into<String>, scope: Scope, rule: impl Fn(&Batch, &Record) -> Result<(), GraphError> + Send + Sync + 'static) -> Rule
+graph::Rule::before_record_put(name: impl Into<String>, scope: Scope, rule: impl Fn(&Batch, &RecordPut<'_>) -> Result<(), GraphError> + Send + Sync + 'static) -> Rule
+graph::Rule::name(&self) -> &str
+graph::Rule::on_import_too(self) -> Rule
+graph::Rule::when_read(name: impl Into<String>, scope: Scope, rule: impl Fn(&dyn Reader, &Record) -> Result<Fields, GraphError> + Send + Sync + 'static) -> Rule
+graph::RuleSet::is_empty(&self) -> bool
+graph::RuleSet::len(&self) -> usize
+graph::RuleSet::listed(&self) -> Vec<(&str, &'static str, Option<&str>)>
+graph::RuleSet::runs(&self, name: &str) -> u64
+graph::Scope::of(type_name: impl Into<String>) -> Scope
+graph::Written::type_name(&self) -> &str
+```

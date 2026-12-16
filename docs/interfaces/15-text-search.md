@@ -211,3 +211,25 @@ same pull request.
 | The index was built again, reported beside the answer (section 4; interface 5, rule 7) | `search::Rebuilt`, `search::Why` |
 | Storage failed, or stopped (section 4) | `search::SearchError` |
 | Read or set by a test, and used by no module | `search::Search::rebuilds`, `search::Search::index_commits`, `search::Search::at`, `search::Search::hold`, `search::Search::gate`, `search::Search::at_the_gate` |
+
+## 10. How each function is called
+
+Every public function the section above lists, and every function of a trait it lists, written as it is called: what
+it is given, in order, and what it answers. A test reads this section and fails when it and the code differ, either
+way (`crates/host/tests/public_names.rs`; added 2026-12-17). Changing how a function is called means changing its
+line here in the same pull request.
+
+```text
+search::IndexPlace::beside(store: &graph::Place) -> IndexPlace
+search::Search::at(&self) -> Option<CommitNumber>
+search::Search::at_the_gate(&self) -> usize
+search::Search::attach(design: &Design, definitions: Definitions, place: &IndexPlace, views: views::Views) -> Result<Search, SearchError>
+search::Search::gate(&self, closed: bool)
+search::Search::hold(&self, held: bool)
+search::Search::index_commits(&self) -> u64
+search::Search::let_go(&self)
+search::Search::read_alike<R: Reader + ?Sized>(&self, reader: &R, text: &str, how_many: usize, batch: &[BatchRecord]) -> Result<ReadAlike, SearchError>
+search::Search::rebuilds(&self) -> u64
+search::Search::search(&self, view: &View, words: &str, record_type: Option<&str>, limit: usize, stop: Option<&StopSignal>) -> Result<SearchResult, SearchError>
+search::Search::wait_confirmed(&self) -> Result<CommitNumber, SearchError>
+```

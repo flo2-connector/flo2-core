@@ -431,3 +431,23 @@ same pull request.
 | The answer for a list of paths, an unclaimed region and a path left out (section 5) | `reconcile::PathsCompared`, `reconcile::UnclaimedRegion`, `reconcile::ExcludedPath` |
 | What is to be recorded, and what a drift event depends on (section 5) | `reconcile::ToRecord`, `reconcile::EventToWrite`, `reconcile::DependsOn` |
 | Stopped, storage failed, or an answer of the kinds failed (section 8) | `reconcile::Failed` |
+
+## 13. How each function is called
+
+Every public function the section above lists, and every function of a trait it lists, written as it is called: what
+it is given, in order, and what it answers. A test reads this section and fails when it and the code differ, either
+way (`crates/host/tests/public_names.rs`; added 2026-12-17). Changing how a function is called means changing its
+line here in the same pull request.
+
+```text
+reconcile::Reads::links_in(&self, id: &str, link_type: &str) -> Result<Stream<'_, Link>, GraphError>
+reconcile::Reads::links_out(&self, id: &str, link_type: &str) -> Result<Stream<'_, Link>, GraphError>
+reconcile::Reads::record(&self, record_type: &str, id: &str) -> Result<Option<Record>, GraphError>
+reconcile::Reads::records_of_type(&self, record_type: &str) -> Result<Stream<'_, Record>, GraphError>
+reconcile::WhatTheKindsSay::agree(&self, a: &str, b: &str) -> bool
+reconcile::WhatTheKindsSay::one_form(&self, checksum: &str) -> String
+reconcile::WhatTheKindsSay::withdrawn(&self, id: &str) -> Result<bool, Failed>
+reconcile::compare_files<R: Reads + ?Sized>(reads: &R, says: &dyn WhatTheKindsSay, types: &Types<'_>, observed: &[ObservedFile], asked: &FilesAsked) -> Result<FilesCompared, Failed>
+reconcile::compare_paths<R: Reads + ?Sized>(reads: &R, types: &Types<'_>, observed: &[ObservedPath], exclusions: &[String], swept_at: Option<&str>) -> Result<PathsCompared, Failed>
+reconcile::compare_run<R: Reads + ?Sized>(reads: &R, types: &Types<'_>, by_id: &[ObservedOutcome], by_file: &[ObservedTestFile], asked: &RunAsked) -> Result<RunCompared, Failed>
+```

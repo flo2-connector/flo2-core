@@ -282,3 +282,66 @@ this table in the same pull request.
 | The asks as two traits, which `graph` reaches a store through: an open store, and a view of one (section 3; added 2026-12-17) | `store::OpenStore`, `store::StoreView` |
 | A scan and a key scan made over another form's own stream, for whatever else answers the view trait; built only with the `stand-in` feature (section 3; added 2026-12-17) | `store::Scan::over`, `store::KeyScan::over` |
 | A stand-in store, for tests only, behind the build switch `stand-in` (section 3): the in-memory store, told which kind of read fails, from which read on every read fails, after how many entries a scan fails, which commit fails, and that nothing fails any more (added 2026-12-17) | `store::stand_in::StandInStore`, `store::stand_in::StandInStore::new`, `store::stand_in::StoreRead`, `store::stand_in::StandInStore::fail`, `store::stand_in::StandInStore::fail_from_read`, `store::stand_in::StandInStore::fail_scans_after`, `store::stand_in::StandInStore::fail_commit`, `store::stand_in::StandInStore::mend` |
+
+## 10. How each function is called
+
+Every public function the section above lists, and every function of a trait it lists, written as it is called: what
+it is given, in order, and what it answers. A test reads this section and fails when it and the code differ, either
+way (`crates/host/tests/public_names.rs`; added 2026-12-17). Changing how a function is called means changing its
+line here in the same pull request.
+
+```text
+store::Batch::delete(&mut self, key_space: &str, key: impl Into<Vec<u8>>) -> &mut Self
+store::Batch::delete_prefix(&mut self, key_space: &str, prefix: impl Into<Vec<u8>>) -> &mut Self
+store::Batch::is_empty(&self) -> bool
+store::Batch::len(&self) -> usize
+store::Batch::new() -> Self
+store::Batch::put(&mut self, key_space: &str, key: impl Into<Vec<u8>>, value: impl Into<Vec<u8>>) -> &mut Self
+store::CommitNumber::get(self) -> u64
+store::KeyRange::all() -> Self
+store::KeyRange::between(first: impl Into<Vec<u8>>, last: impl Into<Vec<u8>>) -> Self
+store::KeyRange::prefix(prefix: impl Into<Vec<u8>>) -> Self
+store::KeyScan::over(keys: impl Iterator<Item = Result<Vec<u8>, StoreError>> + Send + 'static) -> KeyScan
+store::KeySpace::name(&self) -> &str
+store::KeySpace::new(name: impl Into<String>, read_by: ReadBy) -> Self
+store::KeySpace::read_by(&self) -> ReadBy
+store::OpenStore::close(self: Box<Self>) -> Result<(), StoreError>
+store::OpenStore::commit(&self, batch: Batch) -> Result<CommitNumber, StoreError>
+store::OpenStore::copy_while_open(&self, into: &Path) -> Result<CommitNumber, StoreError>
+store::OpenStore::is_read_only(&self) -> bool
+store::OpenStore::key_spaces(&self) -> &[KeySpace]
+store::OpenStore::last_commit_number(&self) -> CommitNumber
+store::OpenStore::stats(&self) -> StoreStats
+store::OpenStore::view(&self) -> Result<Arc<dyn StoreView>, StoreError>
+store::Scan::over(pairs: impl Iterator<Item = Result<(Vec<u8>, Vec<u8>), StoreError>> + Send + 'static) -> Scan
+store::Store::close(self) -> Result<(), StoreError>
+store::Store::commit(&self, batch: Batch) -> Result<CommitNumber, StoreError>
+store::Store::copy_while_open(&self, into: impl AsRef<Path>) -> Result<CommitNumber, StoreError>
+store::Store::is_read_only(&self) -> bool
+store::Store::key_spaces(&self) -> &[KeySpace]
+store::Store::last_commit_number(&self) -> CommitNumber
+store::Store::open(place: &Place, key_spaces: &[KeySpace], mode: OpenMode) -> Result<Store, StoreError>
+store::Store::stats(&self) -> StoreStats
+store::Store::view(&self) -> Result<View, StoreError>
+store::StoreView::commit_number(&self) -> CommitNumber
+store::StoreView::count(&self, key_space: &str, prefix: &[u8]) -> Result<u64, StoreError>
+store::StoreView::get(&self, key_space: &str, key: &[u8]) -> Result<Option<Vec<u8>>, StoreError>
+store::StoreView::get_many(&self, key_space: &str, keys: &[Vec<u8>]) -> Result<Vec<Option<Vec<u8>>>, StoreError>
+store::StoreView::scan(&self, key_space: &str, range: KeyRange, direction: Direction) -> Result<Scan, StoreError>
+store::StoreView::scan_keys(&self, key_space: &str, range: KeyRange, direction: Direction) -> Result<KeyScan, StoreError>
+store::View::commit_number(&self) -> CommitNumber
+store::View::count(&self, key_space: &str, prefix: &[u8]) -> Result<u64, StoreError>
+store::View::get(&self, key_space: &str, key: &[u8]) -> Result<Option<Vec<u8>>, StoreError>
+store::View::get_many<K: AsRef<[u8]>>(&self, key_space: &str, keys: &[K]) -> Result<Vec<Option<Vec<u8>>>, StoreError>
+store::View::scan(&self, key_space: &str, range: KeyRange, direction: Direction) -> Result<Scan, StoreError>
+store::View::scan_keys(&self, key_space: &str, range: KeyRange, direction: Direction) -> Result<KeyScan, StoreError>
+store::memory_in_use() -> MemoryUse
+store::set_commit_durability(durability: Durability)
+store::set_memory_limit(bytes: usize) -> Result<(), StoreError>
+store::stand_in::StandInStore::fail(&self, read: StoreRead, key_space: Option<&str>, message: &str)
+store::stand_in::StandInStore::fail_commit(&self, n: u64, message: &str)
+store::stand_in::StandInStore::fail_from_read(&self, n: u64, message: &str)
+store::stand_in::StandInStore::fail_scans_after(&self, entries: u64, key_space: Option<&str>, message: &str)
+store::stand_in::StandInStore::mend(&self)
+store::stand_in::StandInStore::new(key_spaces: &[KeySpace]) -> Result<StandInStore, StoreError>
+```

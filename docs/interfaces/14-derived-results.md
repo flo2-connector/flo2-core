@@ -229,3 +229,53 @@ same pull request.
 | A stand-in for the kept results, for tests only, behind the build switch `stand-in` (section 2): put over a reader, and given a network definition, the withdrawn ids, what withdraws a record, and a count to answer (added 2026-12-16) | `views::stand_in::StandInKept`, `views::stand_in::StandInKept::over`, `views::stand_in::StandInKept::with_network`, `views::stand_in::StandInKept::with_withdrawn`, `views::stand_in::StandInKept::with_withdrawn_by`, `views::stand_in::StandInKept::with_count` |
 | A result could not be built, and which result (section 4) | `views::ViewsError`, `views::Derived`, `views::Derived::name` |
 | Read by a test: how many times a result was built from a view (section 8) | `views::Views::builds` |
+
+## 10. How each function is called
+
+Every public function the section above lists, and every function of a trait it lists, written as it is called: what
+it is given, in order, and what it answers. A test reads this section and fails when it and the code differ, either
+way (`crates/host/tests/public_names.rs`; added 2026-12-17). Changing how a function is called means changing its
+line here in the same pull request.
+
+```text
+views::Centrality::iter(&self) -> impl Iterator<Item = (&str, f64)> + '_
+views::Centrality::network(&self) -> &Arc<Network>
+views::Centrality::of(&self, id: &str) -> Option<f64>
+views::Centrality::scores(&self) -> &[f64]
+views::Derived::name(self) -> &'static str
+views::Direction::word(self) -> &'static str
+views::Kept::centrality(&self) -> Result<Arc<Centrality>, ViewsError>
+views::Kept::count(&self, which: Count<'_>) -> Result<u64, ViewsError>
+views::Kept::is_withdrawn(&self, id: &str) -> Result<bool, ViewsError>
+views::Kept::keep_any(&self, name: &'static str, result: Arc<dyn Any + Send + Sync>) -> Arc<dyn Any + Send + Sync>
+views::Kept::kept_any(&self, name: &'static str) -> Option<Arc<dyn Any + Send + Sync>>
+views::Kept::network(&self) -> Result<Arc<Network>, ViewsError>
+views::Neighbour::link_type(&self) -> &str
+views::Neighbour::other(&self) -> &str
+views::Network::build(view: &dyn Reader, def: &NetworkDefinition) -> Result<Network, GraphError>
+views::Network::id(&self, index: usize) -> &str
+views::Network::ids(&self) -> &[String]
+views::Network::index_of(&self, id: &str) -> Option<usize>
+views::Network::is_empty(&self) -> bool
+views::Network::len(&self) -> usize
+views::Network::link_count(&self) -> usize
+views::Network::links(&self) -> impl Iterator<Item = (usize, usize)> + '_
+views::Network::neighbours(&self, index: usize) -> &[usize]
+views::Network::record_type(&self, index: usize) -> &str
+views::Views::builds(&self, result: Derived) -> u64
+views::Views::centrality(&self, view: &View) -> Result<Arc<Centrality>, ViewsError>
+views::Views::count(&self, view: &View, which: Count<'_>) -> Result<u64, ViewsError>
+views::Views::is_withdrawn(&self, view: &View, id: &str) -> Result<bool, ViewsError>
+views::Views::keep<T: Any + Send + Sync>(&self, view: &View, name: &'static str, result: Arc<T>) -> Arc<T>
+views::Views::kept<T: Any + Send + Sync>(&self, view: &View, name: &'static str) -> Option<Arc<T>>
+views::Views::network(&self, view: &View) -> Result<Arc<Network>, ViewsError>
+views::Views::of<'a>(&'a self, view: &'a View) -> KeptOf<'a>
+views::Views::register(design: &Design, definitions: Definitions) -> Result<Self, GraphError>
+views::keep<T: Any + Send + Sync>(of: &dyn Kept, name: &'static str, result: Arc<T>) -> Arc<T>
+views::kept<T: Any + Send + Sync>(of: &dyn Kept, name: &'static str) -> Option<Arc<T>>
+views::stand_in::StandInKept::over(reader: &'a dyn Reader) -> Self
+views::stand_in::StandInKept::with_count(self, which: Count<'_>, n: u64) -> Self
+views::stand_in::StandInKept::with_network(self, definition: NetworkDefinition) -> Self
+views::stand_in::StandInKept::with_withdrawn(self, ids: &[&str]) -> Self
+views::stand_in::StandInKept::with_withdrawn_by(self, definition: Withdrawn) -> Self
+```

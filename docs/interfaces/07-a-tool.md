@@ -308,3 +308,58 @@ each find it by the tool's name. Each name has one path.
 | For the comparisons with reflow2: what the gap checks find and the names they can raise, read without a call | `tools::on_checks::findings`, `tools::on_checks::Findings`, `tools::on_checks::names_raised` |
 | For the same comparisons: words a reply carries that a check reads the reply for | `tools::on_checks::loop_status::STALE_NEXT`, `tools::on_checks::loop_status::STALE_NOTE`, `tools::on_checks::loop_status::UNKNOWN_NEXT`, `tools::on_graph::text::MOVED_FOR_AN_OWNER` |
 | `kinds`' table of which stored values settle intent, as an import is handed it | `tools::on_exchange::settling` |
+
+## 11. How each function is called
+
+Every public function the section above lists, and every function of a trait it lists, written as it is called: what
+it is given, in order, and what it answers. A test reads this section and fails when it and the code differ, either
+way (`crates/host/tests/public_names.rs`; added 2026-12-17). Changing how a function is called means changing its
+line here in the same pull request.
+
+```text
+callpath::Program::leaving_out(version: &'static str, left_out: &[StepFour]) -> Result<Self, String>
+callpath::Program::list_tools(&self) -> ListToolsResult
+callpath::Program::new(version: &'static str) -> Result<Self, String>
+callpath::Program::opening(&self, held_in_memory: bool) -> InitializeResult
+callpath::Program::prepare(&self, name: &str, args: Option<Map<String, Value>>, connection: &Connection, counts: &Counts) -> Stage
+callpath::Program::prepare_traced(&self, name: &str, args: Option<Map<String, Value>>, connection: &Connection, counts: &Counts, trace: &mut Trace) -> Stage
+callpath::Program::run(&self, design: &OpenDesign, ready: Ready, facts: &CallFacts) -> Result<CallToolResult, ErrorData>
+callpath::Program::run_call(&self, design: &OpenDesign, name: &str, args: Option<Map<String, Value>>, connection: &Connection, facts: &CallFacts, counts: &Counts) -> Result<CallToolResult, ErrorData>
+callpath::Program::run_traced(&self, design: &OpenDesign, ready: Ready, facts: &CallFacts, trace: &mut Trace) -> Result<CallToolResult, ErrorData>
+callpath::Program::writes(&self, name: &str) -> Option<bool>
+callpath::Ready::writes(&self) -> bool
+callpath::key_spaces() -> Vec<store::KeySpace>
+callpath::listing::Listing::new<'a>(entries: impl IntoIterator<Item = &'a Entry>) -> Result<Self, String>
+callpath::listing::Listing::result(&self) -> ListToolsResult
+callpath::listing::Listing::tools(&self) -> &[Tool]
+callpath::put_together(place: &store::Place, store: store::Store, new: Option<(String, String)>) -> Result<Assembled, String>
+callpath::reply::refused_before_running(words: String) -> CallToolResult
+callpath::reply::where_to_look() -> String
+tools::answer::Answer::commits(&self) -> bool
+tools::answer::Answer::data(value: Value) -> Self
+tools::answer::structured_only() -> &'static str
+tools::arguments::check(schema: &Map<String, Value>, args: &Map<String, Value>) -> Vec<Violation>
+tools::arguments::refusal(tool: &str, violations: &[Violation], transport: Transport) -> String
+tools::assemble::Assembled::design(&self) -> &graph::Design
+tools::assemble::Assembled::id(&self) -> String
+tools::assemble::Assembled::name(&self) -> String
+tools::assemble::Assembled::search(&self) -> &search::Search
+tools::assemble::Assembled::take_apart(self) -> Result<store::Store, String>
+tools::assemble::Assembled::views(&self) -> &views::Views
+tools::assemble::key_spaces() -> Vec<store::KeySpace>
+tools::assemble::put_together(place: &store::Place, store: store::Store, new: Option<(String, String)>) -> Result<Assembled, String>
+tools::link_tools::link_tools() -> &'static [LinkTool]
+tools::links::node_edges(view: &View, read: &Record, q: &EdgeQuery, budget_chars: usize, spent_chars: usize) -> Result<NodeEdges, EdgesError>
+tools::list::Entry::access(&self) -> Access
+tools::list::Entry::as_served(&self) -> Value
+tools::list::captured() -> &'static [Entry]
+tools::list::captured_entry(name: &str) -> Option<&'static Entry>
+tools::on_checks::findings(view: &View, views: &Views) -> Result<Findings, checks::ChecksError>
+tools::on_checks::names_raised() -> Vec<checks::FindingName>
+tools::on_exchange::settling() -> Vec<SettleRule>
+tools::on_links::invalid_pair_detail(from_type: &str, to_type: &str) -> String
+tools::served::Tool::access(&self) -> Access
+tools::served::find(name: &str) -> Option<&'static Tool>
+tools::served::served() -> &'static [Tool]
+tools::writers::names(text: &str, tool: &str) -> bool
+```
