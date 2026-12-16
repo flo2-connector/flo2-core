@@ -128,10 +128,49 @@ flo2.io's present box, with the design already open, except the last.
 flo2's nightly timing run is the judge. The seventeen tools that joined the starting set have no limit of their own
 yet.
 
-### Measured with build 5, step 11, on 2026-12-15
+### Measured on flo2.io's box on 2026-12-15
 
-**Not on flo2.io's box, so this does not pass the limits: it says where flo2-core stands before the run there.**
-Putting flo2-core's program on the box to time it is the owner's to allow.
+**The limits are met on the box.** The owner allowed the run on 2026-12-15. flo2-core's program (main `b11d8f5`, a
+release build) was copied into a work folder on the box and timed there with the nightly run's own session script
+and plan, as they are installed on the box, on a copy of reflow2's own design from that morning's backup: 9,498
+records and 83,086 links. Each round imported reflow2's export of the copy into a new store, then timed one
+session. reflow2 0.105.0 was timed beside it in its container, started as the nightly run starts it. Four rounds of
+flo2-core and three of reflow2, in seconds; only times and sizes were read from the answers. Nothing on the box
+was restarted or changed, and the work folder was removed.
+
+| What | Limit | flo2-core, slowest of four | flo2-core, all four | reflow2 0.105.0, three rounds |
+|---|---:|---:|---:|---:|
+| Opening the design | 1 | 0.14 | 0.12 to 0.14 | 3.46 to 3.79 |
+| `get_node` | 1 | 0.05 | 0.04 to 0.05 | 0.14 to 0.15 |
+| `search_design` | 1 | 0.01 | 0.01 | 0.02 |
+| `propagate_from`, the first after the design is opened | 5 | 4.34 | 3.81, 4.34, 3.92, 3.96 | 13.45 to 13.98 |
+| `detect_gaps` | 5 | 4.24 | 3.22, 4.24, 3.22, 3.35 | 6.60 to 6.67 |
+| `add_change_event` | 1 | 0.02 | 0.01 to 0.02 | 0.07 to 0.11 |
+| `replace_text` | 1 | 0.01 | 0.01 | 2.26 to 2.33 |
+| `loop_status`, after `detect_gaps` | none yet | 2.06 | 1.80 to 2.06 | 9.88 to 10.14 |
+| `what_next` | none yet | 0.09 | 0.08 to 0.09 | 0.21 to 0.22 |
+| `open_questions`, after `detect_gaps` | none yet | 0.01 | 0.01 | 0.02 |
+| `graph_report`, after `loop_status` | none yet | 1.70 | 1.34 to 1.70 | 2.15 to 2.23 |
+| `closure_report` | none yet | 0.21 | 0.17 to 0.21 | 0.39 to 0.43 |
+| `choices_in_doubt` | none yet | 0.55 | 0.42 to 0.55 | 0.82 to 0.88 |
+| `repair_report` | none yet | 0.02 | 0.01 to 0.02 | 0.05 |
+| `release_includes_all`, the largest release | none yet | 0.04 | 0.03 to 0.04 | 0.09 |
+| Reading the export into a new store (not a limit) | | 7.3 | 7.0 to 7.3 | |
+
+What the run is not:
+
+- **It was made once, by hand.** No nightly run is pointed at flo2-core, so nothing would say if a later change
+  put a call over its limit on the box.
+- **flo2-core ran straight on the box**, as a user with no rights, not in a container. Its opening time does not
+  include starting a container; reflow2's does.
+- **The box was otherwise idle.** The slowest round of `propagate_from` and `detect_gaps` began while the box was
+  still settling from the run before it; the other three began near idle.
+- **The margin on the first `propagate_from` is 0.7 to 1.2 s.**
+
+### Measured with build 5, step 11, on 2026-12-15, off the box
+
+**Not on flo2.io's box, so this does not pass the limits: it says where flo2-core stood before the run there,**
+which is the section above.
 
 What was run: flo2's own timing script (`ops/flo2-tool-timing-session.mjs`, one program over stdio, each call
 timed once, the plan's order), on a four-core laptop (Intel N95), against throwaway copies of two real designs
@@ -180,14 +219,15 @@ answered, and is recorded in the design:
 
 **What is still open.**
 
-- **The box.** reflow2's nightly run there took 14 s for `propagate_from`, 6.2 s for `detect_gaps`, 1.85 s for
-  `replace_text` and 3.07 s to open on the same night's copy: between 1.1 and 1.6 times its times on the laptop.
-  By that ratio flo2-core's first `propagate_from` would take between 4.5 and 6.3 s there and `detect_gaps`
-  between 3.4 and 4.7 s. That is an estimate from another program's times, not a measurement.
+- **The box: measured since, in the section above.** Before the run this page estimated, from reflow2's nightly
+  times there (1.1 to 1.6 times its laptop times), that flo2-core's first `propagate_from` would take between
+  4.5 and 6.3 s on the box and `detect_gaps` between 3.4 and 4.7 s. Measured: 3.8 to 4.3 s and 3.2 to 4.2 s.
+- **A nightly run pointed at flo2-core** is not installed; the run on the box was made once.
 - **`propagate_from` after a write.** The centrality measure is dropped by every write that changes the design
   network and worked out again by the next `propagate_from`: about 3 s of the 3.9. The measure can be worked
   out on several threads with the same bits, which would divide that by the cores; `views` has no threads of
-  its own today, and changing that is the owner's to decide.
+  its own today. Decided by the owner on 2026-12-15: it stays on one thread unless the first `propagate_from` is
+  over 5 s on the box, and it was not, so one thread stands.
 - **The seventeen tools without a limit** are timed above where they read a whole design; none has a limit yet.
 
 **How it is run.** On a made-up design of the everyday size (9,636 records and 84,261 links, with 120 releases
