@@ -642,7 +642,7 @@ pub(crate) fn next_prefix(prefix: &[u8]) -> Option<Vec<u8>> {
 
 /// An open store: one design's keyed values. Inside, an enum of the two backends, not a trait object: two
 /// backends are known, and a match costs nothing. The module above does not name this type to read or write: it
-/// reaches a store through [`OpenStore`], which this type answers (since 2026-12-17).
+/// reaches a store through [`OpenStore`], which this type answers (since 2026-12-16).
 pub struct Store {
     backend: Backend,
     spaces: Arc<Spaces>,
@@ -1108,7 +1108,7 @@ enum Cursor {
     #[cfg(feature = "rocksdb")]
     Rocks(rocks::RocksCursor),
     /// What another form of a store view hands out ([`Scan::over`], [`KeyScan::over`]). Built only with the
-    /// `stand-in` feature, as those two are: the one other form there is, is the stand-in. Measured on 2026-12-17,
+    /// `stand-in` feature, as those two are: the one other form there is, is the stand-in. Measured on 2026-12-16,
     /// a build with this third form in it ran the reading tools that scan most a little slower (the loop reading by
     /// about 0.03 s of 1.6 s on a design of 9,636 records) though nothing ever made one; why a third form that is
     /// never made costs a pull anything was not found. So the program is built without it.

@@ -20,7 +20,7 @@ It is built on [reflow2 as found](../reflow2-as-found.md), sections 2 and 8.
 
 No other module sees this interface. A module above `graph` never holds a key or a stored byte.
 
-`graph` reaches the store through two traits `store` writes, never by the store's own type (added 2026-12-17;
+`graph` reaches the store through two traits `store` writes, never by the store's own type (added 2026-12-16;
 section 3, "The asks as two traits").
 
 `tools` may use `store` (the module list), and does so only in passing: its "put a design together" function is
@@ -101,7 +101,7 @@ There is no write outside a batch.
 `graph` asks the first when it opens a design, to see that the store has the key spaces it needs. The counts of
 values copied out and keys passed over are what the check "reads do not grow with the size of the design" reads.
 
-### The asks as two traits (added 2026-12-17)
+### The asks as two traits (added 2026-12-16)
 
 `store` writes the asks above down as two traits, and `graph` reaches a store through them and in no other way.
 
@@ -128,7 +128,7 @@ whether a commit is forced onto the disk). All of those stay as they were.
   `stand-in` feature, because the stand-in is the one other form there is: the program's scans are the two
   backends' own, as they were.
 - **The cost** is one indirect call for each ask of a store or a view: one for a get, one for a "get many", one
-  for a scan however many entries are pulled from it. Measured on 2026-12-17 against the build before, on the test
+  for a scan however many entries are pulled from it. Measured on 2026-12-16 against the build before, on the test
   machine, a design of 9,636 records and 84,261 links on disk, six runs of each taken in turn: the six tools that
   have a time limit did not move beyond the spread between runs; the loop reading took about 0.03 s more (1.63 s
   to 1.66 s), the graph report about 0.01 s more (0.56 s to 0.57 s) and the closure report about 0.005 s more
@@ -137,7 +137,7 @@ whether a commit is forced onto the disk). All of those stay as they were.
   real store can be made to fail when a test wants it to, so what `graph` does when the disk fails could not be
   shown before.
 
-### A stand-in store, for tests only (added 2026-12-17)
+### A stand-in store, for tests only (added 2026-12-16)
 
 `store` ships one more thing that answers the two traits: the in-memory store with failures put in, built only
 when the build switch `stand-in` is on. `graph` turns the switch on for its tests alone, so no program is built
@@ -245,9 +245,9 @@ For step 4. Each is run against both backends unless it says otherwise.
 - A count and a key scan copy no value out (counted at the backend).
 - A scan of far more keys than fit the memory limit completes in bounded memory (RocksDB only).
 - The commit number is the same after a close and an open, and higher after any commit that changed something.
-- Asked through the two traits, a store and a view answer as they do when asked directly (added 2026-12-17).
+- Asked through the two traits, a store and a view answer as they do when asked directly (added 2026-12-16).
 
-For the stand-in store (added 2026-12-17; in memory only, since that is what it is): with no failure asked for it
+For the stand-in store (added 2026-12-16; in memory only, since that is what it is): with no failure asked for it
 answers as the in-memory store does; the kind of read it was told to fail fails in the test's words and no other
 does; from the n-th read on every read fails; a scan made to fail part-way hands out its entries, then the failure,
 then ends; the n-th commit fails, writes nothing and leaves the commit number where it was. What `graph` does on a
@@ -279,15 +279,15 @@ this table in the same pull request.
 | A commit number (section 2) | `store::CommitNumber`, `store::CommitNumber::ZERO`, `store::CommitNumber::get` |
 | About the store itself: its key spaces, whether it is read-only, what it reports of itself | `store::Store::key_spaces`, `store::Store::is_read_only`, `store::Store::stats`, `store::StoreStats` |
 | A failure, and what was found at a place that is not what the open or the copy asked for (section 5) | `store::StoreError`, `store::Found` |
-| The asks as two traits, which `graph` reaches a store through: an open store, and a view of one (section 3; added 2026-12-17) | `store::OpenStore`, `store::StoreView` |
-| A scan and a key scan made over another form's own stream, for whatever else answers the view trait; built only with the `stand-in` feature (section 3; added 2026-12-17) | `store::Scan::over`, `store::KeyScan::over` |
-| A stand-in store, for tests only, behind the build switch `stand-in` (section 3): the in-memory store, told which kind of read fails, from which read on every read fails, after how many entries a scan fails, which commit fails, and that nothing fails any more (added 2026-12-17) | `store::stand_in::StandInStore`, `store::stand_in::StandInStore::new`, `store::stand_in::StoreRead`, `store::stand_in::StandInStore::fail`, `store::stand_in::StandInStore::fail_from_read`, `store::stand_in::StandInStore::fail_scans_after`, `store::stand_in::StandInStore::fail_commit`, `store::stand_in::StandInStore::mend` |
+| The asks as two traits, which `graph` reaches a store through: an open store, and a view of one (section 3; added 2026-12-16) | `store::OpenStore`, `store::StoreView` |
+| A scan and a key scan made over another form's own stream, for whatever else answers the view trait; built only with the `stand-in` feature (section 3; added 2026-12-16) | `store::Scan::over`, `store::KeyScan::over` |
+| A stand-in store, for tests only, behind the build switch `stand-in` (section 3): the in-memory store, told which kind of read fails, from which read on every read fails, after how many entries a scan fails, which commit fails, and that nothing fails any more (added 2026-12-16) | `store::stand_in::StandInStore`, `store::stand_in::StandInStore::new`, `store::stand_in::StoreRead`, `store::stand_in::StandInStore::fail`, `store::stand_in::StandInStore::fail_from_read`, `store::stand_in::StandInStore::fail_scans_after`, `store::stand_in::StandInStore::fail_commit`, `store::stand_in::StandInStore::mend` |
 
 ## 10. How each function is called
 
 Every public function the section above lists, and every function of a trait it lists, written as it is called: what
 it is given, in order, and what it answers. A test reads this section and fails when it and the code differ, either
-way (`crates/host/tests/public_names.rs`; added 2026-12-17). Changing how a function is called means changing its
+way (`crates/host/tests/public_names.rs`; added 2026-12-16). Changing how a function is called means changing its
 line here in the same pull request.
 
 ```text

@@ -17,7 +17,7 @@
 //! Every module is under the check, and a new one is from its first change: the last five came under
 //! it on 2026-12-15, and the list of modules still to come is gone.
 //!
-//! How each function is called (added 2026-12-17). A name says that a function is offered, not what
+//! How each function is called (added 2026-12-16). A name says that a function is offered, not what
 //! it is given or what it answers, so a module could change how it is called and no document would
 //! change. The same walk therefore reads each public function's arguments and answer, and writes
 //! the function as it is called:
