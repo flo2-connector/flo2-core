@@ -51,8 +51,8 @@ const SEND_AND_RECEIVE_SETUP: &str = include_str!("captured/send_and_receive_set
 
 /// reflow2's words as flo2-core gives them, where reflow2 points to a tool flo2-core does not keep: a reply names no
 /// such tool (interface 10, rule 7; the owner's word of 2026-12-09). reflow2 points to `add_contributor`,
-/// `add_inference`, `reasoning_report`, `close_increment` (in a description the argument check quotes, edited as
-/// `tools::list::EDITS` edits it), `satisfies` and `relation_candidates`.
+/// `add_inference`, `reasoning_report`, `satisfies` and `relation_candidates`, and to any tool a description the
+/// argument check quotes names, edited as `tools::list::EDITS` edits it.
 fn kept_tools_only(captured: &str) -> String {
     let mut s = captured
         .replace(
@@ -419,19 +419,6 @@ fn the_epoch_and_release_tools_answer_as_reflow2_answered() {
         (
             "plan existing with planned",
             Ours::Refuses("`plan_epoch` does not move an epoch's status"),
-        ),
-        // The argument check quotes `status`'s description, edited where it names `close_increment`, which flo2-core
-        // does not keep (`tools::list::EDITS`), and cuts the quote at the same length, so it ends at an earlier word
-        // than reflow2's.
-        (
-            "epoch closed status",
-            Ours::Refuses(
-                "`add_epoch` was refused before it ran: its arguments do not fit its published input schema, so \
-                 nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round \
-                 trip:\n  · `status`: expected one of `planned`, `arrived`, or null; got the string \"dropped\". — \
-                 flo2-core does not close an increment without its arrival (deferred, dropped, superseded) yet. \
-                 `arrived` (the landing status of add_epoch",
-            ),
         ),
         (
             "epoch null status",

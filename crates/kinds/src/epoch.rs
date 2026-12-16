@@ -1,5 +1,5 @@
-//! The epoch and release unit (detailed design 6, section 2): the work of `add_epoch`, `plan_epoch`, `add_release`
-//! and `release_includes_all`.
+//! The epoch and release unit (detailed design 6, section 2): the work of `add_epoch`, `plan_epoch`,
+//! `close_increment`, `add_release` and `release_includes_all`.
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/tools/temporal_tools.rs` (`add_epoch`, `plan_epoch`,
 //! `refuse_without_a_sequence_hint`, `set_epoch_prose`), `tools/operate_tools.rs` (`add_release`), `service.rs`
@@ -18,6 +18,7 @@ use crate::common::fields::{
     refuse_nulled_required, required_text, required_to_create, revise_or_create, unset_nulled,
 };
 
+pub mod close;
 pub mod includes_all;
 
 /// The kinds of epoch, in reflow2's order (`EpochType`).
@@ -29,8 +30,8 @@ pub(crate) const EPOCH_TYPES: &[&str] = &[
     "release_cut",
 ];
 
-/// The statuses that close an increment without it arriving, which only `close_increment` writes (reflow2's
-/// `is_closed_status`).
+/// The statuses that close an increment without it arriving, which only `close_increment` writes ([`close`];
+/// reflow2's `is_closed_status`).
 pub(crate) const CLOSED_STATUSES: &[&str] = &["deferred", "dropped", "superseded"];
 
 /// Whether `status` closes an increment without it arriving.
@@ -133,19 +134,17 @@ fn refuse_without_a_sequence(batch: &Batch, args: &AddEpoch) -> Result<(), Refus
 /// not a status move, a status this move does not set is refused, and an increment closed as dropped or superseded
 /// is reopened before it can arrive. Answers whether the move reopens a closed increment, which clears its close.
 /// Where reflow2's words say to reopen with `set_epoch_status`, which flo2-core does not keep, they say `add_epoch`
-/// (interface 10, rule 7). Where they say only `close_increment` closes an increment without it arriving, they say
-/// plainly that flo2-core does not do that yet: `close_increment` is kept (since 2026-12-14) and not served yet, and
-/// nothing else closes one so (the owner's word of 2026-12-09).
+/// (interface 10, rule 7). Where they say only `close_increment` closes an increment without it arriving, they are
+/// reflow2's own again: `close_increment` is served ([`close`]).
 pub(crate) fn status_move(epoch_id: &str, was: &str, to: &str) -> Result<bool, Refused> {
     if is_closed_status(to) {
         return Err(validation(
             names::record::DESIGN_EPOCH,
             "status",
             format!(
-                "'{to}' closes an increment without it arriving, and flo2-core does not close an increment without \
-                 its arrival yet: a close asks what becomes of each unfinished item scheduled for '{epoch_id}' \
-                 (moved, dropped from it, or kept on a deferral) and carries the owner's word. This call moves an \
-                 epoch between planned and arrived."
+                "'{to}' closes an increment without it arriving, which only close_increment does: it asks what \
+                 becomes of each unfinished item scheduled for '{epoch_id}' (moved, dropped from it, or kept on a \
+                 deferral) and carries the owner's word. This call moves an epoch between planned and arrived."
             ),
         ));
     }
@@ -155,8 +154,8 @@ pub(crate) fn status_move(epoch_id: &str, was: &str, to: &str) -> Result<bool, R
             "status",
             format!(
                 "'{to}' is not an epoch status this call sets (planned, arrived). `planned` is a claim about a \
-                 point that has not happened; `arrived` is a record of one that has. flo2-core does not close one \
-                 as deferred, dropped or superseded yet."
+                 point that has not happened; `arrived` is a record of one that has. close_increment closes one as \
+                 deferred, dropped or superseded."
             ),
         ));
     }
@@ -196,9 +195,9 @@ pub fn add(
     let tool = if planned { "plan_epoch" } else { "add_epoch" };
     if !planned && let Some(s) = args.status.as_deref().filter(|s| is_closed_status(s)) {
         return Err(Refused::Refusal(format!(
-            "`add_epoch`: `{s}` closes an increment without it arriving, and flo2-core does not close an increment \
-             without its arrival yet (a close asks what becomes of each unfinished item, and carries the owner's \
-             word). Nothing was written. `status` here is the epoch's tense: planned or arrived."
+            "`add_epoch`: `{s}` closes an increment without it arriving, which only close_increment does (it asks \
+             what becomes of each unfinished item, and carries the owner's word). Nothing was written. `status` \
+             here is the epoch's tense: planned or arrived."
         )));
     }
     refuse_without_a_sequence(batch, &args)?;

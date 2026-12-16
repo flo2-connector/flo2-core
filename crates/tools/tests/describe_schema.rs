@@ -195,6 +195,20 @@ fn one_types_answer_says_its_links_its_properties_and_which_served_tool_writes_i
         ok(json!({"node_type": "Interface"}))["written_by"],
         json!(["add_interface", "set_interface_spec"])
     );
+    // An epoch names `close_increment` beside its two constructors since it is served (after build 5, increment B,
+    // step 1), and so does the change event a close writes.
+    assert_eq!(
+        ok(json!({"node_type": "DesignEpoch"}))["written_by"],
+        json!(["add_epoch", "close_increment", "plan_epoch"])
+    );
+    assert_eq!(
+        ok(json!({"node_type": "ChangeEvent"}))["written_by"],
+        json!([
+            "add_change_event",
+            "close_increment",
+            "snapshot_before_change"
+        ])
+    );
     assert!(
         cmp["outgoing"]
             .as_array()
@@ -466,7 +480,7 @@ fn strip_prose(v: &Value) -> Value {
 #[test]
 fn every_tools_brief_form_keeps_every_structural_fact_and_fits_the_budget() {
     let served = tools::served::served();
-    assert_eq!(served.len(), 65);
+    assert_eq!(served.len(), 66);
     let mut failures = Vec::new();
     for tool in served {
         let name = tool.entry.name.as_str();

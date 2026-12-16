@@ -24,7 +24,9 @@ and the schema files.
 (build 5 step 16). The module also gains four small functions a handler calls for `reconcile`
 ([interface 13](../interfaces/13-what-a-kind-offers.md), section 2). Where this document says 33 tools or thirteen
 units it is as agreed on 2026-12-05; each addition is designed in detail when it is built. The part unit and the
-interface unit were built on 2026-12-15 (build 5 step 16): section 3, "A part and an interface".
+interface unit were built on 2026-12-15 (build 5 step 16): section 3, "A part and an interface". `close_increment`
+was built on 2026-12-16 (the first step after build 5, increment B step 1), in the epoch and release unit: section
+3, "Closing an increment that will not be finished".
 
 ## 1. What `kinds` is for
 
@@ -52,7 +54,7 @@ One crate, `kinds`. One module per unit of the module list, and a shared part th
 | finding | `record_finding` | none |
 | artifact and checksums | `add_artifact`, `link_artifact`, `set_artifact_checksums`, `realizes` | a component's built reading (read) |
 | change event and snapshot | `add_change_event`, `snapshot_before_change` | none |
-| epoch and release | `add_epoch`, `plan_epoch`, `add_release`, `release_includes_all` | none: a delete that would lose a plan is the typed links unit's, beside `schedule_for` |
+| epoch and release | `add_epoch`, `plan_epoch`, `close_increment` (added 2026-12-14, built 2026-12-16), `add_release`, `release_includes_all` | none: a delete that would lose a plan is the typed links unit's, beside `schedule_for`; a close takes its items off past that rule, the plan put on the record first (section 3) |
 | question and answer | `ask_question`, `answer_question` | none |
 | typed links and their review | `draw_edges`, `governed_by`, `authored_by`, `review_relations` | a signature in someone else's name, and the removal of one (before a link is put or deleted); a delete that would lose a plan not on the record (before a schedule link is deleted, and before a record of each type a schedule link joins is deleted); the acting agent beside the person (after a write); the guards on a reasoning link; the note that a line of reasoning is stored and not evaluated (read, every type) |
 | claims and seats | `claim_region`, `release_claim`, `mint_seat` | none |
@@ -203,6 +205,69 @@ them and flo2-core by id; and the design whose calls depend on a near record's s
 was written once, because reflow2's scores on an index that has seen revisions differ from a fresh one's
 (measured again on 2026-12-15: after 17 interface writes reflow2 named no near record for a long name, and with
 the same records written once it named one, as flo2-core does).
+
+### Closing an increment that will not be finished (`close_increment`)
+
+Designed in detail when built, on 2026-12-16 (the first step after build 5), as the note at the top says. It is in
+the epoch and release unit (`epoch/close.rs`), drawn from reflow2 0.105.0's `close_increment.rs`, its handler in
+`temporal_tools.rs` and its request types in `service.rs`, in reflow2's order and words.
+
+A planned increment is closed as `deferred` (still meant, later), `dropped` (no longer meant, with the reason) or
+`superseded` (by the increment `superseded_by` names). The close is the owner's word, so `approver` is required and
+must be a contributor of the design. Every item scheduled for the increment and not finished is answered for,
+once: it `moves` to another open increment, it is `dropped` from this one with its reason, or, on a deferral only,
+it `stays`. An item that is delivered, or a question that was withdrawn, needs no answer and is counted in the
+reply. Several increments are folded into one by superseding each with it and moving their items there.
+
+Every check runs before the first write, in this order: the way of closing and the approver; the increment (there,
+and `planned`); the reason a drop needs; the successor (named only for a supersession, there, another increment,
+not itself closed; one that arrived is allowed); every answer, with every problem named in one refusal (an item
+answered twice, one not scheduled here, one that is not unfinished, staying on anything but a deferral, moving
+nowhere, to the increment being closed, to one that is not there or is not `planned`, dropped with no reason, and
+every unfinished item left unanswered); and the place the close is recorded. A refused close writes nothing.
+
+**The plan is on the record before an item leaves.** When an item moves or is dropped and the increment's latest
+snapshot does not hold its plan as it stands (`typed_links::schedule`'s reading, the one a delete is held to), the
+close needs `recorded_in`, an epoch that arrived, and files the plan's snapshot there itself
+(`keep_prior::snapshot_state`). `recorded_in` is checked whenever it is given, and the close's record is pinned to
+it. The close then takes each leaving item's schedule link off. The registered rule on that delete asks that the
+latest snapshot hold the plan as it stands, which is true for the first item and false for the second, the plan
+having moved; so the close deletes through one function of the unit that owns the rule
+(`typed_links::schedule::unschedule_on_the_record`, reflow2's `delete_schedule_edge_on_the_record`), which tells
+the rule, for that one delete, that the caller has put the plan on the record. Nothing outside `kinds` can say so,
+and every other rule on the link's delete still runs.
+
+What is written: the snapshot, when one is needed; for an item that moves, a schedule link to where it goes with
+the modality it had here and the day the close was made, unless it is already scheduled there, when that claim is
+left as it is, and then its link here taken off; for an item dropped from the increment, its link here taken off
+and nothing else, so the item keeps its own status; the increment's status, with `close_reason` and
+`superseded_by` as this call gives them and never an earlier close's; the approver's signature on the increment;
+and one change event of type `scope_change`, named `chg:<the increment's id without "epoch:">-closed-as-<how>`
+(numbered `-2`, `-3` when the increment was reopened and closed the same way again), whose summary says how it
+closed and what became of every unfinished item, with a `CHANGED` link to the increment, to each item that moved
+or was dropped and to each increment that took one. The reply names the increment, its new status, the change
+event, the snapshot when one was filed, how many scheduled items were delivered and withdrawn, and each answer.
+
+**Which items are unfinished is `checks`' reading.** Delivery is worked out in `checks`, which `kinds` may not
+use (the module list). The handler in `tools` asks `checks` for the increment's unfinished items
+(`reports::arrival::unfinished_items`, the reading `arrival_delta` makes) and hands the answer to the unit, as it
+carries `reconcile`'s results to this module. So a close and `arrival_delta` cannot come to read delivery two
+ways, and choice C1 of `checks` holds here too: a requirement a step of reasoning concludes is read as delivered
+through its capabilities only.
+
+Where reflow2's refusals point to a tool flo2-core does not keep, they point to what does the work here
+(interface 10, rule 7 and section 8): an increment already closed is reopened with `add_epoch` and
+`status: planned`, where reflow2 names `set_epoch_status`; an item still owed in an increment that arrived is
+moved with a `draw_edges` item `schedule_for`, where reflow2 names the tool; and an approver who is not there is
+recorded as a Contributor first, where reflow2 names `add_contributor`, as every approver check here says. With
+the tool served, the three refusals of a closing status by `add_epoch` name `close_increment` again, in reflow2's
+words.
+
+The tests (`crates/tools/tests/reflow2_close_increment.rs`) import five designs reflow2 made in memory and make
+the 237 calls it answered, in order: 30 closes answered, 104 refused and 100 reads back (the increment, the
+close's record, the changes, the snapshots and `arrival_delta`), each reflow2's field for field but for the three
+differences above; the three reopenings among them are made with `add_epoch`, and what the increment then holds
+is compared.
 
 ### A status move (`set_requirement_status`, `set_decision_status`, and the like)
 
@@ -403,7 +468,9 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 
 - **Threads:** none of its own. Everything runs on the caller's thread, inside the caller's batch or view.
 - **Memory:** the registered rules and the definitions, the same for every design. A unit keeps nothing between
-  calls.
+  calls. One thing is held for the length of one delete and no longer: while a close takes an item off an
+  increment, the typed links unit holds that increment's id, on the caller's thread, for its own rule to read
+  (section 3, "Closing an increment that will not be finished"; added 2026-12-16).
 - **Disk:** none. `kinds` opens no file (K6).
 - **Reads:** each constructor of a checked type makes one near-match search. The whole-type reads reflow2 makes in
   these tools are replaced as follows:
@@ -441,6 +508,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | `attribution.rs` (the writer's credit, drawn when the call lets go of the design) | `common/credit.rs`, asked by `callpath` before the commit (interface 4, section 8) |
 | `relate.rs`, `bulk_edges.rs` and the 30 link helpers, with `hierarchy.rs`'s move, `flow.rs`'s step and `temporal.rs`'s schedule and its guard | the typed links unit |
 | `artifact.rs`, `budget.rs`, `balance.rs`, `operate.rs`, `claims.rs`, `genesis.rs`, `alternatives.rs`, `verify.rs`, the `temporal.rs` change-event and epoch parts | their units |
+| `close_increment.rs` (added 2026-12-14, built 2026-12-16) | the epoch and release unit (`epoch/close.rs`); its `unfinished_items`, which reads delivery, is in `checks` (`reports/arrival.rs`) and is asked by the handler |
 | `measure.rs` (a file's checksum from disk) | not carried, to start (K6) |
 | the far design's export, read for a link to another design | not carried (K5) |
 | the refutation watch and `now_refuted`; `add_verification`'s `hypothesis_block`; the search-round number | not carried (decided 2026-12-03; K7) |
@@ -538,6 +606,8 @@ edits with `create_nodes` on 2026-12-11, when it was, the import's pointer to `d
 record to itself later that day, when it was, and the note's offer to rename the decision with `replace_text` the
 same day, when it was; the note waits now for `what_next` alone. Whether a call can give the owner's word, which
 `add_decision`'s hint reads, moved into `common/owners_word.rs` that day, where `replace_text`'s hint reads it too.
+The three refusals of a closing status are reflow2's words again, naming `close_increment`, since 2026-12-16, when
+it was served.
 
 The question tools, built on 2026-12-11, follow the same rule. `ask_question`'s refusal of a question in other words
 says to withdraw the old one without naming `withdraw_question`, which is not kept. Where reflow2 says to draw

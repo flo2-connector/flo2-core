@@ -268,6 +268,14 @@ mod tests {
             "add_component, add_interface and set_interface_spec are served"
         );
         assert!(
+            names_only_served("then close_increment"),
+            "close_increment is served"
+        );
+        assert!(
+            !names_only_served("then claim_region"),
+            "claim_region is kept and not served yet"
+        );
+        assert!(
             names_only_served("wire satisfies to it"),
             "only the kept tools are read: `satisfies` is not one"
         );

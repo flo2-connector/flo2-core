@@ -19,9 +19,10 @@ owner on 2026-12-14), as a reply's words are. By a count of the lines below that
 
 **Looked at again so far:** the changes that name `reconcile_verification`, on 2026-12-15, with build 5 step 13,
 which serves it, those that name `coverage_report`, the same day, with step 14, those that name
-`choices_in_doubt` or `repair_report`, the same day, with step 15, and those that name `add_component`,
-`add_interface` or `set_interface_spec`, the same day, with step 16 (section 2, the second table; each is marked in
-section 5).
+`choices_in_doubt` or `repair_report`, the same day, with step 15, those that name `add_component`,
+`add_interface` or `set_interface_spec`, the same day, with step 16, and those that name `close_increment`, on
+2026-12-16, with the first step after build 5, which serves it (section 2, the second table; each is marked in
+section 5). Every change that names one of the eight has now been looked at again.
 
 ## 1. What was read, and how far to trust it
 
@@ -82,9 +83,9 @@ served yet waits for that tool's step.
 | 14 | `coverage_report` | 9 | 9 (AGENTS.md 390; adopt 227 and 303; link-artifacts 121 and 174; root-cause 138, 167 and 318; where-am-i 194) | 0 | 0 |
 | 15 | `choices_in_doubt`, `repair_report` | 2 | 2 (root-cause 142, which waited from step 13, and 274) | 0 | 0 |
 | 16 | `add_component`, `add_interface`, `set_interface_spec` | 13 | 7 (AGENTS.md 217; adopt 137; capture-intent 48, 92 and 93; detect-and-ask 169; revise-design 44) | 6 (AGENTS.md 435 and 462; capture-intent 49; detect-and-ask 162; genesis 41; revise-design 101) | 0 |
+| The first after build 5 | `close_increment` | 2 | 1 (where-am-i 251) | 1 (plan-increments 131, the 16 lines of its section 4b) | 0 |
 
-So 149 of the 169 changes stand. The changes that name `close_increment`, the last of the eight, are looked at
-again in the step that serves it.
+So 148 of the 169 changes stand, and the last of the eight is served: no change waits for a tool now.
 
 ## 3. The rules applied
 
@@ -130,7 +131,8 @@ are written as decided; a change a question covers says so.
    `set_verification_status` writes a result but keeps no record of the difference `reconcile_verification` kept.
    **Recommendation: point at the kept tool, as written below.** Each change's note says what is lost.
 4. **Nothing kept does it** (11 changes). The largest is section 4b of plan-increments, how to close an
-   increment that will not arrive (16 lines, `close_increment`). The others: going back on an accepted choice
+   increment that will not arrive (16 lines, `close_increment`; the section is back since 2026-12-16, when the
+   tool was served). The others: going back on an accepted choice
    (`fork_point`, `reopen_choice`; the new decision is kept, through `add_decision` with `replaces`), the region
    sweep (`coverage_report`), ranked link candidates (`relation_candidates`), the change log of a hosted member
    (`changelog_view`), findings a change has overtaken (`invalidated_findings`), the skill listing
@@ -1733,32 +1735,34 @@ are written as decided; a change a question covers says so.
 +    shipped.
 ```
 
-> set_epoch_status is not kept. add_epoch writes the status it is given on an existing id (reflow2 0.105.0, tools/temporal_tools.rs 509-517; the store upserts, temporal.rs 690-697), and needs the name, type and sequence again. Lost: set_epoch_status's refusal to mark arrived an increment that was closed as dropped, deferred or superseded; close_increment is not kept either (open question 4).
+> set_epoch_status is not kept. add_epoch writes the status it is given on an existing id (reflow2 0.105.0, tools/temporal_tools.rs 509-517; the store upserts, temporal.rs 690-697), and needs the name, type and sequence again. Lost: set_epoch_status's refusal to mark arrived an increment that was closed as dropped, deferred or superseded; close_increment was not kept either (open question 4). It is kept since 2026-12-14 and served since 2026-12-16, and `add_epoch` here refuses to mark arrived one closed as dropped or superseded, as set_epoch_status does (the owner's word of 2026-12-09).
 
-**Line 131** · `close_increment`, `set_epoch_status`, `retire-from-design` · removed · question 4
+**Line 131** · `set_epoch_status`, `retire-from-design` · pointed at add_epoch + skill pointer · questions 2 and 4 · `close_increment` put back on 2026-12-16 (the first step after build 5)
 
 ```diff
-- An increment that is not going to arrive is **closed honestly**, never marked arrived to quiet the
-- reminder, and never left `planned` for ever. `close_increment`, on the owner's word (`approver`):
-- 
+  An increment that is not going to arrive is **closed honestly**, never marked arrived to quiet the
+  reminder, and never left `planned` for ever. `close_increment`, on the owner's word (`approver`):
+  
 - - **`deferred`** — still meant, later. It leaves the open-increments list and is counted apart;
 -   `set_epoch_status` `planned` reopens it.
-- - **`dropped`** — no longer meant. `reason` says why, in their words.
-- - **`superseded`** — another increment took its place, named in `superseded_by`.
-- 
-- **Ask about every unfinished item; default none.** For each item scheduled for it and not
-- delivered, the owner says whether it **moves** to another open increment (a recorded slip),
++ - **`deferred`** — still meant, later. It leaves the open-increments list and is counted apart;
++   `add_epoch` with the epoch's id, its name, type and sequence as recorded, and `status` `planned` reopens it.
+  - **`dropped`** — no longer meant. `reason` says why, in their words.
+  - **`superseded`** — another increment took its place, named in `superseded_by`.
+  
+  **Ask about every unfinished item; default none.** For each item scheduled for it and not
+  delivered, the owner says whether it **moves** to another open increment (a recorded slip),
 - is **dropped** from this one (with the reason; the requirement itself keeps its status, so
 - retiring it is a separate **retire-from-design**), or, on a deferral only, **stays** with it. The
-- call refuses until every one has an answer. When an item leaves and the plan is not on the record
-- yet, name an arrived epoch in `recorded_in`: the close snapshots the plan there first, so
-- `arrival_delta` on the closed increment reads each item as moved or dropped rather than the plan
-- as always smaller. The close writes one dated change with every fate and reason.
++ is **dropped** from this one (with the reason; the requirement itself keeps its status, so
++ retiring it is a separate step), or, on a deferral only, **stays** with it. The
+  call refuses until every one has an answer. When an item leaves and the plan is not on the record
+  yet, name an arrived epoch in `recorded_in`: the close snapshots the plan there first, so
+  `arrival_delta` on the closed increment reads each item as moved or dropped rather than the plan
+  as always smaller. The close writes one dated change with every fate and reason.
 ```
 
-*Removed.*
-
-> the whole of section 4b describes close_increment (crates/reflow2-mcp/src/tools/temporal_tools.rs:611; CloseIncrementReq service.rs:7086: how, reason, superseded_by, leftovers, recorded_in, approver), which has no kept equivalent: add_epoch refuses a closing status (temporal_tools.rs:470-485), and create_node could set the status but would skip the leftovers, the plan's snapshot and the ChangeEvent. Inside it: `set_epoch_status` `planned` reopens (line 135) and a pointer to retire-from-design (line 142). The section heading (line 129) goes with it. The owner may prefer to keep the first sentence ('closed honestly … never left `planned` for ever') as a principle with no tool.
+> As agreed on 2026-12-05 the whole of section 4b was removed, with its heading (line 129), because it describes close_increment (crates/reflow2-mcp/src/tools/temporal_tools.rs:611; CloseIncrementReq service.rs:7086: how, reason, superseded_by, leftovers, recorded_in, approver), which was not kept and had no kept equivalent. close_increment is kept since 2026-12-14 and served since the first step after build 5 (2026-12-16), so the section and its heading are reflow2's again, but for two places that still name what is not kept. `set_epoch_status` is not kept: `add_epoch` moves an epoch's status, written as line 115 above writes it, and a move to `planned` clears why the increment closed (the owner's word of 2026-12-09). No one of the 14 retires a node; the pointer to retire-from-design is removed and the advice kept, as at revise-design's line 109 (question 2).
 
 ### revise-design (`texts/skills/revise-design/SKILL.md`)
 
@@ -2075,14 +2079,14 @@ are written as decided; a change a question covers says so.
 
 > As agreed on 2026-12-05 this was removed, because coverage_report (crates/reflow2-mcp/src/tools/assure.rs:815) was not kept and no kept tool takes a sweep of paths and names what no registered file claims. It is kept since 2026-12-14 and served since build 5 step 14, so the text is not changed.
 
-**Line 251** · `close_increment` · removed · question 4
+**Line 251** · `close_increment` · withdrawn on 2026-12-16 (the first step after build 5)
+
+*No change: the text stays as reflow2 has it.*
 
 ```diff
-- When the person
--    says one will not be finished, the honest close is **plan-increments**' step 4b
--    (`close_increment`): deferred, dropped or superseded, every unfinished item answered for.
+  When the person
+     says one will not be finished, the honest close is **plan-increments**' step 4b
+     (`close_increment`): deferred, dropped or superseded, every unfinished item answered for.
 ```
 
-*Removed.*
-
-> close_increment is not kept and plan-increments step 4b, which this points at, is removed in this survey (skills/plan-increments/SKILL.md:131). If the owner keeps 4b as a principle, this pointer can stay without the tool name.
+> As agreed on 2026-12-05 this was removed, because close_increment was not kept and plan-increments step 4b, which it points at, was removed with it (skills/plan-increments/SKILL.md:131). close_increment is kept since 2026-12-14 and served since the first step after build 5, and step 4b is back, so the text is not changed.
