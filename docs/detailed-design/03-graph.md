@@ -164,7 +164,11 @@ that has none answers "no", which is the trait's own answer and a batch's. A rea
 type that holds `&dyn Reader` can be. `stand_in.rs` is built only with the `stand-in` feature, which a module turns
 on under its `[dev-dependencies]`: `StandInReader` holds records, links and stamps in two sorted maps and answers
 every ask from them, with a read counter, a stop signal, and a list of the reads it was told to fail. It uses no
-store, no key layout and no schema. Interface 3, section 3, says what it does not do.
+store, no key layout and no schema. Interface 3, section 3, says what it does not do. It also holds the names of
+each type's full-text properties it was given (`with_fulltext`, added 2026-12-16 for the tests of `search`, whose
+index is filled from them). The ask answers names that live as long as the program, as the schema's do, so the
+names given are kept until the test program ends; a type given none answers none, and the full-text mark stays
+empty.
 
 A view learns, at its first read of each key space, whether its store view holds any key there (one key read at
 most, once), and answers every later read of a space that holds nothing without asking the store; a batch over the
@@ -393,7 +397,8 @@ store, and the ones that count reads at the store run against RocksDB as well. I
 - opening a design written by a newer schema version is refused, and by an older one is not (G4);
 - with the `stand-in` feature: the stand-in reader answers each read ask from what it was given, counts each ask by
   kind, fails the read it was told to fail and no other, and once stopped (before any read, or from the n-th ask)
-  ends every stream as "stopped" while one record still answers (added 2026-12-16).
+  ends every stream as "stopped" while one record still answers (added 2026-12-16). A type answers the full-text
+  properties it was given, the ones given last, and a type given none answers none (added 2026-12-16).
 
 ## 9. Changes this asks of interface documents
 

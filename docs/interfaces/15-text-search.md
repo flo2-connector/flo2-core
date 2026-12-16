@@ -61,6 +61,19 @@ documents and words are counted in the scoring statistics, and each is scored wi
 gives the scores; the constructor's rule judges them ([interface 13](13-what-a-kind-offers.md), rule 7; decided
 2026-12-05, below).
 
+**`search` reads through the read asks (added 2026-12-16).** Inside `search`, the work that only reads takes the
+read asks of interface 3 and names no view: writing every record of the types with full-text properties to the
+index when it is rebuilt; replacing or removing the document of each record a list of changes names; reading each
+hit's record and its linked records; and comparing what the index's last commit carried with the design's id and
+the full-text mark. Counting the records that belong in the index takes the read asks and the kept results of one
+view (interface 14, section 2). So that work is tested alone against the stand-ins of interfaces 3 and 14, with a
+read made to fail or the reader stopped, and with lists written by hand. What still names a read view or the open
+design is what needs one. `search` follows a design's lists of changes: it asks the design for its newest view,
+asks that view for the lists after a commit number, and tells the design the commit number it has confirmed
+(interface 5, sections 3 and 4). A rebuild puts the call's stop signal around a copy of the view it reads. And the
+counts are asked of `views` with a view, because `views` keeps them with it. No ask of this document changed in
+what it is given or what it answers.
+
 ## 3. Rules that hold
 
 1. **A search answers for the view it is asked on.** The index may be behind; asked on a view at commit number N,
@@ -175,7 +188,12 @@ commit and the index loses nothing, are points of interface 5 and are not repeat
   "A write's time is the same with the index made slow (measured), and the next search still finds what was
   written." The timed form failed once on a busy disk with nothing wrong in `search` (five writes took 2.4 s
   against a 2 s bound), so the check now stops the index at a gate and reads no clock.
-- The sources of `search` name `graph` and `views` and no other module (read from the crate). Its tests alone may name `schema`, and only as `schema::the_schema()`, to open a design (added 2026-12-15: `graph` is handed its schema).
+- The sources of `search` name `graph` and `views` and no other module (read from the crate). Its tests alone may name `schema`, and only as `schema::the_schema()`, to open a design (added 2026-12-15: `graph` is handed its schema). Its tests also turn on the `stand-in` feature of `graph` and of `views` (added 2026-12-16), which are the same two modules and name no other.
+- The reading of a rebuild, of a list taken in and of a search's hits runs on the stand-in reader of interface 3
+  with no store and no open design: the index filled from it holds one document for each record of a type with
+  full-text properties; a read that fails part-way fails the work with the storage failure's words, and the index
+  keeps what its last commit held; and a hit whose record the reader does not hold is named as stale (added
+  2026-12-16; unit tests of `search`).
 
 ## 9. The names in the code
 

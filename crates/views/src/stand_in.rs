@@ -8,14 +8,18 @@
 //! - **the centrality measure** over that network, built on the first ask and held, and ended as "stopped" when
 //!   the reader says it is stopped between two sources;
 //! - **a count**, counted from the reader on the first ask for a type and held, unless it was given the answer;
+//! - **the withdrawn set**, when it was given what withdraws a record ([`StandInKept::with_withdrawn_by`]): built
+//!   from the reader on the first ask and held;
 //! - **a result its user keeps** under a name: the first kept wins, and both callers are answered with it.
 //!
 //! A build that fails or is stopped holds nothing, and fails the ask naming the result, as `views` does.
 //!
 //! What it only stores, and what it does not do:
 //!
-//! - **The withdrawn set is the ids it was told**, and nothing else. It reads no decision, so a design whose
-//!   accepted decisions withdraw records reads here as withdrawing none of them until it is told which.
+//! - **Given no definition of what withdraws a record, the withdrawn set is the ids it was told**, and nothing
+//!   else. It then reads no decision, so a design whose accepted decisions withdraw records reads here as
+//!   withdrawing none of them until it is told which, or given the definition. Given both, both hold: a record is
+//!   withdrawn when it was told so or when the set worked out holds it.
 //! - **A count it was given is answered as given**, whatever the reader holds.
 //! - **Given no network definition, it has no network.** The asks for the network and for the centrality measure
 //!   then fail as "not built", with a storage failure that says no definition was given.
@@ -33,7 +37,7 @@ use crate::centrality::Centrality;
 use crate::counts::{Count, Counts};
 use crate::network::{Network, NetworkDefinition};
 use crate::state::lock;
-use crate::{Derived, Kept, ViewsError};
+use crate::{Derived, Kept, ViewsError, Withdrawn};
 
 /// The kept results of whatever design `reader` reads, answering [`Kept`]. The module's own documentation says what
 /// it works out as `views` does and what it only stores.
@@ -42,7 +46,12 @@ pub struct StandInKept<'a> {
     reader: &'a dyn Reader,
     /// What the design network is built from; `None`, and there is no network.
     definition: Option<NetworkDefinition>,
+    /// The ids it was told are withdrawn.
     withdrawn: BTreeSet<String>,
+    /// What withdraws a record; `None`, and only the ids it was told are withdrawn.
+    withdrawn_by: Option<Withdrawn>,
+    /// The withdrawn set worked out from the reader, once built.
+    worked_out: Mutex<Option<Arc<BTreeSet<String>>>>,
     counts: Mutex<Counts>,
     network: Mutex<Option<Arc<Network>>>,
     centrality: Mutex<Option<Arc<Centrality>>>,
@@ -56,6 +65,8 @@ impl<'a> StandInKept<'a> {
             reader,
             definition: None,
             withdrawn: BTreeSet::new(),
+            withdrawn_by: None,
+            worked_out: Mutex::default(),
             counts: Mutex::default(),
             network: Mutex::default(),
             centrality: Mutex::default(),
@@ -70,9 +81,20 @@ impl<'a> StandInKept<'a> {
         self
     }
 
-    /// These results with each of `ids` withdrawn as well.
+    /// These results with each of `ids` withdrawn as well: beside the ids told before, and beside the set worked out
+    /// when [`StandInKept::with_withdrawn_by`] was given too.
     pub fn with_withdrawn(mut self, ids: &[&str]) -> Self {
         self.withdrawn.extend(ids.iter().map(|id| id.to_string()));
+        self
+    }
+
+    /// These results with `definition` as what withdraws a record: the withdrawn set is then worked out from the
+    /// reader as `views` works it out, on the first ask, and held. A build that fails or is stopped holds nothing
+    /// and fails the ask, naming the withdrawn set. Neither this nor [`StandInKept::with_withdrawn`] wins over the
+    /// other: given both, a record is withdrawn when it was told so or when the set worked out holds it, and the
+    /// set is still built on the first ask, whichever record is asked about.
+    pub fn with_withdrawn_by(mut self, definition: Withdrawn) -> Self {
+        self.withdrawn_by = Some(definition);
         self
     }
 
@@ -105,7 +127,24 @@ impl<'a> StandInKept<'a> {
 
 impl Kept for StandInKept<'_> {
     fn is_withdrawn(&self, id: &str) -> Result<bool, ViewsError> {
-        Ok(self.withdrawn.contains(id))
+        let Some(definition) = &self.withdrawn_by else {
+            return Ok(self.withdrawn.contains(id));
+        };
+        let mut slot = lock(&self.worked_out);
+        let set = match slot.as_ref() {
+            Some(set) => Arc::clone(set),
+            None => {
+                let built =
+                    definition
+                        .build(self.reader)
+                        .map_err(|failure| ViewsError::NotBuilt {
+                            result: Derived::Withdrawn,
+                            failure,
+                        })?;
+                Arc::clone(slot.insert(Arc::new(built)))
+            }
+        };
+        Ok(self.withdrawn.contains(id) || set.contains(id))
     }
 
     fn count(&self, which: Count<'_>) -> Result<u64, ViewsError> {
@@ -164,9 +203,10 @@ impl Kept for StandInKept<'_> {
 mod tests {
     use std::time::Duration;
 
+    use graph::stand_in::StandInReader;
     use graph::{Design, Expect, ReadCounter, ReadKind, StopSignal, WriterFacts, props};
 
-    use crate::{Definitions, Views, Withdrawn, keep, kept};
+    use crate::{Definitions, Views, keep, kept};
 
     use super::*;
 
@@ -276,7 +316,8 @@ mod tests {
         ] {
             assert_eq!(stand_in.count(which).unwrap(), real.count(which).unwrap());
         }
-        // The withdrawn set is not worked out: both say no here, and only the stand-in can be told otherwise.
+        // Given no definition of what withdraws a record, the withdrawn set is not worked out: both say no here, and
+        // only the stand-in can be told otherwise.
         assert_eq!(stand_in.is_withdrawn("req:a"), real.is_withdrawn("req:a"));
     }
 
@@ -354,5 +395,97 @@ mod tests {
             results.count(Count::Links("SATISFIES")),
             Err(not_built(Derived::Counts))
         );
+    }
+
+    #[test]
+    fn given_what_withdraws_a_record_the_withdrawn_set_is_worked_out_from_the_reader_once() {
+        let decisions = || {
+            StandInReader::new()
+                .with_record(
+                    "Decision",
+                    "dec:drop",
+                    props! {"name" => "Drop it", "status" => "accepted"},
+                )
+                .with_record(
+                    "Decision",
+                    "dec:maybe",
+                    props! {"name" => "Maybe", "status" => "proposed"},
+                )
+                .with_link("OBSOLETES", "dec:drop", "req:old", props! {})
+                .with_link("OBSOLETES", "dec:maybe", "req:kept", props! {})
+        };
+        let reader = decisions();
+        // Given no definition it reads no decision, and the accepted one withdraws nothing here.
+        assert!(!StandInKept::over(&reader).is_withdrawn("req:old").unwrap());
+        assert_eq!(reader.counter().total(), 0);
+
+        let results = StandInKept::over(&reader)
+            .with_withdrawn_by(definitions().withdrawn)
+            .with_withdrawn(&["req:told"]);
+        assert!(results.is_withdrawn("req:old").unwrap());
+        // Built on the first ask, from the decisions and the links out of the accepted one, and held.
+        assert_eq!(reader.counter().get(ReadKind::RecordsOfType), 1);
+        assert_eq!(reader.counter().get(ReadKind::LinksOut), 1);
+        assert!(!results.is_withdrawn("req:kept").unwrap());
+        assert!(!results.is_withdrawn("nobody").unwrap());
+        // Told and given the definition, both hold.
+        assert!(results.is_withdrawn("req:told").unwrap());
+        assert_eq!(reader.counter().total(), 2);
+
+        // A build that fails holds nothing and fails the ask by name, whichever record is asked about.
+        let words = "the disk failed under the decisions";
+        let failing = decisions().failing(ReadKind::RecordsOfType, Some("Decision"), words);
+        let results = StandInKept::over(&failing)
+            .with_withdrawn_by(definitions().withdrawn)
+            .with_withdrawn(&["req:told"]);
+        let not_built = |failure| {
+            Err(ViewsError::NotBuilt {
+                result: Derived::Withdrawn,
+                failure,
+            })
+        };
+        let storage = not_built(GraphError::Storage(words.to_string()));
+        assert_eq!(results.is_withdrawn("req:told"), storage);
+        assert_eq!(results.is_withdrawn("req:old"), storage);
+        assert_eq!(failing.counter().total(), 2, "asked again, built again");
+        let stopped = decisions();
+        stopped.stop();
+        let results = StandInKept::over(&stopped).with_withdrawn_by(definitions().withdrawn);
+        assert_eq!(
+            results.is_withdrawn("req:old"),
+            not_built(GraphError::Stopped)
+        );
+    }
+
+    #[test]
+    fn given_what_withdraws_a_record_it_answers_what_views_answers_on_the_same_view() {
+        let design = empty();
+        let views = Views::register(&design, definitions()).unwrap();
+        fill(&design);
+        let mut batch = design
+            .batch(Duration::from_secs(1), WriterFacts::nobody("test"))
+            .unwrap();
+        for (id, status) in [("dec:drop", "accepted"), ("dec:maybe", "proposed")] {
+            let properties = props! {
+                "name" => id, "status" => status, "rationale" => "r", "question" => "q", "decision" => "d"
+            };
+            batch
+                .put_record("Decision", id, properties, Expect::New)
+                .unwrap();
+        }
+        for (from, to) in [("dec:drop", "req:a"), ("dec:maybe", "req:b")] {
+            batch
+                .put_link("OBSOLETES", "Decision", from, "Requirement", to, props! {})
+                .unwrap();
+        }
+        batch.commit().unwrap();
+
+        let view = design.view();
+        let real = views.of(&view);
+        let stand_in = StandInKept::over(&view).with_withdrawn_by(definitions().withdrawn);
+        for id in ["req:a", "req:b", "req:c", "nobody"] {
+            assert_eq!(stand_in.is_withdrawn(id), real.is_withdrawn(id), "{id}");
+        }
+        assert_eq!(stand_in.is_withdrawn("req:a"), Ok(true));
     }
 }

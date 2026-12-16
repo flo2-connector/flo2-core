@@ -429,7 +429,7 @@ Settled by the owner on 2026-12-14:
 | `reconcile_artifacts` with no observation | refused by the handler in reflow2's words, before `reconcile` is asked; a named difference on a person's own machine, where reflow2 would measure | interface 17, sections 8 and 9; interface 10, section 8 |
 | Where the hash an id is made with is kept | once, in `schema`, handed on by `graph` | the `schema` entry; interface 2 |
 | Three behaviours of reflow2's two `reconcile_` tools | kept: a test run answers earlier drift events even on a look; both are writing tools even for a look; a check named twice in one call is compared twice, to be decided with reflow2's reply in front of the owner | interface 17, sections 6 and 10 |
-| Whether a seam between two modules becomes a trait | decided seam by seam on the trial of 2026-12-16: `checks` reads `graph` through its read asks and `views` through the kept results of one view; each of the two ships a stand-in for tests; `views` and `search` follow; `kinds` and `tools` stay as they are | interface 3, section 3; interface 14, section 2; interface 17, section 10 |
+| Whether a seam between two modules becomes a trait | decided seam by seam on the trial of 2026-12-16: `checks` reads `graph` through its read asks and `views` through the kept results of one view; each of the two ships a stand-in for tests; `views` and `search` do their own reading the same way; `kinds` and `tools` stay as they are | interface 3, section 3; interface 14, section 2; interface 17, section 10 |
 
 Not decided here:
 

@@ -5,7 +5,8 @@
 //! `views::Kept` for the results the design keeps current. Each of those modules ships a stand-in for its trait,
 //! built only for tests (its `stand-in` feature): `graph::stand_in::StandInReader`, a design held in memory that
 //! can be made to fail a read or to say it is stopped, and `views::stand_in::StandInKept`, which works out the
-//! design network, the centrality measure and the counts from any reader and is told which records are withdrawn.
+//! design network, the centrality measure and the counts from any reader, and is told which records are withdrawn
+//! or works that out too when given what withdraws a record.
 //! What each stand-in does not do is in its own documentation.
 
 use checks::reports::propagate::{DEFAULT_DEPTH, propagate_from};

@@ -83,10 +83,27 @@ program is built with it. It is put over anything that answers the read asks of 
 nothing registered. What it works out as `views` does, by `views`' own code: given a network definition, the design
 network and the centrality measure, each built from that reader on the first ask and held; a count, counted from the
 reader on the first ask for its type and held; and a result kept under a name, where the first kept wins. What it
-only stores: the withdrawn set is the ids it is told, and it reads no decision; a count it is given is answered as
-given, whatever the reader holds. What it does not do: given no network definition it has no network, and the asks
-for the network and the centrality measure fail as "could not be built"; nothing is moved forward, because no list
-of changes reaches it; and it counts no build.
+only stores: the withdrawn set is the ids it is told, and it reads no decision, unless it is given what withdraws a
+record (the next paragraph); a count it is given is answered as given, whatever the reader holds. What it does not
+do: given no network definition it has no network, and the asks for the network and the centrality measure fail as
+"could not be built"; nothing is moved forward, because no list of changes reaches it; and it counts no build.
+
+Given what withdraws a record, the stand-in works the withdrawn set out (added 2026-12-16). It is handed the
+definition `kinds` writes for `views` (the withdrawing type, the property and value that mean accepted, the link
+type), and then builds the set from its reader by `views`' own code, on the first ask, and holds it; a build that
+fails or is stopped holds nothing and fails the ask as "could not be built", naming the withdrawn set. Neither way
+of saying what is withdrawn wins over the other: told some ids and given the definition, a record is withdrawn when
+either says so. Given no definition it reads no decision, as before.
+
+**`views` builds and moves forward through the read asks (added 2026-12-16).** Inside `views`, every function that
+builds a result or moves one forward reads through the read asks of interface 3 and names no view: the withdrawn
+set, a count, the design network, the centrality measure (which asks only whether its reader is stopped), and the
+whole state moved forward by a list of changes. So that work is tested alone against the stand-in reader of
+interface 3, with a read made to fail, the reader stopped, and a list written by hand. What still names a read view
+is what needs one. The asks of the table above are given a view because the state of `views` is attached to it,
+and only a view can have a state attached. And `graph` calls `views` at each commit with the view before and the
+view after, in a call whose shape is `graph`'s (interface 5, section 5). No ask of this document changed in what it
+is given or what it answers.
 
 **The list to start is the one above (decided 2026-12-05).** Interface 4, section 9, names one more that the
 rules need, which snapshot holds which earlier content; it is added when the rule that needs it is brought over.
@@ -186,7 +203,10 @@ For step 4. That each result equals the same result built fresh is a point of in
   each check's asks for every link of a type are a fixed number, the same at 1,000 and at 10,000 records
   (`crates/tools/tests/reads_of_the_checks.rs`).*
 - A result made to fail fails the ask by name, fails no write, and is right on the next ask.
-- The sources of `views` name no module but `graph` (read from the crate). Its tests alone may name `schema`, and only as `schema::the_schema()`, to open a design (added 2026-12-15: `graph` is handed its schema).
+- The sources of `views` name no module but `graph` (read from the crate). Its tests alone may name `schema`, and only as `schema::the_schema()`, to open a design (added 2026-12-15: `graph` is handed its schema). Its tests also turn on `graph`'s `stand-in` feature (added 2026-12-16), which is the same module and names no other.
+- Building each result, and moving the state forward by a list, run on the stand-in reader of interface 3 with no
+  store and no open design: each equals the same result built fresh, and a read that fails or a reader that is
+  stopped fails the build by name (added 2026-12-16; unit tests of `views`).
 
 ## 9. The names in the code
 
@@ -206,6 +226,6 @@ same pull request.
 | The centrality measure (section 2) | `views::Views::centrality`, `views::Centrality`, `views::Centrality::of`, `views::Centrality::scores`, `views::Centrality::iter`, `views::Centrality::network` |
 | A result its user keeps with the view (section 2) | `views::Views::kept`, `views::Views::keep` |
 | The kept results of one view, asked with no view (section 2): the six asks as a trait, what `views` answers them with for a view, and a kept result of one type asked through it (added 2026-12-16) | `views::Kept`, `views::Views::of`, `views::KeptOf`, `views::kept`, `views::keep` |
-| A stand-in for the kept results, for tests only, behind the build switch `stand-in` (section 2): put over a reader, and given a network definition, the withdrawn ids and a count to answer (added 2026-12-16) | `views::stand_in::StandInKept`, `views::stand_in::StandInKept::over`, `views::stand_in::StandInKept::with_network`, `views::stand_in::StandInKept::with_withdrawn`, `views::stand_in::StandInKept::with_count` |
+| A stand-in for the kept results, for tests only, behind the build switch `stand-in` (section 2): put over a reader, and given a network definition, the withdrawn ids, what withdraws a record, and a count to answer (added 2026-12-16) | `views::stand_in::StandInKept`, `views::stand_in::StandInKept::over`, `views::stand_in::StandInKept::with_network`, `views::stand_in::StandInKept::with_withdrawn`, `views::stand_in::StandInKept::with_withdrawn_by`, `views::stand_in::StandInKept::with_count` |
 | A result could not be built, and which result (section 4) | `views::ViewsError`, `views::Derived`, `views::Derived::name` |
 | Read by a test: how many times a result was built from a view (section 8) | `views::Views::builds` |

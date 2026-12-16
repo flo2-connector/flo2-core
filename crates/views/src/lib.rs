@@ -11,6 +11,10 @@
 //!
 //! A module that reads the kept results takes them as `&dyn` [`Kept`]: [`Views::of`] answers one for a view, and
 //! with the `stand-in` feature `stand_in::StandInKept` answers one over any reader, for that module's tests.
+//!
+//! Building a result and moving one forward read through `graph`'s `Reader` and name no view, so they are tested
+//! against `graph`'s stand-in reader. A [`View`] is named where the state is attached to it (the asks of
+//! [`Views`]) and where `graph` calls at each commit, in a call whose shape is `graph`'s.
 
 mod centrality;
 mod counts;

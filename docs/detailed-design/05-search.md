@@ -31,9 +31,9 @@ One crate, `search`, with no optional parts. It depends on Tantivy (choice T1).
 |---|---|
 | `lib.rs` | the public types below; registering as the consumer that follows behind |
 | `index.rs` | one design's Tantivy index: the document shape, reading a query, committing with the commit number (from reflow2's `text.rs`) |
-| `follow.rs` | taking lists in: the worker, catching up before an ask, confirming to `graph` (choices T3, T4) |
-| `rebuild.rs` | building the index again from a view, when it cannot be trusted (choices T2, T7) |
-| `hits.rs` | a search: hits in order of score, each with its record and its linked records (choice T6) |
+| `follow.rs` | taking lists in: the worker, catching up before an ask, confirming to `graph` (choices T3, T4); apart from those, which records the lists name, and replacing or removing each one's document from any reader (since 2026-12-16) |
+| `rebuild.rs` | building the index again from a view, when it cannot be trusted (choices T2, T7); apart from that, writing every record with full-text properties to the index from any reader, and counting the records that belong in it (since 2026-12-16) |
+| `hits.rs` | a search: hits in order of score, each with its record and its linked records (choice T6), read from any reader (since 2026-12-16) |
 | `near.rs` | scoring text against the committed records with the batch's own records counted (choice T5) |
 
 The public types:
@@ -41,7 +41,7 @@ The public types:
 | Type | What it is |
 |---|---|
 | `Search` | the consumer registered with an open design, holding its index and the definitions it was handed |
-| `Definitions` | what `kinds` writes and `tools` hands in once, as data: the link types a hit's linked records are read along, and how many at most (choice T6) |
+| `Definitions` | what `kinds` writes and `tools` hands in once, as data: the link types a hit's linked records are read along, how many at most, and every record type the schema declares, which a rebuild reads through (choice T6; the third said here 2026-12-16, in the code since 2026-12-07) |
 | `Hit` | a record's id and type, its score, the record as read through the view, and its linked records |
 | `SearchResult` | the hits, the ids the index named that the view does not hold, the limit, and how many records were searched |
 | `BatchRecord` | a record of the open batch, given to `near.rs` as its type, id and full-text values |
@@ -163,6 +163,41 @@ refuse) stays in `kinds`, as interface 4 says.
 Asked by `tools` when it takes a design apart: the worker takes in what is ready, and the answer is given when
 the commit number confirmed equals the store's last.
 
+### How `search` reads (added 2026-12-16)
+
+The work that only reads is apart from the work that follows the design, and takes the read asks of `graph` as a
+trait (`&dyn graph::Reader`) and no view:
+
+| The reading | Where | What it is given |
+|---|---|---|
+| Every record of every type with full-text properties, written to the index (the reading of a rebuild) | `fill`, in `rebuild.rs` | a reader, the record types, an open writer |
+| How many records belong in the index (choice T7) | `searchable`, in `rebuild.rs` | a reader, for which types have full-text properties; the kept results of one view (`&dyn views::Kept`), for the counts; the record types |
+| Which records the lists name, each once | `touched`, in `follow.rs` | the lists |
+| Each record named replaced from the newest view, or removed (step 2 of taking a list in) | `replace`, in `follow.rs` | a reader, the records named, an open writer |
+| Whether the index's last commit was made for this design, format and full-text mark (choice T2) | `check`, in `follow.rs` | what the last commit carried, the design's id, a reader |
+| Each hit's record and its linked records, and the stale ids (steps 4 and 5 of a search) | `read_hits`, in `hits.rs` | a reader, what the index found, the definitions |
+
+None of them commits the index: `fill` and `replace` write to a writer their caller opened, and a read that fails
+or is stopped part-way fails them with that failure, unchanged; the caller then returns before its commit and lets
+the writer go, so the index keeps what its last commit held. A search itself, and taking a list in, also take the
+view they only read as a reader. All six are private to `search`. Each is tested against the stand-in reader
+`graph` ships, and `searchable` against the stand-in for the kept results that `views` ships, with a read made to
+fail or the reader stopped, an index in a folder of its own, and lists written by hand.
+
+What still names a view of `graph` or the open design, and why:
+
+- **Attaching, taking lists in, catching up and confirming** hold the open design: `search` follows its lists of
+  changes. The newest view is asked of the design, the lists after a commit number are asked of that view, and the
+  commit number confirmed is told to the design.
+- **A rebuild** takes a view, because it puts the call's stop signal around a copy of it before it reads.
+- **The count of what belongs in the index** is asked of `views` with a view, because `views` keeps its counts with
+  the view; the counting itself takes the kept results of that view.
+- **The ask "search"** is given a view by `tools`, as interface 15 says; nothing it offers changed.
+
+One thing follows from the read asks and is shown by a test, not changed: a stop signal ends a stream, and taking a
+list in reads each record by its type and id, with no stream. So a stopped reader does not end a list being taken
+in. A rebuild, which reads streams, does end.
+
 ## 4. Choices
 
 Each recommendation below was taken by the owner on 2026-12-05, and is what is decided.
@@ -237,7 +272,16 @@ RocksDB. Its own tests:
 - many lists taken in make one index commit (T3);
 - an open design with nothing to take in holds no writer, and a writer runs one indexing thread (T4);
 - an empty search on an index short of the store rebuilds and finds the record (T7);
-- the crate's sources name `graph` and `views` and no other module. Its tests alone may name `schema`, and only as `schema::the_schema()`, to open a design (added 2026-12-15: `graph` is handed its schema).
+- on the stand-ins `graph` and `views` ship, with no store and no open design (unit tests in `rebuild.rs`,
+  `follow.rs` and `hits.rs`, added 2026-12-16): an index filled from a made-up design holds one document for each
+  record of a type with full-text properties, and none for a type with none; a read that fails part-way through a
+  fill, or the reader stopped, fails it with that failure, and the index keeps what its last commit held; the
+  records that belong in the index are counted for the types with full-text properties only; the records two lists
+  name are each named once; each is replaced from the reader or removed when it is gone, and a read that fails
+  commits nothing; the index is checked against the design's id, the format and the reader's full-text mark; and
+  hits are read from the reader, each with its record and its linked records, one whose record is gone named as
+  stale, and a read that fails failing the search with the storage failure's words;
+- the crate's sources name `graph` and `views` and no other module. Its tests alone may name `schema`, and only as `schema::the_schema()`, to open a design (added 2026-12-15: `graph` is handed its schema). Its tests also turn on the `stand-in` feature of `graph` and of `views` (added 2026-12-16), which are the same two modules and name no other.
 
 ## 9. Changes this asks of interface documents
 
