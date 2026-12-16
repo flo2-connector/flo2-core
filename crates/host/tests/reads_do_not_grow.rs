@@ -793,6 +793,26 @@ fn measure(size: usize) -> Measured {
             &tester,
         ),
     );
+    // The second step after build 5: an increment planned with its steps, three of them in the middle of the long
+    // chain of requirements. It reads each step's record, what is scheduled for the increment, and the DEPENDS_ON
+    // links out of each step; the chain on either side of the steps is not walked. One need was drawn before the
+    // call (the chain's own) and two are new.
+    held.insert(
+        "plan_epoch with steps",
+        call(
+            &program,
+            &design,
+            "plan_epoch",
+            json!({"id": "epoch:steps", "name": "Build with steps", "epoch_type": "milestone",
+            "sequence": 30, "steps": [
+                {"item_id": "req:00010"},
+                {"item_id": "req:00011", "needs": ["req:00010"]},
+                {"item_id": "req:00012", "needs": ["req:00010"], "modality": "required"},
+                {"item_id": "cap:00030", "needs": ["req:00012"]}
+            ]}),
+            &tester,
+        ),
+    );
     let mut whole_type = BTreeMap::new();
     whole_type.insert(
         "answer_question, nobody recorded it",

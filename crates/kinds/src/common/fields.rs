@@ -223,10 +223,51 @@ fn status_setter(record_type: &str) -> Option<&'static str> {
     }
 }
 
+/// The nulls that unset nothing, each refused in reflow2's words (the refusals of reflow2's `unset_nulled`): a
+/// null on a property the schema keeps ADDITIVE, and a null on `status`. Only the record type's own properties are
+/// read: a null on anything else means the argument was left out. The design is not read, so a call that makes
+/// every check before its first write asks this first (`crate::epoch::plan`); [`unset_nulled`] asks it where
+/// reflow2 does, after the record is written.
+pub(crate) fn refuse_what_a_null_cannot_unset(
+    record_type: &str,
+    nulled: &[String],
+) -> Result<(), String> {
+    let Some(def) = schema::the_schema().record_type(record_type) else {
+        return Ok(());
+    };
+    for k in nulled
+        .iter()
+        .filter(|k| def.properties.contains_key(k.as_str()))
+    {
+        let additive = def
+            .properties
+            .get(k.as_str())
+            .and_then(|p| p.description.as_deref())
+            .is_some_and(|d| d.contains("ADDITIVE"));
+        if additive {
+            return Err(format!(
+                "`{k}` on {record_type} is history and a null cannot erase it: the schema keeps it ADDITIVE. \
+                 Omit the field to keep it. Nothing was written."
+            ));
+        }
+        if k == "status" {
+            let how = match status_setter(record_type) {
+                Some(set) => format!("move it with `{set}`"),
+                None => "re-send this call with the status you mean".to_string(),
+            };
+            return Err(format!(
+                "`status` on {record_type} cannot be unset: a null never resets a status to its default. To \
+                 change it, {how}; omit the field to keep it. Nothing was written."
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Unset the fields the call sent as null (reflow2's `unset_nulled`). Only the record type's own properties are
 /// read: a null on anything else means the argument was left out. A property the schema keeps ADDITIVE, and
-/// `status`, are refused in reflow2's words; a required one is refused by `graph`. Answers every nulled property of
-/// the type, stored or not, as reflow2's `unset` reply field names them.
+/// `status`, are refused in reflow2's words ([`refuse_what_a_null_cannot_unset`]); a required one is refused by
+/// `graph`. Answers every nulled property of the type, stored or not, as reflow2's `unset` reply field names them.
 pub(crate) fn unset_nulled(
     batch: &mut Batch,
     record_type: &str,
@@ -244,29 +285,7 @@ pub(crate) fn unset_nulled(
     if declared.is_empty() {
         return Ok(declared);
     }
-    for k in &declared {
-        let additive = def
-            .properties
-            .get(k.as_str())
-            .and_then(|p| p.description.as_deref())
-            .is_some_and(|d| d.contains("ADDITIVE"));
-        if additive {
-            return Err(NotUnset::Refusal(format!(
-                "`{k}` on {record_type} is history and a null cannot erase it: the schema keeps it ADDITIVE. \
-                 Omit the field to keep it. Nothing was written."
-            )));
-        }
-        if k == "status" {
-            let how = match status_setter(record_type) {
-                Some(set) => format!("move it with `{set}`"),
-                None => "re-send this call with the status you mean".to_string(),
-            };
-            return Err(NotUnset::Refusal(format!(
-                "`status` on {record_type} cannot be unset: a null never resets a status to its default. To \
-                 change it, {how}; omit the field to keep it. Nothing was written."
-            )));
-        }
-    }
+    refuse_what_a_null_cannot_unset(record_type, &declared).map_err(NotUnset::Refusal)?;
     let required = declared
         .iter()
         .any(|k| def.properties.get(k.as_str()).is_some_and(|p| p.required));

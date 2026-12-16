@@ -40,7 +40,8 @@ owner added eight. For each one:
 
 - **its name** is reflow2 0.105.0's;
 - **its arguments** are reflow2 0.105.0's: the same names, the same types, the same required ones, the same allowed
-  values, and an argument the tool does not declare is refused;
+  values, and an argument the tool does not declare is refused. An argument flo2-core adds is optional, and every
+  one is listed in section 11 (since 2026-12-16);
 - **its behaviour** is reflow2 0.105.0's, as the acceptance checks of step 4 pin it down.
 
 The published description of each tool's arguments is copied from reflow2 0.105.0 and checked against it, tool by
@@ -134,7 +135,7 @@ Section 9 says which the owner has settled so far.
 ## 7. Rules that hold
 
 1. **A kept tool's name, arguments and behaviour are reflow2 0.105.0's.** A difference is a fault unless the
-   owner agreed it and it is written in section 8 or in a later decision.
+   owner agreed it and it is written in section 8, in section 11 or in a later decision.
 2. **What the list says of a tool is what is enforced.** The arguments are checked against the published
    description and against nothing else (interface 7, rule 8).
 3. **The tool list is one of two, both fixed when the program is built**: the plain list, and the list served for
@@ -152,6 +153,12 @@ Section 9 says which the owner has settled so far.
    build 2's refusals already kept to it). A tool flo2-core does not keep is never named: reflow2's words are
    reworded or the part is removed (the owner's word of 2026-12-09). A check reads every string in the code and
    every description served for a name among reflow2's 200 tools (section 10).
+8. **What flo2-core adds to a kept tool takes nothing away.** An added argument is optional, and a call that
+   leaves it out is answered as reflow2 answers it, with at most an added field beside reflow2's. An added reply
+   field has a name reflow2's reply does not hold: nothing reflow2 answers is changed or removed. Every addition
+   is listed in section 11, in one table, and a test holds that table to the code (the owner's accepted
+   requirement for the increment "increments have teeth", the first to add an argument reflow2 does not take;
+   written here on 2026-12-16).
 
 ## 8. Different from reflow2 0.105.0
 
@@ -198,6 +205,7 @@ Section 9 says which the owner has settled so far.
 | `close_increment`'s refusal of an increment that is already closed says "reopen it first with set_epoch_status `planned`", and its description says `set_epoch_status` reopens a deferred one | the refusal says "reopen it first with add_epoch (`status: planned`)", and the description says `add_epoch` reopens it (built 2026-12-16, the first step after build 5) | `set_epoch_status` is not kept: `add_epoch` moves an epoch's status and a move to `planned` clears the close (the owner's word of 2026-12-09; rule 7) |
 | `close_increment`'s refusal of an increment that arrived says an item still owed there "is moved with schedule_for" | it says "is moved with a `draw_edges` item `schedule_for`" (built 2026-12-16) | `schedule_for` is run here only as a `draw_edges` item (rule 7) |
 | `close_increment`'s refusal of an approver who is not a Contributor says "Create them with add_contributor first, or check the id." | it says "Record them as a Contributor first, or check the id.", as every approver check here does (built 2026-12-16) | `add_contributor` is not kept (rule 7) |
+| `plan_epoch` takes an epoch's own fields and answers the epoch. The items an increment is to deliver are scheduled one call at a time afterwards, and what one needs first is drawn in further calls, or stays in prose | it also takes `steps`, an optional list, and its reply also holds `plan`. Each step is a record of the design, scheduled for the increment in the same call, with the needs between the steps drawn. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (built 2026-12-16, increment "increments have teeth", step 2) | the owner's accepted requirement that an increment's steps are given as records and each is scheduled for it in the same call, so an increment cannot be planned as a loose list in prose (rule 8) |
 | The findings on a part floating in the spine, or at its root below its top level, say to contain it under the Project with `contains` | they say a `draw_edges` item `contains` (built 2026-12-13, build 5) | `contains` is run here only as a `draw_edges` item (rule 7) |
 | The finding on a decision with two or more alternatives says to compare them with `analyze_alternatives`, then settle it with `collapse_decision` | it says to compare them, then settle it: `set_decision_status` to accepted, and OBSOLETES drawn from the chosen alternative to each other one with `review_relations`, as `collapse_decision` records it (the owner's word of 2026-12-13) | neither tool is kept (rule 7) |
 | The finding on intent linked to no other intent says to work it with the link-ideas skill (`relation_candidates`, then `review_relations`) | it says to work it with `review_relations` (the owner's word of 2026-12-13) | neither the skill nor `relation_candidates` is kept (rule 7) |
@@ -319,15 +327,30 @@ Decided on 2026-12-09:
   close one is still refused by `add_epoch` and `plan_epoch`, in reflow2's words again, which name
   `close_increment`.
 
-Not decided: nothing on this interface's own list. The point interface 7 held about that memory was decided on
-2026-12-03 (interface 7, section 8).
+Accepted by the owner for the increment "increments have teeth", and written here on 2026-12-16 with its second
+step, the first step of the project to add an argument reflow2 does not take:
+
+- **An increment's steps are records.** "When an increment is planned, its steps are given as records (or as the
+  ids of records) and each is scheduled for it in the same call, so an increment cannot be planned as a loose
+  list in prose. A named difference in plan_epoch's arguments from reflow2 0.105.0." It is named in section 8 and
+  set out in section 11.
+- **Every difference from reflow2 this increment makes is an addition**: an optional argument, a new reply field.
+  Nothing reflow2 answers is changed or removed (rule 8).
+- **A plan with no steps is allowed and said, never refused.** And on a design that holds no increment, nothing
+  new appears anywhere.
+
+Not decided: nothing on this interface's own list as it stood. The point interface 7 held about that memory was
+decided on 2026-12-03 (interface 7, section 8). Section 11 lists the choices made in designing `plan_epoch`'s
+`steps`, each open to the owner's objection: the first of them is that a step is given by the id of a record
+that is already there, where the requirement also allows a record given whole.
 
 ## 10. What a check of this interface would show
 
 For step 4.
 
 - The list holds exactly the 74 names, and each tool's published arguments equal reflow2 0.105.0's (compared by
-  program, tool by tool), apart from the arguments section 8 names.
+  program, tool by tool), apart from the arguments section 8 names and the ones section 11 adds, each of which is
+  optional and is one reflow2's entry does not hold (section 11, "How an addition is held").
 - For each tool's acceptance cases, the reply equals reflow2 0.105.0's on the same design, apart from the
   differences this document names.
 - A call with an argument the tool does not declare is refused in reflow2's words.
@@ -340,3 +363,269 @@ For step 4.
   tool to be served fails once it is, until they are put back.
 - Listing the tools reads no record (read counter), and its size is measured and recorded.
 - The hub's list differs from the plain list only by `member` on every tool.
+
+## 11. What flo2-core adds to reflow2 0.105.0's tools
+
+Written on 2026-12-16 and built the same day, with the second step of the increment "increments have teeth": the
+first step of the project that adds to a kept tool something a caller asks for, an argument reflow2 does not take
+and a field that is on every reply. Until then a difference was a tool, an argument or a sentence left out or said
+otherwise, or a field that says what flo2-core did differently on one answer (`index_rebuilt`, `not_computed` and
+the like); those stay in section 8. An addition is held to rule 8, and this section is where each one is listed and
+set out whole.
+
+### How an addition is held
+
+| What is added | Where it is kept | What holds it |
+|---|---|---|
+| An argument | one table in `tools`, beside the table of edited words, each row a tool, an argument and the argument's published description. It is laid over reflow2's captured list when the list is read, so the captured list stays as captured ([detailed design 11](../detailed-design/11-tools.md), section 3) | the argument check accepts it and checks what is sent for it, because the check reads the same entry a client is shown (rule 2). `describe_schema` asked about the tool shows it, in its brief form with the words cut to their first sentence as every argument's are, and so does `find_tools` once it is served. A test holds that each row names an argument reflow2's entry does not hold, under that name or as another's alias, that it is optional, and that nothing else in the entry moved |
+| A reply field | one list beside the tests, each row a tool and a field of its reply | a test that sets flo2-core's reply of that tool beside one reflow2 gave takes the listed fields off first, and so does a comparison script that compares the tool; one that did not would fail on the field. A test holds that no reply reflow2 gave for that tool holds a field of that name, so taking it off hides nothing reflow2 answers |
+| A refusal | with the code that makes it | it is reached only by a call that sends an added argument. Its words are flo2-core's own, and say that nothing was written |
+
+The description of an added argument ends with one fixed sentence, so a client can tell it from reflow2's:
+"flo2-core's own: reflow2 0.105.0 does not take it."
+
+The table below is the list of additions. A test reads it and fails when it and the two lists in the code differ,
+either way, so an addition cannot be made without being named here (`crates/tools/tests/added_one_place.rs`). The
+same test reads the description set out below for each added argument and fails when it is not the one a client
+is served; and the worked example below is called by a test, which fails when the answer differs from the one
+written here in any field (`crates/tools/tests/plan_epoch_steps.rs`). So this section and the code cannot come to
+differ without a test saying so.
+
+### The additions
+
+| Tool | Added argument | Added reply field | What it does | Since |
+|---|---|---|---|---|
+| `plan_epoch` | `steps` | `plan` | the increment's steps are given as records of the design, each is scheduled for the increment in the same call, the needs between them are drawn, and the reply says what the increment holds and its longest chain of needs | 2026-12-16, increment "increments have teeth", step 2 |
+
+### `plan_epoch`: the argument `steps`
+
+Optional. Left out, sent as null or sent empty, the increment is planned as reflow2 plans it. Its published
+description, word for word:
+
+```json
+"steps": {
+  "default": null,
+  "description": "THE INCREMENT'S STEPS: each a record of this design that is already there (a Requirement, Capability, Question, Verification or Decision), given by its id with the steps it needs first. Each is scheduled for this increment in this call (SCHEDULED_FOR), and each need is drawn from the step to the step it needs first (DEPENDS_ON), so an increment is not planned as a list in prose. Every step is checked before anything is written, and one refusal names every problem. A step already scheduled here keeps its claim. The reply's `plan` says what was scheduled, the needs drawn, how many items the increment holds and its critical path, the longest chain of needs. Left out or empty, the increment is planned as before, and `plan` says what it holds. flo2-core's own: reflow2 0.105.0 does not take it.",
+  "items": {
+    "additionalProperties": false,
+    "description": "One step of an increment, for `plan_epoch`'s `steps`.",
+    "properties": {
+      "item_id": {
+        "description": "The record that is the step: a Requirement, Capability, Question, Verification or Decision that is already there. Make it with its own tool first.",
+        "type": "string"
+      },
+      "item_type": {
+        "default": null,
+        "description": "The record's type. Optional: worked out from the id. Needed only when more than one type holds the id.",
+        "type": ["string", "null"]
+      },
+      "modality": {
+        "default": null,
+        "description": "`expected` (a plan, the default) or `required` (an obligation whose miss at arrival is a violation). Left out for a step already scheduled here, the claim keeps the one it has.",
+        "enum": ["expected", "required", null],
+        "type": ["string", "null"]
+      },
+      "needs": {
+        "default": null,
+        "description": "The steps this one needs first, by id: each another step of this call, or an item already scheduled for this increment.",
+        "items": {"type": "string"},
+        "type": ["array", "null"]
+      }
+    },
+    "required": ["item_id"],
+    "type": "object"
+  },
+  "type": ["array", "null"]
+}
+```
+
+A step's fields are named as `schedule_for`'s and as the items of `close_increment`'s `leftovers` are (`item_id`,
+`item_type`, `modality`), so scheduling has one vocabulary. The five types a step may be are the ones the schema
+lets a SCHEDULED_FOR link leave from, read from the schema and not kept as a second list.
+
+What the call does with them, once every check has passed:
+
+- **Each step is scheduled for the increment**: a SCHEDULED_FOR link from the step to the epoch, `expected` unless
+  the step says `required`, written by the function a `draw_edges` item `schedule_for` runs, so every rule on
+  that link applies. A step already scheduled for the increment keeps its link as it is and is reported as
+  already there.
+- **Each need is drawn**: a DEPENDS_ON link from the step to the step it needs first, written by the function a
+  `draw_edges` item `depends_on` runs. DEPENDS_ON is the link the schema has for "the source needs the target";
+  it may join any two record types, and never a record to itself. A need already drawn is left as it is and
+  reported as already there.
+- **Nothing is taken away.** Planning adds to a plan: no step is un-scheduled, no need is deleted and no claim's
+  modality is changed, so the call never asks that the plan be on the record first.
+
+### `plan_epoch`: the refusals `steps` can meet
+
+The epoch's own checks run first, as before, and refuse in reflow2's words whatever `steps` holds; a null that
+unsets nothing (one sent for `status`) is among them. Then the steps are checked, all of them, before anything is
+written. Each refusal below is a protocol error of the kind "bad
+arguments", as every refusal of a handler is (section 3), and after it nothing is written: neither the epoch nor a
+link.
+
+Steps given for an increment that is not open, as the call would leave it:
+
+```text
+Validation error on DesignEpoch.status: '{epoch}' reads `{status}`, and steps are planned only for an open increment (`planned`), so nothing was written. {how}
+```
+
+`{how}` is "It has happened: an item still owed there is scheduled with a `draw_edges` item `schedule_for`." for
+an increment that arrived, and "Reopen it first with add_epoch (`status: planned`)." for one closed as deferred,
+dropped or superseded.
+
+Every other problem is named in one refusal, the problems in the order of the steps, each step's own before its
+needs', and a circle last, joined by "; ":
+
+```text
+Validation error on DesignEpoch.steps: the steps given for '{epoch}' were not scheduled, and nothing was written, the increment's own fields included: {problems}.
+```
+
+| The problem | Its words |
+|---|---|
+| A step whose `item_id` is empty | "step {n} names no record: its `item_id` is empty", where {n} counts from 1 |
+| The same step twice | "'{id}' is given as a step twice; give it once, with all it needs" |
+| A type a schedule link may not leave from, given in `item_type` or worked out from the id | "'{id}' is a {type}, which cannot be scheduled for an increment; a step is a Requirement, Capability, Question, Verification or Decision" |
+| An id that names no record | "'{id}' names no record of this design; a step is a record that is already there, so make it with its own tool first, or check the id". With `item_type` given it begins "'{id}' names no {type} of this design;" |
+| An id more than one type holds, with no `item_type` | "'{id}' is held by more than one type ({types}); say which with `item_type`" |
+| A modality that is neither of the two (met only by a call the argument check did not see) | "'{id}' has modality `{modality}`; a step is `expected` (a plan, the default) or `required` (an obligation)" |
+| A step already scheduled here under the other modality | "'{id}' is already scheduled for '{epoch}' as `{had}`, and this call says `{asked}`; planning does not change a claim already made. Leave `modality` out to keep it, or change it with a `draw_edges` item `schedule_for`, which asks that the plan be on the record first" |
+| A need whose id is empty | "'{id}' needs a record whose id is empty" |
+| A need of itself | "'{id}' cannot need itself" |
+| A need that is neither another step of this call nor already scheduled for this increment | "'{id}' needs '{need}', which is neither a step of this call nor scheduled for '{epoch}'; a need joins two steps of one increment, so give '{need}' as a step too, or leave the need out" |
+| Two types the needs link may not join (none, by the schema as it stands) | "'{id}' ({type}) cannot need '{need}' ({need type}): the schema's DEPENDS_ON does not join a {type} to a {need type}" |
+| A circle this call's needs would close, among themselves or with needs already drawn among the items scheduled for the increment | "the needs run in a circle ('{a}' needs '{b}', '{b}' needs '{a}'); no step of a circle can be the first, so leave one of these needs out", every hop of the circle named, from its least id |
+
+A check that needs what an earlier problem left unknown is passed over: the pair of types of a step whose type
+could not be worked out, and a circle through such a step. A need said twice for one step is read once and is no
+problem. A step given more than once is read where it is given first, with the needs given there, and the problem
+is said once. One problem cannot be reached by a call today and is held by a test of the unit alone: the pair of
+types, since the schema's DEPENDS_ON joins any two. A modality that is neither of the two is refused by the
+argument check before the call runs, in the check's own words, naming the step: "`steps[0].modality`: expected
+one of `expected`, `required`, or null".
+
+### `plan_epoch`: the reply field `plan`
+
+The reply is reflow2's, the epoch as stored (with `unset` when a null unset a field), and one more field, `plan`,
+an object. It is there on every reply of `plan_epoch`, with steps or without, because it says what the increment
+holds. A write's receipt leaves it as it is.
+
+| In `plan` | What it holds |
+|---|---|
+| `scheduled` | one entry for each step this call gave, in the order given: `item_id`, `item_type`, `modality` (the claim's, as it stands), and `already_scheduled`, true when the step was scheduled for the increment before this call and its link was left as it was. Empty when no step was given |
+| `needs` | one entry for each need this call gave, in the order given: `item_id` (the step that needs), `needed_id` (the step it needs first), and `already_drawn`, true when the link was there before this call and was left as it was. Empty when no need was given |
+| `items` | how many items are scheduled for the increment once the call is done: this call's, and every one scheduled before it by any tool |
+| `critical_path` | the longest chain of needs among everything scheduled for the increment, as ids in the order the work can be done: first the item that needs nothing in the chain, last the item that waits on all of it. Empty when there is no chain |
+| `no_steps` | present only when `items` is 0: one sentence saying the increment holds no steps |
+| `no_critical_path` | present only when items are scheduled and no chain can be given: one sentence saying why |
+
+**The chain.** For the chain, a need is any DEPENDS_ON link from one item scheduled for the increment to another
+item scheduled for it, whichever tool drew it: a link does not say who drew it. A link to a record that is not
+scheduled for the increment is not followed, so the reading never leaves the increment. A chain holds at least two
+items, and its length is the number of items in it: no step holds a duration, so the path is counted in steps, not
+in time. Among chains of equal length the answer is the one whose ids come first when the two lists are compared
+id by id, so the same design always gives the same answer.
+
+The three sentences, each the whole value of its field:
+
+```text
+'{epoch}' holds no steps: nothing is scheduled for it. Give `steps` to plan_epoch, each a record of this design with what it needs first, and each is scheduled for it in the same call.
+No item scheduled for '{epoch}' needs another item scheduled for it, so there is no chain of needs.
+The needs among the items scheduled for '{epoch}' run in a circle ('{a}' needs '{b}', '{b}' needs '{a}'), so there is no longest chain. Take one of those DEPENDS_ON links off with delete_edge.
+```
+
+The first ends after "nothing is scheduled for it." on an increment that does not read `planned`, since steps
+would be refused there. The third is said of a circle that was in the design before the call and that none of the
+call's needs is part of: the call did not make it and is not refused for it.
+
+**A worked example.** The design holds three capabilities and a requirement. One call plans an increment and gives
+them as its steps:
+
+```json
+{
+  "id": "epoch:first-write",
+  "name": "A first write and read",
+  "epoch_type": "milestone",
+  "sequence": 30,
+  "steps": [
+    {"item_id": "cap:store-opens"},
+    {"item_id": "cap:record-is-written", "needs": ["cap:store-opens"]},
+    {"item_id": "cap:record-is-read", "needs": ["cap:record-is-written"], "modality": "required"},
+    {"item_id": "req:nothing-is-lost", "needs": ["cap:store-opens"]}
+  ]
+}
+```
+
+The reply:
+
+```json
+{
+  "graph_id": "0123456789abcdef",
+  "node_id": "epoch:first-write",
+  "node_type": "DesignEpoch",
+  "properties": {
+    "epoch_type": "milestone",
+    "name": "A first write and read",
+    "sequence": 30,
+    "status": "planned"
+  },
+  "plan": {
+    "scheduled": [
+      {"item_id": "cap:store-opens", "item_type": "Capability", "modality": "expected", "already_scheduled": false},
+      {"item_id": "cap:record-is-written", "item_type": "Capability", "modality": "expected", "already_scheduled": false},
+      {"item_id": "cap:record-is-read", "item_type": "Capability", "modality": "required", "already_scheduled": false},
+      {"item_id": "req:nothing-is-lost", "item_type": "Requirement", "modality": "expected", "already_scheduled": false}
+    ],
+    "needs": [
+      {"item_id": "cap:record-is-written", "needed_id": "cap:store-opens", "already_drawn": false},
+      {"item_id": "cap:record-is-read", "needed_id": "cap:record-is-written", "already_drawn": false},
+      {"item_id": "req:nothing-is-lost", "needed_id": "cap:store-opens", "already_drawn": false}
+    ],
+    "items": 4,
+    "critical_path": ["cap:store-opens", "cap:record-is-written", "cap:record-is-read"]
+  }
+}
+```
+
+Two chains start at `cap:store-opens`: one of three items, to `cap:record-is-read`, and one of two, to
+`req:nothing-is-lost`. The longer is the critical path. The same call sent again writes no link: every entry
+then reads `already_scheduled` or `already_drawn` true, and `items` and `critical_path` are the same.
+
+The same increment planned with no steps, on a design where nothing is scheduled for it, is answered with
+reflow2's reply and:
+
+```json
+"plan": {
+  "scheduled": [],
+  "needs": [],
+  "items": 0,
+  "critical_path": [],
+  "no_steps": "'epoch:first-write' holds no steps: nothing is scheduled for it. Give `steps` to plan_epoch, each a record of this design with what it needs first, and each is scheduled for it in the same call."
+}
+```
+
+### Choices made in designing `steps`, each open to the owner's objection
+
+The two requirements and the two settled points of section 9 are the owner's. These are the designer's, made on
+2026-12-16 so that the step could be designed whole, and each can be changed by a word:
+
+1. **A step is given by the id of a record that is already there**, not as a record made in the call. The
+   requirement allows both ("as records (or as the ids of records)"). A record made here would need every check
+   its own tool makes (the fields required to create it, the near-match check, the owner's word for a status that
+   settles), said a second time inside `plan_epoch` for each of five types. The cost of the choice is one call
+   more for a step that is not recorded yet.
+2. **Planning does not change a claim already made.** A step already scheduled under the other modality is
+   refused, and pointed to the `draw_edges` item `schedule_for`, which holds that change to the plan being on the
+   record. So `plan_epoch` only ever adds to a plan.
+3. **Steps are planned only for an open increment.** An increment that arrived or was closed is not given steps
+   by this call. reflow2's own scheduling does not ask this, and still does not here.
+4. **A need joins two items of one increment.** What one increment owes another is the order of the two
+   increments, not a need between steps.
+5. **A need is a DEPENDS_ON link**, and no new link type or property is added, so the schema files stay as copied
+   from reflow2 and a design still exports as reflow2 reads it. The readings the design already has see a need as
+   any other dependency: a change's walk follows it (`propagate_from`), a circle of them is the circular
+   dependency the checks find, and between two capabilities that are each allocated to a part it counts in the
+   coupling `graph_report` weighs.
+6. **The critical path is counted in steps**, since the design holds no duration for one.
+7. **A schedule link drawn here carries no `recorded_at`**, as a `schedule_for` item sent without one carries none.
+8. **The tool's own description stays reflow2's.** The argument's description says what `steps` does.

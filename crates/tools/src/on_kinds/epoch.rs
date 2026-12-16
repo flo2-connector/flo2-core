@@ -3,6 +3,9 @@
 //! null unset a field (reflow2's `NodeDto` through `node_after_unset`); `release_includes_all` answers its manifest
 //! and `close_increment` what the close wrote (`crates/reflow2-mcp/src/tools/temporal_tools.rs` and
 //! `operate_tools.rs`).
+//!
+//! `plan_epoch` also takes `steps`, which reflow2 0.105.0 does not, and answers with one more field, `plan`
+//! (interface 10, section 11; `crate::list::ADDED`).
 
 use serde_json::{Value, json};
 
@@ -11,6 +14,7 @@ use crate::answer::Answer;
 use crate::served::Given;
 use kinds::epoch::close::{CloseIncrement, close};
 use kinds::epoch::includes_all::{IncludesAll, includes_all};
+use kinds::epoch::plan::{Step, plan};
 use kinds::epoch::{AddEpoch, AddRelease, Written, add, add_release as add_a_release};
 
 fn written(given: &Given<'_>, w: Written) -> Answer {
@@ -21,26 +25,56 @@ fn written(given: &Given<'_>, w: Written) -> Answer {
     Answer::data(Value::Object(reply))
 }
 
-fn epoch(given: &Given<'_>, batch: &mut graph::Batch, planned: bool) -> Answer {
-    let tool = if planned { "plan_epoch" } else { "add_epoch" };
-    let args: AddEpoch = match decode(tool, &given.args) {
+/// `add_epoch`.
+pub(crate) fn add_epoch(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+    let args: AddEpoch = match decode("add_epoch", &given.args) {
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    match add(batch, args, &nulled(&given.args), planned) {
+    match add(batch, args, &nulled(&given.args), false) {
         Ok(w) => written(given, w),
         Err(r) => refused(r),
     }
 }
 
-/// `add_epoch`.
-pub(crate) fn add_epoch(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
-    epoch(given, batch, false)
+/// `plan_epoch`. The steps, which flo2-core adds, are taken out of the arguments before the rest is read: the
+/// epoch's arguments are decoded into reflow2's request type, which refuses a name it does not know, and a null
+/// for `steps` means none were given and unsets nothing. The reply is the epoch, as reflow2 answers it, and the
+/// increment's `plan`.
+pub(crate) fn plan_epoch(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
+    let mut epochs = given.args.clone();
+    let steps = match epochs.remove("steps") {
+        None | Some(Value::Null) => Vec::new(),
+        Some(steps) => {
+            let only = serde_json::Map::from_iter([("steps".to_string(), steps)]);
+            match decode::<Steps>("plan_epoch", &only) {
+                Ok(given) => given.steps,
+                Err(answer) => return answer,
+            }
+        }
+    };
+    let args: AddEpoch = match decode("plan_epoch", &epochs) {
+        Ok(args) => args,
+        Err(answer) => return answer,
+    };
+    match plan(batch, args, &nulled(&epochs), steps) {
+        Ok(planned) => {
+            let mut reply = crate::record::shape(given.design, &planned.written.record);
+            if !planned.written.unset.is_empty() {
+                reply.insert("unset".into(), json!(planned.written.unset));
+            }
+            reply.insert("plan".into(), json!(planned.plan));
+            Answer::data(Value::Object(reply))
+        }
+        Err(r) => refused(r),
+    }
 }
 
-/// `plan_epoch`.
-pub(crate) fn plan_epoch(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
-    epoch(given, batch, true)
+/// `plan_epoch`'s added argument, decoded on its own so that a fault in it is named as any argument's is.
+#[derive(serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Steps {
+    steps: Vec<Step>,
 }
 
 /// `close_increment`. Which items scheduled for the increment are unfinished is `checks`' reading of delivery, the

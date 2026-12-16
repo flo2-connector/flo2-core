@@ -36,7 +36,7 @@ handler file uses one module below it.
 | File | Holds | Drawn from |
 |---|---|---|
 | `list.json` | reflow2 0.105.0's served list for the 74 (66 captured at first, and eight more the same way on 2026-12-14): each tool's name, title, description, marks, its arguments in the form they are checked (aliases kept), and its settling declaration (choice L1) | reflow2's `tools/list` reply |
-| `list.rs` | one entry per tool, built from `list.json` when the program is built: reads or writes, what it needs of the design, the general arguments it takes, whether it runs on any member of a hub, whether it opens a path, and its handler; the two served forms (choice L2) | the `#[tool]` attributes; `profile.rs` (not carried) |
+| `list.rs` | one entry per tool, built from `list.json` when the program is built: reads or writes, what it needs of the design, the general arguments it takes, whether it runs on any member of a hub, whether it opens a path, and its handler; the two served forms (choice L2). It also holds the three tables that are laid over the captured list as it is read: the arguments not taken, reflow2's words said otherwise, and, since 2026-12-16, the arguments flo2-core adds (section 3) | the `#[tool]` attributes; `profile.rs` (not carried) |
 | `arguments.rs` | the check of a call's arguments: reflow2's walker over the fifteen keywords its schemas use, every fault listed in reflow2's words, the nearest legal name, the aliases; then decoding into the tool's arguments type | `arguments.rs` |
 | `args.rs` | the arguments types of the 33 tools whose work is not `kinds`'. The 33 of `kinds` take `kinds`' own types (choice K1), which derive serde's `Deserialize`, a derive that names no format, so JSON stays in `tools` | the request types in `service.rs` |
 | `answer.rs` | what a handler returns (section 3); the envelope reflow2 puts data in (a list as a count and its items, one value under one name); the one sentence of text; the reply-size helpers that handlers and `callpath`'s stage 10 share | `service.rs` `ok_json`, `envelope`, `json_result`; `reply_budget.rs` |
@@ -108,6 +108,80 @@ reflow2's name for it, in both of reflow2's forms (interface 10, section 4). The
 Of the 74, 22 read and 52 write, as reflow2 marks them; one reading of the mark, and a tool with none does not
 build (interface 7, rule 1). Three need nothing of the design: `get_instructions`, `find_tools` and `mint_seat`.
 `import_graph` needs an import (interface 7, rule 4). The rest are handed a read view or a write batch.
+
+### What flo2-core adds to a reflow2 tool
+
+Built on 2026-12-16, with the second step of the increment "increments have teeth", the first step that adds
+an argument reflow2 does not take and a field that is on every reply of a tool. What may be added, and each
+addition set out whole, is [interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), rule 8 and
+section 11. This part says how an addition is held, so that the next ones are each one row in one place.
+
+**An added argument is a row of one table.** `list.json` stays as captured from reflow2 (choice L1). `list.rs`
+holds three tables beside it: the arguments flo2-core does not take (`NOT_TAKEN`), reflow2's words said otherwise
+(`EDITS`), and the arguments flo2-core adds (`ADDED`). A row of `ADDED` is a tool, the argument's name, and the
+argument's published description as JSON text: its type, its items, its allowed values and its words. When the
+list is read, each entry is made in that order: what is not taken is left out, the edits are made, and then the
+additions are put among the entry's arguments. The additions go in last, so no edit of reflow2's words can touch
+an added description. The entry's list of required arguments is never touched: an addition is optional. The
+sentence that ends an added argument's words is kept once, beside the table (`ADDED_MARK`).
+
+Everything that reads a tool's arguments reads that entry, and nothing reads `list.json` past it: the check of a
+call's arguments, the list a client is served in both forms, `describe_schema` asked about one tool, and the
+index of `find_tools` when it is built. So the one row is what makes the argument accepted and checked, with its
+faults named as any argument's are, and what shows it to a client. The handler then reads it: it takes the added
+argument out of the call's arguments before it decodes the rest, because the type the rest is decoded into is
+reflow2's request type and refuses a name it does not know, and it reads a null as not given. This is choice L1's
+cost as stated there, an argument written twice, once in the table and once in the type that decodes it.
+
+The tests of `list.rs` hold the table:
+
+- each row names one of the 74, once, and an argument reflow2's captured entry does not hold, under that name or
+  as an alias of another argument, so an addition never takes over a name reflow2 reads;
+- its JSON is the description of one argument, it is shown as written, it is not among the required ones, and
+  its words end with the sentence that marks an addition ("flo2-core's own: reflow2 0.105.0 does not take it."),
+  which no argument of reflow2's holds;
+- with the three tables laid over it, an entry's arguments are reflow2's without those not taken and with exactly
+  those added, each of reflow2's unchanged but for an edit, and its name, title, marks, required arguments and
+  settling declaration are reflow2's. This widens the test that already holds the edits to changing nothing else;
+- the test that every keyword of a served description is one the argument check reads already runs over the list
+  as served, additions included, so an added argument cannot be published with a construct that goes unchecked.
+
+**An added reply field is a row of one list.** The handler puts the field beside reflow2's fields. Nothing at run
+time needs to know which fields are added, so the list is kept where it is used, beside the tests:
+`crates/tools/tests/shared/added.json`, each row a tool, a top field of its reply, and why it is there.
+`shared/added.rs` reads it and takes the listed fields off a reply of that tool. A test that sets flo2-core's
+reply of such a tool beside one reflow2 gave passes flo2-core's through it at the place where it masks the
+design's id, so reflow2's captured answers keep passing unchanged and nothing else is set aside. One that did not
+would fail on the field, so none can be missed without a test saying so. Today one test does:
+`reflow2_replies.rs`, which replays the only answers of `plan_epoch` that were captured from reflow2. A
+comparison script (`tools/compare-*.py`) reads the same file when it compares a tool that has an added field, as
+it reads `said_otherwise.json` for the words said otherwise; none of today's scripts compares `plan_epoch`.
+
+One shape is ruled out for an added field: an object holding `node_id`, `node_type` and `properties` that is not
+a record. A write's receipt knows a record by that shape ([detailed design 12](12-callpath.md), stage 8) and would
+cut it as one. An added field is left whole by the receipt otherwise.
+
+`crates/tools/tests/added_one_place.rs` holds the list:
+
+- each row names one of the 74, once, and says why;
+- no reply reflow2 gave for that tool, in any file under `tests/captured/`, holds a top field of that name, so
+  taking the field off can never hide a difference in something reflow2 answers; a tool with no captured reply
+  fails here, since nothing would hold the claim;
+- the fields are taken off that tool's replies only, and only at the top;
+- the table "The additions" of interface 10, section 11, names exactly the rows of `ADDED` and of `added.json`,
+  either way, so an addition that is not named in the interface fails;
+- the description interface 10 sets out for each added argument is the one a client is served, and the
+  interface gives the sentence that marks an addition;
+- no comparison script names an added field itself, and one that calls a tool with an added field reads
+  `added.json`.
+
+What an addition does is tested with the tool it is added to. For `plan_epoch`'s steps that is
+`crates/tools/tests/plan_epoch_steps.rs`, which reads the worked example out of interface 10 and calls it
+([detailed design 6](06-kinds.md), section 3).
+
+So the next addition is: a row in interface 10's table; for an argument, a row of `ADDED` and the handler's read
+of it; for a reply field, a row of `added.json` and the handler's write of it. Each of the tests above fails
+until the three agree.
 
 ### Checking a call's arguments
 
@@ -283,6 +357,9 @@ store. Its own tests:
 - `list.json` and each arguments type agree, every list of allowed values equals `schema`'s, and the served form
   is the checked form with the aliases taken out (L1);
 - the hub's form is the plain form with `member` on every tool, and nothing else differs (L2);
+- an argument flo2-core adds is one reflow2's entry does not hold, is optional, and moves nothing else in the
+  entry; a reply field flo2-core adds is one no captured reply of reflow2's holds, and is taken off before a
+  reply is compared; and the additions are the ones interface 10 names (section 3; added 2026-12-16);
 - each settling tool's declaration (refused, or recorded with a note) is what its unit of `kinds` does;
 - a write whose end-of-batch hint was already offered to the seat words its `loop_hint` as reflow2 does (L3);
 - on a design exported from reflow2, `get_skill` and `describe_schema` give reflow2's lessons in reflow2's order,
@@ -504,3 +581,12 @@ for three named differences (interface 10, section 8): to reopen an increment th
 still owed in an arrived increment is moved with a `draw_edges` item `schedule_for`, and an approver who is not
 there is recorded as a Contributor. With it served, the two sentences of `add_epoch`'s and `plan_epoch`'s
 `status` edited while it was not kept are reflow2's again, and so are the three refusals of a closing status.
+
+Also on 2026-12-16 `plan_epoch` was given an increment's steps (`on_kinds/epoch.rs`; the increment "increments
+have teeth", step 2; [detailed design 6](06-kinds.md), section 3, "Planning an increment with its steps"). It is
+the first addition to a reflow2 tool, so the way an addition is held was designed with it (section 3, "What
+flo2-core adds to a reflow2 tool"): the argument `steps` is the first row of `list::ADDED`, and the reply field
+`plan` the first row of `tests/shared/added.json`. The handler of `plan_epoch` no longer shares `add_epoch`'s
+body: it takes `steps` out of the arguments, decodes the epoch's as before, asks the epoch unit to plan the
+increment with its steps, and replies with the epoch as reflow2 does and `plan` beside it. A call with no steps
+is answered as reflow2 answered it, with `plan` saying what the increment holds.
