@@ -32,24 +32,12 @@ use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::list::captured_entry;
 use tools::served::{Files, Given, Handler, Session, find};
 
-#[path = "shared/findings_said_otherwise.rs"]
-mod findings_said_otherwise;
-use findings_said_otherwise::SAID_OTHERWISE;
-#[path = "shared/parks_held.rs"]
-mod parks_held;
-use parks_held::PARKS_HELD;
+#[path = "shared/said_otherwise.rs"]
+#[allow(dead_code)]
+mod said_otherwise;
+use said_otherwise::said_otherwise;
 
 const CAPTURED: &str = include_str!("captured/graph_report.json");
-
-/// reflow2's words in `graph_report` that flo2-core says otherwise: the sentences pointing to a tool it does not
-/// keep are left out (interface 10, rule 7).
-const NOT_KEPT_LEFT_OUT: &[(&str, &str)] = &[
-    (
-        " `seam_coverage` with an `altitude` asks that question; this band does not.",
-        "",
-    ),
-    (" `maturity_report` carries the full reading.", ""),
-];
 
 fn imported(stamp: &Value, export: &Value) -> Assembled {
     let mut doc = export.clone();
@@ -119,10 +107,10 @@ fn call(open: &Assembled, args: &Value) -> Result<Value, String> {
 /// One of reflow2's strings as flo2-core says it.
 fn said_as_here(text: &str) -> String {
     let mut text = text.to_string();
-    for (theirs, ours) in SAID_OTHERWISE
+    for (theirs, ours) in said_otherwise("findings")
         .iter()
-        .chain(PARKS_HELD.iter())
-        .chain(NOT_KEPT_LEFT_OUT.iter())
+        .chain(said_otherwise("parks_held").iter())
+        .chain(said_otherwise("graph_report").iter())
     {
         text = text.replace(theirs, ours);
     }

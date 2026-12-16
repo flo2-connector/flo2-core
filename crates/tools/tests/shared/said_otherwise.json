@@ -1,0 +1,240 @@
+{
+  "about": "reflow2 0.105.0's words that flo2-core says otherwise, as reflow2 says them (`theirs`) and as flo2-core does (`ours`), with the reason where one is given (`why`). THE ONE PLACE THEY ARE KEPT: the tests that compare flo2-core with reflow2's captured answers read this file (crates/tools/tests/shared/said_otherwise.rs), and so do the scripts that compare the two on any export (tools/compare-*.py). Within a list the pairs are applied in order. A sentence held back until its tool is served leaves this file in the step that serves the tool.",
+  "lists": {
+    "findings": {
+      "about": "reflow2's words that flo2-core says otherwise in a finding, each a named difference (interface 10, section 8), applied to reflow2's rows before they are compared.",
+      "pairs": [
+        {
+          "theirs": "One `allocate` call (this capability -> its component)",
+          "ours": "One `draw_edges` item `allocate` (this capability -> its component)"
+        },
+        {
+          "why": "`propose_allocation` and `evaluate_allocation` are not kept: the sentence about them is left out.",
+          "theirs": " `propose_allocation` mechanises the PERFORMANCE answer only, and clusters capability-to-capability `DEPENDS_ON`, which most designs have never declared — check it has edges to work with before trusting it, and `evaluate_allocation` reports `modularity: null` when it has nothing to run on.",
+          "ours": ""
+        },
+        {
+          "why": "`complies_with`, `violates_rule` and `constrains` are run here as `draw_edges` items.",
+          "theirs": "Say which element complies (complies_with, carrying the evidence when it was demonstrated), or flag what does not (violates_rule).",
+          "ours": "Say which element complies (a `draw_edges` item `complies_with`, carrying the evidence when it was demonstrated), or flag what does not (a `draw_edges` item `violates_rule`)."
+        },
+        {
+          "theirs": "For each, either complies_with the standard",
+          "ours": "For each, either a `draw_edges` item `complies_with` to the standard"
+        },
+        {
+          "theirs": "or violates_rule saying what format",
+          "ours": "or a `draw_edges` item `violates_rule` saying what format"
+        },
+        {
+          "theirs": "constrains with `unit` for a contribution",
+          "ours": "a `draw_edges` item `constrains` with `unit` for a contribution"
+        },
+        {
+          "why": "`add_environment_rule` is not kept: a standard is recorded with `create_node`.",
+          "theirs": "Record it with add_environment_rule (rule_type `standard`, with `authority`, `reference` and `checker`) and say the Project complies_with it.",
+          "ours": "Record it with create_node with type `EnvironmentRule` (rule_type `standard`, with `authority`, `reference` and `checker`) and say the Project complies with it (a `draw_edges` item `complies_with`)."
+        },
+        {
+          "why": "`set_violation_status` is not kept: a violation is triaged by drawing its link again (the owner's word of 2026-12-12).",
+          "theirs": "Triage it with set_violation_status: `confirmed`",
+          "ours": "Triage it by drawing the link again with create_edge, its `status` set and its other properties sent again: `confirmed`"
+        },
+        {
+          "why": "`constrains`, `documents` and `deploy_to` are run here as `draw_edges` items.",
+          "theirs": "constrains with `source` beside the contribution",
+          "ours": "a `draw_edges` item `constrains` with `source` beside the contribution"
+        },
+        {
+          "theirs": "and `documents` to the Project",
+          "ours": "and a `draw_edges` item `documents` to the Project"
+        },
+        {
+          "theirs": "(deploy_to with the true status)",
+          "ours": "(a `draw_edges` item `deploy_to` with the true status)"
+        },
+        {
+          "why": "`export_surface` and `set_requirement_designation` are not kept: the finding says what holds without them, and a requirement is marked with `create_node` (the owner's word of 2026-12-12).",
+          "theirs": "a consumer mirroring this design gets contracts",
+          "ours": "a consumer of this design gets contracts"
+        },
+        {
+          "theirs": "`export_surface` carries published Interfaces, the artifacts that specify them, published Requirements and the Project. ",
+          "ours": ""
+        },
+        {
+          "theirs": "so everything a consumer mirrors is structure",
+          "ours": "so what it offers a consumer is structure"
+        },
+        {
+          "theirs": " Measured on reflow2 itself 2026-09-22, a real consumer's mirror held 22 nodes and not one Requirement, Capability or Decision.",
+          "ours": ""
+        },
+        {
+          "theirs": "with `set_requirement_designation` —",
+          "ours": "with `create_node` (type `Requirement`, its id, `designation: published`) —"
+        },
+        {
+          "why": "The establish-taxonomy skill is not kept.",
+          "theirs": " (the establish-taxonomy skill)",
+          "ours": ""
+        },
+        {
+          "why": "A rule is delivered by `get_skill` and by `describe_schema` asked about one tool, its steps are set with `create_node`, and `ci-gate` is not kept (the owner's word of 2026-12-12).",
+          "theirs": "get_skill and the tool list carry a rule ONLY",
+          "ours": "get_skill, and describe_schema asked about one tool, carry a rule ONLY"
+        },
+        {
+          "theirs": "(add_design_rule again with the same id)",
+          "ours": "(create_node with type `DesignRule` and the same id, which keeps what it does not name)"
+        },
+        {
+          "theirs": "adopt, link-artifacts, root-cause, ci-gate —",
+          "ours": "adopt, link-artifacts, root-cause —"
+        },
+        {
+          "why": "`reconcile_deployment` is not kept.",
+          "theirs": " or fix the deployment, then reconcile_deployment again.",
+          "ours": " or fix the deployment."
+        },
+        {
+          "why": "`release_report` is not kept (the owner's word of 2026-12-12).",
+          "theirs": "so release_report answers with an empty manifest and “does",
+          "ours": "so “does"
+        },
+        {
+          "why": "`provides` and `consumes` are run here only as `draw_edges` items. (`add_interface` is named as reflow2 names it since it is served, and so is `add_component` in the finding on parts built and still planned: build 5 step 16.)",
+          "theirs": "Record it with add_interface plus provides/consumes, or",
+          "ours": "Record it with add_interface plus the `draw_edges` items `provides` and `consumes`, or"
+        },
+        {
+          "why": "`contains` is run here only as a `draw_edges` item.",
+          "theirs": "contain it under the Project with `contains` —",
+          "ours": "contain it under the Project with a `draw_edges` item `contains` —"
+        },
+        {
+          "why": "`analyze_alternatives` and `collapse_decision` are not kept (the owner's word of 2026-12-13).",
+          "theirs": "Compare them with analyze_alternatives, then collapse_decision to settle it.",
+          "ours": "Compare them, then settle it: set_decision_status to accepted, and draw OBSOLETES from the chosen alternative to each other one with review_relations."
+        },
+        {
+          "why": "The link-ideas skill and `relation_candidates` are not kept (the owner's word of 2026-12-13).",
+          "theirs": "with the link-ideas skill (relation_candidates, then review_relations),",
+          "ours": "with review_relations,"
+        },
+        {
+          "why": "`budget_report` is not kept.",
+          "theirs": "budget_report('",
+          "ours": "The budget of '"
+        },
+        {
+          "theirs": "') = Exceeded:",
+          "ours": "' reads Exceeded:"
+        },
+        {
+          "why": "`invalidates` is run here only as a `draw_edges` item.",
+          "theirs": "(the `invalidates` tool)",
+          "ours": "(a `draw_edges` item `invalidates`)"
+        },
+        {
+          "theirs": "— the `invalidates` tool —",
+          "ours": "— a `draw_edges` item `invalidates` —"
+        },
+        {
+          "why": "`set_violation_status` is not kept: the link is written again with `create_edge` (the owner's word of 2026-12-13).",
+          "theirs": "call `set_violation_status` with `status` `rejected` and `resolved_at` (the date it was fixed):",
+          "ours": "write the VIOLATES_RULE link again with `create_edge`, its `props` carrying `status` `rejected` and `resolved_at` (the date it was fixed) beside every property it already has, since a link written again keeps none it is not given:"
+        },
+        {
+          "theirs": "`set_violation_status` `confirmed` records",
+          "ours": "`status` `confirmed` written the same way records"
+        },
+        {
+          "why": "`constrains` is run here only as a `draw_edges` item.",
+          "theirs": "a Constraint can `constrains` what it binds",
+          "ours": "a Constraint can CONSTRAIN what it binds"
+        },
+        {
+          "theirs": "and draw `constrains` to what it binds",
+          "ours": "and join it to what it binds with a `draw_edges` item `constrains`"
+        },
+        {
+          "why": "`set_artifact_intent` and `set_interface_designation` are not kept: the property is set with `create_node`. (`set_interface_spec` is named as reflow2 names it since it is served: build 5 step 16.)",
+          "theirs": "`set_artifact_intent(audience: consumer)`",
+          "ours": "`create_node` (type `Artifact`, its id, `audience: consumer`)"
+        },
+        {
+          "theirs": "with set_interface_designation, or",
+          "ours": "with create_node (type `Interface`, its id, `designation: published`), or"
+        },
+        {
+          "theirs": "published surface, set_interface_designation says so.",
+          "ours": "published surface, create_node (type `Interface`, its id, `designation: internal`) says so."
+        }
+      ]
+    },
+    "parks_held": {
+      "about": "reflow2's sentence on how to park a finding, as flo2-core gives it: without `swept.parked`, a field of `detect_defects`, which flo2-core does not keep (interface 10, rule 7 and section 8). The clause on `closure_report` was held until that tool was served and is back (build 5 step 9).",
+      "pairs": [
+        {
+          "theirs": "records it as parked, and it is then counted in `swept.parked` rather than listed as open.",
+          "ours": "records it as parked, and it is then no longer listed as open."
+        }
+      ]
+    },
+    "graph_report": {
+      "about": "reflow2's words in `graph_report` that flo2-core says otherwise: the sentences pointing to a tool it does not keep are left out (interface 10, rule 7).",
+      "pairs": [
+        {
+          "theirs": " `seam_coverage` with an `altitude` asks that question; this band does not.",
+          "ours": ""
+        },
+        {
+          "theirs": " `maturity_report` carries the full reading.",
+          "ours": ""
+        }
+      ]
+    },
+    "closure_report": {
+      "about": "reflow2's words in `closure_report` and `arrival_delta` that flo2-core says otherwise (interface 10, rule 7): `arrival_delta`'s note on a capability checked and not built points to `set_capability_delivery`, which is not kept, and names `create_node` with the field here; `closure_report`'s reason a path budget cannot be judged names `depends_on`, run here as a `draw_edges` item.",
+      "pairs": [
+        {
+          "theirs": "say so with set_capability_delivery(<id>, \"model\") and delivery is computed from the check alone.",
+          "ours": "say so with create_node (type `Capability`, that id, `props` `{\"delivery\": \"model\"}`) and delivery is computed from the check alone."
+        },
+        {
+          "theirs": "Draw DEPENDS_ON among the contributors (`depends_on`) so their chain is known",
+          "ours": "Draw DEPENDS_ON among the contributors (a `draw_edges` item `depends_on`) so their chain is known"
+        }
+      ]
+    },
+    "loop_status": {
+      "about": "reflow2's words in `loop_status`' reply that flo2-core says otherwise, each a named difference.",
+      "pairs": [
+        {
+          "why": "`detect_defects` is not kept, and the skill named beside it reads it.",
+          "theirs": " — run detect_defects to read them (the check-health skill is the wider workflow; its repair step can delete nodes, so read what it proposes before applying)",
+          "ours": ""
+        },
+        {
+          "why": "`invalidates` and `answers` are drawn as `draw_edges` items.",
+          "theirs": "Close each with `invalidates` from the record that answered it",
+          "ours": "Close each with INVALIDATES (a `draw_edges` item `invalidates`) from the record that answered it"
+        },
+        {
+          "theirs": "or `invalidates` from the record that answered it",
+          "ours": "or INVALIDATES (a `draw_edges` item `invalidates`) from the record that answered it"
+        },
+        {
+          "theirs": "and draw `answers` as you write",
+          "ours": "and draw `answers` with draw_edges as you write"
+        },
+        {
+          "why": "`frontier` is not kept.",
+          "theirs": "; `frontier` says where to resume. Settle",
+          "ours": ". Settle"
+        }
+      ]
+    }
+  }
+}

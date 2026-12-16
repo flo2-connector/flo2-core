@@ -40,19 +40,18 @@ NOT_CARRIED = ["behind_record", "repaired_on_open", "identity_on_open", "search_
                "cross_design_links", "members_unlinked", "upstream_moved", "sync", "record_moved", "unexported",
                "unexported_unavailable", "export_standing", "ahead_of_export", "cues", "served_by", "session"]
 
-SAID_OTHERWISE = [
-    (" — run detect_defects to read them (the check-health skill is the wider workflow; its repair step can delete "
-     "nodes, so read what it proposes before applying)", ""),
-    ("Close each with `invalidates` from the record that answered it",
-     "Close each with INVALIDATES (a `draw_edges` item `invalidates`) from the record that answered it"),
-    ("or `invalidates` from the record that answered it",
-     "or INVALIDATES (a `draw_edges` item `invalidates`) from the record that answered it"),
-    ("and draw `answers` as you write", "and draw `answers` with draw_edges as you write"),
-    ("; `frontier` says where to resume. Settle", ". Settle"),
-    (" The route in is reconcile_verification with record_events and a detected_at.", ""),
-    ("repair_report lists each patch with the proper fix it stands in for; label", "label"),
-    ("never checked against reality (reconcile_artifacts)", "never checked against reality"),
-]
+
+def said_otherwise(*lists):
+    """reflow2's words that flo2-core says otherwise, from the one place they are kept, in the order given: the named
+    lists of crates/tools/tests/shared/said_otherwise.json, which the tests read too."""
+    kept = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "crates", "tools", "tests", "shared",
+                        "said_otherwise.json")
+    with open(kept, encoding="utf-8") as f:
+        held = json.load(f)["lists"]
+    return [(pair["theirs"], pair["ours"]) for name in lists for pair in held[name]["pairs"]]
+
+
+SAID_OTHERWISE = said_otherwise("loop_status")
 
 OTHER_CALL = "loop_status with a larger `time_budget_ms` (no other call computes it)"
 SECTION_CALLS = {"confirmation_ledger": OTHER_CALL, "reasoning_report": OTHER_CALL, "detect_defects": OTHER_CALL}

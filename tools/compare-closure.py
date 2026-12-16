@@ -55,13 +55,7 @@ def lists_of(name):
 
 GRAPH = lists_of("compare-graph")
 
-SAID_OTHERWISE = (lists_of("compare-findings").SAID_OTHERWISE + lists_of("compare-defects").PARKS_HELD + [
-    ("say so with set_capability_delivery(<id>, \"model\") and delivery is computed from the check alone.",
-     "say so with create_node (type `Capability`, that id, `props` `{\"delivery\": \"model\"}`) and delivery is "
-     "computed from the check alone."),
-    ("Draw DEPENDS_ON among the contributors (`depends_on`) so their chain is known",
-     "Draw DEPENDS_ON among the contributors (a `draw_edges` item `depends_on`) so their chain is known"),
-])
+SAID_OTHERWISE = GRAPH.said_otherwise("findings", "parks_held", "closure_report")
 
 LEGS = ["traceability", "budgets", "seams", "decisions", "provenance"]
 THRESHOLD = 60.0

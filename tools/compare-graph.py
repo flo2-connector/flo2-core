@@ -7,7 +7,7 @@ into a design held in memory and answers the same three calls, with the same roo
 after what flo2-core says otherwise is applied to reflow2's, each a named difference (interface 10, section 8): the
 blocks of the server's own (`served_by`, `behind_record`, `export_standing`) are left out of both, the sentences
 pointing to a tool flo2-core does not keep are left out, and the findings' words are said as `compare-findings.py`
-and `compare-defects.py` say them (their lists are read from those files, so each is kept once). The document cuts
+and `compare-defects.py` say them (every list is read from the one file that keeps them). The document cuts
 each top gap to 20 and 40 words; flo2-core cuts its own words, so reflow2's section is written again from its own
 `top_gaps`, said as here and then cut (`top_gaps_cut` counts the documents where that moved a cut, `again`, and where
 this script could not find the section it writes in reflow2's document, `not_found`).
@@ -29,7 +29,6 @@ Build the example first: `cargo build --release -p tools --example graph`; it is
 
 import collections
 import hashlib
-import importlib.util
 import json
 import os
 import subprocess
@@ -37,21 +36,17 @@ import sys
 import tempfile
 
 
-def lists_of(name):
-    """The word lists of another compare script beside this one."""
-    here = os.path.dirname(os.path.abspath(__file__))
-    sys.dont_write_bytecode = True  # leave no cache folder beside the scripts
-    spec = importlib.util.spec_from_file_location(name.replace("-", "_"), os.path.join(here, name + ".py"))
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
+def said_otherwise(*lists):
+    """reflow2's words that flo2-core says otherwise, from the one place they are kept, in the order given: the named
+    lists of crates/tools/tests/shared/said_otherwise.json, which the tests read too."""
+    kept = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "crates", "tools", "tests", "shared",
+                        "said_otherwise.json")
+    with open(kept, encoding="utf-8") as f:
+        held = json.load(f)["lists"]
+    return [(pair["theirs"], pair["ours"]) for name in lists for pair in held[name]["pairs"]]
 
 
-SAID_OTHERWISE = (lists_of("compare-findings").SAID_OTHERWISE + lists_of("compare-defects").PARKS_HELD + [
-    (" `seam_coverage` with an `altitude` asks that question; this band does not.", ""),
-    (" `coverage_report` names the files no Artifact points at.", ""),
-    (" `maturity_report` carries the full reading.", ""),
-])
+SAID_OTHERWISE = said_otherwise("findings", "parks_held", "graph_report")
 
 OWN_BLOCKS = ["served_by", "behind_record", "export_standing"]
 

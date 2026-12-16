@@ -35,12 +35,10 @@ use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::list::captured_entry;
 use tools::served::{Files, Given, Handler, find};
 
-#[path = "shared/findings_said_otherwise.rs"]
-mod findings_said_otherwise;
-use findings_said_otherwise::SAID_OTHERWISE;
-#[path = "shared/parks_held.rs"]
-mod parks_held;
-use parks_held::PARKS_HELD;
+#[path = "shared/said_otherwise.rs"]
+#[allow(dead_code)]
+mod said_otherwise;
+use said_otherwise::said_otherwise;
 
 const CAPTURED: &str = include_str!("captured/next_and_questions.json");
 
@@ -149,7 +147,10 @@ fn renamed(v: Value, ids: &BTreeMap<String, String>) -> Value {
 /// clauses held, and a contributor to record without naming `add_contributor`, which flo2-core does not keep.
 fn said_as_here(text: &str) -> String {
     let mut s = text.to_string();
-    for (theirs, ours) in SAID_OTHERWISE.iter().chain(PARKS_HELD.iter()) {
+    for (theirs, ours) in said_otherwise("findings")
+        .iter()
+        .chain(said_otherwise("parks_held").iter())
+    {
         s = s.replace(theirs, ours);
     }
     s = s.replace(
