@@ -8,7 +8,8 @@
 //!   without it, and the made-up one is named with its reason, as begun;
 //! - one during which the caller goes away (it raises the stop signal around its view and reads on): what the
 //!   checks before it found stays, it is named as begun, and each check after it is named as not begun;
-//! - `detect_gaps` asked on a view whose caller has gone carries every check it did not run in its reply.
+//! - `detect_gaps` asked on a view whose caller has gone carries every check it did not run in its reply, and says
+//!   that checks did not run where a design with nothing open says that no gap is open.
 //!
 //! "A report asked on one view while a batch commits answers for the view, and the write did not wait" (rule 1).
 //! A made-up check holds a run of every gap check open, a stream of the view's records half read, until a batch
@@ -352,6 +353,15 @@ fn detect_gaps_names_in_its_reply_each_check_it_did_not_run() {
     let named: Vec<NotComputed> = ALL.iter().map(|c| not_begun(*c, "caller_gone")).collect();
     assert_eq!(reply["not_computed"], json!(named));
     assert_eq!(reply["count"], json!(0));
+    // Nothing is listed, and the reply does not say that no gap is open: it says that checks did not run.
+    assert_eq!(
+        reply["empty_because"],
+        json!(format!(
+            "no gap is listed, and {} check(s) did not run: `not_computed` names each, and the call that computes \
+             it. This is not a design with no open gap",
+            ALL.len()
+        ))
+    );
     // Asked again with the caller there, the same design has findings, and nothing is named as not computed.
     let reply = asked(&open, &open.design().view(), "detect_gaps");
     assert!(reply["count"].as_u64().unwrap() > 0);
