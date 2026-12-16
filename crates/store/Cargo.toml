@@ -11,6 +11,10 @@ description = "flo2-core: Keyed storage and batches for one design: a commit is 
 # The RocksDB backend (detailed design 1, section 2). Off by default, so a module above `store` builds
 # and tests on the in-memory backend without RocksDB's C++ compile; `host` turns it on.
 rocksdb = ["dep:rocksdb", "dep:self_cell"]
+# The stand-in store (`store::stand_in`): the in-memory store with a read or a commit made to fail, for the tests of
+# the module that reaches a store through `store::OpenStore`. Off by default: that module names it under its
+# `[dev-dependencies]` and nowhere else, so no program is built with it.
+stand-in = []
 
 [dependencies]
 # Choice C1: RocksDB through the `rocksdb` crate, at its latest release when building started.

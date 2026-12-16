@@ -56,9 +56,11 @@ jobs:
 
       # A crate runs its checks on RocksDB only with its own `rocksdb` feature, and `--workspace` turns on only
       # the features some crate asks for: until build 2, graph's RocksDB test never ran here though this step
-      # said both backends. So every feature is on (they are all `rocksdb` on or off), and the next step fails
-      # if any crate's `rocksdb` feature is still off. The build without RocksDB, the one used on a person's
-      # machine to work on a crate above the store, is linted and tested on its own after.
+      # said both backends. So every feature is on, and the next step fails if any crate's `rocksdb` feature is
+      # still off. The features are each crate's `rocksdb`, on or off, and since 2026-12-16 the `stand-in` of
+      # `store`, `graph` and `views`: the stand-ins those modules ship for the tests of the modules above them,
+      # which this run builds and tests too. The build without RocksDB, the one used on a person's machine to
+      # work on a crate above the store, is linted and tested on its own after.
       - name: Every crate that has a RocksDB feature is built with it on
         run: |
           status=0

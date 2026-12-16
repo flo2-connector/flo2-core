@@ -12,7 +12,7 @@ use std::fmt;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock};
 
-use store::{Direction, KeyRange};
+use store::{Direction, KeyRange, StoreView};
 
 use crate::changes::{ConsumerId, DerivedState};
 use crate::layout::{CODE_LEN, Kind, Layout, Space};
@@ -250,7 +250,9 @@ pub(crate) trait Source {
     fn holds(&self, space: Space, key: &[u8]) -> Result<bool, GraphError>;
 }
 
-impl Source for store::View {
+// A view of the store is read through `store`'s trait, never by its type: the real store's view, or in a test the
+// view of a stand-in whose read fails.
+impl Source for dyn StoreView {
     fn fetch(&self, space: Space, key: &[u8]) -> Result<Option<Vec<u8>>, GraphError> {
         self.get(space.name(), key).map_err(GraphError::storage)
     }
@@ -319,20 +321,20 @@ impl Source for store::View {
 /// every record it wrote, each look finding nothing (see the test of what a batch on a new design reads).
 #[derive(Clone)]
 pub(crate) struct Based {
-    view: store::View,
+    view: Arc<dyn StoreView>,
     empty: Arc<[OnceLock<bool>; Space::ALL.len()]>,
 }
 
 impl Based {
-    pub(crate) fn new(view: store::View) -> Self {
+    pub(crate) fn new(view: Arc<dyn StoreView>) -> Self {
         Based {
             view,
             empty: Arc::new(Default::default()),
         }
     }
 
-    pub(crate) fn store(&self) -> &store::View {
-        &self.view
+    pub(crate) fn store(&self) -> &dyn StoreView {
+        self.view.as_ref()
     }
 
     /// Whether the view holds no key in this key space: at most one key read, once for each space.

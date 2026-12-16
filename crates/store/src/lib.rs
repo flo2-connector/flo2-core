@@ -7,6 +7,11 @@
 //!
 //! Two backends: in memory (for tests, always built) and RocksDB (built with the crate's `rocksdb` feature). Both
 //! keep every rule of interface 1, and one set of checks runs against both (`tests/check_interface.rs`).
+//!
+//! The module above reaches a store through two traits written here: [`OpenStore`], every ask of an open store, and
+//! [`StoreView`], every ask of a view of one. [`Store`] and [`View`] answer them, and so can another form of a
+//! store: with the `stand-in` feature, `stand_in::StandInStore` is the in-memory store with failures put in, for
+//! the tests of the module above.
 
 // Provenance: `next_prefix` and the batch of put, delete and delete-under-a-prefix come from reflow2 0.105.0
 // `crates/reflow2-core/src/foundation/store/keys.rs` and `backend.rs`.
@@ -14,7 +19,12 @@
 mod memory;
 #[cfg(feature = "rocksdb")]
 mod rocks;
+/// A stand-in for an open store, for the tests of the module that reaches a store through [`OpenStore`]. Built only
+/// with the `stand-in` feature.
+#[cfg(feature = "stand-in")]
+pub mod stand_in;
 
+use std::any::Any;
 use std::collections::{BTreeMap, HashMap};
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -630,7 +640,9 @@ pub(crate) fn next_prefix(prefix: &[u8]) -> Option<Vec<u8>> {
 // Store
 // ---------------------------------------------------------------------------------------------------------------
 
-/// An open store: one design's keyed values. An enum of the two backends, not a trait object.
+/// An open store: one design's keyed values. Inside, an enum of the two backends, not a trait object: two
+/// backends are known, and a match costs nothing. The module above does not name this type to read or write: it
+/// reaches a store through [`OpenStore`], which this type answers (since 2026-12-17).
 pub struct Store {
     backend: Backend,
     spaces: Arc<Spaces>,
@@ -808,6 +820,164 @@ impl Store {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// The two traits the module above reaches a store through
+// ---------------------------------------------------------------------------------------------------------------
+
+/// An open store, as the module above reaches it: every ask of [`Store`] but opening one, which is how a store is
+/// made and stays with the type that is made.
+///
+/// [`Store`] answers it, and another form of a store can stand in its place: `stand_in::StandInStore` (with the
+/// `stand-in` feature) is the in-memory store with a read or a commit made to fail, for a test of the module above.
+/// It is held as a trait object, so each ask is in a form that takes no type of the caller's choosing: a place to
+/// copy into is a path, and a view is answered as a shared [`StoreView`].
+///
+/// A store is shared across threads, so whatever answers this is too. It is also `Any`, so that whoever holds one
+/// as a trait object can ask whether it is `store`'s own [`Store`] and take that back out (`graph` hands a
+/// design's store back to whoever opened it).
+pub trait OpenStore: Any + fmt::Debug + Send + Sync {
+    /// The key spaces the store was opened with.
+    fn key_spaces(&self) -> &[KeySpace];
+
+    /// Whether the store refuses commits.
+    fn is_read_only(&self) -> bool;
+
+    /// A view of the last commit. Never waits on a commit, and a commit never waits on it.
+    fn view(&self) -> Result<Arc<dyn StoreView>, StoreError>;
+
+    /// Commit a batch whole or not at all, its steps in the order given, and answer the new commit number. A batch
+    /// with no step commits nothing and answers the current number. After a failure nothing of the batch is in the
+    /// store, and its commit number has not moved.
+    fn commit(&self, batch: Batch) -> Result<CommitNumber, StoreError>;
+
+    /// The number of the last commit.
+    fn last_commit_number(&self) -> CommitNumber;
+
+    /// Close the store: answers when everything committed is on disk, so nothing is owed at the next open.
+    fn close(self: Box<Self>) -> Result<(), StoreError>;
+
+    /// Copy the store, while it stays open, into `into`, an empty or absent folder: a complete store as of one
+    /// commit, whose number is answered.
+    fn copy_while_open(&self, into: &Path) -> Result<CommitNumber, StoreError>;
+
+    /// The number of views held, the age of the oldest, and the values copied out and keys passed over so far.
+    fn stats(&self) -> StoreStats;
+}
+
+impl OpenStore for Store {
+    fn key_spaces(&self) -> &[KeySpace] {
+        Store::key_spaces(self)
+    }
+
+    fn is_read_only(&self) -> bool {
+        Store::is_read_only(self)
+    }
+
+    fn view(&self) -> Result<Arc<dyn StoreView>, StoreError> {
+        Ok(Arc::new(Store::view(self)?))
+    }
+
+    fn commit(&self, batch: Batch) -> Result<CommitNumber, StoreError> {
+        Store::commit(self, batch)
+    }
+
+    fn last_commit_number(&self) -> CommitNumber {
+        Store::last_commit_number(self)
+    }
+
+    fn close(self: Box<Self>) -> Result<(), StoreError> {
+        Store::close(*self)
+    }
+
+    fn copy_while_open(&self, into: &Path) -> Result<CommitNumber, StoreError> {
+        Store::copy_while_open(self, into)
+    }
+
+    fn stats(&self) -> StoreStats {
+        Store::stats(self)
+    }
+}
+
+/// A view of a store, as the module above reads it: every ask of [`View`]. The store as it stood at one commit
+/// number; it never changes, can be sent to any thread, and is held as long as wanted.
+///
+/// [`View`] answers it, and so does the view of another form of a store. It is held as a trait object, shared by
+/// everything that reads the same commit, so "get many" takes its keys as a list of byte strings, where [`View`]'s
+/// own takes anything that reads as bytes.
+pub trait StoreView: fmt::Debug + Send + Sync {
+    /// The commit number the view reads.
+    fn commit_number(&self) -> CommitNumber;
+
+    /// The value at `key`, or `None` when it is absent.
+    fn get(&self, key_space: &str, key: &[u8]) -> Result<Option<Vec<u8>>, StoreError>;
+
+    /// A value or `None` for each key, in the order asked.
+    fn get_many(
+        &self,
+        key_space: &str,
+        keys: &[Vec<u8>],
+    ) -> Result<Vec<Option<Vec<u8>>>, StoreError>;
+
+    /// A stream of key and value pairs in `range`, in key order, read as it is pulled. It holds the view.
+    fn scan(
+        &self,
+        key_space: &str,
+        range: KeyRange,
+        direction: Direction,
+    ) -> Result<Scan, StoreError>;
+
+    /// A stream of the keys in `range`, in key order. No value is copied out.
+    fn scan_keys(
+        &self,
+        key_space: &str,
+        range: KeyRange,
+        direction: Direction,
+    ) -> Result<KeyScan, StoreError>;
+
+    /// How many keys start with `prefix`. No value is copied out.
+    fn count(&self, key_space: &str, prefix: &[u8]) -> Result<u64, StoreError>;
+}
+
+impl StoreView for View {
+    fn commit_number(&self) -> CommitNumber {
+        View::commit_number(self)
+    }
+
+    fn get(&self, key_space: &str, key: &[u8]) -> Result<Option<Vec<u8>>, StoreError> {
+        View::get(self, key_space, key)
+    }
+
+    fn get_many(
+        &self,
+        key_space: &str,
+        keys: &[Vec<u8>],
+    ) -> Result<Vec<Option<Vec<u8>>>, StoreError> {
+        View::get_many(self, key_space, keys)
+    }
+
+    fn scan(
+        &self,
+        key_space: &str,
+        range: KeyRange,
+        direction: Direction,
+    ) -> Result<Scan, StoreError> {
+        View::scan(self, key_space, range, direction)
+    }
+
+    fn scan_keys(
+        &self,
+        key_space: &str,
+        range: KeyRange,
+        direction: Direction,
+    ) -> Result<KeyScan, StoreError> {
+        View::scan_keys(self, key_space, range, direction)
+    }
+
+    fn count(&self, key_space: &str, prefix: &[u8]) -> Result<u64, StoreError> {
+        View::count(self, key_space, prefix)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // View
 // ---------------------------------------------------------------------------------------------------------------
 
@@ -937,6 +1107,13 @@ enum Cursor {
     Memory(memory::MemoryCursor),
     #[cfg(feature = "rocksdb")]
     Rocks(rocks::RocksCursor),
+    /// What another form of a store view hands out ([`Scan::over`], [`KeyScan::over`]). Built only with the
+    /// `stand-in` feature, as those two are: the one other form there is, is the stand-in. Measured on 2026-12-17,
+    /// a build with this third form in it ran the reading tools that scan most a little slower (the loop reading by
+    /// about 0.03 s of 1.6 s on a design of 9,636 records) though nothing ever made one; why a third form that is
+    /// never made costs a pull anything was not found. So the program is built without it.
+    #[cfg(feature = "stand-in")]
+    Other(Handed),
 }
 
 impl Cursor {
@@ -945,7 +1122,43 @@ impl Cursor {
             Cursor::Memory(cursor) => cursor.next_entry(),
             #[cfg(feature = "rocksdb")]
             Cursor::Rocks(cursor) => cursor.next_entry(),
+            #[cfg(feature = "stand-in")]
+            Cursor::Other(handed) => handed.next_entry(),
         }
+    }
+}
+
+/// A stream another form of a store view hands out, kept to what every scan promises: after a failure, or once it
+/// has ended, it is let go and nothing more is pulled from it.
+#[cfg(feature = "stand-in")]
+struct Handed {
+    // Behind a `Mutex` that is never locked: a pull has the scan to itself and reaches the stream through
+    // `get_mut`. It is there so that a scan stays `Sync`, as both backends' scans are, while the stream it is given
+    // need only be `Send`.
+    entries: Mutex<Option<HandedEntries>>,
+}
+
+#[cfg(feature = "stand-in")]
+type HandedEntries = Box<dyn Iterator<Item = Result<Entry, StoreError>> + Send>;
+
+#[cfg(feature = "stand-in")]
+impl Handed {
+    fn new(entries: impl Iterator<Item = Result<Entry, StoreError>> + Send + 'static) -> Self {
+        Handed {
+            entries: Mutex::new(Some(Box::new(entries))),
+        }
+    }
+
+    fn next_entry(&mut self) -> Option<Result<Entry, StoreError>> {
+        let entries = self
+            .entries
+            .get_mut()
+            .unwrap_or_else(PoisonError::into_inner);
+        let next = entries.as_mut()?.next();
+        if !matches!(next, Some(Ok(_))) {
+            *entries = None;
+        }
+        next
     }
 }
 
@@ -958,6 +1171,23 @@ pub struct Scan {
 impl fmt::Debug for Scan {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("Scan").finish_non_exhaustive()
+    }
+}
+
+#[cfg(feature = "stand-in")]
+impl Scan {
+    /// A scan that hands out what `pairs` hands out, and ends after the first failure: how another form of a store
+    /// view ([`StoreView`]) answers a scan. Keeping the pairs in key order, in bounded memory, is the giver's to do.
+    /// Built only with the `stand-in` feature: the stand-in is the one other form there is, and the program's scans
+    /// stay the two backends' own (see the scan's third form, above).
+    pub fn over(
+        pairs: impl Iterator<Item = Result<(Vec<u8>, Vec<u8>), StoreError>> + Send + 'static,
+    ) -> Scan {
+        Scan {
+            cursor: Cursor::Other(Handed::new(
+                pairs.map(|pair| pair.map(|(key, value)| (key, Some(value)))),
+            )),
+        }
     }
 }
 
@@ -979,6 +1209,19 @@ pub struct KeyScan {
 impl fmt::Debug for KeyScan {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("KeyScan").finish_non_exhaustive()
+    }
+}
+
+#[cfg(feature = "stand-in")]
+impl KeyScan {
+    /// A key scan that hands out what `keys` hands out, and ends after the first failure: how another form of a
+    /// store view ([`StoreView`]) answers a scan of keys. Built only with the `stand-in` feature, as [`Scan::over`].
+    pub fn over(
+        keys: impl Iterator<Item = Result<Vec<u8>, StoreError>> + Send + 'static,
+    ) -> KeyScan {
+        KeyScan {
+            cursor: Cursor::Other(Handed::new(keys.map(|key| key.map(|key| (key, None))))),
+        }
     }
 }
 
@@ -1032,5 +1275,44 @@ mod tests {
             Err(StoreError::BadKeySpaces { .. })
         ));
         assert!(Spaces::new(&[named("a"), KeySpace::new("b", ReadBy::FixedPrefix(8))]).is_ok());
+    }
+
+    #[cfg(feature = "stand-in")]
+    #[test]
+    fn a_scan_over_another_forms_stream_hands_it_out_and_ends_after_the_first_failure() {
+        let failure = || StoreError::Storage {
+            message: "made up".to_string(),
+        };
+        let pair = |key: &str| (key.as_bytes().to_vec(), b"value".to_vec());
+        let mut scan = Scan::over(
+            [
+                Ok(pair("a")),
+                Ok(pair("b")),
+                Err(failure()),
+                Ok(pair("never handed out")),
+            ]
+            .into_iter(),
+        );
+        assert_eq!(scan.next(), Some(Ok(pair("a"))));
+        assert_eq!(scan.next(), Some(Ok(pair("b"))));
+        assert_eq!(scan.next(), Some(Err(failure())));
+        assert_eq!(scan.next(), None);
+        assert_eq!(scan.next(), None);
+
+        let mut keys =
+            KeyScan::over([Ok(b"a".to_vec()), Err(failure()), Ok(b"never".to_vec())].into_iter());
+        assert_eq!(keys.next(), Some(Ok(b"a".to_vec())));
+        assert_eq!(keys.next(), Some(Err(failure())));
+        assert_eq!(keys.next(), None);
+        // With no failure it reads to its end, and stays ended.
+        let mut whole = KeyScan::over(std::iter::once(Ok(b"only".to_vec())));
+        assert_eq!(whole.next(), Some(Ok(b"only".to_vec())));
+        assert_eq!(whole.next(), None);
+        assert_eq!(whole.next(), None);
+
+        // A scan is shared across threads as it was before it could be made over another stream.
+        fn shared<T: Send + Sync>() {}
+        shared::<Scan>();
+        shared::<KeyScan>();
     }
 }
