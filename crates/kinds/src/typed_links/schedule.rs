@@ -13,8 +13,15 @@
 //! is refused while the plan it would change is not on the record. The rule is registered before a link is deleted
 //! and before a record is deleted; the links a record's deletion takes with it are the record's rule's to guard
 //! (owner's word of 2026-12-11), so a moment whose plan is on the record is deleted whole.
+//!
+//! One caller un-schedules past that rule: a close (`crate::epoch::close`), which has put the moment's whole plan on
+//! the record itself before its first item leaves, and takes its items off through
+//! [`unschedule_on_the_record`] (reflow2's `delete_schedule_edge_on_the_record`). The rule asks that the latest
+//! snapshot hold the plan as it stands, so a close that moves three items would pass it for the first and be
+//! refused for the second, the plan having moved since its snapshot.
 
 use schema::names;
+use std::cell::RefCell;
 use std::collections::BTreeSet;
 
 use serde::Deserialize;
@@ -102,7 +109,10 @@ pub fn snapshot_plan(snapshot: &Record) -> Result<Plan, String> {
 
 /// Whether the plan for `target_id` is on the record: it has none, or its latest snapshot holds it as it stands
 /// (reflow2's `schedule_is_recorded`).
-fn plan_is_recorded<R: Reader + ?Sized>(reader: &R, target_id: &str) -> Result<bool, Refused> {
+pub(crate) fn plan_is_recorded<R: Reader + ?Sized>(
+    reader: &R,
+    target_id: &str,
+) -> Result<bool, Refused> {
     let live = live_plan(reader, target_id)?;
     if live.is_empty() {
         return Ok(true);
@@ -139,13 +149,48 @@ fn guard_plan_loss(batch: &Batch, target_id: &str, what: &str) -> Result<(), Gra
     }
 }
 
+thread_local! {
+    /// The moment a close is taking an item off, for as long as that one delete runs: the close has put the moment's
+    /// plan on the record, so [`check_unscheduling`] lets the item go. A registered rule is handed the batch, the
+    /// link and the writer's facts and nothing of its caller, and the rule and this delete run one inside the other
+    /// on one thread, so the unit tells its own rule here. Nothing else sets it.
+    static CLOSING: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+/// Clears [`CLOSING`] when the delete it was set for is over, however it ended.
+struct Vouched;
+
+impl Drop for Vouched {
+    fn drop(&mut self) {
+        CLOSING.with(|c| c.borrow_mut().take());
+    }
+}
+
+/// Take one SCHEDULED_FOR off the moment `target_id` without asking whether its plan is on the record, for a
+/// caller that has just put the whole plan there itself (reflow2's `delete_schedule_edge_on_the_record`): a close,
+/// which checks every answer first, files the plan's snapshot or finds it filed, and only then lets its items go.
+/// Every other rule on the link's delete still runs. Answers whether the link was there.
+pub(crate) fn unschedule_on_the_record(
+    batch: &mut Batch,
+    item_id: &str,
+    target_id: &str,
+) -> Result<bool, GraphError> {
+    CLOSING.with(|c| *c.borrow_mut() = Some(target_id.to_string()));
+    let _vouched = Vouched;
+    batch.delete_link(names::link::SCHEDULED_FOR, item_id, target_id)
+}
+
 /// Before a SCHEDULED_FOR is deleted on its own (reflow2's core `delete_edge`): un-scheduling an item from a moment
-/// whose plan is not on the record is refused.
+/// whose plan is not on the record is refused. A close's own delete is let through
+/// ([`unschedule_on_the_record`]).
 pub(crate) fn check_unscheduling(
     batch: &Batch,
     link: &Link,
     _: &WriterFacts,
 ) -> Result<(), GraphError> {
+    if CLOSING.with(|c| c.borrow().as_deref() == Some(link.to.as_str())) {
+        return Ok(());
+    }
     guard_plan_loss(
         batch,
         &link.to,

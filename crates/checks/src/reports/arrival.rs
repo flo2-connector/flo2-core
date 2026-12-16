@@ -11,12 +11,17 @@
 //! a tool flo2-core does not keep (`set_capability_delivery`); it names `create_node` with the field, as the
 //! finding on an undeclared standard names `create_node` for its record (interface 10, rule 7 and section 8). A
 //! requirement a step of reasoning concludes is read as delivered through its capabilities only (choice C1).
+//!
+//! [`unfinished_items`] is the same reading asked of one increment for `close_increment` (reflow2's
+//! `unfinished_items` in `close_increment.rs`): what a close must answer for. `kinds` closes the increment and may
+//! not use this module, so the handler asks here and hands the answer over.
 
 use schema::names;
 use std::collections::BTreeSet;
 
 use graph::Reader;
 use kinds::common::keep_prior::snapshots_of;
+use kinds::epoch::close::Unfinished;
 use kinds::epoch::is_closed_status;
 use kinds::typed_links::schedule::{Plan, live_plan, snapshot_plan};
 use serde::Serialize;
@@ -321,4 +326,22 @@ fn scheduled_item(
         modality: modality.to_string(),
         outcome,
     })
+}
+
+/// What is scheduled for the increment `epoch_id` now and not finished (reflow2's `unfinished_items`): each item
+/// `arrival_delta` would read outstanding, as its type, its id and its claim's modality, with how many need no
+/// answer because they are delivered or are withdrawn questions. The reading `arrival_delta` and the open
+/// increments make, never a second working-out of delivery.
+pub fn unfinished_items(view: &dyn Reader, epoch_id: &str) -> Result<Unfinished, ChecksError> {
+    let mut unfinished = Unfinished::default();
+    for (item_type, item_id, modality) in &live_plan(view, epoch_id)? {
+        match scheduled_item(view, epoch_id, item_type, item_id, modality)?.outcome {
+            ScheduleOutcome::Delivered => unfinished.delivered += 1,
+            ScheduleOutcome::Discontinued => unfinished.withdrawn += 1,
+            _ => unfinished
+                .items
+                .push((item_type.clone(), item_id.clone(), modality.clone())),
+        }
+    }
+    Ok(unfinished)
 }

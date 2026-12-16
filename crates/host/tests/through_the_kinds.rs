@@ -122,16 +122,12 @@ fn each_tool_the_module_list_gives_kinds_reaches_its_record_through_a_unit_of_ki
             None => not_yet_served.push(tool.as_str()),
         }
     }
-    // `close_increment` was added on 2026-12-14 and waits for its step; the three for claims and seats wait for
-    // build 7. The three for a part and an interface, added the same day, are served since build 5 step 16.
+    // The three for claims and seats wait for build 7. The three for a part and an interface, added on 2026-12-14,
+    // are served since build 5 step 16, and `close_increment`, added the same day, since the first step after
+    // build 5.
     assert_eq!(
         not_yet_served,
-        [
-            "close_increment",
-            "claim_region",
-            "release_claim",
-            "mint_seat"
-        ],
+        ["claim_region", "release_claim", "mint_seat"],
         "the kinds tools not served yet"
     );
 
