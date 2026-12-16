@@ -10,7 +10,7 @@ use std::cmp::Ordering as Order;
 use std::collections::{BTreeMap, VecDeque};
 use std::fmt;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 
 use store::{Direction, KeyRange, StoreView};
 
@@ -319,10 +319,18 @@ impl Source for dyn StoreView {
 /// so a new design, above all one a first import fills, reads almost nothing from it. Clones share what was found.
 /// Found 2026-12-06: a 10,000-record import onto a new design looked at the store for every end of every link and
 /// every record it wrote, each look finding nothing (see the test of what a batch on a new design reads).
+///
+/// The look is made by one reader at a time (2026-12-16). Two threads read the view a commit left at the same
+/// moment: the text index's follower, and the call path's stage that reads the increment after a write. Each found
+/// the space not yet looked at and looked, so a key was read twice or once as the threads happened to run, and the
+/// count of what a call reads, which is held to the same number on a design ten times larger, moved by one.
 #[derive(Clone)]
 pub(crate) struct Based {
     view: Arc<dyn StoreView>,
     empty: Arc<[OnceLock<bool>; Space::ALL.len()]>,
+    /// Held while a key space is looked at for the first time, so that a second reader waits for what the first
+    /// finds. A read of a space already looked at does not take it.
+    looking: Arc<Mutex<()>>,
 }
 
 impl Based {
@@ -330,6 +338,7 @@ impl Based {
         Based {
             view,
             empty: Arc::new(Default::default()),
+            looking: Arc::new(Mutex::new(())),
         }
     }
 
@@ -340,6 +349,12 @@ impl Based {
     /// Whether the view holds no key in this key space: at most one key read, once for each space.
     fn holds_nothing_in(&self, space: Space) -> Result<bool, GraphError> {
         let slot = &self.empty[space as usize];
+        if let Some(empty) = slot.get() {
+            return Ok(*empty);
+        }
+        // One reader looks; another that came at the same moment waits here and finds the answer kept. The lock
+        // guards nothing a panic could leave half done, so a poisoned one is taken as it is.
+        let _looking = self.looking.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(empty) = slot.get() {
             return Ok(*empty);
         }
@@ -1500,6 +1515,50 @@ mod tests {
         assert!(after.record("Requirement", "req:a").unwrap().is_some());
         assert_eq!(after.inner.store.empty[records].get(), Some(&false));
         assert_eq!(view.record("Requirement", "req:a").unwrap(), None);
+    }
+
+    /// Many readers of one view at the same moment look at a key space once between them: the store passes over
+    /// one key for each space found to hold something, however many threads read (2026-12-16). Before the look was
+    /// made by one reader at a time, each thread that found the space not yet looked at looked for itself.
+    #[test]
+    fn many_readers_of_one_view_at_once_look_at_a_key_space_once_between_them() {
+        const READERS: usize = 16;
+        for _ in 0..20 {
+            let design =
+                Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
+            let mut b = design
+                .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))
+                .unwrap();
+            let a = props! {"name" => "A", "statement" => "S."};
+            b.put_record("Requirement", "req:a", a, Expect::New)
+                .unwrap();
+            b.commit().unwrap();
+            let view = design.view();
+            let before = design.store_stats();
+            let together = std::sync::Barrier::new(READERS);
+            std::thread::scope(|threads| {
+                for _ in 0..READERS {
+                    threads.spawn(|| {
+                        together.wait();
+                        assert!(view.record("Requirement", "req:a").unwrap().is_some());
+                    });
+                }
+            });
+            let after = design.store_stats();
+            let found_holding_something = view
+                .inner
+                .store
+                .empty
+                .iter()
+                .filter(|slot| slot.get() == Some(&false))
+                .count();
+            assert!(found_holding_something >= 1);
+            assert_eq!(
+                (after.keys_passed_over - before.keys_passed_over) as usize,
+                found_holding_something,
+                "one key passed over for each key space found to hold something"
+            );
+        }
     }
 
     #[test]

@@ -2,7 +2,9 @@
 //! interface 9). Build 1 of 8 fills in a session on a person's own machine; hosted, the gateway names the caller,
 //! which comes with build 7.
 
-use callpath::session::{Allows, CallFacts, Connection, Established, Named, WayOfRunning};
+use callpath::session::{
+    Allows, CallFacts, Connection, Established, Increments, Named, WayOfRunning,
+};
 use serde_json::{Map, Value};
 
 /// The call's metadata key naming who a call writes for (reflow2's `WRITES_FOR_META`).
@@ -39,7 +41,9 @@ pub fn program_replaced() -> Option<bool> {
 
 /// The call's facts on a person's own machine: the caller's word, as in reflow2 (interface 9, rule 3), read from
 /// the call's metadata under reflow2's names. The seat and the design's owners are named only by a trusted gateway
-/// (reflow2's `host_names_owner_and_seat`), so they are not read here.
+/// (reflow2's `host_names_owner_and_seat`), so they are not read here. The memory of the increment is an empty one
+/// of the call's own: a session puts its connection's in its place (`CallFacts::with_increments`), and a call from
+/// the shell, which is a session of one call, keeps the empty one.
 pub fn facts_on_own_machine(meta: Option<&Map<String, Value>>) -> CallFacts {
     let named = |key: &str| match meta
         .and_then(|m| m.get(key))
@@ -61,6 +65,7 @@ pub fn facts_on_own_machine(meta: Option<&Map<String, Value>>) -> CallFacts {
         acting_agent: named(ACTING_AGENT),
         seat: None,
         design_owners: Vec::new(),
+        increments: Increments::default(),
     }
 }
 

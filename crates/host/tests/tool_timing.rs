@@ -166,7 +166,9 @@ fn holds_something(v: &Value) -> bool {
 }
 
 /// The made-up design of the everyday size as a file to import, and the plan for it: the six calls that have a
-/// limit, in the order flo2's plan makes them, then the reports that have none.
+/// limit, in the order flo2's plan makes them, then the reports that have none. Each of the two writes is expected
+/// to say the increment it was for (interface 10, section 11), so a run in which that stage did not read is not
+/// taken for a time.
 fn made_up(folder: &Path) -> (PathBuf, Vec<Value>, usize) {
     let (stamp, mut doc, count, links) =
         scaled_design::document_linked_as_the_everyday(EVERYDAY_SIZE);
@@ -198,6 +200,17 @@ fn made_up(folder: &Path) -> (PathBuf, Vec<Value>, usize) {
         .and_then(|n| n["node_id"].as_str())
         .expect("a satisfied requirement")
         .to_string();
+    // An open increment the record is scheduled for (2026-12-16): the two writes are then timed with the stage
+    // that reads the increment after every write doing its whole reading, the current increment worked out and
+    // what the write touched followed to it, and not the one ask it makes on a design with no open increment.
+    doc["nodes"].as_array_mut().expect("records").push(
+        json!({"node_type": "DesignEpoch", "node_id": "epoch:a-timing-probe",
+            "properties": {"name": "An open increment, for the timing", "epoch_type": "milestone",
+                           "sequence": 9, "status": "planned"}}),
+    );
+    doc["edges"].as_array_mut().expect("links").push(
+        json!({"edge_type": "SCHEDULED_FOR", "from_id": seed, "to_id": "epoch:a-timing-probe"}),
+    );
     doc["stamp"] = stamp;
     let file = folder.join("made-up.json");
     std::fs::write(&file, doc.to_string()).expect("the design written");
@@ -213,9 +226,11 @@ fn made_up(folder: &Path) -> (PathBuf, Vec<Value>, usize) {
             "summary": "Written to time a write. The copy it is written on is deleted when the run ends.",
             "rationale": "A write is timed on a copy so that timing it changes no design anyone keeps.",
             "change_type": "documentation", "subject": "record",
-            "affected": [{"node_id": seed}]}}),
+            "affected": [{"node_id": seed}]},
+            "expect": "increment"}),
         json!({"tool": "replace_text", "args": {"node_id": seed, "field": "statement",
-               "new": "A sentence added to time a write."}}),
+               "new": "A sentence added to time a write."},
+               "expect": "increment"}),
     ];
     for report in REPORTS {
         plan.push(json!({"tool": report, "args": {}}));

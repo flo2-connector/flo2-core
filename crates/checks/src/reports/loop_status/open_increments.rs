@@ -273,7 +273,7 @@ impl OpenIncrements {
     }
 }
 
-fn cut_name(name: &str) -> Option<String> {
+pub(crate) fn cut_name(name: &str) -> Option<String> {
     if name.chars().count() <= NAME_CHARS {
         return None;
     }
@@ -524,7 +524,10 @@ fn changes_by_recency(view: &dyn Reader) -> Result<ChangeOrder, ChecksError> {
     Ok(order)
 }
 
-fn what_moves(
+/// The records a recorded change may name to count as moving an increment `item_id` is scheduled for: the item,
+/// the files that realize it, and for a requirement the capabilities that satisfy it and their files. The reading
+/// of what a write touched (`reports::increment`) is held to read each of them as touching the increment.
+pub(crate) fn what_moves(
     view: &dyn Reader,
     item_type: &str,
     item_id: &str,

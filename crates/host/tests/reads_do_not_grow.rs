@@ -31,7 +31,9 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 
-use callpath::session::{Allows, CallFacts, Connection, Counts, Established, Named, WayOfRunning};
+use callpath::session::{
+    Allows, CallFacts, Connection, Counts, Established, Increments, Named, WayOfRunning,
+};
 use callpath::{Program, Stage, Trace};
 use serde_json::{Map, Value, json};
 use store::{OpenMode, Place, Store};
@@ -103,6 +105,7 @@ fn the_tester() -> CallFacts {
         },
         seat: None,
         design_owners: Vec::new(),
+        increments: Increments::default(),
     }
 }
 
@@ -113,11 +116,14 @@ fn args(v: Value) -> Option<Map<String, Value>> {
     }
 }
 
-/// The most stored items a call may read outside its handler: the stages around it, the commit, and the text index
-/// taking in what it wrote (interface 7, section 9: "a fixed, small number"). The largest measured on 2026-12-12 was
-/// 21, by `set_artifact_checksums`, over the 57 calls measured, the same at 1,000 and at 10,000 records; it is
-/// printed beside this bound on each run.
-const OUTSIDE_THE_HANDLER: u64 = 32;
+/// The most stored items a call may read outside its handler: the stages around it, the commit, the text index
+/// taking in what it wrote, and since 2026-12-16 stage 12, which reads the increment after every write (interface 7,
+/// section 9: "a fixed, small number"). The largest measured on 2026-12-16 was 40, by `replace_text` on a design
+/// with an open increment, over the 91 calls measured, the same at 1,000 and at 10,000 records; it is printed
+/// beside this bound on each run. With stage 12 left out the largest was 26, by `close_increment`, and the bound
+/// was 32: the stage reads the open increments from the index and the first unfinished item of the current one,
+/// which is what it costs a write, and nothing that grows with the design.
+const OUTSIDE_THE_HANDLER: u64 = 48;
 
 thread_local! {
     /// Each call measured, in order, with what it read outside its handler.

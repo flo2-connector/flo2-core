@@ -11,7 +11,7 @@
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use callpath::session::{CallFacts, Connection, Counts};
+use callpath::session::{CallFacts, Connection, Counts, Increments};
 use callpath::{OpenDesign, Program, Stage};
 use rmcp::ErrorData;
 use rmcp::model::{
@@ -230,6 +230,9 @@ pub struct Local {
     own: Arc<OwnDesign>,
     connection: Arc<Mutex<Connection>>,
     counts: Arc<Counts>,
+    /// The connection's memory of the increment: made empty here, handed with every call, dropped with the session
+    /// (interface 9, section 2). `host` does not look inside it.
+    increments: Increments,
 }
 
 impl Local {
@@ -240,6 +243,7 @@ impl Local {
             own,
             connection: Arc::new(Mutex::new(crate::session::own_machine(read_only, false))),
             counts: Arc::new(Counts::default()),
+            increments: Increments::default(),
         }
     }
 
@@ -297,7 +301,8 @@ impl rmcp::ServerHandler for Local {
             .meta
             .as_ref()
             .map_or_else(|| context.meta.0.0.clone(), |m| m.0.0.clone());
-        let facts = crate::session::facts_on_own_machine(Some(&meta));
+        let facts = crate::session::facts_on_own_machine(Some(&meta))
+            .with_increments(self.increments.clone());
         let connection = self.connection();
         let this = self.clone();
         let name = request.name.to_string();

@@ -9,6 +9,8 @@
 //!
 //! Since 2026-12-16 a tool may also be shown with an argument reflow2 does not take (`ADDED`; interface 10,
 //! rule 8 and section 11): optional, marked in its words as flo2-core's own, and taking nothing of reflow2's away.
+//! An argument every tool that writes takes is held once, in `ADDED_ON_EVERY_WRITE`, and laid over each entry
+//! whose mark says it writes.
 
 use std::sync::OnceLock;
 
@@ -411,6 +413,29 @@ pub const ADDED: &[(&str, &str, &str)] = &[(
     ),
 )];
 
+/// Arguments flo2-core adds to every tool that writes, each `(argument, the argument's published description as
+/// JSON text)`, and no tool: a row is put among the arguments of every entry whose mark says it writes, after
+/// [`ADDED`], so a tool that writes cannot be served without it and a tool that reads cannot be served with it
+/// (detailed design 11, "An addition on every write"). A row is optional and its words end with [`ADDED_MARK`],
+/// as a row of `ADDED` does. No handler reads it: it is one of `callpath`'s general arguments, taken out at stage 2
+/// as `echo` is. The table "The additions on every write" of interface 10, section 11, names exactly these rows
+/// (`tests/added_one_place.rs`).
+///
+/// `working_on` (2026-12-16; increment "increments have teeth", step 3): which open increment the session is
+/// working on. Its words are short, since every client's tool list holds them once for each tool that writes; what
+/// they leave out is in interface 10, section 11.
+pub const ADDED_ON_EVERY_WRITE: &[(&str, &str)] = &[(
+    crate::increment::ARGUMENT,
+    concat!(
+        r#"{"#,
+        r#"  "default": null,"#,
+        r#"  "description": "THE INCREMENT THIS SESSION IS WORKING ON: an open DesignEpoch's id, kept for its "#,
+        r#"later writes; empty clears it. flo2-core's own: reflow2 0.105.0 does not take it.","#,
+        r#"  "type": ["string", "null"]"#,
+        r#"}"#,
+    ),
+)];
+
 /// Every description in an entry's arguments, each to be edited in place.
 pub(crate) fn descriptions_in<'a>(map: &'a mut Map<String, Value>, out: &mut Vec<&'a mut String>) {
     for (key, value) in map.iter_mut() {
@@ -429,7 +454,8 @@ pub(crate) fn descriptions_in<'a>(map: &'a mut Map<String, Value>, out: &mut Vec
     }
 }
 
-/// An entry with `NOT_TAKEN` left out, `EDITS` made and `ADDED` put in, in that order.
+/// An entry with `NOT_TAKEN` left out, `EDITS` made, `ADDED` put in and, on a tool that writes,
+/// `ADDED_ON_EVERY_WRITE` put in, in that order.
 fn edited(mut entry: Entry) -> Entry {
     for (_, argument) in NOT_TAKEN.iter().filter(|(t, _)| *t == entry.name) {
         if let Some(Value::Object(properties)) = entry.input_schema.get_mut("properties") {
@@ -459,6 +485,20 @@ fn edited(mut entry: Entry) -> Entry {
             .or_insert_with(|| Value::Object(Map::new()));
         if let Value::Object(properties) = properties {
             properties.insert((*argument).to_string(), description);
+        }
+    }
+    if entry.access() == Access::Writes {
+        for (argument, description) in ADDED_ON_EVERY_WRITE {
+            let description: Value = serde_json::from_str(description).expect(
+                "an argument added on every write is described in JSON, which this module's tests hold",
+            );
+            let properties = entry
+                .input_schema
+                .entry("properties")
+                .or_insert_with(|| Value::Object(Map::new()));
+            if let Value::Object(properties) = properties {
+                properties.insert((*argument).to_string(), description);
+            }
         }
     }
     entry
@@ -538,7 +578,7 @@ struct ListFile {
 }
 
 /// Every one of the 74 entries captured from reflow2 0.105.0, in the order it served them, with `NOT_TAKEN` left
-/// out, `EDITS` made and `ADDED` put in.
+/// out, `EDITS` made, `ADDED` put in and, on each tool that writes, `ADDED_ON_EVERY_WRITE` put in.
 pub fn captured() -> &'static [Entry] {
     static LIST: OnceLock<Vec<Entry>> = OnceLock::new();
     LIST.get_or_init(|| as_captured().into_iter().map(edited).collect())
@@ -613,6 +653,14 @@ mod tests {
                 assert!(
                     ours.remove(*argument).is_some(),
                     "{tool}: `{argument}` is added and is not among its arguments"
+                );
+            }
+            // An argument added on every write is among a writing tool's arguments, and not among a reading one's.
+            for (argument, _) in ADDED_ON_EVERY_WRITE {
+                assert_eq!(
+                    ours.remove(*argument).is_some(),
+                    after.access() == Access::Writes,
+                    "{tool}: `{argument}` is on every tool that writes and on no tool that reads"
                 );
             }
             let names = |m: &Map<String, Value>| -> Vec<String> { m.keys().cloned().collect() };
@@ -703,6 +751,137 @@ mod tests {
     }
 
     #[test]
+    fn an_argument_added_on_every_write_is_on_each_writing_tool_alike_and_on_no_reading_one() {
+        let reflow2s = as_captured();
+        let mut rows = std::collections::BTreeSet::new();
+        for (argument, description) in ADDED_ON_EVERY_WRITE {
+            assert!(rows.insert(argument), "`{argument}` is added twice");
+            assert!(
+                !ADDED.iter().any(|(_, a, _)| a == argument),
+                "`{argument}` is also a row of ADDED"
+            );
+            // reflow2 reads no argument of this name on any of the 74: neither one it offers, nor another's alias.
+            for before in &reflow2s {
+                let Some(offered) = before
+                    .input_schema
+                    .get("properties")
+                    .and_then(Value::as_object)
+                else {
+                    continue;
+                };
+                assert!(
+                    !offered.contains_key(*argument),
+                    "{}: reflow2 offers `{argument}`",
+                    before.name
+                );
+                for (name, schema) in offered {
+                    let aliases = schema
+                        .get(crate::arguments::ALIASES)
+                        .and_then(Value::as_array);
+                    assert!(
+                        !aliases
+                            .into_iter()
+                            .flatten()
+                            .any(|a| a.as_str() == Some(*argument)),
+                        "{}: `{argument}` is an alias of reflow2's `{name}`",
+                        before.name
+                    );
+                }
+            }
+            // Its text is the description of one argument, whose words end with the mark of an addition.
+            let description: Value = serde_json::from_str(description)
+                .unwrap_or_else(|e| panic!("`{argument}` is not JSON: {e}"));
+            let description = description
+                .as_object()
+                .unwrap_or_else(|| panic!("`{argument}` is not one argument's description"));
+            assert!(description.contains_key("type"), "`{argument}`");
+            let words = description["description"].as_str().unwrap();
+            assert!(
+                words.ends_with(ADDED_MARK),
+                "the words of `{argument}` do not end with {ADDED_MARK:?}"
+            );
+            // Every tool that writes shows it as written and does not require it; no tool that reads shows it.
+            let (mut writing, mut reading) = (0, 0);
+            for (before, after) in reflow2s.iter().zip(captured()) {
+                let shown = after
+                    .input_schema
+                    .get("properties")
+                    .and_then(|p| p.get(*argument));
+                if after.access() == Access::Writes {
+                    writing += 1;
+                    assert_eq!(
+                        shown,
+                        Some(&Value::Object(description.clone())),
+                        "{}",
+                        after.name
+                    );
+                    assert_eq!(
+                        after.as_served()["inputSchema"]["properties"][*argument]["description"],
+                        words,
+                        "{}",
+                        after.name
+                    );
+                } else {
+                    reading += 1;
+                    assert_eq!(shown, None, "{}: a tool that reads", after.name);
+                }
+                let required = |e: &Entry| e.input_schema.get("required").cloned();
+                assert_eq!(required(after), required(before), "{}", after.name);
+                assert!(
+                    !required(after)
+                        .as_ref()
+                        .and_then(Value::as_array)
+                        .into_iter()
+                        .flatten()
+                        .any(|r| r.as_str() == Some(*argument)),
+                    "{}: `{argument}` is required",
+                    after.name
+                );
+            }
+            assert_eq!(
+                (writing, reading),
+                (52, 22),
+                "of the 74, 52 write and 22 read"
+            );
+        }
+    }
+
+    #[test]
+    fn what_the_arguments_added_on_every_write_add_to_the_list_as_served_is_counted() {
+        // Interface 10, section 11, choice 15, says the number: the list as a client is served it, with the rows of
+        // `ADDED_ON_EVERY_WRITE` and without them, as the bytes of its JSON.
+        let size = |entries: &[Entry]| -> usize {
+            entries
+                .iter()
+                .map(|e| e.as_served().to_string().len())
+                .sum()
+        };
+        let with: Vec<Entry> = captured().to_vec();
+        let without: Vec<Entry> = with
+            .iter()
+            .cloned()
+            .map(|mut e| {
+                if let Some(Value::Object(properties)) = e.input_schema.get_mut("properties") {
+                    for (argument, _) in ADDED_ON_EVERY_WRITE {
+                        properties.remove(*argument);
+                    }
+                }
+                e
+            })
+            .collect();
+        let writing = with.iter().filter(|e| e.access() == Access::Writes).count();
+        let added = size(&with) - size(&without);
+        assert_eq!(writing, 52);
+        assert_eq!(added, 12_168, "the bytes `working_on` adds to the list");
+        assert_eq!(added / writing, 234, "to each entry of a tool that writes");
+        for (_, description) in ADDED_ON_EVERY_WRITE {
+            let description: Value = serde_json::from_str(description).unwrap();
+            let words = description["description"].as_str().unwrap().chars().count();
+            assert!(words <= 170, "{words} characters, and 170 is the most");
+        }
+    }
+
+    #[test]
     fn an_argument_not_taken_is_left_out_and_every_other_kept() {
         let reflow2s = as_captured();
         for (tool, argument) in NOT_TAKEN {
@@ -722,7 +901,11 @@ mod tests {
                 "{tool} offered {argument}"
             );
             expected.retain(|n| n != argument);
-            assert_eq!(names(after), expected, "{tool}");
+            // What flo2-core adds to every tool that writes is laid over the same entry, and is no argument of
+            // reflow2's: it is set aside here and held by its own tests.
+            let mut kept = names(after);
+            kept.retain(|n| !ADDED_ON_EVERY_WRITE.iter().any(|(added, _)| added == n));
+            assert_eq!(kept, expected, "{tool}");
         }
     }
 

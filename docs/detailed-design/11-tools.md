@@ -51,6 +51,7 @@ handler file uses one module below it.
 | `find_tools.rs` | `find_tools`, the one tool whose work is `tools`' own (choice L5) | `tools/query.rs`, `find_relations.rs`, `field_terms.rs` |
 | `lessons.rs` | a design's lessons for one tool or skill (choice L4) | `lessons.rs` |
 | `assemble.rs` | putting a design together, and taking it apart | `registry_http.rs` `open_design`; reflow2-core `graph.rs` |
+| `increment.rs` | what a write's reply says about the increment: the one function `callpath`'s stage 12 asks, the shape of the field `increment` and every sentence in it, and what a session holds for one design (section 3, "An addition on every write"). It is not a handler. Designed on 2026-12-16, built with the third step of the increment "increments have teeth" | nothing: reflow2 0.105.0 has none of it |
 
 Ten, thirty-seven, thirteen, three, four, two, four and one: the 74. Until 2026-12-14 they were ten, thirty-three,
 twelve, four, two, four and one: the 66.
@@ -182,6 +183,98 @@ What an addition does is tested with the tool it is added to. For `plan_epoch`'s
 So the next addition is: a row in interface 10's table; for an argument, a row of `ADDED` and the handler's read
 of it; for a reply field, a row of `added.json` and the handler's write of it. Each of the tests above fails
 until the three agree.
+
+### An addition on every write
+
+Designed on 2026-12-16, with the third step of the same increment, and built with that step. That step adds an
+argument every tool that writes takes (`working_on`) and a field every write's reply holds (`increment`):
+[interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11. Held as the part above holds an
+addition, it would be 52 rows of `ADDED` with one description written 52 times, 52 rows of `added.json`, and a
+read and a write in each of 52 handlers, and the next tool that writes could be served without it. So it is held
+once, and no handler knows of it.
+
+**The argument is one row of a second table**, `ADDED_ON_EVERY_WRITE` in `list.rs`: the argument's name and its
+published description as JSON text, and no tool. When the list is read, the row is put among the arguments of
+every entry whose mark says it writes, after `NOT_TAKEN`, `EDITS` and `ADDED`. Which tools write is the one
+reading of the mark the list already makes (interface 7, rule 1), so a tool that writes cannot be served without
+the argument and a tool that reads cannot be served with it. The argument is optional and its words end with
+`ADDED_MARK`, as a row of `ADDED` does.
+
+The check of a call's arguments, the list in both served forms and `describe_schema` asked about one tool read
+the entry with the row in it, so the argument is accepted, checked and shown on every tool that writes. The
+index of `find_tools`, when it is built, is made from the entries as they are before this second table is laid
+over them: reflow2 counts the names of a tool's arguments, a name that 52 tools share says nothing about which
+tool to pick, and leaving it out keeps the order reflow2 gives its own test questions.
+
+No handler reads the argument. It is one of `callpath`'s general arguments: stage 2 takes it out by its name
+once the arguments are checked, as it takes `echo` out ([detailed design 12](12-callpath.md)), so the type a
+handler decodes its arguments into never meets it. The argument is therefore written once, in the table, where an
+argument of `ADDED` is written twice.
+
+The tests of `list.rs` hold the second table as they hold the first:
+
+- no entry of reflow2's, of any of the 74, holds an argument of a row's name, under that name or as an alias,
+  and no row of `ADDED` has it;
+- its JSON is the description of one argument, optional, ending with the sentence that marks an addition;
+- every entry that writes is served with it, word for word the same, and no entry that reads has it;
+- with the four tables laid over it, an entry's arguments are reflow2's without those not taken, with those
+  `ADDED` gives that tool and, on a tool that writes, with the rows of the second table, and nothing else moved.
+
+**The reply field is one row of a second list** in `crates/tools/tests/shared/added.json`, `on_every_write`: the
+field and why it is there, and no tool. `shared/added.rs` takes those fields off the top of a reply of any tool.
+The field is put on by `callpath`'s stage 12, after the handler has answered, so no handler writes it.
+
+What that means for the tests that set flo2-core's answers beside reflow2's: the replays in
+`crates/tools/tests/` call a tool as the call path calls it, the argument check and then the handler, and not
+through the call path, since `tools` may not use `callpath`. A field the call path adds is never in what they
+compare, though several of the captured files hold designs with an open increment. The argument shows in one
+place of what they compare, found while building (2026-12-16): the refusal of an argument a tool does not take
+lists every argument it takes, so for a tool that writes the list holds `working_on` where reflow2's does not.
+One function beside the replays (`with_what_every_write_takes`, in `tests/shared/replay.rs`) says reflow2's list
+as flo2-core says it, from `ADDED_ON_EVERY_WRITE` and the mark that says a tool writes, and every test that sets
+such a refusal beside reflow2's passes reflow2's words through it; nothing else of a captured answer is touched.
+An item of `draw_edges` is checked against the arguments of its link, which hold nothing added, so its refusal
+is not passed through. The field is in a reply only where the call
+goes through the call path: in `host`'s tests, over the program's input and output, and in the one comparison
+script that starts the program and calls tools that write (`tools/compare-served.py`), which reads the second
+list and takes the field off every reply before it compares.
+
+`added_one_place.rs` holds the second list:
+
+- no reply reflow2 gave, for any tool, in any file under `tests/captured/`, holds a top field of a row's name,
+  so taking it off can never hide a difference in something reflow2 answers;
+- the table "The additions on every write" of interface 10, section 11, names exactly the rows of
+  `ADDED_ON_EVERY_WRITE` and of `on_every_write`, either way;
+- the description interface 10 sets out under "Every write: the argument" is the one every tool that writes is
+  served;
+- a comparison script that starts the program reads `added.json`, and none names an added field itself.
+
+And a test of `host` holds what the field may not do: for each tool that writes, the reply made through the call
+path is the reply made with stage 12 left out and the one field more, so the stage changes nothing a handler
+answered ([detailed design 12](12-callpath.md), section 8).
+
+**What the field says is worked out by one function of `tools`**, in `increment.rs`, which `callpath` asks
+after a write's commit (interface 7, section 3). `callpath` may not use `checks`, where the readings of the open
+increments and of delivery are, so it asks `tools`, as it asks `tools` to check a call's arguments and to put a
+design together. The function is handed a read view, what the write changed, what the call sent for
+`working_on`, and what the session holds for this design. It asks `checks` which increment is current and which
+open increments the write touched (interface 6, section 3), moves the count, and answers the field and what the
+session holds from now on. It holds every sentence the field can carry, each named once, and the test that no
+served text names a tool that is not served reads them as it reads every other string. It keeps nothing between
+calls and writes nothing: what lasts between calls is the session's, kept by `callpath`.
+
+The function's own tests hand it a reader that fails, to hold that the reply then says so and the session is
+left as it was; for that reader `tools` asks `graph` for its stand-ins in its tests only (the `stand-in` part of
+`graph`, as `checks` and `search` ask for it), which is no new module in any "may use" list.
+
+The worked example of interface 10 is run by a test of `tools` (`crates/tools/tests/increment_on_writes.rs`): it
+reads the example out of the document, makes each write with its handler, hands each commit's list of changes to
+the function with what the session held, and compares each `increment` with the one written there. So the
+example, the sentences and the code cannot come to differ without a test saying so, as with `plan_epoch`'s.
+
+So the next addition on every write is: a row in that table of interface 10; for an argument, a row of
+`ADDED_ON_EVERY_WRITE` and `callpath`'s taking it out; for a reply field, a row of `on_every_write` and the
+stage that puts it on.
 
 ### Checking a call's arguments
 

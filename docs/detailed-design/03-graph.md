@@ -192,7 +192,11 @@ A view learns, at its first read of each key space, whether its store view holds
 most, once), and answers every later read of a space that holds nothing without asking the store; a batch over the
 view shares what it learned. A new design, above all one a first import fills, so reads almost nothing from the
 store. (Added on 2026-12-06, with the cause of the import found slower than reflow2's: each read of the empty
-design looked at the store and found nothing.)
+design looked at the store and found nothing.) The look is made by one reader at a time (2026-12-16): two
+threads read the view a commit leaves at the same moment, the text index's follower and the call path's stage
+that reads the increment after a write, and each could find a space not yet looked at and look, so a key was read
+once or twice as the threads happened to run. A second reader now waits for what the first finds; a read of a
+space already looked at takes no lock.
 
 ### A write batch
 

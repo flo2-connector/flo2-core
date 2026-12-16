@@ -1,10 +1,16 @@
 {
-  "about": "The reply fields flo2-core adds to a tool reflow2 0.105.0 serves (interface 10, rule 8 and section 11): each row a tool, a top field of its reply, and why it is there. THE ONE PLACE THEY ARE KEPT: a test that sets flo2-core's reply of such a tool beside one reflow2 gave takes these fields off flo2-core's first (crates/tools/tests/shared/added.rs), and a comparison script (tools/compare-*.py) that compares such a tool reads this file for the same. Nothing at run time reads it: the handler puts the field beside reflow2's. crates/tools/tests/added_one_place.rs holds that each row names a kept tool, that no reply reflow2 gave for the tool holds a field of that name, and that the table of interface 10, section 11, names exactly these rows.",
+  "about": "The reply fields flo2-core adds to what reflow2 0.105.0 answers (interface 10, rule 8 and section 11). `fields`: each row a tool, a top field of its reply, and why it is there. `on_every_write`: each row a top field that is on the reply of every tool that writes, and why; it names no tool, and `callpath` puts it on in a stage of its own, so no handler writes it. THE ONE PLACE THEY ARE KEPT: a test that sets flo2-core's reply of such a tool beside one reflow2 gave takes the fields of that tool off flo2-core's first (crates/tools/tests/shared/added.rs); a test of `host` that sets a reply made through the call path beside one made with that stage left out reads the second list (crates/host/tests/the_current_increment.rs); and a comparison script (tools/compare-*.py) that compares such a tool, or that asks the program itself, reads this file for the same. Nothing at run time reads it. crates/tools/tests/added_one_place.rs holds that each row of `fields` names a kept tool, that no reply reflow2 gave for the tool holds a field of that name, that no reply reflow2 gave for any tool holds a field of `on_every_write`, and that the two tables of interface 10, section 11, name exactly these rows.",
   "fields": [
     {
       "tool": "plan_epoch",
       "field": "plan",
       "why": "What the increment holds once the call is done: the steps the call gave and whether each was scheduled before, the needs it gave and whether each was drawn before, how many items are scheduled for the increment, and its critical path. Added on 2026-12-16 with the argument `steps` (increment \"increments have teeth\", step 2). It is on every reply of the tool, with steps or without."
+    }
+  ],
+  "on_every_write": [
+    {
+      "field": "increment",
+      "why": "Which open increment is current, whether this write touched it, which other open increments it touched, and after three writes in a row that touched no open increment the one question what to do. Added on 2026-12-16 with the argument `working_on` (increment \"increments have teeth\", step 3). It is on the reply of every tool that writes, on a design that holds an open increment; a read's reply and a refusal never hold it."
     }
   ]
 }

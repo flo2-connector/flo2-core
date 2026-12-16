@@ -2,7 +2,9 @@
 //! function, each handing the next what it found.
 //!
 //! A stage does one thing and can be left out without changing another (interface 7, rule 9): of the stages marked
-//! "step 4", the two built so far (3 and 8) can be left out with `Program::leaving_out`, for the check of that rule.
+//! "step 4", the two built so far (3 and 8) can be left out with `Program::leaving_out`, for the check of that rule,
+//! and so can stage 12, flo2-core's own, which says on every write's reply which open increment is current and
+//! whether the write touched it (detailed design 12, "Stage 12: the increment a write was for").
 //! A stage walks a call's arguments only through `Arguments::walk`, which counts the pass (rule 11), and each call
 //! can be run with a `Trace` of what it did: the stages run, the passes, the credits asked, the commits and what the
 //! store read while the handler ran (interface 7, section 9; interface 13, section 8).
@@ -20,6 +22,7 @@ use rmcp::model::{CallToolResult, InitializeResult, ListToolsResult};
 use serde_json::{Map, Value};
 use tools::answer::{Answer, Reply};
 use tools::arguments::{Transport, check, refusal};
+use tools::increment::{Said, Wrote};
 use tools::list::Access;
 use tools::served::{Files, Given, Handler, Session, Tool, find, served};
 
@@ -46,14 +49,18 @@ pub(crate) const READ_ONLY: &str = "this flo2-core server is READ-ONLY and refus
      which is what lets it be reached before any authentication exists. To write, \
      use a session against a server started without --read-only.";
 
-/// A stage marked "step 4" in interface 7 that is built, and so can be left out (interface 7, rule 9). Stage 9
-/// (hints) comes with build 6, with the skills; stage 10 has nothing to hold until then (the module's note).
+/// A stage that can be left out (interface 7, rule 9): one marked "step 4" in interface 7 that is built, or stage
+/// 12, flo2-core's own. Stage 9 (hints) comes with build 6, with the skills; stage 10 has nothing to hold until then
+/// (the module's note).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StepFour {
     /// Stage 3: a write's text cleaned of hidden characters, and the note of what was cleaned.
     Clean,
     /// Stage 8: a write's reply cut to a receipt.
     Receipt,
+    /// Stage 12: a write's reply says which open increment is current and whether the write touched it. It is not
+    /// one of reflow2's stages; it is left out the same way, for the same check.
+    Increment,
 }
 
 /// What one call did, counted as it ran: for the checks of interfaces 7 and 13 (interface 7, section 9; interface
@@ -74,6 +81,9 @@ pub struct Trace {
     /// What the store read while the handler ran: the values it copied out and the keys it passed over. What a call
     /// reads outside its handler is what it read in all, less this (interface 7, section 9).
     pub handler_reads: u64,
+    /// What the store read while stage 12 worked out what the reply says about the increment, counted the same way
+    /// (detailed design 12, "Stage 12: the increment a write was for").
+    pub increment_reads: u64,
 }
 
 impl Trace {
@@ -310,13 +320,19 @@ impl Program {
             transport,
             session,
         };
-        let answer = match run_the_handler(design, tool, &given, facts, general.check_only, trace) {
-            Ok(answer) => answer,
-            Err(answer) => return answer,
-        };
+        let (answer, wrote) =
+            match run_the_handler(design, tool, &given, facts, general.check_only, trace) {
+                Ok(answered) => answered,
+                Err(answer) => return answer,
+            };
         let answer = if writes && self.keeps(StepFour::Receipt) {
             trace.ran(8);
             as_a_receipt(answer, general.echo)
+        } else {
+            answer
+        };
+        let answer = if writes && self.keeps(StepFour::Increment) {
+            the_increment(design, answer, &wrote, &general.working_on, facts, trace)
         } else {
             answer
         };
@@ -324,13 +340,16 @@ impl Program {
     }
 }
 
-/// The general arguments stage 2 takes: `echo` and `budget_chars` taken out, `check_only` looked at and left for
-/// the handler, which words its reply by it.
-#[derive(Debug, Clone, Copy)]
+/// The general arguments stage 2 takes: `echo`, `budget_chars` and `working_on` taken out, `check_only` looked at
+/// and left for the handler, which words its reply by it.
+#[derive(Debug, Clone)]
 struct General {
     echo: Echo,
     budget_chars: Option<u64>,
     check_only: bool,
+    /// What a write sent for `working_on`, flo2-core's own argument on every write: read by stage 12, and seen by
+    /// neither stage 3 nor the handler.
+    working_on: Said,
 }
 
 /// What a stage answers when the call goes no further.
@@ -385,10 +404,16 @@ fn check_the_arguments(
     };
     let check_only = declares(tool, "check_only")
         && args.get("check_only").and_then(Value::as_bool) == Some(true);
+    let working_on = if writes {
+        Said::of(args.take(tools::increment::ARGUMENT).as_ref())
+    } else {
+        Said::Nothing
+    };
     Ok(General {
         echo,
         budget_chars,
         check_only,
+        working_on,
     })
 }
 
@@ -440,7 +465,9 @@ fn check_the_writer(design: &OpenDesign, facts: &CallFacts) -> Result<(), Answer
 }
 
 /// Stages 5 to 7: a view or a batch, the handler, then the credit and the commit, or the discard. A check-only call
-/// is always discarded (interface 7, rule 5).
+/// is always discarded (interface 7, rule 5). With the answer comes what a write changed, for stage 12: the list of
+/// changes of its commit, nothing for a discard or a read, and "not read" for an import, whose commit is
+/// `exchange`'s own.
 fn run_the_handler(
     design: &OpenDesign,
     tool: &Tool,
@@ -448,7 +475,7 @@ fn run_the_handler(
     facts: &CallFacts,
     check_only: bool,
     trace: &mut Trace,
-) -> Result<Answer, Answered> {
+) -> Result<(Answer, Wrote), Answered> {
     let name = tool.entry.name.as_str();
     let busy = |e: &graph::GraphError| {
         Ok(refused_before_running(format!(
@@ -460,7 +487,10 @@ fn run_the_handler(
             trace.ran(5);
             let view = design.design().view();
             trace.ran(6);
-            Ok(measured(design, trace, || handler(given, &view)))
+            Ok((
+                measured(design, trace, || handler(given, &view)),
+                Wrote::Nothing,
+            ))
         }
         Handler::Writes(handler) => {
             trace.ran(5);
@@ -472,7 +502,7 @@ fn run_the_handler(
             trace.ran(6);
             let answer = measured(design, trace, || handler(given, &mut batch));
             trace.ran(7);
-            if answer.commits() && !check_only {
+            let wrote = if answer.commits() && !check_only {
                 // The writer's credit, then the commit. A failed credit fails the batch, and nothing is written
                 // (decided on 2026-12-05; interface 13).
                 trace.credits_asked += 1;
@@ -482,14 +512,16 @@ fn run_the_handler(
                     return Err(Err(ErrorData::internal_error(e.to_string(), None)));
                 }
                 trace.commits += 1;
-                if let Err(e) = batch.commit() {
-                    return Err(Err(ErrorData::internal_error(e.to_string(), None)));
+                match batch.commit() {
+                    Ok(receipt) => Wrote::Changes(receipt.changes),
+                    Err(e) => return Err(Err(ErrorData::internal_error(e.to_string(), None))),
                 }
             } else {
                 trace.discards += 1;
                 batch.discard();
-            }
-            Ok(answer)
+                Wrote::Nothing
+            };
+            Ok((answer, wrote))
         }
         // An import opens its own batch, in `exchange`, and commits or lets it go there. It credits nobody
         // (detailed design 8, choice X1).
@@ -498,7 +530,7 @@ fn run_the_handler(
             match measured(design, trace, || {
                 handler(given, design.design(), writer_facts(facts))
             }) {
-                Ok(answer) => Ok(answer),
+                Ok(answer) => Ok((answer, Wrote::NotRead)),
                 Err(e @ graph::GraphError::Busy { .. }) => Err(busy(&e)),
                 Err(e) => Err(Err(ErrorData::internal_error(e.to_string(), None))),
             }
@@ -506,16 +538,46 @@ fn run_the_handler(
     }
 }
 
+/// What the store has read so far: the values it copied out and the keys it passed over.
+fn store_reads(design: &OpenDesign) -> u64 {
+    let stats = design.design().store_stats();
+    stats.values_copied_out + stats.keys_passed_over
+}
+
 /// Run the handler, adding what the store read meanwhile to the trace.
 fn measured<T>(design: &OpenDesign, trace: &mut Trace, handler: impl FnOnce() -> T) -> T {
-    let read = || {
-        let stats = design.design().store_stats();
-        stats.values_copied_out + stats.keys_passed_over
-    };
-    let before = read();
+    let before = store_reads(design);
     let answer = handler();
-    trace.handler_reads += read().saturating_sub(before);
+    trace.handler_reads += store_reads(design).saturating_sub(before);
     answer
+}
+
+/// Stage 12: what a write's reply says about the increment (interface 10, section 11). It runs for a write whose
+/// handler answered with a reply, after the commit and after the receipt, so the receipt never sees the field.
+/// `tools` is asked, since `callpath` may not use `checks`: handed a view taken after the commit, what the write
+/// changed, what the call sent for `working_on` and what the session holds for this design, it answers the field
+/// and what the session holds from now on. No write fails here: a reading that fails is said in the field.
+fn the_increment(
+    design: &OpenDesign,
+    answer: Answer,
+    wrote: &Wrote,
+    said: &Said,
+    facts: &CallFacts,
+    trace: &mut Trace,
+) -> Answer {
+    let Answer::Reply(Reply::Data(mut reply)) = answer else {
+        return answer;
+    };
+    trace.ran(12);
+    let before = store_reads(design);
+    let field = facts.increments.on_design(&design.id(), |held| {
+        tools::increment::after_a_write(&design.design().view(), wrote, said, held)
+    });
+    trace.increment_reads += store_reads(design).saturating_sub(before);
+    if let Some(field) = field {
+        reply.insert(tools::increment::FIELD.into(), Value::Object(field));
+    }
+    Answer::Reply(Reply::Data(reply))
 }
 
 /// Stage 8: a write's reply as a receipt, unless `echo` asks for the record.

@@ -52,6 +52,7 @@ tool, in step 4.
 | Argument | On | What it does | Unless asked |
 |---|---|---|---|
 | `echo` | every tool that writes | `receipt`: the reply says what was written. `node`: the reply carries the record back | `receipt` |
+| `working_on` | every tool that writes. flo2-core's own (section 11; designed 2026-12-16, built with the third step of the increment "increments have teeth") | which open increment the session is working on, from this call on. Sent empty, the session goes back to the one the design works out | what the session said before; with nothing said, the first open increment that still has unfinished work |
 | `budget_chars` | tools whose reply can be long | the size the reply may be before it is cut, in a stated order | 30,000 |
 | `check_only` | `import_graph`, `create_nodes`, `create_edges`, `acknowledge_gaps`, `set_artifact_checksums`, `draw_edges` | reports what the call would write, and writes nothing | off |
 | `member` | every tool, in the list served for a hub (decided on 2026-12-05, [detailed design 11](../detailed-design/11-tools.md), choice L2) | which member of the hub the call is for (interface 8) | the hub, or all members for a read |
@@ -64,6 +65,10 @@ tool, in step 4.
 | The content as data | the reply itself, as one object. A list is given as a count and its items; a single value is given under one name |
 | The content as text | one sentence saying what the data holds, for a client that shows text |
 | Notes beside the content | what is not the answer itself: which hints were attached (section 6) |
+
+The reply of a tool that writes also holds one field flo2-core adds beside the tool's own, `increment`: which open
+increment is current, and whether the write touched it (section 11; designed 2026-12-16, built with the third step
+of the increment "increments have teeth"). A read's reply never holds it, and neither does a refusal.
 
 A refusal comes in one of two shapes, as in reflow2, and a client can tell them apart:
 
@@ -206,6 +211,7 @@ Section 9 says which the owner has settled so far.
 | `close_increment`'s refusal of an increment that arrived says an item still owed there "is moved with schedule_for" | it says "is moved with a `draw_edges` item `schedule_for`" (built 2026-12-16) | `schedule_for` is run here only as a `draw_edges` item (rule 7) |
 | `close_increment`'s refusal of an approver who is not a Contributor says "Create them with add_contributor first, or check the id." | it says "Record them as a Contributor first, or check the id.", as every approver check here does (built 2026-12-16) | `add_contributor` is not kept (rule 7) |
 | `plan_epoch` takes an epoch's own fields and answers the epoch. The items an increment is to deliver are scheduled one call at a time afterwards, and what one needs first is drawn in further calls, or stays in prose | it also takes `steps`, an optional list, and its reply also holds `plan`. Each step is a record of the design, scheduled for the increment in the same call, with the needs between the steps drawn. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (built 2026-12-16, increment "increments have teeth", step 2) | the owner's accepted requirement that an increment's steps are given as records and each is scheduled for it in the same call, so an increment cannot be planned as a loose list in prose (rule 8) |
+| No tool takes an argument that says what the caller is working on, and a write's reply says what was written and nothing about the increment it was for. The open increments are listed by `loop_status` and `graph_report`, when they are asked | every tool that writes also takes `working_on`, optional, and every write's reply also holds `increment`: which open increment is current, whether the design worked it out or the session said it, and whether the write touched it. After three writes in a row that touched no open increment, the reply asks once, in one sentence, whether to go back, add the work, start another increment or set this one aside. No write is refused for it, nothing is stored in the design, and on a design with no open increment the field is absent. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (designed 2026-12-16, increment "increments have teeth", step 3; built with that step) | the owner's accepted requirement that the person can name the increment being worked on, and that each write's reply says whether it touched that increment (rule 8) |
 | The findings on a part floating in the spine, or at its root below its top level, say to contain it under the Project with `contains` | they say a `draw_edges` item `contains` (built 2026-12-13, build 5) | `contains` is run here only as a `draw_edges` item (rule 7) |
 | The finding on a decision with two or more alternatives says to compare them with `analyze_alternatives`, then settle it with `collapse_decision` | it says to compare them, then settle it: `set_decision_status` to accepted, and OBSOLETES drawn from the chosen alternative to each other one with `review_relations`, as `collapse_decision` records it (the owner's word of 2026-12-13) | neither tool is kept (rule 7) |
 | The finding on intent linked to no other intent says to work it with the link-ideas skill (`relation_candidates`, then `review_relations`) | it says to work it with `review_relations` (the owner's word of 2026-12-13) | neither the skill nor `relation_candidates` is kept (rule 7) |
@@ -338,11 +344,26 @@ step, the first step of the project to add an argument reflow2 does not take:
   Nothing reflow2 answers is changed or removed (rule 8).
 - **A plan with no steps is allowed and said, never refused.** And on a design that holds no increment, nothing
   new appears anywhere.
+- **Each write's reply says whether it touched the increment being worked on.** "The person can name the
+  increment being worked on (or the agent proposes it and the person confirms). Each write's reply then says
+  whether it touched that increment, and after a few writes outside it, the reply asks once whether to go back to
+  the increment or whether this is new work (add it to the increment, start another, or set the increment aside).
+  It never refuses a write and asks at most once per drift. Named differences in the write replies from reflow2
+  0.105.0." It is named in section 8 and set out in section 11, with the increment's third step.
+- **Settled by the owner on 2026-12-16 for that step.** The current increment is worked out: the first open
+  increment in the line that still has unfinished work. A session may say it is on another one with an optional
+  argument, which holds for that session. Nothing new is stored in the design: no property, no record, nothing in
+  an export. Every difference is an addition. On a design with no increment the field is absent and nothing is
+  asked. Nothing reads git.
+- **Settled the same day, on the design of that step.** The line is the one drawn with PRECEDES, then
+  `sequence`, then the order of making (section 11, "The line"). And the argument's description is short, since
+  it is in every client's tool list once for each tool that writes.
 
 Not decided: nothing on this interface's own list as it stood. The point interface 7 held about that memory was
 decided on 2026-12-03 (interface 7, section 8). Section 11 lists the choices made in designing `plan_epoch`'s
 `steps`, each open to the owner's objection: the first of them is that a step is given by the id of a record
-that is already there, where the requirement also allows a record given whole.
+that is already there, where the requirement also allows a record given whole. It ends with the choices made in
+designing the current increment for step 3, open in the same way.
 
 ## 10. What a check of this interface would show
 
@@ -353,7 +374,8 @@ For step 4.
   optional and is one reflow2's entry does not hold (section 11, "How an addition is held").
 - For each tool's acceptance cases, the reply equals reflow2 0.105.0's on the same design, apart from the
   differences this document names.
-- A call with an argument the tool does not declare is refused in reflow2's words.
+- A call with an argument the tool does not declare is refused in reflow2's words; the list of what a tool
+  that writes takes names `working_on` too (section 11).
 - Each settling tool's declaration equals reflow2 0.105.0's, and flo2.io's gateway signs a settling call through
   flo2-core without a change to the gateway.
 - No description, hint or skill text served names a tool that is not listed. Built on 2026-12-09
@@ -363,6 +385,11 @@ For step 4.
   tool to be served fails once it is, until they are put back.
 - Listing the tools reads no record (read counter), and its size is measured and recorded.
 - The hub's list differs from the plain list only by `member` on every tool.
+- On a design with an open increment, every reply of a tool that writes holds `increment`, and the same call made
+  with that stage left out is answered with the same reply less that one field; on a design with no open
+  increment no reply holds it; and no refusal and no read ever does. Three writes in a row that touch no open
+  increment are asked once, on the third, and no later write is asked until one has touched an open increment
+  (section 11; designed 2026-12-16, built with the third step of the increment "increments have teeth").
 
 ## 11. What flo2-core adds to reflow2 0.105.0's tools
 
@@ -373,6 +400,10 @@ otherwise, or a field that says what flo2-core did differently on one answer (`i
 the like); those stay in section 8. An addition is held to rule 8, and this section is where each one is listed and
 set out whole.
 
+Designed on 2026-12-16, with the third step of the same increment: the first addition that is on every write, an
+argument every tool that writes takes (`working_on`) and a field every write's reply holds (`increment`). It is
+set out at the end of this section and was built with that step, on 2026-12-16.
+
 ### How an addition is held
 
 | What is added | Where it is kept | What holds it |
@@ -380,6 +411,8 @@ set out whole.
 | An argument | one table in `tools`, beside the table of edited words, each row a tool, an argument and the argument's published description. It is laid over reflow2's captured list when the list is read, so the captured list stays as captured ([detailed design 11](../detailed-design/11-tools.md), section 3) | the argument check accepts it and checks what is sent for it, because the check reads the same entry a client is shown (rule 2). `describe_schema` asked about the tool shows it, in its brief form with the words cut to their first sentence as every argument's are, and so does `find_tools` once it is served. A test holds that each row names an argument reflow2's entry does not hold, under that name or as another's alias, that it is optional, and that nothing else in the entry moved |
 | A reply field | one list beside the tests, each row a tool and a field of its reply | a test that sets flo2-core's reply of that tool beside one reflow2 gave takes the listed fields off first, and so does a comparison script that compares the tool; one that did not would fail on the field. A test holds that no reply reflow2 gave for that tool holds a field of that name, so taking it off hides nothing reflow2 answers |
 | A refusal | with the code that makes it | it is reached only by a call that sends an added argument. Its words are flo2-core's own, and say that nothing was written |
+| An argument on every write | one row of a second table in `tools`, beside the first: the argument and its published description, and no tool. It is laid over the entry of every tool whose mark says it writes, after the first table ([detailed design 11](../detailed-design/11-tools.md), section 3) | the argument check accepts it and checks what is sent for it, on every tool that writes, as it does for a row of the first table. A test holds that every tool that writes shows it with the one description, that no tool that reads shows it, that no entry of reflow2's holds an argument or an alias of that name, that it is optional, and that nothing else in any entry moved |
+| A reply field on every write | one row of a second list in the same file beside the tests: the field and why it is there, and no tool. `callpath` puts the field on in one stage of its own, after the write's commit ([detailed design 12](../detailed-design/12-callpath.md), stage 12), so no handler writes it | a test holds that the reply of each tool that writes, made through the call path, is the reply made with that stage left out and the one field more, so the stage changes nothing a handler answered. A test holds that no reply reflow2 gave, for any tool, holds a top field of that name. A comparison script that asks the program itself reads the list and takes the field off every reply before it compares |
 
 The description of an added argument ends with one fixed sentence, so a client can tell it from reflow2's:
 "flo2-core's own: reflow2 0.105.0 does not take it."
@@ -391,11 +424,28 @@ is served; and the worked example below is called by a test, which fails when th
 written here in any field (`crates/tools/tests/plan_epoch_steps.rs`). So this section and the code cannot come to
 differ without a test saying so.
 
+The tests in `crates/tools/tests/` that set flo2-core's answers beside the ones captured from reflow2 call each
+handler as the call path calls it, and not through the call path: `tools` may not use `callpath` (the module
+list). A field the call path adds is therefore never in the replies they compare, and they stay as they are,
+whichever increments the captured designs hold. What goes through the call path is `host`'s tests, the program
+over its input and output, and the one comparison script that starts the program (`tools/compare-served.py`).
+
 ### The additions
 
 | Tool | Added argument | Added reply field | What it does | Since |
 |---|---|---|---|---|
 | `plan_epoch` | `steps` | `plan` | the increment's steps are given as records of the design, each is scheduled for the increment in the same call, the needs between them are drawn, and the reply says what the increment holds and its longest chain of needs | 2026-12-16, increment "increments have teeth", step 2 |
+
+### The additions on every write
+
+One row for each argument that every tool that writes takes and each field that every write's reply holds. No row
+names a tool: the 52 of the 74 whose entry is not marked as reading take the argument, and their replies hold the
+field. The program serves 66 of the 74 today, and 49 of those write. The test that reads the table above reads
+this one too, against the second table in `tools` and the second list beside the tests, either way.
+
+| Added argument | Added reply field | What it does | Since |
+|---|---|---|---|
+| `working_on` | `increment` | a session says which open increment it is working on, or leaves it to be worked out; every write's reply says which increment is current and whether the write touched it, and after three writes in a row that touched no open increment it asks once what to do | designed 2026-12-16, increment "increments have teeth", step 3; built with that step |
 
 ### `plan_epoch`: the argument `steps`
 
@@ -629,3 +679,357 @@ The two requirements and the two settled points of section 9 are the owner's. Th
 6. **The critical path is counted in steps**, since the design holds no duration for one.
 7. **A schedule link drawn here carries no `recorded_at`**, as a `schedule_for` item sent without one carries none.
 8. **The tool's own description stays reflow2's.** The argument's description says what `steps` does.
+
+### Every write: the argument `working_on`
+
+Designed on 2026-12-16, with the third step of the increment "increments have teeth", and built with that step.
+Optional, on every tool that writes. Its published description, word for word, the same on each. It is short
+because every client's tool list holds it 52 times; what it does not say is said here:
+
+```json
+"working_on": {
+  "default": null,
+  "description": "THE INCREMENT THIS SESSION IS WORKING ON: an open DesignEpoch's id, kept for its later writes; empty clears it. flo2-core's own: reflow2 0.105.0 does not take it.",
+  "type": ["string", "null"]
+}
+```
+
+| Sent | What it does |
+|---|---|
+| left out, or null | nothing is said on this call: what the session said before holds, and with nothing said the current increment is worked out |
+| an id that names an open increment (a DesignEpoch whose `status` reads `planned`) | the session is working on that increment from this call on, on this design, whatever the increment holds. Spaces around the id are not part of it |
+| an id that names no increment, or an increment that is not open | it is not taken: the write is made as sent, the session is as it was, and the reply's `increment` says why in `not_taken` |
+| empty, or spaces only | what the session said is cleared, and from this call on the current increment is worked out again |
+
+- **It is one of `callpath`'s general arguments, as `echo` is.** Stage 2 takes it out by its name once the
+  arguments have been checked, so no handler sees it and no tool's own arguments change. Stage 3 never sees it, so
+  it is not cleaned: an id that holds a hidden character names no increment, and is not taken.
+- **No write is refused because of it.** A wrong id is said in the reply, never refused. The one refusal an
+  argument of this name can meet is the argument check's, for a value that is neither text nor null, as for any
+  argument that does not fit its published description (rule 2).
+- **The refusal of an argument a tool does not take names it.** That refusal lists every argument the tool
+  takes, so for a tool that writes the list holds `working_on`, at its place in the order, where reflow2's list
+  for the same call does not. It is the one place the argument shows in words reflow2 also says, on every design,
+  with an open increment or without. The tests that set such a refusal beside reflow2's say reflow2's list as
+  flo2-core says it, from the table of what is added (found while building, 2026-12-16).
+- **The session takes it only when the call is answered with a reply.** A call that is refused, at any stage,
+  leaves the session as it was, and a refusal says nothing of the increment.
+- **It is said to the session, and nothing is written for it**: no record, no property, no link, nothing in an
+  export. The session is the connection ([interface 9](09-a-session.md)). Over stdio that is from the client's
+  opening of the connection until the connection ends. Through a hub one connection holds what it said for each
+  design apart. A call made from the shell with `--call` is a session of one call: what it says holds for that
+  call. When the connection ends, what was said is gone, and the next session starts from the increment the
+  design works out.
+- **flo2-core takes what the call says.** Whether the person named the increment, or the agent proposed it and
+  the person confirmed, happens before the call and is not something the program can tell.
+
+### Every write: the reply field `increment`
+
+Designed on 2026-12-16, with the same step, and built with it. One object, on every write's reply.
+
+**When it is there.** On the reply of every tool that writes, when the call is answered with a reply and the
+design holds an open increment: a DesignEpoch whose `status` reads `planned`. A check-only call and a write that
+changed nothing hold it too. A refusal never holds it, in either shape, and a read's reply never does. On a design
+that holds no open increment it is absent, and nothing is counted or asked: epochs that arrived or were closed
+are not increments to work on. The one exception is a reply that has something to say about `working_on` on such
+a design (`not_taken` or `no_longer`, below), which holds the field that once.
+
+`callpath` puts it on in a stage of its own, after the write's commit and after the receipt
+([detailed design 12](../detailed-design/12-callpath.md), stage 12): a receipt leaves it whole, `echo` does not
+change it, and it is not counted in the size `budget_chars` holds a reply to. It is about 130 characters and the
+increment's id as a rule, and about 390 and three times the id on the one reply that asks.
+
+| In `increment` | What it holds |
+|---|---|
+| `epoch_id` | the current increment's id |
+| `name` | its name, cut to 76 characters as `loop_status` cuts it where it lists the open increments; `name_cut`, true, is beside it only when it was cut |
+| `by` | `worked_out` when the design worked it out; `session` when the session said it with `working_on` |
+| `touched` | true when this write touched the current increment; false when it did not, or when it changed nothing; null on `import_graph` and on a write of more than 10,000 changes, whose changes are not read (below) |
+| `also_touched` | present only when it is not empty: the other open increments this write touched, by id, in order of id. Never present when `touched` is null |
+| `ask` | present only on the one reply that asks: the sentence below |
+| `not_taken` | present only when this call sent a `working_on` that was not taken: one sentence saying why |
+| `no_longer` | present only on the one reply after the increment the session said stopped being open: one sentence saying so. When the session's own call is what closed it or marked it arrived, that reply is this call's own |
+| `none_because` | present only when no increment is current: one sentence saying why. `epoch_id`, `name` and `by` are then absent, and `touched` is false |
+| `not_read` | present only when the reading failed after the write was made: one sentence with the failure. The field then holds nothing else but `touched`, which is null; the write stands, and the count is left as it was |
+
+**The current increment.** It is worked out after the write's commit, from the design as it then stands. That is
+the design as the write left it, unless another session's write was committed in the same moment:
+
+1. **What the session said**, when it has said one and that increment still reads `planned`: `by` is `session`.
+   It is taken as said, whether it holds steps or not and whether any of them is unfinished.
+2. **Otherwise the first open increment in the line that still has unfinished work**: `by` is `worked_out`.
+   The line is set out below. Unfinished work is `checks`' one reading of delivery, the reading
+   `close_increment` asks an answer for and `arrival_delta` calls `outstanding`: an item still scheduled for the
+   increment that is not delivered and is not a withdrawn question.
+3. **No increment**, when no open one has unfinished work: the field holds `none_because`, and nothing is counted
+   or asked.
+
+**The line** is the one the design draws with PRECEDES (the owner's word, 2026-12-16: an increment made last
+week may come before one made a month ago, so the order of making does not say which comes first):
+
+1. An open increment comes before another when a chain of PRECEDES links leads from it to the other, through any
+   epochs, open or not.
+2. Where PRECEDES does not order two, the one with the lower `sequence` comes first, and one with no `sequence`
+   comes after those that have one.
+3. Where that does not order them either, they stand in the order `loop_status` lists the open increments in:
+   oldest first by the time the store recorded each one's making, one with no such time before every one that
+   has one, then by id.
+
+It has one answer for one design. The increments are placed one at a time: each time, among those not yet
+placed that no other unplaced open increment comes before by rule 1, the first by rules 2 and 3 is taken. If
+PRECEDES runs in a circle among what is left, what is left is placed by rules 2 and 3, and nothing is refused.
+`loop_status` and `graph_report` go on listing the open increments in their own order, which is reflow2's reply:
+only the working-out of the current increment uses the line.
+
+| The design | The field |
+|---|---|
+| holds no DesignEpoch, or none that reads `planned` | absent |
+| holds open increments, and the first in the line holds no steps, or only steps that are delivered or withdrawn | that increment is passed over: the current one is the first that has unfinished work |
+| holds open increments, and none has unfinished work | present, with `none_because` and `touched` false; `also_touched` still names the open increments the write touched |
+| the session said an increment that is still open | that increment, whatever it holds |
+| the session said an increment that has since been closed, has arrived or is gone | the reply says so once in `no_longer`, what the session said is cleared, and the current increment is worked out |
+
+Two things follow from the reading of delivery as it stands, and are not new here. A scheduled Verification or
+Decision is never read as delivered, so an increment that holds one has unfinished work until the item is taken
+off its schedule or the increment is closed or arrives. Taking an item off a schedule is refused, as before, until
+the increment's plan has been put on record (`snapshot_before_change`). And an increment whose work is all
+delivered and that was never marked arrived stays open and is passed over; `loop_status` lists it as done but not
+closed.
+
+**What a write touches.** It is read from the list of changes of the write's own commit
+([interface 5](05-list-of-changes.md)): every record the write created, changed or deleted, and both ends of
+every link it created, changed or deleted. No handler says what it touched, so a tool served later is read the
+same way. A write touches an open increment when one of those ids is:
+
+- the increment's own record;
+- an item scheduled for the increment: a SCHEDULED_FOR link runs from it to the increment;
+- a file that realizes an item scheduled for it (REALIZES), or a check that verifies one (VERIFIES);
+- a capability that satisfies a requirement scheduled for it (SATISFIES), or a file that realizes or a check
+  that verifies such a capability.
+
+The last two are the records that deliver a scheduled item, as `checks` reads delivery: a capability is delivered
+by the file that realizes it and the check that verifies it, and a requirement by the capabilities that satisfy
+it. They hold every record `loop_status` already reads as moving an open increment (its `changes_since_it_moved`
+counts the recorded changes since one named anything scheduled for the increment, or something that delivers it),
+and the checks beside the files; a test holds that whatever is read as moving an increment there is read as
+touching it here. Two links the reading of delivery also follows are not followed here: the part a capability is
+allocated to, and the requirements a requirement was split into. A write to one of those touches the increment
+only when the record is itself scheduled, or when the write draws its link to a record that is.
+
+A record the write deleted is read by the links the list says went with it. A schedule link that was taken off
+has the increment as one of its ends, so taking an item off an increment's schedule touches that increment.
+"Open" is open once the write is done: a write that closes an increment or marks it arrived is read by the next
+row of the table below, not by this list.
+
+**The count, and the one ask.** For each design, the session counts the writes in a row that touched no open
+increment while one increment was current. On the third, the reply holds `ask`, once.
+
+| The call | What it does to the count |
+|---|---|
+| a write that changed the design and touched an open increment, the current one or another | back to none, and the ask may be put again |
+| a write that changed any DesignEpoch record, whatever its status once the write is done: an increment planned, closed, reopened, marked arrived or deleted | the same: back to none. Closing the current increment is one of the four answers to the ask, and it leaves that increment no longer open, so it is read by the record written and not by what is open. An epoch a tool makes on its own account is a DesignEpoch record like any other, so it does the same, once each: the epoch `genesis` starts a design with, and the epoch earlier versions are kept at, made by the first write that keeps one (as built, 2026-12-16) |
+| a write that changed the design, touched no open increment and changed no DesignEpoch record, while an increment is current | one more. When that makes three, and the ask has not been put since the count was last at none, the reply holds `ask` |
+| a write that changed nothing (its commit holds no change), and a check-only call | not counted, and nothing is reset; `touched` is false |
+| a refusal, and a read | not counted: neither holds the field |
+| a write while no increment is current | not counted, and the count goes back to none |
+| a write after which the current increment is another than at the last counted write: the session said one or cleared it, or the earlier one was closed, arrived or was finished | the count starts again from none for that increment, and then this write is counted as above |
+| `import_graph`, and any write whose list of changes holds more than 10,000 entries | not counted, and the count goes back to none. The list is not read: an import's commit is `exchange`'s own and its receipt does not reach `callpath`, and 10,000 entries is the size past which `graph` hands its own consumers "everything may have changed" in place of a list (interface 5). `touched` is null |
+
+Once the ask has been put, later writes outside every open increment hold the field without it. It is put again
+only after a write has brought the count back to none and three more in a row have then touched no open
+increment. The count is the session's: it is kept for the connection and for each design apart, another session
+on the same design has its own, and it ends with the connection (interface 9).
+
+**The sentences**, each the whole value of its field. In `ask`:
+
+```text
+The last three writes touched no open increment: should the work go back to '{epoch}' (arrival_delta lists what it still owes), be added to it (plan_epoch with `steps`), start another increment (plan_epoch), or should '{epoch}' be set aside (close_increment)?
+```
+
+`{epoch}` is the current increment's id. Each of the four answers names the served tool that does it, and a test
+holds that the sentence names no tool that is not served (rule 7). An answer needs no call of its own to stop the
+asking: the next write that touches an open increment, or plans or closes one, is the answer.
+
+In `not_taken`, for an id no DesignEpoch holds, and for one that is not open (`{status}` is `arrived` for an
+epoch that states none, as it is read everywhere):
+
+```text
+`working_on` was not taken, and the rest of the call was carried out as sent: '{id}' names no increment of this design.
+`working_on` was not taken, and the rest of the call was carried out as sent: '{id}' reads `{status}`, and only an open increment (`planned`) is worked on.
+```
+
+In `no_longer`, for an increment that is gone, and for one that is no longer open:
+
+```text
+'{id}', which this session said it was working on, is no longer in the design, so the current increment is worked out again.
+'{id}', which this session said it was working on, reads `{status}` now, so the current increment is worked out again.
+```
+
+In `none_because`, on a design whose open increments hold no unfinished work, and on one with no open increment
+(said only beside `not_taken` or `no_longer`, since the field is otherwise absent there):
+
+```text
+No increment is current, because none of the {n} open increment(s) holds unfinished work: give one its steps (plan_epoch with `steps`), or say which one this session is on (`working_on`).
+No increment is current, because this design holds no open increment: plan one with plan_epoch.
+```
+
+In `not_read`:
+
+```text
+The call was carried out, and the increment could not be read after it: {failure}.
+```
+
+**A worked example.** The design is the one the worked example of `plan_epoch` left: `epoch:first-write` is open
+and holds four steps, none delivered, and the design holds no other increment. One session makes five writes and
+says nothing with `working_on`. Each entry is a call and the `increment` its reply holds; the rest of each reply
+is the tool's own.
+
+```json
+[
+  {
+    "tool": "add_requirement",
+    "arguments": {"id": "req:an-export-is-signed", "name": "An export is signed",
+                  "statement": "Every export file carries the signature of the program that wrote it."},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": false}
+  },
+  {
+    "tool": "add_requirement",
+    "arguments": {"id": "req:a-report-is-dated", "name": "A report is dated",
+                  "statement": "Each report names the day it was made."},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": false}
+  },
+  {
+    "tool": "add_capability",
+    "arguments": {"id": "cap:exports-are-signed", "name": "Exports are signed",
+                  "description": "Signs an export file as it is written.",
+                  "satisfies": "req:an-export-is-signed"},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": false,
+                  "ask": "The last three writes touched no open increment: should the work go back to 'epoch:first-write' (arrival_delta lists what it still owes), be added to it (plan_epoch with `steps`), start another increment (plan_epoch), or should 'epoch:first-write' be set aside (close_increment)?"}
+  },
+  {
+    "tool": "add_requirement",
+    "arguments": {"id": "req:a-name-is-unique", "name": "A name is unique",
+                  "statement": "No two records of one type share a name."},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": false}
+  },
+  {
+    "tool": "plan_epoch",
+    "arguments": {"id": "epoch:first-write", "steps": [{"item_id": "req:an-export-is-signed"}]},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": true}
+  }
+]
+```
+
+The first three writes touch nothing scheduled for the increment, and the third is asked. The fourth is outside
+it too and is not asked again. The fifth takes the second answer: it schedules the new requirement for the
+increment, so it draws a link that ends at the increment's own record, and the count is back to none. Three more
+writes in a row outside every open increment would be asked once more.
+
+A second session on the same design, after those five writes. Its first call plans a second increment with no
+steps; its second says the session is working on that one; its third names an increment the design does not
+hold; its fourth clears what the session said.
+
+```json
+[
+  {
+    "tool": "plan_epoch",
+    "arguments": {"id": "epoch:second", "name": "Search", "epoch_type": "milestone", "sequence": 40},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": false, "also_touched": ["epoch:second"]}
+  },
+  {
+    "tool": "add_requirement",
+    "arguments": {"id": "req:an-answer-comes-within-a-second", "name": "An answer comes within a second",
+                  "statement": "A read is answered within one second on the largest design.",
+                  "working_on": "epoch:second"},
+    "increment": {"epoch_id": "epoch:second", "name": "Search", "by": "session", "touched": false}
+  },
+  {
+    "tool": "add_requirement",
+    "arguments": {"id": "req:a-failed-write-leaves-nothing", "name": "A failed write leaves nothing",
+                  "statement": "A write that fails halfway changes no record.",
+                  "working_on": "epoch:nowhere"},
+    "increment": {"epoch_id": "epoch:second", "name": "Search", "by": "session", "touched": false,
+                  "not_taken": "`working_on` was not taken, and the rest of the call was carried out as sent: 'epoch:nowhere' names no increment of this design."}
+  },
+  {
+    "tool": "plan_epoch",
+    "arguments": {"id": "epoch:second", "steps": [{"item_id": "req:an-answer-comes-within-a-second"}],
+                  "working_on": ""},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": false, "also_touched": ["epoch:second"]}
+  }
+]
+```
+
+`epoch:second` holds no steps when it is planned, so the increment worked out stays `epoch:first-write`. It
+would stay so with steps too: no PRECEDES link orders the two, and `epoch:first-write` has the lower `sequence`,
+30 against 40, so it is first in the line while it has unfinished work. The write is said to have touched the
+other open increment. The
+session's word then holds through the third write, whose wrong id changes nothing. Once it is cleared, the
+current increment is worked out again. No reply here asks: the first and the fourth write touch an open
+increment, and the current increment changes at the second and at the fourth, so no count reaches three.
+
+### Choices made in designing the current increment, each open to the owner's objection
+
+The requirement and the points settled on 2026-12-16 (section 9) are the owner's. These are the designer's, made
+the same day so that the step could be designed whole, and each can be changed by a word:
+
+1. **An increment is one that is open.** The field is absent on a design whose epochs have all arrived or been
+   closed, as on a design with none: there is nothing there to work on or to go back to.
+2. **When open increments are there and none has unfinished work, the field is present and says so**
+   (`none_because`), and nothing is counted or asked. An open increment with no steps is passed over, not made
+   current.
+3. **The line is the owner's, changed on his word of 2026-12-16**: PRECEDES first, through any epochs; then
+   `sequence`, one with none last; then the order the open increments are listed in, by when each was made and
+   then by id. It was first designed as that last order alone, which named the wrong increment current on a
+   design whose later increments were made first. The designer's part is what the word left open: an increment
+   with no `sequence` comes after those that have one; a circle of PRECEDES is not refused, and what is in it
+   is placed by `sequence` and making; and the lists of `loop_status` and `graph_report` keep their order.
+4. **The argument is `working_on`; empty clears it and null says nothing.** A null is read as "not given" for
+   every argument flo2-core adds ([detailed design 11](../detailed-design/11-tools.md), section 3), so it could
+   not also mean "clear".
+5. **A wrong id is not taken and the session stays as it was**; the reply says why. An increment the session
+   said that later stops being open is dropped from the session, and the reply says so once.
+6. **What the session says is taken as said**, even for an open increment with no steps or with nothing
+   unfinished.
+7. **Touching follows the records that deliver a scheduled item, not the schedule link alone**: a file that
+   realizes it, a check that verifies it, a capability that satisfies a scheduled requirement, and that
+   capability's files and checks. Without them, a session that registers the files of a scheduled capability,
+   or records that its checks passed, writes only the file's or the check's record, and would be asked whether
+   it had left the increment it is building. It costs four narrow asks for the links out of each id a write
+   names, where the schedule link alone would cost one; two more for each record a written file realizes or a
+   written check verifies; and one more for each requirement a capability satisfies, the written one or one
+   reached that way. Two narrower readings are there to choose: the schedule link alone, or what `loop_status`
+   reads as moving an increment, which is the same without the checks.
+8. **The count is of writes outside every open increment, not outside the current one.** A write that touches
+   another open increment is said in `also_touched` and is not drift.
+9. **A write that changed nothing, and a check-only call, hold the field and are not counted.** A write of any
+   DesignEpoch record brings the count back to none, whatever the record's status after it. When the current
+   increment changes, the count starts again.
+10. **The number is three, and it is fixed**: no argument and no setting changes it.
+11. **`import_graph` holds the field with `touched` null** and is not counted, and so does a write of more than
+    10,000 changes: past that size the list is not read, so the reading after a write is bounded by a number
+    `graph` already uses for the same purpose.
+12. **A session is a connection, as interface 9 has it, and not a seat.** Agents that share one connection share
+    what it said. A client that makes each call on its own connection is told the current increment on every
+    write and is never asked. The count does not follow the caller's seat, as the hints held back do: that
+    would be a table in the running program, and the count is the session's. So hosted, where the gateway names
+    a seat (build 7 of 8), a caller is asked only while its connection lasts.
+13. **The ask is one sentence with the four answers and a tool for each**, and it says nothing of having been
+    asked once.
+14. **The field's name is `increment`**, its place is a stage of the call path, and it is outside the size
+    `budget_chars` holds.
+15. **The description is 162 characters, on each of the 52 tools that write**, cut from 359 on the owner's
+    word of 2026-12-16 that every client's tool list pays for it: it says what the argument is and how it is
+    cleared, and the rest is in this section. Counted in the list as served, the argument adds 12,168 bytes,
+    234 to each of the 52 entries; a test of `tools` holds the number. Measured when it was built: the list a
+    client is sent today, with 49 tools that write among the 66 served, is 11,466 bytes larger, and a test of
+    `host` holds that number too.
+16. **When the increment cannot be read after a write, the write stands and the reply says so** (`not_read`):
+    the reading is never a reason for a write to fail.

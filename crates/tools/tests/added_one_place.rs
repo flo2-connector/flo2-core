@@ -6,16 +6,21 @@
 //! without being named where a client's reader looks, and a comparison with reflow2 sets aside the added fields
 //! and nothing else. The tests of `tools::list` hold the argument's side: that reflow2 reads no argument of that
 //! name, that it is optional, and that nothing else in the tool's entry moved.
+//!
+//! What is added on every write is kept the same way, in a second place of each kind: an argument is a row of
+//! `tools::list::ADDED_ON_EVERY_WRITE`, a reply field is a row of the list `on_every_write` of the same
+//! `shared/added.json`, and the table "The additions on every write" names exactly those rows. Neither names a
+//! tool: the argument is on every tool that writes, and `callpath` puts the field on every write's reply.
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use serde_json::{Value, json};
-use tools::list::{ADDED, ADDED_MARK, captured, captured_entry};
+use tools::list::{ADDED, ADDED_MARK, ADDED_ON_EVERY_WRITE, Access, captured, captured_entry};
 
 #[path = "shared/added.rs"]
 mod added;
-use added::{added_fields, without_added};
+use added::{added_fields, added_on_every_write, without_added};
 
 fn repository() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -63,6 +68,29 @@ fn the_additions() -> Vec<(String, Vec<String>, Vec<String>)> {
         rows.push((tool[0].clone(), names_in(cells[2]), names_in(cells[3])));
     }
     rows
+}
+
+/// The table "The additions on every write": the arguments its rows name and the reply fields they name. No row
+/// names a tool.
+fn the_additions_on_every_write() -> (BTreeSet<String>, BTreeSet<String>) {
+    let document = interface_10();
+    let (mut arguments, mut fields) = (BTreeSet::new(), BTreeSet::new());
+    let mut rows = 0;
+    for line in under(&document, "### The additions on every write").lines() {
+        let cells: Vec<&str> = line.split('|').map(str::trim).collect();
+        // A row of the table: an empty cell before the first bar, four cells, an empty one after the last.
+        if cells.len() != 6 || cells[1] == "Added argument" || cells[1].starts_with("---") {
+            continue;
+        }
+        rows += 1;
+        arguments.extend(names_in(cells[1]));
+        fields.extend(names_in(cells[2]));
+    }
+    assert!(
+        rows > 0,
+        "the table \"The additions on every write\" has no row"
+    );
+    (arguments, fields)
 }
 
 /// Every call reflow2 answered that a file under `captured/` holds: the tool, and the reply.
@@ -233,6 +261,142 @@ fn the_interface_shows_each_added_argument_as_a_client_is_shown_it() {
         );
         assert_eq!(shown.as_object().unwrap().len(), 1, "{heading}");
     }
+}
+
+#[test]
+fn the_interface_names_exactly_what_is_added_on_every_write() {
+    let (named_arguments, named_fields) = the_additions_on_every_write();
+    let arguments: BTreeSet<String> = ADDED_ON_EVERY_WRITE
+        .iter()
+        .map(|(argument, _)| argument.to_string())
+        .collect();
+    let kept = added_on_every_write();
+    let fields: BTreeSet<String> = kept.iter().map(|(field, _)| field.clone()).collect();
+    assert_eq!(
+        named_arguments, arguments,
+        "interface 10, section 11, \"The additions on every write\" (left) and tools::list::ADDED_ON_EVERY_WRITE \
+         (right) name different arguments"
+    );
+    assert_eq!(
+        named_fields, fields,
+        "interface 10, section 11, \"The additions on every write\" (left) and the list `on_every_write` of \
+         shared/added.json (right) name different fields"
+    );
+    // The names the code goes by are the ones kept: the argument stage 2 takes out, and the field stage 12 puts on.
+    assert!(arguments.contains(tools::increment::ARGUMENT));
+    assert!(fields.contains(tools::increment::FIELD));
+    assert_eq!(fields.len(), kept.len(), "a field has one row");
+    for (field, why) in &kept {
+        assert!(!field.is_empty() && !why.is_empty());
+        assert!(
+            !added_fields()
+                .iter()
+                .any(|(_, of_a_tool, _)| of_a_tool == field),
+            "`{field}` is in both lists of shared/added.json"
+        );
+    }
+}
+
+#[test]
+fn the_interface_shows_each_argument_added_on_every_write_as_every_writing_tool_serves_it() {
+    let document = interface_10();
+    for (argument, _) in ADDED_ON_EVERY_WRITE {
+        let heading = format!("### Every write: the argument `{argument}`");
+        let part = under(&document, &heading);
+        let block = part
+            .split("```json\n")
+            .nth(1)
+            .and_then(|rest| rest.split("\n```").next())
+            .unwrap_or_else(|| panic!("{heading}: no description is given"));
+        let shown: Value = serde_json::from_str(&format!("{{{block}}}"))
+            .unwrap_or_else(|e| panic!("{heading}: the description is not JSON: {e}"));
+        assert_eq!(shown.as_object().unwrap().len(), 1, "{heading}");
+        assert!(
+            shown[*argument]["description"]
+                .as_str()
+                .is_some_and(|words| words.ends_with(ADDED_MARK)),
+            "{heading}: the words do not end with the sentence that marks an added argument"
+        );
+        let mut writing = 0;
+        for entry in captured() {
+            let served = entry.as_served();
+            let as_served = &served["inputSchema"]["properties"][*argument];
+            if entry.access() == Access::Writes {
+                writing += 1;
+                assert_eq!(
+                    &shown[*argument], as_served,
+                    "{heading}: the interface (left) and what `{}` serves (right) differ",
+                    entry.name
+                );
+            } else {
+                assert!(
+                    as_served.is_null(),
+                    "`{}` reads and serves `{argument}`",
+                    entry.name
+                );
+            }
+        }
+        assert_eq!(writing, 52, "the tools that write");
+    }
+}
+
+#[test]
+fn no_reply_reflow2_gave_for_any_tool_holds_a_field_added_on_every_write() {
+    let replies = captured_replies();
+    assert!(
+        replies.len() > 500,
+        "tests/captured/ holds {} replies",
+        replies.len()
+    );
+    let kept = added_on_every_write();
+    assert!(!kept.is_empty());
+    for (field, _) in &kept {
+        for (tool, reply, file) in &replies {
+            assert!(
+                reply.get(field).is_none(),
+                "{file}: a reply reflow2 gave for {tool} holds `{field}` at its top, so taking it off every \
+                 write's reply would hide what reflow2 answers"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_compare_script_that_starts_the_program_reads_what_is_added_on_every_write() {
+    let folder = repository().join("tools");
+    let mut starts_it = 0;
+    for entry in std::fs::read_dir(&folder).expect("the repository holds tools/") {
+        let path = entry.unwrap().path();
+        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        if !(name.starts_with("compare-") && name.ends_with(".py")) {
+            continue;
+        }
+        let text = std::fs::read_to_string(&path).unwrap();
+        for (field, _) in added_on_every_write() {
+            let names_the_field = [format!("\"{field}\""), format!("'{field}'")]
+                .iter()
+                .any(|quoted| text.contains(quoted));
+            assert!(
+                !names_the_field,
+                "{name} names the field `{field}` itself: a field added on every write is read from \
+                 crates/tools/tests/shared/added.json"
+            );
+        }
+        // A script that starts flo2-core names the flag that says where its store is; the others ask an example
+        // built from `tools`, which does not go through the call path.
+        if text.contains("--graph-path") {
+            starts_it += 1;
+            assert!(
+                text.contains("added.json") && text.contains("on_every_write"),
+                "{name} starts the program, whose every write's reply may hold a field flo2-core adds, and does \
+                 not read the list `on_every_write` of crates/tools/tests/shared/added.json"
+            );
+        }
+    }
+    assert_eq!(
+        starts_it, 1,
+        "one comparison script started the program when this test was written (tools/compare-served.py)"
+    );
 }
 
 #[test]

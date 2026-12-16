@@ -21,6 +21,7 @@ use std::collections::BTreeSet;
 
 use graph::Reader;
 use kinds::common::keep_prior::snapshots_of;
+use kinds::common::resolve::first_type_holding;
 use kinds::epoch::close::Unfinished;
 use kinds::epoch::is_closed_status;
 use kinds::typed_links::schedule::{Plan, live_plan, snapshot_plan};
@@ -344,4 +345,26 @@ pub fn unfinished_items(view: &dyn Reader, epoch_id: &str) -> Result<Unfinished,
         }
     }
     Ok(unfinished)
+}
+
+/// Whether anything scheduled for the increment `epoch_id` is unfinished: [`unfinished_items`]' reading of each
+/// item, one schedule link at a time, stopped at the first item it would list. The links are read as they come and
+/// not gathered into the plan first, so an increment whose first link is unfinished work costs that one item's
+/// reading, however much is scheduled for it; one with nothing unfinished is read whole. Asked for each increment
+/// in the line when the current one is worked out after a write, which needs only whether there is one (detailed
+/// design 7, "The current increment, and what a write touched").
+pub(crate) fn any_unfinished(view: &dyn Reader, epoch_id: &str) -> Result<bool, ChecksError> {
+    for link in view.links_in(epoch_id, Some(names::link::SCHEDULED_FOR))? {
+        let item = link?.from;
+        // A link from an id no record holds is passed over, as the plan passes it over.
+        let Some(item_type) = first_type_holding(view, &item)? else {
+            continue;
+        };
+        // The claim's modality is not part of an item's outcome.
+        match scheduled_item(view, epoch_id, &item_type, &item, "")?.outcome {
+            ScheduleOutcome::Delivered | ScheduleOutcome::Discontinued => {}
+            _ => return Ok(true),
+        }
+    }
+    Ok(false)
 }

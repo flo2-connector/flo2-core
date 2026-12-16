@@ -8,6 +8,7 @@ pub mod closure;
 pub mod doubt;
 pub mod gaps;
 pub mod graph_report;
+pub mod increment;
 pub mod loop_status;
 pub mod propagate;
 pub mod questions;
