@@ -6,7 +6,7 @@
 
 use std::collections::BTreeSet;
 
-use graph::{Change, ChangeList, GraphError, Reader as _, Value, View};
+use graph::{Change, ChangeList, GraphError, Reader, Value};
 
 /// What withdraws a record, as `kinds`' decision unit defines it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -21,8 +21,8 @@ pub struct Withdrawn {
 }
 
 impl Withdrawn {
-    /// The whole set, from `view`.
-    pub(crate) fn build(&self, view: &View) -> Result<BTreeSet<String>, GraphError> {
+    /// The whole set, from `view`. Any reader serves: a view, a batch, or a stand-in in a test.
+    pub(crate) fn build(&self, view: &dyn Reader) -> Result<BTreeSet<String>, GraphError> {
         let mut set = BTreeSet::new();
         for record in view.records_of_type(&self.by_type)? {
             let record = record?;
@@ -36,12 +36,12 @@ impl Withdrawn {
     }
 
     /// The set as of `after`, from the set before and the commit's list: each record an entry may have changed
-    /// the standing of is looked at again.
+    /// the standing of is looked at again, through any reader of the design after the commit.
     pub(crate) fn forward(
         &self,
         before: &BTreeSet<String>,
         list: &ChangeList,
-        after: &View,
+        after: &dyn Reader,
     ) -> Result<BTreeSet<String>, GraphError> {
         let mut again = BTreeSet::new();
         for entry in &list.entries {
@@ -81,7 +81,7 @@ impl Withdrawn {
         record.properties.get(&self.property) == Some(&Value::String(self.value.clone()))
     }
 
-    fn is_withdrawn_in(&self, view: &View, id: &str) -> Result<bool, GraphError> {
+    fn is_withdrawn_in(&self, view: &dyn Reader, id: &str) -> Result<bool, GraphError> {
         for link in view.links_in(id, Some(&self.link_type))? {
             let link = link?;
             if let Some(by) = view.record(&self.by_type, &link.from)?
@@ -99,11 +99,81 @@ mod tests {
     use std::sync::Arc;
     use std::time::Duration;
 
-    use graph::{Design, Expect, Properties, WriterFacts};
+    use graph::stand_in::StandInReader;
+    use graph::{CommitNumber, Design, Expect, Properties, ReadKind, WriterFacts};
 
     use crate::{Definitions, NetworkDefinition, Views};
 
     use super::*;
+
+    /// A stand-in design before a commit: `dec:drop` and `dec:both` are accepted and `dec:maybe` is proposed.
+    /// `req:old` is withdrawn twice over, `req:other` and `req:gone` once, and `req:kept` by nothing accepted.
+    fn before() -> StandInReader {
+        StandInReader::new()
+            .with_record("Decision", "dec:drop", decision("accepted"))
+            .with_record("Decision", "dec:both", decision("accepted"))
+            .with_record("Decision", "dec:maybe", decision("proposed"))
+            .with_record("Decision", "dec:gone", decision("accepted"))
+            .with_link("OBSOLETES", "dec:drop", "req:old", Properties::new())
+            .with_link("OBSOLETES", "dec:both", "req:old", Properties::new())
+            .with_link("OBSOLETES", "dec:both", "req:other", Properties::new())
+            .with_link("OBSOLETES", "dec:maybe", "req:kept", Properties::new())
+            .with_link("OBSOLETES", "dec:gone", "req:gone", Properties::new())
+            // A link of another type from an accepted decision withdraws nothing.
+            .with_link("DEPENDS_ON", "dec:drop", "req:needed", Properties::new())
+    }
+
+    /// The same design after a commit, and the commit's list: `dec:maybe` was accepted; `dec:drop` no longer
+    /// withdraws `req:old`, which `dec:both` still does; `dec:both` no longer withdraws `req:other`; `dec:gone`
+    /// was deleted, its link first; and a new accepted decision withdraws `req:new`.
+    fn after() -> (StandInReader, ChangeList) {
+        let reader = StandInReader::new()
+            .with_record("Decision", "dec:drop", decision("accepted"))
+            .with_record("Decision", "dec:both", decision("accepted"))
+            .with_record("Decision", "dec:maybe", decision("accepted"))
+            .with_record("Decision", "dec:new", decision("accepted"))
+            .with_link("OBSOLETES", "dec:both", "req:old", Properties::new())
+            .with_link("OBSOLETES", "dec:maybe", "req:kept", Properties::new())
+            .with_link("OBSOLETES", "dec:new", "req:new", Properties::new())
+            .with_link("DEPENDS_ON", "dec:drop", "req:needed", Properties::new());
+        let deleted = |from: &str, to: &str| Change::LinkDeleted {
+            link_type: "OBSOLETES".into(),
+            from: from.into(),
+            to: to.into(),
+        };
+        let list = ChangeList {
+            before: CommitNumber::new(1),
+            after: CommitNumber::new(2),
+            entries: vec![
+                Change::RecordChanged {
+                    record_type: "Decision".into(),
+                    id: "dec:maybe".into(),
+                    properties: vec!["status".into()],
+                },
+                deleted("dec:drop", "req:old"),
+                deleted("dec:both", "req:other"),
+                deleted("dec:gone", "req:gone"),
+                Change::RecordDeleted {
+                    record_type: "Decision".into(),
+                    id: "dec:gone".into(),
+                },
+                Change::RecordCreated {
+                    record_type: "Decision".into(),
+                    id: "dec:new".into(),
+                },
+                Change::LinkCreated {
+                    link_type: "OBSOLETES".into(),
+                    from: "dec:new".into(),
+                    to: "req:new".into(),
+                },
+            ],
+        };
+        (reader, list)
+    }
+
+    fn set(ids: &[&str]) -> BTreeSet<String> {
+        ids.iter().map(|id| id.to_string()).collect()
+    }
 
     fn definitions() -> Definitions {
         Definitions {
@@ -199,6 +269,84 @@ mod tests {
         assert!(
             !views.is_withdrawn(&design.view(), "req:old").unwrap(),
             "moved forward on the link deleted"
+        );
+    }
+
+    #[test]
+    fn the_withdrawn_set_is_built_from_a_stand_in_design() {
+        let design = before();
+        let built = definitions().withdrawn.build(&design).unwrap();
+        assert_eq!(built, set(&["req:gone", "req:old", "req:other"]));
+        // One stream of the withdrawing type, and the links out of each accepted record of it, narrowed by the key.
+        let counter = design.counter();
+        assert_eq!(counter.get(ReadKind::RecordsOfType), 1);
+        assert_eq!(counter.get(ReadKind::LinksOut), 3);
+        assert_eq!(counter.total(), 4);
+    }
+
+    #[test]
+    fn the_withdrawn_set_moved_forward_by_a_list_equals_the_set_built_fresh_from_the_reader_after()
+    {
+        let withdrawn = definitions().withdrawn;
+        let held = withdrawn.build(&before()).unwrap();
+        let (after, list) = after();
+        let moved = withdrawn.forward(&held, &list, &after).unwrap();
+        assert_eq!(moved, set(&["req:kept", "req:new", "req:old"]));
+        // Moved forward, the withdrawing type is not read through again: only the records the list names are.
+        assert_eq!(after.counter().get(ReadKind::RecordsOfType), 0);
+        assert_eq!(moved, withdrawn.build(&after).unwrap());
+
+        // A list that names no decision and no withdrawing link reads nothing and leaves the set as it was.
+        let (after, _) = self::after();
+        let other = ChangeList {
+            before: CommitNumber::new(1),
+            after: CommitNumber::new(2),
+            entries: vec![Change::RecordCreated {
+                record_type: "Requirement".into(),
+                id: "req:new".into(),
+            }],
+        };
+        assert_eq!(withdrawn.forward(&held, &other, &after).unwrap(), held);
+        assert_eq!(after.counter().total(), 0);
+    }
+
+    #[test]
+    fn a_read_that_fails_fails_the_withdrawn_set_with_the_storage_failures_words() {
+        let withdrawn = definitions().withdrawn;
+        let words = "the disk failed under the decisions";
+        let failed = Err(GraphError::Storage(words.to_string()));
+
+        let unreadable = before().failing(ReadKind::RecordsOfType, Some("Decision"), words);
+        assert_eq!(withdrawn.build(&unreadable), failed);
+        let no_links = before().failing(ReadKind::LinksOut, Some("OBSOLETES"), words);
+        assert_eq!(withdrawn.build(&no_links), failed);
+
+        // Moved forward: the set held is not answered half moved.
+        let held = withdrawn.build(&before()).unwrap();
+        let (after, list) = after();
+        let after = after.failing(ReadKind::Record, Some("Decision"), words);
+        assert_eq!(withdrawn.forward(&held, &list, &after), failed);
+        let (after, list) = self::after();
+        let after = after.failing(ReadKind::LinksIn, Some("OBSOLETES"), words);
+        assert_eq!(withdrawn.forward(&held, &list, &after), failed);
+    }
+
+    #[test]
+    fn a_stopped_reader_ends_the_withdrawn_set_as_stopped() {
+        let withdrawn = definitions().withdrawn;
+        let design = before();
+        design.stop();
+        assert_eq!(withdrawn.build(&design), Err(GraphError::Stopped));
+        // Stopped part-way: the stream of decisions is open when the links of the first accepted one are asked for.
+        let part_way = before().stopped_from_read(2);
+        assert_eq!(withdrawn.build(&part_way), Err(GraphError::Stopped));
+
+        let held = withdrawn.build(&before()).unwrap();
+        let (after, list) = after();
+        after.stop();
+        assert_eq!(
+            withdrawn.forward(&held, &list, &after),
+            Err(GraphError::Stopped)
         );
     }
 }

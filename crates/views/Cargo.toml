@@ -25,3 +25,7 @@ workspace = true
 [dev-dependencies]
 # For the tests only, to open a design: `graph` is handed its schema, and reads none of its own (docs/modules.md).
 schema = { path = "../schema" }
+# For the tests only: the stand-in reader `graph` ships (its `stand-in` feature), so that building a result and
+# moving it forward are tested with no store and no open design, with a read made to fail or the reader stopped.
+# `graph` is the module `views` uses already; only the feature is the tests' own, and no program is built with it.
+graph = { path = "../graph", features = ["stand-in"] }

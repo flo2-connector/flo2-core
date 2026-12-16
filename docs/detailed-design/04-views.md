@@ -29,11 +29,10 @@ One crate, `views`, with one optional part, built for tests only: the stand-in f
 | File | Holds |
 |---|---|
 | `lib.rs` | the public types below; registering as the in-step consumer |
-| `state.rs` | the state `graph` attaches to a view: one slot per result, each empty or holding the result as of that view's commit |
-| `forward.rs` | moving each held result forward by a list of changes, or dropping it |
+| `state.rs` | the state `graph` attaches to a view: one slot per result, each empty or holding the result as of that view's commit; and moving every held slot forward by a list of changes, or dropping it, each result by the step its own file holds (corrected 2026-12-16: this table listed a file `forward.rs`, which the code never had) |
 | `neighbours.rs` | a record's neighbours, read from the view (choice V2) |
 | `counts.rs` | records per type and links per type |
-| `discontinued.rs` | the set of records a rule says are withdrawn, from the definition `kinds` hands in (choice V1) |
+| `discontinued.rs` | the set of records a rule says are withdrawn, from the definition `kinds` hands in (choice V1): built, and moved forward, from any reader (since 2026-12-16) |
 | `network.rs` | the design network, from the definition `kinds` hands in (choice V3); and a network of any other definition, built on the ask and not kept (`Network::build`, public since build 5 step 7, for `checks`' network of a design's parts; from any reader since 2026-12-16) |
 | `centrality.rs` | reflow2's betweenness centrality over the design network: its numbers to the last bit (choice V5), worked out without its lists made anew for every source (build 5, step 11) |
 | `stand_in.rs` | with the `stand-in` feature only: a stand-in that answers the kept results over any reader, for the tests of a module that reads them (section 3; added 2026-12-16) |
@@ -43,7 +42,6 @@ The public types:
 | Type | What it is |
 |---|---|
 | `Views` | the consumer registered with an open design, holding the definitions it was handed |
-| `ViewsState` | what `graph` attaches to each view, without reading it |
 | `Definitions` | the kind-specific definitions `kinds` hands in once (choice V1), as data |
 | `Neighbour` | a link's type, the record at the other end, and the direction |
 | `Network` | the design network: its records in sorted id order and its links, undirected |
@@ -51,13 +49,16 @@ The public types:
 | `Kept` | the kept results of one view, asked with no view: a trait, which a reading module takes (added 2026-12-16) |
 | `KeptOf` | `Views` with one view: what `Views::of` answers, and what answers `Kept` in the program (added 2026-12-16) |
 
+What `graph` attaches to each view, without reading it, is `ViewsState`, and it is private to `views` (corrected
+2026-12-16: the table above listed it as public). Interface 14, section 9, lists every public name.
+
 ```mermaid
 flowchart TB
   readers["kinds, checks, search, tools"]
   kinds["kinds: definitions, once"]
   subgraph vw["views"]
     state["state.rs: one slot per result"]
-    fwd["forward.rs: move forward or drop"]
+    fwd["state.rs, with each result: move forward or drop"]
     res["counts, discontinued, network, centrality"]
     nb["neighbours.rs: read from the view"]
   end
@@ -139,8 +140,30 @@ built.
 a module turns on under its `[dev-dependencies]`. `StandInKept` is put over any `&dyn graph::Reader` and answers
 `Kept`. With a network definition it builds the design network by `Network::build` and the centrality measure by the
 function `Views` uses, on the first ask, and holds them; it counts by the counts slot's own code, which takes any
-reader since this change. It is told which ids are withdrawn and reads no decision, it can be told a count to
-answer, and nothing in it is moved forward. Interface 14, section 2, says the same to a caller.
+reader since this change. It is told which ids are withdrawn and reads no decision, unless it is given what
+withdraws a record (below); it can be told a count to answer, and nothing in it is moved forward. Interface 14,
+section 2, says the same to a caller.
+
+Given what withdraws a record (`StandInKept::with_withdrawn_by`, added 2026-12-16 with the paragraph below), it
+works the withdrawn set out from its reader by `Withdrawn::build`, the function `Views` uses, on the first ask, and
+holds it. A build that fails or is stopped holds nothing and fails the ask naming the withdrawn set. The ids it was
+told still count: told some and given the definition, a record is withdrawn when either says so.
+
+**How `views` reads (added 2026-12-16).** Every function of `views` that builds a result or moves one forward takes
+the read asks of `graph` as a trait (`&dyn graph::Reader`) and no view: the four slots of `ViewsState` (the withdrawn
+set, a count, the network, the centrality measure, which asks the reader whether it is stopped), the state moved
+forward by a list, and the withdrawn set's own building and moving forward. The network and the counts already read
+this way. So each is tested alone against the stand-in reader `graph` ships, with a read made to fail or the reader
+stopped, and with a list of changes written by hand. Two places still name the real view, and each needs it:
+
+- **The asks of `Views`** (`is_withdrawn`, `count`, `network`, `centrality`, `kept`, `keep`) take a view, because
+  the state is attached to it: only a view of `graph` can have a state attached, and every copy of that view, and
+  the next commit, then sees it.
+- **The consumer `graph` calls at each commit** is handed the view before and the view after, in a call whose
+  shape is `graph`'s (interface 5, section 5). It hands the view after on to the moving forward as a reader.
+
+Nothing a caller sees changed: no public name took another argument, and each result is built by the same reads in
+the same order.
 
 ## 4. Choices
 
@@ -220,7 +243,16 @@ The planned checks of interfaces 5 and 14 run against `views` on `graph` with th
   once, and one it was given is answered as given; the withdrawn set is what it was told, and a kept result is the
   first kept; and a result that cannot be built, for want of a definition or because the reader is stopped, fails
   the ask by name (added 2026-12-16);
-- the crate's sources name no module but `graph`. Its tests alone may name `schema`, and only as `schema::the_schema()`, to open a design (added 2026-12-15: `graph` is handed its schema).
+- given what withdraws a record, the stand-in works the withdrawn set out from its reader once, answers what `Views`
+  answers on the same view, counts the ids it was told as well, and fails the ask by name when the build fails or
+  is stopped (added 2026-12-16);
+- on `graph`'s stand-in reader, with no store and no open design (unit tests in `state.rs` and `discontinued.rs`,
+  added 2026-12-16): the withdrawn set built from a made-up design; the set moved forward by a list written by hand
+  equal to the set built fresh from the reader after; every slot built once and held; a state moved forward equal
+  to one built fresh, with the network kept or dropped as the list says; a read that fails failing the build, or
+  the moving forward, by name with the storage failure's words, and filling no slot; and a stopped reader building
+  nothing, the centrality measure ended before its first source with no read made;
+- the crate's sources name no module but `graph`. Its tests alone may name `schema`, and only as `schema::the_schema()`, to open a design (added 2026-12-15: `graph` is handed its schema). Its tests also turn on `graph`'s `stand-in` feature (added 2026-12-16), which is the same module and names no other.
 
 ## 9. Changes this asks of interface 14
 

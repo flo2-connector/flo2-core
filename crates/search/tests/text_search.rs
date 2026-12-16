@@ -437,7 +437,18 @@ fn the_sources_of_search_name_graph_and_views_and_no_other_module() {
         modules,
         BTreeSet::from(["graph".to_string(), "views".to_string()])
     );
-    assert_eq!(modules_for_tests, BTreeSet::from(["schema".to_string()]));
+    // The modules `search` and its tests use are unchanged: `graph` and `views`, and `schema` for the tests alone.
+    // `graph` and `views` stand under `[dev-dependencies]` a second time only to turn on each one's `stand-in`
+    // feature for the tests (the stand-ins the unit tests read through; added 2026-12-16), which names no module
+    // `search` does not already use.
+    assert_eq!(
+        modules_for_tests,
+        BTreeSet::from([
+            "graph".to_string(),
+            "schema".to_string(),
+            "views".to_string()
+        ])
+    );
 
     let mut breaches = Vec::new();
     let mut files = 0;

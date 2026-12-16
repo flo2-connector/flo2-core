@@ -782,5 +782,9 @@ fn the_sources_of_views_name_no_module_but_graph() {
         }
     }
     assert_eq!(depends_on, ["graph"]);
-    assert_eq!(tests_depend_on, ["schema"]);
+    // The modules `views` and its tests use are unchanged: `graph`, and `schema` for the tests alone. `graph`
+    // stands under `[dev-dependencies]` a second time only to turn on its `stand-in` feature for the tests (the
+    // stand-in reader the unit tests build and move a result against; added 2026-12-16), which names no module
+    // `views` does not already use.
+    assert_eq!(tests_depend_on, ["schema", "graph"]);
 }

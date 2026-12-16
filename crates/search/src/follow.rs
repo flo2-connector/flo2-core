@@ -9,6 +9,12 @@
 //!
 //! A writer is opened only while lists are taken in or a rebuild runs, with one indexing thread (T4); with one
 //! worker, at most one is open at a time, beside any a caller's catch-up opens.
+//!
+//! What only reads is apart from what follows the design: [`touched`] reads the lists, [`replace`] reads each
+//! record they name through the read asks of `graph` and writes it to an open writer, and [`check`] compares what
+//! the index's last commit carried with the design's id and the reader's full-text mark. None names a view or a
+//! design, so each is tested against a stand-in reader. [`Follower::take_in`] names both: the lists after a commit
+//! number are asked of the newest view, and the commit confirmed is told to the design.
 
 use std::collections::HashSet;
 use std::fmt;
@@ -21,7 +27,7 @@ use graph::{
     Change, Changes, CommitNumber, Design, FollowerId, ListsAfter, Reader, Record, StopSignal, View,
 };
 
-use crate::index::{FORMAT, Stamp, TextIndex};
+use crate::index::{FORMAT, Stamp, TextIndex, Writing};
 use crate::{Definitions, IndexPlace, Rebuilt, SearchError, Why};
 
 /// The name the index follows behind under; `graph` keeps its confirmations in the design's `meta`.
@@ -158,7 +164,7 @@ impl Follower {
         let design = state.design.clone().ok_or(SearchError::Closed)?;
         let newest = design.view();
         if !state.checked {
-            if let Some(why) = check(state.kept.as_ref(), &design, &newest) {
+            if let Some(why) = check(state.kept.as_ref(), &design.identity().id, &newest) {
                 state.untrusted = Some(why);
             }
             state.checked = true;
@@ -195,45 +201,18 @@ impl Follower {
 
     /// Steps 2 to 4 of taking a list in: each record a list names, of a type with full-text properties, has its
     /// document replaced from the newest view, or removed when that view no longer holds it; link entries are
-    /// passed over; one commit; the commit number confirmed to `graph`.
+    /// passed over; one commit; the commit number confirmed to `graph`. The newest view is only read here, so it
+    /// is taken as the read asks of `graph`.
     fn apply(
         &self,
         state: &mut State,
-        newest: &View,
+        newest: &dyn Reader,
         lists: &[Changes],
     ) -> Result<(), SearchError> {
-        let mut seen = HashSet::new();
-        let mut touched = Vec::new();
-        for changes in lists {
-            let Changes::List(list) = changes else {
-                continue;
-            };
-            for entry in &list.entries {
-                let (Change::RecordCreated { record_type, id }
-                | Change::RecordChanged {
-                    record_type, id, ..
-                }
-                | Change::RecordDeleted { record_type, id }) = entry
-                else {
-                    continue;
-                };
-                if seen.insert((record_type.as_str(), id.as_str())) {
-                    touched.push((record_type.as_str(), id.as_str()));
-                }
-            }
-        }
+        let touched = touched(lists);
         let writing = state.index.writer(&state.design_id()?)?;
         self.wait_at_the_gate();
-        for (record_type, id) in touched {
-            let names = newest.fulltext_properties(record_type)?;
-            if names.is_empty() {
-                continue;
-            }
-            match newest.record(record_type, id)? {
-                Some(record) => writing.put(record_type, id, &values(names, &record))?,
-                None => writing.remove(record_type, id),
-            }
-        }
+        replace(newest, &touched, &writing)?;
         let stamp = self.stamp(state, newest)?;
         writing.commit(&stamp)?;
         self.committed(state, stamp);
@@ -241,8 +220,8 @@ impl Follower {
     }
 
     /// What the next index commit carries: the newest view's commit number, the design's id, its full-text mark
-    /// and the document format (choice T2).
-    pub(crate) fn stamp(&self, state: &State, newest: &View) -> Result<Stamp, SearchError> {
+    /// and the document format (choice T2). The view is only read.
+    pub(crate) fn stamp(&self, state: &State, newest: &dyn Reader) -> Result<Stamp, SearchError> {
         let design = state.design.as_ref().ok_or(SearchError::Closed)?;
         Ok(Stamp {
             format: FORMAT,
@@ -358,16 +337,64 @@ impl Follower {
     }
 }
 
-/// Whether the index's last commit was made for this design, in this document format, over this full-text mark
-/// (choice T2); why not, when it was not.
-fn check(kept: Option<&Stamp>, design: &Design, newest: &View) -> Option<Why> {
+/// The records `lists` name, each once, in the order first named: a record created, changed or deleted. Link
+/// entries, and "everything may have changed", name none.
+fn touched(lists: &[Changes]) -> Vec<(&str, &str)> {
+    let mut seen = HashSet::new();
+    let mut touched = Vec::new();
+    for changes in lists {
+        let Changes::List(list) = changes else {
+            continue;
+        };
+        for entry in &list.entries {
+            let (Change::RecordCreated { record_type, id }
+            | Change::RecordChanged {
+                record_type, id, ..
+            }
+            | Change::RecordDeleted { record_type, id }) = entry
+            else {
+                continue;
+            };
+            if seen.insert((record_type.as_str(), id.as_str())) {
+                touched.push((record_type.as_str(), id.as_str()));
+            }
+        }
+    }
+    touched
+}
+
+/// The reading of a list taken in: each of the `touched` records, of a type with full-text properties, has its
+/// document replaced from `reading`, or removed when `reading` no longer holds the record. It commits nothing: a
+/// read that fails or is stopped part-way fails it with that failure, unchanged, and the caller then lets the
+/// writer go, so the index keeps what its last commit held.
+fn replace(
+    reading: &dyn Reader,
+    touched: &[(&str, &str)],
+    writing: &Writing<'_>,
+) -> Result<(), SearchError> {
+    for &(record_type, id) in touched {
+        let names = reading.fulltext_properties(record_type)?;
+        if names.is_empty() {
+            continue;
+        }
+        match reading.record(record_type, id)? {
+            Some(record) => writing.put(record_type, id, &values(names, &record))?,
+            None => writing.remove(record_type, id),
+        }
+    }
+    Ok(())
+}
+
+/// Whether the index's last commit was made for the design whose id is `design`, in this document format, over
+/// `newest`'s full-text mark (choice T2); why not, when it was not.
+fn check(kept: Option<&Stamp>, design: &str, newest: &dyn Reader) -> Option<Why> {
     let Some(kept) = kept else {
         return Some(Why::New);
     };
     if kept.format != FORMAT {
         return Some(Why::OtherFormat(kept.format));
     }
-    if kept.design != design.identity().id {
+    if kept.design != design {
         return Some(Why::OtherDesign(kept.design.clone()));
     }
     if kept.fulltext_mark != newest.fulltext_mark() {
@@ -416,4 +443,223 @@ fn worker() -> &'static Sender<Weak<Follower>> {
             });
         send
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use graph::stand_in::StandInReader;
+    use graph::{ChangeList, GraphError, ReadKind, props};
+
+    use crate::index::tests::{TEST_DESIGN, stamp};
+    use crate::rebuild::tests::{filled, found};
+
+    use super::*;
+
+    fn record(make: fn(String, String) -> Change, record_type: &str, id: &str) -> Change {
+        make(record_type.to_string(), id.to_string())
+    }
+
+    fn created(record_type: String, id: String) -> Change {
+        Change::RecordCreated { record_type, id }
+    }
+
+    fn changed(record_type: String, id: String) -> Change {
+        Change::RecordChanged {
+            record_type,
+            id,
+            properties: vec!["statement".into()],
+        }
+    }
+
+    fn deleted(record_type: String, id: String) -> Change {
+        Change::RecordDeleted { record_type, id }
+    }
+
+    /// Two commits' lists over the made-up design of `rebuild`'s tests: the first changes `req:one`, deletes
+    /// `req:two` and makes `req:brief`; the second makes `req:new` and a snapshot, changes `req:one` again and
+    /// deletes `req:brief`. A link entry stands among them.
+    fn lists() -> Vec<Changes> {
+        let list = |before: u64, entries: Vec<Change>| {
+            Changes::List(ChangeList {
+                before: CommitNumber::new(before),
+                after: CommitNumber::new(before + 1),
+                entries,
+            })
+        };
+        vec![
+            list(
+                1,
+                vec![
+                    record(changed, "Requirement", "req:one"),
+                    Change::LinkCreated {
+                        link_type: "DECOMPOSES".into(),
+                        from: "req:one".into(),
+                        to: "req:brief".into(),
+                    },
+                    record(deleted, "Requirement", "req:two"),
+                    record(created, "Requirement", "req:brief"),
+                ],
+            ),
+            list(
+                2,
+                vec![
+                    record(created, "Requirement", "req:new"),
+                    record(created, "Snapshot", "snap:two"),
+                    record(changed, "Requirement", "req:one"),
+                    record(deleted, "Requirement", "req:brief"),
+                ],
+            ),
+        ]
+    }
+
+    /// The made-up design as it stands after both commits.
+    fn newest() -> StandInReader {
+        StandInReader::new()
+            .with_fulltext("Requirement", &["name", "statement"])
+            .with_fulltext("Decision", &["name", "rationale"])
+            .with_record(
+                "Requirement",
+                "req:one",
+                props! {"name" => "Start", "statement" => "The motor starts within two seconds."},
+            )
+            .with_record(
+                "Requirement",
+                "req:new",
+                props! {"name" => "Sound", "statement" => "The alarm sounds on a fault."},
+            )
+            .with_record(
+                "Decision",
+                "dec:one",
+                props! {"name" => "One pump", "rationale" => "A pump is cheaper than a tank."},
+            )
+            .with_record(
+                "Snapshot",
+                "snap:two",
+                props! {"name" => "Frozen", "statement" => "The motor as it stood."},
+            )
+    }
+
+    #[test]
+    fn the_records_the_lists_name_are_each_named_once_in_the_order_first_named() {
+        let lists = lists();
+        assert_eq!(
+            touched(&lists),
+            [
+                ("Requirement", "req:one"),
+                ("Requirement", "req:two"),
+                ("Requirement", "req:brief"),
+                ("Requirement", "req:new"),
+                ("Snapshot", "snap:two"),
+            ]
+        );
+        let everything = [Changes::EverythingMayHaveChanged {
+            before: CommitNumber::new(1),
+            after: CommitNumber::new(2),
+        }];
+        assert!(touched(&everything).is_empty());
+    }
+
+    #[test]
+    fn each_record_the_lists_name_is_replaced_from_a_stand_in_reader_or_removed_when_it_is_gone() {
+        let (dir, index) = filled("take-in-stand-in");
+        assert_eq!(found(&index, "pump"), ["dec:one", "req:one"]);
+        let (reader, lists) = (newest(), lists());
+        let writing = index.writer(TEST_DESIGN).unwrap();
+        replace(&reader, &touched(&lists), &writing).unwrap();
+        writing.commit(&stamp(3)).unwrap();
+
+        // The record changed holds its new words and not its old ones; the record deleted, and the one made and
+        // deleted between the two lists, have no document; the record made has one; the decision is as it was.
+        assert_eq!(index.reading(TEST_DESIGN).documents(), 3);
+        assert_eq!(found(&index, "motor"), ["req:one"]);
+        assert_eq!(found(&index, "pump"), ["dec:one"]);
+        assert_eq!(found(&index, "valve"), Vec::<String>::new());
+        assert_eq!(found(&index, "alarm"), ["req:new"]);
+        // Each record named is read once, by its type and id, through the reader. A record whose type has no
+        // full-text property is not read, and no type is read through.
+        let counter = reader.counter();
+        assert_eq!(counter.get(ReadKind::Record), 4);
+        assert_eq!(counter.get(ReadKind::FulltextProperties), 5);
+        assert_eq!(counter.total(), 9);
+        drop(index);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_read_that_fails_while_lists_are_taken_in_fails_it_with_the_stores_words_and_nothing_is_committed()
+     {
+        let (dir, index) = filled("take-in-fails");
+        let words = "the disk failed under a record";
+        // The decision, named first and changed, is read and written; the requirements cannot be read.
+        let mut lists = lists();
+        lists.insert(
+            0,
+            Changes::List(ChangeList {
+                before: CommitNumber::new(0),
+                after: CommitNumber::new(1),
+                entries: vec![record(changed, "Decision", "dec:one")],
+            }),
+        );
+        let failing = newest()
+            .with_record(
+                "Decision",
+                "dec:one",
+                props! {"name" => "One pump", "rationale" => "A reservoir costs more."},
+            )
+            .failing(ReadKind::Record, Some("Requirement"), words);
+        let writing = index.writer(TEST_DESIGN).unwrap();
+        let failed = replace(&failing, &touched(&lists), &writing);
+        assert_eq!(
+            failed,
+            Err(SearchError::Read(GraphError::Storage(words.to_string())))
+        );
+        assert_eq!(failed.unwrap_err().to_string(), words);
+        assert_eq!(failing.counter().get(ReadKind::Record), 2);
+        // Taking the lists in returns here, before its commit, and its writer is let go.
+        drop(writing);
+        assert_eq!(index.reading(TEST_DESIGN).documents(), 3);
+        assert_eq!(found(&index, "pump"), ["dec:one", "req:one"]);
+        assert_eq!(found(&index, "reservoir"), Vec::<String>::new());
+        assert_eq!(found(&index, "valve"), ["req:two"]);
+        assert_eq!(index.stamp(), Some(stamp(1)));
+
+        // A stop signal ends a stream, and no stream is read here: a stopped reader still answers each record.
+        let stopped = newest();
+        stopped.stop();
+        let writing = index.writer(TEST_DESIGN).unwrap();
+        assert_eq!(replace(&stopped, &touched(&lists), &writing), Ok(()));
+        drop(writing);
+        drop(index);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn an_index_is_checked_against_the_designs_id_the_format_and_the_readers_full_text_mark() {
+        // The stand-in reader's full-text mark is empty.
+        let reader = StandInReader::new();
+        let kept = Stamp {
+            fulltext_mark: String::new(),
+            ..stamp(4)
+        };
+        assert_eq!(check(None, TEST_DESIGN, &reader), Some(Why::New));
+        assert_eq!(check(Some(&kept), TEST_DESIGN, &reader), None);
+        assert_eq!(
+            check(Some(&stamp(4)), TEST_DESIGN, &reader),
+            Some(Why::MarkChanged)
+        );
+        assert_eq!(
+            check(Some(&kept), "fedcba9876543210", &reader),
+            Some(Why::OtherDesign(TEST_DESIGN.to_string()))
+        );
+        // Another format is said first, whatever else differs.
+        let other = Stamp {
+            format: FORMAT + 1,
+            ..stamp(4)
+        };
+        assert_eq!(
+            check(Some(&other), "fedcba9876543210", &reader),
+            Some(Why::OtherFormat(FORMAT + 1))
+        );
+        assert_eq!(reader.counter().total(), 0, "the mark is no counted read");
+    }
 }

@@ -23,7 +23,9 @@
 //!   property and any value, where a view refuses a property that is not indexed.
 //! - **It has no clock.** A record's stamps are the ones it was given ([`StandInReader::with_stamps`]); a record
 //!   given none answers stamps with no time recorded, as written here.
-//! - **It knows no full-text property.** Every type answers none, and the full-text mark is empty.
+//! - **It knows only the full-text properties it was given** ([`StandInReader::with_fulltext`]). A type given none
+//!   answers none, whatever its records hold, and the full-text mark is empty whatever was given: it does not
+//!   change when a full-text property is added or dropped, as a view's does.
 //! - **It carries no derived state.** No consumer is attached, so the ask answers nothing, and `views` keeps no
 //!   result on it.
 //! - **It does not order links as the store does across types.** The links at a record come in the order of their
@@ -57,6 +59,8 @@ pub struct StandInReader {
     records: BTreeMap<(String, String), (Properties, Stamps)>,
     /// Each link's properties, by its type and both ends.
     links: BTreeMap<(String, String, String), Properties>,
+    /// The names of a type's full-text properties, for each type given some.
+    fulltext: BTreeMap<String, &'static [String]>,
     failing: Vec<Failing>,
     counter: ReadCounter,
     stop: StopSignal,
@@ -113,6 +117,16 @@ impl StandInReader {
         {
             held.1 = stamps;
         }
+        self
+    }
+
+    /// This design with `names` as the full-text properties of `record_type`, in the order given; a type given
+    /// them again answers the names given last. The ask answers names that live as long as the program, as the
+    /// schema's do, so the names given here are never freed: a few bytes for each call, in a test program only.
+    pub fn with_fulltext(mut self, record_type: &str, names: &[&str]) -> Self {
+        let names: Vec<String> = names.iter().map(|name| name.to_string()).collect();
+        self.fulltext
+            .insert(record_type.to_string(), Vec::leak(names));
         self
     }
 
@@ -321,7 +335,7 @@ impl Reader for StandInReader {
 
     fn fulltext_properties(&self, record_type: &str) -> Result<&'static [String], GraphError> {
         self.ask(ReadKind::FulltextProperties, Some(record_type))?;
-        Ok(&[])
+        Ok(self.fulltext.get(record_type).copied().unwrap_or(&[]))
     }
 
     fn fulltext_mark(&self) -> &'static str {
@@ -493,6 +507,28 @@ mod tests {
             &[] as &[String]
         );
         assert_eq!(design.commit_number(), CommitNumber::new(1));
+    }
+
+    #[test]
+    fn a_types_full_text_properties_are_the_ones_it_was_given_and_the_mark_stays_empty() {
+        let design = design()
+            .with_fulltext("Requirement", &["name"])
+            .with_fulltext("Requirement", &["statement", "name"]);
+        // The names given last, in the order given; a type given none answers none.
+        assert_eq!(
+            design.fulltext_properties("Requirement").unwrap(),
+            ["statement", "name"]
+        );
+        assert_eq!(
+            design.fulltext_properties("Capability").unwrap(),
+            &[] as &[String]
+        );
+        assert_eq!(design.fulltext_mark(), "");
+        let failing = design.failing(ReadKind::FulltextProperties, Some("Requirement"), "no");
+        assert_eq!(
+            failing.fulltext_properties("Requirement"),
+            Err(GraphError::Storage("no".to_string()))
+        );
     }
 
     #[test]
