@@ -95,6 +95,7 @@ is the stand-in each of `graph` and `views` ships for tests, with no store and n
 | Run a report | which report; a read view, and the kept results of it (interface 14, section 2; added 2026-12-16); the tool's arguments (the size allowed, a region and depth, the time allowed); when the call arrived | the reply's content, and a list of what was not computed and why |
 | Record an acknowledgement | a write batch; the findings' ids; the reason; the owner's signature | done: an accepted decision per finding, a link to it from each record the finding is about, and the signature link, all or none |
 | Record the questions a finding raised | a write batch; the finding; the answers | done: a question and its links |
+| Which items scheduled for an increment are unfinished | the design as the writing call finds it, read through its batch; the increment's id | each item `arrival_delta` would read outstanding, as its type, its id and its claim's modality, with how many scheduled items are delivered and how many are withdrawn questions. Asked by `close_increment`'s handler, which hands the answer to `kinds` ([interface 13](13-what-a-kind-offers.md), section 2); it writes nothing (added 2026-12-16, the first step after build 5) |
 
 ## 4. The thirteen tools
 
@@ -264,7 +265,7 @@ is written out whole, and only the parts `tools` or a test names are here.
 | For `unclaimed_findings` | `checks::reports::unclaimed::unclaimed_findings_near`, `checks::reports::unclaimed::UnclaimedFindings`, `checks::reports::unclaimed::UnclaimedFinding` |
 | For `graph_report`: the design rolled up, and the same as Markdown | `checks::reports::graph_report::graph_report`, `checks::reports::graph_report::GraphReport`, `checks::reports::graph_report::ConfirmationSummary`, `checks::reports::graph_report::markdown` |
 | For `closure_report` | `checks::reports::closure::closure_report`, `checks::reports::closure::ClosureReport`, `checks::reports::closure::ClosureReading`, `checks::reports::closure::ClosurePhase`, `checks::reports::closure::ClosureLeg`, `checks::reports::closure::ClosureVerdict`, `checks::reports::closure::ClosureHole`, `checks::reports::closure::ClosureCriterion`, `checks::reports::closure::CLOSURE_LEGS` |
-| For `arrival_delta` | `checks::reports::arrival::arrival_delta`, `checks::reports::arrival::ArrivalDelta`, `checks::reports::arrival::ScheduledItem`, `checks::reports::arrival::ScheduleOutcome`, `checks::reports::arrival::PlanRevision`, `checks::reports::arrival::BaselineSource` |
+| For `arrival_delta`, and its reading of one increment's unfinished items for `close_increment` | `checks::reports::arrival::arrival_delta`, `checks::reports::arrival::unfinished_items`, `checks::reports::arrival::ArrivalDelta`, `checks::reports::arrival::ScheduledItem`, `checks::reports::arrival::ScheduleOutcome`, `checks::reports::arrival::PlanRevision`, `checks::reports::arrival::BaselineSource` |
 | For `choices_in_doubt` | `checks::reports::doubt::choices_in_doubt`, `checks::reports::doubt::DoubtReport`, `checks::reports::doubt::DecisionInDoubt`, `checks::reports::doubt::BadNews`, `checks::reports::doubt::DoubtEvidence` |
 | For `repair_report` | `checks::reports::repair::repair_report`, `checks::reports::repair::RepairReport`, `checks::reports::repair::StandingPatch` |
 
@@ -299,6 +300,7 @@ checks::defects::open(view: &dyn Reader, defects: Vec<Defect>) -> Result<Vec<Def
 checks::defects::run_defects(view: &dyn Reader, views: &dyn Kept, checks: &[&dyn DefectCheck], until: Until, call: &str) -> Result<FoundDefects, ChecksError>
 checks::is_a_statement(properties: &Properties) -> bool
 checks::reports::arrival::arrival_delta(view: &dyn Reader, target_type: &str, target_id: &str) -> Result<ArrivalDelta, ChecksError>
+checks::reports::arrival::unfinished_items(view: &dyn Reader, epoch_id: &str) -> Result<Unfinished, ChecksError>
 checks::reports::closure::closure_report(view: &dyn Reader, views: &dyn Kept) -> Result<ClosureReport, ChecksError>
 checks::reports::doubt::choices_in_doubt(view: &dyn Reader) -> Result<DoubtReport, ChecksError>
 checks::reports::gaps::holds(view: &dyn Reader, seed: &str) -> Result<bool, ChecksError>

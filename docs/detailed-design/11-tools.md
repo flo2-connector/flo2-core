@@ -492,3 +492,15 @@ hint, the end of an interface's hint, and the words for drawing a side later. Wi
 design and the interface specification between them can be stated with typed tools, and four sentences that
 pointed to them are reflow2's again: the findings on parts built and still planned, on parts coupled with no
 contract and on a published contract that says too little, and a move's note on the levels.
+
+On 2026-12-16 `close_increment` was served (`on_kinds/epoch.rs`), the 66th tool served and the first after build 5
+([detailed design 6](06-kinds.md), section 3, "Closing an increment that will not be finished"). It is a writing
+tool. Its handler decodes the arguments, asks `checks` which items scheduled for the increment are unfinished
+(`reports::arrival::unfinished_items`, the reading `arrival_delta` makes, asked of the batch), hands that and the
+batch to the epoch unit of `kinds`, and replies with what the close wrote, in reflow2's fields and order. It is
+the one handler of `on_kinds/` that asks `checks` first: delivery is `checks`' to read, and `kinds` may not use
+`checks`. It answered as reflow2 0.105.0 did on every captured call (30 closes, 104 refusals, 100 reads back) but
+for three named differences (interface 10, section 8): to reopen an increment the words name `add_epoch`, an item
+still owed in an arrived increment is moved with a `draw_edges` item `schedule_for`, and an approver who is not
+there is recorded as a Contributor. With it served, the two sentences of `add_epoch`'s and `plan_epoch`'s
+`status` edited while it was not kept are reflow2's again, and so are the three refusals of a closing status.

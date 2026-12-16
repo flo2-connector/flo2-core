@@ -54,6 +54,7 @@ flowchart TB
 | Move a status | a write batch; the record; the status asked for; the tool's arguments | the same |
 | State what an interface's consumer must agree with | a write batch; the interface's id; the fields given | the record as stored, every field not given kept; or a refusal: the interface is not there (added 2026-12-15, build 5 step 16) |
 | Draw a typed link | a write batch; both ends; the tool's arguments | the same. For `draw_edges`, every item is checked and nothing is written if one fails |
+| Close an increment that will not be finished | a write batch; the tool's arguments; the items scheduled for the increment that are unfinished, with how many are delivered and withdrawn, which the handler asked of `checks` ([interface 6](06-a-check.md), section 3) | what the close wrote: the increment's new status, the change event, the snapshot if one was filed, the counts, and each item's fate; or a refusal in reflow2's words, every problem with the answers named at once (added 2026-12-16, the first step after build 5) |
 
 These are the 37 tools the module list gives to `kinds` (33 until 2026-12-14). Which rules run in a constructor, and which are
 registered with `graph` so that `create_node` meets them too, is the table in interface 4, section 7.
@@ -139,6 +140,7 @@ public for the handler. The two of the verification unit are built too (step 13,
 | Rules for one kind sit inside the general create, link and read functions | each rule is a unit's own, in its constructor or registered at a point | interface 4, section 8 |
 | Every handler is a method of the one service type, and is handed the whole of it | a handler is handed a view or a batch and the caller's facts, and calls the kind's unit | interface 7, section 7 |
 | The writer's credit is drawn when the call lets go of the design, and a failure there is only printed | it is asked for by `callpath` before the commit, and fails the batch | interface 4, section 8 |
+| `close_increment` works out for itself which items scheduled for the increment are unfinished | the handler asks `checks`, which reads delivery, and hands the answer to the epoch unit, which may not use `checks`; the reading is the same one, `arrival_delta`'s (added 2026-12-16) | section 2; [detailed design 6](../detailed-design/06-kinds.md), section 3 |
 
 ## 6. Decided by the owner
 
@@ -248,6 +250,7 @@ links drawn, and the one among the typed links holds what `draw_edges` answers.
 | A drift between a file and its record, as `reconcile` records it, and a file marked confirmed ([interface 17](17-the-design-compared-with-what-the-outside-reports.md), rule 7) | `kinds::artifact::drift::DependsOn`, `kinds::artifact::drift::DriftEvent`, `kinds::artifact::drift::mark_confirmed`, `kinds::artifact::drift::record_drift_event` |
 | The unit of a ChangeEvent: `add_change_event`, `snapshot_before_change`, `pin_at_epoch`, and what a recorded change changed | `kinds::change_event::AddChangeEvent`, `kinds::change_event::Affected`, `kinds::change_event::AnswerArg`, `kinds::change_event::ChangeAdded`, `kinds::change_event::ChangeFile`, `kinds::change_event::Recorded`, `kinds::change_event::SnapshotBeforeChange`, `kinds::change_event::UNDATED`, `kinds::change_event::add_change_event`, `kinds::change_event::changed`, `kinds::change_event::pin_at_epoch`, `kinds::change_event::snapshot_before_change` |
 | The unit of a DesignEpoch and of a Release: `add_epoch`, `add_release`, and whether a status reads closed | `kinds::epoch::AddEpoch`, `kinds::epoch::AddRelease`, `kinds::epoch::Written`, `kinds::epoch::add`, `kinds::epoch::add_release`, `kinds::epoch::is_closed_status` |
+| `close_increment`: an increment closed as deferred, dropped or superseded, each unfinished item's answer, what `checks` read as unfinished, and what the close wrote | `kinds::epoch::close::CloseIncrement`, `kinds::epoch::close::Closed`, `kinds::epoch::close::LeftoverAnswer`, `kinds::epoch::close::LeftoverOutcome`, `kinds::epoch::close::Unfinished`, `kinds::epoch::close::close` |
 | `release_includes_all`: a Release's whole manifest in one call | `kinds::epoch::includes_all::Disposition`, `kinds::epoch::includes_all::Entry`, `kinds::epoch::includes_all::IncludesAll`, `kinds::epoch::includes_all::Manifest`, `kinds::epoch::includes_all::Outcome`, `kinds::epoch::includes_all::SnapshotReport`, `kinds::epoch::includes_all::StoredAs`, `kinds::epoch::includes_all::includes_all` |
 | How a design starts: `genesis`, the first epoch's id, and `set_closure_criterion` with its five legs | `kinds::project_start::CLOSURE_LEGS`, `kinds::project_start::GENESIS_EPOCH_ID`, `kinds::project_start::Genesis`, `kinds::project_start::SetClosureCriterion`, `kinds::project_start::Started`, `kinds::project_start::genesis`, `kinds::project_start::set_closure_criterion` |
 | The typed links: registering their rules, and what a reference to another design's record points at | `kinds::typed_links::DESIGN_NODE_REFERENCE`, `kinds::typed_links::reference_target`, `kinds::typed_links::register` |
@@ -356,6 +359,7 @@ kinds::decision::set_quality_target(batch: &mut Batch, args: SetQualityTarget) -
 kinds::decision::set_status(batch: &mut Batch, args: SetDecisionStatus) -> Result<StatusMoved, Refused>
 kinds::epoch::add(batch: &mut Batch, args: AddEpoch, nulled: &[String], planned: bool) -> Result<Written, Refused>
 kinds::epoch::add_release(batch: &mut Batch, args: AddRelease, nulled: &[String]) -> Result<Written, Refused>
+kinds::epoch::close::close(batch: &mut Batch, args: CloseIncrement, unfinished: &Unfinished) -> Result<Closed, Refused>
 kinds::epoch::includes_all::includes_all(batch: &mut Batch, args: IncludesAll) -> Result<Manifest, Refused>
 kinds::epoch::is_closed_status(status: &str) -> bool
 kinds::finding::record(batch: &mut Batch, args: RecordFinding, nulled: &[String]) -> Result<Recorded, Refused>

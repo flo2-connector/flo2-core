@@ -24,12 +24,12 @@ use serde_json::{Map, Value};
 /// end of their reasoning, with their list's name (added 2026-12-12). An epoch's status is moved with `add_epoch`
 /// (the owner's words of 2026-12-09).
 ///
-/// `close_increment` is kept since 2026-12-14 and not served yet. Two edits made while it was not kept stay until
-/// it is served, because their words open a field's description and a refusal quotes that opening, which is a
-/// reply (rule 7): the `status` of `add_epoch` and of `plan_epoch`, which says flo2-core does not close an
-/// increment without its arrival yet. `repair_report` is served since build 5 step 15, so the edit to the `repair`
-/// of `add_change_event`, which left its name out, is taken out: reflow2's words stand, as they do deep in
-/// `snapshot_before_change`'s `repair`.
+/// `close_increment` is kept since 2026-12-14 and served since the first step after build 5 (increment B, step 1).
+/// The two edits made while it was not kept, to the `status` of `add_epoch` and of `plan_epoch`, are taken out:
+/// reflow2's sentence stands there again ("A close (deferred, dropped, superseded) is close_increment's alone.").
+/// Its own description still says `add_epoch` where reflow2 says `set_epoch_status` reopens a closed increment.
+/// `repair_report` is served since build 5 step 15, so the edit to the `repair` of `add_change_event`, which left
+/// its name out, is taken out: reflow2's words stand, as they do deep in `snapshot_before_change`'s `repair`.
 pub const EDITS: &[(&str, &str, &str)] = &[
     (
         "acknowledge_gaps",
@@ -120,11 +120,6 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "add_decision",
         "this decision. reasoning_report's search map (`map: true`) places its\nroutes and failed routes under it.",
         "this decision.",
-    ),
-    (
-        "add_epoch",
-        "A close (deferred, dropped, superseded) is close_increment's alone.",
-        "flo2-core does not close an increment without its arrival (deferred, dropped, superseded) yet.",
     ),
     (
         "add_epoch",
@@ -230,11 +225,6 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "loop_status",
         "Bounded; `compare_designs` lists every change.",
         "Bounded.",
-    ),
-    (
-        "plan_epoch",
-        "A close (deferred, dropped, superseded) is close_increment's alone.",
-        "flo2-core does not close an increment without its arrival (deferred, dropped, superseded) yet.",
     ),
     (
         "plan_epoch",

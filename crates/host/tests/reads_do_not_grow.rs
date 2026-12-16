@@ -777,6 +777,22 @@ fn measure(size: usize) -> Measured {
             &tester,
         ),
     );
+    // The first step after build 5: the planned epoch is closed as deferred on the tester's word, its one
+    // unfinished item dropped from it, the plan's snapshot filed in the epoch that arrived. It reads the epoch, what
+    // is scheduled for it with each item's delivery, the epoch's snapshots and the records it names, whatever else
+    // the design holds.
+    held.insert(
+        "close_increment",
+        call(
+            &program,
+            &design,
+            "close_increment",
+            json!({"epoch_id": "epoch:two", "how": "deferred", "reason": "The valve comes first.",
+            "approver": "who:tester", "recorded_in": "epoch:one",
+            "leftovers": [{"item_id": "req:00020", "fate": "dropped", "reason": "Not this year."}]}),
+            &tester,
+        ),
+    );
     let mut whole_type = BTreeMap::new();
     whole_type.insert(
         "answer_question, nobody recorded it",

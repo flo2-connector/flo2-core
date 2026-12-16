@@ -258,6 +258,12 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("answers", 1)],
     ),
     (
+        "kinds/src/epoch/close.rs",
+        "the word, in the close's record: \"as req:... provides\"; and `schedule_for` named as a `draw_edges` item, \
+         which moves an item still owed in an increment that arrived: an item to send, not a tool to call",
+        &[("provides", 1), ("schedule_for", 1)],
+    ),
+    (
         "kinds/src/interface.rs",
         "a side that is not there may be drawn later with a `draw_edges` item `provides` or `consumes`: items to \
          send, not tools to call",
@@ -373,7 +379,7 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         "tools/src/writers.rs",
         "reflow2's map of which kept tool writes which record type: a tool is named from it only while it is \
          served",
-        &[("close_increment", 1), ("external_dependency", 1)],
+        &[("external_dependency", 1)],
     ),
 ];
 
@@ -394,8 +400,8 @@ const NOT_READ: &[(&str, &str)] = &[
 /// Once the tool is served, its words go back in and the entry comes out.
 const PENDING: &[(&str, &str)] = &[
     // The eight tools kept since 2026-12-14: where reflow2's words point to one, they are said otherwise or left
-    // out until it is served.
-    ("kinds/src/epoch.rs", "close_increment"),
+    // out until it is served. None waits now: the last, `close_increment` in `kinds/src/epoch.rs`, is served and
+    // the three sentences that name it there are reflow2's again.
 ];
 
 /// The names among the 200 that flo2-core does not keep and that a served description uses as a word or as an

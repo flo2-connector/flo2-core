@@ -136,6 +136,7 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
             "ask_question",
             "authored_by",
             "choices_in_doubt",
+            "close_increment",
             "closure_report",
             "coverage_report",
             "create_edge",
