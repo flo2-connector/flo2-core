@@ -199,7 +199,7 @@ on 2026-12-15). Changing what `callpath` offers means changing these tables in t
 
 Every public function the section above lists, and every function of a trait it lists, written as it is called: what
 it is given, in order, and what it answers. A test reads this section and fails when it and the code differ, either
-way (`crates/host/tests/public_names.rs`; added 2026-12-17). Changing how a function is called means changing its
+way (`crates/host/tests/public_names.rs`; added 2026-12-16). Changing how a function is called means changing its
 line here in the same pull request.
 
 ```text

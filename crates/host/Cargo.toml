@@ -34,5 +34,5 @@ workspace = true
 syn = { version = "2", features = ["full"] }
 # The type-names check (tests/type_names.rs) reads each module's source by Rust's own tokens, with the line of each.
 # The public-names check reads a function's arguments and answer as its source writes them, which needs the same
-# feature (added 2026-12-17).
+# feature (added 2026-12-16).
 proc-macro2 = { version = "1", features = ["span-locations"] }

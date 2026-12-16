@@ -21,34 +21,34 @@ from. It knows nothing of records, links or the schema.
 
 - **Provides:** [interface 1](../interfaces/01-storage.md), to `graph` (reads and commits) and `host` (open, close,
   copy, memory limit). `tools` only passes an opened store on to `graph`. `graph` reaches it through two traits
-  written here (added 2026-12-17; section 2).
+  written here (added 2026-12-16; section 2).
 - **Uses:** nothing.
 
 ## 2. Its parts
 
 One crate, `store`, with three files and one optional dependency, and one more file built for tests only: the
-stand-in store (`stand_in.rs`, behind the `stand-in` feature; added 2026-12-17).
+stand-in store (`stand_in.rs`, behind the `stand-in` feature; added 2026-12-16).
 
 | File | Holds |
 |---|---|
-| `lib.rs` | the public types below, the two traits the module above reaches a store through (added 2026-12-17), and the checks shared by both backends (key space known, batch not empty) |
+| `lib.rs` | the public types below, the two traits the module above reaches a store through (added 2026-12-16), and the checks shared by both backends (key space known, batch not empty) |
 | `memory.rs` | the in-memory backend |
 | `rocks.rs` | the RocksDB backend, compiled only with the crate's `rocksdb` feature, so a test of any module above can build without the RocksDB compile (about ten minutes in reflow2) |
-| `stand_in.rs` | with the `stand-in` feature only: the in-memory store with a read or a commit made to fail, for the tests of `graph` (section 3, "Through the two traits"; added 2026-12-17) |
+| `stand_in.rs` | with the `stand-in` feature only: the in-memory store with a read or a commit made to fail, for the tests of `graph` (section 3, "Through the two traits"; added 2026-12-16) |
 
 The public types:
 
 | Type | What it is |
 |---|---|
-| `Store` | an open store. Inside, an `enum` of the two backends, not a trait object: two backends are known, and a match costs nothing. Until 2026-12-17 that was the whole choice, and `graph` named this type. It still holds inside `store`: the two backends are an `enum`, and `Store` picks between them by a match. What changed is the way in from above: `graph` now reaches a store through the trait `OpenStore`, which `Store` answers (added 2026-12-17), because a test must be able to put a stand-in in the store's place with a storage failure put in, and an `enum` closed inside `store` lets nothing else stand there |
-| `OpenStore` | a trait: every ask of an open store but opening one. `Store` answers it, and so does the stand-in (added 2026-12-17) |
+| `Store` | an open store. Inside, an `enum` of the two backends, not a trait object: two backends are known, and a match costs nothing. Until 2026-12-16 that was the whole choice, and `graph` named this type. It still holds inside `store`: the two backends are an `enum`, and `Store` picks between them by a match. What changed is the way in from above: `graph` now reaches a store through the trait `OpenStore`, which `Store` answers (added 2026-12-16), because a test must be able to put a stand-in in the store's place with a storage failure put in, and an `enum` closed inside `store` lets nothing else stand there |
+| `OpenStore` | a trait: every ask of an open store but opening one. `Store` answers it, and so does the stand-in (added 2026-12-16) |
 | `KeySpace` | a name and how it is read: by whole key, by a fixed-length prefix, or in key order (choice C5) |
 | `OpenMode` | make new, open existing, or open read-only |
 | `Place` | a folder, or "in memory" |
 | `View` | the store as it stood at one commit number. Can be sent to any thread and held as long as wanted. Inside, an `enum` of the two backends' views, as `Store` is |
-| `StoreView` | a trait: every ask of a view. `View` answers it, and so does the stand-in's view (added 2026-12-17) |
+| `StoreView` | a trait: every ask of a view. `View` answers it, and so does the stand-in's view (added 2026-12-16) |
 | `Batch` | an ordered list of put, delete and delete-every-key-under-a-prefix |
-| `Scan` | a stream of key and value pairs (or keys alone), pulled by the user, holding its `View`. With the `stand-in` feature it can also be made over another form's own stream, which it ends after the first failure (added 2026-12-17) |
+| `Scan` | a stream of key and value pairs (or keys alone), pulled by the user, holding its `View`. With the `stand-in` feature it can also be made over another form's own stream, which it ends after the first failure (added 2026-12-16) |
 | `CommitNumber` | a whole number that goes up by one with each commit that changed something |
 | `StoreError` | the failures of section 5 |
 
@@ -127,12 +127,12 @@ All are asked of a view.
 
 One commit at a time for a store (rule 3): a commit takes the store's write lock for the length of steps 3 to 5.
 
-### Through the two traits, and the stand-in (added 2026-12-17)
+### Through the two traits, and the stand-in (added 2026-12-16)
 
 **The earlier choice, and what changed.** `Store` was designed as an `enum` of the two backends and not a trait
 object, and `graph` held a `Store` and a `View` by those types. That left no way to put anything else in the
 store's place: a test of `graph` could not make the disk fail, so nothing showed what `graph` does when a read or a
-commit fails. On 2026-12-17 the asks were written down as two traits, `OpenStore` and `StoreView`, which `Store`
+commit fails. On 2026-12-16 the asks were written down as two traits, `OpenStore` and `StoreView`, which `Store`
 and `View` answer by calling their own asks. The `enum`s stay inside, where the two backends are known and a match
 costs nothing; the traits are the way in from the module above.
 
@@ -268,7 +268,7 @@ the commit number is in the same batch.
   (`crates/store/tests/shared_budget.rs`, run with `--ignored`); it is to pass when C6's numbers are set again in
   the 100-at-once run of build 8 (settled 2026-12-15).
 
-**Tests of the two traits and the stand-in (added 2026-12-17):**
+**Tests of the two traits and the stand-in (added 2026-12-16):**
 
 - asked through the two traits, a store and a view answer as they do when asked directly, on both backends;
 - with the `stand-in` feature, a scan made over another stream hands it out and ends after the first failure;
