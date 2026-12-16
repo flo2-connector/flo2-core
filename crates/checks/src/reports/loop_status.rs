@@ -46,9 +46,9 @@ pub use recency::{digest, invalidated_verifications, needing_attention};
 use schema::names;
 use std::collections::{BTreeSet, HashSet};
 
-use graph::{Reader, View};
+use graph::Reader;
 use serde::Serialize;
-use views::Views;
+use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::{Deferral, checked_somewhere, into, open_deferrals, out_of, text};
@@ -288,7 +288,7 @@ impl From<graph::GraphError> for LoopStatusError {
 fn section<T>(
     not_computed: &mut Vec<NotComputed>,
     s: &LoopSection,
-    view: &View,
+    view: &dyn Reader,
     until: Until,
     compute: impl FnOnce() -> Result<Result<T, (String, String)>, ChecksError>,
 ) -> Result<Option<T>, ChecksError> {
@@ -331,7 +331,7 @@ fn section<T>(
 }
 
 /// The records a contributor owns: each with an OWNED_BY link to them (reflow2's `owned_by_contributor`).
-fn owned_by_contributor(view: &View, id: &str) -> Result<BTreeSet<String>, ChecksError> {
+fn owned_by_contributor(view: &dyn Reader, id: &str) -> Result<BTreeSet<String>, ChecksError> {
     Ok(into(view, id, names::link::OWNED_BY)?
         .into_iter()
         .map(|l| l.from)
@@ -340,8 +340,8 @@ fn owned_by_contributor(view: &View, id: &str) -> Result<BTreeSet<String>, Check
 
 /// What the loop owes, for the whole design or narrowed to `contributor` (reflow2's `loop_status_for`).
 pub fn loop_status_for(
-    view: &View,
-    views: &Views,
+    view: &dyn Reader,
+    views: &dyn Kept,
     contributor: Option<&str>,
     until: Until,
 ) -> Result<LoopStatus, LoopStatusError> {

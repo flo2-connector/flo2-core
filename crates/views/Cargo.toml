@@ -14,6 +14,10 @@ graph = { path = "../graph" }
 # The checks of interface 5 with `views`' own derived result run on RocksDB as well as the in-memory store:
 # `cargo test -p views --features rocksdb`. Off by default, as it is in `graph` and `store`.
 rocksdb = ["graph/rocksdb"]
+# The stand-in for the kept results (`views::stand_in`): it answers `views::Kept` over any reader, with no open
+# design, for the tests of a module that reads the kept results. Off by default: a module names it under its
+# `[dev-dependencies]` and nowhere else, so no program is built with it.
+stand-in = []
 
 [lints]
 workspace = true

@@ -9,7 +9,7 @@
 //! `DETECT_ASKS_INSTEAD`, `UNATTACHED_IS_A_RESTING_STATE`, `zero_degree_finding`, `orphan_at`, `ORPHAN_REPAIR`),
 //! with its words. The repair names the parking route in the words `detect_gaps` gives it.
 
-use graph::{Reader as _, Value};
+use graph::Value;
 use schema::names;
 
 use super::dangling_reference::naming_nothing;

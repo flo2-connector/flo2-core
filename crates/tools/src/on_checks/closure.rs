@@ -9,7 +9,7 @@ use crate::served::Given;
 
 /// `closure_report`: does the design close, against the threshold its owner declared?
 pub(crate) fn closure_report(given: &Given<'_>, view: &graph::View) -> Answer {
-    match report_of(view, given.views) {
+    match report_of(view, &given.views.of(view)) {
         Ok(r) => match serde_json::to_value(&r) {
             Ok(v) => Answer::data(v),
             Err(e) => Answer::Failure(e.to_string()),

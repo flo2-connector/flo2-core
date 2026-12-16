@@ -6,7 +6,7 @@
 //! `open_follow_ups`), with its words. Every TemporalFact is read, as reflow2's scan reads them, a withdrawn one
 //! included.
 
-use graph::{Reader, View};
+use graph::Reader;
 use schema::names;
 use serde::Serialize;
 
@@ -70,7 +70,7 @@ fn settle_toward(tag: Option<&str>) -> String {
 }
 
 /// The open follow-ups, oldest first, then by id.
-pub(crate) fn open_follow_ups(view: &View) -> Result<Vec<FollowUp>, ChecksError> {
+pub(crate) fn open_follow_ups(view: &dyn Reader) -> Result<Vec<FollowUp>, ChecksError> {
     let mut out = Vec::new();
     for n in view.records_of_type(names::record::TEMPORAL_FACT)? {
         let n = n?;

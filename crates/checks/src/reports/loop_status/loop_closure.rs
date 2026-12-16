@@ -5,7 +5,7 @@
 //! Drawn from reflow2 0.105.0's `loop_closure.rs` (`LoopClosureState`, `LoopClosure`, `loop_closure`), with its
 //! words. Every Verification and DriftEvent is read, a withdrawn one included, as reflow2's scan reads them.
 
-use graph::{Properties, Reader, Value, View};
+use graph::{Properties, Reader, Value};
 use schema::names;
 use serde::Serialize;
 
@@ -55,7 +55,7 @@ fn str_prop(p: &Properties, k: &str) -> Option<String> {
 }
 
 /// The reading, asking before each check whether the call was stopped or its time used.
-pub(crate) fn loop_closure(view: &View, until: Until) -> Result<LoopClosure, ChecksError> {
+pub(crate) fn loop_closure(view: &dyn Reader, until: Until) -> Result<LoopClosure, ChecksError> {
     let mut mismatched = std::collections::BTreeSet::new();
     for ev in view.records_of_type(names::record::DRIFT_EVENT)? {
         let ev = ev?;

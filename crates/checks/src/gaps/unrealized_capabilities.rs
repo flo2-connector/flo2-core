@@ -4,7 +4,6 @@
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_unrealized_capabilities`, `realized_via_component`,
 //! `owner_claims_built`), with its words and severity.
 
-use graph::Reader;
 use schema::names;
 
 use super::common::{into, name_of, out_of, text};
@@ -38,7 +37,7 @@ impl Check for UnrealizedCapabilities {
         }
         let mut found = Vec::new();
         for cap in live_records(view, views, names::record::CAPABILITY)? {
-            if views.is_withdrawn(view, &cap.id)? {
+            if views.is_withdrawn(&cap.id)? {
                 continue;
             }
             if !into(view, &cap.id, names::link::REALIZES)?.is_empty()
@@ -67,7 +66,7 @@ impl Check for UnrealizedCapabilities {
 
 /// Whether a file realizes a component the capability is allocated to (reflow2's `realized_via_component`), or such
 /// a component says it is built, `realized` or `verified` (`owner_claims_built`).
-fn built_through_a_component(view: &graph::View, cap: &str) -> Result<bool, ChecksError> {
+fn built_through_a_component(view: &dyn graph::Reader, cap: &str) -> Result<bool, ChecksError> {
     let allocations = out_of(view, cap, names::link::ALLOCATED_TO)?;
     for a in &allocations {
         if !into(view, &a.to, names::link::REALIZES)?.is_empty() {

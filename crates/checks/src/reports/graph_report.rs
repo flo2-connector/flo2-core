@@ -18,10 +18,10 @@ pub(crate) mod surprises;
 
 pub use markdown::markdown;
 
-use graph::{Reader as _, View};
+use graph::Reader;
 use schema::names;
 use serde::Serialize;
-use views::Views;
+use views::Kept;
 
 use self::allocation::AllocationSummary;
 use self::coverage::{
@@ -127,7 +127,7 @@ pub struct GraphReport {
 }
 
 /// The report (reflow2's `graph_report`).
-pub fn graph_report(view: &View, views: &Views) -> Result<GraphReport, ChecksError> {
+pub fn graph_report(view: &dyn Reader, views: &dyn Kept) -> Result<GraphReport, ChecksError> {
     let mut node_counts = Vec::new();
     let mut design_nodes = 0;
     for t in DESIGN_TYPES {
@@ -227,6 +227,6 @@ pub fn graph_report(view: &View, views: &Views) -> Result<GraphReport, ChecksErr
 }
 
 /// How many records of one type the design holds.
-fn count(view: &View, record_type: &str) -> Result<usize, ChecksError> {
+fn count(view: &dyn Reader, record_type: &str) -> Result<usize, ChecksError> {
     Ok(usize::try_from(view.count_records(Some(record_type))?).unwrap_or(usize::MAX))
 }

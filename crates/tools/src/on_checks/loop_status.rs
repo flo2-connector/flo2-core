@@ -184,7 +184,7 @@ pub(crate) fn loop_status(given: &Given<'_>, view: &graph::View) -> Answer {
         given,
         given.args.get("time_budget_ms").and_then(Value::as_u64),
     );
-    let status = match loop_status_for(view, given.views, contributor, time.until()) {
+    let status = match loop_status_for(view, &given.views.of(view), contributor, time.until()) {
         Ok(status) => status,
         Err(e) => return refused(e),
     };
@@ -303,7 +303,7 @@ pub(crate) fn open_questions(given: &Given<'_>, view: &graph::View) -> Answer {
             Err(e) => return Answer::Failure(e.to_string()),
         }
     }
-    let records = match open_questions_for(view, given.views, asked_of.as_deref()) {
+    let records = match open_questions_for(view, &given.views.of(view), asked_of.as_deref()) {
         Ok(r) => r,
         Err(e) => return Answer::Failure(e.to_string()),
     };
@@ -311,7 +311,7 @@ pub(crate) fn open_questions(given: &Given<'_>, view: &graph::View) -> Answer {
     let reply = match &asked_of {
         None => json!({ "count": records.len(), "items": records }),
         Some(who) => {
-            let all = match open_questions_for(view, given.views, None) {
+            let all = match open_questions_for(view, &given.views.of(view), None) {
                 Ok(all) => all.len(),
                 Err(e) => return Answer::Failure(e.to_string()),
             };
@@ -326,7 +326,7 @@ pub(crate) fn open_questions(given: &Given<'_>, view: &graph::View) -> Answer {
     if empty {
         // An empty list is never bare: it says whether anything else is owed, under loop_status' own time.
         let time = CallTime::of(given, None);
-        let status = match loop_status_for(view, given.views, None, time.until()) {
+        let status = match loop_status_for(view, &given.views.of(view), None, time.until()) {
             Ok(status) => status,
             Err(e) => return refused(e),
         };

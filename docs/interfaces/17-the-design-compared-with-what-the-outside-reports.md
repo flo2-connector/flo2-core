@@ -337,7 +337,9 @@ Decided on 2026-12-14:
   and by its test file is compared twice. The last looks unintended: it is kept to start, pinned by a comparison
   with reflow2, and decided with reflow2's reply in front of the owner.
 - **Whether a seam between two modules becomes a trait** is decided seam by seam after a trial on `checks`. This
-  module's read ask is its own seam and does not wait for the trial.
+  module's read ask is its own seam and did not wait for the trial. *The trial was run on 2026-12-16 and the first
+  two seams decided on its numbers: `checks` reads `graph` through the read asks (interface 3, section 3) and
+  `views` through the kept results of one view (interface 14, section 2).*
 
 Not decided:
 

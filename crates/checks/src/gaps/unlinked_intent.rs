@@ -13,7 +13,6 @@ use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records, takes_part_in_reasoning};
-use graph::Reader;
 use schema::names;
 
 /// The unlinked-intent check.
@@ -24,7 +23,7 @@ pub(crate) struct UnlinkedIntent;
 const UNLINKED_INTENT_FLOOR: usize = 6;
 
 /// Whether the record is joined to other intent (`unlinked_intent`'s `linked_by`).
-fn linked(view: &graph::View, id: &str) -> Result<bool, ChecksError> {
+fn linked(view: &dyn graph::Reader, id: &str) -> Result<bool, ChecksError> {
     if has_review_relation(view, id)? {
         return Ok(true);
     }
@@ -42,7 +41,7 @@ fn linked(view: &graph::View, id: &str) -> Result<bool, ChecksError> {
 
 /// The requirements and accepted decisions joined to nothing, by id; withdrawn ones too, as reflow2's `scan_nodes`
 /// reads them (reflow2's `unlinked_intent`).
-fn unlinked(view: &graph::View) -> Result<Vec<String>, ChecksError> {
+fn unlinked(view: &dyn graph::Reader) -> Result<Vec<String>, ChecksError> {
     let mut out = Vec::new();
     for r in view.records_of_type(names::record::REQUIREMENT)? {
         let r = r?;

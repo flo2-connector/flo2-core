@@ -10,7 +10,7 @@
 use schema::names;
 use std::collections::{BTreeSet, HashSet};
 
-use graph::{Reader as _, View};
+use graph::Reader;
 use serde::Serialize;
 
 use crate::ChecksError;
@@ -125,7 +125,7 @@ fn empty_reason(name: &str) -> String {
 }
 
 /// The trajectory (reflow2's `maturity_report`).
-pub fn maturity(view: &View) -> Result<MaturityProfile, ChecksError> {
+pub fn maturity(view: &dyn Reader) -> Result<MaturityProfile, ChecksError> {
     let mut live = 0usize;
     let mut confirmed = 0usize;
     let mut live_ids: Vec<String> = Vec::new();

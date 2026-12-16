@@ -9,7 +9,7 @@ use crate::served::Given;
 
 /// `repair_report`: what still rests on a patch.
 pub(crate) fn repair_report(given: &Given<'_>, view: &graph::View) -> Answer {
-    match report(view, given.views) {
+    match report(view, &given.views.of(view)) {
         Ok(r) => match serde_json::to_value(&r) {
             Ok(v) => Answer::data(v),
             Err(e) => Answer::Failure(e.to_string()),

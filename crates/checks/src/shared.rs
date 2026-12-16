@@ -10,8 +10,8 @@ use schema::names;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
-use graph::{Properties, Reader, Record, View};
-use views::{Count, Views};
+use graph::{Properties, Reader, Record};
+use views::{Count, Kept};
 
 use crate::check::ChecksError;
 
@@ -65,12 +65,16 @@ impl Shared {
     }
 
     /// How many records of each kind there are.
-    pub fn population(&self, view: &View, views: &Views) -> Result<Population, ChecksError> {
+    pub fn population(
+        &self,
+        view: &dyn Reader,
+        views: &dyn Kept,
+    ) -> Result<Population, ChecksError> {
         if let Some(p) = self.population.get() {
             return Ok(*p);
         }
         let reasoning_only = self.reasoning_only(view, views)?;
-        let count = |t: &str| views.count(view, Count::Records(t));
+        let count = |t: &str| views.count(Count::Records(t));
         let p = Population {
             requirements: count(names::record::REQUIREMENT)?,
             capabilities: count(names::record::CAPABILITY)?,
@@ -91,7 +95,7 @@ impl Shared {
     /// The type of every record, by id (reflow2's `node_type_index`): one pass over every record of every type the
     /// schema names. An id held by records of several types is under the first in the order of their names, as
     /// [`crate::gaps`]' `record_by_id` reads it.
-    pub fn index(&self, view: &View) -> Result<&BTreeMap<String, String>, ChecksError> {
+    pub fn index(&self, view: &dyn Reader) -> Result<&BTreeMap<String, String>, ChecksError> {
         if let Some(i) = self.index.get() {
             return Ok(i);
         }
@@ -109,7 +113,11 @@ impl Shared {
     /// Whether the design is a line of reasoning, a proof or an argument, with nothing to build: it holds a step of
     /// reasoning and no capability, component or flow, and either every live requirement takes part in the
     /// reasoning, or a live project's domain names a line of reasoning.
-    pub(crate) fn reasoning_only(&self, view: &View, views: &Views) -> Result<bool, ChecksError> {
+    pub(crate) fn reasoning_only(
+        &self,
+        view: &dyn Reader,
+        views: &dyn Kept,
+    ) -> Result<bool, ChecksError> {
         if let Some(r) = self.reasoning_only.get() {
             return Ok(*r);
         }
@@ -120,14 +128,14 @@ impl Shared {
 
 /// The live records of a type: those no accepted decision has withdrawn (reflow2's `scan_live_nodes`).
 pub(crate) fn live_records(
-    view: &View,
-    views: &Views,
+    view: &dyn Reader,
+    views: &dyn Kept,
     record_type: &str,
 ) -> Result<Vec<Record>, ChecksError> {
     let mut live = Vec::new();
     for record in view.records_of_type(record_type)? {
         let record = record?;
-        if !views.is_withdrawn(view, &record.id)? {
+        if !views.is_withdrawn(&record.id)? {
             live.push(record);
         }
     }
@@ -135,7 +143,7 @@ pub(crate) fn live_records(
 }
 
 /// Whether a record takes part in a line of reasoning: a step concludes it, or it is a premise of a step.
-pub fn takes_part_in_reasoning(view: &View, id: &str) -> Result<bool, ChecksError> {
+pub fn takes_part_in_reasoning(view: &dyn Reader, id: &str) -> Result<bool, ChecksError> {
     if view
         .links_in(id, Some(names::link::CONCLUDES))?
         .next()
@@ -174,8 +182,8 @@ pub(crate) fn names_a_line_of_reasoning(domain: &str) -> bool {
         })
 }
 
-fn is_a_reasoning_design(view: &View, views: &Views) -> Result<bool, ChecksError> {
-    let count = |t: &str| views.count(view, Count::Records(t));
+fn is_a_reasoning_design(view: &dyn Reader, views: &dyn Kept) -> Result<bool, ChecksError> {
+    let count = |t: &str| views.count(Count::Records(t));
     if count(names::record::INFERENCE)? == 0
         || count(names::record::CAPABILITY)? > 0
         || count(names::record::COMPONENT)? > 0
@@ -201,7 +209,10 @@ fn is_a_reasoning_design(view: &View, views: &Views) -> Result<bool, ChecksError
 
 /// There is at least one live requirement not dropped, and each is a statement, takes part in the reasoning, or is
 /// joined by a contradiction to a record that does.
-fn every_live_requirement_takes_part(view: &View, views: &Views) -> Result<bool, ChecksError> {
+fn every_live_requirement_takes_part(
+    view: &dyn Reader,
+    views: &dyn Kept,
+) -> Result<bool, ChecksError> {
     let mut any = false;
     for r in live_records(view, views, names::record::REQUIREMENT)? {
         if r.properties.get("status").and_then(|v| v.as_str()) == Some("dropped") {

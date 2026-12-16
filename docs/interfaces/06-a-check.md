@@ -75,6 +75,13 @@ unit of work in place of checks. The rules in section 5 hold for all of them.
 | What are you | nothing | its name; the names of the findings it can raise; the shared results it needs; the record types that must be present for it to apply |
 | Run | a read view with a read counter and a stop signal; the shared results of this run | its findings (none is a good answer); "does not apply"; or "stopped" |
 
+**What a check is handed, in the code (added 2026-12-16).** The read view reaches a check as the read asks of
+interface 3 and nothing else of a view, and the results the design keeps current reach it as the kept results of
+that view, asked with no view (interface 14, section 2). Both are traits, so a check, a run of checks and a report
+take anything that answers them, and a check asks whether its call was stopped through the read asks. In the program
+that is a read view and what `views` keeps for it, which the handler hands over together. In `checks`' own tests it
+is the stand-in each of `graph` and `views` ships for tests, with no store and no open design.
+
 ### Asked of the shared results
 
 | Ask | Given | Answer |
@@ -85,7 +92,7 @@ unit of work in place of checks. The rules in section 5 hold for all of them.
 
 | Ask | Given | Answer |
 |---|---|---|
-| Run a report | which report; a read view; the tool's arguments (the size allowed, a region and depth, the time allowed); when the call arrived | the reply's content, and a list of what was not computed and why |
+| Run a report | which report; a read view, and the kept results of it (interface 14, section 2; added 2026-12-16); the tool's arguments (the size allowed, a region and depth, the time allowed); when the call arrived | the reply's content, and a list of what was not computed and why |
 | Record an acknowledgement | a write batch; the findings' ids; the reason; the owner's signature | done: an accepted decision per finding, a link to it from each record the finding is about, and the signature link, all or none |
 | Record the questions a finding raised | a write batch; the finding; the answers | done: a question and its links |
 
@@ -212,7 +219,9 @@ For step 4.
 - A check made to stop leaves the others' findings in the reply, and is named as not computed. *Checked on
   2026-12-15 in the same file: a made-up check that fails, and one stopped as its caller goes, are put at every
   place among the gap checks. No served call has a stop signal around its view yet, so only a made-up check is
-  stopped this way today.*
+  stopped this way today.* *Checked for real checks on 2026-12-16: `crates/checks/tests/runs_on_stand_ins.rs` runs
+  three gap checks on a stand-in reader whose stop signal is raised before the run, and again part-way through
+  it.*
 - `loop_status` with no time left still returns its floor. *Checked with build 5, step 8:
   `crates/tools/tests/reflow2_loop_status.rs` compares ten calls reflow2 answered with no time given.*
 - A reply cut for size still carries the whole count and the count by source. *Checked with build 5, part 1: the

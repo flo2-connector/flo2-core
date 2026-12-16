@@ -9,7 +9,7 @@
 use schema::names;
 use std::collections::BTreeMap;
 
-use graph::{Reader as _, Record, View};
+use graph::{Reader, Record};
 
 use super::common::{is_parked_idea, links_from_held, status};
 use super::{Category, Defect, DefectCheck, Severity};
@@ -88,7 +88,7 @@ fn arrival_condition(node_type: Option<&str>) -> String {
 
 /// Whether the record evolved into something, or arrived (reflow2's `follows_through`).
 fn follows_through(
-    view: &View,
+    view: &dyn Reader,
     index: &BTreeMap<String, String>,
     id: &str,
 ) -> Result<bool, ChecksError> {
@@ -100,7 +100,7 @@ fn follows_through(
 
 /// Whether the record has arrived, by its type (reflow2's `arrival`).
 fn has_arrived(
-    view: &View,
+    view: &dyn Reader,
     index: &BTreeMap<String, String>,
     id: &str,
 ) -> Result<bool, ChecksError> {
@@ -131,7 +131,7 @@ fn has_arrived(
 /// Whether a finding has arrived: closed, answered by an accepted decision or a change, or led on to a decision,
 /// change or requirement by a link that still asserts it (reflow2's `finding_arrival`).
 fn finding_has_arrived(
-    view: &View,
+    view: &dyn Reader,
     index: &BTreeMap<String, String>,
     fact: &Record,
 ) -> Result<bool, ChecksError> {

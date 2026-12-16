@@ -12,7 +12,7 @@
 use schema::names;
 use std::collections::BTreeSet;
 
-use graph::{Reader, View};
+use graph::Reader;
 use serde::Serialize;
 
 use crate::ChecksError;
@@ -69,13 +69,17 @@ pub fn parks(gap_source: &str) -> bool {
 }
 
 /// Whether `seed` names a record of this design, under any type.
-pub fn holds(view: &View, seed: &str) -> Result<bool, ChecksError> {
+pub fn holds(view: &dyn Reader, seed: &str) -> Result<bool, ChecksError> {
     Ok(!matches!(view.record_by_id(seed)?, graph::ById::Absent))
 }
 
 /// The region of `seed` at `depth`: its contained records, the lines of reasoning a Project holds, and what a change
 /// to them reaches (reflow2's `scope_region`).
-pub fn region(view: &View, seed: &str, depth: usize) -> Result<BTreeSet<String>, ChecksError> {
+pub fn region(
+    view: &dyn Reader,
+    seed: &str,
+    depth: usize,
+) -> Result<BTreeSet<String>, ChecksError> {
     let mut owned = containment_closure(view, seed)?;
     if view.record(names::record::PROJECT, seed)?.is_some() {
         owned.extend(reasoning_held_by(view, seed)?);
@@ -87,7 +91,7 @@ pub fn region(view: &View, seed: &str, depth: usize) -> Result<BTreeSet<String>,
 }
 
 /// The records `seed` contains, itself and down every CONTAINS link (reflow2's `containment_closure`).
-fn containment_closure(view: &View, seed: &str) -> Result<BTreeSet<String>, ChecksError> {
+fn containment_closure(view: &dyn Reader, seed: &str) -> Result<BTreeSet<String>, ChecksError> {
     let mut owned = BTreeSet::from([seed.to_string()]);
     let mut queue = vec![seed.to_string()];
     while let Some(id) = queue.pop() {
@@ -103,7 +107,7 @@ fn containment_closure(view: &View, seed: &str) -> Result<BTreeSet<String>, Chec
 
 /// The steps of reasoning, their premises and conclusions, and what attacks any of them, that no other Project
 /// contains: the reasoning a Project holds (reflow2's `reasoning_held_by`).
-fn reasoning_held_by(view: &View, project: &str) -> Result<BTreeSet<String>, ChecksError> {
+fn reasoning_held_by(view: &dyn Reader, project: &str) -> Result<BTreeSet<String>, ChecksError> {
     let mut elsewhere: BTreeSet<String> = BTreeSet::new();
     for p in view.records_of_type(names::record::PROJECT)? {
         let p = p?;

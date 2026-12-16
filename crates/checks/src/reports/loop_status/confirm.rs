@@ -12,7 +12,7 @@
 use schema::names;
 use std::collections::HashMap;
 
-use graph::{Reader, Value, View};
+use graph::{Reader, Value};
 
 use crate::ChecksError;
 use crate::gaps::common::{into, out_of, text};
@@ -26,7 +26,7 @@ struct ArtifactFacts {
 }
 
 /// What was recorded about an Artifact.
-fn artifact_facts(view: &View, art: &str) -> Result<ArtifactFacts, ChecksError> {
+fn artifact_facts(view: &dyn Reader, art: &str) -> Result<ArtifactFacts, ChecksError> {
     let mut facts = ArtifactFacts {
         examined: false,
         unresolved: false,
@@ -51,7 +51,7 @@ fn artifact_facts(view: &View, art: &str) -> Result<ArtifactFacts, ChecksError> 
 }
 
 /// Whether anything about an Artifact other than a divergence was recorded that examines it.
-fn artifact_examined(view: &View, art: &str) -> Result<bool, ChecksError> {
+fn artifact_examined(view: &dyn Reader, art: &str) -> Result<bool, ChecksError> {
     if view
         .record(names::record::ARTIFACT, art)?
         .is_some_and(|a| text(&a.properties, "last_confirmed_at").is_some())
@@ -72,7 +72,7 @@ fn artifact_examined(view: &View, art: &str) -> Result<bool, ChecksError> {
 }
 
 /// Whether a change's reason was given after the fact: `recalled` or `unknown`.
-fn after_the_fact(view: &View, change: &str) -> Result<bool, ChecksError> {
+fn after_the_fact(view: &dyn Reader, change: &str) -> Result<bool, ChecksError> {
     Ok(view
         .record(names::record::CHANGE_EVENT, change)?
         .is_some_and(|ev| {
@@ -102,12 +102,12 @@ impl Confirmation {
 }
 
 /// How many built capabilities are unexamined.
-pub(crate) fn unexamined(view: &View) -> Result<usize, ChecksError> {
+pub(crate) fn unexamined(view: &dyn Reader) -> Result<usize, ChecksError> {
     Ok(confirmation(view)?.unexamined)
 }
 
 /// How built capabilities stand: the confirmation ledger's three counts (reflow2's `confirmation_ledger`).
-pub fn confirmation(view: &View) -> Result<Confirmation, ChecksError> {
+pub fn confirmation(view: &dyn Reader) -> Result<Confirmation, ChecksError> {
     let mut facts: HashMap<String, ArtifactFacts> = HashMap::new();
     let mut counts = Confirmation::default();
     for cap in view.records_of_type(names::record::CAPABILITY)? {

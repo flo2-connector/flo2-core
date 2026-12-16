@@ -18,7 +18,7 @@
 use schema::names;
 use std::collections::{HashMap, HashSet, VecDeque};
 
-use graph::{Reader, Record, Value, View};
+use graph::{Reader, Record, Value};
 use serde::{Serialize, Serializer};
 
 use crate::ChecksError;
@@ -297,7 +297,7 @@ struct ChangeOrder {
 
 /// When each record of a type was created, as the store holds it, in order of id.
 fn created_stamps(
-    view: &View,
+    view: &dyn Reader,
     record_type: &str,
 ) -> Result<Vec<(String, Option<String>)>, ChecksError> {
     let mut out = Vec::new();
@@ -310,7 +310,7 @@ fn created_stamps(
 }
 
 /// Every open increment (reflow2's `open_increments`).
-pub fn open_increments(view: &View) -> Result<OpenIncrements, ChecksError> {
+pub fn open_increments(view: &dyn Reader) -> Result<OpenIncrements, ChecksError> {
     let epochs: Vec<Record> = view
         .records_of_type(names::record::DESIGN_EPOCH)?
         .collect::<Result<_, _>>()?;
@@ -433,7 +433,7 @@ pub fn open_increments(view: &View) -> Result<OpenIncrements, ChecksError> {
 /// id. An item the design does not hold is skipped.
 #[allow(clippy::type_complexity)]
 fn scheduled_now(
-    view: &View,
+    view: &dyn Reader,
     epoch_id: &str,
 ) -> Result<(usize, usize, usize, Vec<(String, String)>), ChecksError> {
     let mut items = Vec::new();
@@ -474,7 +474,7 @@ fn scheduled_now(
 }
 
 fn overtaken_by(
-    view: &View,
+    view: &dyn Reader,
     start: &str,
     arrived: &HashSet<&str>,
 ) -> Result<Option<String>, ChecksError> {
@@ -499,7 +499,7 @@ fn overtaken_by(
     Ok(None)
 }
 
-fn changes_by_recency(view: &View) -> Result<ChangeOrder, ChecksError> {
+fn changes_by_recency(view: &dyn Reader) -> Result<ChangeOrder, ChecksError> {
     let mut timed: Vec<(String, String)> = Vec::new();
     let mut untimed: Vec<String> = Vec::new();
     for (id, created) in created_stamps(view, names::record::CHANGE_EVENT)? {
@@ -524,7 +524,11 @@ fn changes_by_recency(view: &View) -> Result<ChangeOrder, ChecksError> {
     Ok(order)
 }
 
-fn what_moves(view: &View, item_type: &str, item_id: &str) -> Result<Vec<String>, ChecksError> {
+fn what_moves(
+    view: &dyn Reader,
+    item_type: &str,
+    item_id: &str,
+) -> Result<Vec<String>, ChecksError> {
     let mut watched = vec![item_id.to_string()];
     for file in into(view, item_id, names::link::REALIZES)? {
         watched.push(file.from);
@@ -541,7 +545,7 @@ fn what_moves(view: &View, item_type: &str, item_id: &str) -> Result<Vec<String>
 }
 
 fn last_change_naming(
-    view: &View,
+    view: &dyn Reader,
     order: &ChangeOrder,
     id: &str,
 ) -> Result<Option<(usize, bool)>, ChecksError> {

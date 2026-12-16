@@ -9,7 +9,7 @@
 //! `is_single_point_of_failure_in`), with its words. The points of failure in a line of reasoning
 //! (`reasoning_single_points`) are read by the reasoning evaluator, which is not carried (decided 2026-12-03).
 
-use graph::{Reader as _, View};
+use graph::Reader;
 use kinds::common::definitions::{OPERATING_TYPES, part_network_definition};
 use schema::names;
 use views::Network;
@@ -74,14 +74,14 @@ pub(super) fn is_a_foundation_medium(medium: &str) -> bool {
 }
 
 /// Whether the id names an Interface whose medium is `library` or `data`.
-pub(super) fn is_a_foundation(view: &View, id: &str) -> Result<bool, ChecksError> {
+pub(super) fn is_a_foundation(view: &dyn Reader, id: &str) -> Result<bool, ChecksError> {
     Ok(view
         .record(names::record::INTERFACE, id)?
         .is_some_and(|i| text(&i.properties, "medium").is_some_and(is_a_foundation_medium)))
 }
 
 /// Whether the record provides contracts, and each of them is a foundation.
-fn couples_only_as_a_library(view: &View, id: &str) -> Result<bool, ChecksError> {
+fn couples_only_as_a_library(view: &dyn Reader, id: &str) -> Result<bool, ChecksError> {
     let provided = out_of(view, id, names::link::PROVIDES)?;
     if provided.is_empty() {
         return Ok(false);

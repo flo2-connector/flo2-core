@@ -12,11 +12,11 @@ use std::collections::BTreeSet;
 
 use super::common::{into, name_of, out_of, record_by_id, text};
 use crate::check::ChecksError;
-use graph::{Link, Reader, Record, View};
-use views::Views;
+use graph::{Link, Reader, Record};
+use views::Kept;
 
 /// Whether a finding is closed: a `valid_to`, or an INVALIDATES link from anything (reflow2's `finding_is_closed`).
-pub(crate) fn finding_is_closed(view: &View, fact: &Record) -> Result<bool, ChecksError> {
+pub(crate) fn finding_is_closed(view: &dyn Reader, fact: &Record) -> Result<bool, ChecksError> {
     if text(&fact.properties, "valid_to").is_some_and(|s| !s.is_empty()) {
         return Ok(true);
     }
@@ -30,7 +30,7 @@ pub(crate) fn asserts_a_link(l: &Link) -> bool {
 }
 
 /// The type of the record an id names, as reflow2's index finds it.
-pub(super) fn type_of(view: &View, id: &str) -> Result<Option<String>, ChecksError> {
+pub(super) fn type_of(view: &dyn Reader, id: &str) -> Result<Option<String>, ChecksError> {
     Ok(record_by_id(view, id)?.map(|r| r.record_type))
 }
 
@@ -221,7 +221,7 @@ impl FixSweep {
 
 /// A ChangeEvent as a candidate fix, or nothing when the id names none (reflow2's `fix_candidate`).
 fn fix_candidate(
-    view: &View,
+    view: &dyn Reader,
     id: &str,
     link: FixLink,
 ) -> Result<Option<FixCandidate>, ChecksError> {
@@ -246,7 +246,7 @@ fn fix_candidate(
 
 /// Whether the change is recorded as fixing a finding other than this one (reflow2's `recorded_as_fixing_another`).
 fn recorded_as_fixing_another(
-    view: &View,
+    view: &dyn Reader,
     change_id: &str,
     fact_id: &str,
 ) -> Result<bool, ChecksError> {
@@ -271,7 +271,7 @@ fn recorded_as_fixing_another(
 /// The changes an accepted acknowledgement of this defect's finding judged not to be its fix, and those
 /// acknowledgements (reflow2's `repairs_judged_for`).
 fn repairs_judged_for(
-    view: &View,
+    view: &dyn Reader,
     fact_id: &str,
 ) -> Result<(BTreeSet<String>, BTreeSet<String>), ChecksError> {
     let mut judged = BTreeSet::new();
@@ -302,8 +302,8 @@ fn repairs_judged_for(
 /// The changes that may have fixed the defect `fact_id`, recorded against `subject` on `recorded_on` (reflow2's
 /// `changes_that_may_have_fixed`).
 pub(super) fn changes_that_may_have_fixed(
-    view: &View,
-    views: &Views,
+    view: &dyn Reader,
+    views: &dyn Kept,
     fact_id: &str,
     subject: &str,
     recorded_on: Option<i64>,
@@ -334,7 +334,7 @@ pub(super) fn changes_that_may_have_fixed(
         joins.push((l.from, FixLink::NamesTheDefect));
     }
     for (id, link) in joins {
-        if seen.contains(&id) || introduced.contains(&id) || views.is_withdrawn(view, &id)? {
+        if seen.contains(&id) || introduced.contains(&id) || views.is_withdrawn(&id)? {
             continue;
         }
         let Some(c) = fix_candidate(view, &id, link)? else {
@@ -370,7 +370,7 @@ pub(super) fn changes_that_may_have_fixed(
                 if seen.contains(&id)
                     || introduced.contains(&id)
                     || !is_change(&id)?
-                    || views.is_withdrawn(view, &id)?
+                    || views.is_withdrawn(&id)?
                 {
                     continue;
                 }

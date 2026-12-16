@@ -53,7 +53,8 @@ impl Fixture {
     }
 
     fn build(&self, id: &str) -> kinds::artifact::ComponentBuild {
-        component_build(&self.views, &self.design.view(), id).unwrap()
+        let view = self.design.view();
+        component_build(&self.views.of(&view), &view, id).unwrap()
     }
 
     fn stored_status(&self, id: &str) -> Option<String> {

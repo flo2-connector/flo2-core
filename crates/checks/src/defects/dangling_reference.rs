@@ -6,7 +6,7 @@
 //! with its words. The properties that name a record are read by the reader every write reads them by
 //! (`schema::hints::declared_refs`), so this check and the write's refusal cannot disagree about what a reference is.
 
-use graph::{Reader as _, Record};
+use graph::Record;
 use schema::hints::declared_refs;
 
 use super::{Category, Defect, DefectCheck, Severity};

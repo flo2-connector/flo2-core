@@ -15,7 +15,6 @@ use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::SharedResult;
-use graph::Reader;
 
 /// The undeclared-seams check.
 #[derive(Debug)]
@@ -37,7 +36,7 @@ fn pair(a: &str, b: &str) -> (String, String) {
 /// it): reflow2's `seam_sets` at no altitude. Every record counts, withdrawn or not, as reflow2's `scan_nodes` reads.
 #[allow(clippy::type_complexity)]
 pub(crate) fn seam_sets(
-    view: &graph::View,
+    view: &dyn graph::Reader,
 ) -> Result<(BTreeSet<(String, String)>, BTreeSet<(String, String)>), ChecksError> {
     let mut provided: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let mut consumed: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();

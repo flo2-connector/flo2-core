@@ -46,7 +46,7 @@ fn main() {
     let view = open_design.design().view();
     let found = run_defects(
         &view,
-        open_design.views(),
+        &open_design.views().of(&view),
         ALL,
         Until::none(),
         "loop_status",

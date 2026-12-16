@@ -12,7 +12,7 @@ use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope, finding_id};
 use crate::names::FindingName;
 use crate::shared::SharedResult;
-use graph::{Reader, Value};
+use graph::Value;
 
 /// The declining-dimensions check.
 #[derive(Debug)]
@@ -83,7 +83,7 @@ fn mean(xs: &[f64]) -> Option<f64> {
 
 /// The trend of one record on one dimension, from the observations it HAS (reflow2's `dimension_drift`).
 fn drift(
-    view: &graph::View,
+    view: &dyn graph::Reader,
     target_id: &str,
     dimension: &'static str,
 ) -> Result<Option<DimensionDrift>, ChecksError> {
@@ -135,7 +135,9 @@ fn drift(
 
 /// Every record's trend on every dimension it has readings on, the steepest fall first, then by record and dimension
 /// (reflow2's `dimension_drifts`).
-pub(crate) fn dimension_drifts(view: &graph::View) -> Result<Vec<DimensionDrift>, ChecksError> {
+pub(crate) fn dimension_drifts(
+    view: &dyn graph::Reader,
+) -> Result<Vec<DimensionDrift>, ChecksError> {
     let mut seen: BTreeSet<(String, &'static str)> = BTreeSet::new();
     for obs in view.records_of_type(names::record::DIMENSION_OBSERVATION)? {
         let obs = obs?;

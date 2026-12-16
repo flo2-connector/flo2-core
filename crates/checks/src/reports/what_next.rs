@@ -19,10 +19,10 @@
 use schema::names;
 use std::collections::{BTreeSet, HashSet};
 
-use graph::{Link, Reader, View};
+use graph::{Link, Reader};
 use kinds::common::owners_word::{authored_roles, role_via};
 use serde::Serialize;
-use views::Views;
+use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::{into, out_of, record_by_id, text};
@@ -70,7 +70,10 @@ pub(crate) fn link_has_role(link: &Link, role: &str) -> bool {
 }
 
 /// The first author link of `decision_id` that names an approver, as reflow2 finds it.
-pub(crate) fn approver_link(view: &View, decision_id: &str) -> Result<Option<Link>, ChecksError> {
+pub(crate) fn approver_link(
+    view: &dyn Reader,
+    decision_id: &str,
+) -> Result<Option<Link>, ChecksError> {
     Ok(out_of(view, decision_id, names::link::AUTHORED_BY)?
         .into_iter()
         .find(|l| link_has_role(l, "approver")))
@@ -133,21 +136,29 @@ fn is_review(id: &str) -> bool {
 }
 
 /// Whether `id` is a decision an accepted decision has withdrawn.
-fn is_withdrawn_decision(view: &View, views: &Views, id: &str) -> Result<bool, ChecksError> {
-    if !views.is_withdrawn(view, id)? {
+fn is_withdrawn_decision(
+    view: &dyn Reader,
+    views: &dyn Kept,
+    id: &str,
+) -> Result<bool, ChecksError> {
+    if !views.is_withdrawn(id)? {
         return Ok(false);
     }
     Ok(record_by_id(view, id)?.is_some_and(|r| r.record_type == names::record::DECISION))
 }
 
 /// Rank the open decisions into the four bands, `limit` of each (reflow2's `what_next`).
-pub fn what_next(view: &View, views: &Views, limit: usize) -> Result<WhatNext, ChecksError> {
+pub fn what_next(
+    view: &dyn Reader,
+    views: &dyn Kept,
+    limit: usize,
+) -> Result<WhatNext, ChecksError> {
     let mut open: Vec<(String, String)> = Vec::new();
     let mut accepted: HashSet<String> = HashSet::new();
     let mut accepted_named: Vec<(String, String)> = Vec::new();
     for record in view.records_of_type(names::record::DECISION)? {
         let dec = record?;
-        if is_review(&dec.id) || views.is_withdrawn(view, &dec.id)? {
+        if is_review(&dec.id) || views.is_withdrawn(&dec.id)? {
             continue;
         }
         let name = text(&dec.properties, "name")
@@ -267,9 +278,7 @@ pub fn what_next(view: &View, views: &Views, limit: usize) -> Result<WhatNext, C
             let Some(source) = record_by_id(view, &l.from)? else {
                 continue;
             };
-            if source.record_type == names::record::DECISION
-                && views.is_withdrawn(view, &source.id)?
-            {
+            if source.record_type == names::record::DECISION && views.is_withdrawn(&source.id)? {
                 continue;
             }
             let status = text(&source.properties, "status").unwrap_or_default();

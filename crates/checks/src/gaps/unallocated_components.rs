@@ -6,7 +6,6 @@
 //! one sentence: reflow2's points to `propose_allocation` and `evaluate_allocation`, which flo2-core does not keep,
 //! and is left out (interface 10, rule 7 and section 8).
 
-use graph::Reader;
 use schema::names;
 
 use super::common::{component_label, deferred_subjects, into, is_parked, out_of};

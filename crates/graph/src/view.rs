@@ -112,7 +112,7 @@ impl ReadCounter {
         self.counts.iter().map(|c| c.load(Ordering::Relaxed)).sum()
     }
 
-    fn count(&self, kind: ReadKind) {
+    pub(crate) fn count(&self, kind: ReadKind) {
         self.counts[kind.index()].fetch_add(1, Ordering::Relaxed);
     }
 }
@@ -158,8 +158,10 @@ impl fmt::Debug for StopSignal {
 }
 
 /// Every read ask of interface 3, answered alike by a [`View`] and by a [`crate::Batch`] (which reads its own
-/// writes). A kind's read rule is handed one.
-pub trait Reader {
+/// writes). A kind's read rule is handed one, and so is a module that reads a design and holds no view of its own:
+/// it takes `&dyn Reader`, and can be tested alone against a stand-in. A reader can be printed for a failure's
+/// words, so whatever holds one can be too.
+pub trait Reader: fmt::Debug {
     /// The commit number this reader is as of (for a batch: the commit it was opened on).
     fn commit_number(&self) -> CommitNumber;
 
@@ -212,6 +214,13 @@ pub trait Reader {
 
     /// One record read in full: the record, with the fields its type's read rules add (interface 4).
     fn reading(&self, record_type: &str, id: &str) -> Result<Option<Reading>, GraphError>;
+
+    /// Whether a stop signal put around this reader has been raised; false for a reader that has none, which is
+    /// what a reader answers unless it says otherwise. It reads nothing: work that reads nothing for a while asks it
+    /// between steps and ends as "stopped".
+    fn is_stopped(&self) -> bool {
+        false
+    }
 }
 
 // =================================================================================================================
@@ -1280,6 +1289,10 @@ impl Reader for View {
 
     fn reading(&self, record_type: &str, id: &str) -> Result<Option<Reading>, GraphError> {
         self.ctx().reading(self, record_type, id)
+    }
+
+    fn is_stopped(&self) -> bool {
+        View::is_stopped(self)
     }
 }
 

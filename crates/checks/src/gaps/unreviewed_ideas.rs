@@ -9,7 +9,6 @@ use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
-use graph::Reader;
 use schema::names;
 
 /// The unreviewed-ideas check.
@@ -18,7 +17,7 @@ pub(crate) struct UnreviewedIdeas;
 
 /// The proposed decisions nobody has related or noted, by id; withdrawn ones too, as reflow2's `scan_nodes`
 /// reads them (reflow2's `unreviewed_ideas`).
-fn unreviewed(view: &graph::View) -> Result<Vec<String>, ChecksError> {
+fn unreviewed(view: &dyn graph::Reader) -> Result<Vec<String>, ChecksError> {
     let mut out = Vec::new();
     for dec in view.records_of_type(names::record::DECISION)? {
         let dec = dec?;

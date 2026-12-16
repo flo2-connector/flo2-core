@@ -14,7 +14,10 @@ use schema::names;
 pub(crate) struct FailingVerifications;
 
 /// A check's own id with the ids of what it verifies, sorted, and what it verifies in words.
-pub(super) fn checked(view: &graph::View, id: &str) -> Result<(Vec<String>, String), ChecksError> {
+pub(super) fn checked(
+    view: &dyn graph::Reader,
+    id: &str,
+) -> Result<(Vec<String>, String), ChecksError> {
     let mut affected = vec![id.to_string()];
     let mut names = Vec::new();
     for l in out_of(view, id, names::link::VERIFIES)? {

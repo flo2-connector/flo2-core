@@ -8,12 +8,19 @@
 //! network** (choice V3), whose definition `kinds` hands in the same way, and **the centrality measure** over it
 //! (choice V5): `counts.rs`, `network.rs` and `centrality.rs`; and a record's **neighbours**, an ask with no state
 //! (choice V2): `neighbours.rs`.
+//!
+//! A module that reads the kept results takes them as `&dyn` [`Kept`]: [`Views::of`] answers one for a view, and
+//! with the `stand-in` feature `stand_in::StandInKept` answers one over any reader, for that module's tests.
 
 mod centrality;
 mod counts;
 mod discontinued;
 mod neighbours;
 mod network;
+/// A stand-in for the kept results, for the tests of a module that reads through [`Kept`]. Built only with the
+/// `stand-in` feature.
+#[cfg(feature = "stand-in")]
+pub mod stand_in;
 mod state;
 
 use std::any::Any;
@@ -144,6 +151,95 @@ impl Views {
         attached
             .downcast::<ViewsState>()
             .unwrap_or_else(|_| Arc::new(ViewsState::default()))
+    }
+}
+
+/// The kept results of one design as of one commit, asked with no view argument: what a module that reads them is
+/// handed, as `&dyn Kept`. [`Views::of`] answers one for a view, and each ask then answers what the ask of the same
+/// name on [`Views`] answers for that view. A test hands in a stand-in instead (`stand_in::StandInKept`, with the
+/// `stand-in` feature). It can be printed for a failure's words, so whatever holds one can be too.
+pub trait Kept: std::fmt::Debug {
+    /// Whether an accepted decision has withdrawn the record `id`.
+    fn is_withdrawn(&self, id: &str) -> Result<bool, ViewsError>;
+
+    /// How many records of one type, or links of one type.
+    fn count(&self, which: Count<'_>) -> Result<u64, ViewsError>;
+
+    /// The design network.
+    fn network(&self) -> Result<Arc<Network>, ViewsError>;
+
+    /// The centrality measure over the design network.
+    fn centrality(&self) -> Result<Arc<Centrality>, ViewsError>;
+
+    /// What a user kept under `name`, whatever its type, or `None` ([`kept`] asks for one type).
+    fn kept_any(&self, name: &'static str) -> Option<Arc<dyn Any + Send + Sync>>;
+
+    /// Keep `result` under `name` unless something is kept there already; answers what is kept there now
+    /// ([`keep`] keeps one type).
+    fn keep_any(
+        &self,
+        name: &'static str,
+        result: Arc<dyn Any + Send + Sync>,
+    ) -> Arc<dyn Any + Send + Sync>;
+}
+
+/// What a user of `views` kept under `name` (interface 14, section 2), when it kept a `T` there: [`Views::kept`],
+/// asked of a [`Kept`].
+pub fn kept<T: Any + Send + Sync>(of: &dyn Kept, name: &'static str) -> Option<Arc<T>> {
+    of.kept_any(name)?.downcast::<T>().ok()
+}
+
+/// Keep `result` under `name`: [`Views::keep`], asked of a [`Kept`]. Answers what is kept there now when it is a
+/// `T`, and `result` itself when what was kept first is of another type.
+pub fn keep<T: Any + Send + Sync>(of: &dyn Kept, name: &'static str, result: Arc<T>) -> Arc<T> {
+    of.keep_any(name, Arc::clone(&result) as Arc<dyn Any + Send + Sync>)
+        .downcast::<T>()
+        .unwrap_or(result)
+}
+
+/// The kept results of one view of a design: [`Views`] together with the view each ask is about. It answers
+/// [`Kept`] by asking `Views` with that view, so it builds, holds and moves forward nothing of its own.
+#[derive(Debug, Clone, Copy)]
+pub struct KeptOf<'a> {
+    views: &'a Views,
+    view: &'a View,
+}
+
+impl Views {
+    /// The kept results of `view`, as a [`Kept`]: what a module that takes `&dyn Kept` is handed
+    /// (`&views.of(&view)`).
+    pub fn of<'a>(&'a self, view: &'a View) -> KeptOf<'a> {
+        KeptOf { views: self, view }
+    }
+}
+
+impl Kept for KeptOf<'_> {
+    fn is_withdrawn(&self, id: &str) -> Result<bool, ViewsError> {
+        self.views.is_withdrawn(self.view, id)
+    }
+
+    fn count(&self, which: Count<'_>) -> Result<u64, ViewsError> {
+        self.views.count(self.view, which)
+    }
+
+    fn network(&self) -> Result<Arc<Network>, ViewsError> {
+        self.views.network(self.view)
+    }
+
+    fn centrality(&self) -> Result<Arc<Centrality>, ViewsError> {
+        self.views.centrality(self.view)
+    }
+
+    fn kept_any(&self, name: &'static str) -> Option<Arc<dyn Any + Send + Sync>> {
+        self.views.state(self.view).kept_any(name)
+    }
+
+    fn keep_any(
+        &self,
+        name: &'static str,
+        result: Arc<dyn Any + Send + Sync>,
+    ) -> Arc<dyn Any + Send + Sync> {
+        self.views.state(self.view).keep_any(name, result)
     }
 }
 

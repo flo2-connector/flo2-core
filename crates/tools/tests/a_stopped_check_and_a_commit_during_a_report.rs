@@ -110,7 +110,14 @@ fn with_one_put_in<'a>(made_up: &'a dyn Check, at: usize) -> Vec<&'a dyn Check> 
 
 /// One run of `list`, with no limit of time.
 fn run(view: &View, open: &Assembled, list: &[&dyn Check]) -> Found {
-    run_checks(view, open.views(), list, Until::none(), "detect_gaps").unwrap()
+    run_checks(
+        view,
+        &open.views().of(view),
+        list,
+        Until::none(),
+        "detect_gaps",
+    )
+    .unwrap()
 }
 
 /// What a run says of a real check it did not begin.

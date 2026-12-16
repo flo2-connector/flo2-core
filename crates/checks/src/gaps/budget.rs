@@ -13,7 +13,7 @@ use std::collections::BTreeMap;
 
 use super::common::{into, out_of, text};
 use crate::check::ChecksError;
-use graph::{Value, View};
+use graph::{Reader, Value};
 
 /// How a budget reads (reflow2's `BudgetVerdict`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -63,7 +63,7 @@ fn owned(properties: &graph::Properties, key: &str) -> Option<String> {
 }
 
 /// The budget of the Constraint `c` (reflow2's `budget_report`).
-pub(crate) fn report(view: &View, c: &graph::Record) -> Result<Report, ChecksError> {
+pub(crate) fn report(view: &dyn Reader, c: &graph::Record) -> Result<Report, ChecksError> {
     let limit = c.properties.get("limit").and_then(Value::as_f64);
     let direction = owned(&c.properties, "direction").unwrap_or_else(|| "maximum".to_string());
     let mut contributors = Vec::new();
@@ -211,7 +211,7 @@ pub(crate) fn report(view: &View, c: &graph::Record) -> Result<Report, ChecksErr
 /// setpoint, for contributors joined by no path, or for a cycle, each with reflow2's words on why (reflow2's
 /// `worst_path`).
 fn worst_path(
-    view: &View,
+    view: &dyn Reader,
     contributors: &[Contributor],
     direction: &str,
 ) -> Result<(Vec<String>, f64, String), ChecksError> {

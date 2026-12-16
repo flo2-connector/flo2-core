@@ -9,7 +9,7 @@
 use schema::names;
 use std::collections::BTreeSet;
 
-use graph::{ById, Link, Properties, Reader, Record, Value, View};
+use graph::{ById, Link, Properties, Reader, Record, Value};
 
 use crate::check::ChecksError;
 
@@ -27,7 +27,7 @@ pub fn name_of(record: &Record) -> String {
 
 /// A component's name, or its id when there is no such component or it has no name (reflow2's
 /// `component_label`).
-pub fn component_label(view: &View, id: &str) -> String {
+pub fn component_label(view: &dyn Reader, id: &str) -> String {
     match view.record(names::record::COMPONENT, id) {
         Ok(Some(c)) => name_of(&c),
         _ => id.to_string(),
@@ -35,7 +35,7 @@ pub fn component_label(view: &View, id: &str) -> String {
 }
 
 /// The record an id names, under the first of its types in the order of their names, as reflow2's index finds it.
-pub fn record_by_id(view: &View, id: &str) -> Result<Option<Record>, ChecksError> {
+pub fn record_by_id(view: &dyn Reader, id: &str) -> Result<Option<Record>, ChecksError> {
     Ok(match view.record_by_id(id)? {
         ById::Absent => None,
         ById::One(record) => Some(record),
@@ -66,14 +66,14 @@ pub fn ordered_pair(a: &str, b: &str) -> (String, String) {
 }
 
 /// The links of one type out of a record.
-pub fn out_of(view: &View, id: &str, link_type: &str) -> Result<Vec<Link>, ChecksError> {
+pub fn out_of(view: &dyn Reader, id: &str, link_type: &str) -> Result<Vec<Link>, ChecksError> {
     Ok(view
         .links_out(id, Some(link_type))?
         .collect::<Result<_, _>>()?)
 }
 
 /// The links of one type into a record.
-pub fn into(view: &View, id: &str, link_type: &str) -> Result<Vec<Link>, ChecksError> {
+pub fn into(view: &dyn Reader, id: &str, link_type: &str) -> Result<Vec<Link>, ChecksError> {
     Ok(view
         .links_in(id, Some(link_type))?
         .collect::<Result<_, _>>()?)
@@ -81,7 +81,7 @@ pub fn into(view: &View, id: &str, link_type: &str) -> Result<Vec<Link>, ChecksE
 
 /// Every link of a type whose first end is a record the design holds (reflow2's `all_edges_of_type`, which reads
 /// the links out of every record it indexes).
-pub fn links_of_type(view: &View, link_type: &str) -> Result<Vec<Link>, ChecksError> {
+pub fn links_of_type(view: &dyn Reader, link_type: &str) -> Result<Vec<Link>, ChecksError> {
     let mut out = Vec::new();
     for l in view.links_of_type(link_type)? {
         let l = l?;
@@ -94,7 +94,7 @@ pub fn links_of_type(view: &View, link_type: &str) -> Result<Vec<Link>, ChecksEr
 
 /// Whether an accepted ruling declares the record's unattached or unsatisfied state deliberate: a GOVERNED_BY with
 /// `ruling: parks` to an accepted decision (reflow2's `is_parked`).
-pub fn is_parked(view: &View, id: &str) -> Result<bool, ChecksError> {
+pub fn is_parked(view: &dyn Reader, id: &str) -> Result<bool, ChecksError> {
     for l in out_of(view, id, names::link::GOVERNED_BY)? {
         if text(&l.properties, "ruling") != Some("parks") {
             continue;
@@ -109,7 +109,7 @@ pub fn is_parked(view: &View, id: &str) -> Result<bool, ChecksError> {
 }
 
 /// Whether a step of reasoning concludes the record (reflow2's `is_concluded`).
-pub fn is_concluded(view: &View, id: &str) -> Result<bool, ChecksError> {
+pub fn is_concluded(view: &dyn Reader, id: &str) -> Result<bool, ChecksError> {
     Ok(view
         .links_in(id, Some(names::link::CONCLUDES))?
         .next()
@@ -118,7 +118,7 @@ pub fn is_concluded(view: &View, id: &str) -> Result<bool, ChecksError> {
 }
 
 /// Whether a passing check verifies the record (reflow2's `has_passing_verification`).
-pub fn has_passing_verification(view: &View, id: &str) -> Result<bool, ChecksError> {
+pub fn has_passing_verification(view: &dyn Reader, id: &str) -> Result<bool, ChecksError> {
     for l in into(view, id, names::link::VERIFIES)? {
         if let Some(v) = view.record(names::record::VERIFICATION, &l.from)?
             && text(&v.properties, "status") == Some("passing")
@@ -153,7 +153,7 @@ pub struct Deferral {
 /// Every open deferral, oldest first, then by id: each TemporalFact of `fact_type` `deferred_derivation` with no
 /// `valid_to` and nothing INVALIDATING it, a withdrawn one included, as reflow2's scan reads them (reflow2's
 /// `open_deferrals`).
-pub fn open_deferrals(view: &View) -> Result<Vec<Deferral>, ChecksError> {
+pub fn open_deferrals(view: &dyn Reader) -> Result<Vec<Deferral>, ChecksError> {
     let mut out = Vec::new();
     for n in view.records_of_type(names::record::TEMPORAL_FACT)? {
         let n = n?;
@@ -185,7 +185,7 @@ pub fn open_deferrals(view: &View) -> Result<Vec<Deferral>, ChecksError> {
 
 /// The records under an open deferral, which the checks about intent leave alone (reflow2's
 /// `deferred_subjects`).
-pub fn deferred_subjects(view: &View) -> Result<BTreeSet<String>, ChecksError> {
+pub fn deferred_subjects(view: &dyn Reader) -> Result<BTreeSet<String>, ChecksError> {
     Ok(open_deferrals(view)?
         .into_iter()
         .map(|d| d.subject_id)
@@ -194,7 +194,7 @@ pub fn deferred_subjects(view: &View) -> Result<BTreeSet<String>, ChecksError> {
 }
 
 /// The pairs of records recorded equivalent, each pair in order (reflow2's `equivalent_pairs`).
-pub fn equivalent_pairs(view: &View) -> Result<BTreeSet<(String, String)>, ChecksError> {
+pub fn equivalent_pairs(view: &dyn Reader) -> Result<BTreeSet<(String, String)>, ChecksError> {
     Ok(links_of_type(view, names::link::EQUIVALENT_TO)?
         .iter()
         .map(|l| ordered_pair(&l.from, &l.to))
@@ -202,7 +202,11 @@ pub fn equivalent_pairs(view: &View) -> Result<BTreeSet<(String, String)>, Check
 }
 
 /// Whether a link of the type joins the record to anything, either way.
-pub fn linked_either_way(view: &View, id: &str, link_type: &str) -> Result<bool, ChecksError> {
+pub fn linked_either_way(
+    view: &dyn Reader,
+    id: &str,
+    link_type: &str,
+) -> Result<bool, ChecksError> {
     Ok(view
         .links_out(id, Some(link_type))?
         .next()
@@ -216,7 +220,7 @@ pub fn linked_either_way(view: &View, id: &str, link_type: &str) -> Result<bool,
 }
 
 /// The alternatives a decision holds open: the Artifacts GOVERNED_BY it, by id (reflow2's `alternatives_for`).
-pub fn alternatives_for(view: &View, decision_id: &str) -> Result<Vec<String>, ChecksError> {
+pub fn alternatives_for(view: &dyn Reader, decision_id: &str) -> Result<Vec<String>, ChecksError> {
     let mut out = Vec::new();
     for l in into(view, decision_id, names::link::GOVERNED_BY)? {
         if view.record(names::record::ARTIFACT, &l.from)?.is_some() {
@@ -229,7 +233,7 @@ pub fn alternatives_for(view: &View, decision_id: &str) -> Result<Vec<String>, C
 
 /// Whether one of the review relations joins the record to anything, either way (reflow2's
 /// `has_review_relation`).
-pub fn has_review_relation(view: &View, id: &str) -> Result<bool, ChecksError> {
+pub fn has_review_relation(view: &dyn Reader, id: &str) -> Result<bool, ChecksError> {
     for r in kinds::common::definitions::REVIEW_RELATIONS {
         if linked_either_way(view, id, r)? {
             return Ok(true);
@@ -240,7 +244,7 @@ pub fn has_review_relation(view: &View, id: &str) -> Result<bool, ChecksError> {
 
 /// Whether a passing check verifies the capability, or a component it is allocated to (reflow2's
 /// `capability_verification` reading other than `Unchecked`).
-pub fn checked_somewhere(view: &graph::View, cap: &str) -> Result<bool, ChecksError> {
+pub fn checked_somewhere(view: &dyn graph::Reader, cap: &str) -> Result<bool, ChecksError> {
     if has_passing_verification(view, cap)? {
         return Ok(true);
     }

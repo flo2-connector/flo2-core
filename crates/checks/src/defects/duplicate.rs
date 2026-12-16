@@ -10,8 +10,8 @@
 use schema::names;
 use std::collections::BTreeMap;
 
-use graph::{Reader as _, Value, View};
-use views::Views;
+use graph::{Reader, Value};
+use views::Kept;
 
 use super::common::{links_from_held, record_in, status};
 use super::{Category, Defect, DefectCheck, Severity};
@@ -78,8 +78,8 @@ struct SurvivorReading {
 /// connections, the first that separates them; when none does, in id order (reflow2's `rank_merge_survivor`, its
 /// order alone).
 fn merge_order(
-    view: &View,
-    views: &Views,
+    view: &dyn Reader,
+    views: &dyn Kept,
     index: &BTreeMap<String, String>,
     a: &str,
     b: &str,
@@ -105,8 +105,8 @@ fn merge_order(
 }
 
 fn survivor_reading(
-    view: &View,
-    views: &Views,
+    view: &dyn Reader,
+    views: &dyn Kept,
     index: &BTreeMap<String, String>,
     id: &str,
     other: &str,
@@ -132,7 +132,7 @@ fn survivor_reading(
         }
     }
     let st = stored.as_ref().and_then(status).map(str::to_string);
-    let discontinued = stored.is_some() && views.is_withdrawn(view, id)?;
+    let discontinued = stored.is_some() && views.is_withdrawn(id)?;
     Ok(SurvivorReading {
         id: id.to_string(),
         provenance_rank: provenance_rank(prop("provenance").as_deref()),

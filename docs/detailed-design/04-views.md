@@ -23,7 +23,8 @@ It provides interface 14. It uses `graph` (interfaces 3 and 5).
 
 ## 2. Its parts
 
-One crate, `views`, with no optional parts.
+One crate, `views`, with one optional part, built for tests only: the stand-in for the kept results
+(`stand_in.rs`, behind the `stand-in` feature; added 2026-12-16).
 
 | File | Holds |
 |---|---|
@@ -33,8 +34,9 @@ One crate, `views`, with no optional parts.
 | `neighbours.rs` | a record's neighbours, read from the view (choice V2) |
 | `counts.rs` | records per type and links per type |
 | `discontinued.rs` | the set of records a rule says are withdrawn, from the definition `kinds` hands in (choice V1) |
-| `network.rs` | the design network, from the definition `kinds` hands in (choice V3); and a network of any other definition, built on the ask and not kept (`Network::build`, public since build 5 step 7, for `checks`' network of a design's parts) |
+| `network.rs` | the design network, from the definition `kinds` hands in (choice V3); and a network of any other definition, built on the ask and not kept (`Network::build`, public since build 5 step 7, for `checks`' network of a design's parts; from any reader since 2026-12-16) |
 | `centrality.rs` | reflow2's betweenness centrality over the design network: its numbers to the last bit (choice V5), worked out without its lists made anew for every source (build 5, step 11) |
+| `stand_in.rs` | with the `stand-in` feature only: a stand-in that answers the kept results over any reader, for the tests of a module that reads them (section 3; added 2026-12-16) |
 
 The public types:
 
@@ -46,6 +48,8 @@ The public types:
 | `Neighbour` | a link's type, the record at the other end, and the direction |
 | `Network` | the design network: its records in sorted id order and its links, undirected |
 | `ViewsError` | the failures of section 5 |
+| `Kept` | the kept results of one view, asked with no view: a trait, which a reading module takes (added 2026-12-16) |
+| `KeptOf` | `Views` with one view: what `Views::of` answers, and what answers `Kept` in the program (added 2026-12-16) |
 
 ```mermaid
 flowchart TB
@@ -124,6 +128,20 @@ through the views it is handed and writes nothing (interface 14, rule 5).
 | The design network | the network slot (choice V3) |
 | The centrality measure | the centrality slot, built from the network slot |
 
+**The kept results of one view (added 2026-12-16).** `Views::of` answers, for a view, one value (`KeptOf`) that
+holds `Views` and that view and answers the trait `Kept`: a count, whether a record is withdrawn, the design
+network, the centrality measure, and the slot for a result its user keeps, each asked with no view. Each is the ask
+above on that view, through the same slots; `KeptOf` holds no state. A module that takes `&dyn Kept` runs on it and
+on the stand-in alike. `checks` takes it everywhere, and `kinds` where it works out how much of a component is
+built.
+
+**The stand-in, for tests only (added 2026-12-16).** `stand_in.rs` is built only with the `stand-in` feature, which
+a module turns on under its `[dev-dependencies]`. `StandInKept` is put over any `&dyn graph::Reader` and answers
+`Kept`. With a network definition it builds the design network by `Network::build` and the centrality measure by the
+function `Views` uses, on the first ask, and holds them; it counts by the counts slot's own code, which takes any
+reader since this change. It is told which ids are withdrawn and reads no decision, it can be told a count to
+answer, and nothing in it is moved forward. Interface 14, section 2, says the same to a caller.
+
 ## 4. Choices
 
 Each recommendation below was taken by the owner on 2026-12-05, and is what is decided.
@@ -197,6 +215,11 @@ The planned checks of interfaces 5 and 14 run against `views` on `graph` with th
 - a result kept by a user is answered on a later view of the same commit and gone after a commit (added with
   build 5, step 11; held where it is used, by `crates/host/tests/reads_do_not_grow.rs`);
 - the network's records come out in the same order in two runs, so the communities found from it do too;
+- with the `stand-in` feature: over a view of a real design the stand-in answers the network, the centrality measure
+  and the counts that `Views` answers on that view; it builds the network and the measure once; a count is counted
+  once, and one it was given is answered as given; the withdrawn set is what it was told, and a kept result is the
+  first kept; and a result that cannot be built, for want of a definition or because the reader is stopped, fails
+  the ask by name (added 2026-12-16);
 - the crate's sources name no module but `graph`. Its tests alone may name `schema`, and only as `schema::the_schema()`, to open a design (added 2026-12-15: `graph` is handed its schema).
 
 ## 9. Changes this asks of interface 14

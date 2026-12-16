@@ -10,7 +10,7 @@
 
 use std::collections::{HashMap, HashSet};
 
-use graph::{Reader as _, View};
+use graph::Reader;
 use views::Network;
 
 use crate::ChecksError;
@@ -33,7 +33,7 @@ pub(crate) struct Communities {
 /// order, each with the number of links of a coupling type between the two, either way (reflow2's
 /// `GraphBuilder::add_edge` at weight 1, summed). A link whose two ends are one record is dropped.
 pub(crate) fn weighted_links(
-    view: &View,
+    view: &dyn Reader,
     net: &Network,
     coupling_types: &[String],
 ) -> Result<Vec<Vec<(usize, f64)>>, ChecksError> {

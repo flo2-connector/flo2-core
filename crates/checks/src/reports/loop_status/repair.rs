@@ -6,10 +6,10 @@
 //! patches; the pointer was left out until build 5 step 15 served that tool (interface 10, rule 7 and section 8),
 //! and is reflow2's again. The report itself is `reports/repair.rs`.
 
-use graph::{Reader, View};
+use graph::Reader;
 use schema::names;
 use serde::Serialize;
-use views::Views;
+use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::text;
@@ -24,8 +24,8 @@ pub(crate) const ANSWERED_NONE: &str = "answered_none";
 /// The live repairs that name no finding they answered: no INVALIDATES out of them, no `answered_none`, and no
 /// change of theirs accepted as a new baseline, in order of id.
 pub(crate) fn fixes_answering_nothing(
-    view: &View,
-    views: &Views,
+    view: &dyn Reader,
+    views: &dyn Kept,
 ) -> Result<Vec<String>, ChecksError> {
     let mut out = Vec::new();
     for ev in live_records(view, views, names::record::CHANGE_EVENT)? {
@@ -75,7 +75,7 @@ pub struct RepairLine {
 
 impl RepairLine {
     /// The two counts over the live repairs.
-    pub fn of(view: &View, views: &Views) -> Result<Self, ChecksError> {
+    pub fn of(view: &dyn Reader, views: &dyn Kept) -> Result<Self, ChecksError> {
         let mut line = Self::default();
         for ev in live_records(view, views, names::record::CHANGE_EVENT)? {
             let change_type = text(&ev.properties, "change_type").unwrap_or_default();

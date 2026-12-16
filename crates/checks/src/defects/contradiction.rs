@@ -100,7 +100,7 @@ impl DefectCheck for Contradiction {
 /// Whether the record is in a line of reasoning: a step concludes it, it is a premise of one, or it is a statement
 /// (reflow2's `is_in_a_line_of_reasoning`).
 fn in_a_line_of_reasoning(
-    view: &graph::View,
+    view: &dyn graph::Reader,
     index: &std::collections::BTreeMap<String, String>,
     id: &str,
 ) -> Result<bool, ChecksError> {

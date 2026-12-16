@@ -8,7 +8,6 @@ use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
-use graph::Reader;
 use schema::names;
 
 /// The releases-without-an-epoch check.
@@ -16,7 +15,7 @@ use schema::names;
 pub(crate) struct ReleasesWithoutEpoch;
 
 /// Whether a release is pinned to an epoch the design holds.
-pub(super) fn pinned(view: &graph::View, id: &str) -> Result<bool, ChecksError> {
+pub(super) fn pinned(view: &dyn graph::Reader, id: &str) -> Result<bool, ChecksError> {
     for l in out_of(view, id, names::link::AT_EPOCH)? {
         if view.record(names::record::DESIGN_EPOCH, &l.to)?.is_some() {
             return Ok(true);

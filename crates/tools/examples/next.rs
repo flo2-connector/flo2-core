@@ -65,15 +65,16 @@ fn main() {
     }
     let mut by_contributor = Map::new();
     for who in ids_of(&view, "Contributor") {
-        let asked = open_questions_for(&view, views, Some(&who)).expect("the questions read");
+        let asked =
+            open_questions_for(&view, &views.of(&view), Some(&who)).expect("the questions read");
         by_contributor.insert(who, serde_json::to_value(asked).expect("JSON"));
     }
     let unclaimed = unclaimed_findings_near(&view, &change_refs).expect("the findings read");
     println!(
         "{}",
         json!({
-            "what_next": what_next(&view, views, DEFAULT_LIMIT).expect("what_next reads"),
-            "what_next_whole": what_next(&view, views, NO_LIMIT).expect("what_next reads"),
+            "what_next": what_next(&view, &views.of(&view), DEFAULT_LIMIT).expect("what_next reads"),
+            "what_next_whole": what_next(&view, &views.of(&view), NO_LIMIT).expect("what_next reads"),
             "no_limit": NO_LIMIT,
             "change_events": changes,
             "unclaimed_findings": {
@@ -82,7 +83,7 @@ fn main() {
                 "subjects_examined": unclaimed.subjects_examined,
                 "unknown_events": unclaimed.unknown_events,
             },
-            "open_questions": open_questions_for(&view, views, None).expect("the questions read"),
+            "open_questions": open_questions_for(&view, &views.of(&view), None).expect("the questions read"),
             "open_questions_by_contributor": Value::Object(by_contributor),
             "withdrawn_decisions": withdrawn,
         })

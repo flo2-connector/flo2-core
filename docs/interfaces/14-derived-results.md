@@ -62,9 +62,31 @@ Every ask is given a read view. `graph` attaches the state of `views` to each vi
 | The withdrawn set | a read view; or a read view and one record | the records an accepted decision withdraws; or whether that one is withdrawn (added 2026-12-05) |
 | The design network | a read view | the records and links that count for structure, records in sorted id order, links undirected (added 2026-12-05) |
 | The centrality measure | a read view | the measure, one number per record of the design network |
-| A network of another definition | a read view; the definition (member types, coupling link types, the review prefix) | that network, built on the ask and not kept: what the network of a design's parts is built from (added 2026-12-13, build 5 step 7, the owner's choice that `checks` works it out on each run) |
+| A network of another definition | a read view, or anything else that answers the read asks of interface 3 (widened 2026-12-16); the definition (member types, coupling link types, the review prefix) | that network, built on the ask and not kept: what the network of a design's parts is built from (added 2026-12-13, build 5 step 7, the owner's choice that `checks` works it out on each run) |
 | A result its user keeps with the view | a read view; a name; and, to keep one, the result | what was kept under that name on that view, or nothing; keeping answers the one kept, the first when two were kept at once. `views` does not read it or move it forward: after any commit nothing is kept, and its user works it out again (added 2026-12-15, build 5 step 11: the finding sets of `checks`, interface 6, section 8) |
 | Another derived result | a read view; which one | that result |
+| The kept results of one view | a read view | one thing that answers six of the asks above for that view, with no view named again (added 2026-12-16; the paragraph below) |
+
+**The kept results of one view, asked with no view (added 2026-12-16).** A module can be handed the kept results of
+one view as one thing, and ask it six of the asks above without naming the view again: a count, whether one record
+is withdrawn, the design network, the centrality measure, what its user kept under a name, and to keep a result
+there. `views` answers that thing for a view, and each ask of it is the ask of the table above on that view: nothing
+else is built, held or moved forward. It is a trait in the code, so a module that takes it runs on anything that
+answers the six asks, and whatever answers them can be printed. `checks` reads the kept results this way and no
+other (interface 6, section 3). `kinds` takes it in one place, where it works out how much of a component is built,
+which a check asks too. A record's neighbours and a network of another definition are not among the six: each is
+given what it reads from. `tools` and the rest of `kinds` go on naming `views` itself.
+
+**A stand-in for the kept results, for tests only (added 2026-12-16).** `views` ships one more thing that answers
+the six asks, built only when the build switch `stand-in` is on, which a module turns on for its tests alone, so no
+program is built with it. It is put over anything that answers the read asks of interface 3, with no open design and
+nothing registered. What it works out as `views` does, by `views`' own code: given a network definition, the design
+network and the centrality measure, each built from that reader on the first ask and held; a count, counted from the
+reader on the first ask for its type and held; and a result kept under a name, where the first kept wins. What it
+only stores: the withdrawn set is the ids it is told, and it reads no decision; a count it is given is answered as
+given, whatever the reader holds. What it does not do: given no network definition it has no network, and the asks
+for the network and the centrality measure fail as "could not be built"; nothing is moved forward, because no list
+of changes reaches it; and it counts no build.
 
 **The list to start is the one above (decided 2026-12-05).** Interface 4, section 9, names one more that the
 rules need, which snapshot holds which earlier content; it is added when the rule that needs it is brought over.
@@ -183,5 +205,7 @@ same pull request.
 | A network of another definition (section 2) | `views::Network::build`, `views::NetworkDefinition` |
 | The centrality measure (section 2) | `views::Views::centrality`, `views::Centrality`, `views::Centrality::of`, `views::Centrality::scores`, `views::Centrality::iter`, `views::Centrality::network` |
 | A result its user keeps with the view (section 2) | `views::Views::kept`, `views::Views::keep` |
+| The kept results of one view, asked with no view (section 2): the six asks as a trait, what `views` answers them with for a view, and a kept result of one type asked through it (added 2026-12-16) | `views::Kept`, `views::Views::of`, `views::KeptOf`, `views::kept`, `views::keep` |
+| A stand-in for the kept results, for tests only, behind the build switch `stand-in` (section 2): put over a reader, and given a network definition, the withdrawn ids and a count to answer (added 2026-12-16) | `views::stand_in::StandInKept`, `views::stand_in::StandInKept::over`, `views::stand_in::StandInKept::with_network`, `views::stand_in::StandInKept::with_withdrawn`, `views::stand_in::StandInKept::with_count` |
 | A result could not be built, and which result (section 4) | `views::ViewsError`, `views::Derived`, `views::Derived::name` |
 | Read by a test: how many times a result was built from a view (section 8) | `views::Views::builds` |

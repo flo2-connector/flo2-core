@@ -10,7 +10,7 @@
 //! from a record to itself is not judged, as reflow2's recheck does not judge it (the import keeps one, and the
 //! contradiction check names the one that matters).
 
-use graph::{Reader as _, fnv1a};
+use graph::fnv1a;
 use schema::hints::{named_replacement, widen_whole_numbers};
 use schema::{End, Refusal, RefusalKind, TypeKind};
 

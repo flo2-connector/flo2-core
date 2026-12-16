@@ -105,7 +105,7 @@ fn the_defect_checks_find_what_reflow2_finds() {
         let view = open_design.design().view();
         let found = run_defects(
             &view,
-            open_design.views(),
+            &open_design.views().of(&view),
             ALL,
             Until::none(),
             "loop_status",
@@ -150,7 +150,7 @@ fn an_acknowledged_defect_is_found_and_set_apart() {
     let view = open_design.design().view();
     let found = run_defects(
         &view,
-        open_design.views(),
+        &open_design.views().of(&view),
         ALL,
         Until::none(),
         "loop_status",
@@ -168,7 +168,14 @@ fn a_run_with_no_time_left_names_every_check_as_not_computed() {
     let open_design = imported(&captured["stamp"], &d["export"]);
     let view = open_design.design().view();
     let past = Until(Some(std::time::Instant::now()));
-    let found = run_defects(&view, open_design.views(), ALL, past, "loop_status").unwrap();
+    let found = run_defects(
+        &view,
+        &open_design.views().of(&view),
+        ALL,
+        past,
+        "loop_status",
+    )
+    .unwrap();
     assert!(found.defects.is_empty());
     assert_eq!(found.not_computed.len(), ALL.len());
     assert!(

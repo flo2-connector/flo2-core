@@ -6,10 +6,10 @@
 //! delivers a requirement is read through its satisfying and decomposing links only, as every other reading of
 //! delivery here is (detailed design 7, choice C1).
 
-use graph::{Record, View};
+use graph::{Reader, Record};
 use schema::names;
 use serde::Serialize;
-use views::Views;
+use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::{record_by_id, text};
@@ -57,7 +57,10 @@ fn name_of(n: &Record) -> String {
 }
 
 /// The requirements first, then the ideas, each in order of id.
-pub fn awaiting_word(view: &View, views: &Views) -> Result<Vec<AwaitingWord>, ChecksError> {
+pub fn awaiting_word(
+    view: &dyn Reader,
+    views: &dyn Kept,
+) -> Result<Vec<AwaitingWord>, ChecksError> {
     let mut requirements = Vec::new();
     for req in live_records(view, views, names::record::REQUIREMENT)? {
         let status = text(&req.properties, "status").unwrap_or("proposed");

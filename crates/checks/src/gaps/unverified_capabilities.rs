@@ -9,8 +9,6 @@
 use schema::names;
 use std::collections::BTreeMap;
 
-use graph::Reader;
-
 use super::common::{has_passing_verification, into, name_of, out_of, text};
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
@@ -46,7 +44,7 @@ impl Check for UnverifiedCapabilities {
         let mut found = Vec::new();
         let mut riding: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for cap in live_records(view, views, names::record::CAPABILITY)? {
-            if has_passing_verification(view, &cap.id)? || views.is_withdrawn(view, &cap.id)? {
+            if has_passing_verification(view, &cap.id)? || views.is_withdrawn(&cap.id)? {
                 continue;
             }
             let not_started = text(&cap.properties, "status") == Some("planned");
