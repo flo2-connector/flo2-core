@@ -10,7 +10,7 @@
 //!
 //! reflow2 sends a kind's repair once, at the top, and leaves it off each row whose repair is the same; it is put
 //! back on each row before comparing. The repair of an orphan carries the parking sentence, which flo2-core gives as
-//! the gap checks give it (`shared/parks_held.rs`). Two defects can share an id (a contradiction drawn both ways), and
+//! the gap checks give it (the list `parks_held` of `shared/said_otherwise.json`). Two defects can share an id (a contradiction drawn both ways), and
 //! reflow2 gives them in the order of its hash map, so rows are compared in the order of their id and then their
 //! words.
 
@@ -25,9 +25,10 @@ use graph::WriterFacts;
 use serde_json::Value;
 use tools::assemble::{Assembled, key_spaces, put_together};
 
-#[path = "shared/parks_held.rs"]
-mod parks_held;
-use parks_held::PARKS_HELD;
+#[path = "shared/said_otherwise.rs"]
+#[allow(dead_code)]
+mod said_otherwise;
+use said_otherwise::said_otherwise;
 
 const CAPTURED: &str = include_str!("captured/defects.json");
 
@@ -79,7 +80,7 @@ fn theirs(reply: &Value, carried: &BTreeSet<&str>) -> Vec<Value> {
             row["repair_is_a_judgement"] = r.clone();
         }
         if let Some(Value::String(r)) = row.get_mut("repair_is_a_judgement") {
-            for (reflow2s, ours) in PARKS_HELD {
+            for (reflow2s, ours) in said_otherwise("parks_held") {
                 *r = r.replace(reflow2s, ours);
             }
         }

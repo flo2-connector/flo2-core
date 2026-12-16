@@ -48,30 +48,12 @@ use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::list::captured_entry;
 use tools::served::{Files, Given, Handler, Session, find};
 
-#[path = "shared/findings_said_otherwise.rs"]
-mod findings_said_otherwise;
-use findings_said_otherwise::SAID_OTHERWISE;
-#[path = "shared/parks_held.rs"]
-mod parks_held;
-use parks_held::PARKS_HELD;
+#[path = "shared/said_otherwise.rs"]
+#[allow(dead_code)]
+mod said_otherwise;
+use said_otherwise::said_otherwise;
 
 const CAPTURED: &str = include_str!("captured/closure_and_arrival.json");
-
-/// reflow2's words in the two reports that flo2-core says otherwise (interface 10, rule 7): `arrival_delta`'s note
-/// on a capability checked and not built points to `set_capability_delivery`, which is not kept, and names
-/// `create_node` with the field here; `closure_report`'s reason a path budget cannot be judged names `depends_on`,
-/// run here as a `draw_edges` item.
-const NOT_KEPT_SAID_OTHERWISE: &[(&str, &str)] = &[
-    (
-        "say so with set_capability_delivery(<id>, \"model\") and delivery is computed from the check alone.",
-        "say so with create_node (type `Capability`, that id, `props` `{\"delivery\": \"model\"}`) and delivery \
-         is computed from the check alone.",
-    ),
-    (
-        "Draw DEPENDS_ON among the contributors (`depends_on`) so their chain is known",
-        "Draw DEPENDS_ON among the contributors (a `draw_edges` item `depends_on`) so their chain is known",
-    ),
-];
 
 fn imported(stamp: &Value, export: &Value) -> Assembled {
     let mut doc = export.clone();
@@ -137,10 +119,10 @@ fn call(open: &Assembled, tool: &str, args: &Value) -> Result<Value, String> {
 /// One of reflow2's strings as flo2-core says it.
 fn said_as_here(text: &str) -> String {
     let mut text = text.to_string();
-    for (theirs, ours) in SAID_OTHERWISE
+    for (theirs, ours) in said_otherwise("findings")
         .iter()
-        .chain(PARKS_HELD.iter())
-        .chain(NOT_KEPT_SAID_OTHERWISE.iter())
+        .chain(said_otherwise("parks_held").iter())
+        .chain(said_otherwise("closure_report").iter())
     {
         text = text.replace(theirs, ours);
     }

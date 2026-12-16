@@ -37,32 +37,12 @@ use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::list::captured_entry;
 use tools::served::{Files, Given, Handler, Session, find};
 
-const CAPTURED: &str = include_str!("captured/loop_status.json");
+#[path = "shared/said_otherwise.rs"]
+#[allow(dead_code)]
+mod said_otherwise;
+use said_otherwise::said_otherwise;
 
-/// reflow2's words in `loop_status`' reply that flo2-core says otherwise, each a named difference.
-const SAID_OTHERWISE: &[(&str, &str)] = &[
-    // `detect_defects` is not kept, and the skill named beside it reads it.
-    (
-        " — run detect_defects to read them (the check-health skill is the wider workflow; its repair step can \
-         delete nodes, so read what it proposes before applying)",
-        "",
-    ),
-    // `invalidates` and `answers` are drawn as `draw_edges` items.
-    (
-        "Close each with `invalidates` from the record that answered it",
-        "Close each with INVALIDATES (a `draw_edges` item `invalidates`) from the record that answered it",
-    ),
-    (
-        "or `invalidates` from the record that answered it",
-        "or INVALIDATES (a `draw_edges` item `invalidates`) from the record that answered it",
-    ),
-    (
-        "and draw `answers` as you write",
-        "and draw `answers` with draw_edges as you write",
-    ),
-    // `frontier` is not kept.
-    ("; `frontier` says where to resume. Settle", ". Settle"),
-];
+const CAPTURED: &str = include_str!("captured/loop_status.json");
 
 /// A section's own call, where reflow2 names a tool that is not kept.
 const SECTION_CALLS: &[(&str, &str)] = &[
@@ -183,7 +163,7 @@ fn call(open: &Assembled, tool: &str, args: &Value, session: Session) -> Result<
 
 fn said_as_here(text: &str) -> String {
     let mut s = text.to_string();
-    for (theirs, ours) in SAID_OTHERWISE {
+    for (theirs, ours) in said_otherwise("loop_status") {
         s = s.replace(theirs, ours);
     }
     s

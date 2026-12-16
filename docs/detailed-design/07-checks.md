@@ -180,10 +180,11 @@ shared cause names `allocate` as a `draw_edges` item, and the note of a list cut
 **How each check is compared.** `crates/tools/tests/reflow2_findings.rs` imports designs made for the purpose, each
 as reflow2 0.105.0 exported it, runs the checks brought over so far, and compares the open findings with reflow2's
 `detect_gaps` reply on the same design, row for row, on the names the checks here raise; reflow2's words that
-flo2-core says otherwise are applied to its rows first (`SAID_OTHERWISE`). `tools/compare-findings.py` does the same
-on any export file through `crates/tools/examples/findings.rs`, printing counts only, so it runs on flo2.io's real
-designs from the nightly backup as the round trip did (decided 2026-12-06). On the backup of 04:13 UTC on
-2026-12-12 (82 designs), phase coverage found 89 findings in 47 designs, each equal to reflow2's row for row and in
+flo2-core says otherwise are applied to its rows first (the list `findings` of
+`crates/tools/tests/shared/said_otherwise.json`, the one place those words are kept). `tools/compare-findings.py`
+does the same, from the same file, on any export file through `crates/tools/examples/findings.rs`, printing counts
+only, so it runs on flo2.io's real designs from the nightly backup as the round trip did (decided 2026-12-06). On
+the backup of 04:13 UTC on 2026-12-12 (82 designs), phase coverage found 89 findings in 47 designs, each equal to reflow2's row for row and in
 the same order, with nothing left uncomputed.
 
 **`propagate_from` (second part, 2026-12-12).** `reports/propagate/` holds the walk and the tool's reading of it:
@@ -489,6 +490,36 @@ tools: a failed run recorded through `reconcile_verification` puts the choice ab
 passes, and a repair labelled through `add_change_event` is counted and its patch listed. A last test holds the
 shapes only an import brings (an empty name, a finding whose subject is gone or empty, a finding with neither a
 name nor a statement): reflow2 made no such design to answer on, so what is expected there is read from its source.
+**All of build 5 on real designs (2026-12-15).** With every tool of build 5 served, each comparison was made again
+on the 83 designs of flo2.io's backup of 04:14 UTC on 2026-12-15, on the laptop, counts only:
+
+| Compared | With | On the 83 designs |
+|---|---|---|
+| the open findings of `detect_gaps` | `tools/compare-findings.py` | 2,955 rows on each side, none unequal, none on one side only, in reflow2's order on every design |
+| `detect_gaps` with a region | `tools/compare-regions.py`, depth 2 | 1,385 seeds (every Project and Component): each region the size of reflow2's, with the same findings |
+| the defects | `tools/compare-defects.py` | 1,224 of reflow2's 1,233 equal field for field; the other 9 are single points of failure in a line of reasoning (the evaluator, not carried); flo2-core's one more is part 1's explained set-up |
+| `loop_status` | `tools/compare-loop.py` | 378 answers: 144 equal, 138 differing only in the blocks on other designs, 96 only where the evaluator reads |
+| `what_next`, `unclaimed_findings`, the open questions | `tools/compare-next.py` | `what_next`: 142 answers equal and 24 equal to reflow2's answer without the withdrawn decisions; `unclaimed_findings`: 83 equal (5,812 recorded changes, 1,136 candidates); the open questions: 83 equal, and 295 asked of one contributor equal |
+| `graph_report` | `tools/compare-graph.py` | 249 answers: 170 equal, 78 differing only where the evaluator reads (choice C1), 1 only in the last digit of the modularity |
+| `closure_report`, `arrival_delta` | `tools/compare-closure.py`, as the designs are and again with a criterion declared | each way: 68 closure reports equal and 15 differing only in the traceability leg on designs holding steps of reasoning; 991 arrival comparisons and 159 refusals equal; 2 calls aimed at a pinned design |
+| `repair_report`, `choices_in_doubt`, `coverage_report`, `reconcile_artifacts`, `reconcile_verification` | `tools/compare-served.py`, through the program itself | 830 calls: 786 replies equal whole, and 44 refusals in the same words (the 22 designs holding no registered file send `reconcile_artifacts` an empty list, which both refuse) |
+
+Nothing differs unexplained, and nothing was left uncomputed. For the last row the outside's evidence is made up
+from the design itself, the same for both programs, and nothing is recorded: for every registered file in turn its
+recorded checksum, another checksum, gone, and not measured (3,849 files); for every check in turn passed, failed,
+skipped and blocked (1,731 checks), by check, as a complete run and by test file; and a sweep of every second
+registered location with three paths nothing claims.
+
+The first run of that day reported 68 unequal findings and 164 differing `graph_report` answers that were none of
+flo2-core's. Found with the root-cause steps, on designs made for the purpose: the scripts kept their own copies of
+reflow2's words that flo2-core says otherwise, beside the copies the tests kept, and steps 13 to 16, which put back
+the sentences held until their tools were served, changed the tests' copies only; the tests run on every change,
+and the scripts only when somebody compares real designs. The words are now kept once, in
+`crates/tools/tests/shared/said_otherwise.json`, which the tests and the scripts both read, and
+`crates/tools/tests/said_otherwise_one_place.rs` fails when a script holds words of its own. With the one list, the
+numbers above came on the second run. What the test does not hold: the scripts' other constants (the names of
+fields left out of a comparison, the names of the checks whose rows carry a parking mark) are still written in
+each script.
 
 ## 4. Choices
 

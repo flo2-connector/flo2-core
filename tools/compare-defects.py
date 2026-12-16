@@ -30,10 +30,18 @@ import subprocess
 import sys
 import tempfile
 
-PARKS_HELD = [
-    ("records it as parked, and it is then counted in `swept.parked` rather than listed as open.",
-     "records it as parked, and it is then no longer listed as open."),
-]
+
+def said_otherwise(*lists):
+    """reflow2's words that flo2-core says otherwise, from the one place they are kept, in the order given: the named
+    lists of crates/tools/tests/shared/said_otherwise.json, which the tests read too."""
+    kept = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "crates", "tools", "tests", "shared",
+                        "said_otherwise.json")
+    with open(kept, encoding="utf-8") as f:
+        held = json.load(f)["lists"]
+    return [(pair["theirs"], pair["ours"]) for name in lists for pair in held[name]["pairs"]]
+
+
+PARKS_HELD = said_otherwise("parks_held")
 EVALUATOR_KINDS = {"contradiction", "unresolved_setup"}
 # The words of a single point of failure in a line of reasoning, which reflow2's evaluator finds (not carried).
 REASONING_SINGLE_POINT = "every line of reasoning concluding "

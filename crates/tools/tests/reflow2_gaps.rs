@@ -22,12 +22,10 @@ use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::list::captured_entry;
 use tools::served::{Files, Given, Handler, find};
 
-#[path = "shared/findings_said_otherwise.rs"]
-mod findings_said_otherwise;
-use findings_said_otherwise::SAID_OTHERWISE;
-#[path = "shared/parks_held.rs"]
-mod parks_held;
-use parks_held::PARKS_HELD;
+#[path = "shared/said_otherwise.rs"]
+#[allow(dead_code)]
+mod said_otherwise;
+use said_otherwise::said_otherwise;
 
 const CAPTURED: &str = include_str!("captured/gaps_and_questions.json");
 
@@ -73,9 +71,9 @@ fn record_the_contributor_first(mut s: String) -> String {
 /// them), the parking sentence with its two clauses held, and no pointer to a tool flo2-core does not keep.
 fn said_as_here(text: &str) -> String {
     let mut text = text.to_string();
-    for (theirs, ours) in SAID_OTHERWISE
+    for (theirs, ours) in said_otherwise("findings")
         .iter()
-        .chain(PARKS_HELD.iter())
+        .chain(said_otherwise("parks_held").iter())
         .chain(KEPT_TOOLS_ONLY.iter())
     {
         text = text.replace(theirs, ours);

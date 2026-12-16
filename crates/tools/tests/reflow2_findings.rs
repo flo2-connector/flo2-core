@@ -26,9 +26,10 @@ const QUANTITY_PROVENANCE_TO_INTERFACE_PAIRING: &str =
 const UNDECLARED_SEAMS_TO_INCOMPLETE_PUBLISHED_CONTRACTS: &str =
     include_str!("captured/findings_undeclared_seams_to_incomplete_published_contracts.json");
 
-#[path = "shared/findings_said_otherwise.rs"]
-mod findings_said_otherwise;
-use findings_said_otherwise::SAID_OTHERWISE;
+#[path = "shared/said_otherwise.rs"]
+#[allow(dead_code)]
+mod said_otherwise;
+use said_otherwise::said_otherwise;
 
 /// The names whose rows reflow2's `detect_gaps` marks `parks: true`, a ruling that parks being the way to say their
 /// state is deliberate (`heal::PARKING_READERS`, read by `lift_parks_route`). The mark is the tool's, not a check's:
@@ -62,7 +63,7 @@ fn as_flo2_core_says(mut row: Value) -> Value {
     for field in ["title", "description", "evidence"] {
         if let Some(text) = row[field].as_str() {
             let mut text = text.to_string();
-            for (theirs, ours) in SAID_OTHERWISE {
+            for (theirs, ours) in said_otherwise("findings") {
                 text = text.replace(theirs, ours);
             }
             row[field] = Value::from(text);

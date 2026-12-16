@@ -247,8 +247,9 @@ As interface 17, section 8.
   and nothing more.
 - **The comparison with reflow2**, as the other tools have it: designs made for the purpose, exported by reflow2
   0.105.0, with reflow2's replies captured; and a count-only comparison on real exported designs, for which the
-  evidence is made up from the design itself (each registered file observed as present with its recorded checksum,
-  then with another), since no real sweep or test run comes with an export.
+  evidence is made up from the design itself (for every registered file in turn its recorded checksum, another,
+  gone, and not measured; for every check in turn each of the four outcomes; a sweep of every second registered
+  location and three paths nothing claims), since no real sweep or test run comes with an export.
 - **Built so far:** the stand-in of two lists answers the four reads, and a reader of `graph` is handed on as it
   is (checked by the compiler). For the registered files (build 5 step 10): the checks of interface 17, section 11
   that are about them, alone in `reconcile` (`src/files/tests.rs`, `tests/its_sources.rs`) and joined in `tools`
@@ -258,8 +259,12 @@ As interface 17, section 8.
   `tests/captured/reconcile_verification.json`, and `kinds`' `verification/reconciled.rs`; and both tools are
   among the calls whose reads are measured on a design ten times larger (`host/tests/reads_do_not_grow.rs`). For
   a list of paths (step 14): `src/paths/tests.rs`, and `tools/tests/reflow2_coverage_report.rs` with
-  `tests/captured/coverage_report.json`. The count-only comparison on real exported designs is not made yet: all
-  three comparisons are built now, and it is made next.
+  `tests/captured/coverage_report.json`. The count-only comparison on real exported designs was made on
+  2026-12-15 with `tools/compare-served.py`, through the program itself, on the 83 designs of flo2.io's backup of
+  that day, nothing recorded: `reconcile_artifacts` asked two ways (the 61 designs holding registered files, 3,849
+  in all, answered as reflow2 does, whole; the 22 holding none sent an empty list, which both refuse in the same
+  words), `reconcile_verification` three ways (by check, as a complete run and by test file; 1,731 checks) and
+  `coverage_report` two ways (a sweep, and the sweep dated with an exclusion): every reply equal to reflow2's.
 
 ## 9. Changes this asks of interface documents
 
