@@ -5,7 +5,9 @@ to every recommendation of section 4 and the changes of section 9). It is the th
 ([the order](README.md)). It says how `graph` keeps [interface 3 (read view and write batch)](../interfaces/03-read-view-and-write-batch.md),
 [interface 4 (a kind's rules)](../interfaces/04-a-kinds-rules.md) and
 [interface 5 (list of changes)](../interfaces/05-list-of-changes.md), on top of `store` and `schema` as their
-detailed designs were agreed ([1](01-store.md), [2](02-schema.md)). No code exists.
+detailed designs were agreed ([1](01-store.md), [2](02-schema.md)).
+
+**Built:** `graph` holds code, since build 1 of 8.
 
 It is built on those five documents; on the `graph` entry of the [module list](../modules.md); on
 [where reflow2's code goes](../where-reflow2s-code-goes.md), the `graph` table; and on reflow2 0.105.0's

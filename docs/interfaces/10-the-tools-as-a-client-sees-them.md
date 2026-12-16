@@ -3,7 +3,11 @@
 **Status: proposed on 2026-12-02. On that day the owner agreed the points listed as decided in section 9; the rest
 is not agreed yet.** It is one of the three outward interface documents that section 4 of the
 [module list](../modules.md) calls for. It says what a client of flo2-core is given: the tool names, their
-arguments, the shape of a reply and of a refusal, and what the tool list says about each tool. No code exists.
+arguments, the shape of a reply and of a refusal, and what the tool list says about each tool.
+
+**Built:** `tools`, `callpath` and `host` hold code, since build 1 of 8. More of this document comes in builds 6, 7
+and 8 of 8: the lessons, the hints and the whole tool list (build 6); the two claim tools (build 7); the hub's two
+remaining tools (build 8).
 
 It is built on the requirement that each kept tool keeps its name, arguments and behaviour as in reflow2 0.105.0,
 on [reflow2 as found](../reflow2-as-found.md), sections 3, 4 and 6, on a reading of reflow2 0.105.0's source for

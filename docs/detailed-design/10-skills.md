@@ -3,7 +3,10 @@
 **Status: agreed by the owner on 2026-12-05** ("yes, I agree with the four skills choices and the two interface
 changes", to every recommendation of section 4 and the changes of section 9). It is the tenth of the thirteen detailed designs
 ([the order](README.md)). It says how `skills` keeps [interface 16 (the skill texts)](../interfaces/16-the-skill-texts.md).
-It uses no other module. No code exists.
+It uses no other module.
+
+**Built:** `skills` holds code, since build 4 of 8. More of this document comes in build 6 of 8: the texts and the
+opening instructions; so far `skills` holds the skills' names.
 
 It is built on interface 16; on the `skills` entry of the [module list](../modules.md); on the decisions that keep
 fourteen skills (the owner's thirteen of 2026-12-02 and the hub skill, with the three proof and argument skills

@@ -5,7 +5,8 @@ written, before the `skills` crate is built. It is
 the document that choice S1 of [detailed design 10](detailed-design/10-skills.md) calls for: every sentence of the
 kept skill texts and the opening instructions that changes, before and after. Interface
 [16 (the skill texts)](interfaces/16-the-skill-texts.md), rule 3, says why: no served text may name a tool that
-is not one of the 66. No code exists.
+is not one of the 66. The texts are not in the code yet: `skills` holds the skills' names, and the texts come in
+build 6 of 8.
 
 **To be looked at again, since 2026-12-14.** That day the owner added eight tools to the kept ones, which are now
 74: `reconcile_verification`, `coverage_report`, `choices_in_doubt`, `repair_report`, `add_component`,

@@ -5,7 +5,8 @@ the nine findings of section 8 that no document answered; the rest is not agreed
 work, first pass: a planned check for each requirement, before anything is built. Every check here is
 **planned**, except three that need no flo2-core code and were run: the measurement of the real flo2.io designs
 (section 10) and the reach of the 66 kept tools in reflow2 (section 11), on 2026-12-02, and the reading of
-flo2.io's logs (section 12), on 2026-12-03. No other has been run, because no code exists.
+flo2.io's logs (section 12), on 2026-12-03. No other had been run when this was
+written: no code existed then.
 
 Later on 2026-12-03 the owner settled the split of reads and writes in the 100-at-once load and what its run
 starts from (section 5), and a requirement was added (section 2, row 14). Section 7 lists these.
@@ -77,6 +78,7 @@ two disagree, the design is right and this document is out of date.
 | A requirement or decision changes status only on the owner's word | The review of requirement 13 | review, system |
 | A refusal is raised and the guard is not weakened | The review of requirement 13 | review, system |
 | A question marked in the code never merges open: it is settled and its document changed in the same pull request (added 2026-12-14) | A test counts the marks in the code and fails when one is added, or when one is taken out and the allowed number is not lowered with it. 23 stood on 2026-12-14; the number only goes down | test, system |
+| A document's word on what is built agrees with the code (added 2026-12-15) | Each interface document and detailed design carries one line under its status, beginning `**Built:**` or `**Not built:**`, that names its modules and builds. A test reads it and fails when it says built while a module it names holds no code, or not built while one holds code; when the modules it names are not the ones the index of the detailed designs gives the document; when it waits for a build that is closed (the build under way is stated once, in `AGENTS.md`); and when any document under `docs/` still carries the sentence that said no code existed (`crates/host/tests/status_lines.rs`). Not held: which build a module's first code came in, and whether everything a document describes is built | test, system |
 
 ## 4. Each interface and its check set
 

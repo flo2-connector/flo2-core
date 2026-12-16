@@ -4,8 +4,10 @@
 recommendation of section 4 and the changes of section 9). It is the eleventh of the thirteen detailed
 designs ([the order](README.md)). It says how `tools` keeps [interface 7 (a tool)](../interfaces/07-a-tool.md),
 and its part of [interface 10 (the tools as a client sees them)](../interfaces/10-the-tools-as-a-client-sees-them.md),
-on top of the ten modules whose detailed designs were agreed ([1](01-store.md) to [10](10-skills.md)). No code
-exists.
+on top of the ten modules whose detailed designs were agreed ([1](01-store.md) to [10](10-skills.md)).
+
+**Built:** `tools` holds code, since build 1 of 8. More of this document comes in builds 6, 7 and 8 of 8: the lessons
+and the whole tool list (build 6); the two claim tools (build 7); the hub's two remaining tools (build 8).
 
 It is built on those documents; on the `tools` entry of the [module list](../modules.md); and on reflow2 0.105.0's
 source, read for this document: in `reflow2-mcp/src`, `service.rs` (`call_tool`, the request types, the reply's

@@ -3,8 +3,9 @@
 **Status: agreed by the owner on 2026-12-05** ("Yes, I agree with the 3 choices and three interface changes",
 to every recommendation of section 4 and the changes of section 9). It is the eighth of the thirteen detailed
 designs ([the order](README.md)). It says how `exchange` keeps [interface 11 (the import and export file)](../interfaces/11-the-import-and-export-file.md),
-on top of `graph` and `schema` as their detailed designs ([2](02-schema.md), [3](03-graph.md)) were agreed. No code
-exists.
+on top of `graph` and `schema` as their detailed designs ([2](02-schema.md), [3](03-graph.md)) were agreed.
+
+**Built:** `exchange` holds code, since build 2 of 8.
 
 It is built on those documents; on the `exchange` entry of the [module list](../modules.md); on
 [where reflow2's code goes](../where-reflow2s-code-goes.md) (the `exchange` rows); and on reflow2 0.105.0's

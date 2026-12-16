@@ -7,6 +7,8 @@ the [module list](../modules.md). It says what `reconcile` takes and what it ret
 leaves for others to write. The module's crate holds its read ask and, since 2026-12-15, the three comparisons:
 of the registered files (build 5 step 10), of a test run (step 13) and of a list of paths (step 14).
 
+**Built:** `reconcile` holds code, since build 5 of 8.
+
 It is built on a reading of reflow2 0.105.0's source for this document (`drift.rs`, `verify.rs`
 and `coverage.rs` in the library, and the three handlers in `tools/built.rs` and
 `tools/assure.rs`), and on interfaces [3 (read view and write batch)](03-read-view-and-write-batch.md),

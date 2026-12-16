@@ -4,7 +4,10 @@
 new: each line is taken from the document it cites and is as agreed, or as little agreed, as it is there.** It is
 one of the four interface documents added to section 4 of the [module list](../modules.md) when a count showed
 that sixteen allowed uses between modules had no document. It says what the modules that may use `kinds` ask of
-it directly. No code exists.
+it directly.
+
+**Built:** `kinds` holds code, since build 1 of 8. More of this document comes in build 7 of 8: the checks that need a
+caller the gateway names: that an approver is the caller, and a settle with nobody established.
 
 It is built on interfaces [4 (a kind's rules)](04-a-kinds-rules.md), [6 (a check)](06-a-check.md),
 [7 (a tool)](07-a-tool.md) and [8 (find a design by its id)](08-find-a-design-by-its-id.md), and on the `kinds`

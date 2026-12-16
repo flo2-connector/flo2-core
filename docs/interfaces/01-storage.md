@@ -4,7 +4,9 @@
 ([detailed design 1](../detailed-design/01-store.md)), which settles the points of section 7 it names and changed
 two lines here; the rest is as proposed.** It is one of the interface documents that section 4
 of the [module list](../modules.md) calls for. It says what crosses the boundary under `store`, in each direction,
-and the rules that hold there. No code exists.
+and the rules that hold there.
+
+**Built:** `store` holds code, since build 1 of 8.
 
 It is built on [reflow2 as found](../reflow2-as-found.md), sections 2 and 8.
 
