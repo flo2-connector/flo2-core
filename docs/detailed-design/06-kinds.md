@@ -276,7 +276,7 @@ is compared.
 
 ### Planning an increment with its steps (`plan_epoch` with `steps`)
 
-Designed on 2026-12-16 (the increment "increments have teeth", step 2), as the note at the top says. It is in the
+Built on 2026-12-16 (the increment "increments have teeth", step 2), as the note at the top says. It is in the
 epoch and release unit, in a file of its own (`epoch/plan.rs`). reflow2 0.105.0's `plan_epoch` takes no steps, so
 this part has no source in reflow2: its words and its order are flo2-core's own, written after
 `close_increment`'s, whose way of checking it follows. The argument, every refusal's words and the reply's new
@@ -294,20 +294,25 @@ epoch's and before it reads which were sent as null, so the epoch's arguments ty
 **Every check runs before the first write**, in this order:
 
 1. **The epoch's own checks**, as `add` makes them, in reflow2's order and words: a status that would close the
-   increment, a new epoch with no sequence, the fields required to create, the kind of epoch, a status
-   `plan_epoch` would not leave, and the schema's check of each value. So a call that reflow2 refuses is refused
-   in the same words whatever its steps hold. `add` checks and then writes; so that the steps can be checked
-   between the two, its body is split inside the unit into its checks and its write. `add` itself runs one after
-   the other and is the same for `add_epoch`, which still calls it.
+   increment, a new epoch with no sequence, the fields required to create, the kind of epoch, a status `plan_epoch`
+   would not leave, and the schema's check of each value. So a call that reflow2 refuses is refused in the same
+   words whatever its steps hold. `add` checks and then writes; so that the steps can be checked between the two,
+   its body is split inside the unit into its checks and its write. `add` itself runs one after the other and is the
+   same for `add_epoch`, which still calls it. One refusal of `add`'s comes after its write, as reflow2 makes it: a
+   null that unsets nothing (one sent for `status`, or for a property the schema keeps additive). It reads nothing
+   of the design, so the shared parts offer it on its own (`common/fields.rs`, `refuse_what_a_null_cannot_unset`,
+   which `unset_nulled` asks as before), and with a step given it is asked here, before the steps are read, so that
+   the epoch's own refusals all come first. With no step it is asked where reflow2 asks it.
 2. **The increment is open.** With at least one step, the status the call would leave on the increment must be
    `planned`: a new epoch lands so, and one that exists keeps the status it has. An increment that arrived or was
    closed is refused its steps, on its own, before a step is looked at.
-3. **Each step, in the order given**: its id is not empty; it is not given twice; its type, given or worked out
-   from the id by the key `graph` keeps (`common/resolve.rs`), is one a SCHEDULED_FOR link may leave from, read
-   from the schema as the typed links unit reads it for its delete rule; a record of that type holds the id; its
-   modality is one of the two; and, when the step is already scheduled for the increment, the modality given is
-   the one the claim has. Which items are already scheduled is read once, before the first step, as the plan
-   stands (`typed_links::schedule::live_plan`, the reading a delete is held to and `arrival_delta` makes).
+3. **Each step, in the order given**: its id is not empty; it is not given twice (a step given again is read where
+   it is given first, and the problem is said once); its type, given or worked out from the id by the key `graph`
+   keeps (`common/resolve.rs`), is one a SCHEDULED_FOR link may leave from, read from the schema as the typed links
+   unit reads it for its delete rule; a record of that type holds the id; its modality is one of the two; and, when
+   the step is already scheduled for the increment, the modality given is the one the claim has. Which items are
+   already scheduled is read once, before the first step, as the plan stands (`typed_links::schedule::live_plan`,
+   the reading a delete is held to and `arrival_delta` makes).
 4. **Each need of each step, in the order given**: its id is not empty; it is not the step itself; it is another
    step of this call or an item already scheduled for the increment; and the schema lets a DEPENDS_ON link join
    the two types, which it does for every pair today.
@@ -331,13 +336,17 @@ adding to a plan is free of the rule that a plan be on the record (`schedule_for
 no snapshot. The writer's credit is the epoch's, as before: the call writes links to its steps, not the steps.
 
 **The plan in the reply** is read last, through the batch, so it holds this call's writes: how many items are
-scheduled for the increment (`live_plan` again), and the longest chain of needs among them. For the chain a need
-is any DEPENDS_ON link between two items scheduled for the increment, whoever drew it, since a link does not say
-who drew it; a link to a record outside the increment is not followed. The chain is worked out on those items
-alone: the longest one, and among equals the one whose ids come first, id by id. With nothing scheduled, with no
-need among what is scheduled, or with a circle among the needs, no chain is given and one sentence says why. The
-reading is one function over a reader, so a report of `checks` can ask it when a later step of the increment
-wants the same answer; until one does it is private to the unit.
+scheduled for the increment (`live_plan` again), and the longest chain of needs among them, read from each item's
+DEPENDS_ON links out again. For the chain a need is any DEPENDS_ON link between two items scheduled for the
+increment, whoever drew it, since a link does not say who drew it; a link to a record outside the increment is not
+followed. The chain is worked out on those items alone: the longest one, and among equals the one whose ids come
+first, id by id. It is worked out item by item with no call inside a call, so a long chain costs no depth: an item
+is placed once every item that needs it is placed, and keeps the length of the longest chain that goes on from it
+and the item that follows; two chains of one length from one item differ first in the item that follows, so the
+least id there settles a tie and no list is kept for each item. With nothing scheduled, with no need among what is
+scheduled, or with a circle among the needs, no chain is given and one sentence says why. The reading is one
+function over a reader, so a report of `checks` can ask it when a later step of the increment wants the same answer;
+until one does it is private to the unit.
 
 **Why DEPENDS_ON.** The schema's links were read for one that says "this one needs that one first" between two
 records that can be scheduled (a requirement, a capability, a question, a check, a decision). PRECEDES joins two
@@ -356,18 +365,27 @@ in reflow2, and is said by the reply's sentence and found by the circular-depend
 **What the call reads.** Nothing of a whole type, no search and no derived result. With no steps: the links
 scheduled for the increment, one ask, as many links as it holds items; for each of those items its record by id
 (`live_plan` reads it to pass over a link whose item is gone) and its DEPENDS_ON links out, one ask each. With
-steps, beside that: each step's record, one read; each need's link, one read, to see whether it is drawn; and
-what the two link functions read to put a link. So the reads grow with the steps given, with the items scheduled
-for this increment and with the DEPENDS_ON links out of those items, and not with the size of the design: a step
-in the middle of a long chain of dependencies costs its own links, and the chain is not walked. A new increment
-with no steps reads one empty list more than before.
+steps, beside that: each step's record, one read; each step's DEPENDS_ON links out, one ask, in which a need already
+drawn is seen, so no need's link is read on its own; what the two link functions read to put a link; and, once the
+writes are made, the plan and each item's links out again for the reply. So the reads grow with the steps given,
+with the items scheduled for this increment and with the DEPENDS_ON links out of those items, and not with the size
+of the design: a step in the middle of a long chain of dependencies costs its own links, and the chain is not
+walked. A new increment with no steps reads one empty list more than before.
 
-The tests: the unit's own, on the in-memory store, for each check's words, for a call that writes nothing when
-one step in several is wrong, for a step and a need that are already there, and for the chain (the longest, the
-tie, no need, a circle that was there before). In `tools`, the calls reflow2 answered for `plan_epoch` are
-replayed as before and compared with `plan` taken off ([detailed design 11](11-tools.md), "What flo2-core adds to
-a reflow2 tool"), and `crates/host/tests/reads_do_not_grow.rs` holds a call with steps to the same reads on a
-design ten times larger.
+The tests. The unit's own (`epoch/plan.rs`, on the in-memory store): the worked example's plan; every problem a call
+can hold named in one refusal, in its words, with the batch left as it was, the epoch's own fields included; one
+wrong step among good ones; an increment that is not open; the epoch's own refusals first; a step and a need already
+there left as they were, with their other properties; a circle the call would close and one that was there before;
+the chain (the longest, each kind of tie, no need, a circle, a chain of twenty thousand); and the words for a pair
+of types the link does not join, which no call reaches while the schema's DEPENDS_ON joins any two, read against a
+link type that does hold its ends. In `tools` (`crates/tools/tests/plan_epoch_steps.rs`), each call made as the call
+path makes it: the worked example of interface 10 read out of the document and answered field for field, and sent
+again, when nothing is committed; a call with no steps, a null or an empty list answered as reflow2 answers it once
+`plan` is taken off; the refusals a call can reach, with nothing committed after each; and a step that does not fit
+its published description refused before the call runs. The calls reflow2 answered for `plan_epoch` are replayed as
+before and compared with `plan` taken off ([detailed design 11](11-tools.md), "What flo2-core adds to a reflow2
+tool"). `crates/host/tests/reads_do_not_grow.rs` holds a call with steps to the same reads on a design ten times
+larger, and `crates/host/tests/over_stdio.rs` makes one through the whole program.
 
 ### A status move (`set_requirement_status`, `set_decision_status`, and the like)
 

@@ -7,7 +7,8 @@
 //! `plan_epoch`, `set_epoch_status`) and `operate.rs` (`add_release`). reflow2's order of steps is kept. Two
 //! differences, on the owner's word of 2026-12-09: a status `add_epoch` moves on an epoch that exists gets
 //! `set_epoch_status`'s checks, and `plan_epoch` refuses a status it would not leave on the epoch, where reflow2
-//! read it not at all.
+//! read it not at all. One addition, of 2026-12-16: `plan_epoch` takes an increment's steps ([`plan`]), which
+//! reflow2 does not.
 
 use graph::{Batch, Properties, Reader as _, Record, Value};
 use schema::names;
@@ -20,6 +21,7 @@ use crate::common::fields::{
 
 pub mod close;
 pub mod includes_all;
+pub mod plan;
 
 /// The kinds of epoch, in reflow2's order (`EpochType`).
 pub(crate) const EPOCH_TYPES: &[&str] = &[
@@ -185,13 +187,40 @@ fn stored_status(record: &Record) -> String {
 
 /// Make or revise an epoch through `batch`: `add_epoch` (`planned` false), whose new epoch lands `arrived` unless
 /// a status is given, or `plan_epoch` (`planned` true), whose new epoch lands `planned` and which keeps a stored
-/// status. `nulled` names the arguments the call sent as null.
+/// status. `nulled` names the arguments the call sent as null. The checks and then the write, one after the other
+/// ([`check`], [`write`]).
 pub fn add(
     batch: &mut Batch,
     args: AddEpoch,
     nulled: &[String],
     planned: bool,
 ) -> Result<Written, Refused> {
+    let checked = check(&*batch, args, nulled, planned)?;
+    write(batch, checked, nulled)
+}
+
+/// What [`check`] worked out of a call that passed, for [`write`].
+#[derive(Debug)]
+pub(crate) struct Checked {
+    id: String,
+    tool: &'static str,
+    /// The fields the call writes.
+    set: Properties,
+    /// The close a reopening clears.
+    clear: Vec<String>,
+    /// The status the epoch reads once the call is written: the one written, else the one stored, else the
+    /// schema's default for a new epoch.
+    pub(crate) leaves: String,
+}
+
+/// Every check [`add`] makes before it writes, in reflow2's order and words. Nothing is written. Apart from `add`
+/// only [`plan::plan`] calls it, which checks an increment's steps between the two halves.
+pub(crate) fn check(
+    batch: &Batch,
+    args: AddEpoch,
+    nulled: &[String],
+    planned: bool,
+) -> Result<Checked, Refused> {
     let tool = if planned { "plan_epoch" } else { "add_epoch" };
     if !planned && let Some(s) = args.status.as_deref().filter(|s| is_closed_status(s)) {
         return Err(Refused::Refusal(format!(
@@ -290,6 +319,35 @@ pub fn add(
             return Err(Refused::Refusal(refusal.to_string()));
         }
     }
+    let leaves = match set.get("status").and_then(Value::as_str) {
+        Some(written) => written.to_string(),
+        None => prior
+            .as_ref()
+            .map_or_else(|| "arrived".to_string(), stored_status),
+    };
+    Ok(Checked {
+        id,
+        tool,
+        set,
+        clear,
+        leaves,
+    })
+}
+
+/// Write what [`check`] passed: the epoch's fields, a reopening's clearing of its close, and the fields a null
+/// unsets.
+pub(crate) fn write(
+    batch: &mut Batch,
+    checked: Checked,
+    nulled: &[String],
+) -> Result<Written, Refused> {
+    let Checked {
+        id,
+        tool,
+        set,
+        clear,
+        leaves: _,
+    } = checked;
     revise_or_create(batch, names::record::DESIGN_EPOCH, &id, set)?;
     if !clear.is_empty() {
         batch.change_record(names::record::DESIGN_EPOCH, &id, Properties::new(), &clear)?;

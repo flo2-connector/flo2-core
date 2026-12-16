@@ -205,7 +205,7 @@ Section 9 says which the owner has settled so far.
 | `close_increment`'s refusal of an increment that is already closed says "reopen it first with set_epoch_status `planned`", and its description says `set_epoch_status` reopens a deferred one | the refusal says "reopen it first with add_epoch (`status: planned`)", and the description says `add_epoch` reopens it (built 2026-12-16, the first step after build 5) | `set_epoch_status` is not kept: `add_epoch` moves an epoch's status and a move to `planned` clears the close (the owner's word of 2026-12-09; rule 7) |
 | `close_increment`'s refusal of an increment that arrived says an item still owed there "is moved with schedule_for" | it says "is moved with a `draw_edges` item `schedule_for`" (built 2026-12-16) | `schedule_for` is run here only as a `draw_edges` item (rule 7) |
 | `close_increment`'s refusal of an approver who is not a Contributor says "Create them with add_contributor first, or check the id." | it says "Record them as a Contributor first, or check the id.", as every approver check here does (built 2026-12-16) | `add_contributor` is not kept (rule 7) |
-| `plan_epoch` takes an epoch's own fields and answers the epoch. The items an increment is to deliver are scheduled one call at a time afterwards, and what one needs first is drawn in further calls, or stays in prose | it also takes `steps`, an optional list, and its reply also holds `plan`. Each step is a record of the design, scheduled for the increment in the same call, with the needs between the steps drawn. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (designed 2026-12-16, increment "increments have teeth", step 2) | the owner's accepted requirement that an increment's steps are given as records and each is scheduled for it in the same call, so an increment cannot be planned as a loose list in prose (rule 8) |
+| `plan_epoch` takes an epoch's own fields and answers the epoch. The items an increment is to deliver are scheduled one call at a time afterwards, and what one needs first is drawn in further calls, or stays in prose | it also takes `steps`, an optional list, and its reply also holds `plan`. Each step is a record of the design, scheduled for the increment in the same call, with the needs between the steps drawn. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (built 2026-12-16, increment "increments have teeth", step 2) | the owner's accepted requirement that an increment's steps are given as records and each is scheduled for it in the same call, so an increment cannot be planned as a loose list in prose (rule 8) |
 | The findings on a part floating in the spine, or at its root below its top level, say to contain it under the Project with `contains` | they say a `draw_edges` item `contains` (built 2026-12-13, build 5) | `contains` is run here only as a `draw_edges` item (rule 7) |
 | The finding on a decision with two or more alternatives says to compare them with `analyze_alternatives`, then settle it with `collapse_decision` | it says to compare them, then settle it: `set_decision_status` to accepted, and OBSOLETES drawn from the chosen alternative to each other one with `review_relations`, as `collapse_decision` records it (the owner's word of 2026-12-13) | neither tool is kept (rule 7) |
 | The finding on intent linked to no other intent says to work it with the link-ideas skill (`relation_candidates`, then `review_relations`) | it says to work it with `review_relations` (the owner's word of 2026-12-13) | neither the skill nor `relation_candidates` is kept (rule 7) |
@@ -366,26 +366,30 @@ For step 4.
 
 ## 11. What flo2-core adds to reflow2 0.105.0's tools
 
-Written on 2026-12-16, with the second step of the increment "increments have teeth": the first step of the
-project that adds to a kept tool something a caller asks for, an argument reflow2 does not take and a field that
-is on every reply. Until then a difference was a tool, an argument or a sentence left out or said otherwise, or
-a field that says what flo2-core did differently on one answer (`index_rebuilt`, `not_computed` and the like);
-those stay in section 8. An addition is held to rule 8, and this section is where each one is listed and set out
-whole.
+Written on 2026-12-16 and built the same day, with the second step of the increment "increments have teeth": the
+first step of the project that adds to a kept tool something a caller asks for, an argument reflow2 does not take
+and a field that is on every reply. Until then a difference was a tool, an argument or a sentence left out or said
+otherwise, or a field that says what flo2-core did differently on one answer (`index_rebuilt`, `not_computed` and
+the like); those stay in section 8. An addition is held to rule 8, and this section is where each one is listed and
+set out whole.
 
 ### How an addition is held
 
 | What is added | Where it is kept | What holds it |
 |---|---|---|
-| An argument | one table in `tools`, beside the table of edited words, each row a tool, an argument and the argument's published description. It is laid over reflow2's captured list when the list is read, so the captured list stays as captured ([detailed design 11](../detailed-design/11-tools.md), section 3) | the argument check accepts it and checks what is sent for it, because the check reads the same entry a client is shown (rule 2). `describe_schema` asked about the tool shows it, and so does `find_tools` once it is served. A test holds that each row names an argument reflow2's entry does not hold, under that name or as another's alias, that it is optional, and that nothing else in the entry moved |
-| A reply field | one list beside the tests, each row a tool and a field of its reply | every test that sets flo2-core's reply beside one reflow2 gave takes the listed fields off first, and so does a comparison script. A test holds that no reply reflow2 gave for that tool holds a field of that name, so taking it off hides nothing reflow2 answers |
+| An argument | one table in `tools`, beside the table of edited words, each row a tool, an argument and the argument's published description. It is laid over reflow2's captured list when the list is read, so the captured list stays as captured ([detailed design 11](../detailed-design/11-tools.md), section 3) | the argument check accepts it and checks what is sent for it, because the check reads the same entry a client is shown (rule 2). `describe_schema` asked about the tool shows it, in its brief form with the words cut to their first sentence as every argument's are, and so does `find_tools` once it is served. A test holds that each row names an argument reflow2's entry does not hold, under that name or as another's alias, that it is optional, and that nothing else in the entry moved |
+| A reply field | one list beside the tests, each row a tool and a field of its reply | a test that sets flo2-core's reply of that tool beside one reflow2 gave takes the listed fields off first, and so does a comparison script that compares the tool; one that did not would fail on the field. A test holds that no reply reflow2 gave for that tool holds a field of that name, so taking it off hides nothing reflow2 answers |
 | A refusal | with the code that makes it | it is reached only by a call that sends an added argument. Its words are flo2-core's own, and say that nothing was written |
 
 The description of an added argument ends with one fixed sentence, so a client can tell it from reflow2's:
 "flo2-core's own: reflow2 0.105.0 does not take it."
 
 The table below is the list of additions. A test reads it and fails when it and the two lists in the code differ,
-either way, so an addition cannot be made without being named here.
+either way, so an addition cannot be made without being named here (`crates/tools/tests/added_one_place.rs`). The
+same test reads the description set out below for each added argument and fails when it is not the one a client
+is served; and the worked example below is called by a test, which fails when the answer differs from the one
+written here in any field (`crates/tools/tests/plan_epoch_steps.rs`). So this section and the code cannot come to
+differ without a test saying so.
 
 ### The additions
 
@@ -454,8 +458,9 @@ What the call does with them, once every check has passed:
 
 ### `plan_epoch`: the refusals `steps` can meet
 
-The epoch's own checks run first, as before, and refuse in reflow2's words whatever `steps` holds. Then the steps
-are checked, all of them, before anything is written. Each refusal below is a protocol error of the kind "bad
+The epoch's own checks run first, as before, and refuse in reflow2's words whatever `steps` holds; a null that
+unsets nothing (one sent for `status`) is among them. Then the steps are checked, all of them, before anything is
+written. Each refusal below is a protocol error of the kind "bad
 arguments", as every refusal of a handler is (section 3), and after it nothing is written: neither the epoch nor a
 link.
 
@@ -493,7 +498,11 @@ Validation error on DesignEpoch.steps: the steps given for '{epoch}' were not sc
 
 A check that needs what an earlier problem left unknown is passed over: the pair of types of a step whose type
 could not be worked out, and a circle through such a step. A need said twice for one step is read once and is no
-problem.
+problem. A step given more than once is read where it is given first, with the needs given there, and the problem
+is said once. One problem cannot be reached by a call today and is held by a test of the unit alone: the pair of
+types, since the schema's DEPENDS_ON joins any two. A modality that is neither of the two is refused by the
+argument check before the call runs, in the check's own words, naming the step: "`steps[0].modality`: expected
+one of `expected`, `required`, or null".
 
 ### `plan_epoch`: the reply field `plan`
 

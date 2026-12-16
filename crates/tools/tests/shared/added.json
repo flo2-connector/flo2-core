@@ -1,0 +1,10 @@
+{
+  "about": "The reply fields flo2-core adds to a tool reflow2 0.105.0 serves (interface 10, rule 8 and section 11): each row a tool, a top field of its reply, and why it is there. THE ONE PLACE THEY ARE KEPT: a test that sets flo2-core's reply of such a tool beside one reflow2 gave takes these fields off flo2-core's first (crates/tools/tests/shared/added.rs), and a comparison script (tools/compare-*.py) that compares such a tool reads this file for the same. Nothing at run time reads it: the handler puts the field beside reflow2's. crates/tools/tests/added_one_place.rs holds that each row names a kept tool, that no reply reflow2 gave for the tool holds a field of that name, and that the table of interface 10, section 11, names exactly these rows.",
+  "fields": [
+    {
+      "tool": "plan_epoch",
+      "field": "plan",
+      "why": "What the increment holds once the call is done: the steps the call gave and whether each was scheduled before, the needs it gave and whether each was drawn before, how many items are scheduled for the increment, and its critical path. Added on 2026-12-16 with the argument `steps` (increment \"increments have teeth\", step 2). It is on every reply of the tool, with steps or without."
+    }
+  ]
+}

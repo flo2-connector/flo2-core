@@ -6,6 +6,9 @@
 //! arguments and the settling declaration, with one change: where a description names a tool
 //! flo2-core does not keep, it is edited to name only the 74, or the sentence is removed (interface
 //! 10, section 8; `EDITS`). A tool is listed only once its handler is built.
+//!
+//! Since 2026-12-16 a tool may also be shown with an argument reflow2 does not take (`ADDED`; interface 10,
+//! rule 8 and section 11): optional, marked in its words as flo2-core's own, and taking nothing of reflow2's away.
 
 use std::sync::OnceLock;
 
@@ -318,6 +321,96 @@ pub const EDITS: &[(&str, &str, &str)] = &[
 /// is read by the reasoning evaluator, which is not carried (decided 2026-12-03; interface 10, section 8).
 pub(crate) const NOT_TAKEN: &[(&str, &str)] = &[("add_verification", "hypothesis_block")];
 
+/// The sentence that ends the description of an argument flo2-core adds, so a client can tell it from reflow2's.
+pub const ADDED_MARK: &str = "flo2-core's own: reflow2 0.105.0 does not take it.";
+
+/// Arguments flo2-core adds to a tool reflow2 serves, each `(tool, argument, the argument's published description
+/// as JSON text)`: its type, its items, its allowed values and its words. Each is put among the tool's arguments
+/// when the list is read, after `NOT_TAKEN` and `EDITS`, so `list.json` stays as captured and no edit of reflow2's
+/// words can touch an added description. An addition is optional, so the tool's required arguments are never
+/// touched, and its words end with [`ADDED_MARK`]. The check of a call's arguments, the list a client is served
+/// and `describe_schema` all read the entry made here, so the one row is what makes the argument accepted, checked
+/// and shown. Each addition is set out whole in interface 10, section 11, whose table names exactly these rows
+/// (`tests/added_one_place.rs`); the handler reads the argument (detailed design 11, "What flo2-core adds to a
+/// reflow2 tool").
+///
+/// `plan_epoch`'s `steps` (2026-12-16; increment "increments have teeth", step 2): an increment's steps, each a
+/// record of the design with the steps it needs first.
+pub const ADDED: &[(&str, &str, &str)] = &[(
+    "plan_epoch",
+    "steps",
+    concat!(
+        r#"{"#,
+        r#"  "default": null,"#,
+        r#"  "description": "THE INCREMENT'S STEPS: each a record of this design that is already there "#,
+        r#"(a Requirement, Capability, Question, Verification or Decision), given by its id with the "#,
+        r#"steps it needs first. Each is scheduled for this increment in this call (SCHEDULED_FOR), "#,
+        r#"and each need is drawn from the step to the step it needs first (DEPENDS_ON), so an "#,
+        r#"increment is not planned as a list in prose. Every step is checked before anything is "#,
+        r#"written, and one refusal names every problem. A step already scheduled here keeps its "#,
+        r#"claim. The reply's `plan` says what was scheduled, the needs drawn, how many items the "#,
+        r#"increment holds and its critical path, the longest chain of needs. Left out or empty, the "#,
+        r#"increment is planned as before, and `plan` says what it holds. flo2-core's own: reflow2 "#,
+        r#"0.105.0 does not take it.","#,
+        r#"  "items": {"#,
+        r#"    "additionalProperties": false,"#,
+        r#"    "description": "One step of an increment, for `plan_epoch`'s `steps`.","#,
+        r#"    "properties": {"#,
+        r#"      "item_id": {"#,
+        r#"        "description": "The record that is the step: a Requirement, Capability, Question, "#,
+        r#"Verification or Decision that is already there. Make it with its own tool first.","#,
+        r#"        "type": "string""#,
+        r#"      },"#,
+        r#"      "item_type": {"#,
+        r#"        "default": null,"#,
+        r#"        "description": "The record's type. Optional: worked out from the id. Needed only "#,
+        r#"when more than one type holds the id.","#,
+        r#"        "type": ["#,
+        r#"          "string","#,
+        r#"          "null""#,
+        r#"        ]"#,
+        r#"      },"#,
+        r#"      "modality": {"#,
+        r#"        "default": null,"#,
+        r#"        "description": "`expected` (a plan, the default) or `required` (an obligation whose "#,
+        r#"miss at arrival is a violation). Left out for a step already scheduled here, the claim "#,
+        r#"keeps the one it has.","#,
+        r#"        "enum": ["#,
+        r#"          "expected","#,
+        r#"          "required","#,
+        r#"          null"#,
+        r#"        ],"#,
+        r#"        "type": ["#,
+        r#"          "string","#,
+        r#"          "null""#,
+        r#"        ]"#,
+        r#"      },"#,
+        r#"      "needs": {"#,
+        r#"        "default": null,"#,
+        r#"        "description": "The steps this one needs first, by id: each another step of this "#,
+        r#"call, or an item already scheduled for this increment.","#,
+        r#"        "items": {"#,
+        r#"          "type": "string""#,
+        r#"        },"#,
+        r#"        "type": ["#,
+        r#"          "array","#,
+        r#"          "null""#,
+        r#"        ]"#,
+        r#"      }"#,
+        r#"    },"#,
+        r#"    "required": ["#,
+        r#"      "item_id""#,
+        r#"    ],"#,
+        r#"    "type": "object""#,
+        r#"  },"#,
+        r#"  "type": ["#,
+        r#"    "array","#,
+        r#"    "null""#,
+        r#"  ]"#,
+        r#"}"#,
+    ),
+)];
+
 /// Every description in an entry's arguments, each to be edited in place.
 pub(crate) fn descriptions_in<'a>(map: &'a mut Map<String, Value>, out: &mut Vec<&'a mut String>) {
     for (key, value) in map.iter_mut() {
@@ -336,7 +429,7 @@ pub(crate) fn descriptions_in<'a>(map: &'a mut Map<String, Value>, out: &mut Vec
     }
 }
 
-/// An entry with `NOT_TAKEN` left out and `EDITS` made.
+/// An entry with `NOT_TAKEN` left out, `EDITS` made and `ADDED` put in, in that order.
 fn edited(mut entry: Entry) -> Entry {
     for (_, argument) in NOT_TAKEN.iter().filter(|(t, _)| *t == entry.name) {
         if let Some(Value::Object(properties)) = entry.input_schema.get_mut("properties") {
@@ -345,16 +438,27 @@ fn edited(mut entry: Entry) -> Entry {
     }
     let edits: Vec<&(&str, &str, &str)> =
         EDITS.iter().filter(|(t, _, _)| *t == entry.name).collect();
-    if edits.is_empty() {
-        return entry;
-    }
-    let mut texts = vec![&mut entry.description];
-    descriptions_in(&mut entry.input_schema, &mut texts);
-    for text in texts {
-        for (_, reflow2s, ours) in &edits {
-            if text.contains(reflow2s) {
-                *text = text.replace(reflow2s, ours);
+    if !edits.is_empty() {
+        let mut texts = vec![&mut entry.description];
+        descriptions_in(&mut entry.input_schema, &mut texts);
+        for text in texts {
+            for (_, reflow2s, ours) in &edits {
+                if text.contains(reflow2s) {
+                    *text = text.replace(reflow2s, ours);
+                }
             }
+        }
+    }
+    for (_, argument, description) in ADDED.iter().filter(|(t, _, _)| *t == entry.name) {
+        let description: Value = serde_json::from_str(description)
+            .expect("an added argument's description is JSON, which this module's tests hold");
+        // A tool that takes no argument holds no list of them until one is added.
+        let properties = entry
+            .input_schema
+            .entry("properties")
+            .or_insert_with(|| Value::Object(Map::new()));
+        if let Value::Object(properties) = properties {
+            properties.insert((*argument).to_string(), description);
         }
     }
     entry
@@ -433,7 +537,8 @@ struct ListFile {
     tools: Vec<Entry>,
 }
 
-/// Every one of the 74 entries captured from reflow2 0.105.0, in the order it served them, with `EDITS` made.
+/// Every one of the 74 entries captured from reflow2 0.105.0, in the order it served them, with `NOT_TAKEN` left
+/// out, `EDITS` made and `ADDED` put in.
 pub fn captured() -> &'static [Entry] {
     static LIST: OnceLock<Vec<Entry>> = OnceLock::new();
     LIST.get_or_init(|| as_captured().into_iter().map(edited).collect())
@@ -470,17 +575,130 @@ mod tests {
             assert_eq!(found, 1, "{tool}: {words:?} is found {found} times");
             assert_ne!(words, ours, "{tool}: an edit that changes nothing");
         }
+        // With the three tables laid over it, an entry's name, title, marks and settling declaration are reflow2's;
+        // so is everything about its arguments but the arguments themselves, the required ones included; its
+        // arguments are reflow2's without those not taken and with exactly those added; and where no edit is made,
+        // its description and each argument reflow2 offers are reflow2's.
         for (before, after) in reflow2s.iter().zip(captured()) {
+            let tool = before.name.as_str();
             assert_eq!(before.name, after.name);
             assert_eq!(before.title, after.title);
             assert_eq!(before.annotations, after.annotations);
             assert_eq!(before.meta, after.meta);
-            let changed = EDITS.iter().any(|(t, _, _)| *t == before.name)
-                || NOT_TAKEN.iter().any(|(t, _)| *t == before.name);
-            if !changed {
-                assert_eq!(before.description, after.description);
-                assert_eq!(before.input_schema, after.input_schema);
+            // `$defs` holds descriptions, which an edit may change; nothing else beside the arguments does.
+            let around = |e: &Entry, defs: bool| -> Map<String, Value> {
+                let mut schema = e.input_schema.clone();
+                schema.remove("properties");
+                if !defs {
+                    schema.remove("$defs");
+                }
+                schema
+            };
+            let edited = EDITS.iter().any(|(t, _, _)| *t == tool);
+            assert_eq!(around(before, !edited), around(after, !edited), "{tool}");
+            // Two of the 74 take no argument and hold no list of them.
+            let arguments = |e: &Entry| -> Map<String, Value> {
+                e.input_schema
+                    .get("properties")
+                    .and_then(Value::as_object)
+                    .cloned()
+                    .unwrap_or_default()
+            };
+            let mut expected = arguments(before);
+            for (_, argument) in NOT_TAKEN.iter().filter(|(t, _)| *t == tool) {
+                expected.remove(*argument);
             }
+            let mut ours = arguments(after);
+            for (_, argument, _) in ADDED.iter().filter(|(t, _, _)| *t == tool) {
+                assert!(
+                    ours.remove(*argument).is_some(),
+                    "{tool}: `{argument}` is added and is not among its arguments"
+                );
+            }
+            let names = |m: &Map<String, Value>| -> Vec<String> { m.keys().cloned().collect() };
+            assert_eq!(names(&ours), names(&expected), "{tool}");
+            if !edited {
+                assert_eq!(before.description, after.description);
+                assert_eq!(ours, expected, "{tool}");
+            }
+        }
+    }
+
+    #[test]
+    fn each_added_argument_is_one_reflow2_does_not_take_is_optional_and_says_it_is_flo2_cores_own()
+    {
+        let reflow2s = as_captured();
+        let mut rows = std::collections::BTreeSet::new();
+        for (tool, argument, description) in ADDED {
+            assert!(
+                rows.insert((tool, argument)),
+                "`{argument}` of {tool} is added twice"
+            );
+            let before = reflow2s
+                .iter()
+                .find(|e| e.name == *tool)
+                .unwrap_or_else(|| panic!("{tool} is not one of the 74"));
+            // reflow2 reads no argument of this name: neither one it offers, nor another's alias.
+            let offered = before.input_schema["properties"].as_object().unwrap();
+            assert!(
+                !offered.contains_key(*argument),
+                "{tool}: reflow2 offers `{argument}`"
+            );
+            for (name, schema) in offered {
+                let aliases = schema
+                    .get(crate::arguments::ALIASES)
+                    .and_then(Value::as_array);
+                assert!(
+                    !aliases
+                        .into_iter()
+                        .flatten()
+                        .any(|a| a.as_str() == Some(*argument)),
+                    "{tool}: `{argument}` is an alias of reflow2's `{name}`"
+                );
+            }
+            // Its text is the description of one argument, whose words end with the mark of an addition.
+            let description: Value = serde_json::from_str(description)
+                .unwrap_or_else(|e| panic!("{tool}: `{argument}` is not JSON: {e}"));
+            let description = description.as_object().unwrap_or_else(|| {
+                panic!("{tool}: `{argument}` is not one argument's description")
+            });
+            assert!(description.contains_key("type"), "{tool}: `{argument}`");
+            let words = description["description"].as_str().unwrap();
+            assert!(
+                words.ends_with(ADDED_MARK),
+                "{tool}: the words of `{argument}` do not end with {ADDED_MARK:?}"
+            );
+            // It is shown, as written, and it is not required.
+            let after = captured_entry(tool).unwrap();
+            assert_eq!(
+                after.input_schema["properties"][*argument],
+                Value::Object(description.clone())
+            );
+            assert_eq!(
+                after.as_served()["inputSchema"]["properties"][*argument]["description"],
+                words
+            );
+            let required = |e: &Entry| e.input_schema.get("required").cloned();
+            assert_eq!(required(after), required(before), "{tool}");
+            assert!(
+                !required(after)
+                    .as_ref()
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .any(|r| r.as_str() == Some(*argument)),
+                "{tool}: `{argument}` is required"
+            );
+        }
+        // No argument reflow2 offers says it is flo2-core's own.
+        for entry in &reflow2s {
+            assert!(
+                !Value::Object(entry.input_schema.clone())
+                    .to_string()
+                    .contains(ADDED_MARK),
+                "{}",
+                entry.name
+            );
         }
     }
 

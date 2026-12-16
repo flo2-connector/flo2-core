@@ -264,6 +264,13 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("provides", 1), ("schedule_for", 1)],
     ),
     (
+        "kinds/src/epoch/plan.rs",
+        "`schedule_for` named as a `draw_edges` item, in the two refusals of steps that say what does the work \
+         instead (an item still owed in an increment that arrived, a claim whose modality is to change): an item to \
+         send, not a tool to call",
+        &[("schedule_for", 2)],
+    ),
+    (
         "kinds/src/interface.rs",
         "a side that is not there may be drawn later with a `draw_edges` item `provides` or `consumes`: items to \
          send, not tools to call",

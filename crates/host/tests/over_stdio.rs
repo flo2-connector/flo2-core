@@ -676,3 +676,216 @@ fn a_write_credits_the_contributor_it_is_for_and_one_for_nobody_known_is_refused
     );
     std::fs::remove_dir_all(&folder).unwrap();
 }
+
+/// The second step after build 5, over the input and output: `plan_epoch` is listed with the argument flo2-core
+/// adds (interface 10, section 11); one call plans an increment and gives its steps, each is scheduled for it and
+/// what each needs first is drawn, and the receipt carries the increment's plan whole; a call with a step that
+/// names nothing is refused and writes nothing; the same call sent again writes nothing; and the plan is found
+/// after a restart.
+#[test]
+fn a_client_plans_an_increment_with_its_steps_and_finds_the_plan_after_a_restart() {
+    let folder =
+        std::env::temp_dir().join(format!("flo2-core-over-stdio-steps-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+
+    let mut session = Session::start(&folder);
+    let listed = session.ask("tools/list", json!({}));
+    let entry = listed["result"]["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["name"] == "plan_epoch")
+        .expect("plan_epoch is listed")
+        .clone();
+    let steps = &entry["inputSchema"]["properties"]["steps"];
+    assert!(
+        steps["description"].as_str().is_some_and(
+            |words| words.ends_with("flo2-core's own: reflow2 0.105.0 does not take it.")
+        ),
+        "{steps}"
+    );
+    assert_eq!(steps["items"]["required"], json!(["item_id"]));
+    assert_eq!(entry["inputSchema"]["required"], json!(["id"]));
+
+    let imported = session.call(
+        "import_graph",
+        json!({"document": {"graph_id": "abababababababab", "nodes": [
+            {"node_type": "Capability", "node_id": "cap:store-opens", "properties": {
+                "name": "The store opens", "description": "A store is opened in a folder."}},
+            {"node_type": "Capability", "node_id": "cap:record-is-written", "properties": {
+                "name": "A record is written", "description": "One record goes into the open store."}},
+            {"node_type": "Requirement", "node_id": "req:nothing-is-lost", "properties": {
+                "name": "Nothing is lost", "statement": "What was written is there after a restart."}}],
+            "edges": []}}),
+    );
+    assert_eq!(
+        imported["result"]["structuredContent"]["nodes_written"], 3,
+        "{imported}"
+    );
+
+    let planned = json!({
+        "id": "epoch:first-write",
+        "name": "A first write",
+        "epoch_type": "milestone",
+        "sequence": 30,
+        "steps": [
+            {"item_id": "cap:store-opens"},
+            {"item_id": "cap:record-is-written", "needs": ["cap:store-opens"], "modality": "required"},
+            {"item_id": "req:nothing-is-lost", "needs": ["cap:record-is-written"]}
+        ]
+    });
+    let answered = session.call("plan_epoch", planned.clone());
+    let receipt = &answered["result"]["structuredContent"];
+    assert_eq!(receipt["node_id"], "epoch:first-write", "{answered}");
+    assert_eq!(receipt["properties"]["status"], "planned");
+    assert_eq!(
+        receipt["plan"],
+        json!({
+            "scheduled": [
+                {"item_id": "cap:store-opens", "item_type": "Capability", "modality": "expected",
+                 "already_scheduled": false},
+                {"item_id": "cap:record-is-written", "item_type": "Capability", "modality": "required",
+                 "already_scheduled": false},
+                {"item_id": "req:nothing-is-lost", "item_type": "Requirement", "modality": "expected",
+                 "already_scheduled": false}
+            ],
+            "needs": [
+                {"item_id": "cap:record-is-written", "needed_id": "cap:store-opens", "already_drawn": false},
+                {"item_id": "req:nothing-is-lost", "needed_id": "cap:record-is-written", "already_drawn": false}
+            ],
+            "items": 3,
+            "critical_path": ["cap:store-opens", "cap:record-is-written", "req:nothing-is-lost"]
+        }),
+        "the receipt leaves the plan whole: {answered}"
+    );
+
+    // What the call wrote, read back: the three claims on the increment, and a step's two links.
+    let read = session.call(
+        "get_node",
+        json!({"id": "epoch:first-write", "include_edges": true}),
+    );
+    let edges = &read["result"]["structuredContent"]["edges"];
+    assert_eq!(edges["total"], 3, "{read}");
+    assert!(
+        edges["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|e| e["edge_type"] == "SCHEDULED_FOR" && e["direction"] == "in"),
+        "{read}"
+    );
+    let the_plan = [
+        ("DEPENDS_ON", "cap:record-is-written", "cap:store-opens"),
+        ("DEPENDS_ON", "req:nothing-is-lost", "cap:record-is-written"),
+        (
+            "SCHEDULED_FOR",
+            "cap:record-is-written",
+            "epoch:first-write",
+        ),
+        ("SCHEDULED_FOR", "cap:store-opens", "epoch:first-write"),
+        ("SCHEDULED_FOR", "req:nothing-is-lost", "epoch:first-write"),
+    ]
+    .map(|(t, from, to)| (t.to_string(), from.to_string(), to.to_string()));
+    let sorted = |document: &Value| {
+        let mut found = links(document);
+        found.sort();
+        found
+    };
+    let document = session.call("export_graph", json!({}));
+    assert_eq!(sorted(&document["result"]["structuredContent"]), the_plan);
+    let hash = document["result"]["structuredContent"]["content_hash"].clone();
+    assert!(hash.is_string(), "{document}");
+
+    // A step that names nothing: the call is refused whole, the other steps and the epoch's new name included.
+    let mut wrong = planned.clone();
+    wrong["name"] = json!("Renamed by a call that is refused");
+    wrong["steps"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!({"item_id": "cap:nobody-made-it", "needs": ["cap:store-opens"]}));
+    let refused = session.call("plan_epoch", wrong);
+    assert_eq!(refused["error"]["code"], -32602, "{refused}");
+    assert_eq!(
+        refused["error"]["message"],
+        "Validation error on DesignEpoch.steps: the steps given for 'epoch:first-write' were not scheduled, and \
+         nothing was written, the increment's own fields included: 'cap:nobody-made-it' names no record of this \
+         design; a step is a record that is already there, so make it with its own tool first, or check the id."
+    );
+    // A step that does not fit the argument's published description is refused before the call runs.
+    let mut unfit = planned.clone();
+    unfit["steps"][0]["modality"] = json!("achieved");
+    let refused = session.call("plan_epoch", unfit);
+    assert_eq!(refused["result"]["isError"], true, "{refused}");
+    let words = refused["result"]["content"][0]["text"].as_str().unwrap();
+    assert!(
+        words.starts_with(
+            "`plan_epoch` was refused before it ran: its arguments do not fit its published input schema, so \
+             nothing was read or written. 1 problem"
+        ) && words.contains(
+            "`steps[0].modality`: expected one of `expected`, `required`, or null; got the string \"achieved\"."
+        ),
+        "{refused}"
+    );
+    let document = session.call("export_graph", json!({}));
+    assert_eq!(
+        document["result"]["structuredContent"]["content_hash"], hash,
+        "a refused call wrote nothing"
+    );
+
+    // The same call again: each step and need was there, and nothing is written.
+    let again = session.call("plan_epoch", planned);
+    let plan = &again["result"]["structuredContent"]["plan"];
+    assert!(
+        plan["scheduled"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|s| s["already_scheduled"] == true)
+            && plan["needs"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .all(|n| n["already_drawn"] == true),
+        "{again}"
+    );
+    assert_eq!(plan["items"], 3);
+    assert_eq!(
+        plan["critical_path"],
+        json!([
+            "cap:store-opens",
+            "cap:record-is-written",
+            "req:nothing-is-lost"
+        ])
+    );
+    let document = session.call("export_graph", json!({}));
+    assert_eq!(
+        document["result"]["structuredContent"]["content_hash"], hash,
+        "the same call again wrote nothing"
+    );
+    session.stop();
+
+    // A new program process: the plan is as it was left, and a call with no steps says what the increment holds.
+    let mut session = Session::start(&folder);
+    let document = session.call("export_graph", json!({}));
+    assert_eq!(
+        document["result"]["structuredContent"]["content_hash"],
+        hash
+    );
+    assert_eq!(sorted(&document["result"]["structuredContent"]), the_plan);
+    let bare = session.call("plan_epoch", json!({"id": "epoch:first-write"}));
+    let plan = &bare["result"]["structuredContent"]["plan"];
+    assert_eq!(plan["scheduled"], json!([]), "{bare}");
+    assert_eq!(plan["needs"], json!([]));
+    assert_eq!(plan["items"], 3);
+    assert_eq!(
+        plan["critical_path"],
+        json!([
+            "cap:store-opens",
+            "cap:record-is-written",
+            "req:nothing-is-lost"
+        ])
+    );
+    session.stop();
+    std::fs::remove_dir_all(&folder).unwrap();
+}

@@ -111,7 +111,7 @@ build (interface 7, rule 1). Three need nothing of the design: `get_instructions
 
 ### What flo2-core adds to a reflow2 tool
 
-Designed on 2026-12-16, with the second step of the increment "increments have teeth", the first step that adds
+Built on 2026-12-16, with the second step of the increment "increments have teeth", the first step that adds
 an argument reflow2 does not take and a field that is on every reply of a tool. What may be added, and each
 addition set out whole, is [interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), rule 8 and
 section 11. This part says how an addition is held, so that the next ones are each one row in one place.
@@ -122,7 +122,8 @@ holds three tables beside it: the arguments flo2-core does not take (`NOT_TAKEN`
 argument's published description as JSON text: its type, its items, its allowed values and its words. When the
 list is read, each entry is made in that order: what is not taken is left out, the edits are made, and then the
 additions are put among the entry's arguments. The additions go in last, so no edit of reflow2's words can touch
-an added description. The entry's list of required arguments is never touched: an addition is optional.
+an added description. The entry's list of required arguments is never touched: an addition is optional. The
+sentence that ends an added argument's words is kept once, beside the table (`ADDED_MARK`).
 
 Everything that reads a tool's arguments reads that entry, and nothing reads `list.json` past it: the check of a
 call's arguments, the list a client is served in both forms, `describe_schema` asked about one tool, and the
@@ -136,8 +137,9 @@ The tests of `list.rs` hold the table:
 
 - each row names one of the 74, once, and an argument reflow2's captured entry does not hold, under that name or
   as an alias of another argument, so an addition never takes over a name reflow2 reads;
-- its JSON is the description of one argument, it is not among the required ones, and its words end with the
-  sentence that marks an addition ("flo2-core's own: reflow2 0.105.0 does not take it.");
+- its JSON is the description of one argument, it is shown as written, it is not among the required ones, and
+  its words end with the sentence that marks an addition ("flo2-core's own: reflow2 0.105.0 does not take it."),
+  which no argument of reflow2's holds;
 - with the three tables laid over it, an entry's arguments are reflow2's without those not taken and with exactly
   those added, each of reflow2's unchanged but for an edit, and its name, title, marks, required arguments and
   settling declaration are reflow2's. This widens the test that already holds the edits to changing nothing else;
@@ -147,11 +149,13 @@ The tests of `list.rs` hold the table:
 **An added reply field is a row of one list.** The handler puts the field beside reflow2's fields. Nothing at run
 time needs to know which fields are added, so the list is kept where it is used, beside the tests:
 `crates/tools/tests/shared/added.json`, each row a tool, a top field of its reply, and why it is there.
-`shared/added.rs` reads it and takes the listed fields off a reply of that tool. Every test that sets flo2-core's
-reply beside one reflow2 gave passes flo2-core's through it at the place where it masks the design's id, so
-reflow2's captured answers keep passing unchanged. A comparison script (`tools/compare-*.py`) reads the same file
-when it compares a tool that has an added field, as it reads `said_otherwise.json` for the words said otherwise;
-none of today's scripts compares `plan_epoch`.
+`shared/added.rs` reads it and takes the listed fields off a reply of that tool. A test that sets flo2-core's
+reply of such a tool beside one reflow2 gave passes flo2-core's through it at the place where it masks the
+design's id, so reflow2's captured answers keep passing unchanged and nothing else is set aside. One that did not
+would fail on the field, so none can be missed without a test saying so. Today one test does:
+`reflow2_replies.rs`, which replays the only answers of `plan_epoch` that were captured from reflow2. A
+comparison script (`tools/compare-*.py`) reads the same file when it compares a tool that has an added field, as
+it reads `said_otherwise.json` for the words said otherwise; none of today's scripts compares `plan_epoch`.
 
 One shape is ruled out for an added field: an object holding `node_id`, `node_type` and `properties` that is not
 a record. A write's receipt knows a record by that shape ([detailed design 12](12-callpath.md), stage 8) and would
@@ -159,13 +163,21 @@ cut it as one. An added field is left whole by the receipt otherwise.
 
 `crates/tools/tests/added_one_place.rs` holds the list:
 
-- each row names one of the 74, once;
+- each row names one of the 74, once, and says why;
 - no reply reflow2 gave for that tool, in any file under `tests/captured/`, holds a top field of that name, so
-  taking the field off can never hide a difference in something reflow2 answers;
+  taking the field off can never hide a difference in something reflow2 answers; a tool with no captured reply
+  fails here, since nothing would hold the claim;
 - the fields are taken off that tool's replies only, and only at the top;
 - the table "The additions" of interface 10, section 11, names exactly the rows of `ADDED` and of `added.json`,
   either way, so an addition that is not named in the interface fails;
-- no comparison script names an added field itself.
+- the description interface 10 sets out for each added argument is the one a client is served, and the
+  interface gives the sentence that marks an addition;
+- no comparison script names an added field itself, and one that calls a tool with an added field reads
+  `added.json`.
+
+What an addition does is tested with the tool it is added to. For `plan_epoch`'s steps that is
+`crates/tools/tests/plan_epoch_steps.rs`, which reads the worked example out of interface 10 and calls it
+([detailed design 6](06-kinds.md), section 3).
 
 So the next addition is: a row in interface 10's table; for an argument, a row of `ADDED` and the handler's read
 of it; for a reply field, a row of `added.json` and the handler's write of it. Each of the tests above fails

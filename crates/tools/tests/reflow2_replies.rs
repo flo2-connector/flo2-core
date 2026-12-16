@@ -18,7 +18,9 @@
 //! on four designs. Each call is made here through the argument check and the handler, as `callpath` makes it, each in a batch of its own committed only on a reply, on
 //! the same records. The design's id is masked on both sides. Two parts of reflow2's replies come later in
 //! flo2-core and are left out: the `cues` block, and a hint held back because the same batch already gave it (both
-//! come with `callpath`'s hints); a hint here is always given whole.
+//! come with `callpath`'s hints); a hint here is always given whole. A field flo2-core adds to a tool's reply
+//! (`plan`, on every reply of `plan_epoch`; interface 10, section 11) is taken off flo2-core's side before the two
+//! are set side by side, through `shared/added.rs`, the one place such fields are listed.
 
 use std::time::Duration;
 
@@ -29,6 +31,10 @@ use tools::arguments::{Transport, check, refusal};
 use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::list::captured_entry;
 use tools::served::{Files, Given, Handler, find};
+
+#[path = "shared/added.rs"]
+mod added;
+use added::without_added;
 
 const CAPTURED: &str = include_str!("captured/decisions_capabilities_constraints.json");
 const EPOCHS_AND_RELEASES: &str = include_str!("captured/epochs_and_releases.json");
@@ -1942,7 +1948,12 @@ fn compare(
                     set_at(&mut theirs, at, value.clone());
                 }
                 match got {
-                    Ok(reply) => differences(label, &masked(reply), &theirs, &mut out),
+                    Ok(reply) => differences(
+                        label,
+                        &masked(without_added(tool, reply)),
+                        &theirs,
+                        &mut out,
+                    ),
                     Err(words) => out.push(format!("{label}: refused here with {words:?}")),
                 }
                 continue;
@@ -1952,7 +1963,7 @@ fn compare(
         match (got, case.get("reply"), case.get("refused")) {
             (Ok(reply), Some(theirs), _) => differences(
                 label,
-                &masked(reply),
+                &masked(without_added(tool, reply)),
                 &as_given_here(theirs.clone()),
                 &mut out,
             ),
