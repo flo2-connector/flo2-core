@@ -47,7 +47,7 @@ The public types:
 
 | Type | What it is |
 |---|---|
-| `Design` | an open design. Holds the store (behind `store`'s trait for an open store, since 2026-12-17), the schema, the registered rules, the consumers and the current view. For the checks it also says its last commit number and how many batches have been opened on it (added with build 4's checks, 2026-12-12) |
+| `Design` | an open design. Holds the store (behind `store`'s trait for an open store, since 2026-12-16), the schema, the registered rules, the consumers and the current view. For the checks it also says its last commit number and how many batches have been opened on it (added with build 4's checks, 2026-12-12) |
 | `View` | the design as of one commit number, with every in-step consumer's state attached. Can go to any thread |
 | `Batch` | the one write batch of a design, ordinary or import, with the writer's facts |
 | `Record`, `Link` | a record (type, id, properties) and a link (type, both ends, properties) |
@@ -137,7 +137,7 @@ Two keys read in all, with `store`'s own two. Nothing is scanned (interface 3, r
 until `kinds` has registered its rules and `views` and `search` have registered as consumers; `tools` does both,
 then seals the rule set (interface 4, rule 1).
 
-**How the store is held (added 2026-12-17).** An open design holds its store as `Arc<dyn store::OpenStore>`, and a
+**How the store is held (added 2026-12-16).** An open design holds its store as `Arc<dyn store::OpenStore>`, and a
 view holds its store view as `Arc<dyn store::StoreView>`: the two traits `store` writes (detailed design 1,
 section 3). Every read and every commit of `graph` goes through them, at the cost of one indirect call for each
 ask of the store. Before, `graph` held `store::Store` and `store::View` by type, and nothing else could stand in
@@ -157,7 +157,7 @@ have to be written by every module above `graph`.
 ### Reading
 
 Every read ask of interface 3 is a few gets or one prefix scan, from the view's store view (held as `store`'s
-trait for a view since 2026-12-17; "Opening a design" above):
+trait for a view since 2026-12-16; "Opening a design" above):
 
 | Ask | Done as |
 |---|---|
@@ -413,7 +413,7 @@ store, and the ones that count reads at the store run against RocksDB as well. I
 - the content hash equals reflow2 0.105.0's for every record of a sample design (G8);
 - a view held across a commit that deletes a range of `changes` still reads them (with `store`'s C4 check);
 - opening a design written by a newer schema version is refused, and by an older one is not (G4);
-- on `store`'s stand-in, a store that fails (added 2026-12-17; no real store fails when a test wants it to): a
+- on `store`'s stand-in, a store that fails (added 2026-12-16; no real store fails when a test wants it to): a
   read that fails is "storage failed" in the store's words; a commit that fails leaves the design as it was and
   the writer free; a scan that fails part-way ends the stream with the failure; a read that fails while a batch is
   written fails the write; a design is not opened on a store whose first read or first commit fails; and a design

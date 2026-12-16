@@ -4,7 +4,7 @@
 //! `graph` reaches its store through `store`'s two traits, `store::OpenStore` and `store::StoreView`, so a design is
 //! opened here on `store`'s stand-in (`store::stand_in::StandInStore`, built for tests only): the in-memory store
 //! with a read or a commit made to fail in words the test chooses. No real store can be made to fail on demand, so
-//! none of this could be shown before the traits (2026-12-17). What the stand-in does not do is in its own
+//! none of this could be shown before the traits (2026-12-16). What the stand-in does not do is in its own
 //! documentation. Every design here is made up.
 
 mod common;

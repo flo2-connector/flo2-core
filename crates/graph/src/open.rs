@@ -208,7 +208,7 @@ impl Design {
     /// store, `tools` hands it here). Reads `meta` by its one key and scans nothing (interface 3, rule 10).
     ///
     /// The store is anything that answers `store`'s trait for an open store: `store::Store` in the program, and
-    /// in a test also a stand-in whose read or commit fails (widened on 2026-12-17 from `store::Store` alone).
+    /// in a test also a stand-in whose read or commit fails (widened on 2026-12-16 from `store::Store` alone).
     ///
     /// - A store with no identity is given `new` in a first commit of its own; with no `new`, it is refused.
     /// - A store whose identity names another id than `new` is refused.

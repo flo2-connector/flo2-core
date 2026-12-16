@@ -523,12 +523,12 @@ fn a_store_a_view_and_a_scan_can_go_to_any_thread() {
     shared::<store::View>();
     sent::<store::Scan>();
     sent::<store::KeyScan>();
-    // The same behind the two traits (added 2026-12-17).
+    // The same behind the two traits (added 2026-12-16).
     shared::<Arc<dyn OpenStore>>();
     shared::<Arc<dyn StoreView>>();
 }
 
-/// The two traits the module above reaches a store through (interface 1, section 3; added 2026-12-17): asked
+/// The two traits the module above reaches a store through (interface 1, section 3; added 2026-12-16): asked
 /// through them, a store and a view of it answer as they do when asked directly, on both backends.
 #[test]
 fn a_store_and_a_view_answer_through_the_two_traits_as_they_do_directly() {

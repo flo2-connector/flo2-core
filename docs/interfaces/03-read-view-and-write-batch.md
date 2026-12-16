@@ -61,7 +61,7 @@ not ask `schema` for the one built into the program (added 2026-12-15 on the own
 the program's schema itself in twenty places, and could be tried with no other). In the program as built, `tools`
 hands in the program's one schema when it puts a design together.
 
-**How `graph` holds its store (added 2026-12-17).** `graph` reaches its store through the two traits `store`
+**How `graph` holds its store (added 2026-12-16).** `graph` reaches its store through the two traits `store`
 writes ([interface 1](01-storage.md), section 3): it holds the open store as one and each view of it as the other,
 and makes every read and every commit through them. So the store handed to "open a design on a store already
 open" is anything that answers the trait for an open store: `store`'s own store in the program, and in a test of
@@ -303,7 +303,7 @@ For step 4.
   answers at once.
 - Opening a design of 10,000 records reads a fixed, small number of keys (counted at the store).
 - Narrowing links by type reads only links of that type (counted at the store).
-- On a store that fails (a design opened on `store`'s stand-in; added 2026-12-17): a read that fails at the store
+- On a store that fails (a design opened on `store`'s stand-in; added 2026-12-16): a read that fails at the store
   comes back as "storage failed" in the store's words, for one record, a count, a stream's ask and a stream's
   first pull; a commit that fails at the store gives the batch's caller that failure, leaves the commit number
   where it was, shows nothing of the batch in the next view, rings no bell and lets the writer go; a scan that
@@ -334,7 +334,7 @@ with.
 | What it belongs to | Names in `graph` |
 |---|---|
 | An open design (section 2) | `graph::Design` |
-| Opening a design: on a store at a place, on a store already open (anything that answers `store`'s trait for an open store, since 2026-12-17), and in memory for tests (section 3) | `graph::Design::open`, `graph::Design::from_store`, `graph::Design::in_memory` |
+| Opening a design: on a store at a place, on a store already open (anything that answers `store`'s trait for an open store, since 2026-12-16), and in memory for tests (section 3) | `graph::Design::open`, `graph::Design::from_store`, `graph::Design::in_memory` |
 | What a design's store is opened with: the eight key spaces, and `store`'s own place and way of opening, handed on | `graph::key_spaces`, `graph::Place`, `graph::OpenMode` |
 | Closing a design and handing its store back (`store`'s own store; a design opened on another form of a store is handed back itself) | `graph::Design::into_store` |
 | Asked of an open design: a read view, a write batch, an import batch, its identity (section 3) | `graph::Design::view`, `graph::Design::batch`, `graph::Design::import_batch`, `graph::Design::identity`, `graph::Identity`, `graph::Identity::new` |
@@ -364,7 +364,7 @@ with.
 
 Every public function the section above lists, and every function of a trait it lists, written as it is called: what
 it is given, in order, and what it answers. A test reads this section and fails when it and the code differ, either
-way (`crates/host/tests/public_names.rs`; added 2026-12-17). Changing how a function is called means changing its
+way (`crates/host/tests/public_names.rs`; added 2026-12-16). Changing how a function is called means changing its
 line here in the same pull request.
 
 ```text
