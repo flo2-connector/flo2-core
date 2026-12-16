@@ -6,11 +6,12 @@
 //! larger than the memory limit, the shared budget) are in `tests/process.rs` and `tests/memory_limit.rs`.
 
 use std::path::PathBuf;
+use std::sync::Arc;
 use std::thread;
 
 use store::{
-    Batch, CommitNumber, Direction, Found, KeyRange, KeySpace, OpenMode, Place, ReadBy, Store,
-    StoreError,
+    Batch, CommitNumber, Direction, Found, KeyRange, KeySpace, OpenMode, OpenStore, Place, ReadBy,
+    Store, StoreError, StoreView,
 };
 
 /// The key spaces every check opens with: one of each way of reading.
@@ -522,6 +523,113 @@ fn a_store_a_view_and_a_scan_can_go_to_any_thread() {
     shared::<store::View>();
     sent::<store::Scan>();
     sent::<store::KeyScan>();
+    // The same behind the two traits (added 2026-12-17).
+    shared::<Arc<dyn OpenStore>>();
+    shared::<Arc<dyn StoreView>>();
+}
+
+/// The two traits the module above reaches a store through (interface 1, section 3; added 2026-12-17): asked
+/// through them, a store and a view of it answer as they do when asked directly, on both backends.
+#[test]
+fn a_store_and_a_view_answer_through_the_two_traits_as_they_do_directly() {
+    for backend in Backend::all() {
+        let name = backend.name;
+        let store: Box<dyn OpenStore> = Box::new(backend.make());
+        assert_eq!(store.key_spaces(), key_spaces(), "{name}");
+        assert!(!store.is_read_only(), "{name}");
+        assert_eq!(store.last_commit_number(), CommitNumber::ZERO, "{name}");
+        let empty = store.view().unwrap();
+
+        let mut batch = Batch::new();
+        for i in 0..6u32 {
+            batch.put("fixed", format!("item{i:04}"), format!("value {i}"));
+        }
+        batch.put("whole", "one", "1");
+        let number = store.commit(batch).unwrap();
+        assert_eq!(number.get(), 1, "{name}");
+        assert_eq!(store.last_commit_number(), number, "{name}");
+        // A batch with no step commits nothing; a key space the store was not opened with is refused.
+        assert_eq!(store.commit(Batch::new()).unwrap(), number, "{name}");
+        let mut wrong = Batch::new();
+        wrong.put("no such space", "k", "v");
+        assert!(
+            matches!(store.commit(wrong), Err(StoreError::UnknownKeySpace { .. })),
+            "{name}"
+        );
+
+        let view = store.view().unwrap();
+        assert_eq!(view.commit_number(), number, "{name}");
+        assert_eq!(empty.commit_number(), CommitNumber::ZERO, "{name}");
+        assert_eq!(empty.count("fixed", b"item").unwrap(), 0, "{name}");
+        assert_eq!(
+            view.get("fixed", b"item0003").unwrap(),
+            Some(b"value 3".to_vec()),
+            "{name}"
+        );
+        assert_eq!(view.get("fixed", b"item9999").unwrap(), None, "{name}");
+        assert_eq!(
+            view.get_many("fixed", &[b"item0005".to_vec(), b"absent".to_vec()])
+                .unwrap(),
+            [Some(b"value 5".to_vec()), None],
+            "{name}"
+        );
+        let read = pairs(
+            view.scan(
+                "fixed",
+                KeyRange::between("item0001", "item0003"),
+                Direction::Backwards,
+            )
+            .unwrap(),
+        );
+        assert_eq!(read.len(), 3, "{name}");
+        assert_eq!(
+            read[0],
+            (b"item0003".to_vec(), b"value 3".to_vec()),
+            "{name}"
+        );
+        assert_eq!(
+            keys(
+                view.scan_keys("fixed", KeyRange::prefix("item"), Direction::Forwards)
+                    .unwrap()
+            )
+            .len(),
+            6,
+            "{name}"
+        );
+        assert_eq!(view.count("fixed", b"item").unwrap(), 6, "{name}");
+        assert!(
+            matches!(
+                view.get("no such space", b"k"),
+                Err(StoreError::UnknownKeySpace { .. })
+            ),
+            "{name}"
+        );
+
+        // What the store reports of itself: two views held, and the values and keys the reads above took.
+        let stats = store.stats();
+        assert_eq!(stats.views_held, 2, "{name}");
+        assert_eq!(stats.values_copied_out, 5, "{name}");
+        assert_eq!(stats.keys_passed_over, 15, "{name}");
+
+        let into = tempfile::tempdir().expect("a temporary folder");
+        let copied = store.copy_while_open(&into.path().join("copy"));
+        if backend.on_disk() {
+            assert_eq!(copied.unwrap(), number, "{name}");
+        } else {
+            assert!(
+                matches!(copied, Err(StoreError::NotInMemory { .. })),
+                "{name}"
+            );
+        }
+        drop((empty, view));
+        store.close().unwrap();
+        // Closed through the trait, an on-disk store opens again at the same commit number.
+        if backend.on_disk() {
+            let again = backend.reopen();
+            assert_eq!(again.last_commit_number(), number, "{name}");
+            again.close().unwrap();
+        }
+    }
 }
 
 /// On disk, a store's folder is free again once its last view is let go.

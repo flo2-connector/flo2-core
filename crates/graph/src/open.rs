@@ -4,6 +4,7 @@
 //! An open design: opening, the design's identity, the schema version check (choice G4), the current view, the one
 //! writer, and the registration of rules and consumers.
 
+use std::any::Any;
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -12,7 +13,7 @@ use std::time::Duration;
 
 use schema::Schema;
 use serde::{Deserialize, Serialize};
-use store::{OpenMode, Place, Store, StoreStats};
+use store::{OpenMode, OpenStore, Place, Store, StoreStats};
 
 use crate::batch::Batch;
 use crate::changes::{Bell, ConsumerId, FollowerId, InStepConsumer, ListsAfter};
@@ -88,7 +89,10 @@ pub(crate) struct Sealed {
 
 /// What every handle on one open design shares.
 pub(crate) struct Shared {
-    pub(crate) store: Store,
+    /// The design's store, reached through `store`'s trait and never by its type: the real store, or in a test a
+    /// stand-in whose read or commit fails. `store::Store` is named only where a design is opened on one or hands
+    /// one back.
+    pub(crate) store: Arc<dyn OpenStore>,
     pub(crate) layout: Layout,
     /// The current view. Locked only to copy the pointer out or swap a new one in (choice G5).
     pub(crate) current: Mutex<View>,
@@ -203,6 +207,9 @@ impl Design {
     /// Open a design on a store that is already open with [`crate::key_spaces`] (interface 7: `host` opens the
     /// store, `tools` hands it here). Reads `meta` by its one key and scans nothing (interface 3, rule 10).
     ///
+    /// The store is anything that answers `store`'s trait for an open store: `store::Store` in the program, and
+    /// in a test also a stand-in whose read or commit fails (widened on 2026-12-17 from `store::Store` alone).
+    ///
     /// - A store with no identity is given `new` in a first commit of its own; with no `new`, it is refused.
     /// - A store whose identity names another id than `new` is refused.
     /// - A store written by a newer schema version than this program's is refused; an older one opens (G4).
@@ -212,7 +219,15 @@ impl Design {
     // and of the modules just above it.
     pub fn from_store(
         schema: &'static Schema,
-        store: Store,
+        store: impl OpenStore,
+        new: Option<Identity>,
+    ) -> Result<Design, GraphError> {
+        Design::on_store(schema, Arc::new(store), new)
+    }
+
+    fn on_store(
+        schema: &'static Schema,
+        store: Arc<dyn OpenStore>,
         new: Option<Identity>,
     ) -> Result<Design, GraphError> {
         let held = store.key_spaces();
@@ -269,7 +284,11 @@ impl Design {
         Design::assemble(store, meta, Layout::standard(schema))
     }
 
-    fn assemble(store: Store, meta: Meta, layout: Layout) -> Result<Design, GraphError> {
+    fn assemble(
+        store: Arc<dyn OpenStore>,
+        meta: Meta,
+        layout: Layout,
+    ) -> Result<Design, GraphError> {
         let rules = Arc::new(OnceLock::new());
         let store_view = Based::new(store.view().map_err(GraphError::storage)?);
         let current = View::new(Arc::new(ViewInner::new(
@@ -544,10 +563,31 @@ impl Design {
 
     /// Close the design and hand its store back, to close it or open it again. Refused (the design is handed back)
     /// while another handle on it or an open batch holds it.
+    ///
+    /// What is handed back is `store::Store`, the store a design is opened on outside a test. A design opened on
+    /// another form of a store (a test's stand-in) has none to hand back, and is handed back itself.
     pub fn into_store(self) -> Result<Store, Design> {
-        match Arc::try_unwrap(self.shared) {
-            Ok(shared) => Ok(shared.store),
-            Err(shared) => Err(Design { shared }),
+        // The design holds its store behind the trait, so it asks whether that store is `store::Store` before it
+        // takes itself apart.
+        let behind: Arc<dyn Any + Send + Sync> = self.shared.store.clone();
+        let Ok(real) = behind.downcast::<Store>() else {
+            return Err(self);
+        };
+        let shared = match Arc::try_unwrap(self.shared) {
+            Ok(shared) => shared,
+            Err(shared) => return Err(Design { shared }),
+        };
+        // The design's own hold on the store is let go, and `real` is then the only one: nothing else is ever
+        // handed the store. Were it not, the design would be put back as it was and handed back.
+        drop(shared.store);
+        match Arc::try_unwrap(real) {
+            Ok(store) => Ok(store),
+            Err(real) => Err(Design {
+                shared: Arc::new(Shared {
+                    store: real,
+                    ..shared
+                }),
+            }),
         }
     }
 }

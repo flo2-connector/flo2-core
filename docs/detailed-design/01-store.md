@@ -20,30 +20,35 @@ It keeps keyed values for one design, commits a batch whole or not at all, and g
 from. It knows nothing of records, links or the schema.
 
 - **Provides:** [interface 1](../interfaces/01-storage.md), to `graph` (reads and commits) and `host` (open, close,
-  copy, memory limit). `tools` only passes an opened store on to `graph`.
+  copy, memory limit). `tools` only passes an opened store on to `graph`. `graph` reaches it through two traits
+  written here (added 2026-12-17; section 2).
 - **Uses:** nothing.
 
 ## 2. Its parts
 
-One crate, `store`, with three files and one optional dependency.
+One crate, `store`, with three files and one optional dependency, and one more file built for tests only: the
+stand-in store (`stand_in.rs`, behind the `stand-in` feature; added 2026-12-17).
 
 | File | Holds |
 |---|---|
-| `lib.rs` | the public types below, and the checks shared by both backends (key space known, batch not empty) |
+| `lib.rs` | the public types below, the two traits the module above reaches a store through (added 2026-12-17), and the checks shared by both backends (key space known, batch not empty) |
 | `memory.rs` | the in-memory backend |
 | `rocks.rs` | the RocksDB backend, compiled only with the crate's `rocksdb` feature, so a test of any module above can build without the RocksDB compile (about ten minutes in reflow2) |
+| `stand_in.rs` | with the `stand-in` feature only: the in-memory store with a read or a commit made to fail, for the tests of `graph` (section 3, "Through the two traits"; added 2026-12-17) |
 
 The public types:
 
 | Type | What it is |
 |---|---|
-| `Store` | an open store. An `enum` of the two backends, not a trait object: two backends are known, and a match costs nothing |
+| `Store` | an open store. Inside, an `enum` of the two backends, not a trait object: two backends are known, and a match costs nothing. Until 2026-12-17 that was the whole choice, and `graph` named this type. It still holds inside `store`: the two backends are an `enum`, and `Store` picks between them by a match. What changed is the way in from above: `graph` now reaches a store through the trait `OpenStore`, which `Store` answers (added 2026-12-17), because a test must be able to put a stand-in in the store's place with a storage failure put in, and an `enum` closed inside `store` lets nothing else stand there |
+| `OpenStore` | a trait: every ask of an open store but opening one. `Store` answers it, and so does the stand-in (added 2026-12-17) |
 | `KeySpace` | a name and how it is read: by whole key, by a fixed-length prefix, or in key order (choice C5) |
 | `OpenMode` | make new, open existing, or open read-only |
 | `Place` | a folder, or "in memory" |
-| `View` | the store as it stood at one commit number. Can be sent to any thread and held as long as wanted |
+| `View` | the store as it stood at one commit number. Can be sent to any thread and held as long as wanted. Inside, an `enum` of the two backends' views, as `Store` is |
+| `StoreView` | a trait: every ask of a view. `View` answers it, and so does the stand-in's view (added 2026-12-17) |
 | `Batch` | an ordered list of put, delete and delete-every-key-under-a-prefix |
-| `Scan` | a stream of key and value pairs (or keys alone), pulled by the user, holding its `View` |
+| `Scan` | a stream of key and value pairs (or keys alone), pulled by the user, holding its `View`. With the `stand-in` feature it can also be made over another form's own stream, which it ends after the first failure (added 2026-12-17) |
 | `CommitNumber` | a whole number that goes up by one with each commit that changed something |
 | `StoreError` | the failures of section 5 |
 
@@ -52,7 +57,7 @@ flowchart TB
   host["host: open, close, copy, memory limit"]
   gr["graph: views, scans, commits"]
   subgraph store["store"]
-    lib["lib.rs: Store, View, Batch, Scan, CommitNumber, StoreError"]
+    lib["lib.rs: Store, View, the two traits, Batch, Scan, CommitNumber, StoreError"]
     mem["memory.rs: copy-on-write maps"]
     rocks["rocks.rs: RocksDB, behind a feature"]
     meta["reserved key space: commit number, format number"]
@@ -121,6 +126,55 @@ All are asked of a view.
 5. The new commit number is answered.
 
 One commit at a time for a store (rule 3): a commit takes the store's write lock for the length of steps 3 to 5.
+
+### Through the two traits, and the stand-in (added 2026-12-17)
+
+**The earlier choice, and what changed.** `Store` was designed as an `enum` of the two backends and not a trait
+object, and `graph` held a `Store` and a `View` by those types. That left no way to put anything else in the
+store's place: a test of `graph` could not make the disk fail, so nothing showed what `graph` does when a read or a
+commit fails. On 2026-12-17 the asks were written down as two traits, `OpenStore` and `StoreView`, which `Store`
+and `View` answer by calling their own asks. The `enum`s stay inside, where the two backends are known and a match
+costs nothing; the traits are the way in from the module above.
+
+- **What each trait holds.** `OpenStore`: the key spaces, whether it is read-only, take a view, commit, the last
+  commit number, close, copy while open, and what the store reports of itself. `StoreView`: the commit number,
+  get, get many, scan, scan keys and count. Open is not in a trait: it is how a `Store` is made. The value types
+  and `StoreError` are used by both traits as they are.
+- **Held as trait objects.** `graph` holds `Arc<dyn OpenStore>` and `Arc<dyn StoreView>`, not a type argument: a
+  type argument on an open design would have to be written by every module above `graph`. So each ask is in a form
+  with no type argument: "get many" takes `&[Vec<u8>]`, which is what `graph` has in hand, where `View`'s own
+  takes anything that reads as bytes; "copy while open" takes a path; "close" takes the store in its box; and
+  "take a view" answers a shared view, because a view is cloned by every reader of one commit and a trait object
+  cannot say that it clones.
+- **Threads and printing.** Both traits ask for `Send`, `Sync` and `Debug`, as `Store` and `View` have them.
+  `OpenStore` also asks for `Any`, so that `graph` can take `store`'s own `Store` back out of the trait object
+  when a design is closed and its store handed back to `host`. Another form of a store cannot be handed back as a
+  `Store`, and `graph` hands the design back in that case.
+- **Scans.** A scan asked through the trait is the same `Scan` or `KeyScan`: one indirect call for the ask and
+  none for each entry pulled. So that another form of a view can answer a scan, `Scan::over` and `KeyScan::over`
+  make one over any stream that can be sent to another thread, and the scan lets the stream go after its first
+  failure or its end, which keeps "after a failure it ends" whatever it is given.
+- **That third form of a scan is built only with the `stand-in` feature.** It was first built always, and the
+  timing run showed the reading tools that scan most running slower. Four builds were timed in turn, six runs
+  each: the build before; this change to `store` alone, with `graph` as it was and so no ask through a trait; the
+  same with the third form taken out; and the whole change. With the third form in the build and `graph`
+  untouched, the loop reading took 1.669 s against 1.641 s without it and 1.626 s before, and the graph report
+  0.577 s against 0.566 s and 0.561 s. So about half of what the whole change cost came from a form of scan the
+  program never makes. Why a form that is never made costs a pull anything was not found (no profiler could be
+  run on the test machine). The stand-in is the one other form there is, so the third form is built with its
+  feature and the program's scans are the two backends' own, as before.
+- **The cost.** One indirect call for each ask, and one more pointer to follow for a view. Measured with the
+  third form out of the program, six runs of each build taken in turn on a design of 9,636 records and 84,261
+  links on disk: the six tools that have a time limit did not move beyond the spread between runs; the loop
+  reading took about 0.03 s more (1.627 s to 1.659 s), the graph report about 0.01 s more (0.563 s to 0.573 s)
+  and the closure report about 0.005 s more (0.133 s to 0.138 s).
+
+**The stand-in.** `StandInStore` holds a `Store` made in memory and a list of the failures a test asked for, both
+behind one shared pointer, so a clone is the same store: the test keeps one and hands `graph` the other. Each read
+of its view first asks the list, then asks the in-memory view. A key space the store was not made with is refused
+before the list is asked, and a batch with no step or with an unknown key space is answered before a failing
+commit is counted, so the stand-in refuses what the store refuses in the same order. A scan made to fail part-way
+is the in-memory scan wrapped by `Scan::over`. Interface 1, section 3, says what it does not do.
 
 ### Close, copy while open, memory limit
 
@@ -213,6 +267,15 @@ the commit number is in the same batch.
   asks for a flush while writes go on. The test is kept and is not run by default
   (`crates/store/tests/shared_budget.rs`, run with `--ignored`); it is to pass when C6's numbers are set again in
   the 100-at-once run of build 8 (settled 2026-12-15).
+
+**Tests of the two traits and the stand-in (added 2026-12-17):**
+
+- asked through the two traits, a store and a view answer as they do when asked directly, on both backends;
+- with the `stand-in` feature, a scan made over another stream hands it out and ends after the first failure;
+- with the `stand-in` feature: with no failure asked for the stand-in answers as the in-memory store does; a
+  chosen kind of read fails in the test's words and the others answer; from the n-th read on every read fails and
+  a scan asked for before reads on; a scan made to fail part-way hands out its entries, then the failure, then
+  ends; the n-th commit fails and writes nothing, and the ones around it go through; cloned, it is the same store.
 
 **Measured in the 100-at-once run:** forcing each commit onto the disk or not (C3); the starting numbers (C6);
 get many against separate gets (C7).

@@ -28,5 +28,10 @@ rocksdb = ["store/rocksdb"]
 # `[dev-dependencies]` and nowhere else, so no program is built with it.
 stand-in = []
 
+[dev-dependencies]
+# For the tests only: the stand-in store `store` ships (its `stand-in` feature), so that a design is opened over a
+# store whose read or commit fails (`tests/a_store_that_fails.rs`). No program is built with it.
+store = { path = "../store", features = ["stand-in"] }
+
 [lints]
 workspace = true
