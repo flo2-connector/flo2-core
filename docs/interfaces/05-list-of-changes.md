@@ -124,7 +124,10 @@ sequenceDiagram
    asked on.
 6. **A list is kept in the store until every follow-behind consumer has confirmed it.** After the program stops
    without warning, a consumer asks for the lists after the last commit number it holds and replays them. Nothing
-   is rebuilt by scanning, and nothing has to be written at close to make the next open quick.
+   is rebuilt by scanning, and nothing has to be written at close to make the next open quick. A list is written
+   only when a follow-behind consumer is known: one registered now, or one whose confirmed number the store holds
+   from before. With none, no list is kept. A confirmation is written with the next commit, not in a commit of its
+   own, so after a stop without warning a consumer can be handed a list it had already confirmed (settled 2026-12-15).
 7. **"Everything may have changed" always works.** A consumer that is given it, or that finds it holds a commit
    number the store does not know, builds again from a view. That is the one path that scans, and it is reported
    when it is taken.

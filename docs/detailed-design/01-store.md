@@ -84,8 +84,10 @@ Opening reads two keys. It scans nothing, as rule 6 of the module list asks.
 
 - **RocksDB:** a RocksDB snapshot, with the commit number read through it. The crate (`rocksdb` 0.25) ties a
   snapshot's lifetime to the database it came from, so a view that can go to any thread and be held as long as
-  wanted keeps the database and the snapshot together in one owned value. That takes one small `unsafe` block,
-  checked by a test that a view outlives every handle the caller had (section 8).
+  wanted keeps the database and the snapshot together in one owned value. That is done with the `self_cell` crate,
+  whose own `unsafe` code keeps an owner and a value borrowing from it together: the workspace forbids unsafe
+  code, and `store` writes none (settled 2026-12-15, in place of the one small `unsafe` block first designed). A test
+  checks that a view outlives every handle the caller had (section 8).
 - **In memory:** every key space is a map behind a shared pointer. A view takes a copy of the pointers, not of the
   maps. A commit makes new maps for the key spaces it changed and swaps them in; a view taken before keeps the old
   ones. **The cost:** while any view holds the old maps (and `graph` always holds its current view), each changed
@@ -137,7 +139,7 @@ Each recommendation below was taken by the owner on 2026-12-04, and is what is d
 |---|---|---|---|---|
 | C1 | The on-disk store and its Rust crate | RocksDB through the `rocksdb` crate; RocksDB through `rust-rocksdb`; another store | **RocksDB through the `rocksdb` crate, at its latest release when building starts** (0.25 in reflow2) | The module list names RocksDB to start. reflow2 kept the `rocksdb` crate on 2026-10-02 once upstream resumed releasing, and parked the switch. flo2-core reads nothing reflow2 stored: designs come over through the export file (decided 2026-12-03), so the key layout and the crate version are flo2-core's own, with nothing to migrate |
 | C2 | The commit number | RocksDB's own sequence number; a counter of `store`'s own written in each commit | **A counter of its own, in the reserved key space, written in the same batch** | RocksDB's number goes up once per step, not once per commit, so it has gaps, and interface 5 orders lists of changes by a number with no gaps. The in-memory backend has no such number at all. A counter of its own is the same in both |
-| C3 | When a commit counts as on disk | the operating system decides (reflow2 today); forced onto the disk before answering | **Measure both in the 100-at-once run; force each commit onto the disk if the speed limits still hold, otherwise leave it to the operating system and say so in the operator's notes** | Forcing is what keeps a commit after a power cut. Whether it fits the speed limits on flo2.io's disk is not known; the run answers it. Either way the write-ahead log is on, so a crash of the program alone loses nothing |
+| C3 | When a commit counts as on disk | the operating system decides (reflow2 today); forced onto the disk before answering | **Measure both in the 100-at-once run; force each commit onto the disk if the speed limits still hold, otherwise leave it to the operating system and say so in the operator's notes** | Forcing is what keeps a commit after a power cut. Whether it fits the speed limits on flo2.io's disk is not known; the run answers it. Either way the write-ahead log is on, so a crash of the program alone loses nothing. Until the run, which is build 8's, each commit is forced onto the disk, and `set_commit_durability` is the switch the run uses (settled 2026-12-15) |
 | C4 | How "delete every key under this prefix" is done | one range delete; one delete per key | **One range delete, kept only if the check that a view held across it still reads the old values passes** | A range delete is one step however many keys it covers. reflow2's source has a comment that RocksDB's range deletes "interact badly with older snapshots"; nothing in reflow2's design records a measurement of it, and flo2-core holds views for long reads. So the check of interface 1 decides it, against the RocksDB version used |
 | C5 | How a key space is tuned | the same settings for every key space; `graph` says how each is read | **`graph` says how each key space is read** (by whole key, by a fixed-length prefix, or in key order), and `store` turns that into RocksDB settings: a bloom filter for the first two, a prefix extractor for the second | It is how RocksDB's big users tune it, and reflow2's plan of 2026-11-22 (part f) asks for it. `store` still knows nothing of what a key means: it is told a read pattern, not a layout. reflow2 could not use a prefix extractor because its keys began with a design id of any length; flo2-core's keys hold no design id (one store, one design), so `graph` can give fixed-length prefixes |
 | C6 | The starting numbers | — | **reflow2's: a 128 MB shared budget, a 4 MB write buffer per key space, 64 open files per store**; each set again from the 100-at-once run | They are reflow2's defaults, chosen and measured on 2026-09-27. Interface 1 already says these are set by measurement |
@@ -153,6 +155,12 @@ Each recommendation below was taken by the owner on 2026-12-04, and is what is d
 | A write asked of a read-only store | the open mode | the store is read-only |
 | An unknown key space | any ask | its name |
 | The disk or the stored data failed | RocksDB | RocksDB's message, unchanged |
+| The in-memory backend refuses the ask | "copy while open", in memory | which ask |
+| The memory limit is already fixed | setting it a second time, or after a store has opened | the limit in force |
+| The key spaces cannot be kept | an open given an empty or repeated name, or a prefix length of zero | the reason |
+
+The last three were added on 2026-12-15: two the design named only in prose, the third an open it had not
+foreseen.
 
 After a failed commit nothing of the batch is in the store: RocksDB writes a write batch whole or not at all, and
 the commit number is in the same batch.
@@ -195,11 +203,16 @@ the commit number is in the same batch.
 
 - a view held across a range delete still reads the old values, under the RocksDB version used (choice C4);
 - a view sent to another thread and held after every other handle is dropped still reads correctly (the
-  `unsafe` block of section 3);
+  `self_cell` value of section 3);
 - the commit number has no gaps over many commits, and a batch that changes nothing leaves it as it was (C2);
 - a second process's open fails as "held by another process";
 - a store made by a later format is refused before anything is read;
-- the shared budget holds with many stores open (memory in use stays at or under it).
+- the shared budget holds with many stores open (memory in use stays at or under it). **It does not hold with the
+  starting numbers of C6.** Measured when the test was written, with twelve stores open: the write buffers held
+  33.7 MB, all of it pinned, against a 16 MiB share and a 32 MiB limit, because the write-buffer manager only
+  asks for a flush while writes go on. The test is kept and is not run by default
+  (`crates/store/tests/shared_budget.rs`, run with `--ignored`); it is to pass when C6's numbers are set again in
+  the 100-at-once run of build 8 (settled 2026-12-15).
 
 **Measured in the 100-at-once run:** forcing each commit onto the disk or not (C3); the starting numbers (C6);
 get many against separate gets (C7).

@@ -74,7 +74,7 @@ reasoning it belongs to; and the names other fields use for it.
 | Ask | Given | Answer |
 |---|---|---|
 | Check a record | its type and its properties | the refusals; the names of properties the type does not declare; and the properties with each missing one that has a default filled in |
-| Check a link | its type, the types at both ends, its properties | the same three things |
+| Check a link | its type; at each end the record's type and its id (only the ids tell a link from a record to itself, and reflow2's refusal names the id; settled 2026-12-15); its properties | the same three things |
 | Check one value | a type, a property name, a value | a refusal, or none |
 
 A check answers with **every** refusal it finds, in a fixed order: required properties that are missing first,

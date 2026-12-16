@@ -73,7 +73,7 @@ hands in the program's one schema when it puts a design together.
 
 | Ask | Given | Answer |
 |---|---|---|
-| The commit number | nothing | the number this view is as of |
+| The commit number | nothing | the number this view is as of. It is `graph`'s own type, made from `store`'s, so that a consumer above `graph` can hold a number and name it when it asks for the lists after it (settled 2026-12-15) |
 | One record | its type and id | the record, or "absent" |
 | One record, type not known | its id | the record; "absent"; or the list of types, when more than one type holds that id |
 | The records of one type | the type | a stream of records |
@@ -170,6 +170,7 @@ A batch that is let go of without a commit is discarded.
 | A link to itself where the schema forbids it | putting a link in an ordinary batch | the link type |
 | Busy | asking for a batch | how long was waited |
 | Stopped | a pull on a stream after the stop signal | nothing |
+| Not indexed | records by a property that is not indexed, or by a value of a kind the index does not hold (added 2026-12-15) | the type and the property |
 | Storage failed | any ask | the store's message, unchanged |
 
 A failure inside a batch leaves the batch open and unchanged by the failed write. The holder decides whether to go
@@ -212,6 +213,8 @@ Decided on 2026-12-02:
 - **How a property's value is written, and which values "records by an indexed property" can be asked for.**
   reflow2's way is kept: the properties are written as one MessagePack map, and text, whole-number and
   true-or-false values are indexed. It is changed only if a measurement asks for it (interface 2, section 7).
+  Asked by a property that is not indexed, or by a value of another kind (a decimal number, a list, a map,
+  nothing), the answer is the failure "not indexed", never a scan (settled 2026-12-15).
 
 Decided on 2026-12-05, with [detailed design 3](../detailed-design/03-graph.md):
 

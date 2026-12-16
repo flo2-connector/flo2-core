@@ -77,9 +77,9 @@ pub use schema::{Properties, Value, dates, fnv1a, props};
 pub use store::{OpenMode, Place};
 
 /// A whole number that goes up by one with each commit of the design. A new store is at zero.
-// DESIGN-QUESTION: interface 3 hands out "the commit number"; `store::CommitNumber` has no public constructor, so a
-// consumer could not name a number it holds (to ask for the lists after it, interface 5). `graph` has its own,
-// converted from `store`'s.
+// `graph`'s own commit number, converted from `store`'s (interface 3, section 3): `store::CommitNumber` has no
+// public constructor, and a consumer must be able to name a number it holds, to ask for the lists after it
+// (interface 5).
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default, Serialize, Deserialize,
 )]
@@ -183,10 +183,12 @@ impl WriterFacts {
 
 /// The failures of `graph` (detailed design 3, section 5). Where reflow2 0.105.0 has words for a refusal, its
 /// `Display` gives them, so a refused tool call reads as it did.
-// DESIGN-QUESTION: section 5's table does not name these, and the asks need them: `AlreadyExists` (interface 3's
-// "expect new"; reflow2 replaced), `BadId` (a zero byte would break G1's key layout), `NotIndexed`, `StampNamed`,
-// `AddedWriteRefused` (interface 4, section 6 says an "after" rule's refused write refuses the whole write; this keeps
-// which rule), `NoIdentity`, `IdentityMismatch`, `RuleScopeWrong` and `WrongBatch`.
+// Detailed design 3, section 5's table has named these eight since 2026-12-15, which the asks needed from the
+// start: `BadId` (a zero byte would break G1's key layout), `NotIndexed`, `StampNamed`, `AddedWriteRefused`
+// (interface 4, section 6 says an "after" rule's refused write refuses the whole write; this keeps which rule),
+// `NoIdentity`, `IdentityMismatch`, `RuleScopeWrong` and `WrongBatch`. `AlreadyExists` is the table's "already
+// exists" row (interface 3's "expect new"; reflow2 replaced). `RuleFailed` and `RegisteredTooLate` are in interface
+// 4's table (its section 6).
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub enum GraphError {

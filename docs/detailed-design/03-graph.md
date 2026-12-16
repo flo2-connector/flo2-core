@@ -120,7 +120,10 @@ a type's code, a code's type, the indexed and full-text properties, the paired l
 all read from the design. No function of `graph` calls `the_schema()`; a check reads `graph`'s source and fails
 when one does (`crates/host/tests/graph_is_handed_its_schema.rs`).
 
-1. Open the store with the eight key spaces.
+1. Open the store with the eight key spaces. In the program `host` opens it and `tools` hands it in
+   (`Design::from_store`; interfaces 1 and 7): `host` may not use `graph`, so `tools` hands it the key spaces'
+   names through `callpath`. `Design::open`, which takes a place and opens the store itself, is kept for the tests
+   of `graph` and of the modules just above it (settled 2026-12-15).
 2. Read `meta` by one key. A new store has its identity written in a first commit of its own, so it answers
    "the design's identity" from the start. (Added on 2026-12-05, with [detailed design 13](13-host.md), choice
    R2: the id and the name are the ones `host` hands with "put a design together" for a store it has just made.)
@@ -233,8 +236,11 @@ written by an ordinary batch or came with an import. The properties follow, as o
 sorted (`schema`'s choice S4). The clock is reflow2's: UTC text to the microsecond, and a test can set it.
 
 An ordinary write that changes no property keeps the stamps it had and makes no entry in the list of changes. One
-that changes something keeps the created time and writes a new changed time; a new record gets both. An import
-keeps the times it brings and marks them as imported. There is no seal (decided 2026-12-02).
+that changes something keeps the created time and writes a new changed time; a new record gets both. An import keeps
+the times it brings and marks them as imported. An ordinary write that changes an imported record drops the imported
+created time, as reflow2 0.105.0 does: an imported time is never turned into one this store vouches for, so the
+record then reads as written here, with a changed time and no created time (settled 2026-12-15). There is no seal
+(decided 2026-12-02).
 
 ### Commit
 
@@ -256,10 +262,14 @@ keeps the times it brings and marks them as imported. There is no seal (decided 
 
 ### Lists of changes kept, and replayed
 
-A list stays in `changes` until every follow-behind consumer has confirmed its commit number in `meta`; the
-confirmed lists are deleted in a later commit with one "delete every key under this prefix" step for the range
-(`store`'s choice C4). A consumer that asks for the lists after commit number N gets them in order from a scan of
-`changes`, or "everything may have changed" when one was dropped. The limits are choice G7.
+A commit's list is written in the same batch as its records, under the number the commit will have: `store` numbers
+each commit one more than the last (its choice C2), and `graph`, holding the one writer lock, is the store's only
+committer (settled 2026-12-15). A list stays in `changes` until every follow-behind consumer has confirmed its
+commit number in `meta`; the confirmed lists are deleted in a later commit with "delete every key under this prefix"
+steps (`store`'s choice C4). A range of commit numbers is one prefix only when it is a whole aligned block of 256^k
+numbers, and `store` offers no delete of a range, so the range is cut into the fewest such blocks (settled
+2026-12-15). A consumer that asks for the lists after commit number N gets them in order from a scan of `changes`,
+or "everything may have changed" when one was dropped. The limits are choice G7.
 
 ### Text cleaning and the content hash
 
@@ -303,7 +313,19 @@ Interface 3's failures, with where each comes from:
 | Busy | asking for a batch |
 | Stopped | a pull on a stream after the stop signal |
 | Written by a newer schema | opening (choice G4) |
+| A stamp named as a property | a write naming a reserved stamp name as a property (interface 3, rule 9) |
+| An id that cannot be a key | a write whose id holds a zero byte (interface 3, rule 12; choice G1's key layout) |
+| Not indexed | records by a property that is not indexed, or by a value of a kind the index does not hold |
+| An added write refused | what an "after" rule wrote was refused: the first write is undone with it, and the rule is named (interface 4, section 6) |
+| No identity, or another design's | opening a store that holds no identity when none is given, or one that holds another design than the one named |
+| A rule for a type its point cannot be about | registering a rule (a link rule for a record type, say) |
+| A batch of the wrong kind | an import write asked of an ordinary batch |
 | Storage failed | any ask; `store`'s message unchanged |
+
+The seven rows from "a stamp named as a property" on were added on 2026-12-15: the asks needed them from build 1
+and the table did not name them. Two more failures come from a kind's rules and are in
+[interface 4](../interfaces/04-a-kinds-rules.md), section 6: a rule that failed for a reason of its own, and a rule
+registered too late.
 
 A failure inside a batch leaves the batch open and as it was before the failed write: the steps it had made are
 undone back to a mark taken at the start of that write.

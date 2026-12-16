@@ -61,9 +61,9 @@ const IMPORT_ROUTE: &str = "send the export itself as `document`; another design
      graph_id yet.";
 
 /// The route `export_graph`'s refusal of a path names, in the same words' place.
-// DESIGN-QUESTION: interface 11 says a hosted `export_graph` with a `path` is refused "in the words `import_graph`
-// uses". The sentence is `import_graph`'s; only its route, which in `import_graph` says to send the document, says
-// here to call without `path`, so that it names something an export can do.
+// A hosted `export_graph` with a `path` is refused in `import_graph`'s sentence, but for the way on (interface 11,
+// section 3): where `import_graph` says to send the document, this says to call without `path`, so that it names
+// something an export can do.
 const EXPORT_ROUTE: &str = "call `export_graph` without `path` and the document is the reply.";
 
 /// A path that names the item layout: a folder, or a path ending in a separator (reflow2's `is_item_layout`).

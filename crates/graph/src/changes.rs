@@ -215,9 +215,9 @@ pub(crate) fn links_before_their_records(entries: Vec<Change>) -> Vec<Change> {
 
 /// The fewest "every key under this prefix" steps that delete the lists numbered `low` to `high`, both included:
 /// `store` offers a prefix, not a range, so the range is cut into blocks that each share all but their last bytes.
-// DESIGN-QUESTION: detailed design 3 deletes confirmed lists "with one delete-every-key-under-this-prefix step for the
-// range". A range of commit numbers is one prefix only when it is a whole aligned block of 256^k numbers; `store`
-// offers no range delete. The range is cut into the fewest such blocks instead.
+// Confirmed lists are deleted by prefix (detailed design 3, "Lists of changes kept, and replayed"). A range of
+// commit numbers is one prefix only when it is a whole aligned block of 256^k numbers, and `store` offers no range
+// delete, so the range is cut into the fewest such blocks.
 pub(crate) fn prefixes_covering(low: u64, high: u64) -> Vec<Vec<u8>> {
     let mut out = Vec::new();
     if low > high {

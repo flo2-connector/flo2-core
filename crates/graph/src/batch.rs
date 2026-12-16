@@ -1347,9 +1347,9 @@ impl Batch {
                 meta_changed = true;
             }
         }
-        // DESIGN-QUESTION: interface 5 keeps a list "until every follow-behind consumer has confirmed it". Here a list
-        // is written only when a follower is known (registered now, or confirmed in `meta` before), and a
-        // confirmation is written into `meta` with the next commit rather than a commit of its own.
+        // A list is written only when a follower is known (registered now, or confirmed in `meta` before), and a
+        // confirmation is written into `meta` with the next commit rather than a commit of its own (interface 5,
+        // rule 6).
         let followers = shared.known_followers(&meta);
         if !followers.is_empty() {
             batch.put(
@@ -1376,9 +1376,10 @@ impl Batch {
             batch.put(Space::Meta.name(), META_KEY, meta.encode()?);
         }
         let number = CommitNumber::from(shared.store.commit(batch).map_err(GraphError::storage)?);
-        // DESIGN-QUESTION: the list is stored under `before + 1` before `store` answers the number, since `store`
-        // numbers each commit one more than the last (choice C2) and `graph`, holding the one writer lock, is its
-        // only committer. A store that numbered otherwise would leave the list under the wrong number.
+        // The list is stored under `before + 1` before `store` answers the number: `store` numbers each commit one
+        // more than the last (its choice C2) and `graph`, holding the one writer lock, is its only committer
+        // (detailed design 3, "Lists of changes kept, and replayed"). A store that numbered otherwise would leave
+        // the list under the wrong number.
         debug_assert_eq!(
             number, after,
             "the store numbers each commit one more than the last"

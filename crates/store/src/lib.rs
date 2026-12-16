@@ -227,8 +227,7 @@ pub enum KeyRange {
     /// Every key that starts with these bytes (every key, when empty).
     Prefix(Vec<u8>),
     /// Every key from `first` to `last`, both included. Empty when `first` is after `last`.
-    // DESIGN-QUESTION: interface 1 says "a first and last key" without saying whether the last is included. Read
-    // here as included, as "last" says.
+    // The last key is included, as the first is (interface 1, section 3, "Scan").
     Between { first: Vec<u8>, last: Vec<u8> },
 }
 
@@ -363,9 +362,9 @@ pub enum StoreError {
     UnknownKeySpace { name: String },
     /// The disk or the stored data failed: the backend's own message, unchanged.
     Storage { message: String },
-    // DESIGN-QUESTION: the three below are not in the failure table of detailed design 1, section 5. Two are
-    // refusals the design names in prose (the in-memory backend refuses "copy while open"; the memory limit is "set
-    // once, before the first store opens"); the third is an open given key spaces it cannot keep.
+    // The three below have been in the failure tables of interface 1 and detailed design 1 since 2026-12-15. Two
+    // are refusals the design named in prose (the in-memory backend refuses "copy while open"; the memory limit is
+    // "set once, before the first store opens"); the third is an open given key spaces it cannot keep.
     /// The in-memory backend refuses this ask.
     NotInMemory { ask: &'static str },
     /// The memory limit is already fixed for this process: set once already, or a store has opened.
@@ -462,8 +461,8 @@ pub fn memory_in_use() -> MemoryUse {
     }
 }
 
-// DESIGN-QUESTION: choice C3 is to be measured in the 100-at-once run, which has not happened. Until it does, every
-// commit is forced onto the disk (what C3 keeps if the speed limits hold), and the run switches it here.
+// Choice C3 is measured in the 100-at-once run of build 8. Until then every commit is forced onto the disk (what C3
+// keeps if the speed limits hold), and the run switches it here (detailed design 1, choice C3).
 static FORCE_EACH_COMMIT: AtomicBool = AtomicBool::new(true);
 
 /// Set, for every store of the process, whether a commit is forced onto the disk before it answers (choice C3).
@@ -673,9 +672,9 @@ impl Store {
         let backend = match place {
             Place::Memory => {
                 if mode != OpenMode::MakeNew {
-                    // DESIGN-QUESTION: interface 1 says only that the in-memory commit number starts at zero each
-                    // time. An in-memory place holds nothing before a store is made in it, so "open existing" and
-                    // "open read-only" are refused there, as finding no store.
+                    // An in-memory place holds nothing before a store is made in it, so "open existing" and "open
+                    // read-only" are refused there, as a place that is not what the open asked for (interface 1,
+                    // rule 8).
                     return Err(StoreError::PlaceMismatch {
                         place: "in memory".to_string(),
                         asked: mode.words(),
@@ -746,10 +745,10 @@ impl Store {
             return Err(StoreError::ReadOnly);
         }
         let spaces = self.spaces.resolve(&batch)?;
-        // DESIGN-QUESTION: "a batch that changes nothing" is read as an empty batch, the check section 2 of detailed
-        // design 1 names ("batch not empty"). A batch whose steps happen to leave every value as it was (deleting
-        // absent keys, putting a value already there) still counts as a commit: telling the two apart would read
-        // every key of every commit, and `graph` decides "did anything change" before it writes.
+        // "A batch that changes nothing" is a batch with no step (interface 1, rule 4). A batch whose steps happen
+        // to leave every value as it was (deleting absent keys, putting a value already there) still counts as a
+        // commit: telling the two apart would read every key of every commit, and `graph` decides "did anything
+        // change" before it writes.
         if batch.is_empty() {
             return Ok(self.last_commit_number());
         }

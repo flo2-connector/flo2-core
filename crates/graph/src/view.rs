@@ -789,9 +789,8 @@ impl<'a> Ctx<'a> {
         Ok(self.guarded(Box::new(links)))
     }
 
-    // DESIGN-QUESTION: interface 3 offers "records of a type by an indexed property's value" and does not say what a
-    // property not indexed, or a value G1's index does not order (a decimal number, a list, a map, null), answers.
-    // Here both are refused (`NotIndexed`) rather than scanned.
+    // A property not indexed, or a value G1's index does not order (a decimal number, a list, a map, null), is
+    // refused (`NotIndexed`) rather than scanned (interface 3, sections 5 and 7).
     pub(crate) fn records_by_property(
         &self,
         record_type: &str,

@@ -48,8 +48,9 @@ fn the_memory_limit_is_set_once_before_the_first_store_opens() {
     assert_eq!(memory_in_use().limit, LIMIT);
 }
 
-// DESIGN-QUESTION: section 8 says the shared budget holds with many stores open; with the settings C6 starts from
-// it does not (measured below). Raised, not weakened.
+// Detailed design 1, section 8 asks that the shared budget hold with many stores open; with the settings C6 starts
+// from it does not (measured below), and the document has said so since 2026-12-15. C6's numbers are set again in
+// the 100-at-once run of build 8, and this check is to pass then. Raised, not weakened.
 /// Measured on RocksDB 0.25 (RocksDB 11.8.1) with reflow2's settings, which choice C6 starts from: the write
 /// buffers are charged to the cache, but the write-buffer manager only asks for a flush when they pass their half
 /// of the budget; writes go on, and a write buffer stays charged until its flush ends. At round 4 the twelve stores'
