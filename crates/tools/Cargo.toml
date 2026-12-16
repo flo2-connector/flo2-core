@@ -22,5 +22,10 @@ hub = { path = "../hub" }
 exchange = { path = "../exchange" }
 skills = { path = "../skills" }
 
+[features]
+# The check of interface 6 that a batch commits while a report runs is made on RocksDB as well as the in-memory
+# store: `cargo test -p tools --features rocksdb`. Off by default, as it is in `views`, `graph` and `store`.
+rocksdb = ["store/rocksdb"]
+
 [lints]
 workspace = true
