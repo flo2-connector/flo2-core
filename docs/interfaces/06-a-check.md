@@ -201,11 +201,22 @@ For step 4.
 
 - For a real exported design, each check that comes over returns the same findings, with the same ids, as
   reflow2 0.105.0. The checks that do not come over are named (section 8).
-- An acknowledgement made in reflow2 and imported still closes its finding.
-- A report asked on one view while a batch commits answers for the view, and the write did not wait.
-- A check made to stop leaves the others' findings in the reply, and is named as not computed.
-- `loop_status` with no time left still returns its floor.
-- A reply cut for size still carries the whole count and the count by source.
+- An acknowledgement made in reflow2 and imported still closes its finding. *Checked with build 5, step 7:
+  `crates/tools/tests/reflow2_defects.rs` imports a design acknowledged in reflow2 and finds three defects, two of
+  them open.*
+- A report asked on one view while a batch commits answers for the view, and the write did not wait. *Checked on
+  2026-12-15: `crates/tools/tests/a_stopped_check_and_a_commit_during_a_report.rs` holds a run of every gap check
+  open, a stream of its view half read, while a batch given no time to wait commits, in memory and on disk; the
+  run and the three reports asked on the older view afterwards answer as the same design does where nothing was
+  written.*
+- A check made to stop leaves the others' findings in the reply, and is named as not computed. *Checked on
+  2026-12-15 in the same file: a made-up check that fails, and one stopped as its caller goes, are put at every
+  place among the gap checks. No served call has a stop signal around its view yet, so only a made-up check is
+  stopped this way today.*
+- `loop_status` with no time left still returns its floor. *Checked with build 5, step 8:
+  `crates/tools/tests/reflow2_loop_status.rs` compares ten calls reflow2 answered with no time given.*
+- A reply cut for size still carries the whole count and the count by source. *Checked with build 5, part 1: the
+  tests of `crates/checks/src/size.rs`.*
 - Each check, at 1,000 and at 10,000 records, stays within a number of reads set for it (read counter). *Checked
   with build 5, step 11: `crates/tools/tests/reads_of_the_checks.rs` runs each gap check and each defect check alone
   at both sizes and holds its asks for a whole type to a fixed number and its asks one record at a time to a number
