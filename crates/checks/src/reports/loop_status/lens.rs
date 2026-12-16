@@ -10,7 +10,7 @@
 use schema::names;
 use std::collections::BTreeMap;
 
-use graph::{Reader, View};
+use graph::Reader;
 
 use crate::ChecksError;
 use crate::gaps::common::text;
@@ -29,7 +29,7 @@ pub struct ReaderLens {
 }
 
 /// The design's contributors, sorted into those four.
-pub fn reader_lens(view: &View) -> Result<ReaderLens, ChecksError> {
+pub fn reader_lens(view: &dyn Reader) -> Result<ReaderLens, ChecksError> {
     let mut lens = ReaderLens::default();
     for c in view.records_of_type(names::record::CONTRIBUTOR)? {
         let c = c?;

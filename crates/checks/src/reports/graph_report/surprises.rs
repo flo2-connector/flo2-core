@@ -9,9 +9,9 @@
 use schema::names;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-use graph::{Reader as _, View};
+use graph::Reader;
 use serde::Serialize;
-use views::{Network, Views};
+use views::{Kept, Network};
 
 use crate::ChecksError;
 use crate::communities::{leiden, weighted_links};
@@ -73,10 +73,10 @@ fn ordered<T: Ord + Clone>(a: &T, b: &T) -> (T, T) {
 
 /// Every surprising coupling, most surprising first (reflow2's `surprising_connections`).
 pub(crate) fn surprising_connections(
-    view: &View,
-    views: &Views,
+    view: &dyn Reader,
+    views: &dyn Kept,
 ) -> Result<Vec<SurprisingConnection>, ChecksError> {
-    let net: std::sync::Arc<Network> = views.network(view)?;
+    let net: std::sync::Arc<Network> = views.network()?;
     let coupling = kinds::common::definitions::network_definition().coupling_types;
     let found = leiden(&weighted_links(view, &net, &coupling)?, RESOLUTION);
     let community: BTreeMap<&str, usize> = net

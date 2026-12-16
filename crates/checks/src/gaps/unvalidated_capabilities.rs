@@ -8,7 +8,6 @@ use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
-use graph::Reader;
 use schema::names;
 
 /// The unvalidated-capabilities check.

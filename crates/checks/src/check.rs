@@ -2,8 +2,8 @@
 //! through the view it is handed and nothing else (rule 1), writes nothing (rule 2), and answers its findings, "does
 //! not apply", or a failure that loses only itself (rule 3).
 
-use graph::{GraphError, View};
-use views::{Views, ViewsError};
+use graph::{GraphError, Reader};
+use views::{Kept, ViewsError};
 
 use crate::finding::Finding;
 use crate::names::FindingName;
@@ -18,13 +18,14 @@ pub enum Ran {
     DoesNotApply,
 }
 
-/// What it reads: the view, the design's kept results, and this run's shared results.
+/// What it reads: the view, the design's kept results, and this run's shared results. The first two are taken
+/// through their traits, so a check runs alike on an open design and on stand-ins.
 #[derive(Debug)]
 pub struct Reading<'a> {
-    /// The read view, with its read counter and stop signal.
-    pub view: &'a View,
-    /// The results the design keeps current (`views`).
-    pub views: &'a Views,
+    /// The read view, with its read counter and stop signal: any reader of the design as of one commit.
+    pub view: &'a dyn Reader,
+    /// The results the design keeps current (`views`), as of the same commit.
+    pub views: &'a dyn Kept,
     /// What several checks need and none works out twice (rule 8).
     pub shared: &'a Shared,
 }

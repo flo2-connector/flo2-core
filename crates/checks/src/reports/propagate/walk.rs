@@ -18,7 +18,7 @@
 use schema::names;
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
-use graph::{ById, Link, Reader, Value, View};
+use graph::{ById, Link, Reader, Value};
 
 use super::direction::{ImpactDirection, RISK_LINKS, direction_for, inference_links};
 use super::pins::{Pin, members};
@@ -55,12 +55,12 @@ struct Item {
 /// The type each id is held under, read once per id (reflow2's `node_type_index`: on an id held under several
 /// types, the first in the order of their names).
 pub(crate) struct Types<'a> {
-    view: &'a View,
+    view: &'a dyn Reader,
     known: HashMap<String, Option<String>>,
 }
 
 impl<'a> Types<'a> {
-    pub(crate) fn new(view: &'a View) -> Self {
+    pub(crate) fn new(view: &'a dyn Reader) -> Self {
         Types {
             view,
             known: HashMap::new(),
@@ -83,7 +83,7 @@ impl<'a> Types<'a> {
 
 /// A record's links in reflow2's adjacency order: out by (type, to), then in by (from, type).
 pub(crate) fn links_in_reflow2s_order(
-    view: &View,
+    view: &dyn Reader,
     id: &str,
 ) -> Result<(Vec<Link>, Vec<Link>), ChecksError> {
     let mut out: Vec<Link> = view.links_out(id, None)?.collect::<Result<_, _>>()?;
@@ -95,7 +95,7 @@ pub(crate) fn links_in_reflow2s_order(
 
 /// The links a change crosses out of `id`, each with the record at its other end.
 fn impact_neighbours(
-    view: &View,
+    view: &dyn Reader,
     id: &str,
     inference: &[String],
 ) -> Result<Vec<(String, Hop)>, ChecksError> {
@@ -127,7 +127,7 @@ fn impact_neighbours(
 
 /// The published interfaces, by id: designated `published` or `both`, an interface with no designation read as
 /// `internal` (reflow2's `published_interfaces`).
-fn published_interfaces(view: &View) -> Result<BTreeSet<String>, ChecksError> {
+fn published_interfaces(view: &dyn Reader) -> Result<BTreeSet<String>, ChecksError> {
     let mut out = BTreeSet::new();
     for record in view.records_of_type(names::record::INTERFACE)? {
         let record = record?;
@@ -156,7 +156,7 @@ struct Walked<'a> {
 /// the ranking: the set `detect_gaps` asked for one part of a design keeps (detailed design 7, choice C2). The seeds
 /// themselves are not in it.
 pub fn reached(
-    view: &View,
+    view: &dyn Reader,
     seeds: &[String],
     max_depth: usize,
 ) -> Result<BTreeSet<String>, ChecksError> {
@@ -164,7 +164,11 @@ pub fn reached(
 }
 
 /// The walk itself: breadth first from `seeds`, each record listed once by its first path.
-fn walk<'a>(view: &'a View, seeds: &[String], max_depth: usize) -> Result<Walked<'a>, ChecksError> {
+fn walk<'a>(
+    view: &'a dyn Reader,
+    seeds: &[String],
+    max_depth: usize,
+) -> Result<Walked<'a>, ChecksError> {
     let inference = inference_links();
     let mut types = Types::new(view);
     let seed_set: HashSet<&str> = seeds.iter().map(String::as_str).collect();
@@ -307,8 +311,8 @@ fn walk<'a>(view: &'a View, seeds: &[String], max_depth: usize) -> Result<Walked
 /// What a change to `seeds` reaches, to `max_depth` links (reflow2's `propagate_from`). `here` is the design's own
 /// id, which the reply names.
 pub fn propagate_from(
-    view: &View,
-    views: &views::Views,
+    view: &dyn Reader,
+    views: &dyn views::Kept,
     here: &str,
     seeds: &[String],
     max_depth: usize,
@@ -321,7 +325,7 @@ pub fn propagate_from(
         beyond_depth,
     } = walk(view, seeds, max_depth)?;
 
-    let centrality = views.centrality(view)?;
+    let centrality = views.centrality()?;
     for node in visited.values_mut() {
         node.centrality = centrality.of(&node.node_id).unwrap_or(0.0);
     }
@@ -393,7 +397,7 @@ pub fn propagate_from(
 
 /// Where the change goes on into the member `m` names, if it does.
 fn continuations(
-    view: &View,
+    view: &dyn Reader,
     types: &mut Types<'_>,
     m: &Pin,
     seeds: &[String],
@@ -478,7 +482,7 @@ fn continuations(
 /// member; a reference to a record in another design is that design's; a mirrored record says where it came from.
 /// `None` reads as this design's own (reflow2's `owning_design`).
 fn owning_design(
-    view: &View,
+    view: &dyn Reader,
     id: &str,
     record_type: &str,
     used_interface_owner: &HashMap<&str, &str>,
@@ -516,7 +520,7 @@ pub struct Arriving {
 /// nothing here requires points to `require_resource`, which flo2-core runs only as a `draw_edges` item, so it says
 /// so (interface 10, rule 7 and section 8).
 fn arrival_seeds(
-    view: &View,
+    view: &dyn Reader,
     from: &str,
     interfaces: &[String],
 ) -> Result<Vec<Arrival>, ChecksError> {
@@ -594,8 +598,8 @@ fn arrival_seeds(
 /// A change from the design `from` carried on into this one (reflow2's `propagate_arriving`); `None` when nothing
 /// here names `from`. The walk's own `continue_in` leaves out `from`, which the change has already been in.
 pub fn propagate_arriving(
-    view: &View,
-    views: &views::Views,
+    view: &dyn Reader,
+    views: &dyn views::Kept,
     here: &str,
     from: &str,
     interfaces: &[String],
@@ -618,7 +622,7 @@ pub fn propagate_arriving(
 
 /// The records a recorded change CHANGED, in the order its links are read: the seeds of its spread (reflow2's
 /// `propagate_change`). `None` when no ChangeEvent has the id.
-pub fn change_seeds(view: &View, change: &str) -> Result<Option<Vec<String>>, ChecksError> {
+pub fn change_seeds(view: &dyn Reader, change: &str) -> Result<Option<Vec<String>>, ChecksError> {
     if view.record(names::record::CHANGE_EVENT, change)?.is_none() {
         return Ok(None);
     }

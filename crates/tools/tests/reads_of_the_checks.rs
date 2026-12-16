@@ -89,7 +89,7 @@ fn measured(open: &Assembled) -> Vec<(String, Asked)> {
     let view = open.design().view();
     let reading = Reading {
         view: &view,
-        views: open.views(),
+        views: &open.views().of(&view),
         shared: &warm,
     };
     for check in checks::gaps::ALL {
@@ -107,7 +107,7 @@ fn measured(open: &Assembled) -> Vec<(String, Asked)> {
         check
             .run(&Reading {
                 view: &view,
-                views: open.views(),
+                views: &open.views().of(&view),
                 shared: &shared,
             })
             .expect("a gap check ran");
@@ -120,7 +120,7 @@ fn measured(open: &Assembled) -> Vec<(String, Asked)> {
         check
             .run(&Reading {
                 view: &view,
-                views: open.views(),
+                views: &open.views().of(&view),
                 shared: &shared,
             })
             .expect("a defect check ran");
@@ -132,7 +132,7 @@ fn measured(open: &Assembled) -> Vec<(String, Asked)> {
     let view = open.design().view().with_counter(counter.clone());
     checks::run_checks(
         &view,
-        open.views(),
+        &open.views().of(&view),
         checks::gaps::ALL,
         checks::Until::none(),
         "detect_gaps",
@@ -143,7 +143,7 @@ fn measured(open: &Assembled) -> Vec<(String, Asked)> {
     let view = open.design().view().with_counter(counter.clone());
     checks::defects::run_defects(
         &view,
-        open.views(),
+        &open.views().of(&view),
         checks::defects::ALL,
         checks::Until::none(),
         "loop_status",
@@ -364,7 +364,7 @@ fn questions_asked(open: &Assembled, doc: &Value) -> [(u64, usize); 3] {
         if node["node_type"] == "Component" {
             let counter = ReadCounter::new();
             let view = open.design().view().with_counter(counter.clone());
-            kinds::artifact::component_build(open.views(), &view, id).expect("asked");
+            kinds::artifact::component_build(&open.views().of(&view), &view, id).expect("asked");
             let drawn = evidence.get(id).copied().unwrap_or(0);
             assert!(
                 counter.total() <= 3 + 2 * drawn,

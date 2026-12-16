@@ -7,10 +7,10 @@
 //! concludes is counted through its satisfying and decomposing links only, as every other one is: reflow2 reads the
 //! step's rule instead, which needs the evaluator (detailed design 7, choice C1).
 
-use graph::{Reader as _, Value, View};
+use graph::{Reader, Value};
 use schema::names;
 use serde::Serialize;
-use views::Views;
+use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::{has_passing_verification, into, out_of, text};
@@ -96,7 +96,7 @@ fn certainty(properties: &graph::Properties) -> usize {
 }
 
 /// The certainty of every requirement (reflow2's `requirement_certainty_breakdown`).
-pub(crate) fn requirement_certainty(view: &View) -> Result<CertaintyBreakdown, ChecksError> {
+pub(crate) fn requirement_certainty(view: &dyn Reader) -> Result<CertaintyBreakdown, ChecksError> {
     let mut n = [0usize; 4];
     for r in view.records_of_type(names::record::REQUIREMENT)? {
         n[certainty(&r?.properties)] += 1;
@@ -111,7 +111,7 @@ pub(crate) fn requirement_certainty(view: &View) -> Result<CertaintyBreakdown, C
 
 /// Whether a passing check verifies the record and a file implements that check (reflow2's
 /// `has_runnable_passing_verification`).
-fn has_runnable_passing_verification(view: &View, id: &str) -> Result<bool, ChecksError> {
+fn has_runnable_passing_verification(view: &dyn Reader, id: &str) -> Result<bool, ChecksError> {
     for l in into(view, id, names::link::VERIFIES)? {
         let passing = view
             .record(names::record::VERIFICATION, &l.from)?
@@ -124,7 +124,9 @@ fn has_runnable_passing_verification(view: &View, id: &str) -> Result<bool, Chec
 }
 
 /// The verification coverage (reflow2's `verification_coverage`).
-pub(crate) fn verification_coverage(view: &View) -> Result<VerificationCoverage, ChecksError> {
+pub(crate) fn verification_coverage(
+    view: &dyn Reader,
+) -> Result<VerificationCoverage, ChecksError> {
     let mut v = VerificationCoverage {
         capabilities: 0,
         capabilities_verified: 0,
@@ -162,7 +164,7 @@ pub(crate) fn verification_coverage(view: &View) -> Result<VerificationCoverage,
 
 /// Whether a component the capability is allocated to is marked realized or verified (reflow2's
 /// `owner_claims_built`).
-fn owner_claims_built(view: &View, cap: &str) -> Result<bool, ChecksError> {
+fn owner_claims_built(view: &dyn Reader, cap: &str) -> Result<bool, ChecksError> {
     for l in out_of(view, cap, names::link::ALLOCATED_TO)? {
         if view
             .record(names::record::COMPONENT, &l.to)?
@@ -175,7 +177,7 @@ fn owner_claims_built(view: &View, cap: &str) -> Result<bool, ChecksError> {
 }
 
 /// The realization coverage (reflow2's `realization_coverage`).
-pub(crate) fn realization_coverage(view: &View) -> Result<RealizationCoverage, ChecksError> {
+pub(crate) fn realization_coverage(view: &dyn Reader) -> Result<RealizationCoverage, ChecksError> {
     let mut c = RealizationCoverage {
         capabilities: 0,
         realized: 0,
@@ -194,14 +196,14 @@ pub(crate) fn realization_coverage(view: &View) -> Result<RealizationCoverage, C
 }
 
 /// Whether a passing check verifies the capability or a component it is allocated to.
-fn checked(view: &View, cap: &str) -> Result<bool, ChecksError> {
+fn checked(view: &dyn Reader, cap: &str) -> Result<bool, ChecksError> {
     crate::gaps::common::checked_somewhere(view, cap)
 }
 
 /// The delivery coverage (reflow2's `delivery_coverage`).
 pub(crate) fn delivery_coverage(
-    view: &View,
-    views: &Views,
+    view: &dyn Reader,
+    views: &dyn Kept,
 ) -> Result<DeliveryCoverage, ChecksError> {
     let mut d = DeliveryCoverage {
         requirements: 0,
@@ -219,7 +221,7 @@ pub(crate) fn delivery_coverage(
         d.requirements += 1;
         let mut satisfiers: Vec<String> = Vec::new();
         for l in into(view, &req.id, names::link::SATISFIES)? {
-            if views.is_withdrawn(view, &l.from)? {
+            if views.is_withdrawn(&l.from)? {
                 d.satisfied_only_by_discontinued += 1;
                 continue;
             }

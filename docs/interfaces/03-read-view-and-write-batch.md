@@ -16,7 +16,7 @@ It is built on [reflow2 as found](../reflow2-as-found.md), sections 1, 2, 5 and 
 | Provides | `graph` | the records and links of one design, as a read view or a write batch |
 | Uses | `views`, `search` | read, to build and to answer |
 | Uses | `kinds` | read, and write through a batch |
-| Uses | `checks` | read only |
+| Uses | `checks` | read only, through the read asks of section 3 and nothing else of a view, so it runs on anything that answers them (added 2026-12-16) |
 | Uses | `reconcile` | read only, through a trait of its own that holds four of the read asks of section 3 (interface 17, section 3; added 2026-12-14) |
 | Uses | `exchange` | read for an export; write through an import batch |
 | Uses | `hub` | read, and write through a batch |
@@ -88,6 +88,7 @@ hands in the program's one schema when it puts a design together.
 | The full-text properties of a type | the type | their names (handed on from `schema`, because `search` may not use `schema`) |
 | The full-text mark | nothing | the short text that changes whenever any full-text property is added or dropped (handed on from `schema` in the same way; added 2026-12-05, detailed design 5, choice T2) |
 | A derived result | which one | what `views` attached to this view (interface 5) |
+| Whether it is stopped | nothing | whether a stop signal put around it has been raised; "no" from anything that has none, which is what a write batch answers today. It reads nothing (one of the read asks since 2026-12-16; a view was asked it before, as said below) |
 
 Two things can be put around a view by whoever holds it:
 
@@ -97,6 +98,29 @@ Two things can be put around a view by whoever holds it:
   a call that has run past its time is ended without holding anything. The view can also be asked whether its
   signal is raised, which reads nothing: work that reads nothing for a while, such as the centrality measure's
   count of pairs, asks it between steps and ends as "stopped" (added on the owner's word of 2026-12-07).
+
+**The read asks can be handed over alone (added 2026-12-16).** The asks of the table above are one trait in the
+code, answered alike by a view and by a batch. A module that only reads may take that trait and no view: `checks`
+does (interface 6, section 3), as a kind's read rule always has (interface 4). It then runs on anything that answers
+the asks. Whether the stop signal is raised is one of the asks for that reason: a module handed the asks alone has
+no view to ask. Whatever answers the asks can also be printed, so that what holds one can be shown in a failure.
+
+**A stand-in reader, for tests only (added 2026-12-16).** `graph` ships one more thing that answers the read asks: a
+design held in memory, with no store and no schema, built only when the build switch `stand-in` is on. A module
+turns the switch on for its tests alone, so no program is built with it. It is given its records, its links and a
+record's stamps. It can be told to fail one kind of read, for one type or for every type, with a storage failure in
+words the test chooses, and to raise its stop signal before any read or as the n-th ask is made. It counts each ask
+by kind as a read counter does, a stream of it ends with "stopped" as a view's does, and a record's content hash is
+worked out by `graph`'s own function.
+
+What the stand-in does not do. It checks nothing against a schema, so it holds designs `graph` would refuse (a type
+no schema declares, a link whose ends are missing), and an ask for a type it holds nothing of answers "none" where a
+view fails on a type the schema does not know. It runs no kind's rule: a record read in full is the record with no
+field added. It keeps no index: records by a property are found for any property and any value. It has no clock: a
+record's stamps are the ones it was given, and a record given none has no time recorded. It knows no full-text
+property and its full-text mark is empty. It carries no derived result, so `views` keeps nothing on it (interface
+14, section 2, has a stand-in of its own). The links at a record come in the order of their type's name, where a
+view orders the types by their stored codes. It writes nothing and stays at commit number 1.
 
 ### Asked of a write batch only
 
@@ -301,6 +325,7 @@ with.
 | A record's content hash | `graph::content_hash` |
 | A read counter, put around a view or a batch (section 3) | `graph::ReadCounter`, `graph::ReadCounter::new`, `graph::ReadCounter::get`, `graph::ReadCounter::total`, `graph::ReadKind`, `graph::View::with_counter`, `graph::Batch::set_counter` |
 | A stop signal, put around a view (nothing puts one around a batch yet, so that ask is private to `graph`) | `graph::StopSignal`, `graph::StopSignal::new`, `graph::StopSignal::raise`, `graph::StopSignal::is_raised`, `graph::View::with_stop`, `graph::View::is_stopped` |
+| A stand-in reader, for tests only, behind the build switch `stand-in` (section 3): a design held in memory, given its records, links and stamps, told which read fails and when it is stopped, and its count of asks (added 2026-12-16) | `graph::stand_in::StandInReader`, `graph::stand_in::StandInReader::new`, `graph::stand_in::StandInReader::with_record`, `graph::stand_in::StandInReader::with_link`, `graph::stand_in::StandInReader::with_stamps`, `graph::stand_in::StandInReader::failing`, `graph::stand_in::StandInReader::stopped_from_read`, `graph::stand_in::StandInReader::stop`, `graph::stand_in::StandInReader::counter` |
 | A write batch, and the writer's facts an ordinary one is opened with (interface 9) | `graph::Batch`, `graph::WriterFacts`, `graph::WriterFacts::nobody`, `graph::Established`, `graph::Batch::writer_facts` |
 | Put, change and delete a record | `graph::Batch::put_record`, `graph::Expect`, `graph::Batch::change_record`, `graph::Batch::delete_record`, `graph::WriteOutcome` |
 | Put and delete a link, and whether a link would be refused as a paired copy | `graph::Batch::put_link`, `graph::Batch::delete_link`, `graph::Batch::paired_link_refusal` |

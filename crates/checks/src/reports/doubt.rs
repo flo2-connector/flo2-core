@@ -15,7 +15,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use schema::names;
 use serde::Serialize;
 
-use graph::{Properties, Reader, View};
+use graph::{Properties, Reader};
 
 use crate::ChecksError;
 use crate::gaps::common::{into, out_of};
@@ -93,7 +93,7 @@ const UPWARD: [&str; 5] = [
 
 /// Every record reachable from `start` along the upward links within the hops, each with the path that reached
 /// it, `start` first (reflow2's `walk_up`).
-fn walk_up(view: &View, start: &str) -> Result<Vec<(String, Vec<String>)>, ChecksError> {
+fn walk_up(view: &dyn Reader, start: &str) -> Result<Vec<(String, Vec<String>)>, ChecksError> {
     let mut out = vec![(start.to_string(), vec![start.to_string()])];
     let mut seen: BTreeSet<String> = BTreeSet::from([start.to_string()]);
     let mut frontier = out.clone();
@@ -118,7 +118,7 @@ fn walk_up(view: &View, start: &str) -> Result<Vec<(String, Vec<String>)>, Check
 
 /// The checks under a decision that a real run compared and found passing: the checks that verify a record it
 /// governs, and a governed check itself (reflow2's `held_up_under`).
-fn held_up_under(view: &View, decision_id: &str) -> Result<usize, ChecksError> {
+fn held_up_under(view: &dyn Reader, decision_id: &str) -> Result<usize, ChecksError> {
     let mut checks: BTreeSet<String> = BTreeSet::new();
     for g in into(view, decision_id, names::link::GOVERNED_BY)? {
         if view.record(names::record::VERIFICATION, &g.from)?.is_some() {
@@ -149,7 +149,7 @@ const HOW_TO_READ: &str = "Every settled decision with any bad news behind it, i
      never stored.";
 
 /// The report over the whole design.
-pub fn choices_in_doubt(view: &View) -> Result<DoubtReport, ChecksError> {
+pub fn choices_in_doubt(view: &dyn Reader) -> Result<DoubtReport, ChecksError> {
     let mut found: BTreeMap<&'static str, usize> = BTreeMap::new();
     // Each piece of news: its kind, its id, what it says, and the record it is walked up from.
     let mut news: Vec<(&'static str, String, String, String)> = Vec::new();

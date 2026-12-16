@@ -10,8 +10,8 @@
 use schema::names;
 use serde::Serialize;
 
-use graph::View;
-use views::Views;
+use graph::Reader;
+use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::text;
@@ -67,7 +67,7 @@ fn recalled_clause(unstated_recalled: usize) -> String {
 }
 
 /// The report over the live repairs.
-pub fn repair_report(view: &View, views: &Views) -> Result<RepairReport, ChecksError> {
+pub fn repair_report(view: &dyn Reader, views: &dyn Kept) -> Result<RepairReport, ChecksError> {
     let (mut repairs, mut corrected, mut contained, mut unstated_recalled) =
         (0usize, 0usize, 0usize, 0usize);
     let mut standing = Vec::new();

@@ -12,7 +12,7 @@
 use schema::names;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use graph::{Reader as _, Value, View};
+use graph::{Reader, Value};
 use serde::Serialize;
 
 use crate::ChecksError;
@@ -42,7 +42,7 @@ struct Dep {
 
 /// The allocation of the design, when it has a component, or nothing (reflow2's `evaluate_allocation`, read as
 /// `graph_report` reads it).
-pub fn allocation(view: &View) -> Result<Option<AllocationSummary>, ChecksError> {
+pub fn allocation(view: &dyn Reader) -> Result<Option<AllocationSummary>, ChecksError> {
     if view.count_records(Some(names::record::COMPONENT))? == 0 {
         return Ok(None);
     }

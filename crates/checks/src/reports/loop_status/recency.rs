@@ -11,7 +11,7 @@
 use schema::names;
 use std::collections::BTreeMap;
 
-use graph::{Reader, View};
+use graph::Reader;
 use serde::Serialize;
 use serde_json::Value;
 use serde_json::json;
@@ -41,7 +41,9 @@ pub struct VerificationRecency {
 }
 
 /// Every check, failing first, then blocked, skipped, the rest, passing and superseded, each by id.
-pub(crate) fn verification_recency(view: &View) -> Result<Vec<VerificationRecency>, ChecksError> {
+pub(crate) fn verification_recency(
+    view: &dyn Reader,
+) -> Result<Vec<VerificationRecency>, ChecksError> {
     let mut by_location: Option<ByLocation> = None;
     let mut out = Vec::new();
     for v in view.records_of_type(names::record::VERIFICATION)? {
@@ -102,7 +104,7 @@ pub struct InvalidatedCheck {
 
 /// The checks among `ids` that something INVALIDATES, in order of id.
 pub fn invalidated_verifications(
-    view: &View,
+    view: &dyn Reader,
     ids: &[&str],
 ) -> Result<Vec<InvalidatedCheck>, ChecksError> {
     let mut out = Vec::new();

@@ -118,7 +118,7 @@ fn answer(given: &Given<'_>, view: &graph::View) -> Result<Answer, checks::Check
         }
         let Some(arriving) = propagate_arriving(
             view,
-            given.views,
+            &given.views.of(view),
             here,
             from,
             &asked.interfaces,
@@ -170,7 +170,13 @@ fn answer(given: &Given<'_>, view: &graph::View) -> Result<Answer, checks::Check
     {
         return change_spread(given, view, &asked, change);
     }
-    let radius = walk(view, given.views, here, &asked.seeds, asked.max_depth)?;
+    let radius = walk(
+        view,
+        &given.views.of(view),
+        here,
+        &asked.seeds,
+        asked.max_depth,
+    )?;
     let mut out = match radius_value(&radius, asked.full, asked.offset) {
         Ok(v) => v,
         Err(words) => return Ok(Answer::BadArguments(words)),
@@ -200,7 +206,13 @@ fn change_spread(
     change: &str,
 ) -> Result<Answer, checks::ChecksError> {
     let seeds = change_seeds(view, change)?.unwrap_or_default();
-    let radius = walk(view, given.views, &given.design.id, &seeds, asked.max_depth)?;
+    let radius = walk(
+        view,
+        &given.views.of(view),
+        &given.design.id,
+        &seeds,
+        asked.max_depth,
+    )?;
     let mut edge_prose = Map::new();
     let mut silent: Vec<&str> = Vec::new();
     for seed in &radius.seeds {

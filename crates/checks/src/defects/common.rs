@@ -6,14 +6,14 @@
 use schema::names;
 use std::collections::BTreeMap;
 
-use graph::{Link, Reader as _, Record, View};
+use graph::{Link, Reader, Record};
 
 use crate::check::ChecksError;
 use crate::gaps::common::{out_of, text};
 
 /// The record an id names, under its type in the index.
 pub(super) fn record_in(
-    view: &View,
+    view: &dyn Reader,
     index: &BTreeMap<String, String>,
     id: &str,
 ) -> Result<Option<Record>, ChecksError> {
@@ -31,7 +31,7 @@ pub(super) fn status(record: &Record) -> Option<&str> {
 /// Whether the id names a decision that is an idea not yet settled: `proposed`, and not a choice somebody faced
 /// (reflow2's `is_parked_idea`).
 pub(super) fn is_parked_idea(
-    view: &View,
+    view: &dyn Reader,
     index: &BTreeMap<String, String>,
     id: &str,
 ) -> Result<bool, ChecksError> {
@@ -45,7 +45,7 @@ pub(super) fn is_parked_idea(
 
 /// A decision of this status that both records are governed by, if one is (reflow2's `common_governor`).
 pub(super) fn common_governor(
-    view: &View,
+    view: &dyn Reader,
     index: &BTreeMap<String, String>,
     a: &str,
     b: &str,
@@ -72,7 +72,7 @@ pub(super) fn common_governor(
 
 /// The links of a type out of records the design holds (reflow2's `all_edges_of_type`, which walks the index).
 pub(super) fn links_from_held(
-    view: &View,
+    view: &dyn Reader,
     index: &BTreeMap<String, String>,
     link_type: &str,
 ) -> Result<Vec<Link>, ChecksError> {

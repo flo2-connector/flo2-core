@@ -13,10 +13,10 @@ pub mod checksums;
 pub mod drift;
 pub mod register;
 
-use graph::{Reader as _, Value, View};
+use graph::{Reader, Value, View};
 use schema::names;
 use serde::Serialize;
-use views::{Views, ViewsError};
+use views::{Kept, Views, ViewsError};
 
 /// Whether a status says the thing is built: `realized` or `verified` (reflow2's `is_built_status`, the
 /// one clause every arrival reads).
@@ -97,7 +97,7 @@ impl ComponentBuild {
 }
 
 fn status_of(
-    view: &View,
+    view: &dyn Reader,
     record_type: &str,
     id: &str,
 ) -> Result<Option<Option<String>>, ViewsError> {
@@ -111,15 +111,15 @@ fn status_of(
 
 /// The ids at the far end of the links of `link_type` into `id`, whose record is not withdrawn.
 fn live_sources(
-    views: &Views,
-    view: &View,
+    views: &dyn Kept,
+    view: &dyn Reader,
     id: &str,
     link_type: &str,
 ) -> Result<Vec<String>, ViewsError> {
     let mut out = Vec::new();
     for link in view.links_in(id, Some(link_type))? {
         let from = link?.from;
-        if !views.is_withdrawn(view, &from)? {
+        if !views.is_withdrawn(&from)? {
             out.push(from);
         }
     }
@@ -127,10 +127,10 @@ fn live_sources(
 }
 
 /// How much of component `component_id` the design shows built, as of `view`'s commit. An unknown id
-/// reads as not built.
+/// reads as not built. `views` is the kept results of that same view (`Views::of`), and `view` any reader of it.
 pub fn component_build(
-    views: &Views,
-    view: &View,
+    views: &dyn Kept,
+    view: &dyn Reader,
     component_id: &str,
 ) -> Result<ComponentBuild, ViewsError> {
     let mut build = ComponentBuild::default();
@@ -175,5 +175,5 @@ pub fn built_reading(
     view: &View,
     component_id: &str,
 ) -> Result<BuiltReading, ViewsError> {
-    Ok(component_build(views, view, component_id)?.reading())
+    Ok(component_build(&views.of(view), view, component_id)?.reading())
 }

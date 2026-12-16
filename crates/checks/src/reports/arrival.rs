@@ -15,7 +15,7 @@
 use schema::names;
 use std::collections::BTreeSet;
 
-use graph::{Reader as _, View};
+use graph::Reader;
 use kinds::common::keep_prior::snapshots_of;
 use kinds::epoch::is_closed_status;
 use kinds::typed_links::schedule::{Plan, live_plan, snapshot_plan};
@@ -118,7 +118,7 @@ fn failed(why: String) -> ChecksError {
 /// The delta for the moment `target_id`, a record of `target_type` the caller found (reflow2's `arrival_delta`,
 /// after its two refusals).
 pub fn arrival_delta(
-    view: &View,
+    view: &dyn Reader,
     target_type: &str,
     target_id: &str,
 ) -> Result<ArrivalDelta, ChecksError> {
@@ -258,7 +258,7 @@ pub fn arrival_delta(
 }
 
 /// A question's status, `asked` when it states none.
-fn question_status(view: &View, id: &str) -> Result<String, ChecksError> {
+fn question_status(view: &dyn Reader, id: &str) -> Result<String, ChecksError> {
     Ok(view
         .record(names::record::QUESTION, id)?
         .and_then(|q| text(&q.properties, "status").map(str::to_string))
@@ -267,7 +267,11 @@ fn question_status(view: &View, id: &str) -> Result<String, ChecksError> {
 
 /// Whether the item is delivered: a requirement by the delivery line; a capability checked, and built or declared
 /// delivered by the design change itself; a question answered (reflow2's `item_is_delivered`).
-fn item_is_delivered(view: &View, item_type: &str, item_id: &str) -> Result<bool, ChecksError> {
+fn item_is_delivered(
+    view: &dyn Reader,
+    item_type: &str,
+    item_id: &str,
+) -> Result<bool, ChecksError> {
     Ok(match item_type {
         names::record::REQUIREMENT => requirement_is_delivered(view, item_id)?,
         names::record::CAPABILITY => {
@@ -284,7 +288,7 @@ fn item_is_delivered(view: &View, item_type: &str, item_id: &str) -> Result<bool
 
 /// One scheduled item's outcome; delivery wins over everything (reflow2's `scheduled_item`).
 fn scheduled_item(
-    view: &View,
+    view: &dyn Reader,
     target_id: &str,
     item_type: &str,
     item_id: &str,

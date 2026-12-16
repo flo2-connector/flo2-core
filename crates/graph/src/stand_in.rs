@@ -1,0 +1,570 @@
+//! A stand-in for a read view, for tests: a design held in memory that answers every read ask of interface 3 with
+//! no store and no schema. A module that reads through [`Reader`] is tested alone against it. It is built only
+//! with the `stand-in` feature, which a module turns on for its tests.
+//!
+//! What it answers as a [`View`](crate::View) does:
+//!
+//! - a record by its type and id, by its id alone, the records of a type in id order, and the counts;
+//! - the links out of a record, into a record, of one type, and one link by its type and both ends;
+//! - a record's content hash, by `graph`'s own function;
+//! - each ask counted by its kind in a [`ReadCounter`], as a view with a counter put around it counts them;
+//! - a stream that ends with "stopped" on the first pull after the stop signal is raised, while an ask for one
+//!   record, one link or a count still answers.
+//!
+//! What it does not do:
+//!
+//! - **It checks nothing against a schema.** It holds any record and any link it is given, so it accepts designs
+//!   the real `graph` would refuse: a type no schema declares, a link whose ends are missing, a record without a
+//!   required property. An ask for a type it holds nothing of answers "none", where a view fails on a type the
+//!   schema does not know.
+//! - **It runs no rule.** A record read in full is the record with no field added and no rule failed, as a view
+//!   answers when no kind registered a read rule.
+//! - **It keeps no index.** The records by a property are found by comparing every record of the type, for any
+//!   property and any value, where a view refuses a property that is not indexed.
+//! - **It has no clock.** A record's stamps are the ones it was given ([`StandInReader::with_stamps`]); a record
+//!   given none answers stamps with no time recorded, as written here.
+//! - **It knows no full-text property.** Every type answers none, and the full-text mark is empty.
+//! - **It carries no derived state.** No consumer is attached, so the ask answers nothing, and `views` keeps no
+//!   result on it.
+//! - **It does not order links as the store does across types.** The links at a record come in the order of their
+//!   link type's name and then the other end's id; a view orders the types by their stored codes. Within one link
+//!   type the order is the view's.
+//! - **It writes nothing and has one commit number**, 1, for as long as it lives.
+
+use std::collections::BTreeMap;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use crate::changes::{ConsumerId, DerivedState};
+use crate::rules::Fields;
+use crate::stamps::{StampOrigin, Stamps};
+use crate::view::{ById, ReadCounter, ReadKind, Reader, Reading, StopSignal, Stream};
+use crate::{CommitNumber, GraphError, Link, Properties, Record, Value};
+
+/// A read that is made to fail: its kind, the type it names when one was chosen, and the failure's words.
+#[derive(Debug, Clone)]
+struct Failing {
+    read: ReadKind,
+    type_name: Option<String>,
+    message: String,
+}
+
+/// A design held in memory that answers [`Reader`]: the records and links it was given, a read counter, a stop
+/// signal, and the reads it was told to fail. The module's own documentation says what it answers as a view does
+/// and what it does not do.
+#[derive(Debug, Default)]
+pub struct StandInReader {
+    /// Each record's properties and stamps, by its type and id.
+    records: BTreeMap<(String, String), (Properties, Stamps)>,
+    /// Each link's properties, by its type and both ends.
+    links: BTreeMap<(String, String, String), Properties>,
+    failing: Vec<Failing>,
+    counter: ReadCounter,
+    stop: StopSignal,
+    /// The ask at which the stop signal is raised, counted from 1; 0 when no ask raises it.
+    stop_from: AtomicU64,
+}
+
+/// The stamps of a record given none: no time recorded, as written here.
+fn no_times() -> Stamps {
+    Stamps {
+        created: None,
+        changed: None,
+        origin: StampOrigin::Written,
+    }
+}
+
+impl StandInReader {
+    /// A design holding nothing.
+    pub fn new() -> Self {
+        StandInReader::default()
+    }
+
+    /// This design with one more record. A record of the same type and id is replaced, and keeps its stamps.
+    pub fn with_record(mut self, record_type: &str, id: &str, properties: Properties) -> Self {
+        let held = self
+            .records
+            .entry((record_type.to_string(), id.to_string()))
+            .or_insert_with(|| (Properties::new(), no_times()));
+        held.0 = properties;
+        self
+    }
+
+    /// This design with one more link. Neither end need be a record it holds. A link of the same type and ends is
+    /// replaced.
+    pub fn with_link(
+        mut self,
+        link_type: &str,
+        from: &str,
+        to: &str,
+        properties: Properties,
+    ) -> Self {
+        self.links.insert(
+            (link_type.to_string(), from.to_string(), to.to_string()),
+            properties,
+        );
+        self
+    }
+
+    /// This design with `stamps` as the stamps of a record it holds. A record it does not hold is left absent.
+    pub fn with_stamps(mut self, record_type: &str, id: &str, stamps: Stamps) -> Self {
+        if let Some(held) = self
+            .records
+            .get_mut(&(record_type.to_string(), id.to_string()))
+        {
+            held.1 = stamps;
+        }
+        self
+    }
+
+    /// This design with one read made to fail: every ask of the kind `read` answers `GraphError::Storage(message)`.
+    /// With a `type_name`, only the asks that name that record type or link type fail. The ask itself fails, for a
+    /// stream too; no fulltext mark and no derived state can be made to fail, because those two asks answer no
+    /// failure.
+    pub fn failing(mut self, read: ReadKind, type_name: Option<&str>, message: &str) -> Self {
+        self.failing.push(Failing {
+            read,
+            type_name: type_name.map(str::to_string),
+            message: message.to_string(),
+        });
+        self
+    }
+
+    /// This design with its stop signal raised as the `n`-th ask is made, counted from 1 as the read counter
+    /// counts: that ask and every later one find it raised. Before it, [`Reader::is_stopped`] answers false.
+    pub fn stopped_from_read(self, n: u64) -> Self {
+        self.stop_from.store(n, Ordering::Relaxed);
+        self
+    }
+
+    /// Raise the stop signal now: the reader says it is stopped before any further read.
+    pub fn stop(&self) {
+        self.stop.raise();
+    }
+
+    /// The count of the asks made so far, by kind. Cloned, it is the same counter.
+    pub fn counter(&self) -> &ReadCounter {
+        &self.counter
+    }
+
+    /// Count one ask, raise the stop signal when this is the ask it was set for, and fail when the ask is one made
+    /// to fail.
+    fn ask(&self, read: ReadKind, type_name: Option<&str>) -> Result<(), GraphError> {
+        self.counter.count(read);
+        let stop_from = self.stop_from.load(Ordering::Relaxed);
+        if stop_from != 0 && self.counter.total() >= stop_from {
+            self.stop.raise();
+        }
+        let failed = self.failing.iter().find(|f| {
+            f.read == read && (f.type_name.is_none() || f.type_name.as_deref() == type_name)
+        });
+        match failed {
+            Some(f) => Err(GraphError::Storage(f.message.clone())),
+            None => Ok(()),
+        }
+    }
+
+    /// `items` as a stream that ends with "stopped" on the first pull after the stop signal is raised.
+    fn stream<'a, T: 'a>(&'a self, items: Vec<T>) -> Stream<'a, T> {
+        let mut items = items.into_iter();
+        let mut ended = false;
+        Box::new(std::iter::from_fn(move || {
+            if ended {
+                return None;
+            }
+            if self.stop.is_raised() {
+                ended = true;
+                return Some(Err(GraphError::Stopped));
+            }
+            let item = items.next();
+            ended = item.is_none();
+            item.map(Ok)
+        }))
+    }
+
+    fn held(&self, record_type: &str, id: &str) -> Option<&(Properties, Stamps)> {
+        self.records.get(&(record_type.to_string(), id.to_string()))
+    }
+
+    fn record_of(&self, record_type: &str, id: &str) -> Option<Record> {
+        self.held(record_type, id).map(|(properties, _)| Record {
+            record_type: record_type.to_string(),
+            id: id.to_string(),
+            properties: properties.clone(),
+        })
+    }
+
+    fn records_where(&self, keep: impl Fn(&str, &Properties) -> bool) -> Vec<Record> {
+        self.records
+            .iter()
+            .filter(|((record_type, _), (properties, _))| keep(record_type, properties))
+            .map(|((record_type, id), (properties, _))| Record {
+                record_type: record_type.clone(),
+                id: id.clone(),
+                properties: properties.clone(),
+            })
+            .collect()
+    }
+
+    fn links_where(&self, keep: impl Fn(&str, &str, &str) -> bool) -> Vec<Link> {
+        self.links
+            .iter()
+            .filter(|((link_type, from, to), _)| keep(link_type, from, to))
+            .map(|((link_type, from, to), properties)| Link {
+                link_type: link_type.clone(),
+                from: from.clone(),
+                to: to.clone(),
+                properties: properties.clone(),
+            })
+            .collect()
+    }
+}
+
+impl Reader for StandInReader {
+    fn commit_number(&self) -> CommitNumber {
+        CommitNumber::new(1)
+    }
+
+    fn record(&self, record_type: &str, id: &str) -> Result<Option<Record>, GraphError> {
+        self.ask(ReadKind::Record, Some(record_type))?;
+        Ok(self.record_of(record_type, id))
+    }
+
+    fn record_by_id(&self, id: &str) -> Result<ById, GraphError> {
+        self.ask(ReadKind::RecordById, None)?;
+        let mut found: Vec<Record> = self
+            .records
+            .iter()
+            .filter(|((_, held), _)| held == id)
+            .map(|((record_type, id), (properties, _))| Record {
+                record_type: record_type.clone(),
+                id: id.clone(),
+                properties: properties.clone(),
+            })
+            .collect();
+        Ok(match found.len() {
+            0 => ById::Absent,
+            1 => ById::One(found.remove(0)),
+            // The records are held in the order of their types' names, so the names come out sorted.
+            _ => ById::Several(found.into_iter().map(|r| r.record_type).collect()),
+        })
+    }
+
+    fn records_of_type(&self, record_type: &str) -> Result<Stream<'_, Record>, GraphError> {
+        self.ask(ReadKind::RecordsOfType, Some(record_type))?;
+        Ok(self.stream(self.records_where(|t, _| t == record_type)))
+    }
+
+    fn count_records(&self, record_type: Option<&str>) -> Result<u64, GraphError> {
+        self.ask(ReadKind::CountRecords, record_type)?;
+        Ok(self
+            .records
+            .keys()
+            .filter(|(t, _)| record_type.is_none_or(|asked| t == asked))
+            .count() as u64)
+    }
+
+    fn links_out(&self, id: &str, link_type: Option<&str>) -> Result<Stream<'_, Link>, GraphError> {
+        self.ask(ReadKind::LinksOut, link_type)?;
+        Ok(self.stream(
+            self.links_where(|t, from, _| from == id && link_type.is_none_or(|asked| t == asked)),
+        ))
+    }
+
+    fn links_in(&self, id: &str, link_type: Option<&str>) -> Result<Stream<'_, Link>, GraphError> {
+        self.ask(ReadKind::LinksIn, link_type)?;
+        Ok(self.stream(
+            self.links_where(|t, _, to| to == id && link_type.is_none_or(|asked| t == asked)),
+        ))
+    }
+
+    fn link(&self, link_type: &str, from: &str, to: &str) -> Result<Option<Link>, GraphError> {
+        self.ask(ReadKind::Link, Some(link_type))?;
+        Ok(self
+            .links
+            .get(&(link_type.to_string(), from.to_string(), to.to_string()))
+            .map(|properties| Link {
+                link_type: link_type.to_string(),
+                from: from.to_string(),
+                to: to.to_string(),
+                properties: properties.clone(),
+            }))
+    }
+
+    fn links_of_type(&self, link_type: &str) -> Result<Stream<'_, Link>, GraphError> {
+        self.ask(ReadKind::LinksOfType, Some(link_type))?;
+        Ok(self.stream(self.links_where(|t, _, _| t == link_type)))
+    }
+
+    fn records_by_property(
+        &self,
+        record_type: &str,
+        property: &str,
+        value: &Value,
+    ) -> Result<Stream<'_, Record>, GraphError> {
+        self.ask(ReadKind::RecordsByProperty, Some(record_type))?;
+        Ok(self.stream(self.records_where(|t, properties| {
+            t == record_type && properties.get(property) == Some(value)
+        })))
+    }
+
+    fn stamps(&self, record_type: &str, id: &str) -> Result<Option<Stamps>, GraphError> {
+        self.ask(ReadKind::Stamps, Some(record_type))?;
+        Ok(self.held(record_type, id).map(|(_, stamps)| stamps.clone()))
+    }
+
+    fn content_hash(&self, record_type: &str, id: &str) -> Result<Option<String>, GraphError> {
+        self.ask(ReadKind::ContentHash, Some(record_type))?;
+        Ok(self
+            .held(record_type, id)
+            .map(|(properties, _)| crate::hash::content_hash(properties)))
+    }
+
+    fn fulltext_properties(&self, record_type: &str) -> Result<&'static [String], GraphError> {
+        self.ask(ReadKind::FulltextProperties, Some(record_type))?;
+        Ok(&[])
+    }
+
+    fn fulltext_mark(&self) -> &'static str {
+        ""
+    }
+
+    fn derived(&self, _consumer: ConsumerId) -> Option<DerivedState> {
+        // Counted as a view counts it; an ask that answers no failure cannot be made to fail.
+        let _ = self.ask(ReadKind::Derived, None);
+        None
+    }
+
+    fn reading(&self, record_type: &str, id: &str) -> Result<Option<Reading>, GraphError> {
+        self.ask(ReadKind::Reading, Some(record_type))?;
+        Ok(self.record_of(record_type, id).map(|record| Reading {
+            record,
+            fields: Fields::new(),
+            failed_rules: Vec::new(),
+        }))
+    }
+
+    fn is_stopped(&self) -> bool {
+        self.stop.is_raised()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::props;
+
+    /// Two requirements, a capability that satisfies one of them, and an id held by records of two types.
+    fn design() -> StandInReader {
+        StandInReader::new()
+            .with_record(
+                "Requirement",
+                "req:b",
+                props! {"name" => "B", "status" => "open"},
+            )
+            .with_record(
+                "Requirement",
+                "req:a",
+                props! {"name" => "A", "status" => "met"},
+            )
+            .with_record("Capability", "cap:one", props! {"name" => "One"})
+            .with_record("Capability", "twice", props! {"name" => "As a capability"})
+            .with_record(
+                "Requirement",
+                "twice",
+                props! {"name" => "As a requirement"},
+            )
+            .with_link("SATISFIES", "cap:one", "req:a", props! {"note" => "fully"})
+            .with_link("SATISFIES", "cap:one", "req:b", props! {})
+            .with_link("DEPENDS_ON", "cap:one", "twice", props! {})
+    }
+
+    fn ids(stream: Stream<'_, Record>) -> Vec<String> {
+        stream.map(|r| r.unwrap().id).collect()
+    }
+
+    fn ends(stream: Stream<'_, Link>) -> Vec<(String, String, String)> {
+        stream
+            .map(|l| l.unwrap())
+            .map(|l| (l.link_type, l.from, l.to))
+            .collect()
+    }
+
+    fn end(link_type: &str, from: &str, to: &str) -> (String, String, String) {
+        (link_type.to_string(), from.to_string(), to.to_string())
+    }
+
+    #[test]
+    fn records_are_read_by_type_and_id_by_id_alone_by_type_and_by_a_property() {
+        let design = design();
+        let one = design.record("Requirement", "req:a").unwrap().unwrap();
+        assert_eq!(one.properties, props! {"name" => "A", "status" => "met"});
+        assert_eq!(design.record("Capability", "req:a").unwrap(), None);
+
+        assert_eq!(design.record_by_id("nobody").unwrap(), ById::Absent);
+        assert_eq!(
+            design
+                .record_by_id("req:b")
+                .unwrap()
+                .one()
+                .unwrap()
+                .record_type,
+            "Requirement"
+        );
+        assert_eq!(
+            design.record_by_id("twice").unwrap(),
+            ById::Several(vec!["Capability".to_string(), "Requirement".to_string()])
+        );
+
+        // In id order, whatever order they were given in.
+        assert_eq!(
+            ids(design.records_of_type("Requirement").unwrap()),
+            ["req:a", "req:b", "twice"]
+        );
+        assert_eq!(
+            ids(design.records_of_type("Decision").unwrap()),
+            Vec::<String>::new()
+        );
+        assert_eq!(design.count_records(Some("Requirement")).unwrap(), 3);
+        assert_eq!(design.count_records(None).unwrap(), 5);
+        let met = design
+            .records_by_property("Requirement", "status", &Value::from("met"))
+            .unwrap();
+        assert_eq!(ids(met), ["req:a"]);
+    }
+
+    #[test]
+    fn links_are_read_at_either_end_by_type_and_one_by_one() {
+        let design = design();
+        assert_eq!(
+            ends(design.links_out("cap:one", None).unwrap()),
+            [
+                end("DEPENDS_ON", "cap:one", "twice"),
+                end("SATISFIES", "cap:one", "req:a"),
+                end("SATISFIES", "cap:one", "req:b"),
+            ]
+        );
+        assert_eq!(
+            ends(design.links_out("cap:one", Some("DEPENDS_ON")).unwrap()),
+            [end("DEPENDS_ON", "cap:one", "twice")]
+        );
+        assert_eq!(
+            ends(design.links_in("req:a", None).unwrap()),
+            [end("SATISFIES", "cap:one", "req:a")]
+        );
+        assert!(ends(design.links_in("req:a", Some("DEPENDS_ON")).unwrap()).is_empty());
+        assert_eq!(ends(design.links_of_type("SATISFIES").unwrap()).len(), 2);
+        let one = design
+            .link("SATISFIES", "cap:one", "req:a")
+            .unwrap()
+            .unwrap();
+        assert_eq!(one.properties, props! {"note" => "fully"});
+        assert_eq!(design.link("SATISFIES", "req:a", "cap:one").unwrap(), None);
+    }
+
+    #[test]
+    fn stamps_a_content_hash_and_a_full_reading_are_answered_for_a_record_it_holds() {
+        let given = Stamps {
+            created: Some("2026-01-02T03:04:05.000000Z".to_string()),
+            changed: None,
+            origin: StampOrigin::Imported,
+        };
+        let design = design().with_stamps("Requirement", "req:a", given.clone());
+        assert_eq!(design.stamps("Requirement", "req:a").unwrap(), Some(given));
+        assert_eq!(
+            design.stamps("Requirement", "req:b").unwrap(),
+            Some(no_times())
+        );
+        assert_eq!(design.stamps("Requirement", "nobody").unwrap(), None);
+
+        let properties = props! {"name" => "A", "status" => "met"};
+        assert_eq!(
+            design.content_hash("Requirement", "req:a").unwrap(),
+            Some(crate::content_hash(&properties))
+        );
+        assert_eq!(design.content_hash("Requirement", "nobody").unwrap(), None);
+
+        let reading = design.reading("Requirement", "req:a").unwrap().unwrap();
+        assert_eq!(reading.record.properties, properties);
+        assert_eq!(reading.fields, Fields::new());
+        assert_eq!(reading.failed_rules, Vec::<String>::new());
+        assert_eq!(design.reading("Requirement", "nobody").unwrap(), None);
+        assert_eq!(
+            design.fulltext_properties("Requirement").unwrap(),
+            &[] as &[String]
+        );
+        assert_eq!(design.commit_number(), CommitNumber::new(1));
+    }
+
+    #[test]
+    fn each_ask_is_counted_by_its_kind() {
+        let design = design();
+        design.record("Requirement", "req:a").unwrap();
+        design.record("Requirement", "req:b").unwrap();
+        drop(design.records_of_type("Requirement").unwrap());
+        drop(design.links_in("req:a", None).unwrap());
+        design.count_records(None).unwrap();
+        let counter = design.counter();
+        assert_eq!(counter.get(ReadKind::Record), 2);
+        assert_eq!(counter.get(ReadKind::RecordsOfType), 1);
+        assert_eq!(counter.get(ReadKind::LinksIn), 1);
+        assert_eq!(counter.get(ReadKind::CountRecords), 1);
+        assert_eq!(counter.total(), 5);
+    }
+
+    #[test]
+    fn a_chosen_read_fails_with_a_storage_failure_and_the_others_answer() {
+        let design = design()
+            .failing(
+                ReadKind::RecordsOfType,
+                Some("Capability"),
+                "the disk failed",
+            )
+            .failing(ReadKind::Link, None, "no link reads");
+        let failed = design.records_of_type("Capability").err();
+        assert_eq!(
+            failed,
+            Some(GraphError::Storage("the disk failed".to_string()))
+        );
+        assert_eq!(ids(design.records_of_type("Requirement").unwrap()).len(), 3);
+        assert!(design.record("Capability", "cap:one").unwrap().is_some());
+        assert_eq!(
+            design.link("SATISFIES", "cap:one", "req:a"),
+            Err(GraphError::Storage("no link reads".to_string()))
+        );
+        assert_eq!(
+            design.link("DEPENDS_ON", "cap:one", "twice"),
+            Err(GraphError::Storage("no link reads".to_string()))
+        );
+        // A failed ask is counted like any other.
+        assert_eq!(design.counter().total(), 5);
+    }
+
+    #[test]
+    fn stopped_before_any_read_every_stream_ends_as_stopped_and_one_record_still_answers() {
+        let design = design();
+        assert!(!design.is_stopped());
+        design.stop();
+        assert!(design.is_stopped());
+        let mut stream = design.records_of_type("Requirement").unwrap();
+        assert_eq!(stream.next(), Some(Err(GraphError::Stopped)));
+        assert_eq!(stream.next(), None);
+        assert!(design.record("Requirement", "req:a").unwrap().is_some());
+        assert_eq!(design.count_records(None).unwrap(), 5);
+    }
+
+    #[test]
+    fn stopped_from_the_third_read_the_first_two_answer_and_an_open_stream_ends() {
+        let design = design().stopped_from_read(3);
+        let mut open = design.records_of_type("Requirement").unwrap();
+        assert_eq!(open.next().unwrap().unwrap().id, "req:a");
+        assert_eq!(ends(design.links_of_type("SATISFIES").unwrap()).len(), 2);
+        assert!(!design.is_stopped());
+
+        let mut third = design.links_out("cap:one", None).unwrap();
+        assert!(design.is_stopped());
+        assert_eq!(third.next(), Some(Err(GraphError::Stopped)));
+        // A stream opened before the signal was raised ends on its next pull, as a view's does.
+        assert_eq!(open.next(), Some(Err(GraphError::Stopped)));
+        assert_eq!(open.next(), None);
+    }
+}

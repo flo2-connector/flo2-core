@@ -12,7 +12,7 @@
 use schema::names;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-use graph::{Link, Reader, Value, View};
+use graph::{Link, Reader, Value};
 use serde::Serialize;
 
 use super::walk::Types;
@@ -98,7 +98,7 @@ fn text<'a>(p: &'a graph::Properties, k: &str) -> Option<&'a str> {
 
 /// Every kept output's input links, by the output's id.
 pub(crate) fn input_links_by_output(
-    view: &View,
+    view: &dyn Reader,
 ) -> Result<BTreeMap<String, Vec<Link>>, ChecksError> {
     let mut out: BTreeMap<String, Vec<Link>> = BTreeMap::new();
     let ids: Vec<String> = view
@@ -121,7 +121,7 @@ pub(crate) fn input_links_by_output(
     Ok(out)
 }
 
-fn kind_of(view: &View, id: &str) -> Result<Option<&'static str>, ChecksError> {
+fn kind_of(view: &dyn Reader, id: &str) -> Result<Option<&'static str>, ChecksError> {
     Ok(view
         .record(names::record::ARTIFACT, id)?
         .map(|r| output_kind(text(&r.properties, "artifact_type"))))
@@ -129,7 +129,11 @@ fn kind_of(view: &View, id: &str) -> Result<Option<&'static str>, ChecksError> {
 
 /// A record's links of one type, in reflow2's adjacency order: out by the id at the other end, in by the id at the
 /// other end.
-pub(crate) fn out_of(view: &View, id: &str, link_type: &str) -> Result<Vec<Link>, ChecksError> {
+pub(crate) fn out_of(
+    view: &dyn Reader,
+    id: &str,
+    link_type: &str,
+) -> Result<Vec<Link>, ChecksError> {
     let mut links: Vec<Link> = view
         .links_out(id, Some(link_type))?
         .collect::<Result<_, _>>()?;
@@ -137,7 +141,7 @@ pub(crate) fn out_of(view: &View, id: &str, link_type: &str) -> Result<Vec<Link>
     Ok(links)
 }
 
-pub(crate) fn into(view: &View, id: &str, link_type: &str) -> Result<Vec<Link>, ChecksError> {
+pub(crate) fn into(view: &dyn Reader, id: &str, link_type: &str) -> Result<Vec<Link>, ChecksError> {
     let mut links: Vec<Link> = view
         .links_in(id, Some(link_type))?
         .collect::<Result<_, _>>()?;
@@ -147,7 +151,7 @@ pub(crate) fn into(view: &View, id: &str, link_type: &str) -> Result<Vec<Link>, 
 
 /// The redo walk's state.
 struct RedoWalk<'a, 'v> {
-    view: &'v View,
+    view: &'v dyn Reader,
     types: &'a mut Types<'v>,
     list: RedoList,
     seen: BTreeSet<String>,
@@ -208,7 +212,7 @@ impl RedoWalk<'_, '_> {
 }
 
 /// The redo list of a change to `seeds`; `None` when it reaches nothing of the kind (reflow2's `redo_list`).
-pub fn redo_list(view: &View, seeds: &[String]) -> Result<Option<RedoList>, ChecksError> {
+pub fn redo_list(view: &dyn Reader, seeds: &[String]) -> Result<Option<RedoList>, ChecksError> {
     let mut types = Types::new(view);
     let inputs = input_links_by_output(view)?;
     let mut consumers: BTreeMap<String, Vec<String>> = BTreeMap::new();

@@ -20,8 +20,8 @@ use schema::names;
 use std::sync::Arc;
 use std::time::Instant;
 
-use graph::{Reader, View};
-use views::{Count, Views};
+use graph::Reader;
+use views::{Count, Kept};
 
 use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{self, Finding, acknowledgement_id};
@@ -59,26 +59,26 @@ const KEPT: &str = "checks: the findings of every gap check";
 /// Run `checks` in order on `view`, sharing one run's results. Asked for every gap check, the finding set kept with
 /// the view is answered when there is one, and a run that finished is kept.
 pub fn run_checks(
-    view: &View,
-    views: &Views,
+    view: &dyn Reader,
+    views: &dyn Kept,
     checks: &[&dyn Check],
     until: Until,
     call: &str,
 ) -> Result<Found, ChecksError> {
     let every_check = std::ptr::eq(checks, crate::gaps::ALL);
-    if every_check && let Some(kept) = views.kept::<Found>(view, KEPT) {
+    if every_check && let Some(kept) = views::kept::<Found>(views, KEPT) {
         return Ok(Found::clone(&kept));
     }
     let found = run_now(view, views, checks, until, call)?;
     if every_check && found.not_computed.is_empty() {
-        views.keep(view, KEPT, Arc::new(found.clone()));
+        views::keep(views, KEPT, Arc::new(found.clone()));
     }
     Ok(found)
 }
 
 fn run_now(
-    view: &View,
-    views: &Views,
+    view: &dyn Reader,
+    views: &dyn Kept,
     checks: &[&dyn Check],
     until: Until,
     call: &str,
@@ -104,7 +104,7 @@ fn run_now(
                 .push(entry(*check, call, why_stopped(), false));
             continue;
         }
-        if !applies(*check, view, views)? {
+        if !applies(*check, views)? {
             continue;
         }
         match check.run(&reading) {
@@ -128,13 +128,13 @@ fn run_now(
     Ok(found)
 }
 
-fn applies(check: &dyn Check, view: &View, views: &Views) -> Result<bool, ChecksError> {
+fn applies(check: &dyn Check, views: &dyn Kept) -> Result<bool, ChecksError> {
     let types = check.applies_when();
     if types.is_empty() {
         return Ok(true);
     }
     for t in types {
-        if views.count(view, Count::Records(t))? > 0 {
+        if views.count(Count::Records(t))? > 0 {
             return Ok(true);
         }
     }
@@ -167,7 +167,10 @@ pub struct Acknowledgement {
 }
 
 /// The accepted acknowledgement of the finding `id`, if one exists (reflow2's `gap_acknowledgement`).
-pub fn acknowledgement(view: &View, id: &str) -> Result<Option<Acknowledgement>, ChecksError> {
+pub fn acknowledgement(
+    view: &dyn Reader,
+    id: &str,
+) -> Result<Option<Acknowledgement>, ChecksError> {
     let decision_id = acknowledgement_id(id);
     let Some(decision) = view.record(names::record::DECISION, &decision_id)? else {
         return Ok(None);
@@ -198,7 +201,7 @@ pub struct SetApart {
 
 /// Set the acknowledged findings apart from the open ones, keeping the order of each.
 pub fn set_acknowledged_apart(
-    view: &View,
+    view: &dyn Reader,
     findings: Vec<Finding>,
 ) -> Result<SetApart, ChecksError> {
     let mut apart = SetApart::default();

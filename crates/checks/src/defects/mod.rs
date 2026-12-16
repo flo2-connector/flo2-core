@@ -28,9 +28,9 @@ mod structure;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use graph::{View, fnv1a};
+use graph::{Reader, fnv1a};
 use serde::Serialize;
-use views::Views;
+use views::Kept;
 
 use crate::check::{ChecksError, Reading};
 use crate::not_computed::NotComputed;
@@ -264,19 +264,19 @@ pub struct FoundDefects {
 /// Asked for every defect check, the set kept with the view is answered when there is one, and a run that finished
 /// is kept, as the gap checks' is (interface 6, section 8).
 pub fn run_defects(
-    view: &View,
-    views: &Views,
+    view: &dyn Reader,
+    views: &dyn Kept,
     checks: &[&dyn DefectCheck],
     until: Until,
     call: &str,
 ) -> Result<FoundDefects, ChecksError> {
     let every_check = std::ptr::eq(checks, ALL);
-    if every_check && let Some(kept) = views.kept::<FoundDefects>(view, KEPT) {
+    if every_check && let Some(kept) = views::kept::<FoundDefects>(views, KEPT) {
         return Ok(FoundDefects::clone(&kept));
     }
     let found = run_now(view, views, checks, until, call)?;
     if every_check && found.not_computed.is_empty() {
-        views.keep(view, KEPT, std::sync::Arc::new(found.clone()));
+        views::keep(views, KEPT, std::sync::Arc::new(found.clone()));
     }
     Ok(found)
 }
@@ -285,8 +285,8 @@ pub fn run_defects(
 const KEPT: &str = "checks: the defects of every defect check";
 
 fn run_now(
-    view: &View,
-    views: &Views,
+    view: &dyn Reader,
+    views: &dyn Kept,
     checks: &[&dyn DefectCheck],
     until: Until,
     call: &str,
@@ -346,7 +346,7 @@ fn entry(check: &dyn DefectCheck, call: &str, why: &str, started: bool) -> NotCo
 
 /// The defects no accepted acknowledgement covers, in their order (reflow2's `open_defects`): an acknowledgement is
 /// the decision `decision:ack:` and the defect's id, read as a finding's is.
-pub fn open(view: &View, defects: Vec<Defect>) -> Result<Vec<Defect>, ChecksError> {
+pub fn open(view: &dyn Reader, defects: Vec<Defect>) -> Result<Vec<Defect>, ChecksError> {
     let mut out = Vec::with_capacity(defects.len());
     for d in defects {
         if acknowledgement(view, &d.id)?.is_none() {

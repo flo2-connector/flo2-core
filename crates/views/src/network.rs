@@ -16,7 +16,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use graph::{Change, ChangeList, GraphError, Reader as _, View};
+use graph::{Change, ChangeList, GraphError, Reader, View};
 
 use crate::{Views, ViewsError};
 
@@ -72,8 +72,9 @@ impl Network {
     /// The whole network, from `view`: the records of each member type, then the links of each coupling type.
     /// One stream per type named, so the reads do not grow with the number of records. The design network is built
     /// here and kept (`Views::network`); a caller that needs a network of another definition builds it here on its
-    /// ask and keeps it no longer than its ask (`checks`' network of a design's parts, build 5 step 7).
-    pub fn build(view: &View, def: &NetworkDefinition) -> Result<Network, GraphError> {
+    /// ask and keeps it no longer than its ask (`checks`' network of a design's parts, build 5 step 7). Any reader
+    /// serves: a view, a batch, or a stand-in in a test.
+    pub fn build(view: &dyn Reader, def: &NetworkDefinition) -> Result<Network, GraphError> {
         // An id held by records of two member types is one record of the network, of the type named first.
         let mut members: BTreeMap<String, String> = BTreeMap::new();
         for record_type in &def.member_types {

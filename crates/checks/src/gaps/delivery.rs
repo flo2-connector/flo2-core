@@ -10,14 +10,14 @@
 
 use super::common::{checked_somewhere, into, out_of};
 use crate::check::ChecksError;
-use graph::View;
+use graph::Reader;
 use schema::names;
 
 /// How deep a split is followed before the answer is no (reflow2's bound of 64).
 const DEPTH: usize = 64;
 
 /// The requirements this one was split into, by id (reflow2's `decomposed_children`).
-pub(crate) fn decomposed_children(view: &View, id: &str) -> Result<Vec<String>, ChecksError> {
+pub(crate) fn decomposed_children(view: &dyn Reader, id: &str) -> Result<Vec<String>, ChecksError> {
     let mut kids: Vec<String> = into(view, id, names::link::DECOMPOSES)?
         .into_iter()
         .map(|l| l.from)
@@ -28,7 +28,7 @@ pub(crate) fn decomposed_children(view: &View, id: &str) -> Result<Vec<String>, 
 
 /// Whether the capability is built: a file realizes it, or a component it is allocated to (reflow2's
 /// `capability_is_realized`).
-pub(crate) fn capability_is_realized(view: &View, cap: &str) -> Result<bool, ChecksError> {
+pub(crate) fn capability_is_realized(view: &dyn Reader, cap: &str) -> Result<bool, ChecksError> {
     if !into(view, cap, names::link::REALIZES)?.is_empty() {
         return Ok(true);
     }
@@ -41,7 +41,7 @@ pub(crate) fn capability_is_realized(view: &View, cap: &str) -> Result<bool, Che
 }
 
 /// Whether the requirement is delivered (reflow2's `requirement_is_delivered`).
-pub(crate) fn requirement_is_delivered(view: &View, id: &str) -> Result<bool, ChecksError> {
+pub(crate) fn requirement_is_delivered(view: &dyn Reader, id: &str) -> Result<bool, ChecksError> {
     Ok(requirement_delivered_by(view, id)?.is_some())
 }
 
@@ -49,7 +49,7 @@ pub(crate) fn requirement_is_delivered(view: &View, id: &str) -> Result<bool, Ch
 /// with none, the requirements it was split into, all delivered; each in order of id (reflow2's
 /// `requirement_delivered_by`).
 pub(crate) fn requirement_delivered_by(
-    view: &View,
+    view: &dyn Reader,
     id: &str,
 ) -> Result<Option<Vec<String>>, ChecksError> {
     delivered_within(view, id, DEPTH)
@@ -57,7 +57,7 @@ pub(crate) fn requirement_delivered_by(
 
 /// reflow2's `requirement_delivered_by_within`.
 fn delivered_within(
-    view: &View,
+    view: &dyn Reader,
     id: &str,
     depth: usize,
 ) -> Result<Option<Vec<String>>, ChecksError> {

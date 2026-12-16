@@ -10,7 +10,7 @@
 use schema::names;
 use std::collections::BTreeSet;
 
-use graph::{Reader as _, View};
+use graph::Reader;
 
 use super::common::is_parked_idea;
 use super::structure::groups;
@@ -39,7 +39,7 @@ impl DefectCheck for UnthreadedCluster {
     fn run(&self, reading: &Reading<'_>) -> Result<Vec<Defect>, ChecksError> {
         let view = reading.view;
         let index = reading.shared.index(view)?;
-        let net = reading.views.network(view)?;
+        let net = reading.views.network()?;
         let total_nodes = index.len();
         let swept = net.len();
         let structure_declared = view
@@ -111,7 +111,7 @@ fn threading_link_types() -> Vec<&'static str> {
 
 /// Whether a containment link crosses from the island to the main body, either way.
 fn attached_by_containment(
-    view: &View,
+    view: &dyn Reader,
     island: &BTreeSet<&str>,
     body: &BTreeSet<&str>,
 ) -> Result<bool, ChecksError> {

@@ -72,7 +72,7 @@ impl Views {
 }
 
 /// Take a slot's lock. A build that panicked left the slot as it was, so a poisoned lock is still sound to use.
-fn lock<T>(slot: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(crate) fn lock<T>(slot: &Mutex<T>) -> MutexGuard<'_, T> {
     slot.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -103,6 +103,21 @@ impl ViewsState {
             .entry(name)
             .or_insert_with(|| Arc::clone(&result) as Arc<dyn Any + Send + Sync>);
         Arc::clone(there).downcast::<T>().unwrap_or(result)
+    }
+
+    /// What is kept under `name`, whatever its type.
+    pub(crate) fn kept_any(&self, name: &'static str) -> Option<Arc<dyn Any + Send + Sync>> {
+        lock(&self.kept).get(name).cloned()
+    }
+
+    /// Keep `result` under `name` unless something is kept there already; answers what is kept there now, whatever
+    /// its type.
+    pub(crate) fn keep_any(
+        &self,
+        name: &'static str,
+        result: Arc<dyn Any + Send + Sync>,
+    ) -> Arc<dyn Any + Send + Sync> {
+        Arc::clone(lock(&self.kept).entry(name).or_insert(result))
     }
 
     /// The withdrawn set as of `view`'s commit, built on the first ask.

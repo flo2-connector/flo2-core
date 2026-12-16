@@ -14,7 +14,7 @@
 use schema::names;
 use std::collections::{BTreeMap, VecDeque};
 
-use graph::{Link, Properties, Reader, Value, View};
+use graph::{Link, Properties, Reader, Value};
 use serde::Serialize;
 
 use crate::ChecksError;
@@ -107,7 +107,7 @@ fn number(p: &Properties, k: &str) -> Option<f64> {
 }
 
 /// Whether the input a link names moved since the output used it.
-fn input_moved(view: &View, l: &Link) -> Result<Option<OwedBecause>, ChecksError> {
+fn input_moved(view: &dyn Reader, l: &Link) -> Result<Option<OwedBecause>, ChecksError> {
     let input = text(&l.properties, "input").map(str::to_string);
     if let Some(q) = view.record(names::record::CONSTRAINT, &l.to)? {
         let used = number(&l.properties, "value_used");
@@ -144,7 +144,7 @@ fn input_moved(view: &View, l: &Link) -> Result<Option<OwedBecause>, ChecksError
 }
 
 /// The owed outputs and what rests on them (reflow2's `owed_computations`).
-pub(crate) fn owed_computations(view: &View) -> Result<OwedReport, ChecksError> {
+pub(crate) fn owed_computations(view: &dyn Reader) -> Result<OwedReport, ChecksError> {
     let inputs = input_links_by_output(view)?;
     if inputs.is_empty() {
         return Ok(OwedReport::default());
@@ -215,7 +215,7 @@ pub(crate) fn owed_computations(view: &View) -> Result<OwedReport, ChecksError> 
 }
 
 fn resting_on(
-    view: &View,
+    view: &dyn Reader,
     outputs: &BTreeMap<String, usize>,
     inputs: &BTreeMap<String, Vec<Link>>,
 ) -> Result<Vec<RestingOnStale>, ChecksError> {

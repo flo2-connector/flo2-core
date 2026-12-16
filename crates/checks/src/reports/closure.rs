@@ -20,9 +20,9 @@
 use schema::names;
 use std::collections::BTreeSet;
 
-use graph::{Reader as _, Record, Value, View};
+use graph::{Reader, Record, Value};
 use serde::Serialize;
-use views::Views;
+use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::budget::{self, Verdict};
@@ -162,7 +162,7 @@ fn is_review(id: &str) -> bool {
 }
 
 /// The report (reflow2's `closure_report`).
-pub fn closure_report(view: &View, views: &Views) -> Result<ClosureReport, ChecksError> {
+pub fn closure_report(view: &dyn Reader, views: &dyn Kept) -> Result<ClosureReport, ChecksError> {
     let mut projects = live_records(view, views, names::record::PROJECT)?;
     projects.sort_by(|a, b| a.id.cmp(&b.id));
     let mut project_id = projects.first().map(|p| p.id.clone());
@@ -201,8 +201,8 @@ pub fn closure_report(view: &View, views: &Views) -> Result<ClosureReport, Check
 
 /// One phase's reading against the declared criterion, or none (reflow2's `closure_reading`).
 fn reading(
-    view: &View,
-    views: &Views,
+    view: &dyn Reader,
+    views: &dyn Kept,
     phase: ClosurePhase,
     criterion: Option<&ClosureCriterion>,
 ) -> Result<ClosureReading, ChecksError> {
@@ -320,8 +320,8 @@ fn reading(
 
 /// The traceability leg (reflow2's `leg_traceability`).
 fn traceability(
-    view: &View,
-    views: &Views,
+    view: &dyn Reader,
+    views: &dyn Kept,
     phase: ClosurePhase,
 ) -> Result<ClosureLeg, ChecksError> {
     let mut reqs = live_records(view, views, names::record::REQUIREMENT)?;
@@ -385,8 +385,8 @@ fn traceability(
 /// into others is traced when every one of them is. One another design holds is traced there (reflow2's
 /// `design_trace_gap_within`).
 fn design_trace_gap(
-    view: &View,
-    views: &Views,
+    view: &dyn Reader,
+    views: &dyn Kept,
     requirement_id: &str,
     depth: usize,
 ) -> Result<Option<String>, ChecksError> {
@@ -404,7 +404,7 @@ fn design_trace_gap(
         .collect();
     caps.sort();
     for cap in &caps {
-        if views.is_withdrawn(view, cap)? {
+        if views.is_withdrawn(cap)? {
             continue;
         }
         let allocated = !out_of(view, cap, names::link::ALLOCATED_TO)?.is_empty();
@@ -442,7 +442,11 @@ fn design_trace_gap(
 }
 
 /// The budgets leg (reflow2's `leg_budgets`).
-fn budgets(view: &View, views: &Views, phase: ClosurePhase) -> Result<ClosureLeg, ChecksError> {
+fn budgets(
+    view: &dyn Reader,
+    views: &dyn Kept,
+    phase: ClosurePhase,
+) -> Result<ClosureLeg, ChecksError> {
     let mut cons = live_records(view, views, names::record::CONSTRAINT)?;
     cons.sort_by(|a, b| a.id.cmp(&b.id));
     let (mut swept, mut closed, mut with_margin) = (0usize, 0usize, 0usize);
@@ -476,7 +480,7 @@ fn budgets(view: &View, views: &Views, phase: ClosurePhase) -> Result<ClosureLeg
 
 /// Whether one budget closes for the phase, and why not.
 fn budget_closes(
-    view: &View,
+    view: &dyn Reader,
     c: &Record,
     margin: Option<f64>,
     phase: ClosurePhase,
@@ -566,7 +570,7 @@ fn budget_closes(
 }
 
 /// The seams leg (reflow2's `leg_seams`).
-fn seams(view: &View, phase: ClosurePhase) -> Result<ClosureLeg, ChecksError> {
+fn seams(view: &dyn Reader, phase: ClosurePhase) -> Result<ClosureLeg, ChecksError> {
     let (couplings, declared) = seam_sets(view)?;
     let covered = couplings.intersection(&declared).count();
     let worst = couplings
@@ -586,7 +590,11 @@ fn seams(view: &View, phase: ClosurePhase) -> Result<ClosureLeg, ChecksError> {
 }
 
 /// The decisions leg (reflow2's `leg_decisions`).
-fn decisions(view: &View, views: &Views, phase: ClosurePhase) -> Result<ClosureLeg, ChecksError> {
+fn decisions(
+    view: &dyn Reader,
+    views: &dyn Kept,
+    phase: ClosurePhase,
+) -> Result<ClosureLeg, ChecksError> {
     let mut epochs = live_records(view, views, names::record::DESIGN_EPOCH)?;
     epochs.sort_by(|a, b| a.id.cmp(&b.id));
     let mut items: BTreeSet<String> = BTreeSet::new();
@@ -642,7 +650,11 @@ fn decisions(view: &View, views: &Views, phase: ClosurePhase) -> Result<ClosureL
 }
 
 /// The provenance leg (reflow2's `leg_provenance`).
-fn provenance(view: &View, views: &Views, phase: ClosurePhase) -> Result<ClosureLeg, ChecksError> {
+fn provenance(
+    view: &dyn Reader,
+    views: &dyn Kept,
+    phase: ClosurePhase,
+) -> Result<ClosureLeg, ChecksError> {
     let s = sweep(view, views)?;
     let worst = s.unsourced.first().map(|(id, what)| ClosureHole {
         leg: "provenance".into(),

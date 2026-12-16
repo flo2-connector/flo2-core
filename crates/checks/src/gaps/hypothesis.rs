@@ -9,7 +9,7 @@
 use schema::names;
 use std::collections::BTreeMap;
 
-use graph::{Properties, Reader, Value, View};
+use graph::{Properties, Reader, Value};
 use serde_json::Value as Json;
 
 use super::common::{into, text};
@@ -134,7 +134,7 @@ fn quoted(v: &Option<String>) -> String {
 }
 
 /// The recorded changes to a record, each with its date when it has one, in order of their ids.
-fn changes_to(view: &View, id: &str) -> Result<Vec<(String, Option<String>)>, ChecksError> {
+fn changes_to(view: &dyn Reader, id: &str) -> Result<Vec<(String, Option<String>)>, ChecksError> {
     let mut out = Vec::new();
     for l in into(view, id, names::link::CHANGED)? {
         let Some(ce) = view.record(names::record::CHANGE_EVENT, &l.from)? else {
@@ -152,7 +152,7 @@ fn changes_to(view: &View, id: &str) -> Result<Vec<(String, Option<String>)>, Ch
 /// Each criterion of test `id` that differs from its lock (reflow2's `criteria_changes`, without the criteria not
 /// locked). A test with no lock, or one that does not read as JSON, has none.
 pub fn criteria_changes(
-    view: &View,
+    view: &dyn Reader,
     id: &str,
     properties: &Properties,
 ) -> Result<Vec<CriterionChange>, ChecksError> {

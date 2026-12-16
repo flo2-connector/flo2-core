@@ -10,7 +10,7 @@
 use schema::names;
 use std::collections::BTreeSet;
 
-use graph::{Reader, Value, View};
+use graph::{Reader, Value};
 use serde::Serialize;
 
 use super::walk::Types;
@@ -117,7 +117,7 @@ fn silent(note: String, no_prior_state: bool) -> EdgeProseReport {
 }
 
 /// The links touching `id` whose note still uses words the record has dropped since its latest snapshot.
-pub fn stale_edge_evidence(view: &View, id: &str) -> Result<EdgeProseReport, ChecksError> {
+pub fn stale_edge_evidence(view: &dyn Reader, id: &str) -> Result<EdgeProseReport, ChecksError> {
     let mut types = Types::new(view);
     let Some(record_type) = types.of(id)? else {
         return Ok(silent(

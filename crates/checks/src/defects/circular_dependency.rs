@@ -10,7 +10,7 @@
 use schema::names;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 
-use graph::View;
+use graph::Reader;
 
 use super::common::links_from_held;
 use super::single_point_of_failure::is_a_foundation;
@@ -104,7 +104,7 @@ struct Dependencies {
 }
 
 fn dependencies(
-    view: &View,
+    view: &dyn Reader,
     index: &BTreeMap<String, String>,
 ) -> Result<Dependencies, ChecksError> {
     let mut pairs: BTreeSet<(String, String)> = BTreeSet::new();
@@ -139,7 +139,7 @@ fn dependencies(
 
 /// Every loop, sorted: each record that depends on itself, and one cycle of each group of two or more that reach
 /// each other (reflow2's `circular_dependencies`).
-fn loops(view: &View, index: &BTreeMap<String, String>) -> Result<Vec<Loop>, ChecksError> {
+fn loops(view: &dyn Reader, index: &BTreeMap<String, String>) -> Result<Vec<Loop>, ChecksError> {
     let deps = dependencies(view, index)?;
     if deps.pairs.is_empty() {
         return Ok(Vec::new());

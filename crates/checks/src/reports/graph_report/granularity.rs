@@ -8,7 +8,7 @@
 use schema::names;
 use std::collections::{BTreeMap, BTreeSet};
 
-use graph::{Reader as _, View};
+use graph::Reader;
 use serde::Serialize;
 
 use crate::ChecksError;
@@ -69,7 +69,7 @@ fn median(sorted: &[usize]) -> f64 {
 }
 
 /// The granularity reading (reflow2's `granularity_report`).
-pub(crate) fn granularity(view: &View) -> Result<Granularity, ChecksError> {
+pub(crate) fn granularity(view: &dyn Reader) -> Result<Granularity, ChecksError> {
     let mut capability_ids: BTreeSet<String> = BTreeSet::new();
     for cap in view.records_of_type(names::record::CAPABILITY)? {
         capability_ids.insert(cap?.id);

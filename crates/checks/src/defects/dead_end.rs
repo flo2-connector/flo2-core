@@ -4,7 +4,6 @@
 //!
 //! Drawn from reflow2 0.105.0's `heal.rs` (`detect_structural_defects`, its dead-end rule), with its words.
 
-use graph::Reader as _;
 use schema::names;
 
 use super::{Category, Defect, DefectCheck, Severity};
@@ -30,7 +29,7 @@ impl DefectCheck for DeadEnd {
 
     fn run(&self, reading: &Reading<'_>) -> Result<Vec<Defect>, ChecksError> {
         let view = reading.view;
-        let net = reading.views.network(view)?;
+        let net = reading.views.network()?;
         let mut found = Vec::new();
         for i in 0..net.len() {
             if net.record_type(i) != names::record::COMPONENT || !net.neighbours(i).is_empty() {

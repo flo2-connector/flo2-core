@@ -13,7 +13,7 @@ use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
-use graph::{Reader, Record, View};
+use graph::{Reader, Record};
 use kinds::artifact::is_built_status;
 use schema::names;
 
@@ -23,7 +23,7 @@ pub(crate) struct DecisionOvertakenByPromotion;
 
 /// Whether a finding has arrived: closed, answered by a change or an accepted decision, or led on to a decision, a
 /// change or a requirement (reflow2's `finding_arrival`).
-fn finding_arrived(view: &View, fact: &Record) -> Result<bool, ChecksError> {
+fn finding_arrived(view: &dyn Reader, fact: &Record) -> Result<bool, ChecksError> {
     if finding_is_closed(view, fact)? {
         return Ok(true);
     }
@@ -58,7 +58,7 @@ fn finding_arrived(view: &View, fact: &Record) -> Result<bool, ChecksError> {
 }
 
 /// Whether the record of type `ty` has arrived on its own type's terms (reflow2's `arrival`, as a yes or no).
-fn has_arrived(view: &View, ty: &str, n: &Record) -> Result<bool, ChecksError> {
+fn has_arrived(view: &dyn Reader, ty: &str, n: &Record) -> Result<bool, ChecksError> {
     let status = text(&n.properties, "status");
     Ok(match ty {
         names::record::DECISION => status == Some("accepted"),
@@ -79,7 +79,7 @@ fn has_arrived(view: &View, ty: &str, n: &Record) -> Result<bool, ChecksError> {
 
 /// Whether what an idea became has landed: it has arrived, or it is a requirement accepted (reflow2's
 /// `promotion_has_landed`).
-fn promotion_has_landed(view: &View, ty: &str, n: &Record) -> Result<bool, ChecksError> {
+fn promotion_has_landed(view: &dyn Reader, ty: &str, n: &Record) -> Result<bool, ChecksError> {
     if has_arrived(view, ty, n)? {
         return Ok(true);
     }
@@ -90,8 +90,8 @@ fn promotion_has_landed(view: &View, ty: &str, n: &Record) -> Result<bool, Check
 /// that has arrived, by id and name, in order of id (reflow2's `ideas_whose_promotion_landed`).
 #[allow(clippy::type_complexity)]
 pub(crate) fn ideas_whose_promotion_landed(
-    view: &View,
-    views: &views::Views,
+    view: &dyn Reader,
+    views: &dyn views::Kept,
 ) -> Result<(usize, Vec<(Record, Vec<(String, String)>)>), ChecksError> {
     let mut proposed = 0usize;
     let mut open: Vec<(Record, Vec<(String, String)>)> = Vec::new();
@@ -108,7 +108,7 @@ pub(crate) fn ideas_whose_promotion_landed(
             let Some(ty) = type_of(view, &l.to)? else {
                 continue;
             };
-            if views.is_withdrawn(view, &l.to)? {
+            if views.is_withdrawn(&l.to)? {
                 continue;
             }
             let Some(target) = view.record(&ty, &l.to)? else {

@@ -14,7 +14,7 @@
 use schema::names;
 use std::collections::{BTreeMap, HashMap};
 
-use graph::{Properties, Reader, Value, View};
+use graph::{Properties, Reader, Value};
 
 use crate::ChecksError;
 use crate::gaps::common::{into, out_of};
@@ -60,7 +60,7 @@ fn location_path(location: &str) -> &str {
 }
 
 /// Every Artifact by its location.
-pub(crate) fn artifacts_by_location(view: &View) -> Result<ByLocation, ChecksError> {
+pub(crate) fn artifacts_by_location(view: &dyn Reader) -> Result<ByLocation, ChecksError> {
     let mut index: ByLocation = HashMap::new();
     for a in view.records_of_type(names::record::ARTIFACT)? {
         let a = a?;
@@ -72,7 +72,7 @@ pub(crate) fn artifacts_by_location(view: &View) -> Result<ByLocation, ChecksErr
 }
 
 fn records_of_check(
-    view: &View,
+    view: &dyn Reader,
     check_id: &str,
     check: &Properties,
     by_location: &mut Option<ByLocation>,
@@ -123,7 +123,7 @@ fn records_of_check(
     Ok(out)
 }
 
-fn record_has_drifted(view: &View, artifact_id: &str) -> Result<bool, ChecksError> {
+fn record_has_drifted(view: &dyn Reader, artifact_id: &str) -> Result<bool, ChecksError> {
     for l in into(view, artifact_id, names::link::DEPENDS_ON)? {
         let Some(d) = view.record(names::record::DRIFT_EVENT, &l.from)? else {
             continue;
@@ -155,7 +155,7 @@ fn check_is_computed(props: &Properties, records: &[CheckRecord]) -> bool {
 /// Whether a check is computed and has a kept record. `by_location` holds the Artifacts by their location once a
 /// check with no Artifact id in its location has asked for them, so they are read once for a call.
 pub(crate) fn computed_with_a_kept_record(
-    view: &View,
+    view: &dyn Reader,
     check_id: &str,
     props: &Properties,
     by_location: &mut Option<ByLocation>,

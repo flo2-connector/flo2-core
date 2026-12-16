@@ -5,7 +5,7 @@
 //! Drawn from reflow2 0.105.0's `heal.rs` (`all_defects`, its untriaged-report rule, and
 //! `governed_by_a_methodology_rule`), with its words.
 
-use graph::{Reader as _, View};
+use graph::Reader;
 use schema::names;
 
 use super::{Category, Defect, DefectCheck, Severity};
@@ -69,7 +69,7 @@ impl DefectCheck for UntriagedReport {
 }
 
 /// Whether the record is governed by a design rule whose category is `methodology`.
-fn governed_by_a_methodology_rule(view: &View, id: &str) -> Result<bool, ChecksError> {
+fn governed_by_a_methodology_rule(view: &dyn Reader, id: &str) -> Result<bool, ChecksError> {
     for l in out_of(view, id, names::link::GOVERNED_BY)? {
         if let Some(rule) = view.record(names::record::DESIGN_RULE, &l.to)?
             && text(&rule.properties, "category") == Some("methodology")

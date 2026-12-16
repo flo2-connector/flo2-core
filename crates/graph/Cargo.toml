@@ -23,6 +23,10 @@ sha2 = "0.11.3"
 # The checks counted at the store run against RocksDB as well as the in-memory store (detailed design 3, section
 # 8): `cargo test -p graph --features rocksdb`. Off by default, as it is in `store`.
 rocksdb = ["store/rocksdb"]
+# The stand-in reader (`graph::stand_in`): a design held in memory that answers the read asks with no store and no
+# schema, for the tests of a module that reads through `graph::Reader`. Off by default: a module names it under its
+# `[dev-dependencies]` and nowhere else, so no program is built with it.
+stand-in = []
 
 [lints]
 workspace = true

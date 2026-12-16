@@ -41,7 +41,10 @@ fn sourced(properties: &graph::Properties, key: &str) -> bool {
 
 /// The one sweep behind the two findings and `closure_report`'s provenance leg (reflow2's
 /// `quantity_provenance_sweep`).
-pub(crate) fn sweep(view: &graph::View, views: &views::Views) -> Result<Sweep, ChecksError> {
+pub(crate) fn sweep(
+    view: &dyn graph::Reader,
+    views: &dyn views::Kept,
+) -> Result<Sweep, ChecksError> {
     let mut s = Sweep::default();
     let mut checks_seen = BTreeSet::new();
     for c in live_records(view, views, names::record::CONSTRAINT)? {

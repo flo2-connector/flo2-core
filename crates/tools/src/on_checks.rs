@@ -34,7 +34,13 @@ pub fn findings(view: &View, views: &Views) -> Result<Findings, checks::ChecksEr
     let Found {
         findings,
         not_computed,
-    } = run_checks(view, views, checks::gaps::ALL, Until::none(), "detect_gaps")?;
+    } = run_checks(
+        view,
+        &views.of(view),
+        checks::gaps::ALL,
+        Until::none(),
+        "detect_gaps",
+    )?;
     let apart = set_acknowledged_apart(view, findings)?;
     Ok(Findings {
         open: apart.open,

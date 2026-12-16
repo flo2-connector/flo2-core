@@ -89,7 +89,7 @@ impl Breach {
 }
 
 /// Everything recorded broken and not closed, most recently recorded first (reflow2's `breaches_not_closed`).
-fn breaches(view: &graph::View, views: &views::Views) -> Result<Vec<Breach>, ChecksError> {
+fn breaches(view: &dyn graph::Reader, views: &dyn views::Kept) -> Result<Vec<Breach>, ChecksError> {
     let mut out = Vec::new();
     for fact in live_records(view, views, names::record::TEMPORAL_FACT)? {
         let prop = |k: &str| text(&fact.properties, k).map(str::to_string);
@@ -233,8 +233,8 @@ pub struct OpenBreach {
 /// Every breach not closed and not ruled on, its `open_breach` finding unacknowledged, most recently recorded first
 /// (reflow2's `open_breaches`).
 pub fn open_breaches(
-    view: &graph::View,
-    views: &views::Views,
+    view: &dyn graph::Reader,
+    views: &dyn views::Kept,
 ) -> Result<Vec<OpenBreach>, ChecksError> {
     let mut out = Vec::new();
     for b in breaches(view, views)? {

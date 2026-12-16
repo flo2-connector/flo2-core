@@ -7,7 +7,7 @@
 //! pointer to `add_component` was said otherwise until that tool was served, and is reflow2's again since build 5
 //! step 16 (interface 10, rule 7 and section 8).
 
-use graph::{Reader, Record, View};
+use graph::{Reader, Record};
 use kinds::artifact::{BuildState, component_build, is_built_status};
 use schema::names;
 
@@ -41,10 +41,10 @@ fn direct_build_evidence(
     reading: &Reading<'_>,
     id: &str,
 ) -> Result<(Vec<String>, Vec<String>), ChecksError> {
-    let (view, views): (&View, _) = (reading.view, reading.views);
+    let (view, views): (&dyn Reader, _) = (reading.view, reading.views);
     let mut built_by = Vec::new();
     for l in into(view, id, names::link::REALIZES)? {
-        if views.is_withdrawn(view, &l.from)? {
+        if views.is_withdrawn(&l.from)? {
             continue;
         }
         if view
@@ -56,7 +56,7 @@ fn direct_build_evidence(
     }
     let mut checked_by = Vec::new();
     for l in into(view, id, names::link::VERIFIES)? {
-        if views.is_withdrawn(view, &l.from)? {
+        if views.is_withdrawn(&l.from)? {
             continue;
         }
         if view

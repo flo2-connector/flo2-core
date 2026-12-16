@@ -6,7 +6,6 @@
 //! pointer to the establish-taxonomy skill, which flo2-core does not keep and which is left out (interface 10,
 //! rule 7 and section 8).
 
-use graph::Reader;
 use schema::names;
 
 use super::common::{out_of, text};

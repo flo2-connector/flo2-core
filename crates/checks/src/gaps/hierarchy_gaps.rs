@@ -15,7 +15,6 @@ use crate::check::{Check, ChecksError, Ran, Reading};
 use crate::finding::{Finding, Scope, finding_id};
 use crate::names::FindingName;
 use crate::shared::SharedResult;
-use graph::Reader;
 use kinds::typed_links::spine::{DEFAULT_RUNGS, ladder};
 
 /// The hierarchy check.
@@ -51,7 +50,7 @@ fn severity_and_title(name: FindingName) -> (f64, &'static str) {
 }
 
 /// reflow2's `hierarchy_issues`, sorted by kind and then by the parts named.
-fn issues(view: &graph::View) -> Result<Vec<Issue>, ChecksError> {
+fn issues(view: &dyn graph::Reader) -> Result<Vec<Issue>, ChecksError> {
     let mut levels: BTreeMap<String, String> = BTreeMap::new();
     for c in view.records_of_type(names::record::COMPONENT)? {
         let c = c?;

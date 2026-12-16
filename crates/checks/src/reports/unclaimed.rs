@@ -10,7 +10,7 @@
 use schema::names;
 use std::collections::{BTreeMap, BTreeSet};
 
-use graph::{Reader, Record, View};
+use graph::{Reader, Record};
 use serde::Serialize;
 
 use crate::ChecksError;
@@ -42,7 +42,7 @@ pub struct UnclaimedFindings {
 
 /// The open, unclaimed findings near the changes `change_event_ids` (reflow2's `unclaimed_findings_near`).
 pub fn unclaimed_findings_near(
-    view: &View,
+    view: &dyn Reader,
     change_event_ids: &[&str],
 ) -> Result<UnclaimedFindings, ChecksError> {
     let mut unknown_events = Vec::new();

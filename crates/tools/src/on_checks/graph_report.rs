@@ -53,7 +53,7 @@ pub(crate) fn graph_report(given: &Given<'_>, view: &graph::View) -> Answer {
             if include_verifications || include_open_increments || given.budget_chars.is_some() {
                 return Answer::BadArguments(MARKDOWN_ALONE.to_string());
             }
-            return match report_of(view, given.views) {
+            return match report_of(view, &given.views.of(view)) {
                 Ok(r) => Answer::Reply(Reply::Prose(markdown(&r))),
                 Err(e) => failed(e),
             };
@@ -64,7 +64,7 @@ pub(crate) fn graph_report(given: &Given<'_>, view: &graph::View) -> Answer {
             ));
         }
     }
-    let report: GraphReport = match report_of(view, given.views) {
+    let report: GraphReport = match report_of(view, &given.views.of(view)) {
         Ok(r) => r,
         Err(e) => return failed(e),
     };

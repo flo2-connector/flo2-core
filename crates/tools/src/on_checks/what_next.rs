@@ -16,7 +16,7 @@ pub(crate) fn what_next(given: &Given<'_>, view: &graph::View) -> Answer {
         .get("limit")
         .and_then(Value::as_u64)
         .map_or(DEFAULT_LIMIT, |n| usize::try_from(n).unwrap_or(usize::MAX));
-    match bands(view, given.views, limit) {
+    match bands(view, &given.views.of(view), limit) {
         Ok(w) => match serde_json::to_value(&w) {
             Ok(v) => Answer::data(v),
             Err(e) => Answer::Failure(e.to_string()),

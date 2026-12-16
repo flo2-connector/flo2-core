@@ -4,7 +4,6 @@
 //!
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_unmotivated_capabilities`), with its words and severities.
 
-use graph::Reader;
 use schema::names;
 
 use super::common::{deferred_subjects, name_of, text};
@@ -39,7 +38,7 @@ impl Check for UnmotivatedCapabilities {
         let deferred = deferred_subjects(view)?;
         let mut found = Vec::new();
         for cap in live_records(view, views, names::record::CAPABILITY)? {
-            if views.is_withdrawn(view, &cap.id)? || deferred.contains(&cap.id) {
+            if views.is_withdrawn(&cap.id)? || deferred.contains(&cap.id) {
                 continue;
             }
             if view

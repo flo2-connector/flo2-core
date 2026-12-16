@@ -9,7 +9,7 @@
 
 use std::collections::BTreeMap;
 
-use graph::{Change, ChangeList, GraphError, Reader as _, View};
+use graph::{Change, ChangeList, GraphError, Reader, View};
 
 use crate::{Views, ViewsError};
 
@@ -38,8 +38,17 @@ impl Counts {
         }
     }
 
+    /// Hold `n` as the count of `which`, as if it had been counted: how the stand-in is given a count to answer.
+    #[cfg(feature = "stand-in")]
+    pub(crate) fn hold(&mut self, which: Count<'_>, n: u64) {
+        match which {
+            Count::Records(t) => self.records.insert(t.to_string(), n),
+            Count::Links(t) => self.links.insert(t.to_string(), n),
+        };
+    }
+
     /// Count `which` from `view`, and hold it.
-    pub(crate) fn build(&mut self, view: &View, which: Count<'_>) -> Result<u64, GraphError> {
+    pub(crate) fn build(&mut self, view: &dyn Reader, which: Count<'_>) -> Result<u64, GraphError> {
         let n = match which {
             Count::Records(t) => view.count_records(Some(t))?,
             Count::Links(t) => {

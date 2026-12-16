@@ -32,6 +32,13 @@ report is a named set of checks, or a unit of its own.
 It provides interface 6. It uses `graph` (a read view), `views` (derived results), `schema` and `kinds` (what a
 kind says about one of its records, and the three writes of section 3).
 
+**How `checks` reads (added 2026-12-16).** Every function of `checks` that reads takes the read asks of `graph` as a
+trait (`&dyn graph::Reader`) and the kept results of the same view as a trait (`&dyn views::Kept`, interface 14,
+section 2). None names the view type or `views`' own handle. What a check is handed (`Reading`) holds the two, with
+the shared results of its run. A handler in `tools` hands over its view and `views.of(view)`. Whether the call was
+stopped is asked of the reader. A finding set is kept through the kept results' slot for a result its user keeps, so
+it is kept with the view as before.
+
 ## 2. Its parts
 
 One crate, `checks`.
@@ -607,6 +614,12 @@ Its own tests:
 - a reply cut for size still carries the whole count and the count by source;
 - each check's read count at 1,000 and 10,000 records, held to its limit (`crates/tools/tests/reads_of_the_checks.rs`,
   build 5, step 11);
+- every gap check, every defect check and `propagate_from`'s report run on the stand-ins `graph` and `views` ship
+  for tests, with no store and no open design (`crates/checks/tests/runs_on_stand_ins.rs`, added 2026-12-16): three
+  gap checks find what a made-up design holds and nothing where nothing is missing; a read that fails fails the run
+  in the store's words; a reader stopped before the run starts no check, and one stopped part-way loses the check it
+  stopped and those after it; a run that finished is kept and read nothing the second time; the defect checks fail
+  without a network and run with one; and the blast radius carries each record's centrality;
 - the sources of `checks` name no file, session or other design (read from the crate).
 
 ## 9. Changes this asks of interface documents

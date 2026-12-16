@@ -25,7 +25,8 @@ It provides interfaces 3, 4 and 5. It uses interfaces 1 and 2.
 
 ## 2. Its parts
 
-One crate, `graph`, with no optional parts.
+One crate, `graph`, with one optional part, built for tests only: the stand-in reader (`stand_in.rs`, behind the
+`stand-in` feature; added 2026-12-16).
 
 | File | Holds |
 |---|---|
@@ -40,6 +41,7 @@ One crate, `graph`, with no optional parts.
 | `changes.rs` | building the list of changes, keeping it, and telling the consumers (interface 5) |
 | `clean.rs` | the cleaning of hidden instructions out of incoming text, offered with the batch |
 | `hash.rs` | a record's content hash (choice G8), and the 8-byte hash of an id (choice G1) |
+| `stand_in.rs` | with the `stand-in` feature only: a design held in memory that answers the read asks with no store and no schema, for the tests of a module that reads through the trait (section 3, "Reading"; added 2026-12-16) |
 
 The public types:
 
@@ -155,6 +157,14 @@ Every read ask of interface 3 is a few gets or one prefix scan, from the view's 
 
 The read counter counts each ask by kind. The stop signal is a flag shared with every stream of the view; a
 stream checks it on each pull.
+
+**The read asks as a trait, and the stand-in (added 2026-12-16).** The asks above are the trait `Reader`, which a
+view and a batch answer. Whether the stop signal is raised is one of them: a view answers its signal, and anything
+that has none answers "no", which is the trait's own answer and a batch's. A reader can be printed (`Debug`), so a
+type that holds `&dyn Reader` can be. `stand_in.rs` is built only with the `stand-in` feature, which a module turns
+on under its `[dev-dependencies]`: `StandInReader` holds records, links and stamps in two sorted maps and answers
+every ask from them, with a read counter, a stop signal, and a list of the reads it was told to fail. It uses no
+store, no key layout and no schema. Interface 3, section 3, says what it does not do.
 
 A view learns, at its first read of each key space, whether its store view holds any key there (one key read at
 most, once), and answers every later read of a space that holds nothing without asking the store; a batch over the
@@ -380,7 +390,10 @@ store, and the ones that count reads at the store run against RocksDB as well. I
   spaces hold nothing (the cause of the import found slower than reflow2's on 2026-12-06);
 - the content hash equals reflow2 0.105.0's for every record of a sample design (G8);
 - a view held across a commit that deletes a range of `changes` still reads them (with `store`'s C4 check);
-- opening a design written by a newer schema version is refused, and by an older one is not (G4).
+- opening a design written by a newer schema version is refused, and by an older one is not (G4);
+- with the `stand-in` feature: the stand-in reader answers each read ask from what it was given, counts each ask by
+  kind, fails the read it was told to fail and no other, and once stopped (before any read, or from the n-th ask)
+  ends every stream as "stopped" while one record still answers (added 2026-12-16).
 
 ## 9. Changes this asks of interface documents
 

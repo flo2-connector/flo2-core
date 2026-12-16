@@ -12,9 +12,9 @@
 use schema::names;
 use std::collections::BTreeSet;
 
-use graph::View;
+use graph::Reader;
 use serde::Serialize;
-use views::Views;
+use views::Kept;
 
 use crate::ChecksError;
 use crate::gaps::common::{into, out_of, record_by_id, text};
@@ -82,8 +82,8 @@ pub struct AskedRecord {
 /// The ids of the open findings: every finding the gap checks raise that no accepted acknowledgement answers
 /// (reflow2's `detect_gaps`).
 pub(crate) fn open_finding_ids(
-    view: &View,
-    views: &Views,
+    view: &dyn Reader,
+    views: &dyn Kept,
 ) -> Result<BTreeSet<String>, ChecksError> {
     let found = run_checks(view, views, crate::gaps::ALL, Until::none(), "detect_gaps")?;
     let apart = set_acknowledged_apart(view, found.findings)?;
@@ -93,8 +93,8 @@ pub(crate) fn open_finding_ids(
 /// The open questions, or those put to `asked_of` (reflow2's `open_questions_for`). The caller has checked that
 /// `asked_of` names a contributor.
 pub fn open_questions_for(
-    view: &View,
-    views: &Views,
+    view: &dyn Reader,
+    views: &dyn Kept,
     asked_of: Option<&str>,
 ) -> Result<Vec<AskedRecord>, ChecksError> {
     let still_open = open_finding_ids(view, views)?;
@@ -104,8 +104,8 @@ pub fn open_questions_for(
 /// The open questions, given which findings are still open (reflow2's `open_questions_among`): in order of id, or,
 /// for one addressee, as the batch they travel in (batch, then number, then id; a question in no batch last).
 pub(crate) fn open_questions_among(
-    view: &View,
-    views: &Views,
+    view: &dyn Reader,
+    views: &dyn Kept,
     still_open: &BTreeSet<String>,
     asked_of: Option<&str>,
 ) -> Result<Vec<AskedRecord>, ChecksError> {

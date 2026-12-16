@@ -11,6 +11,8 @@
 //! - [`Batch`]: the writes made so far over a view; committed whole into a [`Receipt`] with its [`ChangeList`], or
 //!   discarded.
 //! - [`Rule`]: what a kind registers, run at the points of interface 4. `graph` holds no rule about any one kind.
+//! - `stand_in::StandInReader`, with the `stand-in` feature only: a design held in memory that answers [`Reader`]
+//!   with no store and no schema, for the tests of a module that reads through the trait.
 //!
 //! ```
 //! use graph::{Design, Expect, Reader, WriterFacts, props};
@@ -43,6 +45,10 @@ mod layout;
 mod open;
 mod rules;
 mod stamps;
+/// A stand-in for a read view, for the tests of a module that reads through [`Reader`]. Built only with the
+/// `stand-in` feature.
+#[cfg(feature = "stand-in")]
+pub mod stand_in;
 mod view;
 
 use std::fmt;
