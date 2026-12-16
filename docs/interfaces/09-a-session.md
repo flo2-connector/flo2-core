@@ -3,7 +3,10 @@
 **Status: proposed on 2026-12-02. On that day the owner agreed the points listed as decided in section 7; the rest
 is not agreed yet.** It is one of the interface documents that section 4 of the [module list](../modules.md) calls
 for. It says what `host` tells `callpath` about the caller and the connection, once per connection and once per
-call. No code exists.
+call.
+
+**Built:** `callpath` holds code, since build 1 of 8. More of this document comes in builds 6 and 7 of 8: the hints,
+and two sessions sharing one design on one machine (build 6); a session whose caller the gateway names (build 7).
 
 It is built on [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for
 this document, and on interfaces [4 (a kind's rules)](04-a-kinds-rules.md), [7 (a tool)](07-a-tool.md),

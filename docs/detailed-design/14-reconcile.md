@@ -8,6 +8,8 @@ how `reconcile` keeps [interface 17 (the design compared with what the outside r
 on top of `graph` as its detailed design ([3](03-graph.md)) was agreed. The crate holds the module's read ask and
 the three comparisons: of the registered files, of a test run and of a list of paths (section 3, "As built").
 
+**Built:** `reconcile` holds code, since build 5 of 8.
+
 It is built on interface 17; on interfaces [3 (read view and write batch)](../interfaces/03-read-view-and-write-batch.md),
 [7 (a tool)](../interfaces/07-a-tool.md) and [13 (what a kind offers)](../interfaces/13-what-a-kind-offers.md); on the
 `reconcile` entry of the [module list](../modules.md); on detailed designs [3 (`graph`)](03-graph.md),

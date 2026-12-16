@@ -2,8 +2,9 @@
 
 **Status: agreed by the owner on 2026-12-05** ("I agree with all 6", to every recommendation of section 4 and the
 change of section 9). It is the second of the thirteen detailed designs
-([the order](README.md)). It says how `schema` keeps [interface 2 (schema)](../interfaces/02-schema.md). No code
-exists.
+([the order](README.md)). It says how `schema` keeps [interface 2 (schema)](../interfaces/02-schema.md).
+
+**Built:** `schema` holds code, since build 1 of 8.
 
 It is built on interface 2; on the `schema` entry of the [module list](../modules.md); and on reflow2 0.105.0's
 `foundation/core/schema.rs` and `value.rs`, its `src/schema.rs` (which builds the schema in), `nodes.rs` (type names

@@ -2,8 +2,10 @@
 
 **Status: agreed by the owner on 2026-12-04** ("Yes to all", to every recommendation of section 4 and both
 changes of section 9). It is the first of the thirteen detailed designs
-([the order](README.md)). It says how `store` keeps [interface 1 (storage)](../interfaces/01-storage.md). No code
-exists.
+([the order](README.md)). It says how `store` keeps [interface 1 (storage)](../interfaces/01-storage.md).
+
+**Built:** `store` holds code, since build 1 of 8. More of this document comes in build 8 of 8: the numbers set from
+the 100-at-once run (choices C3 and C6).
 
 It is built on interface 1; on the `store` entry of the [module list](../modules.md); on reflow2 0.105.0's
 `foundation/store/` (read as source, `backend.rs`, `keys.rs`, `cache.rs`); and on what reflow2's own design has

@@ -3,7 +3,10 @@
 **Status: proposed on 2026-12-02. On that day the owner agreed the points listed as decided in section 9; the rest
 is not agreed yet.** It is one of the three outward interface documents that section 4 of the
 [module list](../modules.md) calls for. It says what flo2.io's gateway sends flo2-core with a call, what flo2-core
-takes on trust from it, and what it answers. No code exists.
+takes on trust from it, and what it answers.
+
+**Built:** `host` holds code, since build 1 of 8. More of this document comes in build 7 of 8: all that the gateway
+sends; so far `host` runs on a person's own machine only.
 
 It is built on the requirement that flo2-core runs hosted behind flo2.io, on
 [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for this document,

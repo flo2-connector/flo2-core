@@ -4,7 +4,9 @@
 new: each line is taken from the document it cites and is as agreed, or as little agreed, as it is there.** It is
 one of the four interface documents added to section 4 of the [module list](../modules.md) when a count showed
 that sixteen allowed uses between modules had no document. It says what the modules that may use `views` ask of
-it. No code exists.
+it.
+
+**Built:** `views` holds code, since build 1 of 8.
 
 It is built on interfaces [3 (read view and write batch)](03-read-view-and-write-batch.md),
 [4 (a kind's rules)](04-a-kinds-rules.md), [5 (list of changes)](05-list-of-changes.md) and

@@ -5,7 +5,9 @@ recommendation of section 4 and the changes of section 9). It is the fifth of th
 ([the order](README.md)). It says how `search` keeps [interface 15 (text search)](../interfaces/15-text-search.md),
 and how it takes part in [interface 5 (list of changes)](../interfaces/05-list-of-changes.md) as the one consumer
 that follows behind, on top of `graph` and `views` as their detailed designs ([3](03-graph.md), [4](04-views.md))
-were agreed. No code exists.
+were agreed.
+
+**Built:** `search` holds code, since build 3 of 8.
 
 It is built on those documents; on the `search` entry of the [module list](../modules.md); on interface 4,
 sections 7 to 9 (the near-match check); and on reflow2 0.105.0's `foundation/text.rs` (the index over Tantivy),

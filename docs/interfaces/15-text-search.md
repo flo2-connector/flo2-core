@@ -4,7 +4,9 @@
 new: each line is taken from the document it cites and is as agreed, or as little agreed, as it is there.** It is
 one of the four interface documents added to section 4 of the [module list](../modules.md) when a count showed
 that sixteen allowed uses between modules had no document. It says what `search` offers the two modules that may
-use it. No code exists.
+use it.
+
+**Built:** `search` holds code, since build 3 of 8.
 
 It is built on interfaces [2 (schema)](02-schema.md),
 [3 (read view and write batch)](03-read-view-and-write-batch.md), [4 (a kind's rules)](04-a-kinds-rules.md),

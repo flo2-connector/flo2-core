@@ -3,7 +3,7 @@
 **Status: the module list and the direction of use between modules were agreed by the owner on 2026-12-02.** It is
 step 3 of the order of work, first pass: the modules, what each one is for, and which way the dependencies run. The
 interface documents (one per boundary, listed in section 4) are proposals; each says in its own status line which
-of its points the owner has agreed. No code exists.
+of its points the owner has agreed, and in the line under it whether its module holds code.
 
 Later on 2026-12-02 the owner settled five points the first interface documents raised. Four of them change entries
 below (`schema`, `graph`, `views`, `tools`, `callpath`, `host`); no module was added and no "may use" list changed.

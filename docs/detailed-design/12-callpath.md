@@ -5,7 +5,10 @@ recommendation of section 4 and the changes of section 9). It is the twelfth of 
 ([the order](README.md)). It says how `callpath` keeps [interface 9 (a session)](../interfaces/09-a-session.md),
 its side of [interface 7 (a tool)](../interfaces/07-a-tool.md), and its part of
 [interface 10 (the tools as a client sees them)](../interfaces/10-the-tools-as-a-client-sees-them.md), on top of
-the eleven modules whose detailed designs were agreed ([1](01-store.md) to [11](11-tools.md)). No code exists.
+the eleven modules whose detailed designs were agreed ([1](01-store.md) to [11](11-tools.md)).
+
+**Built:** `callpath` holds code, since build 1 of 8. More of this document comes in builds 6, 7 and 8 of 8: the hints
+(build 6); the caller the gateway names (build 7); where a call on a hub is aimed (build 8).
 
 It is built on those documents; on the `callpath` entry of the [module list](../modules.md); on interfaces
 [3](../interfaces/03-read-view-and-write-batch.md), [4](../interfaces/04-a-kinds-rules.md),

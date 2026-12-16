@@ -3,7 +3,9 @@
 **Status: proposed on 2026-12-02. Not agreed by the owner yet, except the points listed as decided in section 9,
 which the owner settled on 2026-12-02.** It is one of the interface documents that section 4 of the
 [module list](../modules.md) calls for. It says what a unit of `kinds` registers with `graph`, when each registered
-rule is run, and what a rule may do when it runs. No code exists.
+rule is run, and what a rule may do when it runs.
+
+**Built:** `graph` holds code, since build 1 of 8.
 
 It is built on [reflow2 as found](../reflow2-as-found.md), sections 1 and 5, on a reading of reflow2 0.105.0's
 source for this document, and on interfaces [2 (schema)](02-schema.md),

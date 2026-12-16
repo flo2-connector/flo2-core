@@ -3,7 +3,9 @@
 **Status: proposed on 2026-12-02. Not agreed by the owner yet, except the points listed as decided in section 8,
 which the owner settled on 2026-12-02.** It is one of the interface documents that section 4 of the
 [module list](../modules.md) calls for. It says what `graph` gives `views` and `search` when a batch commits, and
-what they give back. No code exists.
+what they give back.
+
+**Built:** `graph` holds code, since build 1 of 8.
 
 It is built on [reflow2 as found](../reflow2-as-found.md), sections 2 and 8, and on
 [interface 3 (read view and write batch)](03-read-view-and-write-batch.md).

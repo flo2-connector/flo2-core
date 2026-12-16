@@ -4,7 +4,9 @@
 changes", to every recommendation of section 4 and the changes of section 9). It is the seventh of the thirteen
 detailed designs ([the order](README.md)). It says how `checks` keeps [interface 6 (a check)](../interfaces/06-a-check.md), on top of
 `graph`, `views` and `kinds` as their detailed designs ([3](03-graph.md), [4](04-views.md), [6](06-kinds.md)) were
-agreed. No code exists.
+agreed.
+
+**Built:** `checks` holds code, since build 5 of 8.
 
 It is built on those documents; on the `checks` entry of the [module list](../modules.md); on
 [where reflow2's code goes](../where-reflow2s-code-goes.md) and [the reasoning rules](../reasoning-rules.md); and on

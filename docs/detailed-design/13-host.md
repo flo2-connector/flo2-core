@@ -7,7 +7,11 @@ fills in [interface 9 (a session)](../interfaces/09-a-session.md) for `callpath`
 [interface 8](../interfaces/08-find-a-design-by-its-id.md), and makes the asks of
 [interface 1 (storage)](../interfaces/01-storage.md) that are `host`'s. It is built on top of the twelve modules
 whose detailed designs were agreed ([1](01-store.md) to [12](12-callpath.md)). Plugin packaging, which is not a
-crate, is written here too (section 3, the last part). No code exists.
+crate, is written here too (section 3, the last part).
+
+**Built:** `host` holds code, since build 1 of 8. More of this document comes in builds 6, 7 and 8 of 8: the holder
+that lets two sessions share one design (build 6); running hosted, behind the gateway (build 7); the numbers set from
+the 100-at-once run (build 8).
 
 It is built on those documents; on the `host` and plugin packaging entries of the [module list](../modules.md); and
 on reflow2 0.105.0's source, read for this document:

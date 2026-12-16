@@ -4,7 +4,11 @@
 recommendation of section 4 and the changes of section 9). It is the ninth of the thirteen detailed designs
 ([the order](README.md)). It says how `hub` keeps [interface 8 (find a design by its id)](../interfaces/08-find-a-design-by-its-id.md),
 on top of `graph`, `kinds`, `checks` and `exchange` as their detailed designs ([3](03-graph.md), [6](06-kinds.md),
-[7](07-checks.md), [8](08-exchange.md)) were agreed. No code exists.
+[7](07-checks.md), [8](08-exchange.md)) were agreed.
+
+**Built:** `hub` holds code, since build 4 of 8. More of this document comes in build 8 of 8: finding a design by its
+id, the pins, and a change's spread into other members; so far `hub` holds the two writes of intent handed between
+designs.
 
 It is built on those documents; on the `hub` entry of the [module list](../modules.md); and on reflow2 0.105.0's
 source, read for this document: the handlers of `external_dependency`, `upstream_status`, `receive_from_design`

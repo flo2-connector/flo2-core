@@ -3,7 +3,11 @@
 **Status: proposed on 2026-12-02. On that day the owner agreed the points listed as decided in section 8; the rest
 is not agreed yet.** It is one of the interface documents that section 4 of the [module list](../modules.md) calls
 for. It says what `host` offers `hub` so that a call can reach another design of the same hub, and how a call is
-sent to one member or to all of them. No code exists.
+sent to one member or to all of them.
+
+**Built:** `hub` holds code, since build 4 of 8. More of this document comes in build 8 of 8: finding a design by its
+id, the pins, and a change's spread into other members; so far `hub` holds the two writes of intent handed between
+designs.
 
 It is built on [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for
 this document, and on interfaces [3 (read view and write batch)](03-read-view-and-write-batch.md),

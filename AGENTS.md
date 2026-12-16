@@ -31,6 +31,17 @@ The fourteen crates under `crates/` are the modules of [docs/modules.md](docs/mo
 the module list does not allow fails the build (`crates/host/tests/module_uses.rs`). What a build does not carry yet
 is refused in plain words, naming the build that brings it, never dropped.
 
+Build 4 of 8, "writing as reflow2 writes", adds the write tools, each write compared with captures of reflow2
+0.105.0; 46 tools were served at its close. Build 5 of 8, "the design checks itself, within its time limits", adds
+the gap and defect checks, the reports, and the comparison of the design with the files and the test runs outside
+it.
+
+**The build under way is build 5 of 8.** Each interface document and detailed design says, in the line under its
+status, whether its module holds code and which builds still bring more of what it describes. A test reads those
+lines against the code and against the sentence in bold here (`crates/host/tests/status_lines.rs`): that sentence
+moves when the owner closes a build, and every document that still waits on the closed build then fails until it
+is read again.
+
 Building the program compiles RocksDB, which is slow. `cargo check -p host --no-default-features` checks the code
 without it.
 

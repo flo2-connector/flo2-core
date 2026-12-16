@@ -4,7 +4,9 @@
 the changes of section 9). It is the fourth of the thirteen detailed designs
 ([the order](README.md)). It says how `views` keeps [interface 14 (derived results)](../interfaces/14-derived-results.md),
 and how it takes part in [interface 5 (list of changes)](../interfaces/05-list-of-changes.md) as the one in-step
-consumer, on top of `graph` as its [detailed design](03-graph.md) was agreed. No code exists.
+consumer, on top of `graph` as its [detailed design](03-graph.md) was agreed.
+
+**Built:** `views` holds code, since build 1 of 8.
 
 It is built on those documents; on the `views` entry of the [module list](../modules.md); on interface 4,
 section 9, and interface 6, section 8, which name results the rules and checks need; and on reflow2 0.105.0's

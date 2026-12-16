@@ -4,7 +4,10 @@
 new: each line is taken from the document it cites and is as agreed, or as little agreed, as it is there.** It is
 one of the four interface documents added to section 4 of the [module list](../modules.md) when a count showed
 that sixteen allowed uses between modules had no document. It says what `skills` offers `tools`, the one module
-that may use it. No code exists.
+that may use it.
+
+**Built:** `skills` holds code, since build 4 of 8. More of this document comes in build 6 of 8: the texts and the
+opening instructions; so far `skills` holds the skills' names.
 
 It is built on interfaces [7 (a tool)](07-a-tool.md), [9 (a session)](09-a-session.md) and
 [10 (the tools as a client sees them)](10-the-tools-as-a-client-sees-them.md), on the `skills` and `tools`

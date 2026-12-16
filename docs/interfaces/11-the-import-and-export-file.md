@@ -3,7 +3,9 @@
 **Status: proposed on 2026-12-02. On that day the owner agreed the points listed as decided in section 8; the rest
 is not agreed yet.** It is one of the three outward interface documents that section 4 of the
 [module list](../modules.md) calls for. It says what the file that carries a design in and out holds, what an
-export promises, and what an import does with a file. No code exists.
+export promises, and what an import does with a file.
+
+**Built:** `exchange` holds code, since build 2 of 8.
 
 It is built on the requirement that every flo2.io design can be imported without loss, on
 [reflow2 as found](../reflow2-as-found.md), sections 2 and 8, on a reading of reflow2 0.105.0's source for this
