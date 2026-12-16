@@ -271,3 +271,150 @@ links drawn, and the one among the typed links holds what `draw_edges` answers.
 | A bulk write's words: an item that failed, and the refusal that names every one | `kinds::common::bulk::Failure`, `kinds::common::bulk::checked_note`, `kinds::common::bulk::rejected_words` |
 | Prose a status move may have left behind, as a reply and a check read it | `kinds::common::prose::AbsorbedMarkup`, `kinds::common::prose::EXCERPT_CHARS`, `kinds::common::prose::NameStillReadsOpen`, `kinds::common::prose::OpenProse`, `kinds::common::prose::ProseCurrency`, `kinds::common::prose::SettledQuestionProse`, `kinds::common::prose::absorbed_markup`, `kinds::common::prose::name_leads_with_open`, `kinds::common::prose::name_still_reads_open`, `kinds::common::prose::prose_currency` |
 | How old a record's claim is, and what overturned it | `kinds::common::claim_age::claim_age` |
+
+## 10. How each function is called
+
+Every public function the section above lists, and every function of a trait it lists, written as it is called: what
+it is given, in order, and what it answers. A test reads this section and fails when it and the code differ, either
+way (`crates/host/tests/public_names.rs`; added 2026-12-17). Changing how a function is called means changing its
+line here in the same pull request.
+
+```text
+kinds::artifact::ComponentBuild::has_evidence(&self) -> bool
+kinds::artifact::ComponentBuild::reading(&self) -> BuiltReading
+kinds::artifact::ComponentBuild::state(&self) -> BuildState
+kinds::artifact::built_reading(views: &Views, view: &View, component_id: &str) -> Result<BuiltReading, ViewsError>
+kinds::artifact::checksums::canonical_checksum(checksum: &str) -> String
+kinds::artifact::checksums::checksums_agree(a: &str, b: &str) -> bool
+kinds::artifact::checksums::set_artifact_checksums(batch: &mut Batch, args: SetChecksums) -> Result<Checksums, Refused>
+kinds::artifact::component_build(views: &dyn Kept, view: &dyn Reader, component_id: &str) -> Result<ComponentBuild, ViewsError>
+kinds::artifact::drift::mark_confirmed(batch: &mut Batch, artifact_id: &str, at: &str) -> Result<bool, Refused>
+kinds::artifact::drift::record_drift_event(batch: &mut Batch, event: &DriftEvent<'_>) -> Result<bool, Refused>
+kinds::artifact::is_built_status(status: Option<&str>) -> bool
+kinds::artifact::register::add_artifact(batch: &mut Batch, args: AddArtifact, nulled: &[String]) -> Result<Added, Refused>
+kinds::artifact::register::link_artifact(batch: &mut Batch, args: LinkArtifact, target_type: &str) -> Result<Linked, Refused>
+kinds::artifact::register::realizes(batch: &mut Batch, artifact_id: &str, target_type: &str, target_id: &str, completeness: Option<&str>, conformance: Option<&str>) -> Result<Properties, GraphError>
+kinds::capability::add(batch: &mut Batch, search: &Search, args: AddCapability, nulled: &[String]) -> Result<Added, Refused>
+kinds::capability::set_status(batch: &mut Batch, args: SetCapabilityStatus) -> Result<StatusMoved, Refused>
+kinds::change_event::add_change_event(batch: &mut Batch, args: AddChangeEvent, nulled: &[String]) -> Result<ChangeAdded, Refused>
+kinds::change_event::changed(batch: &mut Batch, change_event_id: &str, target_type: &str, target_id: &str, action: &str) -> Result<(), Refused>
+kinds::change_event::pin_at_epoch(batch: &mut Batch, record_type: &str, id: &str, epoch_id: &str) -> Result<(), Refused>
+kinds::change_event::snapshot_before_change(batch: &mut Batch, args: SnapshotBeforeChange) -> Result<Recorded, Refused>
+kinds::common::bulk::checked_note(failures: &[Failure]) -> &'static str
+kinds::common::bulk::rejected_words(failures: &[Failure]) -> String
+kinds::common::claim_age::claim_age<R: Reader + ?Sized>(reader: &R, record: &Record, today: &str) -> Result<ClaimAge, GraphError>
+kinds::common::credit::check_writer<R: Reader + ?Sized>(reader: &R, facts: &WriterFacts) -> Result<Result<(), String>, GraphError>
+kinds::common::credit::credit(batch: &mut Batch) -> Result<(), GraphError>
+kinds::common::definitions::network_definition() -> NetworkDefinition
+kinds::common::definitions::part_network_definition() -> NetworkDefinition
+kinds::common::definitions::search_definitions() -> search::Definitions
+kinds::common::definitions::settle_definitions() -> &'static [Settling]
+kinds::common::definitions::view_definitions() -> views::Definitions
+kinds::common::drawn::Drawn::classify<R: Reader + ?Sized>(&mut self, reader: &R, from: &str, link_type: &str, to: &str) -> Result<bool, GraphError>
+kinds::common::drawn::Drawn::drew(&mut self, from: &str, link_type: &str, to: &str)
+kinds::common::drawn::Drawn::extend(&mut self, other: Drawn)
+kinds::common::drawn::Drawn::found(&mut self, from: &str, link_type: &str, to: &str)
+kinds::common::drawn::Drawn::is_empty(&self) -> bool
+kinds::common::drawn::sentence(from: &str, link_type: &str, to: &str) -> String
+kinds::common::fields::Required::get(&self, name: &str) -> &str
+kinds::common::fields::not_found(record_type: &str, id: &str) -> String
+kinds::common::fields::revise_or_create(batch: &mut Batch, record_type: &str, id: &str, set: Properties) -> Result<Option<Record>, GraphError>
+kinds::common::fields::source_note<R: graph::Reader + ?Sized>(reader: &R, record: &Record, source_given: bool) -> Result<Option<String>, GraphError>
+kinds::common::keep_prior::Revision::edge_aware(&mut self, edges_drawn: usize)
+kinds::common::keep_prior::preserve_prior(batch: &mut Batch, prior: &Record, now: &Properties) -> Result<(), GraphError>
+kinds::common::keep_prior::revision_of<R: Reader + ?Sized>(reader: &R, prior: &Record, now: &Properties) -> Result<Revision, GraphError>
+kinds::common::keep_prior::snapshots_of<R: Reader + ?Sized>(reader: &R, id: &str) -> Result<Vec<Record>, GraphError>
+kinds::common::near_match::SearchFirst::speaks(&self) -> bool
+kinds::common::near_match::judged_distinct(batch: &Batch, id: &str, stored: &[String], judged: &[String]) -> Result<Option<JudgedDistinct>, GraphError>
+kinds::common::near_match::search_first(batch: &Batch, search: &Search, new: &BatchRecord, text: &str) -> Result<Checked, GraphError>
+kinds::common::owners_word::SettleWhen::settles(&self, value: Option<&Value>) -> bool
+kinds::common::owners_word::approver_must_exist<R: Reader + ?Sized>(reader: &R, approver: Option<&str>, tool: &str) -> Result<Result<(), String>, GraphError>
+kinds::common::owners_word::authored_by(batch: &mut Batch, from_type: &str, from_id: &str, who: &str, role: &str, acted_at: Option<&str>) -> Result<Result<(), String>, GraphError>
+kinds::common::owners_word::authored_roles(props: &Properties) -> Vec<String>
+kinds::common::owners_word::gate(tool: &str, settles: bool, approver: Option<&str>, what: &str, unsigned: Unsigned) -> Result<Option<&'static str>, String>
+kinds::common::owners_word::newly_settles(record_type: &str, id: &str, stored: Option<&Properties>, after: &Properties) -> Option<String>
+kinds::common::owners_word::owner_can_settle(batch: &Batch) -> Result<bool, GraphError>
+kinds::common::owners_word::require_contributor<R: Reader + ?Sized>(reader: &R, id: &str, tool: &str, verb: &str) -> Result<Result<(), String>, GraphError>
+kinds::common::owners_word::role_via(props: &Properties, role: &str) -> Vec<String>
+kinds::common::owners_word::settles_intent(record_type: &str, properties: &Properties) -> bool
+kinds::common::owners_word::settling_property(record_type: &str) -> Option<&'static Settling>
+kinds::common::owners_word::sign_as_approver(batch: &mut Batch, record_type: &str, id: &str, approver: Option<&str>, acted_at: Option<&str>) -> Result<Result<(), String>, GraphError>
+kinds::common::prose::absorbed_markup(fields: &[(&'static str, Option<&str>)]) -> Option<AbsorbedMarkup>
+kinds::common::prose::name_leads_with_open(name: &str) -> bool
+kinds::common::prose::name_still_reads_open(name: Option<&str>, status: Option<&str>) -> Option<NameStillReadsOpen>
+kinds::common::prose::prose_currency(properties: &Properties, prior: Option<&str>) -> Option<ProseCurrency>
+kinds::common::resolve::first_type_holding<R: Reader + ?Sized>(reader: &R, id: &str) -> Result<Option<String>, GraphError>
+kinds::common::resolve::resolve<R: Reader + ?Sized>(reader: &R, given: Option<&str>, id: &str, field: &str) -> Result<String, Unresolved>
+kinds::common::resolve::type_named_by_prefix(id: &str) -> Option<(&str, Option<&'static str>)>
+kinds::component::add(batch: &mut Batch, search: &Search, args: AddComponent, nulled: &[String]) -> Result<Added, Refused>
+kinds::constraint::add(batch: &mut Batch, search: &Search, args: AddConstraint, nulled: &[String]) -> Result<Added, Refused>
+kinds::decision::acknowledge::record_acknowledgement(batch: &mut Batch, ack: &Acknowledge) -> Result<String, Refused>
+kinds::decision::discontinued(views: &Views, view: &View, id: &str) -> Result<bool, ViewsError>
+kinds::decision::landing_hint(status: Option<&str>, owner_can_settle: bool, ask_question_served: bool) -> String
+kinds::decision::send(batch: &mut Batch, this_design: &str, args: crate::requirement::handoff::SendToDesign) -> Result<crate::requirement::handoff::Sent, Refused>
+kinds::decision::set_quality_target(batch: &mut Batch, args: SetQualityTarget) -> Result<Record, Refused>
+kinds::decision::set_status(batch: &mut Batch, args: SetDecisionStatus) -> Result<StatusMoved, Refused>
+kinds::epoch::add(batch: &mut Batch, args: AddEpoch, nulled: &[String], planned: bool) -> Result<Written, Refused>
+kinds::epoch::add_release(batch: &mut Batch, args: AddRelease, nulled: &[String]) -> Result<Written, Refused>
+kinds::epoch::includes_all::includes_all(batch: &mut Batch, args: IncludesAll) -> Result<Manifest, Refused>
+kinds::epoch::is_closed_status(status: &str) -> bool
+kinds::finding::record(batch: &mut Batch, args: RecordFinding, nulled: &[String]) -> Result<Recorded, Refused>
+kinds::interface::add(batch: &mut Batch, search: &Search, args: AddInterface, nulled: &[String]) -> Result<Added, Refused>
+kinds::interface::set_spec(batch: &mut Batch, args: SetInterfaceSpec) -> Result<Record, Refused>
+kinds::project_start::genesis(batch: &mut Batch, args: Genesis) -> Result<Started, Refused>
+kinds::project_start::set_closure_criterion(batch: &mut Batch, args: SetClosureCriterion) -> Result<Record, Refused>
+kinds::question::AnswerQuestion::named(&self) -> Option<&str>
+kinds::question::answer(batch: &mut Batch, named: &str, args: AnswerQuestion) -> Result<Answered, Refused>
+kinds::question::ask(batch: &mut Batch, args: AskQuestion) -> Result<Asked, Refused>
+kinds::question::record_put_for_finding(batch: &mut Batch, put: &PutForFinding) -> Result<String, Refused>
+kinds::register_rules(design: &graph::Design) -> Result<(), GraphError>
+kinds::requirement::add(batch: &mut Batch, search: &Search, args: AddRequirement, nulled: &[String]) -> Result<Added, Refused>
+kinds::requirement::handoff::Handoff::as_str(self) -> &'static str
+kinds::requirement::handoff::receive(batch: &mut Batch, this_design: &str, args: ReceiveFromDesign) -> Result<Received, Refused>
+kinds::requirement::handoff::send(batch: &mut Batch, this_design: &str, args: SendToDesign) -> Result<Sent, Refused>
+kinds::requirement::route_to(properties: &Properties) -> Option<String>
+kinds::requirement::set_lineage(batch: &mut Batch, args: SetRequirementLineage) -> Result<Record, Refused>
+kinds::requirement::set_status(batch: &mut Batch, args: SetRequirementStatus) -> Result<StatusMoved, Refused>
+kinds::typed_links::draw::draw_edges(batch: &mut Batch, items: &[Item], unfit: &[Option<String>], check_only: bool) -> Result<Drawn, Refused>
+kinds::typed_links::draw::draw_one(batch: &mut Batch, tool: &str, arguments: &Json) -> Result<Drew, Refused>
+kinds::typed_links::flow_step::part_of_flow(batch: &mut Batch, a: PartOfFlow) -> Result<Linked, Refused>
+kinds::typed_links::govern::authored_by(batch: &mut Batch, args: AuthoredBy) -> Result<Link, Refused>
+kinds::typed_links::govern::governed_by(batch: &mut Batch, args: GovernedBy) -> Result<Governed, Refused>
+kinds::typed_links::link_tools::allocate(batch: &mut Batch, a: Allocate) -> Result<Linked, Refused>
+kinds::typed_links::link_tools::answers(batch: &mut Batch, a: Answers) -> Result<Linked, Refused>
+kinds::typed_links::link_tools::calibrated_against(batch: &mut Batch, a: CalibratedAgainst) -> Result<Linked, Refused>
+kinds::typed_links::link_tools::complies_with(batch: &mut Batch, a: CompliesWith) -> Result<Linked, Refused>
+kinds::typed_links::link_tools::constrains(batch: &mut Batch, a: Constrains) -> Result<Linked, Refused>
+kinds::typed_links::link_tools::consumes(batch: &mut Batch, a: Consumes) -> Result<Linked, Refused>
+kinds::typed_links::link_tools::contains(batch: &mut Batch, a: Contains) -> Result<Linked, Refused>
+kinds::typed_links::link_tools::decomposes(batch: &mut Batch, a: Decomposes) -> Result<Linked, Refused>
+kinds::typed_links::link_tools::depends_on(batch: &mut Batch, a: DependsOn) -> Result<Linked, Refused>
+kinds::typed_links::link_tools::deploy_to(batch: &mut Batch, a: DeployTo) -> Result<Linked, Refused>
+kinds::typed_links::link_tools::documents(batch: &mut Batch, a: Documents) -> Result<Linked, Refused>
+kinds::typed_links::link_tools::imposes(batch: &mut Batch, a: Imposes) -> Result<Linked, Refused>
+kinds::typed_links::link_tools::invalidates(batch: &mut Batch, a: Invalidates) -> Result<Linked, Refused>
+kinds::typed_links::link_tools::operates_in(batch: &mut Batch, a: OperatesIn) -> Result<Linked, Refused>
+kinds::typed_links::link_tools::owned_by(batch: &mut Batch, a: OwnedBy) -> Result<Linked, Refused>
+kinds::typed_links::link_tools::performed_in(batch: &mut Batch, a: PerformedIn) -> Result<Linked, Refused>
+kinds::typed_links::link_tools::pin_at_epoch(batch: &mut Batch, a: PinAtEpoch) -> Result<Linked, Refused>
+kinds::typed_links::link_tools::precedes(batch: &mut Batch, a: Precedes) -> Result<Linked, Refused>
+kinds::typed_links::link_tools::provides(batch: &mut Batch, a: Provides) -> Result<Linked, Refused>
+kinds::typed_links::link_tools::release_includes(batch: &mut Batch, a: ReleaseIncludes) -> Result<Linked, Refused>
+kinds::typed_links::link_tools::require_resource(batch: &mut Batch, a: RequireResource) -> Result<Linked, Refused>
+kinds::typed_links::link_tools::satisfies(batch: &mut Batch, a: Satisfies) -> Result<Linked, Refused>
+kinds::typed_links::link_tools::violates_rule(batch: &mut Batch, a: ViolatesRule) -> Result<Linked, Refused>
+kinds::typed_links::reasoning::note(reader: &dyn Reader, record: &Record) -> Result<Fields, GraphError>
+kinds::typed_links::reference_target<R: Reader + ?Sized>(reader: &R, id: &str) -> Result<Option<(String, String)>, GraphError>
+kinds::typed_links::register(design: &Design) -> Result<(), GraphError>
+kinds::typed_links::review::review(batch: &mut Batch, this_design: &str, args: Review) -> Result<Reviewed, Refused>
+kinds::typed_links::schedule::live_plan<R: Reader + ?Sized>(reader: &R, target_id: &str) -> Result<Plan, GraphError>
+kinds::typed_links::schedule::schedule_for(batch: &mut Batch, a: ScheduleFor) -> Result<Linked, Refused>
+kinds::typed_links::schedule::snapshot_plan(snapshot: &Record) -> Result<Plan, String>
+kinds::typed_links::spine::contain_component(batch: &mut Batch, a: ContainComponent) -> Result<Moved, Refused>
+kinds::typed_links::spine::ladder<R: Reader + ?Sized>(reader: &R) -> Result<Vec<String>, graph::GraphError>
+kinds::typed_links::spine::move_component(batch: &mut Batch, a: MoveComponent) -> Result<Moved, Refused>
+kinds::verification::add(batch: &mut Batch, args: AddVerification, nulled: &[String]) -> Result<Added, Refused>
+kinds::verification::reconciled::mark_drift_resolved(batch: &mut Batch, event_id: &str) -> Result<bool, Refused>
+kinds::verification::reconciled::stamp_compared(batch: &mut Batch, verification_id: &str, outcome: &str, at: Option<&str>) -> Result<bool, Refused>
+kinds::verification::set_status(batch: &mut Batch, args: SetVerificationStatus) -> Result<StatusMoved, Refused>
+```

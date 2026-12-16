@@ -245,3 +245,15 @@ get their names here when they are built.
 | `receive_from_design`: what it is given and what it answers (section 5) | `hub::flowdown::receive_from_design`, `hub::flowdown::ReceiveFromDesign`, `hub::flowdown::Received` |
 | `send_to_design`: what it is given and what it answers (section 5) | `hub::flowdown::send_to_design`, `hub::flowdown::SendToDesign`, `hub::flowdown::Sent` |
 | Which handing over it is: a requirement moved, a piece of one, or what a decision makes the receiver do (section 5) | `hub::flowdown::Handoff` |
+
+## 11. How each function is called
+
+Every public function the section above lists, and every function of a trait it lists, written as it is called: what
+it is given, in order, and what it answers. A test reads this section and fails when it and the code differ, either
+way (`crates/host/tests/public_names.rs`; added 2026-12-17). Changing how a function is called means changing its
+line here in the same pull request.
+
+```text
+hub::flowdown::receive_from_design(batch: &mut Batch, this_design: &str, args: ReceiveFromDesign) -> Result<Received, Refused>
+hub::flowdown::send_to_design(batch: &mut Batch, this_design: &str, args: SendToDesign) -> Result<Sent, Refused>
+```

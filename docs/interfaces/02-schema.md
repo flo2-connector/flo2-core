@@ -207,3 +207,70 @@ others reach a value, a property map, the date arithmetic and the hash through `
 | The hash an id is made with | `schema::fnv1a` |
 | The record type names, as constants, and all of them in the order of the schema files ([detailed design 2](../detailed-design/02-schema.md), choice S5) | `schema::names::record::ACTOR`, `schema::names::record::ALL`, `schema::names::record::ARTIFACT`, `schema::names::record::CAPABILITY`, `schema::names::record::CHANGE_EVENT`, `schema::names::record::COMPONENT`, `schema::names::record::CONSTRAINT`, `schema::names::record::CONTRIBUTOR`, `schema::names::record::DECISION`, `schema::names::record::DESIGN_EPOCH`, `schema::names::record::DESIGN_RULE`, `schema::names::record::DIMENSION_ASSESSMENT`, `schema::names::record::DIMENSION_OBSERVATION`, `schema::names::record::DRIFT_EVENT`, `schema::names::record::ENVIRONMENT`, `schema::names::record::ENVIRONMENT_RULE`, `schema::names::record::FLOW`, `schema::names::record::FRAGMENT`, `schema::names::record::INFERENCE`, `schema::names::record::INTERFACE`, `schema::names::record::PROJECT`, `schema::names::record::QUESTION`, `schema::names::record::READINESS_ASSESSMENT`, `schema::names::record::RELEASE`, `schema::names::record::REQUIREMENT`, `schema::names::record::RESOURCE`, `schema::names::record::SNAPSHOT`, `schema::names::record::TEMPORAL_FACT`, `schema::names::record::VERIFICATION` |
 | The link type names, the same way | `schema::names::link::ABOUT_ENTITY`, `schema::names::link::ACTS_FOR`, `schema::names::link::ALL`, `schema::names::link::ALLOCATED_TO`, `schema::names::link::ANNOTATES`, `schema::names::link::ANSWERS`, `schema::names::link::ANTICIPATES`, `schema::names::link::ASKS_ABOUT`, `schema::names::link::ASSESSED_ON`, `schema::names::link::AT_EPOCH`, `schema::names::link::AUTHORED_BY`, `schema::names::link::BLOCKS`, `schema::names::link::CALIBRATED_AGAINST`, `schema::names::link::CAUSES`, `schema::names::link::CHANGED`, `schema::names::link::CLAIMS`, `schema::names::link::CLOSES`, `schema::names::link::COMPLEMENTS`, `schema::names::link::COMPLIES_WITH`, `schema::names::link::CONCLUDES`, `schema::names::link::CONSTRAINS`, `schema::names::link::CONSUMES`, `schema::names::link::CONTAINS`, `schema::names::link::CONTAINS_EPOCH`, `schema::names::link::CONTRADICTS`, `schema::names::link::DECOMPOSES`, `schema::names::link::DEPENDS_ON`, `schema::names::link::DEPLOYED_TO`, `schema::names::link::DOCUMENTS`, `schema::names::link::DUPLICATES`, `schema::names::link::EQUIVALENT_TO`, `schema::names::link::EVOLVES_INTO`, `schema::names::link::GATED_ON`, `schema::names::link::GOVERNED_BY`, `schema::names::link::HAS_OBSERVATION`, `schema::names::link::HAS_READINESS`, `schema::names::link::HAS_SNAPSHOT`, `schema::names::link::HAS_TEMPORAL_FACT`, `schema::names::link::IMPLEMENTS`, `schema::names::link::IMPOSES`, `schema::names::link::INCLUDES`, `schema::names::link::INTERACTS_WITH`, `schema::names::link::INVALIDATES`, `schema::names::link::MASKS`, `schema::names::link::MITIGATES`, `schema::names::link::OBSERVED_IN`, `schema::names::link::OBSOLETES`, `schema::names::link::OCCURS_DURING`, `schema::names::link::OPERATES_IN`, `schema::names::link::OWNED_BY`, `schema::names::link::PART_OF_FLOW`, `schema::names::link::PERFORMED_IN`, `schema::names::link::PRECEDES`, `schema::names::link::PREMISE_OF`, `schema::names::link::PRODUCES`, `schema::names::link::PROVIDES`, `schema::names::link::PUTS_TOGETHER`, `schema::names::link::REALIZES`, `schema::names::link::REQUIRES_RESOURCE`, `schema::names::link::RISKS`, `schema::names::link::SATISFIES`, `schema::names::link::SCHEDULED_FOR`, `schema::names::link::SPECIFIES`, `schema::names::link::SUPERSEDES`, `schema::names::link::SUPPLEMENTS`, `schema::names::link::TRIGGERS`, `schema::names::link::VALID_FROM`, `schema::names::link::VALID_TO`, `schema::names::link::VERIFIES`, `schema::names::link::VIOLATES`, `schema::names::link::VIOLATES_RULE`, `schema::names::link::YIELDED` |
+
+## 10. How each function is called
+
+Every public function the section above lists, and every function of a trait it lists, written as it is called: what
+it is given, in order, and what it answers. A test reads this section and fails when it and the code differ, either
+way (`crates/host/tests/public_names.rs`; added 2026-12-17). Changing how a function is called means changing its
+line here in the same pull request.
+
+```text
+schema::CheckReport::first_refusal(&self) -> Option<&Refusal>
+schema::CheckReport::is_accepted(&self) -> bool
+schema::DeliberateOpenness::covers(&self, from_type: &str, to_type: &str) -> bool
+schema::Ends::accepts(&self, record_type: &str) -> bool
+schema::Ends::names(&self) -> &[String]
+schema::LinkReading::resolve(&self, value_of: impl Fn(&str) -> Vec<String>) -> Vec<Reading>
+schema::LinkReading::summary(&self) -> String
+schema::LinkReading::uses(&self, primitive: &str) -> bool
+schema::LinkTypeMatch::is_exact(&self) -> bool
+schema::Reading::summary(&self) -> String
+schema::Reading::uses(&self, primitive: &str) -> bool
+schema::Schema::check_link(&self, link_type: &str, from: End<'_>, to: End<'_>, properties: Properties) -> CheckReport
+schema::Schema::check_record(&self, record_type: &str, properties: Properties) -> CheckReport
+schema::Schema::check_value(&self, type_name: &str, property: &str, value: &Value) -> Option<Refusal>
+schema::Schema::describe(&self) -> Vocabulary
+schema::Schema::describe_link_type(&self, name: &str) -> Result<LinkTypeSpec, NotKnown>
+schema::Schema::describe_record_type(&self, name: &str) -> Result<RecordTypeDetail, NotKnown>
+schema::Schema::describe_record_type_required(&self, name: &str) -> Result<RecordTypeSpec, NotKnown>
+schema::Schema::field_terms(&self) -> Vec<TermHome>
+schema::Schema::fulltext_mark(&self) -> &str
+schema::Schema::fulltext_properties(&self, record_type: &str) -> Option<&[String]>
+schema::Schema::indexed_properties(&self, record_type: &str) -> Option<&[String]>
+schema::Schema::link_type(&self, name: &str) -> Option<&LinkType>
+schema::Schema::link_type_coded(&self, code: [u8; TypeCode::LEN]) -> Option<&str>
+schema::Schema::link_types(&self) -> impl ExactSizeIterator<Item = &str> + '_
+schema::Schema::link_types_between(&self, from_type: &str, to_type: &str) -> Result<LinkQuery, NotKnown>
+schema::Schema::link_types_naming_records(&self) -> Vec<&str>
+schema::Schema::modelled_fits(&self, link_type: &str, from_type: &str, to_type: &str) -> Vec<String>
+schema::Schema::name(&self) -> &str
+schema::Schema::paired_links(&self) -> &[PairedLink]
+schema::Schema::record_type(&self, name: &str) -> Option<&RecordType>
+schema::Schema::record_type_coded(&self, code: [u8; TypeCode::LEN]) -> Option<&str>
+schema::Schema::record_types(&self) -> impl ExactSizeIterator<Item = &str> + '_
+schema::Schema::type_code(&self, name: &str) -> Option<TypeCode>
+schema::Schema::types_called(&self, word: &str) -> Vec<TermHome>
+schema::Schema::version(&self) -> u32
+schema::TypeCode::bytes(self) -> [u8; 8]
+schema::Value::as_bool(&self) -> Option<bool>
+schema::Value::as_f64(&self) -> Option<f64>
+schema::Value::as_i64(&self) -> Option<i64>
+schema::Value::as_str(&self) -> Option<&str>
+schema::Value::is_null(&self) -> bool
+schema::Value::type_name(&self) -> &'static str
+schema::ValueKind::name(self) -> &'static str
+schema::dates::ClaimAge::is_silent(&self) -> bool
+schema::dates::civil_from_days(z: i64) -> String
+schema::dates::claim_age(props: &Properties, today: &str) -> ClaimAge
+schema::dates::days_between(from: &str, to: &str) -> Option<i64>
+schema::dates::parse_day(s: &str) -> Option<i64>
+schema::dates::today_utc() -> String
+schema::fnv1a(input: &str) -> u64
+schema::hints::declared_refs(defs: &BTreeMap<String, PropertyDef>, props: &Properties) -> Vec<(String, String)>
+schema::hints::named_replacement(schema: &Schema, link_type: &str, _from_type: &str, to_type: &str) -> Option<String>
+schema::hints::realizes_target_hint(target_type: &str) -> Option<String>
+schema::hints::widen_whole_numbers(defs: &BTreeMap<String, PropertyDef>, props: &mut Properties)
+schema::the_schema() -> &'static Schema
+schema::try_the_schema() -> Result<&'static Schema, &'static LoadError>
+```

@@ -267,3 +267,64 @@ is written out whole, and only the parts `tools` or a test names are here.
 | For `arrival_delta` | `checks::reports::arrival::arrival_delta`, `checks::reports::arrival::ArrivalDelta`, `checks::reports::arrival::ScheduledItem`, `checks::reports::arrival::ScheduleOutcome`, `checks::reports::arrival::PlanRevision`, `checks::reports::arrival::BaselineSource` |
 | For `choices_in_doubt` | `checks::reports::doubt::choices_in_doubt`, `checks::reports::doubt::DoubtReport`, `checks::reports::doubt::DecisionInDoubt`, `checks::reports::doubt::BadNews`, `checks::reports::doubt::DoubtEvidence` |
 | For `repair_report` | `checks::reports::repair::repair_report`, `checks::reports::repair::RepairReport`, `checks::reports::repair::StandingPatch` |
+
+## 11. How each function is called
+
+Every public function the section above lists, and every function of a trait it lists, written as it is called: what
+it is given, in order, and what it answers. A test reads this section and fails when it and the code differ, either
+way (`crates/host/tests/public_names.rs`; added 2026-12-17). Changing how a function is called means changing its
+line here in the same pull request.
+
+```text
+checks::Check::applies_when(&self) -> &'static [&'static str]
+checks::Check::name(&self) -> &'static str
+checks::Check::needs(&self) -> &'static [SharedResult]
+checks::Check::raises(&self) -> &'static [FindingName]
+checks::Check::run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError>
+checks::Finding::new(name: FindingName, scope: Scope, severity: f64, title: impl Into<String>, description: impl Into<String>, affected_ids: Vec<String>, suggested_depth: u8, evidence: impl Into<String>) -> Self
+checks::FindingName::as_str(self) -> &'static str
+checks::FindingName::from_name(name: &str) -> Option<FindingName>
+checks::NotComputed::line(&self) -> String
+checks::Shared::index(&self, view: &dyn Reader) -> Result<&BTreeMap<String, String>, ChecksError>
+checks::Shared::new() -> Self
+checks::Shared::population(&self, view: &dyn Reader, views: &dyn Kept) -> Result<Population, ChecksError>
+checks::Until::none() -> Self
+checks::cut_to_size(findings: Vec<Finding>, budget_chars: usize, next_step: &str) -> FindingList
+checks::defects::Category::as_str(self) -> &'static str
+checks::defects::Defect::new(category: Category, severity: Severity, message: String, suggested_fix_type: Option<&'static str>, repair_is_a_judgement: Option<String>, affected_ids: Vec<String>) -> Self
+checks::defects::DefectCheck::category(&self) -> Category
+checks::defects::DefectCheck::name(&self) -> &'static str
+checks::defects::DefectCheck::run(&self, reading: &Reading<'_>) -> Result<Vec<Defect>, ChecksError>
+checks::defects::open(view: &dyn Reader, defects: Vec<Defect>) -> Result<Vec<Defect>, ChecksError>
+checks::defects::run_defects(view: &dyn Reader, views: &dyn Kept, checks: &[&dyn DefectCheck], until: Until, call: &str) -> Result<FoundDefects, ChecksError>
+checks::is_a_statement(properties: &Properties) -> bool
+checks::reports::arrival::arrival_delta(view: &dyn Reader, target_type: &str, target_id: &str) -> Result<ArrivalDelta, ChecksError>
+checks::reports::closure::closure_report(view: &dyn Reader, views: &dyn Kept) -> Result<ClosureReport, ChecksError>
+checks::reports::doubt::choices_in_doubt(view: &dyn Reader) -> Result<DoubtReport, ChecksError>
+checks::reports::gaps::holds(view: &dyn Reader, seed: &str) -> Result<bool, ChecksError>
+checks::reports::gaps::in_scope(open: Vec<Finding>, seed: &str, depth: usize, region: &BTreeSet<String>, budget_chars: usize) -> Scoped
+checks::reports::gaps::parks(gap_source: &str) -> bool
+checks::reports::gaps::parks_route() -> &'static str
+checks::reports::gaps::region(view: &dyn Reader, seed: &str, depth: usize) -> Result<BTreeSet<String>, ChecksError>
+checks::reports::graph_report::graph_report(view: &dyn Reader, views: &dyn Kept) -> Result<GraphReport, ChecksError>
+checks::reports::loop_status::attention_ids(status: &LoopStatus) -> Vec<&str>
+checks::reports::loop_status::digest(all: &[VerificationRecency], invalidated: &[InvalidatedCheck]) -> Result<Value, serde_json::Error>
+checks::reports::loop_status::invalidated_verifications(view: &dyn Reader, ids: &[&str]) -> Result<Vec<InvalidatedCheck>, ChecksError>
+checks::reports::loop_status::lens_field(lens: &ReaderLens) -> String
+checks::reports::loop_status::loop_status_for(view: &dyn Reader, views: &dyn Kept, contributor: Option<&str>, until: Until) -> Result<LoopStatus, LoopStatusError>
+checks::reports::loop_status::needing_attention(all: &[VerificationRecency]) -> Vec<&str>
+checks::reports::loop_status::reader_lens(view: &dyn Reader) -> Result<ReaderLens, ChecksError>
+checks::reports::propagate::BlastRadius::summarize(&self) -> Summary
+checks::reports::propagate::change_seeds(view: &dyn Reader, change: &str) -> Result<Option<Vec<String>>, ChecksError>
+checks::reports::propagate::propagate_arriving(view: &dyn Reader, views: &dyn views::Kept, here: &str, from: &str, interfaces: &[String], max_depth: usize) -> Result<Option<Arriving>, ChecksError>
+checks::reports::propagate::propagate_from(view: &dyn Reader, views: &dyn views::Kept, here: &str, seeds: &[String], max_depth: usize) -> Result<BlastRadius, ChecksError>
+checks::reports::propagate::reached(view: &dyn Reader, seeds: &[String], max_depth: usize) -> Result<BTreeSet<String>, ChecksError>
+checks::reports::propagate::stale_edge_evidence(view: &dyn Reader, id: &str) -> Result<EdgeProseReport, ChecksError>
+checks::reports::questions::open_questions_for(view: &dyn Reader, views: &dyn Kept, asked_of: Option<&str>) -> Result<Vec<AskedRecord>, ChecksError>
+checks::reports::repair::repair_report(view: &dyn Reader, views: &dyn Kept) -> Result<RepairReport, ChecksError>
+checks::reports::unclaimed::unclaimed_findings_near(view: &dyn Reader, change_event_ids: &[&str]) -> Result<UnclaimedFindings, ChecksError>
+checks::reports::what_next::what_next(view: &dyn Reader, views: &dyn Kept, limit: usize) -> Result<WhatNext, ChecksError>
+checks::run_checks(view: &dyn Reader, views: &dyn Kept, checks: &[&dyn Check], until: Until, call: &str) -> Result<Found, ChecksError>
+checks::set_acknowledged_apart(view: &dyn Reader, findings: Vec<Finding>) -> Result<SetApart, ChecksError>
+checks::takes_part_in_reasoning(view: &dyn Reader, id: &str) -> Result<bool, ChecksError>
+```

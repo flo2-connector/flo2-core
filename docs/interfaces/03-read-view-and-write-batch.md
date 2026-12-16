@@ -359,3 +359,94 @@ with.
 | An import batch only (section 4, rules 6, 7 and 13): an imported record and link with the times they bring, the design's id taken from the file, and what the import met | `graph::Batch::put_imported_record`, `graph::Batch::put_imported_link`, `graph::ImportedTimes`, `graph::ImportWrite`, `graph::Batch::set_id`, `graph::Batch::import_report`, `graph::ImportReport`, `graph::ImportFault` |
 | Hidden characters removed from text, for stage 3 of the call path ([interface 7](07-a-tool.md), section 4) and the import's count of them ([interface 11](11-the-import-and-export-file.md), section 4, rule 7); kept as reflow2 has it ([detailed design 3](../detailed-design/03-graph.md)) | `graph::sanitize_text`, `graph::SanitizeReport`, `graph::SanitizeReport::total`, `graph::SanitizeReport::is_clean`, `graph::SanitizeReport::merge`, `graph::SanitizeReport::describe` |
 | A failure (section 5), and a kind's refusal in its own words | `graph::GraphError`, `graph::GraphError::refused` |
+
+## 10. How each function is called
+
+Every public function the section above lists, and every function of a trait it lists, written as it is called: what
+it is given, in order, and what it answers. A test reads this section and fails when it and the code differ, either
+way (`crates/host/tests/public_names.rs`; added 2026-12-17). Changing how a function is called means changing its
+line here in the same pull request.
+
+```text
+graph::Batch::change_record(&mut self, record_type: &str, id: &str, set: Properties, remove: &[String]) -> Result<WriteOutcome, GraphError>
+graph::Batch::commit(self) -> Result<Receipt, GraphError>
+graph::Batch::delete_link(&mut self, link_type: &str, from: &str, to: &str) -> Result<bool, GraphError>
+graph::Batch::delete_record(&mut self, record_type: &str, id: &str) -> Result<bool, GraphError>
+graph::Batch::discard(self)
+graph::Batch::go_back(&mut self, mark: &Mark)
+graph::Batch::import_report(&self) -> &ImportReport
+graph::Batch::mark(&self) -> Mark
+graph::Batch::paired_link_refusal(&self, link_type: &str, from: &str, to: &str) -> Result<Option<GraphError>, GraphError>
+graph::Batch::put_imported_link(&mut self, link_type: &str, from_type: &str, from: &str, to_type: &str, to: &str, properties: Properties) -> Result<ImportWrite, GraphError>
+graph::Batch::put_imported_record(&mut self, record_type: &str, id: &str, properties: Properties, times: Option<ImportedTimes>) -> Result<ImportWrite, GraphError>
+graph::Batch::put_link(&mut self, link_type: &str, from_type: &str, from: &str, to_type: &str, to: &str, properties: Properties) -> Result<WriteOutcome, GraphError>
+graph::Batch::put_record(&mut self, record_type: &str, id: &str, properties: Properties, expect: Expect) -> Result<WriteOutcome, GraphError>
+graph::Batch::records_named(&self) -> &[(String, String)]
+graph::Batch::set_counter(&mut self, counter: ReadCounter)
+graph::Batch::set_id(&mut self, id: impl Into<String>) -> Result<(), GraphError>
+graph::Batch::set_name(&mut self, name: impl Into<String>)
+graph::Batch::view_before_writes(&self) -> &View
+graph::Batch::writer_facts(&self) -> &WriterFacts
+graph::ById::one(self) -> Option<Record>
+graph::CommitNumber::get(self) -> u64
+graph::CommitNumber::new(n: u64) -> Self
+graph::Design::batch(&self, wait: Duration, facts: WriterFacts) -> Result<Batch, GraphError>
+graph::Design::batches_opened(&self) -> u64
+graph::Design::commit_number(&self) -> CommitNumber
+graph::Design::from_store(schema: &'static Schema, store: impl OpenStore, new: Option<Identity>) -> Result<Design, GraphError>
+graph::Design::identity(&self) -> Identity
+graph::Design::import_batch(&self, wait: Duration, facts: WriterFacts, keep_faulted: bool) -> Result<Batch, GraphError>
+graph::Design::in_memory(schema: &'static Schema, id: impl Into<String>, name: impl Into<String>) -> Result<Design, GraphError>
+graph::Design::into_store(self) -> Result<Store, Design>
+graph::Design::open(schema: &'static Schema, place: &Place, mode: OpenMode, new: Option<Identity>) -> Result<Design, GraphError>
+graph::Design::set_clock(&self, clock: Clock)
+graph::Design::store_stats(&self) -> StoreStats
+graph::Design::view(&self) -> View
+graph::GraphError::refused(message: impl Into<String>) -> Self
+graph::Identity::new(id: impl Into<String>, name: impl Into<String>) -> Self
+graph::ReadCounter::get(&self, kind: ReadKind) -> u64
+graph::ReadCounter::new() -> Self
+graph::ReadCounter::total(&self) -> u64
+graph::Reader::commit_number(&self) -> CommitNumber
+graph::Reader::content_hash(&self, record_type: &str, id: &str) -> Result<Option<String>, GraphError>
+graph::Reader::count_records(&self, record_type: Option<&str>) -> Result<u64, GraphError>
+graph::Reader::derived(&self, consumer: ConsumerId) -> Option<DerivedState>
+graph::Reader::fulltext_mark(&self) -> &'static str
+graph::Reader::fulltext_properties(&self, record_type: &str) -> Result<&'static [String], GraphError>
+graph::Reader::is_stopped(&self) -> bool
+graph::Reader::link(&self, link_type: &str, from: &str, to: &str) -> Result<Option<Link>, GraphError>
+graph::Reader::links_in(&self, id: &str, link_type: Option<&str>) -> Result<Stream<'_, Link>, GraphError>
+graph::Reader::links_of_type(&self, link_type: &str) -> Result<Stream<'_, Link>, GraphError>
+graph::Reader::links_out(&self, id: &str, link_type: Option<&str>) -> Result<Stream<'_, Link>, GraphError>
+graph::Reader::reading(&self, record_type: &str, id: &str) -> Result<Option<Reading>, GraphError>
+graph::Reader::record(&self, record_type: &str, id: &str) -> Result<Option<Record>, GraphError>
+graph::Reader::record_by_id(&self, id: &str) -> Result<ById, GraphError>
+graph::Reader::records_by_property(&self, record_type: &str, property: &str, value: &Value) -> Result<Stream<'_, Record>, GraphError>
+graph::Reader::records_of_type(&self, record_type: &str) -> Result<Stream<'_, Record>, GraphError>
+graph::Reader::stamps(&self, record_type: &str, id: &str) -> Result<Option<Stamps>, GraphError>
+graph::SanitizeReport::describe(&self) -> String
+graph::SanitizeReport::is_clean(&self) -> bool
+graph::SanitizeReport::merge(&mut self, other: &SanitizeReport)
+graph::SanitizeReport::total(&self) -> usize
+graph::StopSignal::is_raised(&self) -> bool
+graph::StopSignal::new() -> Self
+graph::StopSignal::raise(&self)
+graph::View::is_stopped(&self) -> bool
+graph::View::with_counter(&self, counter: ReadCounter) -> View
+graph::View::with_stop(&self, stop: StopSignal) -> View
+graph::WriterFacts::nobody(why: impl Into<String>) -> Self
+graph::content_hash(properties: &Properties) -> String
+graph::fnv1a(input: &str) -> u64
+graph::format_stamp_time(secs: i64, micros: u32) -> String
+graph::key_spaces() -> Vec<KeySpace>
+graph::sanitize_text(input: &str) -> (Cow<'_, str>, SanitizeReport)
+graph::stand_in::StandInReader::counter(&self) -> &ReadCounter
+graph::stand_in::StandInReader::failing(self, read: ReadKind, type_name: Option<&str>, message: &str) -> Self
+graph::stand_in::StandInReader::new() -> Self
+graph::stand_in::StandInReader::stop(&self)
+graph::stand_in::StandInReader::stopped_from_read(self, n: u64) -> Self
+graph::stand_in::StandInReader::with_fulltext(self, record_type: &str, names: &[&str]) -> Self
+graph::stand_in::StandInReader::with_link(self, link_type: &str, from: &str, to: &str, properties: Properties) -> Self
+graph::stand_in::StandInReader::with_record(self, record_type: &str, id: &str, properties: Properties) -> Self
+graph::stand_in::StandInReader::with_stamps(self, record_type: &str, id: &str, stamps: Stamps) -> Self
+```

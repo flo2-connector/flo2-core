@@ -201,3 +201,23 @@ how the test reads these sections (`crates/host/tests/public_names.rs`; `graph` 
 | An in-step consumer: registering it, the state it keeps with a view, and its failure at a commit (sections 3 to 5) | `graph::InStepConsumer`, `graph::Design::register_in_step`, `graph::ConsumerId`, `graph::DerivedState`, `graph::View::attach_derived`, `graph::ConsumerFailure` |
 | A follow-behind consumer: registering it with its bell, and "caught up to commit number N" | `graph::Design::register_follower`, `graph::FollowerId`, `graph::Bell`, `graph::Design::confirm` |
 | The lists after commit number N, and how many unconfirmed lists are kept | `graph::Design::lists_after`, `graph::View::lists_after`, `graph::ListsAfter`, `graph::LISTS_KEPT` |
+
+## 11. How each function is called
+
+Every public function the section above lists, and every function of a trait it lists, written as it is called: what
+it is given, in order, and what it answers. A test reads this section and fails when it and the code differ, either
+way (`crates/host/tests/public_names.rs`; added 2026-12-17). Changing how a function is called means changing its
+line here in the same pull request.
+
+```text
+graph::ChangeList::is_empty(&self) -> bool
+graph::Changes::after(&self) -> CommitNumber
+graph::Design::confirm(&self, follower: FollowerId, through: CommitNumber)
+graph::Design::lists_after(&self, after: CommitNumber) -> Result<ListsAfter, GraphError>
+graph::Design::register_follower(&self, name: &str, bell: Bell) -> Result<FollowerId, GraphError>
+graph::Design::register_in_step(&self, consumer: Arc<dyn InStepConsumer>) -> Result<ConsumerId, GraphError>
+graph::InStepConsumer::move_forward(&self, changes: &Changes, before: &View, after: &View, state: &DerivedState) -> Result<DerivedState, String>
+graph::InStepConsumer::name(&self) -> &str
+graph::View::attach_derived(&self, consumer: ConsumerId, state: DerivedState) -> DerivedState
+graph::View::lists_after(&self, after: CommitNumber) -> Result<crate::ListsAfter, GraphError>
+```

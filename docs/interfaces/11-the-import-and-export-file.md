@@ -292,3 +292,26 @@ changing this table in the same pull request.
 | What a document holds in hidden characters (section 4, rule 7) | `exchange::scan_hidden_characters` |
 | The table of which stored values settle intent, handed in (section 4, rule 8) | `exchange::SettleRule`, `exchange::SettleWhen` |
 | A failure (section 5) | `exchange::ExchangeError` |
+
+## 11. How each function is called
+
+Every public function the section above lists, and every function of a trait it lists, written as it is called: what
+it is given, in order, and what it answers. A test reads this section and fails when it and the code differ, either
+way (`crates/host/tests/public_names.rs`; added 2026-12-17). Changing how a function is called means changing its
+line here in the same pull request.
+
+```text
+exchange::ExportDocument::chain_after(&mut self, predecessor: &ExportDocument)
+exchange::ExportDocument::compute_content_hash(&self) -> String
+exchange::ExportDocument::effective_content_hash(&self) -> String
+exchange::ExportDocument::from_object(object: serde_json::Map<String, serde_json::Value>) -> Result<ExportDocument, serde_json::Error>
+exchange::ExportDocument::from_text(text: &str) -> Result<ExportDocument, serde_json::Error>
+exchange::ExportDocument::is_unstamped(&self) -> bool
+exchange::ExportDocument::to_file_text(&self) -> Result<String, serde_json::Error>
+exchange::ExportDocument::to_value(&self) -> Result<serde_json::Value, serde_json::Error>
+exchange::ExportDocument::verify_content_hash(&self) -> Option<bool>
+exchange::TwinRepairs::is_empty(&self) -> bool
+exchange::TwinRepairs::summary(&self) -> Option<String>
+exchange::TwinRepairs::total(&self) -> usize
+exchange::scan_hidden_characters(doc: &ExportDocument) -> Option<serde_json::Value>
+```
