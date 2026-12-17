@@ -1,7 +1,8 @@
 //! The definitions `views` and `search` are handed, as data, when a design is put together (detailed design 6,
 //! section 2; choices V1 and T6), and the table of which stored values settle intent, handed to `exchange` for
 //! each import (added 2026-12-08). Every one is written here, on the owner's word of 2026-12-07: the withdrawn set,
-//! the design network and what a search hit carries. The units that keep the same lists for their own work (the
+//! the design network and what a search hit carries; and, since 2026-12-17, the table of chains by which a record
+//! touches an increment, which `views` keeps the ids of for each open increment and `checks` reads a write by. The units that keep the same lists for their own work (the
 //! decision unit, and "typed links and their review" for a change's spread and the review relations) read them
 //! from here.
 //!
@@ -13,7 +14,7 @@
 //! (`LINKED_PER_HIT`): a hit's linked records.
 
 use schema::names;
-use views::{NetworkDefinition, Withdrawn};
+use views::{Chains, NetworkDefinition, Withdrawn};
 
 use crate::common::owners_word::{SETTLING, Settling};
 
@@ -22,6 +23,7 @@ pub fn view_definitions() -> views::Definitions {
     views::Definitions {
         withdrawn: withdrawn_definition(),
         network: network_definition(),
+        chains: chains_definition(),
     }
 }
 
@@ -56,6 +58,62 @@ pub(crate) fn withdrawn_definition() -> Withdrawn {
         property: "status".into(),
         value: "accepted".into(),
         link_type: names::link::OBSOLETES.into(),
+    }
+}
+
+/// The chains of links by which a record touches an increment, beside being the increment's own record. Each row is
+/// one chain: its steps in order from the record to the increment, each step the link types that may be crossed at
+/// it. The record is, as a rule: a scheduled item; a capability that satisfies a scheduled requirement; a file or a
+/// check of a scheduled item; a file or a check of a capability that satisfies a scheduled requirement.
+///
+/// It is the one place the chains are written (moved here from `checks` on 2026-12-17). `checks` crosses each row
+/// forward, by the links out of an id, for what a write touched; `views` crosses each row back, by the links into
+/// one, for the ids that touch an open increment, which it keeps ([`chains_definition`]).
+pub const TOUCHING_CHAINS: [&[&[&str]]; 4] = [
+    &[&[names::link::SCHEDULED_FOR]],
+    &[&[names::link::SATISFIES], &[names::link::SCHEDULED_FOR]],
+    &[
+        &[names::link::REALIZES, names::link::VERIFIES],
+        &[names::link::SCHEDULED_FOR],
+    ],
+    &[
+        &[names::link::REALIZES, names::link::VERIFIES],
+        &[names::link::SATISFIES],
+        &[names::link::SCHEDULED_FOR],
+    ],
+];
+
+/// The status an open increment reads. Said once: `checks` asks the index for the increments that read it, and
+/// `views` holds the ids that touch an increment while its record reads it.
+pub const OPEN_STATUS: &str = "planned";
+
+/// The name of the rule [`TOUCHING_CHAINS`] is, as a result kept by it says it.
+const TOUCHING_RULE: &str = "the ids that touch an open increment";
+
+/// The version of that rule, which a result kept by it says beside the name. Raise it with any change that changes
+/// what the result holds for some design: a row of [`TOUCHING_CHAINS`] added, taken out or changed, or a change to
+/// how `views` reads the table. A test of `checks` writes the result for one design beside this number, and fails
+/// when the result changes (`crates/checks/src/reports/increment.rs`,
+/// `the_kept_ids_of_one_plan_are_held_beside_the_rules_name_and_version`).
+const TOUCHING_VERSION: u32 = 1;
+
+/// The table of chains as `views` is handed it: the rows of [`TOUCHING_CHAINS`], followed to the DesignEpoch
+/// records, with a result held for an increment while its `status` reads [`OPEN_STATUS`].
+pub fn chains_definition() -> Chains {
+    Chains {
+        rule: TOUCHING_RULE,
+        version: TOUCHING_VERSION,
+        end_type: names::record::DESIGN_EPOCH.into(),
+        property: "status".into(),
+        value: OPEN_STATUS.into(),
+        rows: TOUCHING_CHAINS
+            .iter()
+            .map(|row| {
+                row.iter()
+                    .map(|step| step.iter().map(|link_type| link_type.to_string()).collect())
+                    .collect()
+            })
+            .collect(),
     }
 }
 
@@ -198,6 +256,48 @@ mod tests {
             def.member_types
                 .iter()
                 .all(|t| !LEFT_OUT.contains(&t.as_str()))
+        );
+    }
+
+    /// The table of chains is handed to `views` row for row, and everything it names is in the schema: each link
+    /// type, the record type the chains are followed to, and its property with the value that says open.
+    #[test]
+    fn the_chains_definition_is_the_table_and_names_only_what_the_schema_knows() {
+        let schema = schema::the_schema();
+        let def = chains_definition();
+        assert_eq!(def, view_definitions().chains);
+        assert_eq!(def.rows.len(), TOUCHING_CHAINS.len());
+        for (row, written) in def.rows.iter().zip(TOUCHING_CHAINS) {
+            assert_eq!(row.len(), written.len());
+            for (step, written) in row.iter().zip(written) {
+                assert_eq!(step, written);
+                for link_type in step {
+                    assert!(
+                        schema.link_type(link_type).is_some(),
+                        "{link_type} is a link type"
+                    );
+                }
+            }
+        }
+        let epoch = schema
+            .record_type(&def.end_type)
+            .expect("the chains are followed to a record type");
+        let status = epoch
+            .properties
+            .get(&def.property)
+            .expect("the record type holds the property");
+        assert!(
+            status
+                .values
+                .as_ref()
+                .is_some_and(|allowed| allowed.contains(&def.value)),
+            "{} is a value of {}",
+            def.value,
+            def.property
+        );
+        assert_eq!(
+            (def.rule, def.version),
+            ("the ids that touch an open increment", 1)
         );
     }
 

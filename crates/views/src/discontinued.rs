@@ -193,6 +193,7 @@ mod tests {
                 coupling_types: vec!["DEPENDS_ON".into(), "GOVERNED_BY".into()],
                 review_prefix: "decision:ack:".into(),
             },
+            chains: crate::Chains::default(),
         }
     }
 

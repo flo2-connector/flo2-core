@@ -242,8 +242,12 @@ increment is touched: with one open increment, at the first id that touches it.
 **The four chains are one table, read from either end.** Designed on 2026-12-16, built on 2026-12-17. A record
 touches an open increment when it is the increment's own record, or when one of four chains of links leads from
 it to the increment. Until then the chains were written into the code of `touched`, which follows them forward.
-They are one table of `reports/increment.rs`, `CHAINS`, private to the file: four rows, each the steps of one
-chain in order from the record to the increment, and each step the link types that may be crossed at it.
+They are one table: four rows, each the steps of one chain in order from the record to the increment, and each
+step the link types that may be crossed at it. As first built it was private to `reports/increment.rs`. Since
+later on 2026-12-17 it is written in `kinds`, in its definitions unit, beside the status an open increment reads
+(`TOUCHING_CHAINS` and `OPEN_STATUS`), because a second module reads it: `views` is handed the same rows as data,
+with that status, and keeps the ids that touch each open increment ([detailed design 4](04-views.md), "The ids
+chained to a record"). `checks` names the two as `CHAINS` and `PLANNED` and writes neither again.
 
 | Chain | The links crossed, from the record to the increment | The record is, as a rule |
 |---|---|---|
@@ -253,7 +257,7 @@ chain in order from the record to the increment, and each step the link types th
 | 4 | REALIZES or VERIFIES, then SATISFIES, then SCHEDULED_FOR | a file or a check of a capability that satisfies a scheduled requirement |
 
 ```text
-static CHAINS: [&[&[&str]]; 4] = [
+pub const TOUCHING_CHAINS: [&[&[&str]]; 4] = [
     &[&[SCHEDULED_FOR]],
     &[&[SATISFIES], &[SCHEDULED_FOR]],
     &[&[REALIZES, VERIFIES], &[SCHEDULED_FOR]],
@@ -272,52 +276,42 @@ CHANGED to (below): CHANGED is no row, since it leads to a record and not toward
 cases of `crates/checks/tests/the_current_increment.rs` stand as they are, and they are what holds the forward
 reading unchanged.
 
-Back, from an increment, is `touching`:
+Back, from an increment, is the ids chained to its record, which `views` keeps and `checks` asks through the
+kept results:
 
 ```text
-checks::reports::increment::touching(view: &dyn Reader, epoch_id: &str) -> Touching<'_>
+views::Kept::chained_to(&self, end: &str) -> Result<ChainedTo, ViewsError>
 ```
 
-`Touching` gives the ids that touch the increment, one after another, each once: the increment's own id first,
-with no read, and then, row by row, the ids each row leads back to. A row is crossed from its last step to its
-first, by the links into each id, and the ids at its far end are given. It reads as it is asked for the next
-id. So a caller that needs only whether one of them is in a set stops at the first that is, and a caller that
-takes them all holds the whole set. A read that fails is given in the id's place and ends it.
+Asked with an open increment's id, it answers the ids that touch the increment: the increment's own id, and
+every id a row leads back to. A row is crossed from its last step to its first, by the links into each id.
+`views` reads them the first time an increment is asked about, whole, and from then on changes them in place at
+each commit, so a later ask reads nothing. With s ids scheduled for the increment and c ids that satisfy one of
+those, the first ask makes, each once for one id and one link type: one ask for the SCHEDULED_FOR links into the
+increment; one for the SATISFIES links into each of the s; two for the REALIZES and the VERIFIES links into
+each of the s; and two for the REALIZES and the VERIFIES links into each of the c. That is 1 + 3s + 2c asks.
 
-The order is fixed, so the ids and the asks are the same on every run:
+As first built, on 2026-12-17, the reading back was a function of `checks`, `touching`, which gave the ids one
+after another in a fixed order and read only as far as it was asked, and nothing was kept: every call read the
+plans again. It stood for less than a day and is gone, with its type `Touching` ("The open increments a
+change's radius reaches", "What it replaced").
 
-1. the increment's own id;
-2. then the rows of `CHAINS` in the table's order;
-3. within a row, the asks are made in order of the id asked, and for one id in the order the row's first step
-   names its link types (REALIZES before VERIFIES);
-4. the ids one ask finds are given in order of id, each id only the first time it is found.
+An id is chained to an increment's record exactly when `touched` names that increment for the id. Both cross
+the same rows over the same links, one from the record's end and one from the increment's, and both follow a
+link by its type and its two ids, whatever its ends hold. So the two agree on any set of links, one with an end
+no record holds included, and neither leans on the store's rule that a link ends at records. A row added to the
+table is read both ways from the day it is added. A test holds the two equal on generated designs ("The open
+increments a change's radius reaches", "Its checks").
 
-Every step of a row but its first is crossed whole when the row is begun, and costs no ask: an earlier row has
-asked the same of the same ids, and what an ask found is kept for the reading. The asks of the row's first step
-are then made one at a time, each when the ids found so far have all been taken.
-
-With s ids scheduled for the increment and c ids that satisfy one of those, it asks, each once for one id and
-one link type: the SCHEDULED_FOR links into the increment; the SATISFIES links into each of the s; the REALIZES
-and the VERIFIES links into each of the s; and the REALIZES and the VERIFIES links into each of the c. Taken to
-its end that is at most 1 + 3s + 2c asks, and it gives the ids in that order, so the items scheduled for the
-increment come after one ask.
-
-An id is given by `touching` for an increment exactly when `touched` names that increment for the id. Both
-cross the same rows over the same links, one from the record's end and one from the increment's, and both
-follow a link by its type and its two ids, whatever its ends hold. So the two agree on any set of links, one
-with an end no record holds included, and neither leans on the store's rule that a link ends at records. A row
-added to the table is read both ways from the day it is added. A test holds the two equal on generated designs
-("The open increments a change's radius reaches", "Its checks").
-
-The two do read a link from opposite ends: `touched` among the links out of its first end, `touching` among the
-links into its second. That a link is found from both its ends is `graph`'s to hold. Its generated write
-sequences hold that after every commit, beside the rule that a link ends at records, built with this
+The two do read a link from opposite ends: `touched` among the links out of its first end, the reading back
+among the links into its second. That a link is found from both its ends is `graph`'s to hold. Its generated
+write sequences hold that after every commit, beside the rule that a link ends at records, built with this
 ([detailed design 3](03-graph.md), section 8).
 
-`touching` and `Touching` are private to `checks`. `tools` asks `touched`, and asks `increments_reached` below,
-which is the one caller of `touching`; nothing outside `checks` needs the ids themselves. `what_moves` stays
-`loop_status`' own and is not driven from the table: it answers what reflow2 answers, per scheduled item and by
-the item's type, and the test that what it gives is read here as touching stands.
+`tools` asks `touched`, and asks `increments_reached` below, which is the one caller of the reading back in
+`checks`. `what_moves` stays `loop_status`' own and is not driven from the table: it answers what reflow2
+answers, per scheduled item and by the item's type, and the test that what it gives is read here as touching
+stands.
 
 **A change event reaches what it changed** (added on 2026-12-16, with the fourth step of the increment; it
 changes the reading step 3 built). A change event is about the records it is drawn CHANGED to, and those links
@@ -538,8 +532,9 @@ Designed and built on 2026-12-16, with the fifth step of the increment "incremen
 (`reports/propagate/increments.rs`). A third reading beside the two above, asked by `propagate_from`'s handler
 once the walk has answered, for the field `increments_reached` of its reply
 ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`propagate_from`: the reply
-field `increments_reached`"). Like them it is no report and no check: it runs no check, takes no kept results,
-is never cut to a size and writes nothing. reflow2 0.105.0 has none of it.
+field `increments_reached`"). Like them it is no report and no check: it runs no check, is never cut to a size
+and writes nothing. It takes the kept results for one thing, since 2026-12-17: the ids that touch each open
+increment. reflow2 0.105.0 has none of it.
 
 **How it reads was designed again on 2026-12-16, and built again the day after.** The step built a reading made
 from the walk's side, which read the links of the records at the walk's last depth. It had a bound and a
@@ -549,6 +544,15 @@ owner's word of the same day is that a limit a design states is addressed, not a
 from the increments' side: the ids that touch each open increment, set against the radius. It has no bound and
 rests on neither of the two. This part is that reading, as built. "What it replaced", near its end, says what
 the step's reading did.
+
+**The ids it reads are kept, since later on 2026-12-17.** As built that morning, the reading read the plan of
+every open increment its walk did not reach on every call, and this part said so as what the reading costs: 805
+asks for five plans of 40 items and 8,001 for one of 2,000, again at each call. That is a cost a design states,
+and the same word of the owner holds for it. So the ids that touch an open increment are `views`' to keep
+([detailed design 4](04-views.md), "The ids chained to a record"): read whole the first time an increment is
+asked about, changed in place at each commit by the list of changes, and let go when the increment closes. The
+reading here asks for them and sets them against the radius. What it names is what it named. What a call reads
+after the first is the ask of the index.
 
 **What the walk hands back**, read from the code on 2026-12-16, since the reading is made from it.
 
@@ -573,7 +577,7 @@ depth, or which links the walk crosses.
 **The reading.** One function, beside the walk whose answer it reads. Its name and its arguments are as built:
 
 ```text
-checks::reports::propagate::increments_reached(view: &dyn Reader, radius: &BlastRadius) -> Result<Option<IncrementsReached>, ChecksError>
+checks::reports::propagate::increments_reached(view: &dyn Reader, kept: &dyn Kept, radius: &BlastRadius) -> Result<Option<IncrementsReached>, ChecksError>
 ```
 
 `IncrementsReached` holds the open increments reached (`reached`), each as the `Open` the current increment's
@@ -583,6 +587,8 @@ of the step's reading is removed, and so is the constant `READ_AT_MOST`. It answ
 open increment. The
 walk's own function, its arguments and `BlastRadius` are as they were: the walk is reflow2's, `detect_gaps`
 asks the same walk for a region, and a field put into `BlastRadius` would be written out with reflow2's reply.
+`kept` is the kept results of the view (interface 14), which `tools` hands in for the view of the call, and a
+test hands in as a stand-in.
 
 1. **The open increments** are asked of the index, as `current` asks them: the DesignEpoch records whose
    `status` reads `planned`, in order of id. `current` and this reading ask through one function of
@@ -591,24 +597,25 @@ asks the same walk for a region, and a field put into `BlastRadius` would be wri
    is all that was read.
 2. **The radius** is gathered with no read: the id of each seed that is not among `unknown_seeds`, once however
    often it was given, and of each record reached. How many they are is `records_in_radius`.
-3. **For each open increment, in order of id, the ids that touch it are read from its side**, by `touching`
-   (above, "The four chains are one table, read from either end"), and taken one at a time until one of them
-   is an id of the radius. Then the increment is reached, and nothing more is read for it. When `touching`
-   comes to its end and none was, the radius does not reach the increment.
-4. **An open increment whose own record is in the radius** is so found with no read: its own id is the first
-   `touching` gives. When that is every open increment, nothing is asked beyond step 1.
+3. **An open increment whose own record is in the radius** is reached, and nothing is asked for it. When that
+   is every open increment, nothing is asked beyond step 1.
+4. **For each other open increment, in order of id, the kept results are asked for the ids that touch it**
+   (`Kept::chained_to`; above, "The four chains are one table, read from either end"). The radius reaches the
+   increment when one of those ids is an id of the radius. The smaller of the two sets is gone through and
+   each of its ids looked up in the other, with no read: the radius's ids among the increment's, or the
+   increment's among the radius's.
 
 **It is the one reading, from its other end.** The radius reaches an increment when one of its records touches
-it, as `touched` reads touching. `touching` gives an id for an increment exactly when `touched` names that
-increment for the id. So step 3 finds an id of the radius among an increment's ids exactly when `touched`,
+it, as `touched` reads touching. An id is among those kept for an increment exactly when `touched` names that
+increment for the id. So step 4 finds an id of the radius among an increment's ids exactly when `touched`,
 asked of every record of the radius, names the increment. Nothing in that leans on the walk: the radius is a
 set of ids, however it was walked and wherever it stopped. Nothing in it leans on what a link's ends hold. And
 no number holds it: a radius of any size is set against the increments' ids, id by id, with no read.
 
 **Why no change event is followed.** For a write, `touched` is told which ids are change events and reads each
-with the records it is drawn CHANGED to. CHANGED is no row of the table, so `touching` does not give a change
-event for the increments the records it changed touch, and a change event in the radius is read as any record
-is. That is the answer wanted here. A radius holds a change event only as a record the walk reached, or as one
+with the records it is drawn CHANGED to. CHANGED is no row of the table, so the ids kept for an increment do
+not hold a change event for what the records it changed touch, and a change event in the radius is read as any
+record is. That is the answer wanted here. A radius holds a change event only as a record the walk reached, or as one
 seed among several, and the walk went no further from it along CHANGED; following it would name increments
 that are not in the radius. For one recorded change asked alone the seeds are the records it CHANGED, so what
 `touched` would reach through the event is in the radius already.
@@ -621,28 +628,135 @@ many ids satisfy one of those.
 | Always | one ask of the index: the DesignEpoch records whose `status` reads `planned` |
 | k is 0 | nothing more. The reply holds no field: one ask that finds nothing is the whole cost on a design with no open increment |
 | the own record of each of the k is in the radius | nothing more |
-| Otherwise, for each open increment whose own record is not in the radius | one narrow ask, for the SCHEDULED_FOR links into it. When an id scheduled for it is in the radius, nothing more. Otherwise: one ask for the SATISFIES links into each of the s ids; two for the REALIZES and the VERIFIES links into each of the s; and two for the REALIZES and the VERIFIES links into each of the c; stopping at the first id found that is in the radius. An ask is made once for one id and one link type. When the radius does not reach the increment that is every one of them: at most 1 + 3s + 2c |
+| Otherwise, for each open increment whose own record is not in the radius, the first time it is asked about | its plan, whole, by `views`: one ask for the SCHEDULED_FOR links into it; one for the SATISFIES links into each of the s ids; two for the REALIZES and the VERIFIES links into each of the s; and two for the REALIZES and the VERIFIES links into each of the c. An ask is made once for one id and one link type: 1 + 3s + 2c, whether the radius reaches the increment or not |
+| The same, every time after | nothing more |
 
 Nothing is asked of a record of the radius. So the reading does not grow with the radius, with the depth the
-walk was held to or with the design. It grows with the plans of the open increments whose own record the
-radius does not hold, and it is largest when the radius reaches none of them.
+walk was held to or with the design; and after the first ask about each open increment it does not grow with
+the plans either. "The first time" is the first ask since the design was opened or since the increment was last
+made open. It is also the first ask after a commit of more than 10,000 entries, which `graph` hands over as
+"everything may have changed" (a large import is one), and after a moving forward that failed: after either,
+every kept result is built again on its next ask.
+
+**What a write pays.** The kept ids are changed inside each commit, by `views`, from the commit's list of
+changes ([detailed design 4](04-views.md), "Changing it in place"). A commit that names no link of the table's
+four types and no increment's record pays one look at each of its entries. A link of one of the four types
+made into an id that a kept plan holds is asked what a build would ask of what is new: an item scheduled for an
+open increment whose ids are kept costs the commit three asks, and two more for each record that satisfies it.
+A link deleted costs no ask. An increment that closes lets its ids go with one read of its record. The cost
+follows what the write itself changes of a plan, and neither the plan's size nor the design's.
 
 **What that is in numbers.** A design with five open increments of 40 scheduled items each, and a change that
-reaches none of them: beside the ask of the index, 605 asks when no capability satisfies a scheduled
-requirement, and 1,005 when one satisfies each item. That is 121 to 201 for each increment, and two more for
-each further capability. A change inside one of the five reads the other four. Each ask is for the links of one
-type into one id.
+reaches none of them. The first call reads, beside the ask of the index, 605 asks when no capability satisfies
+a scheduled requirement, and 1,005 when one satisfies each item: 121 to 201 for each increment, and two more
+for each further capability. Each ask is for the links of one type into one id. Every call after it reads the
+ask of the index. A write that schedules one more requirement, which one capability satisfies, for one of the
+five reads five asks at its commit.
 
-It is not always less than the reading it replaced. That one read nothing when the walk ended before the depth
-it was given, which a walk from one record in a small part of a design does; this one reads the unreached
-plans then too. Where the walk is cut off by its depth it is the other way: the reading it replaced made four
-asks and more for each record at the last depth, 2,700 and more on the walk below that holds 675 there. On
-that design this one makes at most 59 beside the ask of the index, and two more for each capability that
-satisfies a scheduled requirement there, whatever the walk holds: one ask for each of the 19 open increments
-nothing is scheduled for, and 40 for the plan of the one that thirteen items are scheduled for.
+Set beside the reading of the last depth, which the step first built: that one read nothing when the walk
+ended before the depth it was given, and four asks and more for each record at the last depth where the walk
+was cut off by it, 2,700 and more on the walk below that holds 675 there, at every call. On that design this
+one makes 59 asks beside the ask of the index, and two more for each capability that satisfies a scheduled
+requirement there, once: one ask for each of the 19 open increments nothing is scheduled for, and 40 for the
+plan of the one that thirteen items are scheduled for.
 
-**What it costs in time**, measured on 2026-12-17 on the test machine with a release build, by the timing run
-(`crates/host/tests/tool_timing.rs`), three runs on the code before the reading was changed and three after.
+**What it costs in time, with the ids kept**, measured on the afternoon of 2026-12-17 on the test machine with
+a release build, by the timing run's second test (`crates/host/tests/tool_timing.rs`,
+`propagate_from_reads_the_plans_of_open_increments_of_real_size`): two runs on the code before the ids were
+kept, which is the reading of that morning, and three after. The machine was slower than in the morning's runs
+further down: before the change an ask took 10.4 and 10.6 millionths of a second that afternoon, where the
+morning's took 7 to 9. So each figure here is set against the same afternoon's, and not against the tables
+below.
+
+The designs are the three of that test (further down): the made-up design of the everyday size with five open
+increments of 40 scheduled items each; the same with one more of 2,000 items, read as arrived; and the same
+with that one open. After the change each also holds 401 requirements, each satisfied by a function that a file
+realizes and scheduled for nothing, 1,203 records, which the run's timed writes schedule for the fifth
+increment; no walk of the run starts in that increment. So the designs hold 11,345 and 16,346 records after,
+against 10,142 and 15,143 before. Each figure is the least of seven calls after a first call, over the runs:
+
+| The timed call | Five of 40, before | after | And the large one arrived, before | after | And the large one open, before | after |
+|---|---|---|---|---|---|---|
+| from a record tied to nothing, which reaches none | 0.015 s | 0.009 to 0.010 s | 0.026 to 0.027 s | 0.022 to 0.023 s | 0.110 to 0.112 s | 0.022 to 0.023 s |
+| from an item of one of the five, to 5 links | 0.018 s | 0.014 to 0.015 s | 0.030 s | 0.027 to 0.028 s | 0.115 to 0.116 s | 0.027 to 0.028 s |
+| from a release, to 2 links | 0.220 to 0.221 s | 0.227 to 0.254 s | 0.235 to 0.243 s | 0.235 to 0.245 s | 0.321 to 0.323 s | 0.236 to 0.247 s |
+
+With the large plan open, a walk that does not reach it took 0.083 and 0.085 s longer than with that increment
+arrived, at every call, before. With the ids kept the two differ by -0.0003, 0.0004 and 0.0004 s in the three
+runs, which is less than one call differs from the next. On the first design the walk that reaches nothing
+paid for the 805 asks of the five plans at each call, and no longer does: 0.015 s before and 0.009 to 0.010 s
+after, on a design that holds 1,203 records more.
+
+**The first ask about a plan**, timed alone. The design the program left is opened again in the test's own
+process, as the program opens it, and `views` is asked once for the ids that touch one increment: seven opens
+for each plan, on each design that holds it, in each of the three runs. Every ask is a first ask, on a design
+just opened:
+
+| The plan | Asks | Ids kept | Stored items read | Least of seven | Most of seven |
+|---|---|---|---|---|---|
+| 40 scheduled items, 20 of them satisfied by a function | 161 | 101 | 202 | 0.0018 to 0.0021 s | 0.0023 to 0.0040 s |
+| 441 scheduled items, 421 of them satisfied: the fifth increment after the run's writes | 2,166 | 1,304 | 2,608 | 0.022 to 0.025 s | 0.027 to 0.028 s |
+| 2,000 scheduled items, 1,000 of them satisfied | 8,001 | 5,001 | 10,002 | 0.082 to 0.090 s | 0.089 to 0.101 s |
+
+That is 10.3 to 11.3 millionths of a second for each ask with the keeping of what it found, where an ask alone
+took 10.4 to 10.6 that afternoon. So the first ask about a plan costs what one call's reading of that plan
+cost before, 0.083 to 0.085 s for the plan of 2,000, and it is paid once.
+
+**Why this is the proper way.** The first ask about an increment reads its plan whole, also when the radius
+holds an id the read would come to early. Three things decide it.
+
+- What is kept has to be whole to be changed in place. A commit's list of changes names links, and whether a
+  link chains anything to the increment is known only when the id it leads into is known to be in the plan or
+  not. A read that stopped at the first id found in the radius knows that for the ids it came to and for no
+  other, so what it held could not be carried over the next commit, and nothing would be kept.
+- Stopping early saved asks only on a call whose radius reaches the increment, and only the asks after the
+  one that found it; a call that reaches none of the plan read it whole anyway, at every call. Read whole
+  once, the plan costs at most what one such call cost, 0.002 s for 40 items and 0.082 to 0.101 s for 2,000,
+  and every call after it that does not hold the increment's own record costs a look-up and no read.
+- It falls on the first call after a design is opened, or after an increment is made open, and the first
+  `propagate_from` after an open also works out the centrality measure: 2.67 to 2.91 s for that call on these
+  designs in the three runs. Beside it the five plans of 40 items are 0.010 s, and the plan of 2,000 is 0.09 s
+  more, three hundredths of the call. At 10.3 to 11.3 millionths of a second for each ask, half a second of a
+  first call is 44,000 to 48,500 asks, which is 11,000 to 12,000 scheduled items of this shape open at once,
+  at four asks for each item. Before, plans of that size cost half a second at every call.
+
+**A write that schedules many items at once**, timed by the same test. One call of `draw_edges` schedules 200
+requirements for the fifth increment, each satisfied by a function that a file realizes. It is made once
+before any call has asked about an increment, so nothing is kept and its commit changes no kept ids; and once
+more, with 200 other requirements of the same shape, after the walks, when the increment's ids are kept. That
+commit asks what a build asks for each item, five asks, 1,000 in all. Over the three designs in the three runs:
+0.027 to 0.035 s with nothing kept and 0.037 to 0.049 s with the ids kept. Pair by pair the second took 0.011
+to 0.021 s longer in eight of the nine and 0.002 s in the ninth, which is 55 to 105 millionths of a second for
+each item scheduled. A walk from an item so scheduled, and from a file two links behind one, then names the
+increment, from the ids as that commit left them.
+
+What such a write reads from the store, counted once on 2026-12-17 by a call added to `reads_do_not_grow.rs`
+for the count and not kept in it: 100 requirements, each satisfied by one function, scheduled in one call for
+an open increment. With nothing kept the call read 825 stored items, 225 of them outside its handler; with the
+increment's ids kept, 1,227 and 627. That is four stored items more for each item scheduled, the same at
+1,000 and at 10,000 records. One item scheduled the same way reads 29 stored items outside its handler, under
+the 48 that a call of fixed size is held to ([interface 7](../interfaces/07-a-tool.md), section 9), and the
+largest over the 102 calls that file measures is still 40. A call that writes many items reads outside its
+handler in step with what it writes, with the ids kept or not: the reading after a write already asks about
+each id the write names. What the kept ids add is the asks a build would make for those items, made once, in
+the commit that schedules them. Letting the increment's ids go at such a write instead would move the cost to
+the next call and make it the whole plan: 8,001 asks for the plan of 2,000 after one item more.
+
+**The first call, and how `views` is compiled.** The first `propagate_from` after a design is opened is the
+dearest call there is, and the centrality measure is nearly all of it. Timed alone in the test's own process,
+six times each on the timing run's first design: the measure took 2.53 to 2.55 s on the code before this
+change and 2.73 to 2.74 s after it, though no line of the measure changed. The file added to `views` changed
+how the compiler split the crate into units, and the measure's inner loop with it. With `views` compiled as
+one unit in a release build (`Cargo.toml`, `[profile.release.package.views]`) it took 2.53 to 2.56 s. Through
+the program, on that design, the first call took 2.60 to 2.65 s in six runs before the change, 2.83 and 2.87 s
+in two runs after it as the crate was first compiled, and 2.63 to 2.72 s in six runs with the setting. The
+walks after the first call are the same before and after: 0.57 to 0.62 s from a release to 5 links, 0.21 to
+0.23 s to 2 links and 0.36 to 0.40 s to 3. None of this was timed on the hosting box.
+
+**What the reading cost while it kept nothing**, measured on the morning of 2026-12-17 on the test machine with
+a release build, by the timing run (`crates/host/tests/tool_timing.rs`), three runs on the code before the
+reading was changed and three after. "After" in this part, down to "What was weighed and not taken", is the
+reading made from the increments' side that read the plans on every call; it stood until that afternoon.
 Before is the reading of the last depth: the tree with the increment's sixth step in it and without this
 change, run under the same timing tests. No other job was running on the machine.
 
@@ -749,7 +863,32 @@ of the index.
   no read. An epoch is put there by any link the walk crosses, a DEPENDS_ON or an inference link as much as a
   SCHEDULED_FOR, and those do not touch it. The set stays private to the walk.
 
-**What it replaced.** The reading the step built on 2026-12-16, which stood for a day. An open increment whose
+Weighed on 2026-12-17 for keeping the ids, and not taken:
+
+- Keeping them in `checks`, in the slot a user of `views` keeps a result in with its view (interface 14). That
+  slot is emptied by every commit, so the first call after any write would read every plan again: it would
+  save the calls between two writes and nothing else.
+- Keeping them in `views` and dropping an increment's ids whenever a commit names a link of its plan. The next
+  call would then read the plan whole: 8,001 asks for the plan of 2,000 items after a write that scheduled one
+  more, where changing them in place costs that write five.
+- Working out what to change from the reading `tools` makes after a write (`touched`, for the reply's
+  `increment`). It is not made for every commit: an import and a list too long to hand over are not read by
+  it, and a close shows there only as a status. And it names increments, not the ids that came or went. The
+  list of changes inside the commit is the one thing every commit has and that names each link.
+- Stopping the first read of a plan at the first id found in the radius, as the reading of that morning did.
+  What is then held is a part of the plan, and a part cannot be changed in place: the next list of changes may
+  name a link into an id the read never came to. "Why this is the proper way", above, has the numbers.
+
+**What it replaced.** Two readings. The later one first: as built on the morning of 2026-12-17, the reading
+was made from the increments' side as now, and kept nothing. A function of `reports/increment.rs`, `touching`,
+gave the ids that touch an increment one after another in a fixed order, reading as it was asked for the next,
+and `increments_reached` took them until one was an id of the radius. An increment the radius reached by a
+scheduled item cost one ask, and one it did not reach cost its whole plan, at every call. `touching` and its
+type `Touching` are removed. The two tests that held its order, how far it read and what a failed read gave
+are replaced by those below; the test that held it equal to `touched`, id for id, is kept and now asks the
+kept ids.
+
+Before that, the reading the step built on 2026-12-16, which stood for a day. An open increment whose
 own record was in the radius was found with no read, as now. Then, for the open increments still not found,
 only the records at the last depth were read: the records reached whose distance was `max_depth`, or the seeds
 a record holds when `max_depth` was 0. They were handed to `touched` with no change events. With more than
@@ -772,10 +911,11 @@ not computed.
 **Its checks.** Designed on 2026-12-16 with the reading, and built with it. The tests of `checks` run on
 stand-ins, with no store.
 
-In `reports/increment.rs`, the file's own tests, which see `CHAINS` and `touching`:
+In `reports/increment.rs`, the file's own tests, which see `CHAINS`. Since 2026-12-17 they ask the kept ids
+of the stand-in for the kept results, given the table as `kinds` hands it to `views`:
 
-- **Forward equals back, id for id.** On 240 generated designs, for every open increment: the ids `touching`
-  gives, taken to the end, are exactly the ids for which `touched`, asked of that one id, names the increment.
+- **Forward equals back, id for id.** On 240 generated designs, for every open increment: the ids kept for it
+  are exactly the ids for which `touched`, asked of that one id, names the increment.
   It is asked of every id the design names: each record's id, and each id that is an end of a link and that no
   record holds. The designs draw SCHEDULED_FOR, SATISFIES, REALIZES and VERIFIES between any two ids, with
   links of other types among them, and one end in six is an id no record holds: at the first end of a link, at
@@ -785,10 +925,12 @@ In `reports/increment.rs`, the file's own tests, which see `CHAINS` and `touchin
 - **Each row is read both ways.** For each row of `CHAINS` and each choice of link type at each step, a design
   made from the row: the id at its start touches the increment by both readings, and with any one link of the
   chain taken away, by neither. It is made from the table, so a row added later is tested with no new test.
-- **The order, and reading only as far as it is taken.** On one plan of two scheduled items, the ids come in
-  the order the table paragraph gives, in 9 asks, every one for links in. Taking the increment's own id costs
-  no ask, taking the two items one, and taking as far as the capability three.
-- **A read that fails** is given in the id's place, and nothing after it.
+- **The kept ids of one plan, beside the rule's name and version** (2026-12-17, in place of the test of the
+  order `touching` gave the ids in). On one plan of two scheduled items: the seven ids kept, the rule's name, its
+  version, 1, and 9 asks, every one for links in. It is the test that fails when a change to the table, or to
+  how `views` reads it, changes what is kept, and its words say to raise the version with such a change.
+- **A read that fails** fails the ask for the kept ids as "could not be built", naming the result (2026-12-17,
+  in place of the test that a failed read was given in an id's place).
 - Kept as it is: whatever `what_moves` gives is read as touching.
 
 In `crates/checks/tests/the_current_increment.rs`: nothing changes. Every case and every count of asks stands,
@@ -805,37 +947,43 @@ the file held for the reading of the last depth, kept or replaced:
 | a record at the last depth names an increment whose own record the walk did not reach | kept as it is | the answer is the same; it is no longer a case apart, and stays as one a client meets |
 | a file at the last depth that realizes a scheduled function names its increment | kept as it is | the same |
 | only the records at the last depth are read, and only while an increment is to be found (asks counted on seven walks) | replaced: the plans of the increments still to find are read, and no record of the radius | what it held is no longer how the reading reads. The same seven walks, counted again (below), and no walk asks for the links out of any record |
-| more records at the last depth than the limit are not read, and the answer says so | replaced: a radius of any size is read whole, and costs what a small one costs | the bound is gone. The same four radii made by hand, each of 10,000 records and more: each names every increment a record of it touches, which for the second is one more than the reading of the last depth named, and each costs what it costs without its 10,000 rows: 2 asks, 2, 11 and 1 |
+| more records at the last depth than the limit are not read, and the answer says so | replaced: a radius of any size is read whole, and costs what a small one costs | the bound is gone. The same four radii made by hand, each of 10,000 records and more: each names every increment a record of it touches, which for the second is one more than the reading of the last depth named, and each costs what it costs without its 10,000 rows: 2 asks, 2, 11 and 1. With the ids kept, later that day: 11, 11, 20 and 1 the first time, and 1 asked again |
 | an increment is named with its name cut as the current increment's reading cuts it | kept as it is | the same |
 | a read that fails fails the reading | kept, the second failing read now one of the links into an increment | the reading asks for no links out |
 | the last depth names exactly the increments the whole radius names (240 generated designs, three sets of seeds, depths 0 to 5: 4,320 walks) | restated: the increments' side names exactly what `touched` names over the whole radius | the same 4,320 walks and the same assertion. The designs are the same and now also hold links with an end no record holds, drawn from numbers of their own, and the test counts the walks on which such a link changes what `touched` names and fails when they are few. The three counts it held stay. As run on 2026-12-17, of the 4,320 walks: 2,809 name an increment, 1,515 name one whose own record is not in the radius, 3,755 leave one unnamed, and on 638 a link with an end no record holds changes what is named. Run on the reading of the last depth, the test fails at its first design, on a walk of four links that names two increments where `touched` names three |
 
-The seven walks counted again, on the file's made-up design, as every ask and those of them for links in:
+The seven walks counted again, on the file's made-up design, as every ask and those of them for links in. The
+third column is the reading of the morning of 2026-12-17, which kept nothing; the fourth is the first call
+with the ids kept. Asked again of the same kept results, each of the seven is 1 ask, the index, and 0 for
+links in, and answers the same, which the test holds for every counted case of the file:
 
-| The walk | The reading of the last depth | From the increments' side | What is read |
-|---|---|---|---|
-| a chain of two links to a scheduled requirement, `epoch:next`'s | 5, of them 4 for links out | 11, of them 10 for links in | one ask finds the requirement for `epoch:next`; `epoch:now`'s plan to the end, 9 |
-| the same chain cut one link short | 5, 4 | 20, 19 | both plans to the end, 10 and 9 |
-| a file as the one seed, no link walked | 8, 7 | 19, 18 | `epoch:next`'s plan to the end, 10; `epoch:now`'s as far as the file, 8 |
-| a walk that ends before its depth and holds `epoch:now`'s own record | 1, 0 | 11, 10 | `epoch:next`'s plan to the end |
-| both increments' own records as the seeds | 1, 0 | 1, 0 | nothing |
-| both own records reached at one link | 1, 0 | 1, 0 | nothing |
-| one own record reached, the other increment not | 10, 9 | 11, 10 | `epoch:next`'s plan to the end |
+| The walk | The reading of the last depth | From the increments' side, nothing kept | With the ids kept, the first call | What the first call reads |
+|---|---|---|---|---|
+| a chain of two links to a scheduled requirement, `epoch:next`'s | 5, of them 4 for links out | 11, of them 10 for links in | 20, of them 19 for links in | both plans, 10 and 9: neither increment's own record is in the radius |
+| the same chain cut one link short | 5, 4 | 20, 19 | 20, 19 | both plans |
+| a file as the one seed, no link walked | 8, 7 | 19, 18 | 20, 19 | both plans, `epoch:now`'s with the file in it |
+| a walk that ends before its depth and holds `epoch:now`'s own record | 1, 0 | 11, 10 | 11, 10 | `epoch:next`'s plan |
+| both increments' own records as the seeds | 1, 0 | 1, 0 | 1, 0 | nothing |
+| both own records reached at one link | 1, 0 | 1, 0 | 1, 0 | nothing |
+| one own record reached, the other increment not | 10, 9 | 11, 10 | 11, 10 | `epoch:next`'s plan |
 
 New in the same file:
 
 - **For any ids, the reading names what `touched` names.** On 240 generated designs, a radius made by hand
   from one id, for every id the design names, and from eight sets of ids drawn at random, ids no record holds
   among them: the increments named are those `touched` names for the same ids. This is forward equals back
-  through the door `tools` uses, where the reading stops at the first id found. As run on 2026-12-17: 12,553
-  radii, of which 4,149 name an increment, 409 of them a radius of one id that no record holds.
+  through the door `tools` uses. Since the ids are kept, one set of kept results is held for each design, as
+  the program holds one for a view, so every radius of a design after the first is set against ids already
+  held. As run on 2026-12-17: 12,553 radii, of which 4,149 name an increment, 409 of them a radius of one id
+  that no record holds.
 - **The asks are counted for the cases of the cost.** An increment with one scheduled requirement that c
   capabilities satisfy, for c of 0, 1 and 3, beside one with nothing scheduled, which is the shape of the
   timing design's two: a radius that holds the first one's own record is 2 asks, the index and one for the
-  empty increment; one that holds the requirement and not the record is 3; one that touches neither is
-  6 + 2c. Five open increments of 40 scheduled items each and a radius that reaches none: 606 asks with no
-  capability and 1,006 with one for each item, the index among them, and the same for a radius of one record
-  and of 10,001.
+  empty increment; one that holds the requirement and not the record is 6 + 2c, the plan whole (it was 3
+  while the read stopped at the first id found); one that touches neither is 6 + 2c. Five open increments of
+  40 scheduled items each and a radius that reaches none: 606 asks with no capability and 1,006 with one for
+  each item, the index among them, and the same for a radius of one record and of 10,001. Each is the first
+  call; asked again of the same kept results each is the ask of the index.
 
 In `crates/tools`:
 
@@ -849,11 +997,27 @@ In `crates/tools`:
   a member of the field beside the three.
 - `tests/shared/added.json` and `tests/added_one_place.rs` do not change: the row names the field and not its
   members.
+- `tests/propagate_increments.rs`, with the ids kept (2026-12-17): one design is asked six calls after each of
+  27 writes, so its ids are kept from the first call on and changed in place by every write after; a second
+  design is given the same writes with no call between them, so its ids are read fresh. Every reply of the
+  first is the reply of the second, whole, after each write. The writes schedule items and take them out of a
+  plan, make and delete what satisfies, realizes and verifies them, close an increment, change its plan while
+  it is closed and open it again, delete a scheduled item with its links and delete an increment; some change
+  nothing of a plan. As run: 144 replies that hold the field, 17 writes after which some call's field changed,
+  16 different fields; and the design asked all along built an increment's ids three times, once for each of
+  its two increments and once more for the one that closed and opened again.
 
 In `crates/host`: what `propagate_from` reads from the store is counted again (`reads_do_not_grow.rs`), with
 one walk added that does not reach the open increment and so reads its plan, held to the same count at 1,000
-and at 10,000 records. And the timing run has its second test (`tool_timing.rs`), as "What it costs in time"
-says.
+and at 10,000 records. And the timing run has its second test (`tool_timing.rs`), as "What it costs in time,
+with the ids kept" says. With the ids kept (2026-12-17), `reads_do_not_grow.rs` makes three calls more after
+that walk, each held to one count at both sizes and to the bound on what a call reads outside its handler: a
+write that names nothing of a plan, the same walk again, and one item scheduled for the increment. And the
+second timing test times the first ask about a plan alone, the walks with every plan kept, and a write that
+schedules 200 items at once.
+
+In `crates/views`: the result itself, built and changed in place, on stand-ins and through real commits
+([detailed design 4](04-views.md), section 8).
 
 In `crates/graph`: after each commit of the generated write sequences, every link ends at records and is found
 from both its ends ([detailed design 3](03-graph.md), section 8).

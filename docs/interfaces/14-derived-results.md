@@ -19,8 +19,8 @@ document is the other half: how a module reads what `views` keeps.
 
 | Side | Module | What it does at this boundary |
 |---|---|---|
-| Provides | `views` | the results worked out from the records and kept current: each record's neighbours, counts beyond what a count of keys gives, and the centrality measure |
-| Uses | `kinds` | a rule reads a derived result where reflow2 scans a whole type (interface 4, rule 7); and writes, as data, the definitions of the results one kind defines (the withdrawn set, the design network), which `tools` hands to `views` (decided 2026-12-05) |
+| Provides | `views` | the results worked out from the records and kept current: each record's neighbours, counts beyond what a count of keys gives, the centrality measure, and the ids chained to a record (added 2026-12-17) |
+| Uses | `kinds` | a rule reads a derived result where reflow2 scans a whole type (interface 4, rule 7); and writes, as data, the definitions of the results one kind defines (the withdrawn set, the design network, and since 2026-12-17 the table of chains), which `tools` hands to `views` (decided 2026-12-05) |
 | Uses | `checks` | a shared result that the design keeps current is read from `views` (interface 6, section 3) |
 | Uses | `search` | a hit's linked records (interface 5, section 7) |
 | Uses | `tools` | attaches the derived results when it puts a design together (interface 7, section 3), handing `views` the definitions `kinds` wrote |
@@ -64,21 +64,23 @@ Every ask is given a read view. `graph` attaches the state of `views` to each vi
 | The centrality measure | a read view | the measure, one number per record of the design network |
 | A network of another definition | a read view, or anything else that answers the read asks of interface 3 (widened 2026-12-16); the definition (member types, coupling link types, the review prefix) | that network, built on the ask and not kept: what the network of a design's parts is built from (added 2026-12-13, build 5 step 7, the owner's choice that `checks` works it out on each run) |
 | A result its user keeps with the view | a read view; a name; and, to keep one, the result | what was kept under that name on that view, or nothing; keeping answers the one kept, the first when two were kept at once. `views` does not read it or move it forward: after any commit nothing is kept, and its user works it out again (added 2026-12-15, build 5 step 11: the finding sets of `checks`, interface 6, section 8) |
+| The ids chained to a record | a read view; the record | every id from which a chain of links of the table `kinds` wrote leads to the record, and the record's own id; with what made the answer: the rule's name, the rule's version, and the commit it is current at (added 2026-12-17; the paragraph "The ids chained to a record", below) |
 | Another derived result | a read view; which one | that result |
-| The kept results of one view | a read view | one thing that answers six of the asks above for that view, with no view named again (added 2026-12-16; the paragraph below) |
+| The kept results of one view | a read view | one thing that answers seven of the asks above for that view, with no view named again (added 2026-12-16; the paragraph below; seven since 2026-12-17, with the ids chained to a record) |
 
 **The kept results of one view, asked with no view (added 2026-12-16).** A module can be handed the kept results of
-one view as one thing, and ask it six of the asks above without naming the view again: a count, whether one record
-is withdrawn, the design network, the centrality measure, what its user kept under a name, and to keep a result
-there. `views` answers that thing for a view, and each ask of it is the ask of the table above on that view: nothing
-else is built, held or moved forward. It is a trait in the code, so a module that takes it runs on anything that
-answers the six asks, and whatever answers them can be printed. `checks` reads the kept results this way and no
+one view as one thing, and ask it seven of the asks above without naming the view again: a count, whether one
+record is withdrawn, the design network, the centrality measure, the ids chained to a record (since 2026-12-17),
+what its user kept under a name, and to keep a result there. `views` answers that thing for a view, and each ask of
+it is the ask of the table above on that view: nothing else is built, held or moved forward. It is a trait in the
+code, so a module that takes it runs on anything that answers the seven asks, and whatever answers them can be
+printed. `checks` reads the kept results this way and no
 other (interface 6, section 3). `kinds` takes it in one place, where it works out how much of a component is built,
-which a check asks too. A record's neighbours and a network of another definition are not among the six: each is
+which a check asks too. A record's neighbours and a network of another definition are not among the seven: each is
 given what it reads from. `tools` and the rest of `kinds` go on naming `views` itself.
 
 **A stand-in for the kept results, for tests only (added 2026-12-16).** `views` ships one more thing that answers
-the six asks, built only when the build switch `stand-in` is on, which a module turns on for its tests alone, so no
+the seven asks, built only when the build switch `stand-in` is on, which a module turns on for its tests alone, so no
 program is built with it. It is put over anything that answers the read asks of interface 3, with no open design and
 nothing registered. What it works out as `views` does, by `views`' own code: given a network definition, the design
 network and the centrality measure, each built from that reader on the first ask and held; a count, counted from the
@@ -87,6 +89,9 @@ only stores: the withdrawn set is the ids it is told, and it reads no decision, 
 record (the next paragraph); a count it is given is answered as given, whatever the reader holds. What it does not
 do: given no network definition it has no network, and the asks for the network and the centrality measure fail as
 "could not be built"; nothing is moved forward, because no list of changes reaches it; and it counts no build.
+Given the table of chains (added 2026-12-17), it works the ids chained to a record out as `views` does, by `views`'
+own code, from that reader on the first ask for the record, and holds them; given no table that ask fails as "could
+not be built".
 
 Given what withdraws a record, the stand-in works the withdrawn set out (added 2026-12-16). It is handed the
 definition `kinds` writes for `views` (the withdrawing type, the property and value that mean accepted, the link
@@ -95,15 +100,37 @@ fails or is stopped holds nothing and fails the ask as "could not be built", nam
 of saying what is withdrawn wins over the other: told some ids and given the definition, a record is withdrawn when
 either says so. Given no definition it reads no decision, as before.
 
+**The ids chained to a record (added 2026-12-17).** `kinds` writes one more definition as data, the table of
+chains: the name of the rule it is and the rule's version; a record type, with the property and the value that say
+a result is held for a record of it; and rows, each the steps of one chain of links in order toward such a record,
+each step the link types that may be crossed at it. `views` holds no type of a design in its own code: every name
+is in the table. Asked for a record, `views` answers every id from which a row leads to the record, and the
+record's own id. A link is followed by its type and its two ids, whatever its ends hold.
+
+The first ask for a record reads its chains whole, from the record back, by one ask for the links of one type into
+one id for each id on the way. The answer is then kept for that record, and at each commit `views` changes it in
+place by the list of changes: a link of the table made or deleted into an id the answer holds adds or takes away
+what that link chains, with no read for a link deleted, and for a link made the asks a first read would make for the
+ids that are new. A later ask reads nothing. The answer is let go when its record is deleted or no longer holds the
+value the table names, and built again on the first ask after it holds the value once more. It is not let go
+because the chains changed.
+
+Each answer says what made it: the rule's name and the rule's version, as the table gives them, and the commit the
+answer is current at. The answer can be asked whether it holds an id, how many ids it holds, and for the ids. The
+one table written to start is what touches an open increment: DesignEpoch records whose `status` reads `planned`,
+and four rows over SCHEDULED_FOR, SATISFIES, REALIZES and VERIFIES, which `checks` asks for the field
+`increments_reached` (interface 6, section 3). How it is held and changed is in
+[detailed design 4](../detailed-design/04-views.md), "The ids chained to a record".
+
 **`views` builds and moves forward through the read asks (added 2026-12-16).** Inside `views`, every function that
 builds a result or moves one forward reads through the read asks of interface 3 and names no view: the withdrawn
-set, a count, the design network, the centrality measure (which asks only whether its reader is stopped), and the
-whole state moved forward by a list of changes. So that work is tested alone against the stand-in reader of
-interface 3, with a read made to fail, the reader stopped, and a list written by hand. What still names a read view
-is what needs one. The asks of the table above are given a view because the state of `views` is attached to it,
-and only a view can have a state attached. And `graph` calls `views` at each commit with the view before and the
-view after, in a call whose shape is `graph`'s (interface 5, section 5). No ask of this document changed in what it
-is given or what it answers.
+set, a count, the design network, the centrality measure (which asks only whether its reader is stopped), the ids
+chained to a record (since 2026-12-17), and the whole state moved forward by a list of changes. So that work is
+tested alone against the stand-in reader of interface 3, with a read made to fail, the reader stopped, and a list
+written by hand. What still names a read view is what needs one. The asks of the table above are given a view
+because the state of `views` is attached to it, and only a view can have a state attached. And `graph` calls
+`views` at each commit with the view before and the view after, in a call whose shape is `graph`'s (interface 5,
+section 5). No ask of this document changed in what it is given or what it answers.
 
 **The list to start is the one above (decided 2026-12-05).** Interface 4, section 9, names one more that the
 rules need, which snapshot holds which earlier content; it is added when the rule that needs it is brought over.
@@ -207,6 +234,13 @@ For step 4. That each result equals the same result built fresh is a point of in
 - Building each result, and moving the state forward by a list, run on the stand-in reader of interface 3 with no
   store and no open design: each equals the same result built fresh, and a read that fails or a reader that is
   stopped fails the build by name (added 2026-12-16; unit tests of `views`).
+- The ids chained to a record, held and changed in place, equal the ids read fresh: after any sequence of lists
+  written at random, on the stand-in reader and a table of made-up names; and after any sequence of batches through
+  real commits, on both stores, for every open increment, where a result held before a commit that names nothing of
+  its record is answered after it with no read and no build. Each answer says the rule's name, its version and the
+  commit of the view (added 2026-12-17; unit tests of `views`, and `crates/views/tests/list_of_changes.rs`).
+- The sources of `views` hold no record type, link type or status word of a design: the table of chains reaches
+  it as data, and its unit tests run on made-up names (added 2026-12-17; read from the crate).
 
 ## 9. The names in the code
 
@@ -226,8 +260,9 @@ same pull request.
 | A network of another definition (section 2) | `views::Network::build`, `views::NetworkDefinition` |
 | The centrality measure (section 2) | `views::Views::centrality`, `views::Centrality`, `views::Centrality::of`, `views::Centrality::scores`, `views::Centrality::iter`, `views::Centrality::network` |
 | A result its user keeps with the view (section 2) | `views::Views::kept`, `views::Views::keep` |
-| The kept results of one view, asked with no view (section 2): the six asks as a trait, what `views` answers them with for a view, and a kept result of one type asked through it (added 2026-12-16) | `views::Kept`, `views::Views::of`, `views::KeptOf`, `views::kept`, `views::keep` |
-| A stand-in for the kept results, for tests only, behind the build switch `stand-in` (section 2): put over a reader, and given a network definition, the withdrawn ids, what withdraws a record, and a count to answer (added 2026-12-16) | `views::stand_in::StandInKept`, `views::stand_in::StandInKept::over`, `views::stand_in::StandInKept::with_network`, `views::stand_in::StandInKept::with_withdrawn`, `views::stand_in::StandInKept::with_withdrawn_by`, `views::stand_in::StandInKept::with_count` |
+| The ids chained to a record (section 2): the table `kinds` writes, the ask, the answer and what can be asked of it, and what made it (added 2026-12-17) | `views::Chains`, `views::Views::chained_to`, `views::ChainedTo`, `views::ChainedTo::contains`, `views::ChainedTo::count`, `views::ChainedTo::ids`, `views::ChainedTo::made_by`, `views::MadeBy` |
+| The kept results of one view, asked with no view (section 2): the seven asks as a trait, what `views` answers them with for a view, and a kept result of one type asked through it (added 2026-12-16) | `views::Kept`, `views::Views::of`, `views::KeptOf`, `views::kept`, `views::keep` |
+| A stand-in for the kept results, for tests only, behind the build switch `stand-in` (section 2): put over a reader, and given a network definition, the withdrawn ids, what withdraws a record, a count to answer, and since 2026-12-17 the table of chains (added 2026-12-16) | `views::stand_in::StandInKept`, `views::stand_in::StandInKept::over`, `views::stand_in::StandInKept::with_chains`, `views::stand_in::StandInKept::with_network`, `views::stand_in::StandInKept::with_withdrawn`, `views::stand_in::StandInKept::with_withdrawn_by`, `views::stand_in::StandInKept::with_count` |
 | A result could not be built, and which result (section 4) | `views::ViewsError`, `views::Derived`, `views::Derived::name` |
 | Read by a test: how many times a result was built from a view (section 8) | `views::Views::builds` |
 
@@ -243,9 +278,14 @@ views::Centrality::iter(&self) -> impl Iterator<Item = (&str, f64)> + '_
 views::Centrality::network(&self) -> &Arc<Network>
 views::Centrality::of(&self, id: &str) -> Option<f64>
 views::Centrality::scores(&self) -> &[f64]
+views::ChainedTo::contains(&self, id: &str) -> bool
+views::ChainedTo::count(&self) -> usize
+views::ChainedTo::ids(&self) -> impl Iterator<Item = &str> + '_
+views::ChainedTo::made_by(&self) -> MadeBy
 views::Derived::name(self) -> &'static str
 views::Direction::word(self) -> &'static str
 views::Kept::centrality(&self) -> Result<Arc<Centrality>, ViewsError>
+views::Kept::chained_to(&self, end: &str) -> Result<ChainedTo, ViewsError>
 views::Kept::count(&self, which: Count<'_>) -> Result<u64, ViewsError>
 views::Kept::is_withdrawn(&self, id: &str) -> Result<bool, ViewsError>
 views::Kept::keep_any(&self, name: &'static str, result: Arc<dyn Any + Send + Sync>) -> Arc<dyn Any + Send + Sync>
@@ -265,6 +305,7 @@ views::Network::neighbours(&self, index: usize) -> &[usize]
 views::Network::record_type(&self, index: usize) -> &str
 views::Views::builds(&self, result: Derived) -> u64
 views::Views::centrality(&self, view: &View) -> Result<Arc<Centrality>, ViewsError>
+views::Views::chained_to(&self, view: &View, end: &str) -> Result<ChainedTo, ViewsError>
 views::Views::count(&self, view: &View, which: Count<'_>) -> Result<u64, ViewsError>
 views::Views::is_withdrawn(&self, view: &View, id: &str) -> Result<bool, ViewsError>
 views::Views::keep<T: Any + Send + Sync>(&self, view: &View, name: &'static str, result: Arc<T>) -> Arc<T>
@@ -276,6 +317,7 @@ views::Withdrawn::is_withdrawn_in(&self, view: &dyn Reader, id: &str) -> Result<
 views::keep<T: Any + Send + Sync>(of: &dyn Kept, name: &'static str, result: Arc<T>) -> Arc<T>
 views::kept<T: Any + Send + Sync>(of: &dyn Kept, name: &'static str) -> Option<Arc<T>>
 views::stand_in::StandInKept::over(reader: &'a dyn Reader) -> Self
+views::stand_in::StandInKept::with_chains(self, definition: Chains) -> Self
 views::stand_in::StandInKept::with_count(self, which: Count<'_>, n: u64) -> Self
 views::stand_in::StandInKept::with_network(self, definition: NetworkDefinition) -> Self
 views::stand_in::StandInKept::with_withdrawn(self, ids: &[&str]) -> Self

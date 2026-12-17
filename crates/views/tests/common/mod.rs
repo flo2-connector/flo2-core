@@ -13,7 +13,7 @@ use graph::{
     Batch, Design, GraphError, Identity, OpenMode, Place, Properties, ReadCounter, ReadKind,
     Reader, Value, View, WriterFacts,
 };
-use views::{Definitions, NetworkDefinition, Views, Withdrawn};
+use views::{Chains, Definitions, NetworkDefinition, Views, Withdrawn};
 
 /// Which store a check runs on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -144,6 +144,30 @@ pub fn definitions() -> Definitions {
             link_type: "OBSOLETES".into(),
         },
         network: network_definition(),
+        chains: chains_definition(),
+    }
+}
+
+/// The table of chains as `kinds` hands it in: what is scheduled for an increment, what satisfies that, and what
+/// realizes or verifies either, followed to the DesignEpoch records and held while one reads `planned`.
+pub fn chains_definition() -> Chains {
+    let step = |types: &[&str]| -> Vec<String> { types.iter().map(|t| t.to_string()).collect() };
+    Chains {
+        rule: "the ids that touch an open increment",
+        version: 1,
+        end_type: "DesignEpoch".into(),
+        property: "status".into(),
+        value: "planned".into(),
+        rows: vec![
+            vec![step(&["SCHEDULED_FOR"])],
+            vec![step(&["SATISFIES"]), step(&["SCHEDULED_FOR"])],
+            vec![step(&["REALIZES", "VERIFIES"]), step(&["SCHEDULED_FOR"])],
+            vec![
+                step(&["REALIZES", "VERIFIES"]),
+                step(&["SATISFIES"]),
+                step(&["SCHEDULED_FOR"]),
+            ],
+        ],
     }
 }
 

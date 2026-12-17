@@ -29,10 +29,14 @@
 //! A second run in this file, `propagate_from_reads_the_plans_of_open_increments_of_real_size`, times
 //! `propagate_from` alone on the same made-up design given open increments with plans of real size (2026-12-16):
 //! five of 40 scheduled items each; then the same with one more of 2,000 scheduled items that no walk of the run
-//! reaches, read as arrived; then the same with that one open. What `propagate_from` reads for its field
-//! `increments_reached` is the plans of the open increments its walk does not reach (detailed design 7, "The open
-//! increments a change's radius reaches"), so the third design less the second, which hold the same records and
-//! links, is the time of a known number of asks. It is run the same way:
+//! reaches, read as arrived; then the same with that one open. For its field `increments_reached` the tool asks
+//! for the ids that touch each open increment its walk does not hold the record of, and since 2026-12-17 those ids
+//! are kept: the first ask about an increment reads its plan whole, and each commit after changes the kept ids in
+//! place (detailed design 7, "The open increments a change's radius reaches"; detailed design 4, "The ids chained
+//! to a record"). So the run times three things beside the walks: the first ask about a plan, alone, in this
+//! process, on the design the program left; the walks with every plan kept; and a write that schedules many items
+//! at once for an increment, once before any plan is kept and once after, the same write but for the ids its
+//! commit changes. It is run the same way:
 //!
 //! ```text
 //! cargo test -p host --release --test tool_timing -- --ignored --nocapture propagate_from_reads
@@ -554,6 +558,93 @@ const LARGE: usize = 2_000;
 /// How often each walk is timed.
 const TIMES: usize = 7;
 
+/// How many items the timed write schedules at once.
+const MANY: usize = 200;
+
+/// `count` requirements under ids of their own, each satisfied by a function that a file realizes, scheduled for
+/// nothing: what a timed write schedules. Scheduled for an increment whose ids are kept, each costs the commit the
+/// five asks a build makes for it: what satisfies it and its files and checks, and the files and checks of the
+/// function that satisfies it.
+fn spare_items(doc: &mut Value, tag: &str, count: usize) {
+    let mut nodes = Vec::new();
+    let mut edges = Vec::new();
+    for i in 0..count {
+        let (need, meets, made) = (
+            format!("req:spare-{tag}-{i:04}"),
+            format!("cap:spare-{tag}-{i:04}"),
+            format!("art:spare-{tag}-{i:04}"),
+        );
+        nodes.extend([
+            json!({"node_type": "Requirement", "node_id": need,
+                "properties": {"lineage": "original", "name": format!("Need {need}"), "priority": "medium",
+                               "provenance": "authored", "statement": format!("It holds for {need}."),
+                               "status": "proposed"}}),
+            json!({"node_type": "Capability", "node_id": meets,
+                "properties": {"description": format!("It does {meets}."), "name": format!("Does {meets}"),
+                               "provenance": "authored", "status": "planned"}}),
+            json!({"node_type": "Artifact", "node_id": made,
+                "properties": {"artifact_type": "code", "location": format!("src/{made}.rs"),
+                               "name": format!("File {made}")}}),
+        ]);
+        edges.extend([
+            json!({"edge_type": "SATISFIES", "from_id": meets, "to_id": need, "properties": {}}),
+            json!({"edge_type": "REALIZES", "from_id": made, "to_id": meets,
+                   "properties": {"conformance": "unchecked"}}),
+        ]);
+    }
+    doc["nodes"].as_array_mut().expect("records").extend(nodes);
+    doc["edges"].as_array_mut().expect("links").extend(edges);
+}
+
+/// One call that schedules the `count` spare items of `tag` for the increment `epoch`.
+fn scheduling(tag: &str, count: usize, epoch: &str) -> Value {
+    let edges: Vec<Value> = (0..count)
+        .map(|i| {
+            json!({"tool": "schedule_for", "arguments": {"item_id": format!("req:spare-{tag}-{i:04}"),
+                                                         "target_id": epoch}})
+        })
+        .collect();
+    json!({"edges": edges})
+}
+
+/// The first ask for the ids that touch the increment `epoch`, alone and in this process, on the design the
+/// program left at `store`, opened as the program opens it: how long the ask took, how many ids it answered, and
+/// how many stored items it read. Each call opens the design again, so each is a first ask.
+fn first_ask(store: &Path, epoch: &str) -> (f64, usize, u64) {
+    let place = store::Place::Folder(store.to_path_buf());
+    let opened = store::Store::open(
+        &place,
+        &callpath::key_spaces(),
+        store::OpenMode::OpenExisting,
+    )
+    .expect("the store opened");
+    let design = callpath::put_together(&place, opened, None).expect("the design put together");
+    design
+        .search()
+        .wait_confirmed()
+        .expect("the index confirmed");
+    let read = |design: &callpath::OpenDesign| {
+        let stats = design.design().store_stats();
+        stats.values_copied_out + stats.keys_passed_over
+    };
+    let view = design.design().view();
+    let before = read(&design);
+    let started = Instant::now();
+    let ids = design
+        .views()
+        .chained_to(&view, epoch)
+        .expect("the ids that touch it")
+        .count();
+    let seconds = started.elapsed().as_secs_f64();
+    let stored = read(&design) - before;
+    design
+        .take_apart()
+        .expect("taken apart")
+        .close()
+        .expect("closed");
+    (seconds, ids, stored)
+}
+
 /// One increment with a plan of `items` scheduled items, put into the document under ids of its own, tied to
 /// nothing else in it, with the `status` given (`planned` is open): half its items are requirements, each satisfied
 /// by a function that a file realizes, and half are functions, each realized by a file. Answers how many asks the
@@ -634,9 +725,10 @@ enum Large {
 
 /// The made-up design of the everyday size with five open increments of [`ITEMS`] scheduled items each and, as
 /// `large` says, one more of [`LARGE`]: the file to import, how many records it holds, and how many asks the
-/// reading makes on it when the walk reaches no open increment. The open increments the made-up design holds of
-/// its own, which nothing is scheduled for, are read as arrived here, so that the open increments are these and no
-/// other.
+/// reading makes on it the first time, when the walk holds no open increment's record and each plan is read whole.
+/// The open increments the made-up design holds of its own, which nothing is scheduled for, are read as arrived
+/// here, so that the open increments are these and no other. It also holds the items the timed writes schedule:
+/// one to warm the program up, and two sets of [`MANY`].
 fn with_plans_of_real_size(folder: &Path, large: Large) -> (PathBuf, usize, usize) {
     let (stamp, mut doc, _, _) = scaled_design::document_linked_as_the_everyday(EVERYDAY_SIZE);
     for node in doc["nodes"].as_array_mut().expect("records") {
@@ -656,6 +748,9 @@ fn with_plans_of_real_size(folder: &Path, large: Large) -> (PathBuf, usize, usiz
         }
         Large::Open => asks += an_increment(&mut doc, "large", 200, LARGE, "planned"),
     }
+    spare_items(&mut doc, "warm", 1);
+    spare_items(&mut doc, "first", MANY);
+    spare_items(&mut doc, "kept", MANY);
     // A record that touches no increment and is tied to nothing: the walk from it reaches nothing.
     doc["nodes"].as_array_mut().expect("records").push(
         json!({"node_type": "Requirement", "node_id": "req:plan-tied-to-nothing",
@@ -726,17 +821,30 @@ fn propagate_from_reads_the_plans_of_open_increments_of_real_size() {
             "TIME plans: design with {said}: {records} records; import {:.3} s",
             import(&file, &store)
         );
+        let (_, mut session) = Session::start(&store);
+        // A write that schedules many items at once, before any call has asked about an increment, so no ids are
+        // kept and its commit changes none. One item first, so that the timed write is not the program's first.
+        // The increment is the last of the five, which no walk of the run starts in, so the walks are the ones
+        // this run has timed since 2026-12-16.
+        let one = "epoch:plan-4";
+        let (_, refused, _, _) = session.call("draw_edges", &scheduling("warm", 1, one));
+        assert!(!refused, "the write of one item was refused");
+        let (nothing_kept, refused, _, _) =
+            session.call("draw_edges", &scheduling("first", MANY, one));
+        assert!(!refused, "the write of {MANY} items was refused");
+        // Each of those items is a requirement a function satisfies: five asks more when the plan is read.
+        let asks = asks + 5 * (1 + MANY);
         println!(
-            "TIME plans:   asks of the reading when the walk reaches no open increment: {asks}"
+            "TIME plans:   asks of the first reading, which reads each open plan whole: {asks}; of each reading \
+             after it: 1"
         );
         asked.push(asks);
-        let (_, mut session) = Session::start(&store);
-        // The first call works out the centrality measure, which is kept: it is timed apart, and the walks after
-        // it are the walk and the reading alone.
+        // The first call works out the centrality measure and reads each open plan whole, and both are kept: it
+        // is timed apart, and the walks after it are the walk and the kept ids alone.
         let (first, refused, _, _) = session.call("propagate_from", &walks[0].1);
         assert!(!refused, "the first call was refused");
         println!(
-            "TIME plans:   {:<34} {first:>9.3} s   (the first call, with the measure)",
+            "TIME plans:   {:<34} {first:>9.3} s   (the first call, with the measure and the plans)",
             walks[0].0
         );
         let mut of_this_design = Vec::new();
@@ -764,27 +872,87 @@ fn propagate_from_reads_the_plans_of_open_increments_of_real_size() {
             of_this_design.push(least);
         }
         smallest.push(of_this_design);
+        // The same write again, of as many other items of the same shape, now that the ids that touch the
+        // increment are kept: its commit changes them in place, by the five asks a build makes for each item.
+        let (ids_kept, refused, _, _) = session.call("draw_edges", &scheduling("kept", MANY, one));
+        assert!(
+            !refused,
+            "the write of {MANY} items with the ids kept was refused"
+        );
+        println!(
+            "TIME plans:   a write that schedules {MANY} items: {nothing_kept:>8.4} s with no ids kept, \
+             {ids_kept:>8.4} s with the ids kept ({} asks at its commit)",
+            5 * MANY
+        );
+        // What that commit left is what the next walk is set against: an item it scheduled, and a file two links
+        // behind one, each name the increment. A link written drops the kept network whole (choice V3), so the
+        // first of these works the measure out again, as the first call of the session did: it is printed, and
+        // not held to the limit here, as that one is not.
+        for (at, seed) in [
+            format!("req:spare-kept-{:04}", MANY - 1),
+            "art:spare-kept-0000".to_string(),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let (seconds, refused, _, data) = session.call(
+                "propagate_from",
+                &json!({"seed_ids": [seed], "max_depth": 0}),
+            );
+            assert!(!refused, "{seed}: refused");
+            assert_eq!(
+                data["increments_reached"]["count"],
+                json!(1),
+                "{seed}: the increment it was scheduled for is named"
+            );
+            println!(
+                "TIME plans:   the walk after that write, call {}: {seconds:>8.4} s{}",
+                at + 1,
+                if at == 0 {
+                    "   (with the measure worked out again)"
+                } else {
+                    ""
+                }
+            );
+        }
         session.stop();
+        // The first ask about one plan, alone: the design opened again in this process for each, as the program
+        // opens it. The plan of 40 items and the 401 the writes scheduled, and the large one.
+        let mut plans = vec![
+            ("epoch:plan-1", ITEMS),
+            ("epoch:plan-4", ITEMS + 1 + 2 * MANY),
+        ];
+        if large != Large::None {
+            plans.push(("epoch:plan-large", LARGE));
+        }
+        for (epoch, items) in plans {
+            let mut asks_made: Vec<(f64, usize, u64)> =
+                (0..TIMES).map(|_| first_ask(&store, epoch)).collect();
+            asks_made.sort_by(|a, b| a.0.total_cmp(&b.0));
+            let (least, middle, most) = (
+                asks_made[0].0,
+                asks_made[TIMES / 2].0,
+                asks_made[TIMES - 1].0,
+            );
+            let (_, ids, stored) = asks_made[0];
+            println!(
+                "TIME plans:   the first ask about a plan of {items:>4} items: least {least:>8.5} s   middle \
+                 {middle:>8.5} s   most {most:>8.5} s   ({ids} ids, {stored} stored items read, {TIMES} opens)"
+            );
+        }
     }
-    // What the large plan costs: the last two designs hold the same records and links, and differ only in whether
-    // the large increment is open. So on the walk that reaches no increment they differ by every ask of its plan
-    // and by nothing else. (The first design is smaller, and a call on it is quicker for that too.)
+    // What the large plan costs a walk once its ids are kept: the last two designs hold the same records and
+    // links, and differ only in whether the large increment is open. Read on every call, as it was before
+    // 2026-12-17, the walk that reaches no increment differed between them by every ask of its plan; kept, it
+    // differs by the one look for the walk's ids among those kept. (The first design is smaller, and a call on it
+    // is quicker for that too.)
     let more_asks = asked[2] - asked[1];
     let more_seconds = smallest[2][0] - smallest[1][0];
     println!(
-        "TIME plans: the plan of {LARGE} items, read to its end: {more_asks} asks more, {more_seconds:.4} s more \
-         on the walk that reaches no increment than with that increment arrived (least of {TIMES} on each)"
+        "TIME plans: the plan of {LARGE} items, kept: {more_asks} asks more the first time and none after; \
+         {more_seconds:.4} s more on the walk that reaches no increment than with that increment arrived (least \
+         of {TIMES} on each)"
     );
-    if more_seconds > 0.0 {
-        let each = more_seconds / more_asks as f64;
-        println!(
-            "TIME plans:   that is {:.2} microseconds for each ask; 0.5 s is {:.0} asks, a plan of {:.0} \
-             scheduled items of this shape (4 asks for each item)",
-            each * 1e6,
-            0.5 / each,
-            0.5 / each / 4.0
-        );
-    }
     std::fs::remove_dir_all(&folder).expect("the copies deleted");
     assert!(
         over.is_empty(),

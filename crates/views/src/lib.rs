@@ -7,7 +7,10 @@
 //! data (choice V1). Build 3 of 8 adds **the counts** (records of one type, links of one type), **the design
 //! network** (choice V3), whose definition `kinds` hands in the same way, and **the centrality measure** over it
 //! (choice V5): `counts.rs`, `network.rs` and `centrality.rs`; and a record's **neighbours**, an ask with no state
-//! (choice V2): `neighbours.rs`.
+//! (choice V2): `neighbours.rs`. Added on 2026-12-17: **the ids chained to a record**, every id from which a chain of
+//! links leads to one record, by a table `kinds` hands in the same way: `chains.rs`. It is kept for each record
+//! asked about and changed in place at each commit, and a result says the rule that made it, that rule's version
+//! and the commit it is current at.
 //!
 //! A module that reads the kept results takes them as `&dyn` [`Kept`]: [`Views::of`] answers one for a view, and
 //! with the `stand-in` feature `stand_in::StandInKept` answers one over any reader, for that module's tests.
@@ -17,6 +20,7 @@
 //! [`Views`]) and where `graph` calls at each commit, in a call whose shape is `graph`'s.
 
 mod centrality;
+mod chains;
 mod counts;
 mod discontinued;
 mod neighbours;
@@ -33,6 +37,7 @@ use std::sync::Arc;
 use graph::{ConsumerId, Design, GraphError, View};
 
 pub use centrality::Centrality;
+pub use chains::{ChainedTo, Chains, MadeBy};
 pub use counts::Count;
 pub use discontinued::Withdrawn;
 pub use neighbours::{Direction, Neighbour, neighbours};
@@ -47,6 +52,8 @@ pub struct Definitions {
     pub withdrawn: Withdrawn,
     /// Which records and links make up the design network.
     pub network: NetworkDefinition,
+    /// Which chains of links lead to a record, and which records they are followed to.
+    pub chains: Chains,
 }
 
 /// The failures of an ask (detailed design 4, section 5). An ask for a result `views` does not keep cannot be
@@ -146,6 +153,14 @@ impl Views {
             .contains(id))
     }
 
+    /// The ids chained to the record `end`, as of `view`'s commit: every id from which a chain of the table `kinds`
+    /// handed in leads to it, and its own id. Built on the first ask for that record, and from then on changed in
+    /// place at each commit, until the record no longer holds the value the table names.
+    pub fn chained_to(&self, view: &View, end: &str) -> Result<ChainedTo, ViewsError> {
+        self.state(view)
+            .chained_to(view, &self.definitions.chains, end, &self.builds)
+    }
+
     /// The state attached to `view`: the one there, or a new one with every slot empty.
     fn state(&self, view: &View) -> Arc<ViewsState> {
         let attached = match graph::Reader::derived(view, self.id) {
@@ -174,6 +189,9 @@ pub trait Kept: std::fmt::Debug {
 
     /// The centrality measure over the design network.
     fn centrality(&self) -> Result<Arc<Centrality>, ViewsError>;
+
+    /// The ids chained to the record `end`: every id from which a chain of links leads to it, and its own id.
+    fn chained_to(&self, end: &str) -> Result<ChainedTo, ViewsError>;
 
     /// What a user kept under `name`, whatever its type, or `None` ([`kept`] asks for one type).
     fn kept_any(&self, name: &'static str) -> Option<Arc<dyn Any + Send + Sync>>;
@@ -232,6 +250,10 @@ impl Kept for KeptOf<'_> {
 
     fn centrality(&self) -> Result<Arc<Centrality>, ViewsError> {
         self.views.centrality(self.view)
+    }
+
+    fn chained_to(&self, end: &str) -> Result<ChainedTo, ViewsError> {
+        self.views.chained_to(self.view, end)
     }
 
     fn kept_any(&self, name: &'static str) -> Option<Arc<dyn Any + Send + Sync>> {

@@ -35,6 +35,7 @@ One crate, `views`, with one optional part, built for tests only: the stand-in f
 | `discontinued.rs` | the set of records a rule says are withdrawn, from the definition `kinds` hands in (choice V1): built, and moved forward, from any reader (since 2026-12-16) |
 | `network.rs` | the design network, from the definition `kinds` hands in (choice V3); and a network of any other definition, built on the ask and not kept (`Network::build`, public since build 5 step 7, for `checks`' network of a design's parts; from any reader since 2026-12-16) |
 | `centrality.rs` | reflow2's betweenness centrality over the design network: its numbers to the last bit (choice V5), worked out without its lists made anew for every source (build 5, step 11) |
+| `chains.rs` | the ids chained to a record, by the table of chains `kinds` hands in: built whole on the first ask for a record, and changed in place by each list of changes (section 3, "The ids chained to a record"; added 2026-12-17) |
 | `stand_in.rs` | with the `stand-in` feature only: a stand-in that answers the kept results over any reader, for the tests of a module that reads them (section 3; added 2026-12-16) |
 
 The public types:
@@ -48,6 +49,9 @@ The public types:
 | `ViewsError` | the failures of section 5 |
 | `Kept` | the kept results of one view, asked with no view: a trait, which a reading module takes (added 2026-12-16) |
 | `KeptOf` | `Views` with one view: what `Views::of` answers, and what answers `Kept` in the program (added 2026-12-16) |
+| `Chains` | the table of chains `kinds` hands in, as data: the rule's name and version, the record type a result is held for with the property and value that say so, and the rows (added 2026-12-17) |
+| `ChainedTo` | the ids chained to one record as of one commit, with what made it (added 2026-12-17) |
+| `MadeBy` | what made a result: the rule's name, the rule's version, and the commit the result is current at (added 2026-12-17) |
 
 What `graph` attaches to each view, without reading it, is `ViewsState`, and it is private to `views` (corrected
 2026-12-16: the table above listed it as public). Interface 14, section 9, lists every public name.
@@ -59,7 +63,7 @@ flowchart TB
   subgraph vw["views"]
     state["state.rs: one slot per result"]
     fwd["state.rs, with each result: move forward or drop"]
-    res["counts, discontinued, network, centrality"]
+    res["counts, discontinued, network, centrality, chains"]
     nb["neighbours.rs: read from the view"]
   end
   gr["graph: view, list of changes"]
@@ -84,6 +88,7 @@ life of the open design:
 | Definition | What it says | Written by |
 |---|---|---|
 | The withdrawn set | the record type whose accepted status withdraws (Decision), the property and value that mean accepted (`status`, `accepted`), and the link type that names what is withdrawn (`OBSOLETES`) | the definitions unit of `kinds` (detailed design 6) |
+| The table of chains (added 2026-12-17) | the rule's name and its version (`the ids that touch an open increment`, 1); the record type a result is held for (DesignEpoch), with the property and value that say one is held (`status`, `planned`); and the rows, each the steps of one chain in order toward that record, each step the link types that may be crossed at it: four rows over SCHEDULED_FOR, SATISFIES, REALIZES and VERIFIES | the definitions unit of `kinds` (detailed design 6), which writes the rows once: `checks` drives its reading from a record toward an increment from the same rows ([detailed design 7](07-checks.md), "The four chains are one table, read from either end") |
 | The design network | the link types that couple records (reflow2's fixed list of the links a change's spread walks, in its `nodes.rs`; CONTAINS is not one), the record types that are members (every type of the schema but reflow2's list of those left out: Project, DesignEpoch, TemporalFact, Snapshot, ChangeEvent, DimensionAssessment, DimensionObservation, Fragment, DriftEvent), and the id prefix of review records left out (`decision:ack:`) | the definitions unit of `kinds` (detailed design 6), from the same list of coupling links the unit "typed links and their review" keeps for a change's spread |
 
 Changed on the owner's word of 2026-12-07, while building build 3. The network's definition names its member
@@ -95,7 +100,8 @@ definitions unit, as detailed design 6 lists it; the table said the decision uni
 
 `ViewsState` has one slot per kept result. A slot starts empty. The first ask on a view builds the result from that
 view and fills the slot; every later ask on the same view reads it. A design that is never asked for a result pays
-nothing, and opening scans nothing (interface 14, rule 3).
+nothing, and opening scans nothing (interface 14, rule 3). The slot of the ids chained to a record holds one result
+for each record asked about, and each is built on the first ask for that record (since 2026-12-17).
 
 Two callers asking for the same empty slot on one view: the first builds, the others wait for it (choice V4). A
 build that is stopped or fails fills nothing, and the next ask builds again.
@@ -111,6 +117,7 @@ slot that holds a result:
 | The withdrawn set | for each entry that names a record of the withdrawing type, or a link of the withdrawing link type, the records it names are looked at again through the view after | a few reads per such entry |
 | The design network | kept if no entry creates or deletes a record of a member type or a link of a coupling type; otherwise dropped | one look per entry |
 | Centrality | kept or dropped with the design network | none |
+| The ids chained to a record (added 2026-12-17) | changed in place, for each record a result is held for: a link created or deleted, of a type the table names, into an id the result holds, adds or takes away what that link chains; a record of the table's record type that is deleted, or made or changed so that it no longer holds the value, lets its result go | one look per entry; no read for a link deleted; for a link created, the asks a build makes for each id that is new to the result, through the view after |
 
 An empty slot stays empty. "Everything may have changed" empties every slot (interface 5, rule 7). A slot whose
 moving forward fails empties every slot, and the failure is reported naming the result; the commit stands
@@ -128,10 +135,12 @@ through the views it is handed and writes nothing (interface 14, rule 5).
 | The withdrawn set, or whether one record is withdrawn | the withdrawn slot |
 | The design network | the network slot (choice V3) |
 | The centrality measure | the centrality slot, built from the network slot |
+| The ids chained to a record | the slot of the chained ids: the result held for that record, built on the first ask for it |
 
 **The kept results of one view (added 2026-12-16).** `Views::of` answers, for a view, one value (`KeptOf`) that
 holds `Views` and that view and answers the trait `Kept`: a count, whether a record is withdrawn, the design
-network, the centrality measure, and the slot for a result its user keeps, each asked with no view. Each is the ask
+network, the centrality measure, the ids chained to a record (since 2026-12-17), and the slot for a result its
+user keeps, each asked with no view. Each is the ask
 above on that view, through the same slots; `KeptOf` holds no state. A module that takes `&dyn Kept` runs on it and
 on the stand-in alike. `checks` takes it everywhere, and `kinds` where it works out how much of a component is
 built.
@@ -149,6 +158,10 @@ works the withdrawn set out from its reader by `Withdrawn::build`, the function 
 holds it. A build that fails or is stopped holds nothing and fails the ask naming the withdrawn set. The ids it was
 told still count: told some and given the definition, a record is withdrawn when either says so.
 
+Given the table of chains (`StandInKept::with_chains`, added 2026-12-17), it builds the ids chained to a record from
+its reader by `Chains::build`, the function `Views` uses, on the first ask for that record, and holds them. Given no
+table the ask fails as "could not be built", and so does a build that fails or is stopped, which holds nothing.
+
 **How `views` reads (added 2026-12-16).** Every function of `views` that builds a result or moves one forward takes
 the read asks of `graph` as a trait (`&dyn graph::Reader`) and no view: the four slots of `ViewsState` (the withdrawn
 set, a count, the network, the centrality measure, which asks the reader whether it is stopped), the state moved
@@ -156,7 +169,8 @@ forward by a list, and the withdrawn set's own building and moving forward. The 
 this way. So each is tested alone against the stand-in reader `graph` ships, with a read made to fail or the reader
 stopped, and with a list of changes written by hand. Two places still name the real view, and each needs it:
 
-- **The asks of `Views`** (`is_withdrawn`, `count`, `network`, `centrality`, `kept`, `keep`) take a view, because
+- **The asks of `Views`** (`is_withdrawn`, `count`, `network`, `centrality`, `chained_to`, `kept`, `keep`) take a
+  view, because
   the state is attached to it: only a view of `graph` can have a state attached, and every copy of that view, and
   the next commit, then sees it.
 - **The consumer `graph` calls at each commit** is handed the view before and the view after, in a call whose
@@ -179,6 +193,77 @@ the kept set is this function's answers, built once by a scan and moved forward 
 record the commit may have changed. A test holds that on the stand-in designs of `discontinued.rs`, record by
 record, before a commit and after it, and counts what one ask reads: one ask for the links, one record for each
 link, and no type read through.
+
+### The ids chained to a record
+
+Designed and built on 2026-12-17. For one record, every id from which a chain of links of the table leads to the
+record, and the record's own id. It is the first result `views` changes in place, id by id, where the others are
+counted, looked at again record by record, or dropped. `checks` asks it for each open increment, to say which of
+them a change's radius reaches ([detailed design 7](07-checks.md), "The open increments a change's radius
+reaches"): there the record is an increment, and the ids chained to it are the ids that touch it.
+
+**`views` names nothing of a design.** The table reaches it as data (`Chains`, choice V1), written in `kinds`: the
+rule's name and version, the record type, the property and the value that say a result is held for a record, and
+the rows. No record type, link type or status word is written in the sources of `views`; its unit tests run the
+code on a table of made-up names. A row is the steps of one chain in order toward the record, and a step is the
+link types that may be crossed at it. A link is followed by its type and its two ids, whatever its ends hold, so an
+id no record holds is chained as any other.
+
+**How a result is held.** The rows are laid out from the record's end as stages. Stage 0 is the record itself, and
+each further stage is the ids reached by crossing, backward, the last steps of some row; rows that end alike share
+their stages. The table's four rows make four stages beside stage 0: what is scheduled for the record; what
+satisfies that; what realizes or verifies what is scheduled; and what realizes or verifies what satisfies. For each
+id the result holds:
+
+- at which stages the id is, as a count for each stage of the links that put it there (its support);
+- for each link type that leads on from a stage the id is at, the ids the one ask for the links of that type into
+  the id found (the answer of that ask, held);
+- whether it is chained: it is at a stage where a row starts, or it is the record itself.
+
+An ask is made once for one id and one link type, whatever stages need it, as the reading it replaces made it.
+
+**Building.** From the record at stage 0, each id that is new to a stage is asked for the links into it of each
+type that leads on from that stage and that it has not been asked for; each id found gains one support at the
+stage beyond, and is asked in its turn when that stage is new to it. For the table as written, with s ids
+scheduled for the record and c ids that satisfy one of those, that is 1 + 3s + 2c asks, each for the links of one
+type into one id: the reading read to its end. The result is built whole. A result read in part could not be kept:
+the next list of changes may name a link into an id the build never asked about, and nothing held would say
+whether that link chains anything.
+
+**Changing it in place.** At a commit the state before holds a result for some records, and the list of changes is
+gone through once, entry by entry, in its order:
+
+| Entry | What it does to a result |
+|---|---|
+| A link created, of a type the table names, into an id the result holds and has asked for that type | the id at the link's first end is added to the held answer, and gains support at each stage the link leads to from the stages its second end is at. When a stage is new to it, it is asked what a build asks of an id new to that stage, through the view after the commit, and what it finds is settled the same way |
+| A link deleted, of such a type, into such an id | the id at its first end is taken out of the held answer and loses that support. An id whose support at a stage falls to nothing leaves the stage, and what it supported from there loses support in its turn. Nothing is read: every answer needed is held |
+| A link whose properties changed | nothing. A chain is its links' types and ends, and no property of a link is read |
+| A record of the table's record type deleted | the result held for it is let go |
+| A record of that type made, or changed in the property the table names | the record is read through the view after, and the result held for it is let go unless it holds the value |
+| Any other entry | one look at its type, and nothing more |
+
+A link into an id that no result holds, or that a result holds but has no stage to lead on from by that type,
+changes nothing and is passed over after one look. A result an entry changes is copied once in that commit, its
+map of ids by one pointer for each id and each id's own entry when it changes, so the state before stays as it
+was for the views of the commit before. A result no entry changes is the same value in the state after, with the
+commit it is current at moved to the list's. "Everything may have changed" empties the slot, as it does every
+slot. An entry that does not agree with what is held (a link deleted that no held answer has) fails the moving
+forward, by name, and every slot is emptied as for any result (above).
+
+So a result is never dropped because a plan changed. It is let go when its record is deleted or no longer holds
+the value, which is an increment that closed, and it is built again on the first ask after the record holds the
+value again.
+
+**What made it.** Each result says three things (`MadeBy`): the rule's name and the rule's version, which are the
+table's, written in `kinds` beside the rows; and the commit the result is current at, which is the view's it was
+built from, and after each commit the commit the list moved it to. A reader so holds an answer it can tell from
+another rule's and from an earlier commit's. A change of the rows that changes what is chained is a change of
+the version, and a test of `checks` holds the name, the version and the ids of one plan together
+(`reports/increment.rs`).
+
+**What it costs**, as measured on 2026-12-17, is in [detailed design 7](07-checks.md), "The open increments a
+change's radius reaches", "What it costs in time, with the ids kept": the first ask about a plan of 40
+scheduled items, of 2,000, and a write that schedules 200 items at once for an increment whose ids are kept.
 
 ## 4. Choices
 
@@ -208,7 +293,10 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 - **Waiting:** a caller waits only for another caller's build of the same result on the same view (V4).
 - **Memory:** a filled slot is held as long as some view holding it is held. Counts are a few numbers per type;
   the withdrawn set is a set of ids; the network is the member records and coupling links of one design; the
-  centrality is one number per member record. Nothing is held for a design that never asks.
+  centrality is one number per member record. The ids chained to a record are, for each record asked about, one
+  entry for each id chained to it and each id on the way: its support at each stage and the answers held for it,
+  which between them hold each link of the record's chains once (added 2026-12-17). Nothing is held for a design
+  that never asks.
 - **Disk:** none. `views` keeps nothing in the store; after a restart every slot starts empty.
 - **Set by measurement:** whether neighbours need an in-memory copy (V2), and the centrality's cost (V5).
 - **Measured with build 5, step 11 (2026-12-15):** the centrality's cost, on a design of the everyday size (9,498
@@ -267,6 +355,23 @@ The planned checks of interfaces 5 and 14 run against `views` on `graph` with th
   to one built fresh, with the network kept or dropped as the list says; a read that fails failing the build, or
   the moving forward, by name with the storage failure's words, and filling no slot; and a stopped reader building
   nothing, the centrality measure ended before its first source with no read made;
+- the ids chained to a record (added 2026-12-17). On `graph`'s stand-in reader and a table of made-up names (unit
+  tests in `chains.rs`): a result is built in 1 + 3s + 2c asks, every one for the links into an id, and says the
+  rule's name, its version and the commit; an id on the way is chained only where a row starts; a link made or
+  deleted changes one held answer and reads only what a build would ask of the ids that are new, and a deletion
+  reads nothing; a result is let go when its record is deleted or no longer holds the value, and a change of
+  another property keeps it; the state holds a result for each record asked about and moves each with the rest; a
+  read that fails or is stopped fails the build or the moving forward by name and holds nothing; and after any
+  sequence of lists a result changed in place equals one built fresh, as its ids, its supports and its held
+  answers, on 40 generated sequences of 89 commits each (5,606 results compared as run on 2026-12-17: 1,618
+  changed in place, 844 times an id gained and 729 times lost, 743 results let go, whole chains made 963 times
+  and deleted 829). Through real commits on both stores (`tests/list_of_changes.rs`): after any sequence of
+  batches the ids held for each open increment equal those read by the test's own reading of every link, say the
+  commit of the view, and are answered with no read and no build when the commit named nothing of their record
+  (1,171 results compared on each store, 1,036 of them held from the commit before and 138 of those changed, 112
+  built on the ask). With the `stand-in` feature: over a view of a real design, after three commits, the stand-in
+  given the table answers the result `Views` built before them and changed in place since, the same in
+  everything it holds and in what made it; and given no table, or a stopped reader, the ask fails by name;
 - the crate's sources name no module but `graph`. Its tests alone may name `schema`, and only as `schema::the_schema()`, to open a design (added 2026-12-15: `graph` is handed its schema). Its tests also turn on `graph`'s `stand-in` feature (added 2026-12-16), which is the same module and names no other.
 
 ## 9. Changes this asks of interface 14
@@ -286,9 +391,24 @@ One change to interface 3 came from building build 3, on the owner's word of 202
 whether its stop signal is raised, so that the centrality build, whose count of pairs reads nothing, stops between
 sources (choice V5).
 
+With the ids chained to a record (2026-12-17), made: section 1 names the result and the table `kinds` writes;
+section 2 holds the ask, what the stand-in does given the table, and that the kept results of one view answer
+seven asks; section 8 holds its checks; and sections 9 and 10 list the names and how each function is called.
+
 ## 10. Left for the owner
 
-Nothing. The owner ruled on 2026-12-05 and took each recommendation:
+From 2026-12-17, with the ids chained to a record, which was designed and built on the owner's rule of 2026-12-16
+that a limit a design states is addressed and not accepted:
+
+- **That the ids chained to a record are kept by `views` and changed in place** is put to the owner with the pull
+  request that holds it. The other ways weighed are in [detailed design 7](07-checks.md), "The open increments a
+  change's radius reaches", "What was weighed and not taken".
+- **Whether the four older results say what made them too.** The ids chained to a record say the rule's name, its
+  version and the commit they are current at. Giving the counts, the withdrawn set, the design network and the
+  centrality measure the same three is a change to what each of their asks answers, and to the slot for a result
+  a user keeps, and is the owner's to decide: it is not made here.
+
+Of the choices of 2026-12-05 nothing is left. The owner ruled that day and took each recommendation:
 
 1. **V1:** the definitions a kind owns are handed to `views` by `kinds`, as data.
 2. **V2:** neighbours read from the view's keys, with no in-memory copy, to start.

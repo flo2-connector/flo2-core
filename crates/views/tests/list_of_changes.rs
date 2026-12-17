@@ -11,11 +11,15 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use common::{
-    Backend, COUPLING, LEFT_OUT, as_network, as_views_answers, batch, decision, definitions,
-    fresh_centrality, fresh_count, fresh_network, fresh_withdrawn, on_both_backends, props, req,
+    Backend, COUPLING, LEFT_OUT, as_network, as_views_answers, batch, chains_definition, decision,
+    definitions, fresh_centrality, fresh_count, fresh_network, fresh_withdrawn, on_both_backends,
+    props, req,
 };
-use graph::{Change, Changes, DerivedState, Expect, InStepConsumer, Properties, Reader, View};
-use views::{Count, Definitions, Derived, Views, Withdrawn};
+use graph::{
+    Change, Changes, DerivedState, Expect, InStepConsumer, Properties, ReadCounter, ReadKind,
+    Reader, Value, View,
+};
+use views::{ChainedTo, Chains, Count, Definitions, Derived, MadeBy, Views, Withdrawn};
 
 /// The record type an id of these tests names, by its prefix: each generator below makes ids of one type.
 fn type_of(id: &str) -> &'static str {
@@ -24,6 +28,8 @@ fn type_of(id: &str) -> &'static str {
         Some("dec" | "decision") => "Decision",
         Some("cap") => "Capability",
         Some("epoch") => "DesignEpoch",
+        Some("art") => "Artifact",
+        Some("ver") => "Verification",
         _ => panic!("no record type for the id {id}"),
     }
 }
@@ -730,10 +736,236 @@ fn after_any_sequence_of_batches_the_counts_the_network_and_the_centrality_equal
     }
 }
 
+/// The ids chained to `end` built fresh from a view, in the test's own words: for each row of the table, the ids
+/// its steps lead back to from the end, one step at a time, over every link of the step's types; and the end
+/// itself. The one path that reads every link.
+fn fresh_chained(view: &View, table: &Chains, end: &str) -> BTreeSet<String> {
+    let mut all = BTreeSet::from([end.to_string()]);
+    for row in &table.rows {
+        let mut at = BTreeSet::from([end.to_string()]);
+        for step in row.iter().rev() {
+            let mut further = BTreeSet::new();
+            for link_type in step {
+                for link in view.links_of_type(link_type).expect("links") {
+                    let link = link.expect("a link");
+                    if at.contains(&link.to) {
+                        further.insert(link.from);
+                    }
+                }
+            }
+            at = further;
+        }
+        all.extend(at);
+    }
+    all
+}
+
+/// One random write over what an increment's plan is made of: an increment put, opened, closed or deleted; a
+/// requirement, a capability, a file or a check put or deleted; a link of each of the table's four types put or
+/// deleted; a link of another type. A write the design refuses leaves the batch as it was.
+fn random_plan_write(b: &mut graph::Batch, n: &mut Numbers) {
+    let r = |n: &mut Numbers| format!("req:{}", n.below(6));
+    let c = |n: &mut Numbers| format!("cap:{}", n.below(4));
+    let a = |n: &mut Numbers| format!("art:{}", n.below(4));
+    let v = |n: &mut Numbers| format!("ver:{}", n.below(2));
+    let e = |n: &mut Numbers| format!("epoch:{}", n.below(3));
+    // A requirement or a capability: what is scheduled, and what a file realizes or a check verifies.
+    let item = |n: &mut Numbers| {
+        if n.below(2) == 0 {
+            format!("req:{}", n.below(6))
+        } else {
+            format!("cap:{}", n.below(4))
+        }
+    };
+    let link = |b: &mut graph::Batch, link_type: &str, from: &str, to: &str, p: Properties| {
+        b.put_link(link_type, type_of(from), from, type_of(to), to, p)
+            .map(|_| ())
+    };
+    let _ = match n.below(36) {
+        0..=2 => {
+            let id = r(n);
+            b.put_record("Requirement", &id, req(&id), Expect::Either)
+                .map(|_| ())
+        }
+        3 => b.delete_record("Requirement", &r(n)).map(|_| ()),
+        4..=6 => b
+            .put_record(
+                "Capability",
+                &c(n),
+                props(&[("name", "Do it"), ("description", "Does it.")]),
+                Expect::Either,
+            )
+            .map(|_| ()),
+        7 => b.delete_record("Capability", &c(n)).map(|_| ()),
+        8 | 9 => b
+            .put_record(
+                "Artifact",
+                &a(n),
+                props(&[("name", "a file")]),
+                Expect::Either,
+            )
+            .map(|_| ()),
+        10 => b.delete_record("Artifact", &a(n)).map(|_| ()),
+        11 => b
+            .put_record(
+                "Verification",
+                &v(n),
+                props(&[("name", "a check")]),
+                Expect::Either,
+            )
+            .map(|_| ()),
+        12 | 13 => {
+            let status = ["planned", "planned", "arrived"][n.below(3) as usize];
+            b.put_record(
+                "DesignEpoch",
+                &e(n),
+                props(&[("name", "An increment"), ("status", status)]),
+                Expect::Either,
+            )
+            .map(|_| ())
+        }
+        14 | 15 => {
+            let status = ["planned", "arrived", "deferred"][n.below(3) as usize];
+            b.change_record("DesignEpoch", &e(n), props(&[("status", status)]), &[])
+                .map(|_| ())
+        }
+        16 => b
+            .change_record("DesignEpoch", &e(n), props(&[("name", "Renamed")]), &[])
+            .map(|_| ()),
+        17 => b.delete_record("DesignEpoch", &e(n)).map(|_| ()),
+        18..=22 => link(b, "SCHEDULED_FOR", &item(n), &e(n), Properties::new()),
+        23 => b.delete_link("SCHEDULED_FOR", &item(n), &e(n)).map(|_| ()),
+        24..=26 => link(b, "SATISFIES", &c(n), &r(n), props(&[("coverage", "full")])),
+        27 => b.delete_link("SATISFIES", &c(n), &r(n)).map(|_| ()),
+        28..=30 => link(b, "REALIZES", &a(n), &item(n), Properties::new()),
+        31 => b.delete_link("REALIZES", &a(n), &item(n)).map(|_| ()),
+        32 | 33 => link(b, "VERIFIES", &v(n), &item(n), Properties::new()),
+        34 => b.delete_link("VERIFIES", &v(n), &item(n)).map(|_| ()),
+        _ => link(b, "DEPENDS_ON", &r(n), &r(n), Properties::new()),
+    };
+}
+
+/// The check interface 5 asks for, for the ids chained to a record: after any sequence of batches, the result held
+/// for each open increment equals the one built fresh from the view. Each open increment is asked about after every
+/// commit, so from its first ask its result is held and changed in place at each commit. The ids are set against
+/// the test's own reading of every link. What a result says made it is the rule's name and version as the table
+/// gives them, and the commit of the view. A result held before a commit, whose record the commit's list does not
+/// name, is answered after it with no read and no build.
+fn after_any_sequence_of_batches_the_ids_chained_to_each_open_increment_equal_those_built_fresh(
+    backend: Backend,
+) {
+    let table = chains_definition();
+    let ids_of = |result: &ChainedTo| -> BTreeSet<String> {
+        let ids: BTreeSet<String> = result.ids().map(str::to_string).collect();
+        assert_eq!(ids.len(), result.count());
+        ids
+    };
+    let (mut compared, mut carried, mut built_again, mut largest, mut changed) = (0, 0, 0, 0, 0);
+    for seed in 1..=8 {
+        let design = backend.design();
+        let views = Views::register(&design, definitions()).unwrap();
+        let mut numbers = Numbers(seed);
+        // The ids each open increment held after the commit before, by the increment's id.
+        let mut held: std::collections::BTreeMap<String, BTreeSet<String>> = Default::default();
+        let mut committed = 0;
+        for _ in 0..160 {
+            let mut b = batch(&design);
+            let mark = (numbers.below(5) == 0).then(|| b.mark());
+            for _ in 0..1 + numbers.below(6) {
+                random_plan_write(&mut b, &mut numbers);
+            }
+            if let Some(mark) = mark {
+                b.go_back(&mark);
+                random_plan_write(&mut b, &mut numbers);
+            }
+            if numbers.below(10) == 0 {
+                b.discard();
+                continue;
+            }
+            let receipt = b.commit().unwrap();
+            assert!(receipt.consumer_failures.is_empty(), "seed {seed}");
+            committed += u64::from(receipt.committed);
+            let now = design.view();
+            let mut open = std::collections::BTreeMap::new();
+            for n in 0..3 {
+                let end = format!("epoch:{n}");
+                let planned = now
+                    .record("DesignEpoch", &end)
+                    .unwrap()
+                    .is_some_and(|record| {
+                        record.properties.get("status") == Some(&Value::String("planned".into()))
+                    });
+                if !planned {
+                    continue;
+                }
+                let counter = ReadCounter::new();
+                let builds = views.builds(Derived::ChainedTo);
+                let result = views
+                    .chained_to(&now.with_counter(counter.clone()), &end)
+                    .unwrap();
+                let ids = ids_of(&result);
+                // What was read of the design: every ask but the one for the kept results themselves.
+                let read = counter.total() - counter.get(ReadKind::Derived);
+                assert_eq!(ids, fresh_chained(&now, &table, &end), "seed {seed}, {end}");
+                assert_eq!(
+                    result.made_by(),
+                    MadeBy {
+                        rule: table.rule,
+                        version: table.version,
+                        current_at: now.commit_number(),
+                    },
+                    "seed {seed}, {end}"
+                );
+                compared += 1;
+                largest = largest.max(ids.len());
+                // Whether this commit's list names the increment's own record.
+                let named = receipt.changes.entries.iter().any(|entry| {
+                    matches!(entry,
+                        Change::RecordCreated { id, .. }
+                        | Change::RecordChanged { id, .. }
+                        | Change::RecordDeleted { id, .. } if *id == end)
+                });
+                match held.get(&end) {
+                    Some(before) if !named => {
+                        assert_eq!(
+                            (read, views.builds(Derived::ChainedTo)),
+                            (0, builds),
+                            "seed {seed}, {end}: held before the commit, it is answered with no read and no build"
+                        );
+                        carried += 1;
+                        changed += u64::from(*before != ids);
+                    }
+                    Some(_) => {}
+                    None => {
+                        assert_eq!(views.builds(Derived::ChainedTo), builds + 1);
+                        assert_eq!(counter.get(ReadKind::LinksIn), read);
+                        built_again += 1;
+                    }
+                }
+                open.insert(end, ids);
+            }
+            held = open;
+        }
+        assert!(committed > 60, "seed {seed}: {committed} commits");
+    }
+    // The sequences are of the kind that tells: plans grew, most results were carried from one commit to the next
+    // and many of those were changed on the way, and some were built again after an increment closed and opened.
+    println!(
+        "  results compared: {compared}; held from the commit before: {carried}, of them changed: {changed}; built \
+         on the ask: {built_again}; the most ids chained to one increment: {largest}"
+    );
+    assert!(compared > 800, "{compared}");
+    assert!(carried > 500, "{carried}");
+    assert!(changed > 100, "{changed}");
+    assert!(built_again > 20, "{built_again}");
+    assert!(largest > 6, "{largest}");
+}
+
 on_both_backends!(
     after_any_sequence_of_batches_the_withdrawn_set_equals_the_one_built_fresh_from_a_view,
     a_view_taken_before_a_commit_reads_the_withdrawn_set_as_it_was,
     a_consumer_that_fails_does_not_fail_the_write_and_its_result_built_again_equals_a_fresh_one,
     when_views_itself_fails_to_move_its_set_forward_the_write_stands_and_the_set_is_built_again,
     after_any_sequence_of_batches_the_counts_the_network_and_the_centrality_equal_the_ones_built_fresh_from_a_view,
+    after_any_sequence_of_batches_the_ids_chained_to_each_open_increment_equal_those_built_fresh,
 );

@@ -75,14 +75,16 @@ fn increments_field(reached: &IncrementsReached) -> Value {
 }
 
 /// A walk's reply, held to its size, with the open increments the walk's radius reaches put on it: asked of
-/// `checks` with the walk's whole answer, whatever the reply shows of it. On a design with no open increment the
-/// reply is left as it is. A reading that fails fails the call.
+/// `checks` with the walk's whole answer, whatever the reply shows of it, and with the kept results of the view,
+/// where the ids that touch each open increment are held from one call to the next. On a design with no open
+/// increment the reply is left as it is. A reading that fails fails the call.
 fn with_increments(
     mut answer: Answer,
+    given: &Given<'_>,
     view: &graph::View,
     radius: &BlastRadius,
 ) -> Result<Answer, checks::ChecksError> {
-    if let Some(reached) = increments_reached(view, radius)?
+    if let Some(reached) = increments_reached(view, &given.views.of(view), radius)?
         && let Answer::Reply(Reply::Data(map)) = &mut answer
     {
         map.insert(INCREMENTS_REACHED.into(), increments_field(&reached));
@@ -193,6 +195,7 @@ fn answer(given: &Given<'_>, view: &graph::View) -> Result<Answer, checks::Check
         }
         return with_increments(
             Answer::data(bound_radius(out, asked.budget)),
+            given,
             view,
             &arriving.radius,
         );
@@ -239,7 +242,12 @@ fn answer(given: &Given<'_>, view: &graph::View) -> Result<Answer, checks::Check
             }),
         );
     }
-    with_increments(Answer::data(bound_radius(out, asked.budget)), view, &radius)
+    with_increments(
+        Answer::data(bound_radius(out, asked.budget)),
+        given,
+        view,
+        &radius,
+    )
 }
 
 /// One recorded change's spread: from what it CHANGED, with the notes on their links that still use words they
@@ -298,7 +306,7 @@ fn change_spread(
     if let Answer::Reply(Reply::Data(map)) = &mut answer {
         map.insert("seeded_by_change".into(), json!(change));
     }
-    with_increments(answer, view, &radius)
+    with_increments(answer, given, view, &radius)
 }
 
 /// The summary, or with `full` every row from `offset` on and where the page starts; an `offset` without `full`

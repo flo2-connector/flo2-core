@@ -594,6 +594,15 @@ For what the eighth step of the same increment added, a function built with no r
   outside the handler for the four, which is three, one, one and one more than with the step left out; still at most
   40, by `replace_text`, within the bound of 48; and no other call reads more.
 
+- what a commit reads to keep the ids that touch an open increment current, which `views` does inside the commit
+  since 2026-12-17 ([detailed design 4](04-views.md), "The ids chained to a record"), in `reads_do_not_grow.rs`
+  at 1,000 and at 10,000 records. Three calls more, made after a walk has asked about the open increment, so its
+  ids are kept: a write that names nothing of a plan reads 35 stored items outside its handler; one item scheduled
+  for the increment, a requirement a function satisfies, reads 29, the commit's asks for the two ids that are new
+  among them; and the walk asked again reads none outside its handler and 169 in all, where it read 189 while it
+  read the plan. Each is the same at both sizes. Over the 102 calls now measured the most is still 40, by
+  `replace_text`, within the bound of 48.
+
 As built on 2026-12-16: stage 12 is a function of `stages.rs` and can be left out as stages 3 and 8 can
 (`StepFour::Increment`); the memory is `session::Increments`, which `host` makes once for a connection and hands
 with every call's facts (`CallFacts::with_increments`). The checks are `host`'s `the_current_increment.rs`

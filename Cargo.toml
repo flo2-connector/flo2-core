@@ -23,3 +23,10 @@ missing_debug_implementations = "warn"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
+
+# `views` is compiled as one unit in a release build. Its centrality measure is the dearest work of the first
+# `propagate_from` after a design is opened, and how the compiler splits the crate into units changed its time
+# by 7% when a file was added beside it on 2026-12-17: 2.53 to 2.55 s as it was, 2.73 to 2.74 s with the file,
+# 2.53 to 2.56 s with the file and this setting, the same function on the same design (docs/checks.md, section 5).
+[profile.release.package.views]
+codegen-units = 1

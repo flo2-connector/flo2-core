@@ -28,49 +28,37 @@
 //! did. A change event sent again with only its rationale commits the event's record alone, and without this it was
 //! read as touching nothing.
 //!
-//! What touches an increment is written once, as a table of four chains of links (`CHAINS`), and read from
-//! either end (2026-12-16): [`touched`] follows the chains forward from records, and `touching` follows them back
-//! from an increment, for the reading of which open increments a walk's radius reaches
-//! (`reports/propagate/increments.rs`). Neither names a link type of its own, so a chain cannot come to be in one
-//! reading and not in the other.
+//! What touches an increment is written once, as a table of four chains of links, and read from either end
+//! (2026-12-16). The table is `kinds`' since 2026-12-17 (`kinds::common::definitions::TOUCHING_CHAINS`, `CHAINS`
+//! here). [`touched`] follows the chains forward from records. `views` follows them back from an increment and
+//! keeps the ids it finds, changed in place at each commit, for the reading of which open increments a walk's
+//! radius reaches (`reports/propagate/increments.rs`); it is handed the same table as data. Neither names a link
+//! type of its own, so a chain cannot come to be in one reading and not in the other.
 
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use graph::{Reader, Record, Value};
+use kinds::common::definitions::{OPEN_STATUS, TOUCHING_CHAINS};
 use kinds::epoch::plan::order_of_needs;
 use schema::names;
 
 use crate::ChecksError;
-use crate::gaps::common::{into, out_of, text};
+use crate::gaps::common::{out_of, text};
 use crate::reports::arrival::{any_unfinished, unfinished_items};
 use crate::reports::loop_status::open_increments::cut_name;
 
-/// The status an open increment reads.
-const PLANNED: &str = "planned";
+/// The status an open increment reads: `kinds`' word for it, which `views` is handed too.
+const PLANNED: &str = OPEN_STATUS;
 
 /// The status an epoch that states none is read with, as everywhere.
 const UNSTATED: &str = "arrived";
 
-/// The chains of links by which a record touches an open increment, beside being the increment's own record. Each
-/// row is one chain: its steps in order from the record to the increment, each step the link types that may be
-/// crossed at it. The record is, as a rule: a scheduled item; a capability that satisfies a scheduled requirement; a
-/// file or a check of a scheduled item; a file or a check of a capability that satisfies a scheduled requirement.
-///
-/// It is the one place the chains are written. [`touched`] crosses each row forward, by the links out of an id, and
-/// [`touching`] crosses each row back, by the links into one.
-static CHAINS: [&[&[&str]]; 4] = [
-    &[&[names::link::SCHEDULED_FOR]],
-    &[&[names::link::SATISFIES], &[names::link::SCHEDULED_FOR]],
-    &[
-        &[names::link::REALIZES, names::link::VERIFIES],
-        &[names::link::SCHEDULED_FOR],
-    ],
-    &[
-        &[names::link::REALIZES, names::link::VERIFIES],
-        &[names::link::SATISFIES],
-        &[names::link::SCHEDULED_FOR],
-    ],
-];
+/// The chains of links by which a record touches an open increment, beside being the increment's own record: the
+/// table `kinds` writes (`kinds::common::definitions::TOUCHING_CHAINS`), where each row is one chain, its steps in
+/// order from the record to the increment. It is written there once. [`touched`] crosses each row forward, by the
+/// links out of an id; `views` crosses each row back, by the links into one, and keeps what it finds for each open
+/// increment (`kinds` hands it the same table as data, in `chains_definition`).
+const CHAINS: [&[&[&str]]; 4] = TOUCHING_CHAINS;
 
 /// One open increment: its id, and its name as `loop_status` shows it where it lists the open increments.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -406,147 +394,6 @@ impl Toward<'_> {
     }
 }
 
-/// The ids that touch the increment `epoch_id` on the design as `view` holds it, read from the increment's side:
-/// the rows of [`CHAINS`] crossed back, by the links into each id. An id is given for an increment exactly when
-/// [`touched`] names the increment for that id; both follow a link by its type and its two ids, whatever its ends
-/// hold, so an id no record holds is given like any other.
-///
-/// They are given one after another, each once, in an order that is the same on every run: the increment's own id
-/// first, with no read; then row by row. Within a row the asks are made in order of the id asked and then in the
-/// order the row's first step names its link types, and the ids one ask finds are given in order of id. It reads as
-/// it is asked for the next id: a caller that needs only whether one of them is in a set stops at the first that
-/// is, and a caller that takes them all holds the whole set. A read that fails is given in the id's place, and
-/// nothing is given after it.
-///
-/// With s ids scheduled for the increment and c ids that satisfy one of those, taken to its end it is at most
-/// 1 + 3s + 2c asks, each made once for one id and one link type.
-pub(crate) fn touching<'a>(view: &'a dyn Reader, epoch_id: &str) -> Touching<'a> {
-    Touching {
-        view,
-        epoch_id: epoch_id.to_string(),
-        own: true,
-        asked: HashMap::new(),
-        given: HashSet::new(),
-        row: 0,
-        to_ask: VecDeque::new(),
-        ready: VecDeque::new(),
-        ended: false,
-    }
-}
-
-/// The ids that touch one increment, given one at a time ([`touching`]).
-pub(crate) struct Touching<'a> {
-    view: &'a dyn Reader,
-    epoch_id: String,
-    /// Whether the increment's own id is still to be given.
-    own: bool,
-    /// The first ends of the links into each id asked so far, in order of id, by the id and the link type.
-    asked: HashMap<(String, &'static str), Vec<String>>,
-    /// The ids given, or found and waiting to be given.
-    given: HashSet<String>,
-    /// The next row of [`CHAINS`] to lay out.
-    row: usize,
-    /// The asks still to make for the row being crossed: an id at the far end of the row's first step, and a link
-    /// type of that step.
-    to_ask: VecDeque<(String, &'static str)>,
-    /// The ids found and not given yet.
-    ready: VecDeque<String>,
-    /// Set when no row is left, or once a read failed.
-    ended: bool,
-}
-
-impl Touching<'_> {
-    /// The first ends of the links of one type into `id`, in order of id, asked of the view the first time only.
-    fn links_into(
-        &mut self,
-        id: &str,
-        link_type: &'static str,
-    ) -> Result<Vec<String>, ChecksError> {
-        let key = (id.to_string(), link_type);
-        if let Some(known) = self.asked.get(&key) {
-            return Ok(known.clone());
-        }
-        let mut ends: Vec<String> = into(self.view, id, link_type)?
-            .into_iter()
-            .map(|l| l.from)
-            .collect();
-        ends.sort();
-        ends.dedup();
-        self.asked.insert(key, ends.clone());
-        Ok(ends)
-    }
-
-    /// Reads on by one step: the next ask of the row being crossed, or, when that row has none left, the laying out
-    /// of the next row. False when no row is left.
-    fn read_on(&mut self) -> Result<bool, ChecksError> {
-        if let Some((id, link_type)) = self.to_ask.pop_front() {
-            for from in self.links_into(&id, link_type)? {
-                if self.given.insert(from.clone()) {
-                    self.ready.push_back(from);
-                }
-            }
-            return Ok(true);
-        }
-        let Some(chain) = CHAINS.get(self.row) else {
-            return Ok(false);
-        };
-        self.row += 1;
-        let Some((first, later)) = chain.split_first() else {
-            return Ok(true);
-        };
-        // The row is crossed from its last step to its first. Every step but the first is crossed here, whole: what
-        // it asks an earlier row has asked already, for the rows as they are, and is answered from what is kept.
-        let mut at = BTreeSet::from([self.epoch_id.clone()]);
-        for step in later.iter().rev() {
-            let mut next = BTreeSet::new();
-            for id in &at {
-                for &link_type in step.iter() {
-                    next.extend(self.links_into(id, link_type)?);
-                }
-            }
-            at = next;
-        }
-        // The first step is the one whose far ends are given, and it is crossed one ask at a time.
-        for id in at {
-            for &link_type in first.iter() {
-                self.to_ask.push_back((id.clone(), link_type));
-            }
-        }
-        Ok(true)
-    }
-}
-
-impl Iterator for Touching<'_> {
-    type Item = Result<String, ChecksError>;
-
-    fn next(&mut self) -> Option<Self::Item> {
-        if self.ended {
-            return None;
-        }
-        if self.own {
-            self.own = false;
-            self.given.insert(self.epoch_id.clone());
-            return Some(Ok(self.epoch_id.clone()));
-        }
-        loop {
-            if let Some(id) = self.ready.pop_front() {
-                return Some(Ok(id));
-            }
-            match self.read_on() {
-                Ok(true) => {}
-                Ok(false) => {
-                    self.ended = true;
-                    return None;
-                }
-                Err(failure) => {
-                    self.ended = true;
-                    return Some(Err(failure));
-                }
-            }
-        }
-    }
-}
-
 /// An open increment's record as it is named: its id, and its name cut as `loop_status` cuts it.
 pub(crate) fn as_open(epoch: &Record) -> Open {
     let name = text(&epoch.properties, "name").unwrap_or_default();
@@ -670,7 +517,10 @@ fn placed(standings: &[Standing], reaches: &[HashSet<usize>]) -> Vec<usize> {
 mod tests {
     use graph::stand_in::StandInReader;
     use graph::{Properties, ReadKind};
+    use kinds::common::definitions::chains_definition;
     use kinds::typed_links::schedule::live_plan;
+    use views::Kept;
+    use views::stand_in::StandInKept;
 
     use super::*;
     use crate::reports::loop_status::open_increments::what_moves;
@@ -943,11 +793,14 @@ mod tests {
         )
     }
 
-    /// Every id `touching` gives for an increment, taken to the end.
+    /// Every id that touches an increment as `views` reads it back from the increment, by the table `kinds` hands
+    /// it: the kept results over the design, asked for the ids chained to the increment.
     fn all_touching(design: &StandInReader, epoch_id: &str) -> BTreeSet<String> {
-        touching(design, epoch_id)
-            .collect::<Result<_, _>>()
-            .unwrap()
+        let kept = StandInKept::over(design).with_chains(chains_definition());
+        let chained = kept.chained_to(epoch_id).unwrap();
+        let ids: BTreeSet<String> = chained.ids().map(str::to_string).collect();
+        assert_eq!(ids.len(), chained.count());
+        ids
     }
 
     /// The link types drawn between any two ids of a generated design, beside SCHEDULED_FOR. The three the chains
@@ -1047,7 +900,7 @@ mod tests {
         (design, clean, ids, missing)
     }
 
-    /// Forward equals back, id for id: the ids `touching` gives for an increment are exactly the ids for which
+    /// Forward equals back, id for id: the ids `views` holds for an increment are exactly the ids for which
     /// `touched`, asked of that one id, names the increment. It is asked of every id the design names, the ids no
     /// record holds among them, on designs whose links have such ids at either end. So neither reading leans on a
     /// link ending at records, and a chain cannot be in one reading and not in the other.
@@ -1196,32 +1049,20 @@ mod tests {
         design
     }
 
-    /// The ids are given in one order, the same on every run: the increment's own id, then row by row, and within
-    /// a row by the id asked, the link type and the id found. And the reading reads as it is asked for the next
-    /// id: the increment's own id costs nothing, the items scheduled for it one ask, and the whole plan
-    /// 1 + 3s + 2c.
+    /// The rule's answer for one design, written beside the rule's name and its version: the ids that touch an
+    /// increment, and the three things the kept result says of itself. An answer that changes fails here. Whoever
+    /// changes it, by a row of the table or by how `views` reads it, raises the version in `kinds` with it
+    /// (`TOUCHING_VERSION`) and writes both here. The whole plan is read in 1 + 3s + 2c asks, every one for links
+    /// in.
     #[test]
-    fn the_ids_are_given_in_one_order_and_read_only_as_far_as_they_are_taken() {
+    fn the_kept_ids_of_one_plan_are_held_beside_the_rules_name_and_version() {
         let design = one_plan();
-        let asks = |taken: usize| -> (Vec<String>, u64, u64) {
-            let (all, into) = (
-                design.counter().total(),
-                design.counter().get(ReadKind::LinksIn),
-            );
-            let given: Vec<String> = touching(&design, "epoch:now")
-                .take(taken)
-                .collect::<Result<_, _>>()
-                .unwrap();
-            (
-                given,
-                design.counter().total() - all,
-                design.counter().get(ReadKind::LinksIn) - into,
-            )
-        };
-        let (whole, all, into) = asks(usize::MAX);
+        let kept = StandInKept::over(&design).with_chains(chains_definition());
+        let chained = kept.chained_to("epoch:now").unwrap();
+        let ids: BTreeSet<&str> = chained.ids().collect();
         assert_eq!(
-            whole,
-            [
+            ids,
+            BTreeSet::from([
                 "epoch:now",
                 "cap:stores",
                 "req:kept",
@@ -1229,34 +1070,36 @@ mod tests {
                 "art:stores",
                 "art:keeps",
                 "ver:keeps"
-            ]
+            ])
         );
+        let made_by = chained.made_by();
+        assert_eq!(
+            (made_by.rule, made_by.version),
+            ("the ids that touch an open increment", 1)
+        );
+        assert_eq!(made_by.current_at, design.commit_number());
         // Two scheduled items and one capability that satisfies one: 1 + 3 * 2 + 2 * 1, every one for links in.
-        assert_eq!((all, into), (9, 9));
-        assert_eq!(asks(1), (vec!["epoch:now".to_string()], 0, 0));
-        let (items, all, _) = asks(3);
-        assert_eq!(items, ["epoch:now", "cap:stores", "req:kept"]);
-        assert_eq!(all, 1);
-        // As far as the capability: the one ask, and SATISFIES into each of the two items.
-        let (as_far, all, _) = asks(4);
-        assert_eq!(as_far.last().map(String::as_str), Some("cap:keeps"));
-        assert_eq!(all, 3);
+        let counter = design.counter();
+        assert_eq!((counter.total(), counter.get(ReadKind::LinksIn)), (9, 9));
+        // Asked again, it is read from where it is kept: nothing is asked of the design.
+        assert_eq!(kept.chained_to("epoch:now").unwrap(), chained);
+        assert_eq!(counter.total(), 9);
     }
 
-    /// A read that fails is given in the id's place, and nothing is given after it.
+    /// A read that fails fails the ask, naming the result, and nothing is held: the next ask reads again.
     #[test]
-    fn a_read_that_fails_ends_the_ids() {
+    fn a_read_that_fails_fails_the_ask_for_the_kept_ids() {
         let design = one_plan().failing(
             ReadKind::LinksIn,
             Some(names::link::SATISFIES),
             "the disk is gone",
         );
-        let given: Vec<Result<String, ChecksError>> = touching(&design, "epoch:now").collect();
-        assert_eq!(given.len(), 4, "{given:?}");
-        assert!(given[..3].iter().all(Result::is_ok), "{given:?}");
-        assert!(
-            matches!(given[3], Err(ChecksError::Storage(_))),
-            "{given:?}"
-        );
+        let kept = StandInKept::over(&design).with_chains(chains_definition());
+        for _ in 0..2 {
+            let failed = kept.chained_to("epoch:now").unwrap_err();
+            assert!(
+                matches!(ChecksError::from(failed), ChecksError::Storage(words) if words.contains("the disk is gone"))
+            );
+        }
     }
 }
