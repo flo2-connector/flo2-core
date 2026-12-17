@@ -889,3 +889,159 @@ fn a_client_plans_an_increment_with_its_steps_and_finds_the_plan_after_a_restart
     session.stop();
     std::fs::remove_dir_all(&folder).unwrap();
 }
+
+/// Interface 10, section 11, and interface 9, section 2: over the program's input and output, every write's reply
+/// says which increment is current and whether the write touched it; the third write in a row outside every open
+/// increment is asked, once; `working_on` holds for the connection's later writes; and a new connection starts
+/// from the increment the design works out, with nothing counted.
+#[test]
+fn a_client_is_told_the_current_increment_on_every_write_and_is_asked_once() {
+    let folder = std::env::temp_dir().join(format!(
+        "flo2-core-over-stdio-increment-{}",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    let apart = [
+        (
+            "req:a-door-locks",
+            "A door locks",
+            "The front door locks when it is pulled shut.",
+        ),
+        (
+            "req:rain-is-measured",
+            "Rain is measured",
+            "The gauge reports rainfall in millimetres each hour.",
+        ),
+        (
+            "req:bread-rises",
+            "Bread rises",
+            "The dough doubles in volume within ninety minutes.",
+        ),
+        (
+            "req:a-bell-rings",
+            "A bell rings",
+            "The bell sounds at noon on every weekday.",
+        ),
+        (
+            "req:ink-dries",
+            "Ink dries",
+            "Printed ink is dry to the touch in ten seconds.",
+        ),
+        (
+            "req:a-kite-flies",
+            "A kite flies",
+            "The kite stays aloft in a breeze of three metres a second.",
+        ),
+    ];
+    let outside = |session: &mut Session, n: usize, working_on: Option<&str>| -> Value {
+        let (id, name, statement) = apart[n];
+        let mut arguments = json!({"id": id, "name": name, "statement": statement});
+        if let Some(said) = working_on {
+            arguments["working_on"] = json!(said);
+        }
+        let reply = session.call("add_requirement", arguments);
+        assert_ne!(reply["result"]["isError"], true, "{reply}");
+        reply["result"]["structuredContent"].clone()
+    };
+
+    let mut session = Session::start(&folder);
+    // The list a client is sent shows the argument on a tool that writes, and on none that reads.
+    let listed = session.ask("tools/list", json!({}));
+    let shows = |tool: &str| -> bool {
+        listed["result"]["tools"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|t| t["name"] == tool)
+            .unwrap_or_else(|| panic!("{tool} is listed"))["inputSchema"]["properties"]
+            .get("working_on")
+            .is_some()
+    };
+    assert!(shows("add_requirement") && shows("plan_epoch") && shows("import_graph"));
+    assert!(!shows("get_node") && !shows("loop_status"));
+
+    // A design with no increment: a write's reply holds no `increment`.
+    let first = session.call(
+        "add_requirement",
+        json!({"id": "req:scheduled", "name": "A letter is stamped",
+               "statement": "Every letter leaves the office with a stamp."}),
+    );
+    assert_ne!(first["result"]["isError"], true, "{first}");
+    assert!(
+        first["result"]["structuredContent"]
+            .get("increment")
+            .is_none(),
+        "{first}"
+    );
+    // The increment is planned with one step: from here every write's reply holds the field.
+    let planned = session.call(
+        "plan_epoch",
+        json!({"id": "epoch:one", "name": "The first increment", "epoch_type": "milestone", "sequence": 10,
+               "steps": [{"item_id": "req:scheduled"}]}),
+    );
+    let current =
+        json!({"epoch_id": "epoch:one", "name": "The first increment", "by": "worked_out"});
+    let with = |touched: bool| -> Value {
+        let mut field = current.clone();
+        field["touched"] = json!(touched);
+        field
+    };
+    assert_eq!(
+        planned["result"]["structuredContent"]["increment"],
+        with(true),
+        "{planned}"
+    );
+    assert_eq!(outside(&mut session, 0, None)["increment"], with(false));
+    assert_eq!(outside(&mut session, 1, None)["increment"], with(false));
+    // A read between them holds no field and is not counted.
+    let read = session.call("get_node", json!({"id": "epoch:one"}));
+    assert!(
+        read["result"]["structuredContent"]
+            .get("increment")
+            .is_none(),
+        "{read}"
+    );
+    // The third write outside is asked, in one sentence that names the increment and four served tools.
+    let third = outside(&mut session, 2, None);
+    let ask = third["increment"]["ask"]
+        .as_str()
+        .unwrap_or_else(|| panic!("the third write is asked: {third}"));
+    assert!(ask.starts_with("The last three writes touched no open increment:"));
+    assert!(ask.contains("'epoch:one'") && ask.contains("close_increment"));
+    // The fourth is not asked again.
+    assert_eq!(outside(&mut session, 3, None)["increment"], with(false));
+
+    // A second increment, and the session says it is working on that one: it holds for the later writes of this
+    // connection.
+    let second = session.call(
+        "plan_epoch",
+        json!({"id": "epoch:two", "name": "The second increment", "epoch_type": "milestone", "sequence": 20}),
+    );
+    assert_eq!(
+        second["result"]["structuredContent"]["increment"]["also_touched"],
+        json!(["epoch:two"]),
+        "{second}"
+    );
+    let said = json!({"epoch_id": "epoch:two", "name": "The second increment", "by": "session",
+                      "touched": false});
+    assert_eq!(
+        outside(&mut session, 4, Some("epoch:two"))["increment"],
+        said
+    );
+    let reworded = session.call(
+        "replace_text",
+        json!({"node_id": "req:a-door-locks", "field": "statement", "new": "The front door locks itself."}),
+    );
+    assert_eq!(
+        reworded["result"]["structuredContent"]["increment"], said,
+        "{reworded}"
+    );
+    session.stop();
+
+    // A new connection: what the last one said is gone, and nothing is counted from before.
+    let mut session = Session::start(&folder);
+    assert_eq!(outside(&mut session, 5, None)["increment"], with(false));
+    session.stop();
+    std::fs::remove_dir_all(&folder).unwrap();
+}

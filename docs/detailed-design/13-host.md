@@ -218,7 +218,11 @@ A request that is being answered when the program is told to stop is finished be
     `reflow2/seat`, each with how it was established. A seat over 128 printing characters is treated as not sent;
   - the finder, narrowed to the designs listed as readable;
   - the stop signal;
-  - the connection's counts.
+  - the connection's counts;
+  - the connection's memory of the increment: made empty when the connection opens, kept beside the counts while
+    it lasts, and dropped with it. `host` does not look inside it. A call made with `--call` is handed an empty
+    one (designed 2026-12-16, built with the third step of the increment "increments have teeth";
+    [detailed design 12](12-callpath.md), "Stage 12: the increment a write was for").
 - **A profile asked for in the address is ignored.** flo2.io's gateway asks for two listings, "lite" and "full".
   Both get the one listing, because the shorter listing was not carried (decided on 2026-12-02).
 

@@ -165,6 +165,90 @@ exactly what reflow2 writes (choice C3):
 `unclaimed_findings` are carried as reflow2 has them, reading through the view, with the exceptions of choices C4
 and C6.
 
+### The current increment, and what a write touched
+
+Designed on 2026-12-16, with the third step of the increment "increments have teeth", and built with that step.
+Two readings, asked by `tools` for `callpath`'s stage 12 after a write's commit
+([interface 6](../interfaces/06-a-check.md), section 3; [detailed design 12](12-callpath.md), "Stage 12"). Neither
+is a report or a check: they run no check, take no kept results and no shared results, are never cut to a size,
+and write nothing. They live in `reports/`, in a file of their own beside `arrival.rs` and `loop_status/`, whose
+readings they share. reflow2 0.105.0 has neither.
+
+**Which increment is current.** The open increments are the DesignEpoch records whose `status` reads `planned`,
+asked of the index, since `status` is an indexed property; `loop_status` finds them by passing over every
+DesignEpoch, as reflow2 does, and is left as it is.
+
+The line is the owner's (2026-12-16; [interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md),
+section 11, "The line"), and one function makes it, with one answer for one design:
+
+1. For each open increment, the epochs a chain of PRECEDES links leads to from it are found by the walk
+   `loop_status` makes for "overtaken": the links out of the increment, then out of each epoch they end at, open
+   or not, each epoch once. The links out of one epoch are asked once for the whole working-out, however many
+   increments reach it.
+2. Each increment's key is its `sequence` (one with none after every one that has one; a value that is not a
+   whole number is read as none), then the time the store recorded its making (one with none first), then its
+   id. The last two are `loop_status`' order of the open increments.
+3. The increments are placed one at a time: among those not yet placed that no other unplaced open increment
+   reaches by step 1, the one with the lowest key. If none is free, PRECEDES runs in a circle among what is left,
+   and what is left is placed by key. Nothing fails.
+
+`loop_status` and `graph_report` keep listing the open increments by making and id, which is reflow2's reply
+and does not move. With one open increment there is no line to make, and neither the times nor the links are
+read.
+
+What it reads: the `sequence` of each open increment is in the record the index gave; the time each was made is
+one read each; and one ask for the PRECEDES links out of each epoch reached from an open increment. So it grows
+with the number of epochs the open increments lead to, and not with the design.
+
+The current increment is the one the session said, when it is among the open ones. Otherwise it is the first in
+the line that has unfinished work. Unfinished work is read as `unfinished_items` reads it, by the same function
+for one scheduled item (`scheduled_item`), so there is no second working-out of delivery. The difference is
+where it stops: `unfinished_items` reads every item of an increment, for `close_increment` and `arrival_delta`,
+and this reading stops at an increment's first unfinished item, since it needs only whether there is one. It
+reads the schedule links into the increment one at a time, as the view gives them, and does not gather them into
+the plan first: gathered first, every write paid one lookup for each item scheduled for the current increment,
+which the measurement of what a write reads outside its handler showed (2026-12-16). A link from an id no record
+holds is passed over, as the plan passes it over. A test holds that the answer is the one the whole list of
+unfinished items gives.
+
+The answer also says what became of an id the session said that is not among the open increments: no
+DesignEpoch holds it, or the status it reads now, `arrived` for an epoch that states none.
+
+**Which open increments a write touched.** Handed the ids a write's list of changes names and the open
+increments already read. For each id it reads the links out of it of four types, and follows them toward the
+increments:
+
+| The id is | Read | It touches |
+|---|---|---|
+| an open increment's own id | nothing | that increment |
+| a scheduled item | its SCHEDULED_FOR links | each open increment one ends at |
+| a file or a check | its REALIZES and VERIFIES links, then the SCHEDULED_FOR and SATISFIES links of each record they end at | each open increment such a record is scheduled for, and each one a requirement it satisfies is scheduled for |
+| a capability | its SATISFIES links, then the SCHEDULED_FOR links of each requirement they end at | each open increment such a requirement is scheduled for |
+
+The id's type is not looked up: the four asks are made for every id, and a type that has no such link answers
+with none. This is `loop_status`' reading of what moves an open increment (`what_moves`: the item, the files
+that realize it, the capabilities that satisfy a requirement and their files), turned around to start from the
+written record, with the checks that verify added beside the files. A test holds the two together: for every
+item scheduled for an open increment, each id `what_moves` gives is read here as touching that increment. The
+part a capability is allocated to and the requirements a requirement was split into are not followed.
+
+An open increment named by its own id is found first, with no read, and the reading stops once every open
+increment is touched: with one open increment, at the first id that touches it.
+
+A SCHEDULED_FOR link that ends at a Release, or at an epoch that is not open, touches nothing. An id no record
+holds any more, because the write deleted it, has no links left to read; the links the write deleted with it are
+in the list of changes, and their other ends are read like any other id.
+
+Failures: a read that fails or is stopped fails the reading, and `tools` says so in the field (`not_read`).
+Neither reading has a part that can be left out and named as not computed.
+
+As built on 2026-12-16: `reports/increment.rs` (`current`, `touched`). Its checks run on stand-ins, with no store
+and no other module's code under test: `crates/checks/tests/the_current_increment.rs` holds each case of the
+current increment, the line (PRECEDES against the order of making, `sequence` as the tie, a circle), what a write
+touches and what each reading reads, counted; the file's own tests hold the placing, that whatever `what_moves`
+gives is read as touching, and that the reading stopped at the first unfinished item answers as the whole list
+does.
+
 ### As built, build 5 of 8
 
 Built in parts, one pull request each, every check compared with reflow2 0.105.0 (the plan is on build 5's record

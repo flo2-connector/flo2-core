@@ -36,6 +36,11 @@ use tools::served::{Files, Given, Handler, find};
 mod added;
 use added::without_added;
 
+#[path = "shared/replay.rs"]
+#[allow(dead_code)]
+mod replay;
+use replay::with_what_every_write_takes;
+
 const CAPTURED: &str = include_str!("captured/decisions_capabilities_constraints.json");
 const EPOCHS_AND_RELEASES: &str = include_str!("captured/epochs_and_releases.json");
 const SNAPSHOT_BEFORE_CHANGE: &str = include_str!("captured/snapshot_before_change.json");
@@ -1968,6 +1973,9 @@ fn compare(
                 &mut out,
             ),
             (Err(words), _, Some(theirs)) => {
+                // reflow2's refusal of an argument the tool does not take lists what the tool takes, and a tool
+                // that writes takes what flo2-core adds on every write: said here as flo2-core says it.
+                let theirs = json!(with_what_every_write_takes(theirs.as_str().unwrap()));
                 if words != theirs.as_str().unwrap() {
                     out.push(format!(
                         "{label}: refused here with {words:?}, reflow2 {theirs}"

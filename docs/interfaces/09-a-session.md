@@ -67,6 +67,7 @@ flowchart TB
 | The finder | interface 8 |
 | When the call arrived, and the stop signal | the stop signal is raised when the client cancels, the connection drops, or the call's time is over. Hosted, a call's time is 300 seconds to start; on a person's own machine there is none ([detailed design 13](../detailed-design/13-host.md), choice R5) |
 | What this connection has done so far | the counts of its reads and writes, and whether they are counted at all (section 7) |
+| What this connection has said and been asked about the increment | for each design the connection has written to: the open increment it said it is working on, if it said one; the increment its count runs against; how many writes in a row have touched no open increment (none to three); and whether it has been asked since the count was last at none. `host` makes it empty when the connection opens and hands it with every call; only stage 12 of `callpath` reads and changes it. Designed on 2026-12-16 and built with the third step of the increment "increments have teeth" (section 7; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11) |
 
 ## 3. What crosses
 
@@ -91,7 +92,10 @@ All four are asked by `host` of `callpath`.
 4. **Nothing a tool needs in order to be right may live only in the session.** A session may end between any two
    calls. A claim on part of a design is a record in the design, and the seat that owns it is an argument of the
    claim tools. The session's seat names no claim's owner; it is there for the hints, which are remembered for
-   each design and each seat, or each connection when no seat is sent (interface 7, section 8).
+   each design and each seat, or each connection when no seat is sent (interface 7, section 8). What the session
+   holds about the increment (section 2) keeps to this rule: it changes what a write's reply says, and never
+   whether a write is made or what it writes. A session that ends loses it, and the next one starts from the
+   increment the design works out, with a count of none.
 5. **The host's list of owners grants nothing.** Who may settle intent is decided by the design's own
    contributors and signatures (interface 4).
 6. **A handler never sees the session.** It sees the caller's facts. `kinds` sees only the writer's facts. `hub`
@@ -164,6 +168,27 @@ Decided on 2026-12-05, with [detailed design 13](../detailed-design/13-host.md):
   its own (rule 8).
 - **A call's time** (choice R5): hosted, 300 seconds to start; on a person's own machine, none.
 
+Settled by the owner on 2026-12-16, for the third step of the increment "increments have teeth": a session may
+say it is on another increment than the one the design works out, and what it says holds for that session; the
+count of writes outside the increments is the session's; and nothing of either is stored in the design.
+
+Designed on that word, the same day, with [interface 10](10-the-tools-as-a-client-sees-them.md), section 11, and
+built with that step:
+
+- **The session that holds it is the connection** (rule 8), and nothing wider: it is not kept for the running
+  program, for a thread, or for a seat. Over stdio a session lasts from the client's opening of the connection to
+  the end of the program's input, and a program started again has forgotten it. Through the holder each
+  connection has its own, so two sessions on one design are counted and asked apart. A call made from the shell
+  with `--call` is a session of one call: what it says holds for that call, and it is never asked.
+- **It is kept for each design apart.** A connection that reaches several designs, through a hub or hosted, says
+  its increment and is counted on each design by that design's id. One connection keeps it for at most 64
+  designs, and the one written to longest ago is let go first, so a connection's memory does not grow with the
+  designs it visits.
+- **It is written nowhere**: not in the design, not beside the store, not in an export, not in a log.
+- **It does not follow the seat.** Agents that share one connection share what it said. Hosted, where the
+  gateway names a seat (build 7 of 8), a caller is counted and asked while its connection lasts.
+- **A call that is refused changes none of it**, and neither does a read.
+
 Not decided: nothing on this interface's own list.
 
 ## 8. What a check of this interface would show
@@ -173,7 +198,14 @@ For step 4.
 - Hosted with no gateway declared, a call that names its own writer can read and propose, and cannot sign or
   settle intent.
 - The same tool call gives the same reply on a connection that has made a hundred calls and on a new one, apart
-  from the counts.
+  from the counts and a write's `increment` (since the third step of the increment "increments have teeth",
+  built on 2026-12-16).
+- What one connection says with `working_on` is not seen by another connection on the same design; three writes
+  outside the increments on one connection are asked there and not on the other; and a connection that closes
+  and opens again starts from the increment the design works out (section 7). Built on 2026-12-16 as far as the
+  program reaches today: it has no holder and no hub path yet, so two connections on one design are two memories
+  on one open design, and one connection on two designs is one memory on two open designs
+  (`crates/host/tests/the_current_increment.rs`).
 - A claim made on one connection is honoured on another that passes the same seat to the claim tools.
 - A cancelled call stops reading (read counter stops rising) and writes nothing.
 - No handler's source names the session (read from the crates' sources and held by the types).
@@ -194,6 +226,7 @@ on 2026-12-15). Changing what `callpath` offers means changing these tables in t
 | The facts said with every call; a call on a person's own machine that names nobody; the seat as sent | `callpath::session::CallFacts`, `callpath::session::CallFacts::nobody_named`, `callpath::session::CallFacts::with_seat` |
 | A named contributor, and how a fact about the caller was established (rule 2) | `callpath::session::Named`, `callpath::session::Established` |
 | A connection's counts of reads and writes, where a connection lasts (section 7) | `callpath::session::Counts`, `callpath::session::Counts::count`, `callpath::session::Counts::read` |
+| A connection's memory of the increment, kept for each design it writes to (section 2), and a call's facts handed that memory: `host` makes one for a connection, hands it with every call and does not look inside it | `callpath::session::Increments`, `callpath::session::CallFacts::with_increments` |
 
 ## 10. How each function is called
 
@@ -204,6 +237,7 @@ line here in the same pull request.
 
 ```text
 callpath::session::CallFacts::nobody_named() -> Self
+callpath::session::CallFacts::with_increments(self, increments: Increments) -> Self
 callpath::session::CallFacts::with_seat(self, seat: Option<&str>) -> Self
 callpath::session::Counts::count(&self, wrote: bool)
 callpath::session::Counts::read(&self) -> (u64, u64)

@@ -12,6 +12,11 @@ paths nothing claims. Each reply is compared whole after the design's id is mask
 sentence is said as flo2-core's (the two things the tests of these tools also set aside). A refusal is compared by
 its words.
 
+Two of the five are tools that write, and flo2-core's call path puts a field of its own on every write's reply on a
+design that holds an open increment (interface 10, section 11). Those fields are read from the one place they are
+kept, the list `on_every_write` of crates/tools/tests/shared/added.json, and taken off the top of each reply
+flo2-core gives before it is compared; reflow2 gives none of them.
+
 It prints COUNTS ONLY, never a record's id or words, so it can be run on real designs: for each file, the first 12
 hex digits of its SHA-256, how many files and checks it holds, and for each call whether it matched or differed,
 with the names of the reply's own top fields that differ (names of the tool's fields, not of anything in the
@@ -31,6 +36,23 @@ import sys
 import tempfile
 
 ROOM = 100_000_000
+
+
+def added_on_every_write():
+    """The top fields flo2-core's call path puts on every write's reply, from the one place they are kept: the list
+    `on_every_write` of crates/tools/tests/shared/added.json, which the tests read too."""
+    kept = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "crates", "tools", "tests", "shared",
+                        "added.json")
+    with open(kept, encoding="utf-8") as f:
+        return [row["field"] for row in json.load(f)["on_every_write"]]
+
+
+def without_added(reply, added):
+    """flo2-core's reply with the fields it adds on every write taken off the top: what is left is what reflow2
+    answers. A refusal's words and a reply that is not an object are left as they are."""
+    if isinstance(reply, dict):
+        return {k: v for k, v in reply.items() if k not in added}
+    return reply
 
 
 class Program:
@@ -132,6 +154,7 @@ def main():
         return 2
     reflow2, flo2core, paths = sys.argv[1], sys.argv[2], sys.argv[3:]
     version = subprocess.run([flo2core, "--version"], capture_output=True, text=True).stdout.split()[-1]
+    added = added_on_every_write()
     differs = False
     for path in paths:
         path = os.path.abspath(path)
@@ -160,6 +183,7 @@ def main():
             for label, args in calls:
                 tool = label.split(":")[0]
                 a_refused, a = ours.call(tool, args)
+                a = without_added(a, added)
                 b_refused, b = theirs.call(tool, args)
                 a, b = settle(a, version), settle(b, version)
                 if a_refused != b_refused:

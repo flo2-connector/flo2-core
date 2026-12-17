@@ -1,0 +1,1089 @@
+//! Stage 12 of the call path, through the program's own stages: what every write's reply says about the increment
+//! (interface 10, section 11; interface 7, section 4, stage 12; interface 9, section 2).
+//!
+//! The owner's rule comes first: on a design that holds no open increment, every write is answered byte for byte as
+//! it is with the stage left out. One script of calls, which calls every served tool that writes, is run twice on
+//! two designs alike, through the call path and through the call path with stage 12 left out. On a design with no
+//! open increment the two replies are the same bytes; on a design with one, the first is the second and the one
+//! field more. A tool served later that writes fails this test until the script calls it.
+//!
+//! The rest holds what the stage is handed: that a read and a refusal never hold the field and move no count, that
+//! `echo` leaves it whole, that `working_on` reaches no handler, and that the memory is the connection's, so two
+//! connections on one design do not share a count and one connection keeps a count for each design. The program
+//! asks no hub yet (interface 7, stage 1), so a hub with two designs is held here as one connection's memory on
+//! two open designs. The field itself, its sentences and the count are held in
+//! `crates/tools/tests/increment_on_writes.rs`.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use callpath::session::{
+    Allows, CallFacts, Connection, Counts, Established, Increments, Named, WayOfRunning,
+};
+use callpath::{OpenDesign, Program, Stage, StepFour, Trace};
+use rmcp::ErrorData;
+use rmcp::model::CallToolResult;
+use serde_json::{Map, Value, json};
+use store::{OpenMode, Place, Store};
+
+const DESIGN_ID: &str = "0123456789abcdef";
+
+/// The fields `callpath` puts on every write's reply, from the one place they are kept.
+fn added_on_every_write() -> Vec<String> {
+    let kept: Value = serde_json::from_str(include_str!("../../tools/tests/shared/added.json"))
+        .expect("added.json is JSON");
+    kept["on_every_write"]
+        .as_array()
+        .expect("added.json holds `on_every_write`")
+        .iter()
+        .map(|row| row["field"].as_str().unwrap().to_string())
+        .collect()
+}
+
+/// The one field this step adds, by the name the list keeps it under.
+fn field() -> String {
+    let kept = added_on_every_write();
+    assert_eq!(kept, ["increment"], "one field is on every write's reply");
+    kept[0].clone()
+}
+
+fn connection() -> Connection {
+    Connection {
+        way: WayOfRunning::OwnMachine,
+        allows: Allows {
+            open_files: true,
+            reach_out: true,
+            read_only: false,
+        },
+        protocol_version: None,
+        client: None,
+        program_version: callpath::VERSION,
+        program_stale: Some(false),
+        through_shell: false,
+    }
+}
+
+/// A call's facts on one connection: the tester writes, and the memory of the increment is the connection's.
+fn facts(memory: &Increments) -> CallFacts {
+    CallFacts {
+        writes_for: Named {
+            id: Some("who:tester".into()),
+            established: Established::CallerSaid,
+        },
+        acting_agent: Named {
+            id: None,
+            established: Established::Nobody("no agent was named on this call"),
+        },
+        seat: None,
+        design_owners: Vec::new(),
+        increments: memory.clone(),
+    }
+}
+
+fn args(v: Value) -> Option<Map<String, Value>> {
+    match v {
+        Value::Object(m) => Some(m),
+        _ => None,
+    }
+}
+
+/// A design of 100 records, as `reads_do_not_grow.rs` makes one: requirements in a chain, a capability satisfying
+/// each, the contributor who writes, a decision, two components and a flow. With `open`, it also holds one open
+/// increment with one step.
+fn document(open: bool) -> Value {
+    let mut nodes = vec![
+        json!({"node_type": "Contributor", "node_id": "who:tester", "properties": {"name": "Tester"}}),
+        json!({"node_type": "Requirement", "node_id": "req:the-pump",
+               "properties": {"name": "The pump starts", "statement": "The pump starts within two seconds."}}),
+        json!({"node_type": "Decision", "node_id": "dec:power",
+               "properties": {"name": "Power comes from the mains", "decision": "The system runs on mains power."}}),
+        json!({"node_type": "Component", "node_id": "comp:frame",
+               "properties": {"name": "Frame", "purpose": "Holds every part."}}),
+        json!({"node_type": "Component", "node_id": "comp:valve",
+               "properties": {"name": "Valve", "purpose": "Lets the water through."}}),
+        json!({"node_type": "Flow", "node_id": "flow:make",
+               "properties": {"name": "Put the frame together", "flow_type": "assembly"}}),
+    ];
+    let mut edges =
+        vec![json!({"edge_type": "GOVERNED_BY", "from_id": "req:the-pump", "to_id": "dec:power"})];
+    for i in 0..47 {
+        nodes.push(json!({"node_type": "Requirement", "node_id": format!("req:{i:05}"),
+            "properties": {"name": format!("Requirement {i}"), "statement": format!("Requirement {i} holds.")}}));
+        nodes.push(json!({"node_type": "Capability", "node_id": format!("cap:{i:05}"),
+            "properties": {"name": format!("Capability {i}"), "description": format!("Capability {i} does it.")}}));
+        edges.push(
+            json!({"edge_type": "SATISFIES", "from_id": format!("cap:{i:05}"),
+                          "to_id": format!("req:{i:05}")}),
+        );
+        if i > 0 {
+            edges.push(
+                json!({"edge_type": "DEPENDS_ON", "from_id": format!("req:{i:05}"),
+                              "to_id": format!("req:{:05}", i - 1)}),
+            );
+        }
+    }
+    if open {
+        nodes.push(json!({"node_type": "DesignEpoch", "node_id": "epoch:open",
+            "properties": {"name": "The open increment", "epoch_type": "milestone", "sequence": 5,
+                           "status": "planned"}}));
+        edges.push(
+            json!({"edge_type": "SCHEDULED_FOR", "from_id": "req:00040", "to_id": "epoch:open"}),
+        );
+    }
+    json!({"graph_id": DESIGN_ID, "nodes": nodes, "edges": edges})
+}
+
+/// An empty design in memory, put together as the program puts one together.
+fn empty_design(id: &str) -> OpenDesign {
+    let store =
+        Store::open(&Place::Memory, &callpath::key_spaces(), OpenMode::MakeNew).expect("a store");
+    callpath::put_together(
+        &Place::Memory,
+        store,
+        Some((id.into(), "the increment".into())),
+    )
+    .expect("a design")
+}
+
+/// One call through the stages, with the text index caught up after it.
+fn traced(
+    program: &Program,
+    design: &OpenDesign,
+    name: &str,
+    a: Value,
+    facts: &CallFacts,
+) -> (Result<CallToolResult, ErrorData>, Trace) {
+    let mut trace = Trace::default();
+    let result = match program.prepare_traced(
+        name,
+        args(a),
+        &connection(),
+        &Counts::default(),
+        &mut trace,
+    ) {
+        Stage::Ready(ready) => program.run_traced(design, ready, facts, &mut trace),
+        Stage::Answered(answer) => answer,
+    };
+    design
+        .search()
+        .wait_confirmed()
+        .expect("the index confirmed");
+    (result, trace)
+}
+
+fn call(
+    program: &Program,
+    design: &OpenDesign,
+    name: &str,
+    a: Value,
+    facts: &CallFacts,
+) -> Result<CallToolResult, ErrorData> {
+    traced(program, design, name, a, facts).0
+}
+
+/// A design holding `document`, imported through the call path by a session of its own.
+fn design_of(program: &Program, document: Value) -> OpenDesign {
+    let design = empty_design(
+        document["graph_id"]
+            .as_str()
+            .expect("the document names its design"),
+    );
+    let imported = call(
+        program,
+        &design,
+        "import_graph",
+        json!({"document": document}),
+        &CallFacts::nobody_named(),
+    )
+    .expect("the import ran");
+    assert_ne!(imported.is_error, Some(true), "the import was refused");
+    design
+}
+
+fn refused(result: &Result<CallToolResult, ErrorData>) -> bool {
+    match result {
+        Err(_) => true,
+        Ok(r) => r.is_error == Some(true),
+    }
+}
+
+/// A reply or a refusal as the client is sent it, byte for byte.
+fn bytes(result: &Result<CallToolResult, ErrorData>) -> String {
+    match result {
+        Ok(r) => serde_json::to_string(r).unwrap(),
+        Err(e) => serde_json::to_string(e).unwrap(),
+    }
+}
+
+/// A reply's data.
+fn data(result: &Result<CallToolResult, ErrorData>) -> Value {
+    let result = result
+        .as_ref()
+        .unwrap_or_else(|e| panic!("refused: {}", e.message));
+    assert_ne!(
+        result.is_error,
+        Some(true),
+        "refused: {}",
+        bytes(&Ok(result.clone()))
+    );
+    serde_json::to_value(result).unwrap()["structuredContent"].clone()
+}
+
+/// The `increment` of a reply's data, or null when it holds none.
+fn increment(result: &Result<CallToolResult, ErrorData>) -> Value {
+    data(result).get(field()).cloned().unwrap_or(Value::Null)
+}
+
+/// Whether the design holds an open increment now, asked of the design itself with a read.
+fn holds_an_open_increment(program: &Program, design: &OpenDesign) -> bool {
+    let scanned = call(
+        program,
+        design,
+        "scan_nodes",
+        json!({"node_type": "DesignEpoch", "limit": 200, "budget_chars": 1_000_000}),
+        &CallFacts::nobody_named(),
+    );
+    data(&scanned)["items"]
+        .as_array()
+        .expect("a scan lists its records")
+        .iter()
+        .any(|epoch| epoch["properties"]["status"] == "planned")
+}
+
+/// The first gap the design's checks find: `gap_to_prompt` and `acknowledge_gaps` are handed one.
+fn a_gap(program: &Program, design: &OpenDesign) -> Value {
+    fn first(v: &Value) -> Option<&Value> {
+        match v {
+            Value::Object(o) => {
+                if o.get("id")
+                    .and_then(Value::as_str)
+                    .is_some_and(|id| id.starts_with("gap:"))
+                {
+                    return Some(v);
+                }
+                o.values().find_map(first)
+            }
+            Value::Array(items) => items.iter().find_map(first),
+            _ => None,
+        }
+    }
+    let found = call(
+        program,
+        design,
+        "detect_gaps",
+        json!({}),
+        &CallFacts::nobody_named(),
+    );
+    first(&data(&found)).expect("the design has a gap").clone()
+}
+
+/// A requirement tied to nothing: a write that touches no increment. Each has words of its own.
+fn outside(n: usize) -> Value {
+    const APART: [(&str, &str, &str); 8] = [
+        (
+            "req:a-door-locks",
+            "A door locks",
+            "The front door locks when it is pulled shut.",
+        ),
+        (
+            "req:rain-is-measured",
+            "Rain is measured",
+            "The gauge reports rainfall in millimetres each hour.",
+        ),
+        (
+            "req:bread-rises",
+            "Bread rises",
+            "The dough doubles in volume within ninety minutes.",
+        ),
+        (
+            "req:a-bell-rings",
+            "A bell rings",
+            "The bell sounds at noon on every weekday.",
+        ),
+        (
+            "req:ink-dries",
+            "Ink dries",
+            "Printed ink is dry to the touch in ten seconds.",
+        ),
+        (
+            "req:a-kite-flies",
+            "A kite flies",
+            "The kite stays aloft in a breeze of three metres a second.",
+        ),
+        (
+            "req:tea-steeps",
+            "Tea steeps",
+            "Black tea steeps for four minutes at ninety-five degrees.",
+        ),
+        (
+            "req:a-lamp-dims",
+            "A lamp dims",
+            "The lamp falls to half brightness after sunset.",
+        ),
+    ];
+    let (id, name, statement) = APART[n];
+    json!({"id": id, "name": name, "statement": statement})
+}
+
+// =================================================================================================================
+// Every tool that writes, with the stage and with it left out
+// =================================================================================================================
+
+/// One call of every served tool that writes, most of them `reads_do_not_grow.rs`' own, in an order that leaves no
+/// increment open until the last calls: the epoch added first has arrived, and `plan_epoch` is first called on
+/// that one. `gap` is a gap of the design the script starts on.
+fn the_writes(gap: &Value) -> Vec<(&'static str, Value)> {
+    let gap_id = gap["id"].as_str().unwrap();
+    vec![
+        ("gap_to_prompt", json!({"gap": gap})),
+        (
+            "acknowledge_gaps",
+            json!({"gaps": [{"gap_id": gap_id, "reason": "It is met elsewhere.",
+            "approver": "who:tester", "acted_at": "2026-12-16"}]}),
+        ),
+        (
+            "import_graph",
+            json!({"document": {"graph_id": DESIGN_ID, "nodes": [
+            {"node_type": "Actor", "node_id": "act:brought-in", "properties": {"name": "Brought in"}}],
+            "edges": []}}),
+        ),
+        (
+            "add_requirement",
+            json!({"id": "req:a-valve-closes", "name": "A valve closes",
+            "statement": "The relief valve closes within half a second of the pressure falling."}),
+        ),
+        (
+            "add_capability",
+            json!({"id": "cap:a-valve-closes", "name": "The valve closes",
+            "description": "The relief valve closes within half a second of the line pressure falling.",
+            "satisfies": "req:a-valve-closes", "allocated_to": "comp:frame"}),
+        ),
+        (
+            "set_capability_status",
+            json!({"capability_id": "cap:00001", "status": "realized"}),
+        ),
+        (
+            "add_constraint",
+            json!({"id": "con:the-valve-is-quick", "name": "The valve is quick",
+            "statement": "The relief valve closes in under half a second at every line pressure it meets.",
+            "limit": 0.5, "unit": "s", "constrains": [{"target_id": "comp:frame", "contribution": 0.1}]}),
+        ),
+        (
+            "set_decision_status",
+            json!({"decision_id": "dec:power", "status": "accepted",
+            "approver": "who:tester"}),
+        ),
+        (
+            "set_quality_target",
+            json!({"decision_id": "dec:power", "quality_target": "reliability"}),
+        ),
+        (
+            "add_epoch",
+            json!({"id": "epoch:one", "name": "Build one", "epoch_type": "milestone",
+            "sequence": 10}),
+        ),
+        // `plan_epoch` on an epoch that has arrived keeps its status, so no increment is open after it.
+        (
+            "plan_epoch",
+            json!({"id": "epoch:one", "description": "The first build, which has arrived."}),
+        ),
+        (
+            "add_release",
+            json!({"id": "rel:one", "name": "One", "version": "1.0.0"}),
+        ),
+        ("release_includes_all", json!({"release_id": "rel:one"})),
+        (
+            "add_artifact",
+            json!({"id": "art:valve", "name": "valve.rs", "location": "src/valve.rs",
+            "checksum": "aa"}),
+        ),
+        (
+            "link_artifact",
+            json!({"artifact_id": "art:pump", "name": "pump.rs", "target_id": "cap:00001",
+            "checksum": "bb"}),
+        ),
+        (
+            "realizes",
+            json!({"artifact_id": "art:valve", "target_type": "Component", "target_id": "comp:frame"}),
+        ),
+        (
+            "set_artifact_checksums",
+            json!({"accepts": [{"artifact_id": "art:valve", "checksum": "cc",
+            "disposition": "design_holds", "change_type": "refactor"}]}),
+        ),
+        (
+            "snapshot_before_change",
+            json!({"epoch_id": "epoch:one", "change_event_id": "chg:valve",
+            "name": "The valve requirement is tightened", "target_id": "req:00010",
+            "change_type": "requirement_creep", "action": "modified"}),
+        ),
+        (
+            "add_change_event",
+            json!({"id": "chg:pump", "name": "The pump file moved", "change_type": "refactor",
+            "detected_at": "2026-12-09", "affected": [{"node_id": "req:00010"}],
+            "checksums": [{"artifact_id": "art:pump", "checksum": "dd"}]}),
+        ),
+        (
+            "add_decision",
+            json!({"id": "dec:logs", "name": "Logs are kept a year",
+            "decision": "Every log line is kept for twelve months.", "rationale": "Audits look back a year.",
+            "no_relation_note": "Searched logs and keeping; nothing near."}),
+        ),
+        (
+            "governed_by",
+            json!({"from_id": "req:00010", "to_id": "dec:power"}),
+        ),
+        (
+            "authored_by",
+            json!({"from_id": "req:00010", "contributor_id": "who:tester", "role": "reviewer"}),
+        ),
+        (
+            "review_relations",
+            json!({"node_id": "req:00010", "links": [{"relation": "BLOCKS",
+            "other_id": "req:00020", "evidence": "Ten waits on twenty."}]}),
+        ),
+        (
+            "draw_edges",
+            json!({"edges": [
+            {"tool": "governed_by", "arguments": {"from_id": "req:00020", "to_id": "dec:power"}},
+            {"tool": "decomposes", "arguments": {"from_id": "req:00020", "to_id": "req:00010"}}]}),
+        ),
+        (
+            "add_verification",
+            json!({"id": "ver:valve", "name": "The valve closes in time", "method": "test",
+            "verifies": [{"target_id": "cap:00001"}]}),
+        ),
+        (
+            "set_verification_status",
+            json!({"verification_id": "ver:valve", "status": "failing",
+            "last_run_at": "2026-12-10", "findings": "Closed in 0.7 s."}),
+        ),
+        (
+            "record_finding",
+            json!({"id": "fact:valve-slow", "subject_id": "comp:valve",
+            "statement": "The valve closed in 0.7 s.", "caused_by": "ver:valve",
+            "cause_evidence": "The check's run measured it.", "steps": ["root-cause"]}),
+        ),
+        (
+            "reconcile_artifacts",
+            json!({"observed": [{"artifact_id": "art:valve", "present": true,
+            "checksum": "ee", "realizes": ["comp:frame"]}], "record_events": true,
+            "detected_at": "2026-12-15T09:00:00Z"}),
+        ),
+        (
+            "reconcile_verification",
+            json!({"observed": [{"verification_id": "ver:valve", "outcome": "passed"}],
+            "record_events": true, "detected_at": "2026-12-15T09:00:00Z"}),
+        ),
+        (
+            "add_component",
+            json!({"id": "comp:gauge", "name": "Tank dial",
+            "description": "Shows how full the header tank is on a dial mounted beside the door of the shed.",
+            "level": "component", "kind": "module"}),
+        ),
+        (
+            "add_interface",
+            json!({"id": "ifc:line-pressure", "name": "Line pressure reading",
+            "description": "The pressure of the line, twice a second.",
+            "provided_by": ["comp:gauge"], "consumed_by": ["comp:valve"]}),
+        ),
+        (
+            "set_interface_spec",
+            json!({"interface_id": "ifc:line-pressure", "medium": "electrical",
+            "paradigm": "streaming", "payload_format": "binary", "auth": "none",
+            "transport_security": "physical", "units": ["pressure=kPa"]}),
+        ),
+        (
+            "ask_question",
+            json!({"id": "question:valve-time", "question": "Is 0.5 s quick enough for the valve?",
+            "asked_of": "who:tester", "about": ["comp:valve", "cap:00001"], "batch": "round-1"}),
+        ),
+        (
+            "answer_question",
+            json!({"question_id": "question:valve-time",
+            "answer": "Yes, as the power decision says.", "answered_by": "who:tester", "record": "dec:power",
+            "note": "The decision holds the limit."}),
+        ),
+        (
+            "genesis",
+            json!({"project_id": "proj:valves", "name": "The valve rig", "domain": "hardware"}),
+        ),
+        (
+            "set_closure_criterion",
+            json!({"project_id": "proj:valves", "legs": ["traceability", "budgets"],
+            "threshold": 90}),
+        ),
+        (
+            "create_node",
+            json!({"node_type": "EnvironmentRule", "id": "env:ifc", "props": {
+            "name": "Models are IFC", "rule_type": "standard",
+            "statement": "Every building model is an IFC 4 file."}}),
+        ),
+        (
+            "create_nodes",
+            json!({"nodes": [
+            {"node_type": "Actor", "id": "act:visitor", "props": {"name": "Visitor"}},
+            {"node_type": "Decision", "id": "dec:brass", "props": {"name": "Valves are brass",
+             "decision": "Valves are brass.", "status": "accepted"}, "approver": "who:tester"}]}),
+        ),
+        (
+            "create_edge",
+            json!({"edge_type": "DEPENDS_ON", "from_id": "req:00030", "to_id": "req:00012"}),
+        ),
+        (
+            "create_edges",
+            json!({"edges": [
+            {"edge_type": "DEPENDS_ON", "from_id": "act:visitor", "to_id": "dec:brass"},
+            {"edge_type": "SATISFIES", "from_id": "cap:00001", "to_id": "req:00020"}]}),
+        ),
+        (
+            "delete_edge",
+            json!({"edge_type": "DEPENDS_ON", "from_id": "act:visitor", "to_id": "dec:brass"}),
+        ),
+        (
+            "delete_node",
+            json!({"node_type": "Actor", "id": "act:visitor"}),
+        ),
+        (
+            "replace_text",
+            json!({"node_id": "env:ifc", "field": "statement", "old": "an IFC 4 file",
+            "new": "an IFC 4 file or later"}),
+        ),
+        ("design_identity", json!({"label": "The valve rig"})),
+        (
+            "receive_from_design",
+            json!({"id": "req:a-valve-part", "name": "The valve's part",
+            "statement": "The valve opens in 2 s.", "from_design": "a1b2c3d4e5f60718",
+            "from_node_id": "req:the-plant", "kind": "piece"}),
+        ),
+        (
+            "send_to_design",
+            json!({"node_id": "req:the-pump", "to_design": "a1b2c3d4e5f60718",
+            "to_node_id": "req:the-pump-part", "kind": "piece"}),
+        ),
+        (
+            "set_requirement_lineage",
+            json!({"requirement_id": "req:00030", "lineage": "derived"}),
+        ),
+        (
+            "set_requirement_status",
+            json!({"requirement_id": "req:00030", "status": "deferred"}),
+        ),
+        // A check-only call and a write that changes nothing, each answered with a reply.
+        (
+            "create_nodes",
+            json!({"check_only": true, "nodes": [
+            {"node_type": "Actor", "id": "act:only-checked", "props": {"name": "Only checked"}}]}),
+        ),
+        ("design_identity", json!({"label": "The valve rig"})),
+        // From here an increment is open, until it is closed.
+        (
+            "plan_epoch",
+            json!({"id": "epoch:two", "name": "Build two", "epoch_type": "milestone",
+            "sequence": 20}),
+        ),
+        (
+            "draw_edges",
+            json!({"edges": [
+            {"tool": "schedule_for", "arguments": {"item_id": "req:00020", "target_id": "epoch:two"}}]}),
+        ),
+        (
+            "add_requirement",
+            json!({"id": "req:a-kiln-fires", "name": "A kiln fires",
+                   "statement": "The kiln reaches one thousand degrees within three hours of lighting."}),
+        ),
+        (
+            "close_increment",
+            json!({"epoch_id": "epoch:two", "how": "deferred",
+            "reason": "The valve comes first.", "approver": "who:tester", "recorded_in": "epoch:one",
+            "leftovers": [{"item_id": "req:00020", "fate": "dropped", "reason": "Not this year."}]}),
+        ),
+    ]
+}
+
+/// What running the script on one design showed.
+struct Ran {
+    /// The tools answered with a reply while the design held no open increment once the call was done.
+    with_none_open: BTreeSet<&'static str>,
+    /// The tools answered with a reply while it held one.
+    with_one_open: BTreeSet<&'static str>,
+    /// Every `increment` a reply held, in order.
+    fields: Vec<(&'static str, Value)>,
+}
+
+/// Run the script on two designs alike, one through the call path and one through the call path with stage 12
+/// left out, each as one session. Every call must be answered with a reply.
+fn run_the_script(open: bool) -> Ran {
+    let whole = Program::new(callpath::VERSION).expect("the call path");
+    let without =
+        Program::leaving_out(callpath::VERSION, &[StepFour::Increment]).expect("the call path");
+    let (with_stage, bare) = (
+        design_of(&whole, document(open)),
+        design_of(&without, document(open)),
+    );
+    let gap = a_gap(&whole, &with_stage);
+    assert_eq!(gap, a_gap(&without, &bare), "the two designs are alike");
+    let (ours, theirs) = (Increments::default(), Increments::default());
+    let field = field();
+    let mut ran = Ran {
+        with_none_open: BTreeSet::new(),
+        with_one_open: BTreeSet::new(),
+        fields: Vec::new(),
+    };
+    for (at, (tool, a)) in the_writes(&gap).into_iter().enumerate() {
+        assert_eq!(
+            whole.writes(tool),
+            Some(true),
+            "{tool} is a tool that writes"
+        );
+        let (with, trace) = traced(&whole, &with_stage, tool, a.clone(), &facts(&ours));
+        let (left_out, bare_trace) = traced(&without, &bare, tool, a, &facts(&theirs));
+        assert!(
+            !refused(&left_out),
+            "call {at}, {tool}, was refused: {}",
+            bytes(&left_out)
+        );
+        assert!(
+            trace.stages.contains(&12),
+            "call {at}, {tool}: stage 12 ran"
+        );
+        assert!(
+            !bare_trace.stages.contains(&12),
+            "call {at}, {tool}: stage 12 is left out"
+        );
+        assert_eq!(bare_trace.increment_reads, 0, "call {at}, {tool}");
+        // A handler reads no more with the stage than without it. It may read less: a view finds once whether a
+        // key space holds nothing, and the stage, which reads the view the commit left, may find it first.
+        assert!(
+            trace.handler_reads <= bare_trace.handler_reads,
+            "call {at}, {tool}: {} and {}",
+            trace.handler_reads,
+            bare_trace.handler_reads
+        );
+        let is_open = holds_an_open_increment(&without, &bare);
+        assert_eq!(
+            is_open,
+            holds_an_open_increment(&whole, &with_stage),
+            "call {at}, {tool}: the stage writes nothing"
+        );
+        if is_open {
+            // The reply is the reply with the stage left out and the one field more.
+            let mut replied = data(&with);
+            let said = replied
+                .as_object_mut()
+                .unwrap()
+                .remove(&field)
+                .unwrap_or_else(|| panic!("call {at}, {tool}: the reply holds no `{field}`"));
+            assert!(said.is_object(), "call {at}, {tool}: {said}");
+            assert_eq!(replied, data(&left_out), "call {at}, {tool}");
+            let mut as_sent = serde_json::to_value(with.as_ref().unwrap()).unwrap();
+            as_sent["structuredContent"] = replied;
+            assert_eq!(
+                as_sent.to_string(),
+                serde_json::to_value(left_out.as_ref().unwrap())
+                    .unwrap()
+                    .to_string(),
+                "call {at}, {tool}: nothing but the field differs"
+            );
+            ran.fields.push((tool, said));
+            ran.with_one_open.insert(tool);
+        } else {
+            // The owner's rule: byte for byte the reply it was before the stage.
+            assert_eq!(bytes(&with), bytes(&left_out), "call {at}, {tool}");
+            ran.with_none_open.insert(tool);
+        }
+    }
+    ran
+}
+
+/// The served tools that write, by the mark each is listed with.
+fn the_tools_that_write(program: &Program) -> BTreeSet<String> {
+    serde_json::to_value(program.list_tools()).unwrap()["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|tool| tool["annotations"]["readOnlyHint"] != true)
+        .map(|tool| tool["name"].as_str().unwrap().to_string())
+        .collect()
+}
+
+#[test]
+fn a_design_with_no_open_increment_answers_every_write_byte_for_byte_as_with_the_stage_left_out() {
+    let ran = run_the_script(false);
+    let writing = the_tools_that_write(&Program::new(callpath::VERSION).unwrap());
+    assert_eq!(writing.len(), 49, "the served tools that write");
+    let covered: BTreeSet<String> = ran.with_none_open.iter().map(|t| t.to_string()).collect();
+    assert_eq!(
+        covered, writing,
+        "every served tool that writes (right) is answered byte for byte on a design with no open increment (left)"
+    );
+    // The script's last calls plan an increment and close it: the field is there exactly while it is open.
+    assert_eq!(
+        ran.fields.iter().map(|(tool, _)| *tool).collect::<Vec<_>>(),
+        ["plan_epoch", "draw_edges", "add_requirement"]
+    );
+}
+
+#[test]
+fn on_a_design_with_an_open_increment_every_writes_reply_is_the_reply_before_and_the_one_field_more()
+ {
+    let ran = run_the_script(true);
+    let writing = the_tools_that_write(&Program::new(callpath::VERSION).unwrap());
+    let covered: BTreeSet<String> = ran.with_one_open.iter().map(|t| t.to_string()).collect();
+    assert_eq!(covered, writing);
+    assert!(ran.with_none_open.is_empty(), "{:?}", ran.with_none_open);
+    for (tool, said) in &ran.fields {
+        // No call of the script touches the open increment's one step, so the increment worked out is the same on
+        // every reply; an import's changes are not read.
+        assert_eq!(said["epoch_id"], "epoch:open", "{tool}: {said}");
+        assert_eq!(said["by"], "worked_out", "{tool}");
+        let touched = if *tool == "import_graph" {
+            Value::Null
+        } else {
+            json!(false)
+        };
+        assert_eq!(said["touched"], touched, "{tool}: {said}");
+    }
+    // Where the script is asked: on the third write in a row outside every open increment, each time the count
+    // has been back at none. The import is not read (none); `add_epoch` and `plan_epoch` change an epoch's record
+    // (none), and so do two writes that make an epoch of their own: `genesis`, its baseline, and the first write
+    // that keeps a revised record's earlier content, the epoch those snapshots are pinned to.
+    let asked: Vec<&str> = ran
+        .fields
+        .iter()
+        .filter(|(_, said)| said.get("ask").is_some())
+        .map(|(tool, _)| *tool)
+        .collect();
+    assert_eq!(
+        asked,
+        [
+            "set_capability_status",
+            "link_artifact",
+            "create_nodes",
+            "set_requirement_lineage"
+        ]
+    );
+    assert!(
+        ran.fields
+            .iter()
+            .any(|(tool, said)| *tool == "plan_epoch"
+                && said["also_touched"] == json!(["epoch:two"]))
+    );
+}
+
+// =================================================================================================================
+// What the stage is handed
+// =================================================================================================================
+
+/// A design with one open increment that holds one step, and the program.
+fn with_an_increment() -> (Program, OpenDesign) {
+    let program = Program::new(callpath::VERSION).expect("the call path");
+    let design = design_of(&program, document(true));
+    (program, design)
+}
+
+fn asked(said: &Value) -> bool {
+    assert_eq!(said["touched"], false, "{said}");
+    said.get("ask").is_some()
+}
+
+#[test]
+fn a_read_and_a_refusal_never_hold_the_field_and_move_no_count() {
+    let (program, design) = with_an_increment();
+    let session = Increments::default();
+    let write = |n: usize| {
+        increment(&call(
+            &program,
+            &design,
+            "add_requirement",
+            outside(n),
+            &facts(&session),
+        ))
+    };
+    assert!(!asked(&write(0)));
+    assert!(!asked(&write(1)));
+    // Reads: the stage does not run, and no reply holds the field.
+    for (tool, a) in [
+        (
+            "get_node",
+            json!({"id": "epoch:open", "include_edges": true}),
+        ),
+        ("scan_nodes", json!({"node_type": "DesignEpoch"})),
+        ("loop_status", json!({})),
+        ("arrival_delta", json!({"target_id": "epoch:open"})),
+        ("graph_report", json!({})),
+    ] {
+        let (result, trace) = traced(&program, &design, tool, a, &facts(&session));
+        assert!(!refused(&result), "{tool}");
+        assert!(!trace.stages.contains(&12), "{tool}: {:?}", trace.stages);
+        assert_eq!(trace.increment_reads, 0, "{tool}");
+        let sent = serde_json::to_value(result.unwrap()).unwrap();
+        assert!(sent["structuredContent"].get(field()).is_none(), "{tool}");
+    }
+    // Refusals, in both shapes: before the handler ran, and the handler's own. Neither holds the field, and a
+    // `working_on` on a refused call is not taken.
+    for (tool, a) in [
+        (
+            "add_requirement",
+            json!({"id": "req:x", "name": "N", "statement": "S", "nmae": 1,
+                                   "working_on": "epoch:open"}),
+        ),
+        (
+            "add_requirement",
+            json!({"id": "req:x", "name": "N", "statement": "S", "working_on": 7}),
+        ),
+        (
+            "replace_text",
+            json!({"node_id": "req:none", "field": "statement", "new": "S",
+                                "working_on": "epoch:open"}),
+        ),
+    ] {
+        let (result, trace) = traced(&program, &design, tool, a, &facts(&session));
+        assert!(refused(&result), "{tool}");
+        assert!(!trace.stages.contains(&12), "{tool}: {:?}", trace.stages);
+        assert!(
+            !bytes(&result).contains("epoch:open"),
+            "{tool}: {}",
+            bytes(&result)
+        );
+    }
+    // A check-only call holds the field, and is not counted.
+    let checked = call(
+        &program,
+        &design,
+        "create_nodes",
+        json!({"check_only": true, "nodes": [{"node_type": "Actor", "id": "act:two", "props": {"name": "Two"}}]}),
+        &facts(&session),
+    );
+    assert_eq!(
+        increment(&checked),
+        json!({"epoch_id": "epoch:open", "name": "The open increment", "by": "worked_out", "touched": false})
+    );
+    // Nothing above was counted and nothing was reset: the next write outside is the third, and is asked. The
+    // refused calls' `working_on` was not taken, so the increment is still the one worked out.
+    let third = write(2);
+    assert!(asked(&third));
+    assert_eq!(third["by"], "worked_out");
+}
+
+#[test]
+fn a_receipt_and_echo_leave_the_field_whole_and_working_on_reaches_no_handler() {
+    let (program, design) = with_an_increment();
+    let session = Increments::default();
+    let long =
+        "The heater warms the room to twenty degrees within ten minutes of being switched on. "
+            .repeat(8);
+    let other_long =
+        "A lantern lights the whole yard from dusk until the first bus leaves in the morning. "
+            .repeat(8);
+    let expected = json!({"epoch_id": "epoch:open", "name": "The open increment", "by": "session",
+                          "touched": false});
+    // A receipt gives a long value by its size and leaves the field as it is.
+    let (receipt, trace) = traced(
+        &program,
+        &design,
+        "add_requirement",
+        json!({"id": "req:long", "name": "The heater warms the room", "statement": long,
+               "working_on": "epoch:open"}),
+        &facts(&session),
+    );
+    assert!(data(&receipt)["elided"]["statement"].is_number());
+    assert_eq!(increment(&receipt), expected);
+    assert_eq!(
+        &trace.stages[trace.stages.len() - 2..],
+        [8, 12],
+        "{:?}",
+        trace.stages
+    );
+    // Stage 2 checks the arguments, stage 3 cleans a write's, stage 6 hands them over: `working_on` adds no pass.
+    let mut passes = [0; 10];
+    (passes[1], passes[2], passes[5]) = (1, 1, 1);
+    assert_eq!(trace.argument_passes, passes);
+    // `echo: "node"` gives the record whole, and the same field. The session said the increment on the call
+    // before, and it holds.
+    let whole = call(
+        &program,
+        &design,
+        "add_requirement",
+        json!({"id": "req:long-too", "name": "A lantern lights the yard", "statement": other_long,
+               "echo": "node"}),
+        &facts(&session),
+    );
+    assert!(data(&whole)["properties"]["statement"].is_string());
+    assert_eq!(increment(&whole), expected);
+    // No handler saw the argument: the record holds no property of that name.
+    let stored = call(
+        &program,
+        &design,
+        "get_node",
+        json!({"id": "req:long", "budget_chars": 100_000}),
+        &CallFacts::nobody_named(),
+    );
+    assert!(!bytes(&stored).contains("working_on"));
+}
+
+#[test]
+fn two_connections_on_one_design_do_not_share_a_count_or_what_was_said() {
+    let (program, design) = with_an_increment();
+    call(
+        &program,
+        &design,
+        "plan_epoch",
+        json!({"id": "epoch:other", "name": "The other", "epoch_type": "milestone", "sequence": 50}),
+        &facts(&Increments::default()),
+    )
+    .expect("planned");
+    let (first, second) = (Increments::default(), Increments::default());
+    let write = |n: usize, session: &Increments, working_on: Option<&str>| {
+        let mut a = outside(n);
+        if let Some(id) = working_on {
+            a["working_on"] = json!(id);
+        }
+        increment(&call(
+            &program,
+            &design,
+            "add_requirement",
+            a,
+            &facts(session),
+        ))
+    };
+    assert!(!asked(&write(0, &first, None)));
+    assert!(!asked(&write(1, &first, None)));
+    // The second connection's first write is its first: not asked, though it is the design's third in a row.
+    let other = write(2, &second, Some("epoch:other"));
+    assert!(!asked(&other));
+    assert_eq!(
+        (other["epoch_id"].as_str(), other["by"].as_str()),
+        (Some("epoch:other"), Some("session"))
+    );
+    // The first connection's third is asked, about the increment it was worked out for: what the second said is
+    // not the first's.
+    let third = write(3, &first, None);
+    assert!(asked(&third));
+    assert_eq!(
+        (third["epoch_id"].as_str(), third["by"].as_str()),
+        (Some("epoch:open"), Some("worked_out"))
+    );
+    assert!(!asked(&write(4, &second, None)));
+    let asked_of_the_second = write(5, &second, None);
+    assert!(asked(&asked_of_the_second));
+    assert!(
+        asked_of_the_second["ask"]
+            .as_str()
+            .unwrap()
+            .contains("'epoch:other'")
+    );
+    // A call handed no memory, as one from the shell is, starts from nothing each time.
+    for n in 6..8 {
+        let alone = increment(&call(
+            &program,
+            &design,
+            "add_requirement",
+            outside(n),
+            &facts(&Increments::default()),
+        ));
+        assert!(!asked(&alone));
+        assert_eq!(alone["by"], "worked_out");
+    }
+}
+
+#[test]
+fn one_connection_keeps_a_count_and_what_it_said_for_each_design_apart() {
+    let program = Program::new(callpath::VERSION).expect("the call path");
+    let session = Increments::default();
+    let designs: Vec<OpenDesign> = ["aaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbb"]
+        .into_iter()
+        .map(|id| {
+            let design = design_of(
+                &program,
+                json!({"graph_id": id, "edges": [], "nodes": [
+                    {"node_type": "Contributor", "node_id": "who:tester", "properties": {"name": "Tester"}}]}),
+            );
+            for (tool, a) in [
+                ("add_requirement", json!({"id": "req:scheduled", "name": "A letter is stamped",
+                                           "statement": "Every letter leaves the office with a stamp."})),
+                ("plan_epoch", json!({"id": "epoch:one", "name": "One", "epoch_type": "milestone",
+                                      "sequence": 1, "steps": [{"item_id": "req:scheduled"}]})),
+                ("plan_epoch", json!({"id": "epoch:two", "name": "Two", "epoch_type": "milestone",
+                                      "sequence": 2})),
+            ] {
+                data(&call(&program, &design, tool, a, &facts(&Increments::default())));
+            }
+            design
+        })
+        .collect();
+    let write = |design: usize, n: usize, working_on: Option<&str>| {
+        let mut a = outside(n);
+        if let Some(id) = working_on {
+            a["working_on"] = json!(id);
+        }
+        increment(&call(
+            &program,
+            &designs[design],
+            "add_requirement",
+            a,
+            &facts(&session),
+        ))
+    };
+    // Two writes outside on each design: four by the connection, and no count has reached three.
+    assert!(!asked(&write(0, 0, None)));
+    assert!(!asked(&write(1, 0, None)));
+    assert!(!asked(&write(0, 1, None)));
+    assert!(!asked(&write(1, 1, None)));
+    // The third on each is asked, each about its own design's increment.
+    assert!(asked(&write(0, 2, None)));
+    assert!(asked(&write(1, 2, None)));
+    // What the connection says on one design is not said on the other, though the ids are the same.
+    assert_eq!(write(0, 3, Some("epoch:two"))["by"], "session");
+    let other = write(1, 3, None);
+    assert_eq!(
+        (other["epoch_id"].as_str(), other["by"].as_str()),
+        (Some("epoch:one"), Some("worked_out"))
+    );
+    assert_eq!(write(0, 4, None)["epoch_id"], "epoch:two");
+}
+
+#[test]
+fn every_served_tool_that_writes_lists_the_argument_and_what_it_adds_to_the_list_is_counted() {
+    let program = Program::new(callpath::VERSION).expect("the call path");
+    let listed = serde_json::to_value(program.list_tools()).unwrap();
+    let mut without = listed.clone();
+    let (mut writing, mut reading) = (0, 0);
+    // How many bytes the argument adds to each entry, and to how many entries.
+    let mut added_to_each: BTreeMap<usize, usize> = BTreeMap::new();
+    for tool in without["tools"].as_array_mut().unwrap() {
+        let writes = tool["annotations"]["readOnlyHint"] != true;
+        let before = tool.to_string().len();
+        // Looked for, not indexed: indexing a tool that takes no argument would add the key to it.
+        let taken = tool
+            .get_mut("inputSchema")
+            .and_then(|schema| schema.get_mut("properties"))
+            .and_then(Value::as_object_mut)
+            .and_then(|properties| properties.remove("working_on"));
+        assert_eq!(taken.is_some(), writes, "{}", tool["name"]);
+        if let Some(argument) = taken {
+            writing += 1;
+            *added_to_each
+                .entry(before - tool.to_string().len())
+                .or_default() += 1;
+            let words = argument["description"].as_str().unwrap();
+            assert!(words.chars().count() <= 170, "{}", words.chars().count());
+            assert!(words.ends_with("flo2-core's own: reflow2 0.105.0 does not take it."));
+            // Optional: no tool requires it.
+            let required = tool["inputSchema"]["required"]
+                .as_array()
+                .cloned()
+                .unwrap_or_default();
+            assert!(!required.contains(&json!("working_on")), "{}", tool["name"]);
+        } else {
+            reading += 1;
+        }
+    }
+    assert_eq!(
+        (writing, reading),
+        (49, 17),
+        "of the 66 tools served, 49 write"
+    );
+    // The bytes the argument adds to the list a client is sent.
+    assert_eq!(added_to_each, BTreeMap::from([(234, 49)]));
+    assert_eq!(listed.to_string().len() - without.to_string().len(), 11_466);
+}

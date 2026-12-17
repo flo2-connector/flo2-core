@@ -10,6 +10,11 @@ the eleven modules whose detailed designs were agreed ([1](01-store.md) to [11](
 **Built:** `callpath` holds code, since build 1 of 8. More of this document comes in builds 6, 7 and 8 of 8: the hints
 (build 6); the caller the gateway names (build 7); where a call on a hub is aimed (build 8).
 
+**Added on 2026-12-16.** A stage that is not reflow2's, stage 12: every write's reply says which open increment
+is current and whether the write touched it (the increment "increments have teeth", step 3). It is designed here
+and built with that step: section 3, "Stage 12: the increment a write was for". The six choices of section 4
+and the seven changes of section 9 are as the owner agreed them on 2026-12-05, and this adds to neither.
+
 It is built on those documents; on the `callpath` entry of the [module list](../modules.md); on interfaces
 [3](../interfaces/03-read-view-and-write-batch.md), [4](../interfaces/04-a-kinds-rules.md),
 [8](../interfaces/08-find-a-design-by-its-id.md), [12](../interfaces/12-what-the-gateway-sends.md),
@@ -40,10 +45,10 @@ One crate, `callpath`.
 
 | File | Holds | Drawn from |
 |---|---|---|
-| `session.rs` | the session's shape: the facts said once for a connection and with every call, each with how it was established (interface 9); the three narrowed parts it hands on | the per-session fields of reflow2's service, and the per-call facts `call_tool` sets; `caller.rs` |
+| `session.rs` | the session's shape: the facts said once for a connection and with every call, each with how it was established (interface 9); the three narrowed parts it hands on; and, since 2026-12-16, the connection's memory of the increment, handed with every call's facts: for each design the connection has written to, what it said it is working on and its count of writes outside the increments (section 3, "Stage 12: the increment a write was for") | the per-session fields of reflow2's service, and the per-call facts `call_tool` sets; `caller.rs` |
 | `opening.rs` | the answer to a new connection: the program's name and version, the protocol versions answered, the opening text (the fixed part from `tools`, and the lines that vary) | `service.rs` `get_info` and `handshake_instructions`; `handshake.rs`; `caller.rs` `handshake_note` |
 | `listing.rs` | the tool list in one of `tools`' two fixed forms, in the protocol's own types, both made once at start (choice P6) | `service.rs` `list_tools`; `service/view.rs` `declare_member`; `tool_listing.rs` |
-| `stages.rs` | a call: the stages in order, each its own function, each handing the next what it found | `service.rs` `call_tool`, `call_tool_unshaped` |
+| `stages.rs` | a call: the stages in order, each its own function, each handing the next what it found; stage 12 is one of them (added 2026-12-16), and reflow2 0.105.0 has no such stage | `service.rs` `call_tool`, `call_tool_unshaped` |
 | `aim.rs` | stage 1: asks `hub` where the call is aimed, runs stages 4 to 9 on each design named, hands the replies to `hub` to put together, under one clock (choice P5) | `service/view.rs` `serve`, `route`, `on_one` |
 | `general.rs` | stage 2's own part: the general arguments taken out after `tools` has checked them (`member`, `echo`, `budget_chars`, `check_only`, `time_budget_ms`), each tool taking the ones its entry declares | `receipt.rs` (`echo`); `service.rs` |
 | `clean.rs` | stage 3: `graph`'s cleaning function run over a write's text; an id that holds a hidden character refused; the cleaned-text note | `write_sanitize.rs` |
@@ -127,6 +132,8 @@ Interface 7, section 4, in order. On a design that is not a hub, "each design" b
 | 9 | Hints | From the hints the handler returned as data, at most three, by `tools`' ranks as reflow2 chooses them, in a block of at most 600 characters at the end of the reply, their names in the notes under reflow2's name for them. None on a list, a refusal, or a reply already over its size. Then the table records what was offered and what this call acted on |
 | 10 | Hold the reply to its size | The size is `budget_chars`, or 30,000 characters, as in reflow2. A handler holds its own reply to it (detailed design 11); this stage keeps the block from pushing it over. Through a hub, see below |
 
+| 12 | The increment a write was for | A write that replied, after stage 8 and before stage 9. `tools` is asked what the reply says about the increment, with what the commit changed and what the session holds; the field `increment` is put on the reply. flo2-core's own, set out below (added 2026-12-16) |
+
 reflow2's stage 11, a line about the call in a usage file, is not carried (decided 2026-12-03).
 
 After the reply, the connection's counts move: each call once, refused or not, and an unknown tool as a read, as
@@ -177,6 +184,106 @@ every open design.
   When the table is full, the entry used longest ago goes first.
 - **Locking**: one short lock, held only to read or change one entry, never across a handler.
 
+### Stage 12: the increment a write was for
+
+Designed on 2026-12-16, with the third step of the increment "increments have teeth", and built with that step.
+What a client sees of it, the argument `working_on` and the reply field `increment`, is
+[interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11. This part says where it sits,
+what it is handed, and exactly what it reads.
+
+**Where it sits.** Every write's reply passes one place: the call path, between the handler's answer and the
+reply's making. So the field is put on there, once, and no handler knows of it. It is a stage of its own, since a
+stage does one thing (interface 7, rule 9): stage 8 cuts a reply and stage 9 offers what to call next, and this
+is neither. It runs after stage 8, so the receipt never sees the field, and before stage 9. It runs for a tool
+that writes whose handler answered with a reply, check-only calls included, and for nothing else. It can be left
+out as stages 3 and 8 can (`Program::leaving_out`), and a reply made without it is the same reply less the one
+field.
+
+**The module list is kept as it stands.** `callpath` may use `tools`, `hub`, `graph` and `kinds`, and not
+`checks`, where the readings of the open increments and of delivery are. So the stage asks one function of
+`tools` (interface 7, section 3), as stage 2 asks `tools` to check the arguments, and `tools` asks `checks`.
+`callpath` holds what is its own: the taking of the general argument, the list of changes of the commit it made,
+the session's memory, and the putting of the field on the reply. The words of the field are `tools`', as the
+words of a hint are. No "may use" list changes, and `kinds` has no part in it.
+
+**What each stage hands it.**
+
+| From | What |
+|---|---|
+| Stage 2 | what the call sent for `working_on`: nothing (left out, or null), an id (spaces around it taken off), or "clear" (empty, or spaces only). It is taken out of the arguments by its name after `tools` has checked them, as `echo` is, so it reaches neither stage 3 nor the handler. One more take from the map; no pass over the arguments is added (interface 7, rule 11) |
+| Stage 7 | what the write changed: the list of changes in the receipt of its commit (interface 5), which `callpath` dropped until now; or "nothing", for a commit that held no change, a check-only call and every discard; or "not read", for `import_graph`, whose commit is `exchange`'s, and for a list of more than 10,000 entries |
+| The session | what it holds for this design (below), read at the start of the stage and written at its end |
+
+**What it does, in order.**
+
+1. It takes a read view of the design, after the commit. With other sessions writing at the same moment the view
+   may already hold a later commit than the call's own; the reading is of the design as it then stands.
+2. It asks `tools` with the view, what the write changed, what the call sent and what the session holds.
+3. It is answered the field, or nothing, and what the session holds from now on. It puts the field on the reply
+   under `increment` and keeps what the session holds.
+
+If the reading fails, the write has been committed and the call is not failed for it: the field then says so in
+`not_read`, and what the session holds is left as it was. A stop signal raised after the commit is read the same
+way.
+
+**What it reads.** Nothing is scanned (interface 7, rule 10). Every read is through the view, so none makes a
+writer wait. A write on a design with k open increments reads, outside its handler:
+
+| When | What is read |
+|---|---|
+| Always | one ask of the index: the DesignEpoch records whose `status` reads `planned` (`status` is an indexed property). It copies out the k open increments, each with its name |
+| k is 0, and nothing was sent or is held | nothing more. The field is absent. This is the whole cost on a design with no open increment: one ask that finds nothing |
+| An id was sent, or the session holds one, and it is not among the k | one record by that id, to say whether it is gone or which status it reads |
+| The session said an increment that is among the k | nothing more: it is current as said |
+| Otherwise, with k above 0 | for the line, when k is above 1: the time each of the k was made (one read each), and one ask for the PRECEDES links out of each epoch a chain of them reaches from an open increment, each epoch once ([detailed design 7](07-checks.md), "The current increment, and what a write touched"). Then, for each increment in the line up to and including the first that has unfinished work: one ask for the schedule links into it, one lookup of each scheduled item's type, and `checks`' reading of delivery for its items one by one, stopping at the first that is unfinished. An increment before the current one in the line is read whole, since every item of it has to be found delivered or withdrawn |
+| The write changed something, k is above 0, and the list was read | an open increment the list names by its own id is touched with no read. Then, for each id the list names (each record entry's id, both ends of each link entry, each id once), until every one of the k is touched: four narrow asks for the links out of it, of the types SCHEDULED_FOR, REALIZES, VERIFIES and SATISFIES. For each record it realizes or verifies: two more, for that record's SCHEDULED_FOR and SATISFIES links. For each requirement reached by a SATISFIES link: one more, for its SCHEDULED_FOR links. Whether an increment found this way is open is read from the k already in hand. With one open increment the reading stops at the first id that touches it |
+
+So the reads grow with the number of open increments, with the epochs their PRECEDES links lead to, with what is
+scheduled for those up to the current one, and with what the write itself named, and never with the size of the
+design. The usual design, with a handful of open increments and the current one first or second in the line, reads
+a few tens of stored items for a write of one record. The longest reading is a design that keeps many open
+increments whose work is all delivered ahead of the current one: each is read whole on every write, until it is
+marked arrived or closed, which `loop_status` already asks for by listing it as done and not closed.
+
+**One read the stage takes over from the next call** (found while building, 2026-12-16). A view finds once for
+each of the store's key spaces whether it holds nothing there, at one key read, and every view of the same commit
+shares what was found ([detailed design 3](03-graph.md)). The stage is the first to read the view a commit left,
+so it pays that key for each key space it reads first, and the next call's handler, on the same commit, reads
+that one less. A handler therefore reads the same or one stored item fewer with the stage in the path than with
+it left out, never more, and `host`'s test of the two holds exactly that. The look itself is made by one reader
+at a time since the same day: the text index's follower reads that view at the same moment on its own thread, and
+before, each of the two could find the space not yet looked at and look, so the count of what a call reads moved
+by one from run to run.
+
+**Nothing is kept between writes, apart from the session's memory.** A kept answer to "which increment is
+current" was looked at and left out. Every committed write moves the commit number, and whether a write changed
+what is delivered cannot be told without reading what the reading of delivery reads: a check set to passed, a
+file registered, a link drawn two records away from the item. So a kept answer would have to be thrown away at
+every write, which is each time it would be used. A session that says its increment with `working_on` skips the
+working-out, and that is the cheap way for a session that makes many writes on a design with many open
+increments.
+
+**The session's memory.** It is the session's, so it is the connection's (interface 9, rule 8): made empty by
+`host` when the connection opens, handed with each call's facts, gone when the connection ends. It is not the
+running program's and not a thread's: a program serving many connections keeps one for each.
+
+- **Key**: the design's id. A connection that reaches several designs, through a hub's members or hosted, has an
+  entry for each.
+- **What an entry holds**: the increment the session said, if it said one; the increment the count runs against;
+  the count, none to three; whether the ask has been put since the count was last at none. The shape is
+  `tools`', which works out the next entry from the last; `callpath` keeps it and does not look inside.
+- **Size**: at most 64 designs for one connection; past that the entry written longest ago goes first. An entry
+  is two ids and two small numbers.
+- **Locking**: one lock of the connection's own, held for the stage: from reading the entry to keeping the next
+  one. Two writes of one connection on one design are therefore counted one after the other, in the order their
+  stages run. The stage only reads the design, through a view, so the lock makes no writer wait and no other
+  connection waits on it. It is never held across a handler.
+- **A call made with `--call` from the shell** is handed an empty memory that is dropped with the call.
+
+**Across a hub's members** (build 8 of 8): the stage runs on each design the call is aimed at, with stages 4 to
+9, and `working_on` names an increment of the design aimed at. A write aimed at one member is counted on that
+member's entry.
+
 ### The stop signal, and the time a call may take
 
 The stop signal comes in the session: it is raised when the client cancels, the connection drops, or the call's
@@ -221,15 +328,18 @@ Interface 7, section 6, and interface 9, section 5, with the shapes of interface
 | The handler refused, found its arguments make no sense, or met a failure | 6 | protocol error | the handler's words, unchanged (detailed design 11) |
 | The credit failed | 7 | protocol error, internal failure | the failure; nothing was written |
 | The commit failed | 7 | protocol error, internal failure | reflow2's words: the call succeeded, nothing was written, send it again |
+| The increment could not be read after the commit | 12 | none: the reply is the write's own, not marked as an error | the field `increment` holds `not_read` with the failure; the write stands (added 2026-12-16) |
 
 ## 6. Threads, memory and disk
 
 - **Threads:** none of its own. A call runs on the task `host` gives it. A call across members asks them one after
   another, on the same task, under one clock.
 - **Waiting:** for a batch only, up to 10 seconds (P1); and for the table's short lock, never held across a
-  handler. Never on a file.
+  handler. Never on a file. Stage 12 holds the connection's own lock while it reads through a view, which no
+  writer and no other connection waits on.
 - **Memory:** the hints table, at most about 1.2 MB (P2); the two forms of the list in the protocol's types, made
-  once. For each connection, its session. For each call, its arguments, its view or batch, and its reply.
+  once. For each connection, its session, and in it the memory of the increment: at most 64 entries, each two
+  ids and two small numbers (stage 12). For each call, its arguments, its view or batch, and its reply.
 - **Disk:** none. No file is opened, read or written (P4; stage 11 not carried).
 - **Set by measurement:** the 10-second wait (P1) and the 4,096 entries (P2), with the load run; a time for every
   call (interface 12, section 6).
@@ -285,6 +395,43 @@ with `tools` over designs in the in-memory store. Its own tests:
   fits (P6);
 - each failure of section 5 has its shape and reflow2's words;
 - the crate opens no file, and its sources do not name `skills` (interface 16, rule 6).
+
+For stage 12, designed on 2026-12-16 and built with the third step of the increment "increments have teeth",
+in `host`'s tests, which go through the call path:
+
+- with stage 12 left out, every other stage's tests still pass, and for each tool that writes the reply made with
+  the stage is the reply made without it and the one field more (`the_stages.rs`; interface 7, rule 9);
+- on a design with no open increment no reply holds the field; and no refusal, no reply marked as an error and no
+  read holds it on any design;
+- `working_on` reaches no handler and is not cleaned: a call that sends it is answered as the same call without
+  it, the field apart, and the count of passes over the arguments is the same with it and without it;
+- three writes in a row outside the increments are asked on the third and not on the fourth; a write that
+  touches an open increment, or plans or closes one, brings the count back, and three more are asked again;
+- two connections on one design count and are asked apart, and what one says with `working_on` the other does
+  not see; one connection on two designs keeps a count and what it said for each. The program has no holder and
+  no hub path yet (builds 6 and 8 of 8), so both are held where they exist today: two memories on one open
+  design, and one memory on two open designs, through `Program` (`the_current_increment.rs`). Over the program's
+  input and output one session is told the increment on every write and asked once (`over_stdio.rs`);
+- a write that changed nothing, a check-only call and a refused call move no count; `import_graph` answers with
+  `touched` null;
+- what the stage reads is counted in the trace beside what the handler read. On a design with no open increment
+  it is one ask of the index, at 1,000 records and at 10,000. On a design with open increments it is the same
+  number at both sizes. `reads_do_not_grow.rs` plans increments among the calls it measures, so the writes after
+  them read more outside the handler than before. Measured on 2026-12-16, over its 91 calls, the same at 1,000
+  and at 10,000 records: at most 40 stored items outside a handler, by `replace_text` on a design with an open
+  increment, held to at most 48. With stage 12 left out the most was 26, by `close_increment`, and the bound
+  was 32;
+- the six timed tools are timed with the stage in the path, on a design that holds an open increment the record
+  written to is scheduled for, against the limits of [the checks](../checks.md), section 5 (`tool_timing.rs`);
+  each of the two writes must say its increment for its time to count.
+
+As built on 2026-12-16: stage 12 is a function of `stages.rs` and can be left out as stages 3 and 8 can
+(`StepFour::Increment`); the memory is `session::Increments`, which `host` makes once for a connection and hands
+with every call's facts (`CallFacts::with_increments`). The checks are `host`'s `the_current_increment.rs`
+(a script of calls that makes every one of the 49 served tools that write, run with the stage and with it left
+out, on a design with no open increment and on one with one; a tool served later that writes fails it until the
+script calls it), `the_stages.rs`, `over_stdio.rs`, `reads_do_not_grow.rs`, and `callpath`'s own test of the
+memory's size.
 
 As built with build 4's checks (2026-12-12). Each stage is its own function in `stages.rs`. The two stages marked
 "step 4" that are built, 3 and 8, can be left out with `Program::leaving_out`, for rule 9's check; the program runs

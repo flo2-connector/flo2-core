@@ -62,6 +62,7 @@ One entry in the tool list per tool. `callpath` reads the entry; it never reads 
 | One tool | its name | its entry and its handler, or "not known" |
 | Check a call's arguments | the tool; the arguments as sent | the arguments decoded, or every fault found, in reflow2's words |
 | The opening instructions | nothing | the fixed text, which `tools` takes from `skills` ([interface 16](16-the-skill-texts.md)). Decided on 2026-12-04 |
+| What a write's reply says about the increment | a read view of the design as the write left it; the list of changes of the write's commit (interface 5), or "nothing was changed", or "not read" for an import; what the call sent for `working_on`; what the session holds for this design (interface 9, section 2) | the reply's `increment`, or nothing on a design with no open increment; and what the session holds from now on. `tools` holds the field's shape and every sentence in it, and asks `checks` for the two readings (interface 6, section 3), since `callpath` may not use `checks`; it is not a handler, writes nothing and keeps nothing. Designed on 2026-12-16, built with the third step of the increment "increments have teeth" ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11) |
 
 ### Handed to a handler
 
@@ -114,10 +115,16 @@ and whether flo2-core does is settled from the acceptance checks, as the module 
 | 9 | Attach hints for what to call next | step 4 |
 | 10 | Hold the reply to the size allowed | step 4 |
 | 11 | Append one line about the call to the usage record | not carried, to start (section 8) |
+| 12 | For a write that replied: put `increment` on the reply, saying which open increment is current and whether the write touched it, and keep the session's count of writes outside the increments. It runs after stage 8 and before stage 9, and has the next free number because reflow2 has no such stage | flo2-core's own, by the owner's requirement of 2026-12-16 ([interface 10](10-the-tools-as-a-client-sees-them.md), sections 9 and 11). Designed that day, built with the third step of the increment "increments have teeth" |
 
 Settled so far, on 2026-12-02: stages 3, 8 and 10 are kept (interface 10, section 9). Stage 9 is kept (section 8).
 Stage 11 is left out, to start, decided on 2026-12-03 (section 8). reflow2's notice of removal has no stage here
 until there is something to remove (interface 10, section 9).
+
+Stage 12 is the one stage that is not reflow2's. Its argument, `working_on`, is one of the general arguments
+stage 2 takes out, so no handler sees it. It runs for each design a call names, as stages 4 to 9 do. It can be
+left out as stages 3 and 8 can (rule 9), and a reply made with it left out is the same reply less the one field.
+What it reads is set out in [detailed design 12](../detailed-design/12-callpath.md), section 3.
 
 ## 5. Rules that hold
 
@@ -140,7 +147,13 @@ until there is something to remove (interface 10, section 9).
    list, and it is what lets step 4 decide the stages marked "step 4" one at a time.
 10. **No stage scans records or touches a file on the calling thread** (rule 7 of the module list). The check that
     the writer is a contributor reads one record by its id. No usage line is written, to start, and stage 9's
-    memory of the hints it has offered is a table in memory (section 8).
+    memory of the hints it has offered is a table in memory (section 8). Stage 12 scans nothing either: it asks
+    the index for the open increments and follows links from them and from the records the write named. On a
+    design with no open increment that is one ask that finds nothing. With open increments it grows with their
+    number and with what is scheduled for those in the line up to the current one, and never with the size of
+    the design
+    ([detailed design 12](../detailed-design/12-callpath.md), section 3). Its memory is the session's
+    (interface 9).
 11. **Each stage reads the arguments once.** reflow2 copies and walks a call's arguments several times: for the
     schema check, once for each of its twelve removal entries, and to look for references to other designs. Here
     a stage that needs the arguments walks them once and hands on what it found; a counter of the passes checks
@@ -259,6 +272,9 @@ For step 4.
 - A check-only call changes nothing (the commit number is the same before and after).
 - With any one "step 4" stage left out, every other stage's checks still pass.
 - A call on a design of 10,000 records reads a fixed, small number of records outside its handler (read counter).
+  With stage 12, built on 2026-12-16, a write on a design with open increments reads, outside its handler, the
+  same number on a design of 1,000 records as on one of 10,000 that holds the same increments (at most 40 stored
+  items over the calls measured, held to 48; [detailed design 12](../detailed-design/12-callpath.md), section 8).
 - No stage walks a call's arguments more than once (a counter of the passes, read after the call).
 - Only the handler of `import_graph` is handed an open design (read from the crates' sources).
 
@@ -301,12 +317,13 @@ each find it by the tool's name. Each name has one path.
 | A handler's answer, and a reply's one sentence of text beside its data (section 3; [interface 10](10-the-tools-as-a-client-sees-them.md), section 3) | `tools::answer::Answer`, `tools::answer::Answer::data`, `tools::answer::Answer::commits`, `tools::answer::Reply`, `tools::answer::structured_only` |
 | The default size a reply is held to, for a check that holds a reply to it | `tools::answer::budget::DEFAULT_REPLY_BUDGET_CHARS` |
 | The check of a call's arguments against the tool's declared ones, every place they do not fit, and the refusal that names them (stage 2 of section 4) | `tools::arguments::check`, `tools::arguments::Violation`, `tools::arguments::Problem`, `tools::arguments::refusal`, `tools::arguments::Transport` |
-| A tool's entry as reflow2 0.105.0 served it, whether it reads or writes, the captured entries, flo2-core's edits to their words ([interface 10](10-the-tools-as-a-client-sees-them.md), section 4), and the arguments flo2-core adds with the sentence that marks one (interface 10, section 11) | `tools::list::Entry`, `tools::list::Entry::access`, `tools::list::Entry::as_served`, `tools::list::Access`, `tools::list::captured`, `tools::list::captured_entry`, `tools::list::EDITS`, `tools::list::ADDED`, `tools::list::ADDED_MARK` |
+| A tool's entry as reflow2 0.105.0 served it, whether it reads or writes, the captured entries, flo2-core's edits to their words ([interface 10](10-the-tools-as-a-client-sees-them.md), section 4), and the arguments flo2-core adds, to one tool and to every tool that writes, with the sentence that marks one (interface 10, section 11) | `tools::list::Entry`, `tools::list::Entry::access`, `tools::list::Entry::as_served`, `tools::list::Access`, `tools::list::captured`, `tools::list::captured_entry`, `tools::list::EDITS`, `tools::list::ADDED`, `tools::list::ADDED_MARK`, `tools::list::ADDED_ON_EVERY_WRITE` |
 | An open design put together with its rules and consumers, the key spaces its store is opened with, and taking it apart to close (section 3; `callpath` hands the first three on to `host`) | `tools::assemble::Assembled`, `tools::assemble::put_together`, `tools::assemble::key_spaces`, `tools::assemble::Assembled::design`, `tools::assemble::Assembled::views`, `tools::assemble::Assembled::search`, `tools::assemble::Assembled::id`, `tools::assemble::Assembled::name`, `tools::assemble::Assembled::take_apart` |
 | For the checks of [interface 10](10-the-tools-as-a-client-sees-them.md): a record's links as `get_node` lists them, read without a call | `tools::links::node_edges`, `tools::links::NodeEdges`, `tools::links::EdgeQuery`, `tools::links::EdgeDirection`, `tools::links::EdgeSide`, `tools::links::EdgeRow`, `tools::links::OtherEnd`, `tools::links::DirectionCounts`, `tools::links::AppliedFilter`, `tools::links::DominantType`, `tools::links::EdgesError`, `tools::links::DEFAULT_EDGE_LIMIT`, `tools::links::EDGE_ORDER` |
 | For the same checks: the typed link tools `draw_edges` runs, with flo2-core's edits to their words; whether a text names a tool; and what does accept a pair of types, as a link's refusal ends | `tools::link_tools::link_tools`, `tools::link_tools::LinkTool`, `tools::link_tools::EDITS`, `tools::writers::names`, `tools::on_links::invalid_pair_detail` |
 | For the comparisons with reflow2: what the gap checks find and the names they can raise, read without a call | `tools::on_checks::findings`, `tools::on_checks::Findings`, `tools::on_checks::names_raised` |
 | For the same comparisons: words a reply carries that a check reads the reply for | `tools::on_checks::loop_status::STALE_NEXT`, `tools::on_checks::loop_status::STALE_NOTE`, `tools::on_checks::loop_status::UNKNOWN_NEXT`, `tools::on_graph::text::MOVED_FOR_AN_OWNER` |
+| What a write's reply says about the increment (section 3, "What a write's reply says about the increment"; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11): the one function `callpath`'s stage 12 asks; what a call sent for `working_on`, and reading it from the call's arguments; what the write changed; what a session holds for one design, which `callpath` keeps and does not look inside; and the names of the argument and of the field | `tools::increment::after_a_write`, `tools::increment::Said`, `tools::increment::Said::of`, `tools::increment::Wrote`, `tools::increment::Held`, `tools::increment::ARGUMENT`, `tools::increment::FIELD` |
 | `kinds`' table of which stored values settle intent, as an import is handed it | `tools::on_exchange::settling` |
 
 ## 11. How each function is called
@@ -348,6 +365,8 @@ tools::assemble::Assembled::take_apart(self) -> Result<store::Store, String>
 tools::assemble::Assembled::views(&self) -> &views::Views
 tools::assemble::key_spaces() -> Vec<store::KeySpace>
 tools::assemble::put_together(place: &store::Place, store: store::Store, new: Option<(String, String)>) -> Result<Assembled, String>
+tools::increment::Said::of(sent: Option<&Value>) -> Self
+tools::increment::after_a_write(view: &dyn Reader, wrote: &Wrote, said: &Said, held: &Held) -> (Option<Map<String, Value>>, Held)
 tools::link_tools::link_tools() -> &'static [LinkTool]
 tools::links::node_edges(view: &View, read: &Record, q: &EdgeQuery, budget_chars: usize, spent_chars: usize) -> Result<NodeEdges, EdgesError>
 tools::list::Entry::access(&self) -> Access

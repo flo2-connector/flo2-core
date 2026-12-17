@@ -5,7 +5,9 @@
 //! The stages marked "step 4" that are built are 3 (cleaning) and 8 (the receipt); stage 9 (hints) comes with
 //! build 6, and stage 10 has nothing to hold until then.
 
-use callpath::session::{Allows, CallFacts, Connection, Counts, Established, Named, WayOfRunning};
+use callpath::session::{
+    Allows, CallFacts, Connection, Counts, Established, Increments, Named, WayOfRunning,
+};
 use callpath::{OpenDesign, Program, Stage, StepFour, Trace};
 use rmcp::ErrorData;
 use rmcp::model::CallToolResult;
@@ -47,6 +49,7 @@ fn writing_for(id: &str) -> CallFacts {
         },
         seat: None,
         design_owners: Vec::new(),
+        increments: Increments::default(),
     }
 }
 
@@ -534,7 +537,7 @@ fn every_stage_check(program: &Program, left_out: Option<StepFour>) {
 #[test]
 fn with_any_one_step_four_stage_left_out_every_other_stages_checks_still_pass() {
     every_stage_check(&program(), None);
-    for stage in [StepFour::Clean, StepFour::Receipt] {
+    for stage in [StepFour::Clean, StepFour::Receipt, StepFour::Increment] {
         let program = Program::leaving_out(callpath::VERSION, &[stage]).expect("the call path");
         every_stage_check(&program, Some(stage));
     }

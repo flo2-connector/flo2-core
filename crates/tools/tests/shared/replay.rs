@@ -9,7 +9,7 @@ use serde_json::{Map, Value, json};
 use tools::answer::{Answer, Reply};
 use tools::arguments::{Transport, check, refusal};
 use tools::assemble::{Assembled, key_spaces, put_together};
-use tools::list::captured_entry;
+use tools::list::{ADDED_ON_EVERY_WRITE, Access, captured_entry};
 use tools::served::{Files, Given, Handler, Session, find};
 
 pub fn imported(stamp: &Value, export: &Value) -> Assembled {
@@ -144,12 +144,71 @@ pub fn masked(mut reply: Value) -> Value {
     reply
 }
 
-/// reflow2's refusal as flo2-core says it: a refusal of arguments names the program's own version.
+/// reflow2's refusal as flo2-core says it: a refusal of arguments names the program's own version, and one that
+/// lists the arguments a tool that writes takes names what flo2-core adds on every write.
 pub fn said_as_here(text: &str) -> String {
-    text.replace(
+    with_what_every_write_takes(&text.replace(
         "this server (0.105.0)",
         &format!("this server ({})", env!("CARGO_PKG_VERSION")),
-    )
+    ))
+}
+
+/// reflow2's words with each refusal of an argument a tool does not take said as flo2-core says it. Such a refusal
+/// lists every argument the tool takes, and a tool that writes takes what flo2-core adds on every write
+/// (`tools::list::ADDED_ON_EVERY_WRITE`; interface 10, section 11), so its list names each of those too, at its
+/// place in the order. `words` is the refusal of a call to the tool itself, or a text that holds several. A refusal
+/// of a tool that reads, a list of the names inside an argument, and every other sentence are left as they were.
+/// An item of `draw_edges` is checked against the arguments of its link, which hold nothing added, so the refusal
+/// of an item is not passed through here.
+pub fn with_what_every_write_takes(words: &str) -> String {
+    const LISTS: &str = " is not a parameter of this tool; it takes ";
+    const REFUSED: &str = "` was refused before it ran";
+    let mut said = String::with_capacity(words.len() + 64);
+    let mut rest = words;
+    while let Some(at) = rest.find(LISTS) {
+        let (before, after) = rest.split_at(at + LISTS.len());
+        said.push_str(before);
+        rest = after;
+        // The tool is named at the start of the refusal the list is in: the nearest one before it.
+        let writes = said
+            .rfind(REFUSED)
+            .and_then(|end| {
+                let start = said[..end].rfind('`')?;
+                captured_entry(&said[start + 1..end])
+            })
+            .is_some_and(|entry| entry.access() == Access::Writes);
+        if !writes {
+            continue;
+        }
+        let mut names: Vec<&str> = Vec::new();
+        let mut after_names = rest;
+        while let Some(name) = after_names.strip_prefix('`') {
+            let Some(end) = name.find('`') else { break };
+            names.push(&name[..end]);
+            after_names = &name[end + 1..];
+            match after_names.strip_prefix(", ") {
+                Some(next) if next.starts_with('`') => after_names = next,
+                _ => break,
+            }
+        }
+        if names.is_empty() {
+            continue;
+        }
+        for (added, _) in ADDED_ON_EVERY_WRITE {
+            if !names.contains(added) {
+                let place = names
+                    .iter()
+                    .position(|name| name > added)
+                    .unwrap_or(names.len());
+                names.insert(place, added);
+            }
+        }
+        let listed: Vec<String> = names.iter().map(|name| format!("`{name}`")).collect();
+        said.push_str(&listed.join(", "));
+        rest = after_names;
+    }
+    said.push_str(rest);
+    said
 }
 
 /// Where two replies first differ, for the message when they do.

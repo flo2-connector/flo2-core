@@ -21,6 +21,15 @@ It is built on [reflow2 as found](../reflow2-as-found.md), sections 2 and 8, and
 This is rule 4 of the module list made concrete: derived results are **kept current from each committed batch's
 list of changes** and are not thrown away on a write.
 
+The writer is handed the list too, in the receipt its commit answers with
+([interface 3](03-read-view-and-write-batch.md), section 3), and until 2026-12-16 nothing above `graph` read it
+there. Stage 12 of `callpath` is designed to: it reads a write's own list for which records and links the write
+named, and so learns whether the write touched an open increment
+([interface 10](10-the-tools-as-a-client-sees-them.md), section 11; built with the third step of the increment
+"increments have teeth"). It is not a consumer: it registers nothing, keeps no state with `graph` and is told
+nothing. It reads the one receipt of its own commit, after the commit, and asks nothing new of `graph`. The
+commit of an import is `exchange`'s, so no receipt of it reaches `callpath`, and an import's list is not read.
+
 ## 2. The list
 
 One list per commit. It holds:
