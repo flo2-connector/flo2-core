@@ -249,8 +249,8 @@ pub fn next_in_current(
 
 /// A record's name as an item is shown: its `name`, or for a question its `question`, the first that is not blank,
 /// cut as `loop_status` cuts an open increment's name; and whether it was cut. None when the record holds neither,
-/// or only blank ones. Said once, for what is next in the current increment and for what is accepted and scheduled
-/// for nothing.
+/// or only blank ones. Said once, for what is next in the current increment, for what is accepted and scheduled
+/// for nothing, and for a function a write left built with no requirement behind it (`reports/functions.rs`).
 pub(crate) fn name_as_shown(record: &Record) -> (Option<String>, bool) {
     let called = ["name", "question"]
         .into_iter()

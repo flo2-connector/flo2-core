@@ -293,6 +293,15 @@ fn made_up(folder: &Path) -> (PathBuf, Vec<Value>, usize) {
     );
     plan.push(json!({"tool": "set_requirement_status", "label": "set_requirement_status, accepted",
                      "args": {"requirement_id": to_accept, "status": "accepted"}, "expect": "increment"}));
+    // A function built with no requirement behind it (2026-12-17), last, so that no call above is timed on another
+    // commit than before: one write that accepts nothing and makes a function `realized` with no requirement named.
+    // Its reply must hold `increment`, and stage 12 reads the function, its links, the markers that name it and its
+    // acknowledgement, to say the line.
+    plan.push(json!({"tool": "add_capability", "label": "add_capability, built, no requirement",
+                     "args": {"id": "cap:a-timing-probe-is-built", "name": "A timing probe is built",
+                              "description": "Shuts the timing probe's valve when its tank reads full.",
+                              "status": "realized"},
+                     "expect": "increment"}));
     (file, plan, count)
 }
 
@@ -451,6 +460,14 @@ fn the_six_tools_and_opening_are_within_their_limits() {
             } else {
                 println!("TIME   the current increment: the reply holds no such field");
             }
+        }
+        // Whether the write's reply named a function built with no requirement behind it (2026-12-17), as a count:
+        // a time taken where the line was not said is not taken for its time.
+        if tool == "add_capability" && !refused {
+            println!(
+                "TIME   built with no requirement behind it: {}",
+                data["increment"]["built_with_no_requirement"]["count"]
+            );
         }
         // What is accepted and scheduled for nothing, as a count (2026-12-17): how many records that reading
         // found, so a time taken where it found none is not taken for its time.

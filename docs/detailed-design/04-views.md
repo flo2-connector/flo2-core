@@ -172,11 +172,13 @@ withdrawing link type (`Withdrawn::is_withdrawn_in`, in `discontinued.rs`, priva
 for the links of the withdrawing type into the record, and reads the record at the other end of each. It builds
 nothing, keeps nothing and counts no build. It is for a reading that looks at a few records after a write, where
 building the set would be a scan: `checks` asks it, of the definition `kinds` gives, for the records a write left
-accepted ([detailed design 7](07-checks.md), "What is accepted and scheduled for nothing"). There is one function
-for whether a record is withdrawn and not two: the kept set is this function's answers, built once by a scan and
-moved forward at each commit by asking it of each record the commit may have changed. A test holds that on the
-stand-in designs of `discontinued.rs`, record by record, before a commit and after it, and counts what one ask
-reads: one ask for the links, one record for each link, and no type read through.
+accepted ([detailed design 7](07-checks.md), "What is accepted and scheduled for nothing"), and since step 8 of the
+same increment, the same day, for a function a write left built with nothing behind it (the same document, "A
+function built with no requirement behind it"). There is one function for whether a record is withdrawn and not two:
+the kept set is this function's answers, built once by a scan and moved forward at each commit by asking it of each
+record the commit may have changed. A test holds that on the stand-in designs of `discontinued.rs`, record by
+record, before a commit and after it, and counts what one ask reads: one ask for the links, one record for each
+link, and no type read through.
 
 ## 4. Choices
 

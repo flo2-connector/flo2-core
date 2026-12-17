@@ -52,6 +52,7 @@ handler file uses one module below it.
 | `lessons.rs` | a design's lessons for one tool or skill (choice L4) | `lessons.rs` |
 | `assemble.rs` | putting a design together, and taking it apart | `registry_http.rs` `open_design`; reflow2-core `graph.rs` |
 | `increment.rs` | what a write's reply says about the increment: the one function `callpath`'s stage 12 asks, the shape of the field `increment` and every sentence in it, and what a session holds for one design (section 3, "An addition on every write"). It is not a handler. Designed on 2026-12-16, built with the third step of the increment "increments have teeth" | nothing: reflow2 0.105.0 has none of it |
+| `functions.rs` | what a write's reply says of a function: the member `built_with_no_requirement` of the field `increment`, its one line, and the one function `increment.rs` asks for it after a write (section 3, "An addition on every write"). It is not a handler. Designed on 2026-12-17 and built with the eighth step of the increment "increments have teeth" | nothing: reflow2 0.105.0 has none of it |
 
 Ten, thirty-seven, thirteen, three, four, two, four and one: the 74. Until 2026-12-14 they were ten, thirty-three,
 twelve, four, two, four and one: the 66.
@@ -300,6 +301,64 @@ realizes a scheduled function, and the worked example's three calls; in `host`'s
 that no other tool's reply holds either member, over the script that calls every served tool that writes, and
 that a design written with the stage and one written without it answer `loop_status` the same and export the
 same ([detailed design 12](12-callpath.md), section 8).
+
+**A function built with no requirement is named.** Designed on 2026-12-17 and built with the eighth step of the
+same increment (interface 10, section 11, "Every write: what `increment` says of a function built with
+no requirement"). On the reply of a write that left a function built with no requirement behind it, the field holds
+one member more, `built_with_no_requirement`: the functions, and one line. It is not a second field, so `ADDED`,
+`ADDED_ON_EVERY_WRITE` and the two lists of `added.json` hold no row for it, as they hold none for a recorded
+change's two members, and interface 10 names it under the field's own row. No handler changes and no handler knows
+of it: whichever tool wrote, the member is made from the commit's list of changes.
+
+- **A unit of its own, `functions.rs`**, beside `increment.rs` and private to the crate. It holds the member's name,
+  how many functions it shows (ten), the line, named once, and one function: handed the read view and the write's
+  list of changes, it hands the list's entries to `checks` ([detailed design 7](07-checks.md), "A function built
+  with no requirement behind it") and makes the member from what it is answered, or nothing. `tools` reads no record
+  for it: which entries matter, and what is read of each function, are `checks`'. It is a unit of its own, and not
+  more lines of `increment.rs`, so that what a later increment says of a function added with no module to deliver it
+  is a second member made in the same unit from the same list (interface 10, section 11, choice 90). Three unit
+  tests sit in it: the line is the sentence interface 10 gives, one line of at most 350 characters; every tool the
+  line names is served, and `satisfies` is an item of `draw_edges` that takes `from_id` and `to_id`; and the member
+  holds its count, the first ten functions and the line.
+- **`increment.rs` asks it at one place**, in the reading after a write, after the members of a recorded change and
+  what the write touched: when the design holds an open increment, the write changed something and its list was
+  read. A member that is answered is put in the field under its name. A failure there is a failure of the reading,
+  and the field says so in `not_read`, the member and the sentence it holds for every other read of the stage that
+  fails after the commit: the reading fails through the one function that makes the field.
+
+- **`callpath` hands nothing more.** The function stage 12 asks keeps its arguments: the list of changes has been
+  among them since step 3. Nothing is stored for the member and the session holds nothing for it.
+- **The line names `satisfies` as an item of `draw_edges`**, which is one of reflow2's 200 tool names and is not
+  served as a tool. `names_only_served.rs` lists it for `functions.rs` with that reason, as it lists `allocate`
+  for the note on findings with a shared cause.
+
+What it means for the tests that set flo2-core beside reflow2: nothing. The replays call a handler and not the call
+path, so the member is never in what they compare, and `compare-served.py` takes the whole field off every reply by
+the row of `on_every_write` it already reads. No comparison script and no list of additions changes with this
+step. That a write reflow2 accepts is accepted is what those replays already hold, tool by tool: no handler and no
+unit of `kinds` is changed.
+
+Its tests. `crates/tools/tests/a_built_function_is_named.rs`, twelve tests, each call made with its handler and each
+commit's list of changes handed to the function stage 12 asks. It reads the worked example out of interface 10,
+makes its five calls, and compares each `increment` with the one written there, field for field; and it holds the
+line to the words of the document, at 300 to 350 characters. Then: every served tool that can mark a function built
+says it (`set_capability_status`; `add_capability`; `create_node`; `create_nodes`; `replace_text` on `status`; and a
+function marked built again), and so does each write that takes the requirement from behind one (`delete_edge` of
+the last link and not of one of two; `add_capability` with `replaces`; `delete_node` of the requirement). Twelve
+built functions that rest on one requirement, which is then deleted, are answered with `count` 12, ten `items` in
+order of id and `not_shown` 2. A function made built in the call that draws its link, one marked built with a
+requirement behind it, one that is not built, and for a function already named the same status sent again, an edit
+of its description or a link drawn from it say nothing. A withdrawn function, one under an open deferral and one
+whose finding is acknowledged are not named, and each is named by the write that takes that back: the OBSOLETES link
+deleted, the marker deleted, the acknowledging decision deleted. On a design with no open increment no reply holds
+the member, the one that says `not_taken` included. A write whose changes are not read says nothing. And a reader
+that fails is said in `not_read`, with the write made. In `host`'s tests, through the call path
+(`the_current_increment.rs`, two tests over one script of thirteen writes about functions, run on a design with an
+open increment and on one with none): no write is refused; with an open increment each reply is the reply made with
+the stage left out and the one field more, and the field names the functions the script says; with none each reply
+is byte for byte the reply with the stage left out; either way the two designs export the same bytes and answer
+`detect_gaps` the same, and `detect_gaps` keeps listing each function left so, on both designs.
+`reads_do_not_grow.rs` makes four calls more ([detailed design 12](12-callpath.md), section 3).
 
 So the next addition on every write is: a row in that table of interface 10; for an argument, a row of
 `ADDED_ON_EVERY_WRITE` and `callpath`'s taking it out; for a reply field, a row of `on_every_write` and the

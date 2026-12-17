@@ -126,6 +126,12 @@ fn args(v: Value) -> Option<Map<String, Value>> {
 /// Measured again on 2026-12-17 with the three accepts of the increment's seventh step, over 94 calls: the largest
 /// is still 40, by `replace_text`, and the three read 34 (an accept that names its increment), 39 (an accept that
 /// names none) and 31 (an idea made accepted) outside their handlers, the same at both sizes.
+/// Measured again the same day with the four writes of the increment's eighth step, over 98 calls: the largest is
+/// still 40, by `replace_text`. The four read 39 (a function marked built with a requirement behind it), 30 (its
+/// last requirement taken from behind it), 37 (the same function marked built again, with none) and 31 (a function
+/// made built with none) outside their handlers, the same at both sizes. Set beside the same test run on the tree
+/// without the step, that is three stored items more for the first and one more for each of the others, and none
+/// of the other 94 calls reads more.
 const OUTSIDE_THE_HANDLER: u64 = 48;
 
 thread_local! {
@@ -896,6 +902,56 @@ fn measure(size: usize) -> Measured {
         ),
     );
 
+    // The eighth step of the increment "increments have teeth": a function built with no requirement is named. An
+    // increment is open here (`epoch:steps`), so stage 12 reads each function these writes changed something of.
+    // Four writes: a function marked built with a requirement behind it, which is read no further than its one
+    // link; the last requirement taken from behind it; the same function marked built again, with none, which is
+    // the reading that asks the most (the record, its links, the markers that name it and its acknowledgement), and
+    // an ask that finds nothing reads no stored item; and a function made built with no requirement named. Each
+    // reads the same at both sizes, and what each reads outside its handler is under the bound above.
+    held.insert(
+        "set_capability_status, built with a requirement behind it",
+        call(
+            &program,
+            &design,
+            "set_capability_status",
+            json!({"capability_id": "cap:00032", "status": "realized"}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "delete_edge, the last requirement from behind a built function",
+        call(
+            &program,
+            &design,
+            "delete_edge",
+            json!({"edge_type": "SATISFIES", "from_id": "cap:00032", "to_id": "req:00032"}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "set_capability_status, built with no requirement behind it",
+        call(
+            &program,
+            &design,
+            "set_capability_status",
+            json!({"capability_id": "cap:00032", "status": "verified"}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "add_capability, built with no requirement behind it",
+        call(
+            &program,
+            &design,
+            "add_capability",
+            json!({"id": "cap:a-kiln-fires", "name": "A kiln fires",
+            "description": "Brings the kiln to one thousand degrees within three hours of lighting.",
+            "status": "realized"}),
+            &tester,
+        ),
+    );
+
     // The reports that read the whole design, last, so that each reads what the calls above left. `loop_status` is
     // given time enough to finish: a run cut short would read less.
     //
@@ -1113,6 +1169,11 @@ fn the_same_calls_read_the_same_number_of_stored_items_on_a_design_ten_times_lar
         "reads outside the handler grew with the design:\n{}",
         outside_grew.join("\n")
     );
+    // Each call in the order made, with what it read outside its handler at both sizes: the figures the documents
+    // quote for a call are read off these lines.
+    for (at, ((name, a), (_, b))) in small_outside.iter().zip(&large_outside).enumerate() {
+        println!("outside its handler, call {at:>3}: {name:<28} {a:>6} {b:>6}");
+    }
     let most = large_outside
         .iter()
         .max_by_key(|(_, n)| *n)
