@@ -5,6 +5,11 @@
       "tool": "plan_epoch",
       "field": "plan",
       "why": "What the increment holds once the call is done: the steps the call gave and whether each was scheduled before, the needs it gave and whether each was drawn before, how many items are scheduled for the increment, and its critical path. Added on 2026-12-16 with the argument `steps` (increment \"increments have teeth\", step 2). It is on every reply of the tool, with steps or without."
+    },
+    {
+      "tool": "propagate_from",
+      "field": "increments_reached",
+      "why": "Which open increments the change's radius reaches: how many, each with its id and its name, and how many records the radius holds. It is made from the whole walk, whatever the reply shows of it, and is put on after the reply is held to its size. Added on 2026-12-16 (increment \"increments have teeth\", step 5). It is on every reply of the tool that holds a walk, on a design that holds an open increment; a refusal, a reply that says `arrived: false` and every reply on a design with no open increment do not hold it."
     }
   ],
   "on_every_write": [

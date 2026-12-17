@@ -166,7 +166,8 @@ fn holds_something(v: &Value) -> bool {
 }
 
 /// The made-up design of the everyday size as a file to import, and the plan for it: the six calls that have a
-/// limit, in the order flo2's plan makes them, then the reports that have none. Each of the two writes is expected
+/// limit, in the order flo2's plan makes them, with three wider walks after the first, then the reports that have
+/// none. Each of the two writes is expected
 /// to say the increment it was for (interface 10, section 11), so a run in which that stage did not read is not
 /// taken for a time.
 fn made_up(folder: &Path) -> (PathBuf, Vec<Value>, usize) {
@@ -211,6 +212,15 @@ fn made_up(folder: &Path) -> (PathBuf, Vec<Value>, usize) {
     doc["edges"].as_array_mut().expect("links").push(
         json!({"edge_type": "SCHEDULED_FOR", "from_id": seed, "to_id": "epoch:a-timing-probe"}),
     );
+    // A second open increment that nothing is scheduled for (2026-12-16): `propagate_from` is then timed with the
+    // reading of which open increments its walk reaches doing all it can do. The first increment's own record is
+    // in the radius and is found with no read; this one is never found, so the links of every record at the last
+    // depth are read to the end.
+    doc["nodes"].as_array_mut().expect("records").push(
+        json!({"node_type": "DesignEpoch", "node_id": "epoch:a-timing-probe-nothing-is-for",
+            "properties": {"name": "An open increment nothing is scheduled for, for the timing",
+                           "epoch_type": "milestone", "sequence": 10, "status": "planned"}}),
+    );
     doc["stamp"] = stamp;
     let file = folder.join("made-up.json");
     std::fs::write(&file, doc.to_string()).expect("the design written");
@@ -219,6 +229,17 @@ fn made_up(folder: &Path) -> (PathBuf, Vec<Value>, usize) {
         json!({"tool": "search_design", "args": {"query": "the valve shuts when the tank is full"},
                "expect": "hits"}),
         json!({"tool": "propagate_from", "args": {"seed_ids": [seed]}, "expect": "total_impacted"}),
+        // The walk from that record ends two links out, so no record is at the depth it was held to and the reading
+        // of the open increments has nothing to read. Three walks from a release, which ships hundreds of files and
+        // parts, are timed for it (2026-12-16): whole, and cut at two links and at three, where thousands of
+        // records are at the last depth and each one's links are read. The centrality measure is kept from the
+        // call above, so these are the walk and the reading alone.
+        json!({"tool": "propagate_from", "label": "propagate_from, from a release",
+               "args": {"seed_ids": ["release:made-up-000"]}, "expect": "total_impacted"}),
+        json!({"tool": "propagate_from", "label": "propagate_from, a release, 2 links",
+               "args": {"seed_ids": ["release:made-up-000"], "max_depth": 2}, "expect": "total_impacted"}),
+        json!({"tool": "propagate_from", "label": "propagate_from, a release, 3 links",
+               "args": {"seed_ids": ["release:made-up-000"], "max_depth": 3}, "expect": "total_impacted"}),
         json!({"tool": "detect_gaps", "args": {}}),
         json!({"tool": "add_change_event", "args": {
             "id": "chg:a-timing-probe-on-a-throwaway-copy",
@@ -321,6 +342,21 @@ fn the_six_tools_and_opening_are_within_their_limits() {
         };
         let limit_said = limit.map_or("limit none".to_string(), |l| format!("limit {l} s"));
         println!("TIME {label:<34} {seconds:>9.3} s   {limit_said}   {verdict}   ({bytes} bytes)");
+        // How much of the walk the reading of the open increments had to read: the records at the depth the walk
+        // was held to, of all it reached, and how many increments the reply names.
+        if tool == "propagate_from" && !refused {
+            let at_the_last_depth = data["counts_by_distance"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .find(|band| band["distance"] == data["max_depth"])
+                .and_then(|band| band["count"].as_u64())
+                .unwrap_or(0);
+            println!(
+                "TIME   records at the last depth: {at_the_last_depth} of {} reached; open increments named: {}",
+                data["total_impacted"], data["increments_reached"]["count"]
+            );
+        }
         if let Some(l) = limit
             && (refused || empty || seconds > l)
         {

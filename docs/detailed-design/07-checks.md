@@ -145,6 +145,9 @@ reflow2's second walk with no depth limit. The fields that need the evaluator (i
 checks gone stale, rulings lost, reasons to exist lost, arguments lost, equivalents reached) are not carried
 (decided 2026-12-03). A walk into another design is `hub`'s (interface 8).
 
+Which open increments the walk's radius reaches is a reading made after the walk, from its answer, and no part
+of the walk: "The open increments a change's radius reaches", below (built 2026-12-16).
+
 ### The two writes (`acknowledge_gaps`, `gap_to_prompt`)
 
 The report reads; the write goes through `kinds` (interface 6, rule 2), in a function of the kind's unit that does
@@ -277,6 +280,170 @@ increment, the line (PRECEDES against the order of making, `sequence` as the tie
 change event read with what it is drawn CHANGED to (step 4), and what each reading reads, counted; the file's own
 tests hold the placing, that whatever `what_moves` gives is read as touching, and that the reading stopped at the
 first unfinished item answers as the whole list does.
+
+### The open increments a change's radius reaches
+
+Designed and built on 2026-12-16, with the fifth step of the increment "increments have teeth"
+(`reports/propagate/increments.rs`). A third reading beside the two above, asked by `propagate_from`'s handler
+once the walk has answered, for the field `increments_reached` of its reply
+([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`propagate_from`: the reply
+field `increments_reached`"). Like them it is no report and no check: it runs no check, takes no kept results,
+is never cut to a size and writes nothing. reflow2 0.105.0 has none of it.
+
+**What the walk hands back**, read from the code on 2026-12-16 before this was designed, since the reading is
+made from it.
+
+- `propagate_from` answers a `BlastRadius` that holds the walk whole: the seeds as given; those of them no
+  record holds (`unknown_seeds`), which are not walked from and are not refused; and every record reached
+  (`impacted`), each once, by its first and shortest path, with its type and its distance, nearest first. The
+  seeds are not among the records reached. Nothing in `checks` cuts it.
+- The walk is breadth first, and a record is put down the first time a path comes to it, so the distance it
+  holds is its nearest. A record walked on again for a line of reasoning keeps that distance. "The records at
+  the last depth" therefore says one thing: those whose distance is `max_depth`.
+- Past that depth the walk only counts. An id one link past a record at the last depth, by any link the walk
+  crosses and in either direction, is kept in a set that is private to the walk, and `BlastRadius` holds the
+  set's size (`truncated_beyond_depth`) and not its ids.
+- What a client is shown is cut in `tools`, after the walk: the summary unless `full` is asked, the rows from
+  `offset` on with `full`, and either held to `budget_chars` by withholding whole rows. The handler holds the
+  whole `BlastRadius` until then.
+- The walk has three ways in, and each ends in the same `BlastRadius`: seeds; one recorded change's id alone,
+  for which the handler asks `change_seeds` and walks from the records the change is drawn CHANGED to, so the
+  change event is neither a seed nor, as a rule, a record reached; and `propagate_arriving`, which walks from
+  where this design's pins say a change enters, or answers nothing when they name no way in.
+- The table of links the walk crosses (`direction.rs`) holds SCHEDULED_FOR, REALIZES, VERIFIES and SATISFIES,
+  each both ways, and no pruning rule stops the walk at one of them: the three rules pass over a PREMISE_OF,
+  CONCLUDES or CONTRADICTS link, a DECOMPOSES link and a GOVERNED_BY link, and no other. So every record at
+  the far end of such a link out of a record of the radius is itself a seed or in the radius, unless the nearer
+  record sits at the last depth. The walk passes over a far end no record holds; the store refuses a link to
+  an id no record holds and deletes a record's links with it, so a design holds none. CHANGED is not in the
+  table and is not one of the schema's inference links, so the walk never crosses it.
+
+**The reading.** One function, beside the walk whose answer it reads:
+
+```text
+checks::reports::propagate::increments_reached(view: &dyn Reader, radius: &BlastRadius) -> Result<Option<IncrementsReached>, ChecksError>
+```
+
+`IncrementsReached` holds the open increments reached (`reached`), each as the `Open` the current increment's
+reading already gives (its id, its name cut as `loop_status` cuts it, and whether it was cut), in order of id;
+how many records the radius holds (`records_in_radius`); and, when the records at the last depth were more
+than the reading follows the links of, how many they were (`links_not_read`). It answers nothing on a design
+with no open increment. The walk's own function, its arguments and `BlastRadius` are as they were: the walk is
+reflow2's, `detect_gaps` asks the same walk for a region, and a field put into `BlastRadius` would be written
+out with reflow2's reply.
+
+1. **The open increments** are asked of the index, as `current` asks them: the DesignEpoch records whose
+   `status` reads `planned`, in order of id. `current` and this reading ask through one function of
+   `reports/increment.rs`, private to `checks` (`open_records`), so "open" is said once. Neither the line nor
+   unfinished work is read: no increment is current for a read. With none, the answer is nothing, and that ask
+   is all that was read.
+2. **The radius** is counted with no read: each seed that is not among `unknown_seeds`, once however often it
+   was given, and each record reached.
+3. **An open increment whose own record is in the radius** is found with no read: its id is a seed or the id
+   of a record reached.
+4. **For the open increments still not found, the records at the last depth are read**, and only they: the
+   records reached whose distance is `max_depth`, or the seeds a record holds when `max_depth` is 0. They are
+   handed to `touched`, the reading a write's reply is made from (above), as it stands: the same function,
+   called with those ids, with no change events, and with the open increments still to find. There is no
+   second reading of what touches an increment. It stops once every one of them is found. When none is left
+   after step 3, or no record is at the last depth, it is not asked at all.
+5. **With more than 10,000 records at the last depth** step 4 is not asked: the increments found in step 3
+   are the answer, and it says how many records were at the last depth. The number is `graph`'s `LIST_LIMIT`,
+   past which a write's list of changes is not read either.
+
+**Why the last depth is enough.** `touched` names an increment for a record along a chain of at most three
+links, each walked forward: REALIZES or VERIFIES to what the record delivers, SATISFIES to a requirement,
+SCHEDULED_FOR to the increment; a chain may start at any of the three. The walk crosses each of those links
+forward from every record it holds that is nearer than the last depth, whatever path it came by, so each
+further record of such a chain is a seed or in the radius, until the chain comes to the increment's own record
+or to a record at the last depth. In the first case step 3 names the increment. In the second the record at
+the last depth is read by step 4, and what is left of the chain from it is again a chain `touched` follows.
+So steps 3 and 4 name what `touched` names over the whole radius, and never more, since they read a part of
+it. The step's first design asked `touched` of every record of the radius; reading the last depth alone was
+set in its place on 2026-12-16, before anything was built, as the plan's "worked out from the walk already
+made".
+
+It rests on the walk's table and the reading's links agreeing, link type for link type, and on the store's
+rule that a link ends at records. A test holds the first
+(`crates/checks/tests/the_increments_a_radius_reaches.rs`): on 240 generated designs, from three sets of seeds
+each and at each depth from 0 to 5, the answer names exactly what `touched` names over the whole radius. The
+designs draw the four links between any two records, with the links of each pruning rule among them. A walk
+changed to stop at one of the four links fails it.
+
+**The ids past the depth are not used.** The walk's private set of ids one link past the last depth would
+show an open increment's id there with no read. It is no equal of the reading: an epoch is put there by any
+link the walk crosses, a DEPENDS_ON or an inference link as much as a SCHEDULED_FOR, and those do not touch
+it; and a file at the last depth that realizes a scheduled capability the walk did not reach puts the
+capability there and not the increment, so the reading is needed all the same. The set stays private to the
+walk.
+
+**Why no change events are handed over.** For a write, `touched` is told which ids are change events and
+reads each with the records it is drawn CHANGED to. A radius holds a change event only as a record the walk
+reached, or as one seed among several, and the walk went no further from it along CHANGED; following it here
+would name increments that are not in the radius. For one recorded change asked alone the seeds are the
+records it CHANGED, so what `touched` would reach through the event is in the radius already.
+
+**What it reads.** With k open increments and m records at the last depth:
+
+| When | What is read |
+|---|---|
+| Always | one ask of the index: the DesignEpoch records whose `status` reads `planned` |
+| k is 0 | nothing more. The reply holds no field: one ask that finds nothing is the whole cost on a design with no open increment |
+| the own record of each of the k is in the radius | nothing more |
+| the walk ended before the depth it was given, so m is 0 | nothing more |
+| m is above 10,000 | nothing more |
+| Otherwise | for each record at the last depth, in order of id, until every open increment still to find is found: four narrow asks for the links out of it, of the types SCHEDULED_FOR, SATISFIES, REALIZES and VERIFIES. For a record it realizes or verifies whose links were not asked yet: two more, for that record's SCHEDULED_FOR and SATISFIES links. For a requirement reached by a SATISFIES link whose links were not asked yet: one more. A record's SCHEDULED_FOR and SATISFIES links are asked once in a reading, however many ids lead to it |
+
+So the reading is at most 4m asks and what is asked of the few records past the last depth, and nothing is
+asked of the records nearer than that, which are most of a radius. The usual case reads nothing: a change in
+an increment reaches the increment's own record, and a design with one open increment is then done; and a
+walk that runs out of links before its depth has no last depth to read. The most is a design with several
+open increments, one of which the radius does not reach, and a walk cut off by its depth: every record at
+the last depth is read, which at the limit is 40,000 asks and the few made past it.
+
+**What it costs in time**, measured on 2026-12-16 on the test machine with a release build, by the timing run
+(`crates/host/tests/tool_timing.rs`), on the made-up design of the everyday size: 9,636 records and 84,261
+links. The design holds two open increments, one of them with nothing scheduled for it, so the reading never
+finds every open increment and reads each record at the last depth to the end. Each figure is three runs
+before the step and three after, the first call four before:
+
+| The timed call | Records reached | At the last depth | Before | After |
+|---|---|---|---|---|
+| the run's own call, from a requirement, the first after the design is opened | 2 | 0 | 2.29 to 2.66 s | 2.27 to 2.36 s |
+| from a release, to 5 links | 3,616 | 675 | 0.48 to 0.60 s | 0.49 to 0.53 s |
+| from a release, to 2 links | 990 | 338 | 0.17 to 0.23 s | 0.17 to 0.21 s |
+| from a release, to 3 links | 2,310 | 1,320 | 0.34 to 0.38 s | 0.33 to 0.36 s |
+
+The difference is less than one run differs from the next. The run's own call walks two links and ends, so
+nothing is at the last depth and its time is the centrality measure's. The three walks from a release were
+added to the timing run for this reading: with the measure kept from the first call, they are the walk and the
+reading alone. The limit of 5 seconds is for the hosting box ([checks.md](../checks.md), section 5), where
+this step was not timed. The reads are held by a count, as the two readings above are: what `host` counts
+`propagate_from` reading on its design (`reads_do_not_grow.rs`) rose from 517 stored items to 519, the same at
+1,000 and at 10,000 records, for the ask of the index.
+
+**What was weighed and not taken.** Asking `touched` of every record of the radius, which was the step's
+first design: it rests on nothing but the reading, and costs four asks for each record of the radius where
+the last depth costs four for each of its own. Reading from each open increment's side, out to what is
+scheduled for it and what delivers that, and setting the result against the radius, costs by the size of the
+increments and not of the radius; it is a second reading of what touches an increment, which `loop_status`'
+`what_moves` already is in part, and two readings can come to differ.
+
+Failures: a read that fails or is stopped fails the reading, and the handler fails the call with it, as it
+does for a failed read of the walk (section 5, "Storage failed"). No part of it can be left out and named as
+not computed.
+
+**Its checks.** On stand-ins, with no store, beside the two readings' own
+(`crates/checks/tests/the_increments_a_radius_reaches.rs`): each case of interface 10's table that is
+`checks`' to answer (a seed in an increment, the increment's own record as a seed, a file and a check and a
+capability that deliver, two increments, none, a seed no record holds, an epoch that arrived, a Release, a
+change event in the radius whose CHANGED links are not followed); a record at the last depth scheduled for an
+increment the walk did not reach, and a file there that realizes a scheduled capability; that the radius is
+counted whole, each record once; that a design with no open increment costs the one ask; that only the
+records at the last depth are read, ask by ask, and none when every open increment is found by its own record
+or the walk ended before its depth; that more than 10,000 records at the last depth read no link and the
+answer says how many; that a read that fails fails the reading; and that the answer is `touched`'s over the
+whole radius, on the generated designs.
 
 ### As built, build 5 of 8
 

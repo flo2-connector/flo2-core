@@ -83,14 +83,7 @@ pub fn current(
     sent: Option<&str>,
     held: Option<&str>,
 ) -> Result<Current, ChecksError> {
-    let mut records: Vec<Record> = view
-        .records_by_property(
-            names::record::DESIGN_EPOCH,
-            "status",
-            &Value::String(PLANNED.to_string()),
-        )?
-        .collect::<Result<_, _>>()?;
-    records.sort_by(|a, b| a.id.cmp(&b.id));
+    let records = open_records(view)?;
     let mut found = Current {
         open: records.iter().map(as_open).collect(),
         ..Current::default()
@@ -119,6 +112,21 @@ pub fn current(
         }
     }
     Ok(found)
+}
+
+/// The records of the open increments, in order of id: one ask of the index for the DesignEpoch records whose
+/// `status` reads `planned`. "Open" is said here once, for [`current`] and for the reading of which open increments
+/// a walk's radius reaches (`reports/propagate/increments.rs`).
+pub(crate) fn open_records(view: &dyn Reader) -> Result<Vec<Record>, ChecksError> {
+    let mut records: Vec<Record> = view
+        .records_by_property(
+            names::record::DESIGN_EPOCH,
+            "status",
+            &Value::String(PLANNED.to_string()),
+        )?
+        .collect::<Result<_, _>>()?;
+    records.sort_by(|a, b| a.id.cmp(&b.id));
+    Ok(records)
 }
 
 /// The open increments among `open` that a write touched, by id. `ids` is every id the write's list of changes
@@ -223,7 +231,8 @@ impl Toward<'_> {
     }
 }
 
-fn as_open(epoch: &Record) -> Open {
+/// An open increment's record as it is named: its id, and its name cut as `loop_status` cuts it.
+pub(crate) fn as_open(epoch: &Record) -> Open {
     let name = text(&epoch.properties, "name").unwrap_or_default();
     let cut = cut_name(name);
     Open {

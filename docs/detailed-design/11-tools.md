@@ -305,6 +305,87 @@ So the next addition on every write is: a row in that table of interface 10; for
 `ADDED_ON_EVERY_WRITE` and `callpath`'s taking it out; for a reply field, a row of `on_every_write` and the
 stage that puts it on.
 
+### An added field on the reply of a tool that reads
+
+Designed and built on 2026-12-16, with the fifth step of the same increment. `propagate_from`'s reply
+names the open increments the change's radius reaches, in one field, `increments_reached`
+([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`propagate_from`: the reply
+field `increments_reached`"). It is the first addition to a tool that reads. Nothing of the part above is
+used: a read does not go through stage 12, takes no `working_on` and holds no `increment`.
+
+**It is held as `plan` is**, by "What flo2-core adds to a reflow2 tool": one row of `fields` in
+`crates/tools/tests/shared/added.json` (`propagate_from`, `increments_reached`, and why), and one row of the
+table "The additions" of interface 10. It adds no argument, so `ADDED` holds no row for it and the tool's
+entry in the served list is reflow2's, its description included.
+
+**The handler makes it last.** `on_checks/propagate.rs` has three ways in that end in a walk: seeds, one
+recorded change, and a change carried on from another design when a way in was found. Each makes the reply
+from the walk's answer and holds it to its size, as before. Then, with the walk's whole answer still in hand,
+it asks `checks` which open increments the radius reaches
+([detailed design 7](07-checks.md), "The open increments a change's radius reaches"), and when the answer is
+not nothing it puts the field at the top level of the reply (`with_increments`). Three things follow from the
+order:
+
+- the field is made from the whole walk, whatever the summary, a page or the size left of it in the reply;
+- it is outside the size the reply is held to, so everything else in the reply, the rows withheld and the
+  `budget` that names them included, is what the handler answered before this step, byte for byte;
+- a call that is refused, and one answered `arrived: false`, has returned before it: neither holds the field,
+  and neither pays for the reading.
+
+On a design with no open increment `checks` answers nothing and the reply is as it was.
+
+**The field's shape and its one sentence are `tools`'**, in the handler's file: `count`, `items`,
+`records_in_radius`, and `links_not_read` when `checks` says how many records at the last depth were not
+read. Each increment is named by the function of `increment.rs` that names one in `change_touches` (`named`),
+opened to the rest of the crate, so the two fields cannot come to name an increment differently. The sentence
+is a string like any other, and the test that no served text names a tool that is not served reads it; it
+names none. It says 10,000 in words, and the file does not compile if `graph`'s `LIST_LIMIT`, which `checks`
+goes by, is another number.
+
+**A failure of the reading fails the call**, as a failed read of the walk does: the handler answers a
+failure in the store's words.
+
+**What it means for the tests that set flo2-core beside reflow2:**
+
+- `reflow2_propagate.rs` passes flo2-core's replies through `without_added` at the place where it masks the
+  design's id. None of the five designs in `captured/propagate_from.json` holds an open increment (one holds an
+  epoch that arrived), so no reply it compares holds the field, which the test holds by count: 54 replies, the
+  field on none, each compared with reflow2's whole. The pass-through is what keeps the comparison standing
+  when a design with an open increment is captured.
+- `added_one_place.rs` holds that no reply reflow2 gave for the tool holds a field of that name, and fails a
+  tool with no captured reply. Its reader knew a reply by the `tool` and `reply` it finds together.
+  `captured/propagate_from.json` holds its 59 calls as `label`, `args` and `reply` or `refused`, and names the
+  tool only in the file's name, so the reader found no reply of `propagate_from` anywhere under `captured/`.
+  The reader now also takes a `reply` with no `tool` beside it, in a file named for a kept tool, as a reply
+  of that tool: 54 of them, and none holds `increments_reached` at its top.
+- No comparison script in `tools/` compares `propagate_from` today, so none changes. One that comes to call it
+  without reading `added.json` fails in `added_one_place.rs`, as for any tool with an added field.
+
+**Its tests.** `crates/tools/tests/propagate_increments.rs` reads the worked example out of interface 10,
+makes its five writes on the design `plan_epoch`'s example left, asks its seven calls and compares each
+`increments_reached` with the one written there; and it holds that the same first call on the design before
+any increment was planned holds no such field. It holds what the order above promises by asking 52 calls
+twice, on the example's design and on the same design with both increments read `arrived`: the second reply
+holds no field, and the first with its field taken off is the second, field for field, with the summary, the
+whole radius, a page from an `offset` and replies held to small sizes among them. It holds that each of those
+shapes holds the same field for the same seeds. And it holds the other cases a client meets through the
+handler: each refusal and `arrived: false`, with no field; a change carried on from another design; a record
+and a file at the last depth; and a name that was cut. Two tests beside the handler hold the field's shape
+and the sentence, which they read out of interface 10. The reading itself is tested in `checks`, on stand-ins
+(detailed design 7).
+
+Two things are not tested through the handler. The sentence is not said by a call on a design with more than
+10,000 records at the last depth: `checks` holds on a walk's answer made by hand that such a walk is not read
+and says how many records there were, and the handler's test holds the words. And a reading that fails is not
+made to fail under the handler, which takes a view of a real store: `checks` holds that a failed read fails
+the reading, and the handler passes that failure on by the same path as a failed read of the walk.
+
+What changed in tests already there: the timing run's made-up design (`crates/host/tests/tool_timing.rs`)
+holds a second open increment that nothing is scheduled for, and the run times three walks more, from a
+release, whole and cut at two links and at three. The run's own call walks two links and ends, so nothing is
+at its last depth; the walks from a release have hundreds of records there, and each one's links are read to
+the end. The run prints how many records were at the last depth of each (detailed design 7 has the figures).
+
 ### Checking a call's arguments
 
 reflow2's check, kept: a walker over the arguments as sent, against the tool's arguments in the form they are
