@@ -93,28 +93,31 @@ fn the_additions_on_every_write() -> (BTreeSet<String>, BTreeSet<String>) {
     (arguments, fields)
 }
 
-/// Every call reflow2 answered that a file under `captured/` holds: the tool, and the reply.
+/// Every call reflow2 answered that a file under `captured/` holds: the tool, and the reply. A call names its tool
+/// beside its reply, in every file but one that is named for the tool all its calls are of
+/// (`captured/propagate_from.json`): there a `reply` with no `tool` beside it is a reply of the tool the file is
+/// named for.
 fn captured_replies() -> Vec<(String, Value, String)> {
-    fn walk(v: &Value, file: &str, out: &mut Vec<(String, Value, String)>) {
+    fn walk(v: &Value, file: &str, of: Option<&str>, out: &mut Vec<(String, Value, String)>) {
         match v {
             Value::Object(o) => {
-                if let (Some(tool), Some(reply)) =
-                    (o.get("tool").and_then(Value::as_str), o.get("reply"))
-                {
+                let tool = o.get("tool").and_then(Value::as_str).or(of);
+                if let (Some(tool), Some(reply)) = (tool, o.get("reply")) {
                     out.push((tool.to_string(), reply.clone(), file.to_string()));
                 }
                 for inner in o.values() {
-                    walk(inner, file, out);
+                    walk(inner, file, of, out);
                 }
             }
             Value::Array(items) => {
                 for inner in items {
-                    walk(inner, file, out);
+                    walk(inner, file, of, out);
                 }
             }
             _ => {}
         }
     }
+    let kept: BTreeSet<&str> = captured().iter().map(|e| e.name.as_str()).collect();
     let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/captured");
     let mut out = Vec::new();
     for entry in std::fs::read_dir(&folder).expect("the crate holds tests/captured/") {
@@ -124,7 +127,11 @@ fn captured_replies() -> Vec<(String, Value, String)> {
             let text = std::fs::read_to_string(&path).unwrap();
             let doc: Value =
                 serde_json::from_str(&text).unwrap_or_else(|e| panic!("{name} is not JSON: {e}"));
-            walk(&doc, &name, &mut out);
+            // The tool a file is named for, when it is named for one.
+            let of = name
+                .strip_suffix(".json")
+                .filter(|stem| kept.contains(stem));
+            walk(&doc, &name, of, &mut out);
         }
     }
     out
@@ -176,6 +183,15 @@ fn no_reply_reflow2_gave_holds_an_added_field() {
             .filter(|(of, _, _)| of == "plan_epoch")
             .count(),
         5
+    );
+    // And for `propagate_from` the 54 replies of the file named for it, which names the tool nowhere else: its
+    // other five calls were refused.
+    assert_eq!(
+        replies
+            .iter()
+            .filter(|(of, _, file)| of == "propagate_from" && file == "propagate_from.json")
+            .count(),
+        54
     );
 }
 

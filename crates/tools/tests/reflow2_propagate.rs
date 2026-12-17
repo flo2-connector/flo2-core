@@ -6,6 +6,11 @@
 //! made on it, refusals included: depths, pages, small budgets, several seeds, unknown ones, a change's id alone and
 //! among others, and changes carried on from other designs. Here each export is imported and each call answered;
 //! the replies must be the same, field for field, but for what is named below.
+//!
+//! flo2-core adds one field to this tool's reply, `increments_reached`, on a design that holds an open increment
+//! (interface 10, section 11). None of the five designs holds one, so no reply here holds the field and each is
+//! compared whole, which the test holds by count; each is passed through `without_added` all the same, so that the
+//! comparison stands when a design with an open increment is captured.
 
 use std::time::Duration;
 
@@ -17,6 +22,10 @@ use tools::arguments::{Transport, check, refusal};
 use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::list::captured_entry;
 use tools::served::{Files, Given, Handler, find};
+
+#[path = "shared/added.rs"]
+mod added;
+use added::{added_fields, without_added};
 
 const CAPTURED: &str = include_str!("captured/propagate_from.json");
 
@@ -173,6 +182,7 @@ fn each_walk_answers_as_reflow2_answered_it() {
     let mut failures = Vec::new();
     let mut compared = 0;
     let mut carried_less = 0;
+    let (mut answered, mut held_an_added_field) = (0, 0);
     for d in captured["designs"].as_array().unwrap() {
         let name = d["design"].as_str().unwrap();
         let open = imported(&captured["stamp"], &d["export"]);
@@ -194,8 +204,15 @@ fn each_walk_answers_as_reflow2_answered_it() {
                     if NOT_CARRIED.iter().any(|k| theirs.get(k).is_some()) {
                         carried_less += 1;
                     }
+                    answered += 1;
+                    if added_fields().iter().any(|(tool, field, _)| {
+                        tool == "propagate_from" && ours.get(field).is_some()
+                    }) {
+                        held_an_added_field += 1;
+                    }
                     let theirs = masked(as_said_here(as_carried(theirs.clone())), &theirs_id);
-                    differences("", &masked(ours, &here), &theirs, &mut out);
+                    let ours = masked(without_added("propagate_from", ours), &here);
+                    differences("", &ours, &theirs, &mut out);
                 }
                 (Err(ours), _, Some(Value::String(theirs))) if &ours == theirs => {}
                 (ours, theirs, refused) => {
@@ -213,4 +230,7 @@ fn each_walk_answers_as_reflow2_answered_it() {
     assert_eq!(compared, 59);
     // Five replies of reflow2 carry the reasoning it reads; the rest are compared whole.
     assert_eq!(carried_less, 5);
+    // No design here holds an open increment, so none of the 54 replies holds the field flo2-core adds: each is,
+    // field for field, the reply reflow2 gave.
+    assert_eq!((answered, held_an_added_field), (54, 0));
 }

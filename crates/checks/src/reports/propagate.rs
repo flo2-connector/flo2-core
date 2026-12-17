@@ -7,6 +7,9 @@
 //! (interface 8). The redo list is reflow2's second walk with no depth limit ([`redo`]), and one recorded change's
 //! spread also reads the notes on links that still use words its records dropped ([`stale_wording`]).
 //!
+//! Which open increments the walk's radius reaches is flo2-core's own, a reading made from the walk's answer and no
+//! part of the walk ([`increments`]).
+//!
 //! The fields that need the reasoning evaluator are not carried (decided 2026-12-03): the steps a change breaks,
 //! objections returning, checks gone stale, rulings lost, reasons to exist and arguments lost, and equivalents
 //! reached. The walk's own rules for a line of reasoning are carried, since they read links and nothing more.
@@ -16,6 +19,7 @@
 //! `graph.rs` (`published_interfaces`, `node_type_index`, the adjacency's order).
 
 pub(crate) mod direction;
+pub(crate) mod increments;
 pub(crate) mod pins;
 pub(crate) mod radius;
 pub(crate) mod redo;
@@ -23,6 +27,7 @@ pub(crate) mod stale_wording;
 pub(crate) mod walk;
 
 pub use direction::ImpactDirection;
+pub use increments::{IncrementsReached, increments_reached};
 pub use radius::{BlastRadius, Hop, ImpactedNode, Summary};
 pub use redo::{RedoList, RedoRow};
 pub use stale_wording::{EdgeProseReport, NO_PRIOR_STATE, StaleEdgeEvidence, stale_edge_evidence};

@@ -260,7 +260,9 @@ fn said_from_now_on(now: &Current, sent: Option<&str>, before: Option<&str>) -> 
 }
 
 /// One open increment as a recorded change's list names it: its id and its name, cut as the field's own `name` is.
-fn named(open: &Open) -> Value {
+/// `propagate_from`'s handler names each increment a radius reaches through it too, so the two never come to name
+/// an increment differently.
+pub(crate) fn named(open: &Open) -> Value {
     let mut entry = Map::new();
     entry.insert("epoch_id".into(), open.epoch_id.as_str().into());
     entry.insert("name".into(), open.name.as_str().into());

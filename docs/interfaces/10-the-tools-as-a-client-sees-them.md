@@ -70,6 +70,10 @@ The reply of a tool that writes also holds one field flo2-core adds beside the t
 increment is current, and whether the write touched it (section 11; designed 2026-12-16, built with the third step
 of the increment "increments have teeth"). A read's reply never holds it, and neither does a refusal.
 
+The reply of one tool that reads holds a field flo2-core adds: `propagate_from`'s `increments_reached`, which
+names the open increments the change's radius reaches (section 11; designed 2026-12-16, built with the fifth step
+of the same increment).
+
 A refusal comes in one of two shapes, as in reflow2, and a client can tell them apart:
 
 | Shape | When | What it carries |
@@ -244,6 +248,7 @@ Section 9 says which the owner has settled so far.
 | `propagate_from`'s reply carries the steps a change breaks along the lines of reasoning it reaches, read by their rules (`inferences`), with what that costs: reasons to exist and arguments lost, objections returning, checks gone stale, rulings lost, equivalents reached. Its description of `budget_chars` says the steps are followed to the end of their reasoning however deep, and names `inferences` among the lists a reply held to its size shortens | none of these fields; the walk's own rules along a line of reasoning are kept, since they read links only. The description's sentence and the list's name are removed (built 2026-12-12, build 5) | the reasoning evaluator is not carried (the row on reasoning above) |
 | `propagate_from` carried on from a design this one has as a part, where nothing here records what requires that part, says to record it with `require_resource` | it says to record it with a `draw_edges` item `require_resource` (built 2026-12-12, build 5) | `require_resource` is run here only as a `draw_edges` item (rule 7) |
 | `propagate_from` asked through a hub's address carries the walk on into the member designs the change reaches | not yet: the walk names them in `continue_in`, as reflow2's does for a call not made through a hub, and carrying it on is `hub`'s, which a later build brings (interface 8) | the walk of this design and the carrying between designs are different modules |
+| `propagate_from`'s reply says what a change reaches as records: the counts by distance, the records one link out, the risk and boundary crossings, the interfaces reached, the designs the change goes on into and what is to be redone. Nothing in it says which increments the change reaches: an increment shows only as one record among the others, when the walk reached its own record and the reply lists that row | its reply also holds `increments_reached`: every open increment the radius reaches, each with its id and its name, and how many records of the radius the field was made from. It is made from the whole walk, whatever the reply shows of it, and it is outside the size the reply is held to. It is there, with an empty list, when the radius reaches none, and absent on a design with no open increment, where the reply is reflow2's byte for byte. Nothing is stored for it, and nothing reflow2 answers is changed: an addition, set out whole in section 11 (designed 2026-12-16, built with step 5 of the increment "increments have teeth") | the owner's accepted requirement that the blast radius of a change names the open increments it reaches (rule 8) |
 | The note on the near-match check a generic write does not run ends by pointing to `relation_candidates` | the sentence is left out (built 2026-12-11) | `relation_candidates` is not kept, and no kept tool ranks the records one may duplicate (rule 7) |
 | `search_design` with `tracked_designs`, where reflow2 serves many designs, says the server holds many designs and that `not_searched` names the pinned designs; on a person's own machine reflow2 searches the pins' exports | the note says the server does not read the export file a pin names, that the search covered this design only, and to search the pinned designs through a hub's address. It names `not_searched` again once build 7 of 8 serves it (decided 2026-12-07) | no way of running reads a pin's export (interface 8, section 8), and a reply names nothing it does not hold |
 | The text index is rebuilt only at open, and `search_design`'s reply says nothing of it | an index rebuilt for an answer is reported beside it as `index_rebuilt`: one sentence for each rebuild, with why, present only on that answer (decided 2026-12-07) | the index is checked, and rebuilt if it cannot be trusted, during a call ([detailed design 5](../detailed-design/05-search.md), choice T7), and a rebuild is reported beside the answer (its section 5) |
@@ -364,12 +369,19 @@ step, the first step of the project to add an argument reflow2 does not take:
   it), and when it touches none, says so in one line. It is never a refusal and is never counted against clean.
   This changes add_change_event's reply, a named difference from reflow2 0.105.0." It is named in section 8 and
   set out in section 11, "A recorded change", with the increment's fourth step.
+- **The blast radius of a change names the open increments it reaches.** "propagate_from's reply, the walk the
+  loop runs before a change, names each open increment its walk reaches through what is scheduled for it or what
+  delivers that. This changes propagate_from's reply, a named difference from reflow2 0.105.0 beside the accepted
+  requirement that each kept tool keeps its name, arguments and behaviour." It is named in section 8 and set out
+  in section 11, "`propagate_from`: the reply field `increments_reached`", with the increment's fifth step, built
+  on 2026-12-16.
 
 Not decided: nothing on this interface's own list as it stood. The point interface 7 held about that memory was
 decided on 2026-12-03 (interface 7, section 8). Section 11 lists the choices made in designing `plan_epoch`'s
 `steps`, each open to the owner's objection: the first of them is that a step is given by the id of a record
 that is already there, where the requirement also allows a record given whole. It ends with the choices made in
-designing the current increment for step 3 and a recorded change for step 4, open in the same way.
+designing the current increment for step 3, a recorded change for step 4 and what a change's radius reaches for
+step 5, open in the same way.
 
 ## 10. What a check of this interface would show
 
@@ -401,6 +413,13 @@ For step 4.
   touches none is answered with the one line; no other tool's reply holds either member; and `loop_status`
   and the export are the same on a design written with the stage and on one written without it (section 11;
   built 2026-12-16, with the fourth step of the same increment).
+- On a design with an open increment, every reply of `propagate_from` that holds a walk holds
+  `increments_reached`, and it is the same field whether the reply is the summary, the whole radius, a page of
+  it or held to a small size; the reply with that one field taken off is the reply reflow2 gives. On a design
+  with no open increment no reply holds it, and no refusal ever does. And the field, which is made from the
+  increments' own records and the records at the last depth, names exactly the increments the one reading of
+  what touches an increment names when it is asked of every record of the radius (section 11; built 2026-12-16,
+  with the fifth step of the same increment).
 
 ## 11. What flo2-core adds to reflow2 0.105.0's tools
 
@@ -419,6 +438,11 @@ Designed on 2026-12-16, with the fourth step of the same increment, and built wi
 `add_change_event`, that field also names every open increment the recorded change touches, or says in one line
 that it is in none. It is two more members of the one field, no second field and no argument, and it is set out
 with the field, under "A recorded change".
+
+Designed on 2026-12-16, with the fifth step of the same increment, and built with that step: the first addition
+to a tool that reads. The reply of `propagate_from` also names the open increments the change's radius reaches, in
+one field, `increments_reached`. It is a row of the table "The additions", held as `plan_epoch`'s `plan` is,
+and it is set out under "`propagate_from`: the reply field `increments_reached`".
 
 ### How an addition is held
 
@@ -451,6 +475,7 @@ over its input and output, and the one comparison script that starts the program
 | Tool | Added argument | Added reply field | What it does | Since |
 |---|---|---|---|---|
 | `plan_epoch` | `steps` | `plan` | the increment's steps are given as records of the design, each is scheduled for the increment in the same call, the needs between them are drawn, and the reply says what the increment holds and its longest chain of needs | 2026-12-16, increment "increments have teeth", step 2 |
+| `propagate_from` | none | `increments_reached` | the reply names every open increment the change's radius reaches, each with its id and its name, and says how many records of the radius the field was made from: the whole walk, whatever the reply shows of it | 2026-12-16, increment "increments have teeth", step 5 |
 
 ### The additions on every write
 
@@ -1094,6 +1119,265 @@ session's word then holds through the third write, whose wrong id changes nothin
 current increment is worked out again. No reply here asks: the first and the fourth write touch an open
 increment, and the current increment changes at the second and at the fourth, so no count reaches three.
 
+### `propagate_from`: the reply field `increments_reached`
+
+Designed and built on 2026-12-16, with the fifth step of the increment "increments have teeth". The owner's
+requirement (section 9): the blast radius of a change names the open increments it reaches. It is one object
+on the reply of `propagate_from`, a tool that reads. No argument is added, nothing is stored, nothing reads
+git, and the stage that puts `increment` on a write's reply has no part in it.
+
+**What the walk hands back**, read from the code on 2026-12-16 before the field was designed, since the field
+is made from it:
+
+- **A seed is any record.** A seed no record holds is not refused: reflow2 names it in `unknown_seeds` and
+  walks from the others, and so does flo2-core. The tool's three refusals are of its arguments (neither seeds
+  nor `arriving_from`; both; `offset` without `full`), and a refused call is answered with reflow2's words
+  and nothing of a walk.
+- **The walk holds every record it reached**, each once, by its shortest path, with its distance, to
+  `max_depth` links (5 unless asked). The seeds are not among the records reached. The walk is breadth first,
+  so the distance a record is listed with is its nearest, and "the records at the last depth" says one thing:
+  those whose distance is the depth the walk was held to.
+- **Past that depth the walk only counts.** A record one link past a record at the last depth is counted in
+  `truncated_beyond_depth`, whatever link leads to it, and nothing else about it leaves the walk.
+- **The reply shows less than the walk holds.** Unless `full` is asked it is a summary: the counts by
+  distance, the records one link out and the risk crossings. With `full` it lists the records from `offset`
+  on. Either is then held to `budget_chars` by withholding whole rows. The count of the radius stays whole;
+  its rows do not.
+- **There are three ways in.** Seeds. One recorded change's id alone, which is walked from the records the
+  change is drawn CHANGED to, so the change event itself is not a seed. And `arriving_from`, which is walked
+  from where this design's pins say the change enters, or answered `arrived: false` with no walk when they
+  name no way in.
+- **The walk crosses the links an increment is read by.** A change travels along SCHEDULED_FOR, REALIZES,
+  VERIFIES and SATISFIES, each in both directions. So from a record scheduled for an increment the walk
+  reaches the increment's own record at the next link, and every other item scheduled for it one link
+  further. None of the walk's three pruning rules stops it at one of those four links: they are about the
+  links of a line of reasoning, DECOMPOSES and GOVERNED_BY. It does not cross CHANGED: among several seeds a
+  change event is walked as a record, and the walk does not go on from it to what it changed.
+
+**The radius** is every seed that a record holds and every record the walk reached. **It reaches an open
+increment** when one of those records touches the increment, by the reading of "What a write touches" above
+and no other: the record is the increment's own; or it is scheduled for the increment; or it realizes or
+verifies an item scheduled for it; or it satisfies a requirement scheduled for it, or realizes or verifies a
+capability that does. An open increment is a DesignEpoch whose `status` reads `planned`, as everywhere in this
+section. A SCHEDULED_FOR link that ends at a Release, or at an epoch that arrived or was closed, names nothing.
+
+**It is worked out from the walk already made.** The walk crosses the links that reading follows, so an open
+increment that a record of the radius touches has its own record in the radius too, at most three links
+further on: the walk has been there. The one place where that fails is the depth the walk was held to, where
+it stopped. A record at that depth is in the radius, and the increment it is scheduled for, or the scheduled
+item it delivers, may lie past it. So the field is made in two passes:
+
+- an open increment whose own record is in the radius, as a seed or as a record the walk reached, is named
+  with no read;
+- then, when an open increment is still not found, the records at the last depth are read by the one reading,
+  and only they: the records whose distance is the depth the walk was given, which are the seeds themselves
+  when `max_depth` is 0. A record nearer than that is not read, since the walk has already crossed its links.
+
+The two passes name exactly the increments the one reading names when it is asked of every record of the
+radius. That rests on the walk's table of links, so a test holds it: on generated designs, at each depth from
+0 to 5, the field is the same made either way
+([detailed design 7](../detailed-design/07-checks.md), "The open increments a change's radius reaches"). It
+rests also on the store's rule that a link ends at records: the walk passes over an id no record holds, and
+the reading does not look.
+
+| In `increments_reached` | What it holds |
+|---|---|
+| `count` | how many open increments the radius reaches |
+| `items` | each of them, in order of id: an object with `epoch_id` and `name`, the name cut to 76 characters as the field `increment` cuts it, with `name_cut`, true, beside it only when it was cut. Empty when the radius reaches none |
+| `records_in_radius` | how many records the radius holds: each seed that a record holds and every record the walk reached, each once. It is the whole radius the field was made from, whatever the reply shows of it |
+| `links_not_read` | present only when more than 10,000 records are at the last depth and an open increment was still not found: the sentence below. `items` then names the open increments whose own record is in the radius, and `count` counts those |
+
+**When it is there.** On every reply of `propagate_from` that holds a walk, on a design that holds an open
+increment: a walk from seeds, from a recorded change, or carried on from another design when a way in was
+found.
+
+- **On a design with no open increment it is absent**, and the reply is reflow2's byte for byte: epochs that
+  arrived or were closed are not increments a change can still reach into.
+- **When the radius reaches none it is present, with `count` 0 and an empty `items`, and says nothing more.**
+  An empty list says the radius was read and no open increment is in it, as the reply's own
+  `interfaces_reached` and `unknown_seeds` are given empty. Absent and empty are therefore two answers: no
+  open increment in the design, and none reached.
+- **No refusal holds it**, and a reply that holds no walk does not: `arrived: false`, which says no way in
+  was found and nothing was walked.
+- **It is never a refusal and never a finding.** The walk is answered as asked whatever it reaches, nothing
+  is counted against clean, and `loop_status` says nothing of it.
+
+**It is made from the whole walk, whatever the reply shows.** The summary, the whole radius asked with
+`full`, a page of it from an `offset`, and any of them held to a small `budget_chars` all hold the same
+field for the same seeds and depth. The handler has the whole radius in hand before the reply is cut, and the
+field is made from that. It is put on after the reply has been held to its size, and it is not counted in the
+size `budget_chars` holds the reply to, so the rest of the reply, rows withheld and all, is what it is
+without the field: on a design with open increments too, the reply with this one field taken off is
+reflow2's. It is about 65 characters, and about 25 and an id and a name for each increment it names.
+
+**The current increment is not marked.** Which increment is current is the session's or is worked out for a
+write (above), and a read holds no word of the session. The field says what the change reaches, and every
+increment in it is named the same way.
+
+**A change event in the radius is read as any record is.** The reading of a write follows a change event to
+the records it is drawn CHANGED to. Here it does not: the walk does not cross CHANGED, so what an event
+changed is not in the radius, and naming an increment for it would name one the walk did not reach. A
+recorded change asked alone loses nothing by this, since its walk starts from the very records it CHANGED:
+the increments those records touch are named, as `change_touches` named them when the change was recorded,
+together with those the spread reaches beyond them.
+
+**What it costs, and where it stops.** One ask of the index for the open increments, on every call; on a
+design with none that is the whole cost. Then an increment whose own record is in the radius is found with no
+read, and when every open increment is found that way nothing more is asked. Otherwise the links out of each
+record at the last depth are asked, four narrow asks for each, as they are for each record a write names
+([detailed design 7](../detailed-design/07-checks.md), "The open increments a change's radius reaches"), and
+the reading stops once every open increment is found. A walk that ends before the depth it was given has no
+record at the last depth, and nothing is read for it. So the cost grows with the records at the last depth
+and not with the radius, and it is held: when more than 10,000 records are at the last depth their links are
+not read, the field names the increments whose own record is in the radius, and `links_not_read` says so.
+10,000 is the size past which a write's list of changes is not read either. The sentence, the whole value of
+its field, `{n}` being the number of records at the last depth:
+
+```text
+The walk holds {n} records at the depth it was held to, more than the 10,000 whose links this reading follows, so only the open increments whose own record is in the radius are named. To have them read, walk from fewer seeds or to another depth with `max_depth`.
+```
+
+A failure of the reading fails the call, as a failed read of the walk does: both read the same view, and a
+radius answered without the increments it was asked to name would read as reaching none.
+
+| The call | The field |
+|---|---|
+| any call, on a design that holds no DesignEpoch, or none that reads `planned` | absent |
+| a call that is refused | none: the refusal is reflow2's, word for word |
+| `arriving_from` a design this one's pins give no way in from | absent: the reply says `arrived: false`, and nothing was walked |
+| a seed that is scheduled for an open increment | names that increment. Its own record is one link out, so it is in the radius too unless `max_depth` is 0 |
+| a seed that is an open increment's own record | names it |
+| a seed that delivers a scheduled item: a file that realizes it, a check that verifies it, a capability that satisfies a scheduled requirement | names the increment, at any depth |
+| a radius whose records touch two open increments | names both, in order of id |
+| a radius that touches none | present, `count` 0, `items` empty |
+| a seed no record holds | it is no record of the radius and is not read; reflow2's `unknown_seeds` names it, as before. Asked alone, `records_in_radius` is 0 and `count` is 0 |
+| one recorded change's id alone | read from the records the change is drawn CHANGED to, which are the walk's seeds. A change drawn to nothing has an empty radius |
+| a change event among several seeds, or reached by the walk | read as any record: its CHANGED links are not followed |
+| a record of the radius scheduled for an epoch that arrived or was closed, or for a Release | names nothing |
+| the summary, `full`, a page from an `offset`, a reply held to a small `budget_chars` | the same field in each, made from the whole walk and outside the size |
+| a record at the depth the walk was held to, scheduled for an increment whose own record is past it | names the increment |
+| a file at that depth that realizes a scheduled capability the walk did not reach | names the increment |
+| a walk that ends before the depth it was given | the increments whose own record is in the radius, which are all the radius touches; no link is read |
+| a walk with more than 10,000 records at the last depth, and an open increment still not found | the increments whose own record is in the radius, and `links_not_read` |
+
+**A worked example.** The design is the one the worked example of `plan_epoch` left: `epoch:first-write` is
+open and holds four steps. Five writes are made first:
+
+```json
+[
+  {
+    "tool": "add_requirement",
+    "arguments": {"id": "req:an-answer-comes-within-a-second", "name": "An answer comes within a second",
+                  "statement": "A read is answered within one second on the largest design."}
+  },
+  {
+    "tool": "plan_epoch",
+    "arguments": {"id": "epoch:second", "name": "Search", "epoch_type": "milestone", "sequence": 40,
+                  "steps": [{"item_id": "req:an-answer-comes-within-a-second"}]}
+  },
+  {
+    "tool": "add_capability",
+    "arguments": {"id": "cap:a-write-is-one-commit", "name": "A write is one commit",
+                  "description": "Writes a record and its links in one commit.",
+                  "satisfies": "req:nothing-is-lost"}
+  },
+  {
+    "tool": "add_requirement",
+    "arguments": {"id": "req:a-report-is-dated", "name": "A report is dated",
+                  "statement": "Each report names the day it was made."}
+  },
+  {
+    "tool": "add_change_event",
+    "arguments": {"id": "chg:a-record-is-written-in-one-commit", "name": "A record is written in one commit",
+                  "change_type": "new_feature", "detected_at": "2026-12-16",
+                  "affected": [{"node_id": "cap:record-is-written"}]}
+  }
+]
+```
+
+The design then holds two open increments. `epoch:first-write` schedules the three capabilities and
+`req:nothing-is-lost`, and `cap:a-write-is-one-commit` satisfies that requirement. `epoch:second` schedules
+`req:an-answer-comes-within-a-second` and nothing else. `req:a-report-is-dated` is linked to nothing. The
+recorded change is drawn CHANGED to `cap:record-is-written`. Seven calls of `propagate_from` follow; each
+entry is a call's arguments and the `increments_reached` its reply holds, and the rest of each reply is
+reflow2's.
+
+```json
+[
+  {
+    "arguments": {"seed_ids": ["cap:record-is-read"]},
+    "increments_reached": {"count": 1,
+                           "items": [{"epoch_id": "epoch:first-write", "name": "A first write and read"}],
+                           "records_in_radius": 6}
+  },
+  {
+    "arguments": {"seed_ids": ["cap:store-opens", "req:an-answer-comes-within-a-second"]},
+    "increments_reached": {"count": 2,
+                           "items": [{"epoch_id": "epoch:first-write", "name": "A first write and read"},
+                                     {"epoch_id": "epoch:second", "name": "Search"}],
+                           "records_in_radius": 8}
+  },
+  {
+    "arguments": {"seed_ids": ["req:a-report-is-dated"]},
+    "increments_reached": {"count": 0, "items": [], "records_in_radius": 1}
+  },
+  {
+    "arguments": {"seed_ids": ["cap:a-write-is-one-commit"], "max_depth": 1},
+    "increments_reached": {"count": 1,
+                           "items": [{"epoch_id": "epoch:first-write", "name": "A first write and read"}],
+                           "records_in_radius": 2}
+  },
+  {
+    "arguments": {"seed_ids": ["chg:a-record-is-written-in-one-commit"]},
+    "increments_reached": {"count": 1,
+                           "items": [{"epoch_id": "epoch:first-write", "name": "A first write and read"}],
+                           "records_in_radius": 6}
+  },
+  {
+    "arguments": {"seed_ids": ["cap:nowhere"]},
+    "increments_reached": {"count": 0, "items": [], "records_in_radius": 0}
+  },
+  {
+    "arguments": {"seed_ids": ["cap:record-is-read"], "full": true, "budget_chars": 1000},
+    "increments_reached": {"count": 1,
+                           "items": [{"epoch_id": "epoch:first-write", "name": "A first write and read"}],
+                           "records_in_radius": 6}
+  }
+]
+```
+
+The first seed is a step of `epoch:first-write`. The walk reaches five records: the capability it needs and
+the increment's own record at one link, the other two steps at two, and at three the capability that
+satisfies one of them. With the seed that is six, and nothing among them leads to `epoch:second`. The walk
+ends two links short of the depth it was given, so no record is at the last depth and no link is read.
+
+The second call gives two seeds, one in each increment. Each increment's own record is one link from its
+seed, so both are named, in order of id, with no link read for the field: every open increment is found by
+its own record.
+
+The third seed is linked to nothing. The radius is the seed alone, and the field is there with an empty
+list: the design holds open increments and this change reaches none of them.
+
+The fourth walk is held to one link. It reaches `req:nothing-is-lost`, which the seed satisfies, and stops
+there: `epoch:first-write` is one link further, as is the capability the requirement needs, and the reply's
+own `truncated_beyond_depth` counts the two. The increment is named all the same: the requirement is at the
+last depth, so its links are read, and it is scheduled for the increment.
+
+The fifth call gives a recorded change alone. reflow2 walks it from `cap:record-is-written`, the record it
+CHANGED, and says so in `seeded_by_change`; the six records are that seed and the five the walk reaches from
+it, and the change event is not one of them.
+
+The sixth seed is held by no record. The reply is reflow2's, with the seed in `unknown_seeds`; nothing is in
+the radius, and the field says so.
+
+The seventh is the first call again, asked whole and held to 1,000 characters. Rows of `impacted` are
+withheld and the reply's `budget` says how many; the field is the first call's, made from all six records
+and counted in no size.
+
+On the design as `plan_epoch`'s example found it, before any increment was planned (three capabilities and a
+requirement, and no epoch), the first call is answered as reflow2 answers it, and the reply holds no
+`increments_reached`.
+
 ### Choices made in designing the current increment, each open to the owner's objection
 
 The requirement and the points settled on 2026-12-16 (section 9) are the owner's. These are the designer's, made
@@ -1178,3 +1462,61 @@ Made on 2026-12-16 in designing the fourth step, a recorded change, and open in 
     reads as a write outside. The same holds for the findings a change answers. Only what delivers a scheduled
     item, and a change event's own CHANGED links, are followed. Following more would be one more ask for each
     record a write names, on every write, for each further link type.
+
+Made on 2026-12-16 in designing the fifth step, what a change's radius reaches, and open in the same way. The
+step was built the same day:
+
+23. **It is one field on the reply of `propagate_from`, and no argument.** It is held as an added reply field
+    of one tool is: a row of the table "The additions" and a row of the list beside the tests. The tool reads,
+    so the stage of the call path that says `increment` on every write is not used and no session is read.
+24. **"Reaches" is the one reading of what touches an open increment**, the one a write's reply is made from.
+    It is the requirement's "through what is scheduled for it or what delivers that". The increment's plan
+    gives the step in narrower words, "those that schedule a record in the radius"; a second, narrower
+    reading for reads could tell a caller that a change reaches no increment one call before the write that
+    records the change says it touched one.
+25. **The field is absent on a design with no open increment, and present with an empty list when the radius
+    reaches none**, with no sentence. This is a read's answer, the requirement asks for no line, and the
+    tool's own lists are given empty when they hold nothing. The line "This change is in no open increment."
+    stays `add_change_event`'s.
+26. **Each increment is named by its id and its name, in order of id, and the current one is not marked.**
+    They are named as `change_touches` names them. A read holds no session, and working out the current
+    increment costs the reading of the line and of unfinished work on every call.
+27. **The field is an object, not a bare list**: `count` and `items`, as a reply gives a list, and
+    `records_in_radius`, which says in a number that the field was made from the whole walk. A bare list
+    could not say that, nor say when the links were not read.
+28. **It is made from the whole walk and is outside `budget_chars`.** The summary, the whole radius, a page
+    and a reply held to a small size hold the same field. Counted in the size, it would take room from
+    reflow2's rows, and the reply less the field would no longer be reflow2's on a design with an open
+    increment.
+29. **A change event in the radius is read as a record, and its CHANGED links are not followed**, where a
+    write's reading follows them (choice 21). The walk does not cross CHANGED, so following it here would
+    name increments outside the radius. A recorded change asked alone is walked from what it CHANGED, so it
+    is read whole.
+30. **A seed no record holds is no record of the radius.** reflow2 does not refuse it, and neither does
+    flo2-core: the reply names it in `unknown_seeds`, and the field is made from the other seeds.
+31. **A reply that holds no walk holds no field**: `arrived: false`, and every refusal.
+32. **Only the records at the last depth are read.** The walk crosses the links the reading follows, and no
+    rule of it stops at one of them, so an open increment that a nearer record touches has its own record in
+    the radius and is found with no read. Only a record at the depth the walk was held to can lead to an
+    increment the walk did not reach. This is the plan's "worked out from the walk already made". The step's
+    first design read every record of the radius, four asks for each; it was changed on 2026-12-16, when the
+    design was read and before anything was built. The answer now rests on the walk's table of links agreeing
+    with the reading's, link type for link type, so a test holds the two equal: on generated designs, at each
+    depth from 0 to 5, the field names exactly the increments the one reading names over the whole radius. A
+    walk changed to stop at one of those links fails that test. The ids the walk counts past its depth
+    (`truncated_beyond_depth`) are not used in place of the reading: they are reached by any link the walk
+    crosses, not by SCHEDULED_FOR alone, and the walk hands back their count and not their ids.
+33. **The reading is held to 10,000 records at the last depth.** Past that the field names the increments
+    whose own record is in the radius and says that the links were not read. The number is the one past
+    which a write's list of changes is not read (choice 11), and it counts the records that would be read,
+    not the radius. Measured on 2026-12-16 on the test machine, on a design of the everyday size with an
+    open increment that nothing reaches: a walk with 1,320 records at the last depth, each read to the end,
+    took 0.33 to 0.36 s with the reading and 0.34 to 0.38 s before it, less than one run differs from the
+    next ([detailed design 7](../detailed-design/07-checks.md), "The open increments a change's radius
+    reaches"). The limit of 5 seconds ([the checks](../checks.md), section 5) is for the hosting box, where
+    this step was not timed.
+34. **A failure of the reading fails the call**, as a failed read of the walk does. A write's reply stands
+    when its increment cannot be read (choice 16) because the write has been made; a read has made nothing,
+    and a radius answered without its increments would read as reaching none.
+35. **The field's name is `increments_reached`**, after the reply's own `interfaces_reached`. The tool's
+    description stays reflow2's, as `plan_epoch`'s did (choice 8 of `steps`): the field is named here.

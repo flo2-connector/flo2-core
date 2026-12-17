@@ -8,18 +8,23 @@
 //!
 //! A walk into another design is `hub`'s (interface 8). reflow2 carries one on only for a call that came through a
 //! hub's address, and leaves every other reply as it was, as this one is.
+//!
+//! One field of the reply is flo2-core's own, `increments_reached`: the open increments the walk's radius reaches
+//! (interface 10, section 11; detailed design 11, "An added field on the reply of a tool that reads"). Each way in
+//! that ends in a walk puts it on last, once the reply has been held to its size, so it is made from the whole walk
+//! and counted in no size. On a design with no open increment it is absent and the reply is reflow2's.
 
 use graph::Reader;
 use schema::names;
 use serde_json::{Map, Value, json};
 
 use checks::reports::propagate::{
-    BlastRadius, DEFAULT_DEPTH, NO_PRIOR_STATE, change_seeds, propagate_arriving,
-    propagate_from as walk, stale_edge_evidence,
+    BlastRadius, DEFAULT_DEPTH, IncrementsReached, NO_PRIOR_STATE, change_seeds,
+    increments_reached, propagate_arriving, propagate_from as walk, stale_edge_evidence,
 };
 
-use crate::answer::Answer;
 use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply_rows_first};
+use crate::answer::{Answer, Reply};
 use crate::served::Given;
 
 /// The short pointer each record no snapshot covers carries, to the one note said for them all.
@@ -48,6 +53,61 @@ pub(crate) const RADIUS_ROWS: [&str; 14] = [
 const PAGE_FIELDS: usize = 48;
 
 const TOOL: &str = "propagate_from";
+
+/// The field flo2-core adds to the reply: the open increments the walk's radius reaches.
+const INCREMENTS_REACHED: &str = "increments_reached";
+
+// The sentence below says the number in words a reader is shown; it is `graph`'s, and `checks` goes by it.
+const _: () = assert!(graph::LIST_LIMIT == 10_000);
+
+/// What `links_not_read` says when the walk holds more records at the last depth than the reading follows the
+/// links of. It names no tool.
+fn links_not_read(at_the_last_depth: usize) -> String {
+    format!(
+        "The walk holds {at_the_last_depth} records at the depth it was held to, more than the 10,000 whose \
+         links this reading follows, so only the open increments whose own record is in the radius are named. To \
+         have them read, walk from fewer seeds or to another depth with `max_depth`."
+    )
+}
+
+/// The field as a client is shown it: how many open increments the radius reaches, each named as a recorded
+/// change's list names one, how many records the radius holds, and the sentence when the links were not read.
+fn increments_field(reached: &IncrementsReached) -> Value {
+    let mut field = Map::new();
+    field.insert("count".into(), reached.reached.len().into());
+    field.insert(
+        "items".into(),
+        reached
+            .reached
+            .iter()
+            .map(crate::increment::named)
+            .collect(),
+    );
+    field.insert("records_in_radius".into(), reached.records_in_radius.into());
+    if let Some(at_the_last_depth) = reached.links_not_read {
+        field.insert(
+            "links_not_read".into(),
+            links_not_read(at_the_last_depth).into(),
+        );
+    }
+    Value::Object(field)
+}
+
+/// A walk's reply, held to its size, with the open increments the walk's radius reaches put on it: asked of
+/// `checks` with the walk's whole answer, whatever the reply shows of it. On a design with no open increment the
+/// reply is left as it is. A reading that fails fails the call.
+fn with_increments(
+    mut answer: Answer,
+    view: &graph::View,
+    radius: &BlastRadius,
+) -> Result<Answer, checks::ChecksError> {
+    if let Some(reached) = increments_reached(view, radius)?
+        && let Answer::Reply(Reply::Data(map)) = &mut answer
+    {
+        map.insert(INCREMENTS_REACHED.into(), increments_field(&reached));
+    }
+    Ok(answer)
+}
 
 fn to_usize(n: u64) -> usize {
     usize::try_from(n).unwrap_or(usize::MAX)
@@ -150,7 +210,11 @@ fn answer(given: &Given<'_>, view: &graph::View) -> Result<Answer, checks::Check
             obj.insert("arriving_from".into(), json!(from));
             obj.insert("arrived_via".into(), json!(arriving.arrivals));
         }
-        return Ok(Answer::data(bound_radius(out, asked.budget)));
+        return with_increments(
+            Answer::data(bound_radius(out, asked.budget)),
+            view,
+            &arriving.radius,
+        );
     }
     if asked.seeds.is_empty() {
         return Ok(Answer::BadArguments(
@@ -194,7 +258,7 @@ fn answer(given: &Given<'_>, view: &graph::View) -> Result<Answer, checks::Check
             }),
         );
     }
-    Ok(Answer::data(bound_radius(out, asked.budget)))
+    with_increments(Answer::data(bound_radius(out, asked.budget)), view, &radius)
 }
 
 /// One recorded change's spread: from what it CHANGED, with the notes on their links that still use words they
@@ -250,10 +314,10 @@ fn change_spread(
         }
     }
     let mut answer = Answer::data(bound_radius(out, asked.budget));
-    if let Answer::Reply(crate::answer::Reply::Data(map)) = &mut answer {
+    if let Answer::Reply(Reply::Data(map)) = &mut answer {
         map.insert("seeded_by_change".into(), json!(change));
     }
-    Ok(answer)
+    with_increments(answer, view, &radius)
 }
 
 /// The summary, or with `full` every row from `offset` on and where the page starts; an `offset` without `full`
@@ -324,4 +388,80 @@ fn bound_radius(out: Value, budget: Option<usize>) -> Value {
         );
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use checks::reports::increment::Open;
+
+    use super::*;
+
+    /// The sentence the interface gives for `links_not_read`, with its `{n}`.
+    fn the_interfaces_sentence() -> String {
+        let path = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../docs/interfaces/10-the-tools-as-a-client-sees-them.md"
+        );
+        let document = std::fs::read_to_string(path).expect("interface 10");
+        let heading = "\n### `propagate_from`: the reply field `increments_reached`\n";
+        let part = &document[document.find(heading).expect("the field's part")..];
+        part.split("```text\n")
+            .nth(1)
+            .and_then(|rest| rest.split("\n```").next())
+            .expect("the part gives the sentence")
+            .to_string()
+    }
+
+    fn one() -> Open {
+        Open {
+            epoch_id: "epoch:one".into(),
+            name: "The first increment".into(),
+            name_cut: false,
+        }
+    }
+
+    #[test]
+    fn the_field_says_that_the_links_were_not_read_in_the_words_of_the_interface() {
+        let sentence = the_interfaces_sentence().replace("{n}", "10001");
+        assert_eq!(links_not_read(10_001), sentence);
+        assert!(!sentence.contains('{'), "{sentence}");
+        let field = increments_field(&IncrementsReached {
+            reached: vec![one()],
+            records_in_radius: 10_003,
+            links_not_read: Some(10_001),
+        });
+        assert_eq!(
+            field,
+            json!({"count": 1,
+                   "items": [{"epoch_id": "epoch:one", "name": "The first increment"}],
+                   "records_in_radius": 10_003,
+                   "links_not_read": sentence})
+        );
+    }
+
+    #[test]
+    fn the_field_holds_three_members_when_the_links_were_read_and_an_empty_list_when_none_is_reached()
+     {
+        let field = increments_field(&IncrementsReached {
+            reached: Vec::new(),
+            records_in_radius: 1,
+            links_not_read: None,
+        });
+        assert_eq!(
+            field,
+            json!({"count": 0, "items": [], "records_in_radius": 1})
+        );
+        let cut = Open {
+            name_cut: true,
+            ..one()
+        };
+        let field = increments_field(&IncrementsReached {
+            reached: vec![one(), cut],
+            records_in_radius: 7,
+            links_not_read: None,
+        });
+        assert_eq!(field["count"], json!(2));
+        assert_eq!(field["items"][1]["name_cut"], json!(true));
+        assert!(field["items"][0].get("name_cut").is_none());
+    }
 }
