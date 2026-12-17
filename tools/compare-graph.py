@@ -18,6 +18,12 @@ gaps): an answer that differs there is counted as `reasoning`, apart, with the f
 differs in nothing but the last digits of `allocation.modularity` is counted as `modularity_last_digit`, apart:
 reflow2's own number differs there between its own calls on one design. Every other difference counts.
 
+flo2-core adds a field of its own to `graph_report`'s reply in its JSON form, on a design that holds an open
+increment (interface 10, section 11). The fields it adds to a tool's reply are read from the one place they are kept,
+the list `fields` of crates/tools/tests/shared/added.json, and taken off the top of each answer of flo2-core's before
+it is compared; reflow2 gives none of them. The example asks the tool itself, so on such a design the field is there
+to take off. The document holds none of it.
+
 It prints COUNTS ONLY, never a record's id or words, so it can be run on real designs: for each file, the first 12 hex
 digits of its SHA-256 and, for each answer, whether it matched or differed, with the names of the fields that differ
 (reflow2's field names, never the design's). It exits 1 when any answer differs on a design with no reasoning.
@@ -49,6 +55,22 @@ def said_otherwise(*lists):
 SAID_OTHERWISE = said_otherwise("findings", "parks_held", "graph_report")
 
 OWN_BLOCKS = ["served_by", "behind_record", "export_standing"]
+
+
+def added_to(tool):
+    """The top fields flo2-core adds to the reply of `tool`, from the one place they are kept: the list `fields` of
+    crates/tools/tests/shared/added.json, which the tests read too."""
+    kept = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "crates", "tools", "tests", "shared",
+                        "added.json")
+    with open(kept, encoding="utf-8") as f:
+        return [row["field"] for row in json.load(f)["fields"] if row["tool"] == tool]
+
+
+def without_added(reply, added):
+    """flo2-core's reply with the fields it adds taken off the top: what is left is what reflow2 answers."""
+    if isinstance(reply, dict):
+        return {k: v for k, v in reply.items() if k not in added}
+    return reply
 
 
 class Reflow2:
@@ -213,6 +235,7 @@ def main():
         digest = hashlib.sha256(open(path, "rb").read()).hexdigest()[:12]
         ours = json.loads(subprocess.run([example, path], check=True, capture_output=True, text=True).stdout)
         room = ours["room"]
+        added = added_to("graph_report")
         reasoning = ours["steps_of_reasoning"] > 0
         try:
             r2 = Reflow2(binary, path)
@@ -242,7 +265,7 @@ def main():
                 if a != b and not reasoning:
                     sections.update(sections_differing(a.get("text", ""), text))
             else:
-                a, b = common(o), common(said_as_here(t))
+                a, b = common(without_added(o, added)), common(said_as_here(t))
             if a == b:
                 counts["match"] += 1
                 continue

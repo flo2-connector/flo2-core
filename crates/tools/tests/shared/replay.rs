@@ -9,7 +9,7 @@ use serde_json::{Map, Value, json};
 use tools::answer::{Answer, Reply};
 use tools::arguments::{Transport, check, refusal};
 use tools::assemble::{Assembled, key_spaces, put_together};
-use tools::list::{ADDED_ON_EVERY_WRITE, Access, captured_entry};
+use tools::list::{ADDED, ADDED_ON_EVERY_WRITE, Access, captured_entry};
 use tools::served::{Files, Given, Handler, Session, find};
 
 pub fn imported(stamp: &Value, export: &Value) -> Assembled {
@@ -156,8 +156,10 @@ pub fn said_as_here(text: &str) -> String {
 /// reflow2's words with each refusal of an argument a tool does not take said as flo2-core says it. Such a refusal
 /// lists every argument the tool takes, and a tool that writes takes what flo2-core adds on every write
 /// (`tools::list::ADDED_ON_EVERY_WRITE`; interface 10, section 11), so its list names each of those too, at its
-/// place in the order. `words` is the refusal of a call to the tool itself, or a text that holds several. A refusal
-/// of a tool that reads, a list of the names inside an argument, and every other sentence are left as they were.
+/// place in the order. So does the list of a tool flo2-core adds an argument of its own to (`tools::list::ADDED`):
+/// it names that argument too, at its place. `words` is the refusal of a call to the tool itself, or a text that
+/// holds several. A refusal of a tool that reads and takes nothing added, a list of the names inside an argument,
+/// and every other sentence are left as they were.
 /// An item of `draw_edges` is checked against the arguments of its link, which hold nothing added, so the refusal
 /// of an item is not passed through here.
 pub fn with_what_every_write_takes(words: &str) -> String {
@@ -170,14 +172,23 @@ pub fn with_what_every_write_takes(words: &str) -> String {
         said.push_str(before);
         rest = after;
         // The tool is named at the start of the refusal the list is in: the nearest one before it.
-        let writes = said
-            .rfind(REFUSED)
-            .and_then(|end| {
-                let start = said[..end].rfind('`')?;
-                captured_entry(&said[start + 1..end])
-            })
-            .is_some_and(|entry| entry.access() == Access::Writes);
-        if !writes {
+        let Some(entry) = said.rfind(REFUSED).and_then(|end| {
+            let start = said[..end].rfind('`')?;
+            captured_entry(&said[start + 1..end])
+        }) else {
+            continue;
+        };
+        // What flo2-core adds to this tool: the arguments of its own rows, and on a tool that writes the
+        // arguments every write takes.
+        let mut adds: Vec<&str> = ADDED
+            .iter()
+            .filter(|(tool, _, _)| *tool == entry.name)
+            .map(|(_, argument, _)| *argument)
+            .collect();
+        if entry.access() == Access::Writes {
+            adds.extend(ADDED_ON_EVERY_WRITE.iter().map(|(argument, _)| *argument));
+        }
+        if adds.is_empty() {
             continue;
         }
         let mut names: Vec<&str> = Vec::new();
@@ -194,7 +205,7 @@ pub fn with_what_every_write_takes(words: &str) -> String {
         if names.is_empty() {
             continue;
         }
-        for (added, _) in ADDED_ON_EVERY_WRITE {
+        for added in &adds {
             if !names.contains(added) {
                 let place = names
                     .iter()

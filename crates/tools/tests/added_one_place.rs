@@ -201,6 +201,24 @@ fn no_reply_reflow2_gave_holds_an_added_field() {
             .count(),
         26
     );
+    // And for the two reports that hold `accepted_unscheduled` since 2026-12-17 (increment "increments have teeth",
+    // step 7), the replies of the file named for each, which names its tool nowhere else: 30 of `loop_status` and
+    // 36 of `graph_report`. No count above moved for them: the two files were captured for the reports and are
+    // read here as they were, and the loop above now also holds that none of these 66 replies has a field of that
+    // name.
+    for (tool, file, count) in [
+        ("loop_status", "loop_status.json", 30),
+        ("graph_report", "graph_report.json", 36),
+    ] {
+        assert_eq!(
+            replies
+                .iter()
+                .filter(|(of, _, from)| of == tool && from == file)
+                .count(),
+            count,
+            "{tool}"
+        );
+    }
 }
 
 #[test]

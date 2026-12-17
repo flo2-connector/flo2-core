@@ -221,6 +221,7 @@ same pull request.
 | A record's neighbours (section 2) | `views::neighbours`, `views::Neighbour`, `views::Neighbour::link_type`, `views::Neighbour::other`, `views::Direction`, `views::Direction::word` |
 | A count (section 2) | `views::Views::count`, `views::Count` |
 | The withdrawn set, and what withdraws a record as `kinds` defines it (section 2) | `views::Views::is_withdrawn`, `views::Withdrawn` |
+| Whether one record is withdrawn, read from that record's own links with no set built: the one function that says what withdrawn means, which the kept set is built from and moved forward with, offered to a reading that looks at a few records after a write (2026-12-17, with step 7 of the increment "increments have teeth"; [detailed design 4](../detailed-design/04-views.md), section 3) | `views::Withdrawn::is_withdrawn_in` |
 | The design network, and reading one (section 2) | `views::Views::network`, `views::Network`, `views::Network::len`, `views::Network::is_empty`, `views::Network::ids`, `views::Network::id`, `views::Network::record_type`, `views::Network::index_of`, `views::Network::neighbours`, `views::Network::links`, `views::Network::link_count` |
 | A network of another definition (section 2) | `views::Network::build`, `views::NetworkDefinition` |
 | The centrality measure (section 2) | `views::Views::centrality`, `views::Centrality`, `views::Centrality::of`, `views::Centrality::scores`, `views::Centrality::iter`, `views::Centrality::network` |
@@ -271,6 +272,7 @@ views::Views::kept<T: Any + Send + Sync>(&self, view: &View, name: &'static str)
 views::Views::network(&self, view: &View) -> Result<Arc<Network>, ViewsError>
 views::Views::of<'a>(&'a self, view: &'a View) -> KeptOf<'a>
 views::Views::register(design: &Design, definitions: Definitions) -> Result<Self, GraphError>
+views::Withdrawn::is_withdrawn_in(&self, view: &dyn Reader, id: &str) -> Result<bool, GraphError>
 views::keep<T: Any + Send + Sync>(of: &dyn Kept, name: &'static str, result: Arc<T>) -> Arc<T>
 views::kept<T: Any + Send + Sync>(of: &dyn Kept, name: &'static str) -> Option<Arc<T>>
 views::stand_in::StandInKept::over(reader: &'a dyn Reader) -> Self

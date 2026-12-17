@@ -165,6 +165,19 @@ stopped, and with a list of changes written by hand. Two places still name the r
 Nothing a caller sees changed: no public name took another argument, and each result is built by the same reads in
 the same order.
 
+**Whether one record is withdrawn, with no set** (2026-12-17, with step 7 of the increment "increments have teeth").
+The definition of what withdraws a record (`Withdrawn`) offers the reading it moves the set forward with: handed any
+reader and a record's id, whether a record of the withdrawing type that holds the accepted value links to it by the
+withdrawing link type (`Withdrawn::is_withdrawn_in`, in `discontinued.rs`, private until this step). It asks once
+for the links of the withdrawing type into the record, and reads the record at the other end of each. It builds
+nothing, keeps nothing and counts no build. It is for a reading that looks at a few records after a write, where
+building the set would be a scan: `checks` asks it, of the definition `kinds` gives, for the records a write left
+accepted ([detailed design 7](07-checks.md), "What is accepted and scheduled for nothing"). There is one function
+for whether a record is withdrawn and not two: the kept set is this function's answers, built once by a scan and
+moved forward at each commit by asking it of each record the commit may have changed. A test holds that on the
+stand-in designs of `discontinued.rs`, record by record, before a commit and after it, and counts what one ask
+reads: one ask for the links, one record for each link, and no type read through.
+
 ## 4. Choices
 
 Each recommendation below was taken by the owner on 2026-12-05, and is what is decided.
