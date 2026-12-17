@@ -570,6 +570,41 @@ decided:
   skills and the 74 kept tools, served yet or not (the owner's word of 2026-12-10). The refusal leaves out reflow2's
   pointer to `list_skills`, which is not kept (rule 7).
 
+### Marking a file or a check as having answered
+
+Added on 2026-12-17, with the first part of step 1 of the increment "a change leaves something owed". The
+increment reads, for each item, whether it has answered since the words of what it stands on last changed. `graph`
+keeps the two times ([detailed design 3](03-graph.md), "When a record's words last changed, and when it last
+answered") and moves the words time itself. The answer time it moves only when a kind asks, because what counts
+as an answer is a kind's to say. Three units ask, each in one small function of its own beside the write, so each
+place reads as what it is:
+
+| Where | The function | When it asks |
+|---|---|---|
+| the artifact unit, `checksums.rs` | `answered`, private to `kinds` | at the end of `accept_checksum`, the one acceptance function `set_artifact_checksums` and a change event's checksums go through; and from `register.rs`, when `add_artifact` or `link_artifact` gives a file its first checksum |
+| the verification unit, `verification.rs` | `ran`, private | in `add` and in `set_status`, when the status the call recorded is `passing` or `failing` |
+| the verification unit, `reconciled.rs` | inside `stamp_compared` | when the outcome of the real run is `passed` or `failed` |
+
+Each asks after its own write and whether or not that write changed anything, since `graph` writes the time on
+every ask: a checksum accepted again as it stands, and a run recorded with the values the check holds, each move
+it. Before this step such a call committed nothing; it now commits the time alone, with an empty list of changes.
+A call that only checks goes back to its mark, and a rejected call goes back to its start, so neither leaves a
+mark. No reply holds the time and no property moves, so every reply is reflow2 0.105.0's as before.
+
+Three choices, each made to err towards "owed", and each open to the owner's objection:
+
+1. **A first checksum is an answer.** A file registered with a checksum was read when it was registered. Without
+   this, every file would read as never having answered until its checksum was next accepted.
+2. **A re-link is not.** `link_artifact` sent again with the checksum the file holds says nothing new, and sent
+   with another it writes over the old one without saying what the change meant; reflow2 answers that with
+   `replaced_checksum` and points to `set_artifact_checksums`, which is the acceptance and marks the file.
+3. **A file found unchanged by a comparing pass is not.** `mark_confirmed` records that the file is as the design
+   holds it. A file nobody touched has not answered a change of the requirement it realizes, and marking it would
+   clear what is owed by running a comparison. A check is different: a recorded run of it is the answer. Should
+   the owner want a confirmed file to count, it is one line in `drift.rs`.
+
+What an acknowledgement marks, and under which id, comes with the reading, in the second part of the step.
+
 ### A question and its answer (`ask_question`, `answer_question`)
 
 Built on 2026-12-11 (`question`), from reflow2 0.105.0's `detect.rs` and `ask.rs`, with every check made before
@@ -725,6 +760,12 @@ in-memory store. Its own tests:
   record at another status, an id no record holds, an epoch at each status that is not `planned`, a release and a
   record of another type; and the open increments a refusal names, none, a few and the first ten of twelve (section
   3);
+- marking an answer (2026-12-17, four tests, one beside each place that asks): an accepted checksum marks the
+  file and the same one accepted again moves the time, while a check of the call and a rejected call mark
+  nothing; a file's first checksum marks it, at `add_artifact` and at `link_artifact`, and a re-link leaves the
+  time; a run recorded as `passing` or `failing` marks the check, the same values again move the time with an
+  empty list of changes, and `planned`, `blocked` and a revise with no status mark nothing; a check a real run
+  passed or failed is marked on every pass, and one it skipped or was blocked on is not (section 3);
 - the sources of `kinds` name no file, session, connection or gateway (read from the crate).
 
 ## 9. Changes this asks of interface documents

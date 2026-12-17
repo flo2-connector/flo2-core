@@ -186,7 +186,13 @@ pub fn add_artifact(
         }
         set.insert("checksum".into(), Value::String(canonical_checksum(c)));
     }
+    let first_checksum = args.checksum.is_some();
     revise_or_create(batch, names::record::ARTIFACT, &id, set)?;
+    // A file given its first checksum has answered: that is its first baseline (a file that holds one is refused
+    // another above).
+    if first_checksum {
+        super::checksums::answered(batch, &id)?;
+    }
     let inputs = match args.inputs {
         Some(inputs) => Some(set_inputs(batch, &id, inputs)?),
         None => None,
@@ -507,6 +513,12 @@ pub fn link_artifact(
     put_text(&mut artifact, "checksum", checksum.as_deref());
     check(names::record::ARTIFACT, &artifact)?;
     revise_or_create(batch, names::record::ARTIFACT, &artifact_id, artifact)?;
+    // A file given its first checksum has answered: that is its first baseline. A re-link that sends the checksum
+    // the file holds, or writes another over it, is not an acceptance, and leaves the time alone: what the change
+    // meant is said with `set_artifact_checksums`, which marks it.
+    if checksum.is_some() && stored.as_ref().and_then(stored_checksum).is_none() {
+        super::checksums::answered(batch, &artifact_id)?;
+    }
     let mut yielded = Properties::new();
     put_text(&mut yielded, "action", Some("created"));
     batch.put_link(
@@ -762,6 +774,50 @@ mod tests {
         )
         .unwrap();
         assert_eq!(moved.replaced_checksum.unwrap()["checksum"], "sha256:aa");
+    }
+
+    /// A file given its first checksum has answered; a file registered with none has not, and a re-link that
+    /// sends the checksum it holds, or another, leaves the time: what a moved checksum meant is said with
+    /// `set_artifact_checksums`, which marks it.
+    #[test]
+    fn a_files_first_checksum_marks_it_answered_and_a_re_link_leaves_the_time() {
+        use crate::testing::answered;
+        let art = names::record::ARTIFACT;
+        let (d, _s) = design();
+        put(
+            &d,
+            "Capability",
+            "cap:a",
+            &[("name", "Pump"), ("description", "Runs the pump.")],
+        );
+        let mut b = batch(&d);
+        link_artifact(&mut b, link("cap:a"), "Capability").unwrap();
+        assert_eq!(answered(&b, art, "art:a"), None, "no checksum yet");
+        let with = |checksum: &str| LinkArtifact {
+            checksum: Some(checksum.into()),
+            ..link("cap:a")
+        };
+        link_artifact(&mut b, with("aa"), "Capability").unwrap();
+        let first = answered(&b, art, "art:a").expect("its first checksum");
+        for checksum in ["aa", "bb"] {
+            link_artifact(&mut b, with(checksum), "Capability").unwrap();
+            assert_eq!(
+                answered(&b, art, "art:a"),
+                Some(first.clone()),
+                "{checksum}"
+            );
+        }
+
+        let file = |id: &str, checksum: Option<&str>| AddArtifact {
+            id: id.into(),
+            name: Some("valve.rs".into()),
+            checksum: checksum.map(Into::into),
+            ..Default::default()
+        };
+        add_artifact(&mut b, file("art:b", None), &[]).unwrap();
+        assert_eq!(answered(&b, art, "art:b"), None);
+        add_artifact(&mut b, file("art:c", Some("cc")), &[]).unwrap();
+        assert!(answered(&b, art, "art:c").unwrap() > first);
     }
 
     #[test]

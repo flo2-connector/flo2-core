@@ -42,6 +42,8 @@ fn epoch(
             Stamps {
                 created: made.map(str::to_string),
                 changed: None,
+                words: None,
+                answered: None,
                 origin: StampOrigin::Written,
             },
         )

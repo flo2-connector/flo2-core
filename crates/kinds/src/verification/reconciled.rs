@@ -6,17 +6,25 @@
 //! is to be recorded; the handler of `reconcile_verification` has these two functions write each item through the
 //! batch (interface 17, rule 2). One difference, decided (interface 17, section 9): reflow2 writes the whole record
 //! again with its other properties copied; here only the properties that move are changed, and the record ends the
-//! same. A write that would change nothing is not made, so a pass made twice commits nothing the second time.
+//! same. A write that would change nothing is not made, so a pass made twice changes nothing of the design the
+//! second time: its commit's list of changes is empty.
+//!
+//! Since 2026-12-17 a check the run passed or failed is also marked as having answered (increment "a change leaves
+//! something owed", step 1): a time `graph` keeps beside the record, outside its properties, written on every
+//! pass. So the second pass does commit, that time alone.
 
 use graph::{Batch, Properties, Reader as _, Value};
 use schema::names;
 
 use crate::Refused;
 
+/// The outcomes of a real run that are a verdict: the check ran. `skipped` and `blocked` say it did not.
+const RAN: [&str; 2] = ["passed", "failed"];
+
 /// Stamp a check as compared with a real run (reflow2's `stamp_reconciled`): the outcome the run reported always;
 /// the caller's time when one was given; and, for a failed run with a time, that time apart, where a later pass
 /// does not clear it. The check's `status`, the design's claim, is not touched. Answers whether the check is there
-/// to stamp.
+/// to stamp. A check the run passed or failed is also marked as having answered, on every pass.
 pub fn stamp_compared(
     batch: &mut Batch,
     verification_id: &str,
@@ -41,6 +49,12 @@ pub fn stamp_compared(
     }
     if !set.is_empty() {
         batch.change_record(names::record::VERIFICATION, verification_id, set, &[])?;
+    }
+    // A real run gave the check a verdict: it answered, whether or not the run said anything new (interface 13,
+    // section 2, "Marked as having answered"). A run that skipped it or was blocked gave none. The time is
+    // `graph`'s own and no property moves with it.
+    if RAN.contains(&outcome) {
+        batch.mark_answered(names::record::VERIFICATION, verification_id)?;
     }
     Ok(true)
 }
@@ -154,6 +168,37 @@ mod tests {
         let mut b = batch(&d);
         assert!(!stamp_compared(&mut b, "ver:nobody", "passed", Some("day 3")).unwrap());
         assert!(!b.commit().unwrap().committed);
+    }
+
+    /// A check a real run passed or failed has answered, on every pass, the same stamp again included; one the run
+    /// skipped or was blocked on has not.
+    #[test]
+    fn a_check_the_run_passed_or_failed_is_marked_answered_on_every_pass() {
+        use crate::testing::answered;
+        let ver = names::record::VERIFICATION;
+        let (d, _s) = design();
+        put(&d, ver, "ver:a", &[("name", "A"), ("status", "passing")]);
+        let mut b = batch(&d);
+        for outcome in ["skipped", "blocked"] {
+            assert!(stamp_compared(&mut b, "ver:a", outcome, Some("day 1")).unwrap());
+            assert_eq!(answered(&b, ver, "ver:a"), None, "{outcome}");
+        }
+        assert!(stamp_compared(&mut b, "ver:a", "passed", Some("day 2")).unwrap());
+        let first = answered(&b, ver, "ver:a").expect("a verdict");
+        b.commit().unwrap();
+
+        // The same stamp again: no property moves, the commit's list is empty, and the check answered again.
+        let mut b = batch(&d);
+        assert!(stamp_compared(&mut b, "ver:a", "passed", Some("day 2")).unwrap());
+        let second = answered(&b, ver, "ver:a").unwrap();
+        assert!(second > first);
+        let receipt = b.commit().unwrap();
+        assert!(receipt.committed);
+        assert!(receipt.changes.entries.is_empty());
+
+        let mut b = batch(&d);
+        assert!(stamp_compared(&mut b, "ver:a", "failed", None).unwrap());
+        assert!(answered(&b, ver, "ver:a").unwrap() > second);
     }
 
     #[test]

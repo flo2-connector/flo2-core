@@ -37,7 +37,7 @@ One crate, `graph`, with one optional part, built for tests only: the stand-in r
 | `batch.rs` | a write batch: the writes made so far, marks, reading through the batch, commit and discard |
 | `rules.rs` | where a kind's rules are registered, and the points at which they run (interface 4) |
 | `checks.rs` | the checks every ordinary write passes that belong to no kind: the schema check, a record-naming property, a link's ends, a link to itself, a paired link (section 3) |
-| `stamps.rs` | the times written on a record, and which kind of batch wrote them (choice G2) |
+| `stamps.rs` | the times written on a record, and which kind of batch wrote them (choice G2); since 2026-12-17 the two newer times too, and the one function that gives a time later than every one before it |
 | `changes.rs` | building the list of changes, keeping it, and telling the consumers (interface 5) |
 | `clean.rs` | the cleaning of hidden instructions out of incoming text, offered with the batch |
 | `hash.rs` | a record's content hash (choice G8), and the 8-byte hash of an id (choice G1) |
@@ -51,7 +51,7 @@ The public types:
 | `View` | the design as of one commit number, with every in-step consumer's state attached. Can go to any thread |
 | `Batch` | the one write batch of a design, ordinary or import, with the writer's facts |
 | `Record`, `Link` | a record (type, id, properties) and a link (type, both ends, properties) |
-| `Stamps` | when a record was created and last changed, and whether by an ordinary batch or an import |
+| `Stamps` | when a record was created and last changed, and whether by an ordinary batch or an import; since 2026-12-17 also when its words last changed and when it last answered |
 | `Mark` | a point in a batch to go back to |
 | `Receipt` | what a commit answers: the commit number, the list of changes, the undeclared properties met |
 | `ChangeList` | one commit's list of changes (interface 5) |
@@ -99,7 +99,7 @@ for the whole program until 2026-12-15.
 
 | Key space | Key | Value | Read |
 |---|---|---|---|
-| `meta` | a fixed name | the design's id and name; the schema version that last wrote it; each follow-behind consumer's confirmed commit number | by whole key |
+| `meta` | a fixed name | the design's id and name; the schema version that last wrote it; each follow-behind consumer's confirmed commit number; the newest words or answer time any record was given (since 2026-12-17; absent in a design stored before, and read as none) | by whole key |
 | `records` | type code, id | the record's stamps and its properties (choice G2) | by fixed-length prefix (one type), and by whole key |
 | `id_types` | id hash, id, type code | nothing | by fixed-length prefix |
 | `links` | link type code, from id, a zero byte, to id | the link's properties | by fixed-length prefix (one link type), and by whole key |
@@ -219,7 +219,8 @@ stops the write, and the batch is as it was before it:
    (section 9, first change).
 6. The "before a record is put" rules registered for this type, in order (interface 4).
 7. The write: the record's value with its stamps (section "Stamps", below), its `id_types` key on first write,
-   its `index` entries changed where an indexed value moved.
+   its `index` entries changed where an indexed value moved. The record's words time is worked out here too
+   (below, "When a record's words last changed, and when it last answered").
 8. Its paired links are put or deleted to match its paired properties (interface 3, rule 8).
 9. The "after a write" rules registered for this type. What they write passes steps 1 to 8 and starts no "after"
    rule of its own (interface 4, rule 5).
@@ -278,6 +279,76 @@ created time, as reflow2 0.105.0 does: an imported time is never turned into one
 record then reads as written here, with a changed time and no created time (settled 2026-12-15). There is no seal
 (decided 2026-12-02).
 
+### When a record's words last changed, and when it last answered
+
+Added on 2026-12-17, as the first part of step 1 of the increment "a change leaves something owed" (interface 3,
+rule 9). The increment's reading compares two times: an item is owed while the time it last answered is absent or
+not later than the time its source's words last changed. This step keeps the two times; the reading is `checks`',
+and comes with the second part of the step.
+
+**Where they are kept.** In the record's value, where the two older times are. The first byte of the value is a
+set of flags; it held three (the times came with an import; a creation time follows; a change time follows) and
+now holds two more (a words time follows; an answer time follows). Each time present is written as its length in
+two bytes and its text, in the order created, changed, words, answered, and the properties follow. A value written
+before this step holds neither new bit and is read as it was; a record with neither time is written byte for byte
+as before. A time is 27 characters, so each of the two costs 29 bytes in a record that holds it (asserted by a
+test of `stamps.rs`): a record that holds its words time is 29 bytes longer than before, and one that has also
+answered 58. Every record written here from now on holds its words time. They are outside the property map, so
+they are in no property a read shows, in no index entry and outside the content hash (choice G8), as the older
+two are.
+
+**When the words time is written.** In step 7 of a put or a change. The words are the values of the type's
+full-text properties, which the design's schema names (`fulltext_properties`): `graph` reads the list it was
+handed and names no property. A new record gets the time. A record that exists gets a new one when the write
+leaves any full-text property with a value other than the one stored, an added or a removed one included; the
+stored record is already read for the write, so the comparison reads nothing more. Values are compared, not
+histories: a wording that returns to an earlier one changed again, and the time moves. A write that changes only
+other properties keeps the time, and a write that changes nothing keeps every stamp, as before. A link holds no
+stamp, so putting or deleting a link moves no time of either end.
+
+**Marking an answer.** `Batch::mark_answered` reads the record's value through the batch, sets the answer time and
+writes the value back. It adds the record to none of the batch's lists: not to the records the list of changes is
+built from, not to the records named for the writer's credit; and no rule runs. It writes on every ask. A mark is
+undone by going back to a batch mark, as any write is.
+
+**A commit whose list of changes is empty.** A batch that only marks answers changes a stored value and no
+property. It is committed, under a new commit number, because the time has to be stored and has to be in the
+next view; and its list of changes holds no entry, because the list says which properties and links changed
+and none did. Such a commit is not new: a batch that sets a design's name makes one. Now three everyday writes
+make one when they find everything else as it stood: a run recorded with the values the check holds, a checksum
+accepted again, and a recording pass of `reconcile_verification` made twice
+([detailed design 6](06-kinds.md), "Marking a file or a check as having answered"). Each committed nothing
+before. Every consumer of a list takes an empty one as it takes any other. `views` finds nothing to move, so the
+counts, the withdrawn questions, the network, the centrality measure and the chained ids stay as they were, with
+no read. `search` is told a list is ready and finds no record to write again.
+
+**The result `views` keeps for one commit is let go of by such a commit, on purpose.** `views` holds one slot of
+results worked out from a single view, and empties it at every commit ([detailed design 4](04-views.md)); it
+does so here too, though no property changed. Keeping the slot across a commit with an empty list was weighed
+and left: the reading of what is owed, which the second part of the step brings, reads the answer times, so a
+result kept from before an answer would say that something is still owed after it was answered. What it costs
+is that the first report asked after such a commit is worked out again, as it is after any write.
+
+**Neither time goes back.** `meta` holds the newest words or answer time any record of the design was given
+(`newest_time`, absent until the first). A batch gives each such time as the later of the clock and one
+microsecond past the newest held, in `meta` or earlier in the batch, and the commit writes the batch's newest into
+`meta` in the same store batch as the records. A batch that is discarded writes nothing, so the next begins from
+`meta` again. The comparison is of text, which orders as time because the format is fixed in width; a clock a
+test set to text of another form is taken as it reads, the later of the two as text. The two older times are
+written from the clock alone, as reflow2 writes them, and go back when the clock does. The lock a batch holds is
+the design's one writer, so no two batches give times at once.
+
+**An import.** `ImportedTimes` carries the two times beside the older two. Each is believed only when it reads as a
+time `graph` writes; the design's newest is raised to each one believed. A words time that does not read as one is
+replaced by a new time, and an answer time that does not is dropped: both err towards "owed". An import that
+changes the words of a record the design holds is a change of words made now: the record gets a new words time
+whatever the file states, so an item the design holds that answered the earlier words reads owed. A file that
+brings neither time leaves a record the design holds with the times it had, and leaves a new record with none.
+
+**What a record with no words time means.** It was stored before 2026-12-17 or imported from a file that did not
+carry the time, and its words have not changed since. What the reading makes of a source with no words time is
+settled with the reading, in the second part of the step; `graph` only says which it is.
+
 ### Commit
 
 1. If the batch wrote nothing, nothing is committed; the receipt carries the current commit number.
@@ -288,7 +359,8 @@ record then reads as written here, with a changed time and no created time (sett
    space's written keys read at once), the list of changes under the next commit number in `changes`, and for a
    new design its identity in `meta`. `store` commits it and answers the commit number. (Added on 2026-12-05,
    with [detailed design 11](11-tools.md), choice L6: a batch may also set the design's name, which this step
-   writes into `meta` beside the id.)
+   writes into `meta` beside the id. Added on 2026-12-17: the newest words or answer time the batch gave, when it
+   is later than the one `meta` holds.)
 4. Each in-step consumer (`views`) that has a state is called with the list, the view before, the view after and
    its state; it answers its new state (interface 5, section 4). A consumer that fails has its state dropped and
    the failure is reported; the commit stands (interface 5, rule 2).
@@ -411,6 +483,11 @@ store, and the ones that count reads at the store run against RocksDB as well. I
 - the same record written with its properties in two different orders stores the same bytes (with `schema`'s S4);
 - each refusal of section 5 comes back in reflow2's words, for the cases reflow2's tests already hold;
 - an import batch keeps the times it was given and marks them imported;
+- the two times of 2026-12-17 (`crates/graph/tests/words_and_answers.rs`, on both stores, with the tests of
+  `stamps.rs` and `open.rs`): what interface 3, section 8, lists for rule 9. The test of `open.rs` writes a
+  design's `meta` and one record as a program before that day wrote them, opens it, and reads the record with
+  neither time and its properties whole; a status-only write then leaves it without a words time and `meta`
+  without a newest time, and a change of its words gives both;
 - an imported link reads at the store one key for each end's type and no end record when no rule asks for them,
   and a batch on a new design reads at most one key of each key space at the store; a view learns once which key
   spaces hold nothing (the cause of the import found slower than reflow2's on 2026-12-06);

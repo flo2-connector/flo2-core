@@ -60,6 +60,22 @@ flowchart TB
 These are the 37 tools the module list gives to `kinds` (33 until 2026-12-14). Which rules run in a constructor, and which are
 registered with `graph` so that `create_node` meets them too, is the table in interface 4, section 7.
 
+**Marked as having answered (added 2026-12-17; increment "a change leaves something owed", step 1).** No ask is
+added and none changes what it is given or what it answers. Three of the units' writes also ask `graph` to mark a
+record as having answered ([interface 3](03-read-view-and-write-batch.md), section 3 and rule 9), a time kept beside
+the record and outside its properties, which no reply shows:
+
+| A record | is marked when | and not when |
+|---|---|---|
+| A file | a checksum is accepted for it, by `set_artifact_checksums` or with a change event that carries checksums, which go through one function; the same checksum accepted again, which changes nothing of the file, marks it again. And when it is given its first checksum, by `add_artifact` or by `link_artifact` | the call only checked; the call was rejected for another item; a re-link sent the checksum the file holds or wrote another over it (what a moved checksum meant is said with `set_artifact_checksums`); a comparing pass found the file as the design holds it and marked it confirmed, since a file nobody changed has not answered a change of what it realizes |
+| A check | a run's outcome is recorded for it, `passing` or `failing`, by `set_verification_status` or by `add_verification` with a status; the same run recorded again with the values the check holds marks it again | the status recorded is `planned`, `blocked`, `skipped` or `superseded`; a revise states no status |
+| A check | it is stamped as compared with a real run that passed or failed it ("Stamp a check as compared", below), on every recording pass | the run skipped it or was blocked on it; the pass only looked |
+
+A mark changes no property, so it makes no entry in the commit's list of changes. A write that used to commit
+nothing, because it found everything as it stood, now commits the time alone: a run recorded with the same
+values, a checksum accepted again, a recording pass of `reconcile_verification` made twice. The reading of the
+times, which says what a change left owed, is `checks`' and comes with the second part of the step.
+
 ### Asked by `callpath`
 
 | Ask | Given | Answer |
@@ -211,6 +227,11 @@ For step 4.
   designs for others*). The two were the other way round until 2026-12-13 (the owner's word).
 - No source of `hub` writes a requirement, a decision or another kind's record straight through the batch (read
   from the crate).
+- A file whose checksum is accepted, or which is given its first, is marked as having answered, and the same
+  checksum accepted again moves the time; a check whose run is recorded as `passing` or `failing` is marked, and
+  the same values recorded again move the time; a check a real run passed or failed is marked on every recording
+  pass; and none of the cases in the table's last column marks anything (*checked 2026-12-17 by the units' own
+  tests in `checksums.rs`, `register.rs`, `verification.rs` and `reconciled.rs`*).
 - `kinds` uses no code of a session, a connection or a gateway: no such crate, module or type (read from its
   dependencies and its imports). Quoting reflow2's words about the gateway, and reading how a writer was
   established, are not such code.

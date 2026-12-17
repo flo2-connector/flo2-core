@@ -156,9 +156,9 @@ pub(crate) fn is_newer(candidate: &str, than: &str) -> bool {
     version_key(candidate) > version_key(than)
 }
 
-/// A record, as a file holds it. On disk the times (`server_created_at`, `server_changed_at`, `server_seal`) sit in
-/// its properties; here they are held apart, in `stamps`, so nothing that reads a record's properties sees a time as
-/// content.
+/// A record, as a file holds it. On disk the times (`server_created_at`, `server_changed_at`, `server_seal`, and
+/// flo2-core's own `server_words_changed_at` and `server_answered_at`) sit in its properties; here they are held
+/// apart, in `stamps`, so nothing that reads a record's properties sees a time as content.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ExportedNode {
     /// Its type.

@@ -43,7 +43,8 @@ impl Identity {
 }
 
 /// What `meta`'s one key holds: the design's id and name, the schema version that last wrote it, each follow-behind
-/// consumer's confirmed commit number, and the commit number through which lists of changes have been deleted.
+/// consumer's confirmed commit number, the commit number through which lists of changes have been deleted, and the
+/// newest words or answer time a record holds.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct Meta {
     pub(crate) id: String,
@@ -53,6 +54,12 @@ pub(crate) struct Meta {
     pub(crate) followers: BTreeMap<String, u64>,
     #[serde(default)]
     pub(crate) lists_kept_after: u64,
+    /// The newest words or answer time any record of the design holds, written here or brought by an import
+    /// (2026-12-17; increment "a change leaves something owed", step 1). A write gives such a time as the later of
+    /// the clock and one microsecond past this one, so neither time goes back when the clock does. A design
+    /// written before has none, and reads as it did.
+    #[serde(default)]
+    pub(crate) newest_time: Option<String>,
 }
 
 impl Meta {
@@ -274,6 +281,7 @@ impl Design {
                     schema_version: known,
                     followers: BTreeMap::new(),
                     lists_kept_after: 0,
+                    newest_time: None,
                 };
                 let mut first = store::Batch::new();
                 first.put(Space::Meta.name(), META_KEY, meta.encode()?);
@@ -605,6 +613,7 @@ mod tests {
             schema_version,
             followers: BTreeMap::new(),
             lists_kept_after: 0,
+            newest_time: None,
         };
         let mut first = store::Batch::new();
         first.put(Space::Meta.name(), META_KEY, meta.encode().unwrap());
@@ -636,6 +645,116 @@ mod tests {
         .unwrap();
         b.commit().unwrap();
         assert_eq!(older.written_by_schema(), known);
+    }
+
+    /// `meta` as a program wrote it before 2026-12-17: no newest time.
+    #[derive(Serialize)]
+    struct MetaBefore {
+        id: String,
+        name: String,
+        schema_version: u32,
+        followers: BTreeMap<String, u64>,
+        lists_kept_after: u64,
+    }
+
+    #[test]
+    fn a_design_stored_before_the_two_newer_times_reads_with_neither_and_takes_them_from_its_next_writes()
+     {
+        let schema = schema::the_schema();
+        let layout = Layout::standard(schema);
+        let store = Store::open(&Place::Memory, &layout::key_spaces(), OpenMode::MakeNew).unwrap();
+        let meta = MetaBefore {
+            id: "00000000000000ee".into(),
+            name: "written before".into(),
+            schema_version: schema.version(),
+            followers: BTreeMap::new(),
+            lists_kept_after: 0,
+        };
+        // A record as it was stored then: the flags hold neither newer bit, and the two older times follow.
+        let (created, changed) = ("2026-12-01T09:00:00.000000Z", "2026-12-02T09:00:00.000000Z");
+        let before = crate::Stamps {
+            created: Some(created.into()),
+            changed: Some(changed.into()),
+            words: None,
+            answered: None,
+            origin: crate::StampOrigin::Written,
+        };
+        let properties = props! {"name" => "A", "statement" => "A holds.", "status" => "proposed", "priority" => "medium"};
+        let value = crate::stamps::encode_record(&before, &properties).unwrap();
+        assert_eq!(value[0], 0b110, "one byte of flags, with neither newer bit");
+        let code = layout.record_code("Requirement").unwrap();
+        let mut first = store::Batch::new();
+        first.put(
+            Space::Meta.name(),
+            META_KEY,
+            rmp_serde::to_vec_named(&meta).unwrap(),
+        );
+        first.put(
+            Space::Records.name(),
+            layout.record_key(code, "req:a"),
+            value,
+        );
+        first.put(
+            Space::IdTypes.name(),
+            layout.id_types_key("req:a", code),
+            Vec::new(),
+        );
+        store.commit(first).unwrap();
+
+        let design = Design::from_store(schema, store, None).unwrap();
+        assert_eq!(lock(&design.shared.meta).newest_time, None);
+        let stamps = |design: &Design| {
+            design
+                .view()
+                .stamps("Requirement", "req:a")
+                .unwrap()
+                .unwrap()
+        };
+        assert_eq!(stamps(&design), before);
+        assert_eq!(
+            design
+                .view()
+                .record("Requirement", "req:a")
+                .unwrap()
+                .unwrap()
+                .properties,
+            properties
+        );
+
+        // A write that changes its status only leaves it with no words time, as it leaves one alone.
+        let batch = |design: &Design| {
+            design
+                .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))
+                .unwrap()
+        };
+        let mut b = batch(&design);
+        b.change_record("Requirement", "req:a", props! {"status" => "accepted"}, &[])
+            .unwrap();
+        b.commit().unwrap();
+        let after_status = stamps(&design);
+        assert_eq!(
+            (
+                &after_status.created,
+                &after_status.words,
+                &after_status.answered
+            ),
+            (&before.created, &None, &None)
+        );
+        assert_eq!(lock(&design.shared.meta).newest_time, None);
+
+        // A write that changes its words gives it one, and `meta` holds it from that commit on.
+        let mut b = batch(&design);
+        b.change_record(
+            "Requirement",
+            "req:a",
+            props! {"statement" => "A holds, always."},
+            &[],
+        )
+        .unwrap();
+        b.commit().unwrap();
+        let after_words = stamps(&design);
+        assert!(after_words.words.is_some());
+        assert_eq!(lock(&design.shared.meta).newest_time, after_words.words);
     }
 
     #[test]

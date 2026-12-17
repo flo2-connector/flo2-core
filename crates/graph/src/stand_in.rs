@@ -73,6 +73,8 @@ fn no_times() -> Stamps {
     Stamps {
         created: None,
         changed: None,
+        words: None,
+        answered: None,
         origin: StampOrigin::Written,
     }
 }
@@ -480,6 +482,8 @@ mod tests {
         let given = Stamps {
             created: Some("2026-01-02T03:04:05.000000Z".to_string()),
             changed: None,
+            words: Some("2026-01-02T03:04:06.000000Z".to_string()),
+            answered: None,
             origin: StampOrigin::Imported,
         };
         let design = design().with_stamps("Requirement", "req:a", given.clone());

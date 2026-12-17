@@ -81,6 +81,9 @@ fn item_layout_refused(path: &str) -> String {
 
 // ---- export_graph -----------------------------------------------------------------------------------------
 
+/// The argument flo2-core adds to `export_graph` (a row of `list::ADDED`).
+const WORDS_AND_ANSWER_STAMPS: &str = "words_and_answer_stamps";
+
 /// The handler.
 pub(crate) fn export_graph(given: &Given<'_>, view: &graph::View) -> Answer {
     let stamps = flag(given, "stamps");
@@ -93,7 +96,15 @@ pub(crate) fn export_graph(given: &Given<'_>, view: &graph::View) -> Answer {
             return Answer::BadArguments(item_layout_refused(path));
         }
     }
-    let mut export = match exchange::export(view, &given.design.id, stamps) {
+    // flo2-core's own argument (interface 10, section 11): with `stamps`, the two times reflow2 0.105.0 does not
+    // know ride too. It is read only with `stamps`, as `overwrite` and `accept_divergence` are read only with
+    // `path`: given alone it does nothing, and the export is the one reflow2 gives.
+    let exported = if stamps && flag(given, WORDS_AND_ANSWER_STAMPS) {
+        exchange::export_with_words_and_answers(view, &given.design.id)
+    } else {
+        exchange::export(view, &given.design.id, stamps)
+    };
+    let mut export = match exported {
         Ok(export) => export,
         Err(e) => return Answer::Failure(e.to_string()),
     };

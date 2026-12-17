@@ -73,6 +73,17 @@ The file is reflow2 0.105.0's export file, unchanged: one JSON document. flo2-co
 4. **Times are left out unless asked for.** A record's created and last-changed times are not in the file unless
    the caller asks for them (`stamps`). When they are, they are stated as data, and they are inside the content
    hash, so an export with times and one without have different hashes (section 8).
+
+   **Two more times ride only when they are asked for by name (added 2026-12-17; interface 3, rule 9).**
+   `export_graph` takes one argument reflow2 0.105.0 does not, `words_and_answer_stamps`
+   ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11). With it and `stamps`, a record that holds
+   the time its words last changed carries it as `server_words_changed_at`, and one that holds the time it last
+   answered carries it as `server_answered_at`: inside the record, beside `server_created_at` and
+   `server_changed_at`, and inside the content hash. A record that holds neither carries neither. Without the
+   argument no export carries either name, whatever times the records hold: an export with `stamps` and one
+   without are each byte for byte what they were before the times were kept, because the file made with `stamps`
+   is the one handed to reflow2 0.105.0, and section 7 says what reflow2 does with the two names. The argument
+   given without `stamps` carries nothing more.
 5. **It is read from one view.** An export is as of one commit, whatever is written while it runs, and it makes
    no writer wait.
 6. **It says what it left out.** reflow2 leaves out an artifact's checksum when it equals the one its accepting
@@ -80,7 +91,8 @@ The file is reflow2 0.105.0's export file, unchanged: one JSON document. flo2-co
    design are equal.
 
 `export_graph`'s arguments are reflow2's: `path` to write to a file, `overwrite` to allow replacing one,
-`accept_divergence` to write even though the file there holds work this design does not, and `stamps`. With no
+`accept_divergence` to write even though the file there holds work this design does not, and `stamps`; and one of
+flo2-core's own, `words_and_answer_stamps` (rule 4, added 2026-12-17). With no
 `path` the document is the reply. With a `path` (decided 2026-12-05, [detailed design 8](../detailed-design/08-exchange.md), choice X3): hosted, it
 is refused in the words `import_graph` uses, but for the way on: where `import_graph` says to send the document,
 this says to call `export_graph` without `path` (settled 2026-12-15); on the stdio way of running, the handler in
@@ -130,6 +142,11 @@ also count as the file holding more, so `accept_divergence` is asked for a littl
 8. **Which stored values settle intent is handed in.** The table is `kinds`': a record type, the property read,
    and when its value settles. `tools` hands it to each import, and `proposals_only` and the report's count of
    records arriving settled without a signature read it. `exchange` keeps no copy.
+9. **The two times reflow2 0.105.0 does not know come back with the two it knows (added 2026-12-17).** A record
+   in the file that carries `server_words_changed_at` or `server_answered_at` is stored with that time, when it
+   reads as a time flo2-core writes, and the design's newest such time is raised to it, so the next time written
+   here is later than any the file brought (interface 3, rule 9, which also says what a file that brings neither
+   leaves a record with). Neither is stored as a property. The report counts nothing for them.
 
 ## 5. Failures
 
@@ -168,7 +185,7 @@ design across is allowed to keep what the tool would refuse. The owner agreed th
 | An export holds the design's one lock while it reads everything | an export reads one view | section 8, row 1 |
 | A file beside the store is exported again, whole, after each burst of writes, and hashed | not to start (section 8) | section 8: the file export |
 | A stamp carries a keyed seal showing which store wrote it | no seal (section 8) | none; interface 3 left it to this document |
-| Hosted, the engine does not itself refuse `path` on an export; flo2.io's gateway refuses it in front of the engine | refused here too (section 3) | none; read from the source for this document |
+| An export with `stamps` carries two times of each record, `server_created_at` and `server_changed_at`, and no argument asks for another. A property under any other name is an ordinary one: 0.105.0 imports a file that carries `server_words_changed_at` and `server_answered_at` with no fault, keeps both as properties the schema does not declare, shows them in `get_node`, and writes them in its own exports, with `stamps` (the content hash equal to the file's) and without (measured 2026-12-17 on a design of two made-up records) | `export_graph` takes one argument more, `words_and_answer_stamps`: with it and `stamps` the file carries those two names too, on each record that holds the time, and on import they are stored as the record's times and never as properties. Without it every export is reflow2's, so a file made for reflow2 never holds the names (section 3, rule 4, and section 4, rule 9) | none; added for the increment "a change leaves something owed", step 1. An added argument: [interface 10](10-the-tools-as-a-client-sees-them.md), sections 8 and 11 |
 
 ## 8. Decided by the owner, and not decided
 
@@ -261,6 +278,13 @@ For step 4.
 - Two exports of an unchanged design are equal byte for byte apart from `taken_at`.
 - An export made with `stamps` and one made without have different content hashes, and each file's hash is the
   one worked out again from that file.
+- An export made without `words_and_answer_stamps`, of records that hold the two times of 2026-12-17, names
+  neither and has the content hash main gave the same records before the times were kept: without `stamps`, and
+  with `stamps` on a design written with the clock standing still; each is byte for byte the export of the same
+  records in a design that holds neither time. Asked for both, the export carries both names on a record that
+  holds both times, only the words time on one that never answered, and is the export with `stamps` alone once
+  the two names are taken out; imported into an empty design, both times are the record's again, neither is a
+  property, and the next time written there is later than both. A file made with `stamps` alone brings neither.
 - An import with one faulty record writes nothing and lists that record.
 - An import with `check_only` leaves the commit number unchanged.
 - After an import, opening the design reads no record (read counter), and each of the three conversions has left
@@ -285,7 +309,7 @@ changing this table in the same pull request.
 | Reading a file's text or a sent document, and writing one out | `exchange::ExportDocument::from_text`, `exchange::ExportDocument::from_object`, `exchange::ExportDocument::to_file_text`, `exchange::ExportDocument::to_value` |
 | The content hash: worked out, read, and checked against the file's own (sections 2 and 3) | `exchange::ExportDocument::compute_content_hash`, `exchange::ExportDocument::effective_content_hash`, `exchange::ExportDocument::verify_content_hash` |
 | A file with no stamp, and chaining `prev_content_hash` from the file it replaces (section 3) | `exchange::ExportDocument::is_unstamped`, `exchange::ExportDocument::chain_after` |
-| An export (section 3) | `exchange::export` |
+| An export (section 3), and the export with `stamps` that also carries the two times reflow2 0.105.0 does not know (rule 4; added 2026-12-17) | `exchange::export`, `exchange::export_with_words_and_answers` |
 | An import and its arguments (section 4) | `exchange::import`, `exchange::ImportOptions` |
 | The report (section 4, rule 6): what was written, what a check would write, the count of reasoning steps | `exchange::ImportReport`, `exchange::WouldWrite`, `exchange::ReasoningSteps` |
 | The third one-time conversion's part of the report (section 4, rule 4), and its line for a person | `exchange::TwinRepairs`, `exchange::TwinRepairs::is_empty`, `exchange::TwinRepairs::total`, `exchange::TwinRepairs::summary` |
@@ -313,5 +337,6 @@ exchange::ExportDocument::verify_content_hash(&self) -> Option<bool>
 exchange::TwinRepairs::is_empty(&self) -> bool
 exchange::TwinRepairs::summary(&self) -> Option<String>
 exchange::TwinRepairs::total(&self) -> usize
+exchange::export_with_words_and_answers(view: &impl Reader, graph_id: &str) -> Result<ExportDocument, ExchangeError>
 exchange::scan_hidden_characters(doc: &ExportDocument) -> Option<serde_json::Value>
 ```

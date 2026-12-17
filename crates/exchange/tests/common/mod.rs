@@ -41,8 +41,24 @@ pub fn put(design: &Design, records: &[(&str, &str, Properties)], links: &[(&str
 pub fn a_design() -> Design {
     let design =
         Design::in_memory(schema::the_schema(), "2222222222222222", "Weather station").unwrap();
+    fill(&design);
+    design
+}
+
+/// `a_design` with a clock that stands still at `time`, set before anything is written: every record's created
+/// and changed time is `time`, so two such designs export alike with `stamps`.
+pub fn a_design_at(time: &'static str) -> Design {
+    let design =
+        Design::in_memory(schema::the_schema(), "2222222222222222", "Weather station").unwrap();
+    design.set_clock(std::sync::Arc::new(move || time.to_string()));
+    fill(&design);
+    design
+}
+
+/// The records and links of `a_design`, written into `design`.
+fn fill(design: &Design) {
     put(
-        &design,
+        design,
         &[
             ("Project", "proj:p", props! {"name" => "Weather station"}),
             (
@@ -73,7 +89,6 @@ pub fn a_design() -> Design {
             ("REALIZES", "art:read", "cap:read"),
         ],
     );
-    design
 }
 
 pub fn export(design: &Design) -> ExportDocument {

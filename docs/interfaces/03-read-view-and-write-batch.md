@@ -94,7 +94,7 @@ it.
 | One link | its type and both ends | the link, or "absent" |
 | Every link of one type | the type | a stream of links |
 | Records by an indexed property | a type, a property, a value | a stream of records |
-| A record's stamps | its type and id | when it was created, when it last changed, and whether those times were written here or came in with an import |
+| A record's stamps | its type and id | when it was created, when it last changed, and whether those times were written here or came in with an import; and, since 2026-12-17, when its words last changed and when it last answered, each absent when none was recorded (rule 9) |
 | A record's content hash | its type and id | reflow2's hash of its properties, stamps left out, or "absent" (added 2026-12-05, detailed design 3, choice G8) |
 | The full-text properties of a type | the type | their names (handed on from `schema`, because `search` may not use `schema`) |
 | The full-text mark | nothing | the short text that changes whenever any full-text property is added or dropped (handed on from `schema` in the same way; added 2026-12-05, detailed design 5, choice T2) |
@@ -149,6 +149,7 @@ name, where a view orders the types by their stored codes. It writes nothing and
 | Put a link | type; both ends, each an id and its record type; properties | done; or a refusal: "does not exist", naming the type, when no record of that type holds an end's id. `graph` never works a type out from an id; the caller says it, as reflow2's core is told it (decided 2026-12-08) |
 | Whether a link would be refused as a paired copy | type, both ends' ids; the ends need not exist | the refusal putting it would meet for putting a paired property's copy out of step (rule 8), or none; nothing is written, and an unknown link type is none, left for the put to name (added 2026-12-11, for `create_edges`, which names every such item before it writes any) |
 | Delete a link | type, both ends | done; or "absent" |
+| Mark a record as having answered | type, id | done: the record's answer time is written, and nothing else of it; or a refusal: "does not exist" when there is no such record. No property changes, so the commit's list of changes holds no entry for it, no record is named for the writer's credit and no rule runs. It is written on every ask, whether or not anything of the record changed (rule 9; added 2026-12-17, for the three kinds' units that say a file or a check answered, interface 13, section 2) |
 | Mark a point | nothing | a mark |
 | Go back to a mark | a mark | every write since the mark is undone |
 | Commit | nothing | a receipt: the new commit number, the list of changes (interface 5), the undeclared properties met |
@@ -174,10 +175,11 @@ A batch that is let go of without a commit is discarded.
    record.
 6. **An import batch is the one exception.** Only the rules registered to run on an import run in it (interface
    4, rule 3; changed 2026-12-05, [detailed design 8](../detailed-design/08-exchange.md), choice X2), and the stamps the import file carries are
-   kept instead of new ones. Everything it is given is checked against the schema and every fault is listed. It
-   keeps what the schema faults only when `exchange` asks it to. The tool `import_graph` does not ask, so one
-   fault refuses the whole import, as in reflow2 0.105.0 (interface 11). Only `exchange` opens an import batch. A
-   check in step 4 holds that no other module does.
+   kept instead of new ones (rule 9 says what is kept of the two times added on 2026-12-17). Everything it is
+   given is checked against the schema and every fault is listed. It keeps what the schema faults only when
+   `exchange` asks it to. The tool `import_graph` does not ask, so one fault refuses the whole import, as in
+   reflow2 0.105.0 (interface 11). Only `exchange` opens an import batch. A check in step 4 holds that no other
+   module does.
 7. **A link's ends must exist when the link is put** in an ordinary batch (a record put earlier in the same batch
    counts), because the check of a link needs the types at both ends. An import batch skips a link whose end is in
    neither the file nor the design and names it in the report, as reflow2 does; the rest is imported. Rules 6 and
@@ -189,6 +191,36 @@ A batch that is let go of without a commit is discarded.
    rule; the agreeing put was refused here until the owner's word of 2026-12-06.
 9. **Stamps are written by `graph`, not by the caller.** A property under a reserved stamp name in a caller's
    write is refused. A write that changes nothing keeps the record's stamps.
+
+   **Two more times are kept beside the two reflow2 keeps (added 2026-12-17; increment "a change leaves something
+   owed", step 1).** reflow2 0.105.0 has neither, and the two it has are written exactly as before.
+   - *When the record's words last changed* (`server_words_changed_at`). The words are the values of the type's
+     full-text properties, the ones `schema` names and `search` reads: `graph` names no property itself. A record
+     first written gets the time. A write that changes the value of a full-text property moves it, and so does a
+     wording that returns to an earlier one, since the value changed again. A write that changes only a status,
+     another property that is not full-text, or a link leaves it alone, and so does a write that changes nothing.
+   - *When the record last answered* (`server_answered_at`). It is written when a kind asks ("Mark a record as
+     having answered", section 3) and at no other time. What an answer is, and which records answer, is the
+     kind's to say (interface 13, section 2).
+   - *Neither time goes back within a design.* A write gives either as the later of the clock and one microsecond
+     past the newest such time the design holds, and that newest time is kept in `meta` with the commit that wrote
+     it. So with the clock set back, or after a file brought a time from a clock that runs ahead, the next time is
+     still later than every one before it, in this run of the program and after the design is opened again. The
+     time of creation and of the last change follow the clock as they always did.
+   - *A record stored before 2026-12-17 has neither*, and reads as it did: the value's first byte holds one bit
+     for each time that follows, and a value written before holds neither of the two new bits. A status-only write
+     leaves such a record with no words time; the first write that changes its words gives it one.
+   - *An import* keeps a words or an answer time the file brings when it reads as a time `graph` writes (UTC, to
+     the microsecond, as `format_stamp_time` gives it), and raises the design's newest to it. One that does not
+     read so is not believed: the record's words are taken as changed at the import, and it has no answer time. A
+     file that brings neither leaves a record the design already held with the ones it had, gives it a new words
+     time when the import changed its words, and gives a record new to the design none. So a design brought in
+     from reflow2 holds no such time until its words are next changed here. A file carries the two only when its
+     export was asked for them by name ([interface 11](11-the-import-and-export-file.md), section 3, rule 4).
+   - *Both names are reserved*, as the other three are: a property under either in a caller's write is refused,
+     in words of its own, since reflow2's words for the other three speak of a time written when a node is created
+     or its content changes. reflow2 0.105.0 would keep such a property as one the schema does not declare; that
+     is a row of interface 10's table of differences (section 8).
 10. **Opening a design scans nothing** (rule 6 of the module list). The design's identity is read from the store
     itself, by one key. Anything reflow2 repaired by scanning at open is done at import instead.
 11. **A stream uses bounded memory** and keeps its view alive until it is let go of.
@@ -313,6 +345,16 @@ For step 4.
 - An import batch runs only the rules registered to run on an import: it stores a record that another of a kind's
   rules refuses in an ordinary batch, refuses an author link in someone else's name, and keeps the stamps it came
   with.
+- The two times of rule 9 (added 2026-12-17; `crates/graph/tests/words_and_answers.rs`, on both stores, and the
+  tests of `graph`'s `stamps.rs` and `open.rs`): a record first written holds its words time; a write of its
+  status, of another property that is not full-text, or of a link leaves that time; a write of a full-text
+  property moves it, and a wording that returns to an earlier one moves it again; a mark of an answer writes the
+  answer time, makes no entry in the list of changes, names no record and leaves the content hash and the other
+  times, and a second mark moves the time again; with the clock set back six hours each new time is later than
+  every one before it, across a close and an open too, while the time of the last change follows the clock back;
+  a record stored before the two times reads with neither, byte for byte as it was written; an import brings
+  both back and raises the design's newest to them, and a time that does not read as one is not believed; a
+  property under either name is refused.
 - An import through `import_graph` with one record the schema faults writes nothing and lists that record.
 - Only `exchange` opens an import batch (read from the crates' sources).
 - Writing a record with a paired property writes its link; putting that link directly is refused where it
@@ -345,7 +387,7 @@ with.
 | A commit number | `graph::CommitNumber`, `graph::CommitNumber::ZERO`, `graph::CommitNumber::new`, `graph::CommitNumber::get` |
 | A read view, and every read ask of section 3, answered alike by a view and a batch | `graph::View`, `graph::Reader` |
 | A stream of records or links, one record by its id alone, and a record read in full with what its read rules added | `graph::Stream`, `graph::ById`, `graph::ById::one`, `graph::Reading` |
-| A record's stamps: the reserved names, the times, and whether they were written here or came with an import | `graph::Stamps`, `graph::StampOrigin`, `graph::STAMP_CREATED`, `graph::STAMP_CHANGED`, `graph::STAMP_NAMES` |
+| A record's stamps: the reserved names, the times, and whether they were written here or came with an import. The two names reflow2 0.105.0 does not know, for when a record's words last changed and when it last answered, are `STAMP_WORDS` and `STAMP_ANSWERED` (added 2026-12-17, rule 9) | `graph::Stamps`, `graph::StampOrigin`, `graph::STAMP_CREATED`, `graph::STAMP_CHANGED`, `graph::STAMP_NAMES`, `graph::STAMP_WORDS`, `graph::STAMP_ANSWERED` |
 | A record's content hash | `graph::content_hash` |
 | A read counter, put around a view or a batch (section 3) | `graph::ReadCounter`, `graph::ReadCounter::new`, `graph::ReadCounter::get`, `graph::ReadCounter::total`, `graph::ReadKind`, `graph::View::with_counter`, `graph::Batch::set_counter` |
 | A stop signal, put around a view (nothing puts one around a batch yet, so that ask is private to `graph`) | `graph::StopSignal`, `graph::StopSignal::new`, `graph::StopSignal::raise`, `graph::StopSignal::is_raised`, `graph::View::with_stop`, `graph::View::is_stopped` |
@@ -354,6 +396,7 @@ with.
 | Put, change and delete a record | `graph::Batch::put_record`, `graph::Expect`, `graph::Batch::change_record`, `graph::Batch::delete_record`, `graph::WriteOutcome` |
 | Put and delete a link, and whether a link would be refused as a paired copy | `graph::Batch::put_link`, `graph::Batch::delete_link`, `graph::Batch::paired_link_refusal` |
 | Mark a point and go back to it | `graph::Batch::mark`, `graph::Mark`, `graph::Batch::go_back` |
+| Mark a record as having answered (section 3 and rule 9; added 2026-12-17) | `graph::Batch::mark_answered` |
 | Commit and discard | `graph::Batch::commit`, `graph::Receipt`, `graph::Batch::discard` |
 | The view the batch writes over, the records it named, and setting the design's name | `graph::Batch::view_before_writes`, `graph::Batch::records_named`, `graph::Batch::set_name` |
 | An import batch only (section 4, rules 6, 7 and 13): an imported record and link with the times they bring, the design's id taken from the file, and what the import met | `graph::Batch::put_imported_record`, `graph::Batch::put_imported_link`, `graph::ImportedTimes`, `graph::ImportWrite`, `graph::Batch::set_id`, `graph::Batch::import_report`, `graph::ImportReport`, `graph::ImportFault` |
@@ -376,6 +419,7 @@ graph::Batch::discard(self)
 graph::Batch::go_back(&mut self, mark: &Mark)
 graph::Batch::import_report(&self) -> &ImportReport
 graph::Batch::mark(&self) -> Mark
+graph::Batch::mark_answered(&mut self, record_type: &str, id: &str) -> Result<(), GraphError>
 graph::Batch::paired_link_refusal(&self, link_type: &str, from: &str, to: &str) -> Result<Option<GraphError>, GraphError>
 graph::Batch::put_imported_link(&mut self, link_type: &str, from_type: &str, from: &str, to_type: &str, to: &str, properties: Properties) -> Result<ImportWrite, GraphError>
 graph::Batch::put_imported_record(&mut self, record_type: &str, id: &str, properties: Properties, times: Option<ImportedTimes>) -> Result<ImportWrite, GraphError>
