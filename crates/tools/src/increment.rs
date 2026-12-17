@@ -3,19 +3,24 @@
 //! interface 7, section 3; detailed design 11, "An addition on every write").
 //!
 //! It is not a handler. `callpath` may not use `checks`, where the readings of the open increments and of delivery
-//! are, so its stage asks the one function here, [`after_a_write`], after a write's commit. Handed a read view, what
-//! the write changed, what the call sent for `working_on` and what the session holds for this design, it asks
-//! `checks` which increment is current and which open increments the write touched, moves the session's count of
-//! writes outside the increments, and answers the field and what the session holds from now on. The field's shape
-//! and every sentence in it are here, each once. Nothing is kept here between calls and nothing is written: what
-//! lasts between calls is the session's, kept by `callpath`.
+//! are, so its stage asks the one function here, [`after_a_write`], after a write's commit. Handed a read view, the
+//! name of the tool called, what the write changed, what the call sent for `working_on` and what the session holds
+//! for this design, it asks `checks` which increment is current and which open increments the write touched, moves
+//! the session's count of writes outside the increments, and answers the field and what the session holds from now
+//! on. The field's shape and every sentence in it are here, each once. Nothing is kept here between calls and
+//! nothing is written: what lasts between calls is the session's, kept by `callpath`.
+//!
+//! On the reply of the tool that records a change, the field also names every open increment the change touches, or
+//! says in one line that it is in none (interface 10, section 11, "A recorded change"). They are made from the same
+//! reading, and a change event is read with the records it is drawn CHANGED to, so a change sent again with none of
+//! what it changed is read as the change it is.
 //!
 //! reflow2 0.105.0 has none of this. No write is refused for it, and on a design with no open increment the field
 //! is absent, so such a design's replies are what they were.
 
 use std::collections::BTreeSet;
 
-use checks::reports::increment::{Current, NotOpen, current, touched};
+use checks::reports::increment::{Current, NotOpen, Open, current, touched};
 use graph::{Change, ChangeList, Reader};
 use schema::names;
 use serde_json::{Map, Value, json};
@@ -28,6 +33,12 @@ pub const FIELD: &str = "increment";
 
 /// How many writes in a row that touched no open increment are asked about, once.
 const ASKED_AFTER: u8 = 3;
+
+/// The tool that records a change: its reply's field also names the open increments the change touches.
+const RECORDS_A_CHANGE: &str = "add_change_event";
+
+/// The one line that says a recorded change is in no open increment. It gives no advice and names no tool.
+const CHANGE_IN_NONE: &str = "This change is in no open increment.";
 
 /// What a call sent for `working_on`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -97,16 +108,17 @@ enum Did {
 }
 
 /// What the reply of a write says about the increment, and what the session holds from now on. `view` is the design
-/// after the write's commit; `held` is what the session held before the call. The first answer is the reply's
-/// `increment`, or nothing on a design with no open increment and nothing to say of what was sent. When the reading
-/// fails, the write stands: the field says so and the session is left as it was.
+/// after the write's commit; `tool` is the name of the tool called; `held` is what the session held before the call.
+/// The first answer is the reply's `increment`, or nothing on a design with no open increment and nothing to say of
+/// what was sent. When the reading fails, the write stands: the field says so and the session is left as it was.
 pub fn after_a_write(
     view: &dyn Reader,
+    tool: &str,
     wrote: &Wrote,
     said: &Said,
     held: &Held,
 ) -> (Option<Map<String, Value>>, Held) {
-    match read_after(view, wrote, said, held) {
+    match read_after(view, tool, wrote, said, held) {
         Ok(answer) => answer,
         Err(failure) => {
             let mut field = Map::new();
@@ -119,6 +131,7 @@ pub fn after_a_write(
 
 fn read_after(
     view: &dyn Reader,
+    tool: &str,
     wrote: &Wrote,
     said: &Said,
     held: &Held,
@@ -142,10 +155,13 @@ fn read_after(
         Wrote::NotRead => Did::NotRead,
         Wrote::Changes(list) if list.is_empty() => Did::Nothing,
         Wrote::Changes(list) if list.entries.len() > graph::LIST_LIMIT => Did::NotRead,
-        Wrote::Changes(list) => Did::Changed {
-            touched: touched(view, &ids_named(list), &now.open)?,
-            an_epoch: list.entries.iter().any(is_an_epochs_record),
-        },
+        Wrote::Changes(list) => {
+            let (ids, events) = ids_named(list);
+            Did::Changed {
+                touched: touched(view, &ids, &events, &now.open)?,
+                an_epoch: list.entries.iter().any(is_an_epochs_record),
+            }
+        }
     };
 
     let mut field = Map::new();
@@ -181,6 +197,20 @@ fn read_after(
             .collect();
         if !others.is_empty() {
             field.insert("also_touched".into(), json!(others));
+        }
+        // A recorded change: every open increment it touches, the current one included, or the one line. Only when
+        // the write changed something that was read: a call that changed nothing says nothing of the change.
+        if tool == RECORDS_A_CHANGE {
+            let touches: Vec<Value> = now
+                .open
+                .iter()
+                .filter(|open| touched.contains(&open.epoch_id))
+                .map(named)
+                .collect();
+            if touches.is_empty() {
+                field.insert("change_in_none".into(), CHANGE_IN_NONE.into());
+            }
+            field.insert("change_touches".into(), touches.into());
         }
     }
 
@@ -229,25 +259,60 @@ fn said_from_now_on(now: &Current, sent: Option<&str>, before: Option<&str>) -> 
     }
 }
 
-/// Every id a list of changes names: each record entry's id and both ends of each link entry.
-fn ids_named(list: &ChangeList) -> BTreeSet<String> {
-    let mut ids = BTreeSet::new();
+/// One open increment as a recorded change's list names it: its id and its name, cut as the field's own `name` is.
+fn named(open: &Open) -> Value {
+    let mut entry = Map::new();
+    entry.insert("epoch_id".into(), open.epoch_id.as_str().into());
+    entry.insert("name".into(), open.name.as_str().into());
+    if open.name_cut {
+        entry.insert("name_cut".into(), true.into());
+    }
+    Value::Object(entry)
+}
+
+/// Every id a list of changes names: each record entry's id and both ends of each link entry. With them, those of
+/// the ids that are change events, told from the list alone: the id of each ChangeEvent record entry created or
+/// changed, and the `from` end of each CHANGED link entry created or changed. `checks` reads each of those with the
+/// records it is drawn CHANGED to.
+fn ids_named(list: &ChangeList) -> (BTreeSet<String>, BTreeSet<String>) {
+    let (mut ids, mut events) = (BTreeSet::new(), BTreeSet::new());
     for entry in &list.entries {
         match entry {
-            Change::RecordCreated { id, .. }
-            | Change::RecordChanged { id, .. }
-            | Change::RecordDeleted { id, .. } => {
+            Change::RecordCreated { record_type, id }
+            | Change::RecordChanged {
+                record_type, id, ..
+            } => {
+                if record_type == names::record::CHANGE_EVENT {
+                    events.insert(id.clone());
+                }
                 ids.insert(id.clone());
             }
-            Change::LinkCreated { from, to, .. }
-            | Change::LinkChanged { from, to, .. }
-            | Change::LinkDeleted { from, to, .. } => {
+            Change::RecordDeleted { id, .. } => {
+                ids.insert(id.clone());
+            }
+            Change::LinkCreated {
+                link_type,
+                from,
+                to,
+            }
+            | Change::LinkChanged {
+                link_type,
+                from,
+                to,
+            } => {
+                if link_type == names::link::CHANGED {
+                    events.insert(from.clone());
+                }
+                ids.insert(from.clone());
+                ids.insert(to.clone());
+            }
+            Change::LinkDeleted { from, to, .. } => {
                 ids.insert(from.clone());
                 ids.insert(to.clone());
             }
         }
     }
-    ids
+    (ids, events)
 }
 
 /// Whether the entry is a DesignEpoch record created, changed or deleted: an increment planned, closed, reopened,

@@ -132,7 +132,7 @@ Interface 7, section 4, in order. On a design that is not a hub, "each design" b
 | 9 | Hints | From the hints the handler returned as data, at most three, by `tools`' ranks as reflow2 chooses them, in a block of at most 600 characters at the end of the reply, their names in the notes under reflow2's name for them. None on a list, a refusal, or a reply already over its size. Then the table records what was offered and what this call acted on |
 | 10 | Hold the reply to its size | The size is `budget_chars`, or 30,000 characters, as in reflow2. A handler holds its own reply to it (detailed design 11); this stage keeps the block from pushing it over. Through a hub, see below |
 
-| 12 | The increment a write was for | A write that replied, after stage 8 and before stage 9. `tools` is asked what the reply says about the increment, with what the commit changed and what the session holds; the field `increment` is put on the reply. flo2-core's own, set out below (added 2026-12-16) |
+| 12 | The increment a write was for | A write that replied, after stage 8 and before stage 9. `tools` is asked what the reply says about the increment, with the tool's name, what the commit changed and what the session holds; the field `increment` is put on the reply. flo2-core's own, set out below (added 2026-12-16) |
 
 reflow2's stage 11, a line about the call in a usage file, is not carried (decided 2026-12-03).
 
@@ -213,12 +213,14 @@ words of a hint are. No "may use" list changes, and `kinds` has no part in it.
 | Stage 2 | what the call sent for `working_on`: nothing (left out, or null), an id (spaces around it taken off), or "clear" (empty, or spaces only). It is taken out of the arguments by its name after `tools` has checked them, as `echo` is, so it reaches neither stage 3 nor the handler. One more take from the map; no pass over the arguments is added (interface 7, rule 11) |
 | Stage 7 | what the write changed: the list of changes in the receipt of its commit (interface 5), which `callpath` dropped until now; or "nothing", for a commit that held no change, a check-only call and every discard; or "not read", for `import_graph`, whose commit is `exchange`'s, and for a list of more than 10,000 entries |
 | The session | what it holds for this design (below), read at the start of the stage and written at its end |
+| Stage 1 | the name of the tool the call ran (since 2026-12-16, with the fourth step of the increment): `tools` puts two members more in the field on `add_change_event`'s reply ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "A recorded change"). The stage hands the name on and reads nothing from it |
 
 **What it does, in order.**
 
 1. It takes a read view of the design, after the commit. With other sessions writing at the same moment the view
    may already hold a later commit than the call's own; the reading is of the design as it then stands.
-2. It asks `tools` with the view, what the write changed, what the call sent and what the session holds.
+2. It asks `tools` with the view, the tool's name, what the write changed, what the call sent and what the
+   session holds.
 3. It is answered the field, or nothing, and what the session holds from now on. It puts the field on the reply
    under `increment` and keeps what the session holds.
 
@@ -237,13 +239,15 @@ writer wait. A write on a design with k open increments reads, outside its handl
 | The session said an increment that is among the k | nothing more: it is current as said |
 | Otherwise, with k above 0 | for the line, when k is above 1: the time each of the k was made (one read each), and one ask for the PRECEDES links out of each epoch a chain of them reaches from an open increment, each epoch once ([detailed design 7](07-checks.md), "The current increment, and what a write touched"). Then, for each increment in the line up to and including the first that has unfinished work: one ask for the schedule links into it, one lookup of each scheduled item's type, and `checks`' reading of delivery for its items one by one, stopping at the first that is unfinished. An increment before the current one in the line is read whole, since every item of it has to be found delivered or withdrawn |
 | The write changed something, k is above 0, and the list was read | an open increment the list names by its own id is touched with no read. Then, for each id the list names (each record entry's id, both ends of each link entry, each id once), until every one of the k is touched: four narrow asks for the links out of it, of the types SCHEDULED_FOR, REALIZES, VERIFIES and SATISFIES. For each record it realizes or verifies: two more, for that record's SCHEDULED_FOR and SATISFIES links. For each requirement reached by a SATISFIES link: one more, for its SCHEDULED_FOR links. Whether an increment found this way is open is read from the k already in hand. With one open increment the reading stops at the first id that touches it |
+| The same, and the list names a change event: a ChangeEvent record created or changed, or a CHANGED link created or changed (since 2026-12-16, step 4) | before the ids are read, unless every one of the k is already touched by its own record: one narrow ask for each such event, for the CHANGED links out of it. Each record one ends at that is not among the ids already is then read as an id is, with the asks of the row above. On the call that first records a change they are all among the ids, so the cost is the one ask; on a revise of a change event it is that ask and the reading of each record the change is drawn to |
 
 So the reads grow with the number of open increments, with the epochs their PRECEDES links lead to, with what is
-scheduled for those up to the current one, and with what the write itself named, and never with the size of the
-design. The usual design, with a handful of open increments and the current one first or second in the line, reads
-a few tens of stored items for a write of one record. The longest reading is a design that keeps many open
-increments whose work is all delivered ahead of the current one: each is read whole on every write, until it is
-marked arrived or closed, which `loop_status` already asks for by listing it as done and not closed.
+scheduled for those up to the current one, with what the write itself named, and for a write that names a change
+event with the records that change is drawn to, and never with the size of the design. The usual design, with a
+handful of open increments and the current one first or second in the line, reads a few tens of stored items for a
+write of one record. The longest reading is a design that keeps many open increments whose work is all delivered
+ahead of the current one: each is read whole on every write, until it is marked arrived or closed, which
+`loop_status` already asks for by listing it as done and not closed.
 
 **One read the stage takes over from the next call** (found while building, 2026-12-16). A view finds once for
 each of the store's key spaces whether it holds nothing there, at one key read, and every view of the same commit
@@ -424,6 +428,23 @@ in `host`'s tests, which go through the call path:
 - the six timed tools are timed with the stage in the path, on a design that holds an open increment the record
   written to is scheduled for, against the limits of [the checks](../checks.md), section 5 (`tool_timing.rs`);
   each of the two writes must say its increment for its time to count.
+
+For what the fourth step of the same increment added, a recorded change, built on 2026-12-16:
+
+- over the script that calls every served tool that writes, on a design with an open increment, the reply of
+  `add_change_event` holds `change_touches` and, for a change in no open increment, the one line, and no other
+  tool's reply holds either member (`the_current_increment.rs`);
+- nothing is stored for what the stage says, so no report can count it: a change inside the open increment, one
+  outside every open increment and a revise of each are recorded on two designs alike, through the call path
+  and through the call path with stage 12 left out. `loop_status` then answers the same on both, byte for byte
+  but for the time the call took, `clean` with the rest, and the two exports are the same bytes
+  (`the_current_increment.rs`). On the design with the stage, the revise that sends only a `rationale` is
+  answered `touched` true and names the increment;
+- what the one ask more costs, measured the same day in `reads_do_not_grow.rs` at 1,000 and at 10,000 records:
+  `add_change_event`, which draws two CHANGED links there, reads 46 stored items where it read 43;
+  `snapshot_before_change` 39 where it read 36; `set_artifact_checksums` 35 where it read 33. These are the
+  calls of that test that write a change event or one of its CHANGED links. The most read outside a handler is
+  still 40, by `replace_text`, and the bound of 48 stands.
 
 As built on 2026-12-16: stage 12 is a function of `stages.rs` and can be left out as stages 3 and 8 can
 (`StepFour::Increment`); the memory is `session::Increments`, which `host` makes once for a connection and hands

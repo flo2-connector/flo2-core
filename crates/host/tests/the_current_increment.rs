@@ -13,6 +13,11 @@
 //! asks no hub yet (interface 7, stage 1), so a hub with two designs is held here as one connection's memory on
 //! two open designs. The field itself, its sentences and the count are held in
 //! `crates/tools/tests/increment_on_writes.rs`.
+//!
+//! The increment's fourth step put two members more in the field, on `add_change_event`'s reply only. The script
+//! holds that no other tool's reply has either. And one run of recorded changes on two designs alike, with the stage
+//! and with it left out, holds that nothing is stored for them: `loop_status` answers the same on both, and the two
+//! exports are the same.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -742,7 +747,29 @@ fn on_a_design_with_an_open_increment_every_writes_reply_is_the_reply_before_and
             json!(false)
         };
         assert_eq!(said["touched"], touched, "{tool}: {said}");
+        // What a recorded change touches is said on `add_change_event`'s reply and on no other tool's. The
+        // script's change names a requirement and a file that are in no open increment.
+        let members = (
+            said.get("change_touches").cloned(),
+            said.get("change_in_none").cloned(),
+        );
+        if *tool == "add_change_event" {
+            assert_eq!(
+                members,
+                (Some(json!([])), Some(json!(CHANGE_IN_NONE))),
+                "{tool}: {said}"
+            );
+        } else {
+            assert_eq!(members, (None, None), "{tool}: {said}");
+        }
     }
+    assert_eq!(
+        ran.fields
+            .iter()
+            .filter(|(tool, _)| *tool == "add_change_event")
+            .count(),
+        1
+    );
     // Where the script is asked: on the third write in a row outside every open increment, each time the count
     // has been back at none. The import is not read (none); `add_epoch` and `plan_epoch` change an epoch's record
     // (none), and so do two writes that make an epoch of their own: `genesis`, its baseline, and the first write
@@ -768,6 +795,166 @@ fn on_a_design_with_an_open_increment_every_writes_reply_is_the_reply_before_and
             .any(|(tool, said)| *tool == "plan_epoch"
                 && said["also_touched"] == json!(["epoch:two"]))
     );
+}
+
+// =================================================================================================================
+// A recorded change is stored nowhere
+// =================================================================================================================
+
+/// The one line `add_change_event`'s reply holds for a change in no open increment.
+const CHANGE_IN_NONE: &str = "This change is in no open increment.";
+
+/// Where two values differ, as paths, the first few.
+fn differences(ours: &Value, theirs: &Value, at: &str, found: &mut Vec<String>) {
+    if found.len() >= 8 || ours == theirs {
+        return;
+    }
+    match (ours, theirs) {
+        (Value::Object(a), Value::Object(b)) => {
+            let keys: BTreeSet<&String> = a.keys().chain(b.keys()).collect();
+            for key in keys {
+                differences(
+                    a.get(key).unwrap_or(&Value::Null),
+                    b.get(key).unwrap_or(&Value::Null),
+                    &format!("{at}/{key}"),
+                    found,
+                );
+            }
+        }
+        (Value::Array(a), Value::Array(b)) if a.len() == b.len() => {
+            for (n, (a, b)) in a.iter().zip(b).enumerate() {
+                differences(a, b, &format!("{at}/{n}"), found);
+            }
+        }
+        _ => found.push(format!("{at}: {ours} and {theirs}")),
+    }
+}
+
+/// `loop_status`' reply as the client is sent it, less the one number that is the time the call took.
+fn loop_status(program: &Program, design: &OpenDesign) -> Value {
+    let answered = call(
+        program,
+        design,
+        "loop_status",
+        json!({}),
+        &CallFacts::nobody_named(),
+    );
+    assert!(!refused(&answered), "{}", bytes(&answered));
+    let mut sent = serde_json::to_value(answered.unwrap()).unwrap();
+    let took = sent["structuredContent"]["time_budget"]
+        .as_object_mut()
+        .expect("loop_status says the time it was given")
+        .remove("elapsed_ms");
+    assert!(took.is_some_and(|ms| ms.is_u64()));
+    sent
+}
+
+/// "Never counted against clean" (interface 10, section 11, "A recorded change"): nothing is stored for what the
+/// stage says, so no report can count it. One run of recorded changes, a change inside the open increment, one
+/// outside every open increment and a revise of each, is made on two designs alike, through the call path and
+/// through the call path with stage 12 left out. `loop_status` then answers the same on both, byte for byte, and
+/// the two exports are the same bytes.
+#[test]
+fn what_is_said_of_a_recorded_change_is_stored_nowhere_so_loop_status_and_the_export_are_the_same()
+{
+    let whole = Program::new(callpath::VERSION).expect("the call path");
+    let without =
+        Program::leaving_out(callpath::VERSION, &[StepFour::Increment]).expect("the call path");
+    let (with_stage, bare) = (
+        design_of(&whole, document(true)),
+        design_of(&without, document(true)),
+    );
+    let at_the_start = loop_status(&whole, &with_stage);
+    assert_eq!(at_the_start, loop_status(&without, &bare));
+    let (ours, theirs) = (Increments::default(), Increments::default());
+    let open = json!([{"epoch_id": "epoch:open", "name": "The open increment"}]);
+    // Each call, whether it touches the open increment, and the two members its reply holds.
+    let changes = [
+        (
+            json!({"id": "chg:inside", "name": "Requirement forty is tightened",
+                   "change_type": "requirement_creep", "detected_at": "2026-12-16",
+                   "affected": [{"node_id": "req:00040"}]}),
+            true,
+            (Some(open.clone()), None),
+        ),
+        (
+            json!({"id": "chg:outside", "name": "Requirement ten is reworded",
+                   "change_type": "documentation", "detected_at": "2026-12-16",
+                   "affected": [{"node_id": "req:00010"}]}),
+            false,
+            (Some(json!([])), Some(json!(CHANGE_IN_NONE))),
+        ),
+        // A revise of each: the call sends none of what the change changed.
+        (
+            json!({"id": "chg:inside", "rationale": "Two seconds was too long for the smallest pump."}),
+            true,
+            (Some(open.clone()), None),
+        ),
+        (
+            json!({"id": "chg:outside", "summary": "Its statement names the pump by its part number."}),
+            false,
+            (Some(json!([])), Some(json!(CHANGE_IN_NONE))),
+        ),
+    ];
+    for (at, (a, touched, members)) in changes.into_iter().enumerate() {
+        let with = call(
+            &whole,
+            &with_stage,
+            "add_change_event",
+            a.clone(),
+            &facts(&ours),
+        );
+        let left_out = call(&without, &bare, "add_change_event", a, &facts(&theirs));
+        // Never a refusal: the change is recorded as sent, whatever it touches.
+        let said = increment(&with);
+        assert_eq!(said["touched"], touched, "call {at}: {said}");
+        assert_eq!(
+            (
+                said.get("change_touches").cloned(),
+                said.get("change_in_none").cloned()
+            ),
+            members,
+            "call {at}: {said}"
+        );
+        assert!(said.get("ask").is_none(), "call {at}: {said}");
+        let mut replied = data(&with);
+        replied.as_object_mut().unwrap().remove(&field());
+        assert_eq!(replied, data(&left_out), "call {at}");
+    }
+    // `loop_status` answers the same on both, `clean` with the rest, and it is the design after the changes that
+    // is read: the answer is not the one at the start.
+    let (ours, theirs) = (
+        loop_status(&whole, &with_stage),
+        loop_status(&without, &bare),
+    );
+    let mut found = Vec::new();
+    differences(&ours, &theirs, "", &mut found);
+    assert!(found.is_empty(), "{found:#?}");
+    assert_eq!(ours.to_string(), theirs.to_string());
+    assert!(ours["structuredContent"]["clean"].is_boolean());
+    assert_eq!(
+        ours["structuredContent"]["clean"],
+        theirs["structuredContent"]["clean"]
+    );
+    assert_ne!(ours, at_the_start, "the recorded changes are read");
+    // The two designs are the same design: nothing of what the stage said is in either.
+    let export = |program: &Program, design: &OpenDesign| {
+        let exported = call(
+            program,
+            design,
+            "export_graph",
+            json!({}),
+            &CallFacts::nobody_named(),
+        );
+        assert!(!refused(&exported));
+        bytes(&exported)
+    };
+    let (ours, theirs) = (export(&whole, &with_stage), export(&without, &bare));
+    assert_eq!(ours, theirs);
+    assert!(ours.contains("chg:outside") && ours.contains("chg:inside"));
+    for said in ["change_touches", "change_in_none", CHANGE_IN_NONE] {
+        assert!(!ours.contains(said), "{said}");
+    }
 }
 
 // =================================================================================================================

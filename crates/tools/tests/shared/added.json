@@ -10,7 +10,7 @@
   "on_every_write": [
     {
       "field": "increment",
-      "why": "Which open increment is current, whether this write touched it, which other open increments it touched, and after three writes in a row that touched no open increment the one question what to do. Added on 2026-12-16 with the argument `working_on` (increment \"increments have teeth\", step 3). It is on the reply of every tool that writes, on a design that holds an open increment; a read's reply and a refusal never hold it."
+      "why": "Which open increment is current, whether this write touched it, which other open increments it touched, and after three writes in a row that touched no open increment the one question what to do. Added on 2026-12-16 with the argument `working_on` (increment \"increments have teeth\", step 3). It is on the reply of every tool that writes, on a design that holds an open increment; a read's reply and a refusal never hold it. Since the increment's step 4 (2026-12-16) it holds two members more on `add_change_event`'s reply, `change_touches` and `change_in_none`: every open increment the recorded change touches, or one line saying it is in none. They are inside this field, so they have no row of their own."
     }
   ]
 }
