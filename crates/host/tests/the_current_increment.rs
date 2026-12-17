@@ -18,6 +18,13 @@
 //! holds that no other tool's reply has either. And one run of recorded changes on two designs alike, with the stage
 //! and with it left out, holds that nothing is stored for them: `loop_status` answers the same on both, and the two
 //! exports are the same.
+//!
+//! The increment's eighth step put one member more in the field: the functions a write left built with no
+//! requirement behind them, and one line. A second script, of the writes that can leave a function so, is run the
+//! same two ways on a design with an open increment and on one with none. No write is refused; with an increment
+//! open each reply is the reply with the stage left out and the one field more, and with none it is the same
+//! bytes; `detect_gaps` answers the same on both designs and keeps listing each function; and the two exports are
+//! the same.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -955,6 +962,281 @@ fn what_is_said_of_a_recorded_change_is_stored_nowhere_so_loop_status_and_the_ex
     for said in ["change_touches", "change_in_none", CHANGE_IN_NONE] {
         assert!(!ours.contains(said), "{said}");
     }
+}
+
+// =================================================================================================================
+// A function built with no requirement is named, and the write is never refused
+// =================================================================================================================
+
+/// The member of the field that names the functions a write left built with no requirement behind them.
+const BUILT_WITH_NONE: &str = "built_with_no_requirement";
+
+/// The writes that can leave a function built with no requirement behind it, one after another on one design:
+/// each a tool, its arguments, and the functions its reply names on a design with an open increment. Every served
+/// tool that can mark a function built in a write whose changes are read is here, and so is each way a
+/// requirement goes from behind a built function.
+fn the_writes_about_functions() -> Vec<(&'static str, Value, Vec<&'static str>)> {
+    vec![
+        // Made built, with no requirement named.
+        (
+            "add_capability",
+            json!({"id": "cap:a-kiln-fires", "name": "A kiln fires",
+                   "description": "Brings the kiln to one thousand degrees within three hours of lighting.",
+                   "status": "realized"}),
+            vec!["cap:a-kiln-fires"],
+        ),
+        // Marked built with a requirement behind it; the requirement taken out; and marked built again.
+        (
+            "set_capability_status",
+            json!({"capability_id": "cap:00002", "status": "realized"}),
+            vec![],
+        ),
+        (
+            "delete_edge",
+            json!({"edge_type": "SATISFIES", "from_id": "cap:00002", "to_id": "req:00002"}),
+            vec!["cap:00002"],
+        ),
+        (
+            "set_capability_status",
+            json!({"capability_id": "cap:00002", "status": "verified"}),
+            vec!["cap:00002"],
+        ),
+        // The generic writes.
+        (
+            "create_node",
+            json!({"node_type": "Capability", "id": "cap:ink-is-dried",
+                   "props": {"name": "Ink is dried", "description": "Dries printed ink in ten seconds.",
+                             "status": "realized"}}),
+            vec!["cap:ink-is-dried"],
+        ),
+        (
+            "create_nodes",
+            json!({"nodes": [
+                {"node_type": "Capability", "id": "cap:wool-is-spun",
+                 "props": {"name": "Wool is spun", "description": "Spins a kilogram of fleece in a day.",
+                           "status": "verified"}},
+                {"node_type": "Capability", "id": "cap:tea-is-steeped",
+                 "props": {"name": "Tea is steeped", "description": "Steeps black tea for four minutes.",
+                           "status": "realized"}}]}),
+            vec!["cap:tea-is-steeped", "cap:wool-is-spun"],
+        ),
+        // The text edit on `status`, of a function that is under way and has lost its requirement.
+        (
+            "set_capability_status",
+            json!({"capability_id": "cap:00003", "status": "in_progress"}),
+            vec![],
+        ),
+        (
+            "delete_edge",
+            json!({"edge_type": "SATISFIES", "from_id": "cap:00003", "to_id": "req:00003"}),
+            vec![],
+        ),
+        (
+            "replace_text",
+            json!({"node_id": "cap:00003", "field": "status", "old": "in_progress", "new": "realized"}),
+            vec!["cap:00003"],
+        ),
+        // The requirement deleted from behind a built function.
+        (
+            "set_capability_status",
+            json!({"capability_id": "cap:00005", "status": "realized"}),
+            vec![],
+        ),
+        (
+            "delete_node",
+            json!({"node_type": "Requirement", "id": "req:00005"}),
+            vec!["cap:00005"],
+        ),
+        // A built function replaced: its link moves to the function that takes its place.
+        (
+            "set_capability_status",
+            json!({"capability_id": "cap:00006", "status": "realized"}),
+            vec![],
+        ),
+        (
+            "add_capability",
+            json!({"id": "cap:a-kiln-is-banked", "name": "A kiln is banked",
+                   "description": "Banks the kiln overnight so that it lights quickly in the morning.",
+                   "replaces": ["cap:00006"]}),
+            vec!["cap:00006"],
+        ),
+    ]
+}
+
+/// The functions `detect_gaps` lists as `unmotivated_capability` around `seed`, by id.
+fn listed_as_unmotivated(program: &Program, design: &OpenDesign, seed: &str) -> BTreeSet<String> {
+    fn walk(v: &Value, found: &mut BTreeSet<String>) {
+        match v {
+            Value::Object(o) => {
+                if o.get("gap_source").and_then(Value::as_str) == Some("unmotivated_capability") {
+                    let about = o.get("affected_ids").and_then(Value::as_array);
+                    for id in about.into_iter().flatten().filter_map(Value::as_str) {
+                        found.insert(id.to_string());
+                    }
+                }
+                for inner in o.values() {
+                    walk(inner, found);
+                }
+            }
+            Value::Array(items) => {
+                for inner in items {
+                    walk(inner, found);
+                }
+            }
+            _ => {}
+        }
+    }
+    let answered = call(
+        program,
+        design,
+        "detect_gaps",
+        json!({"scope": seed, "depth": 1, "budget_chars": 1_000_000}),
+        &CallFacts::nobody_named(),
+    );
+    let mut found = BTreeSet::new();
+    walk(&data(&answered), &mut found);
+    found
+}
+
+/// Run [`the_writes_about_functions`] on two designs alike, through the call path and through the call path with
+/// stage 12 left out, each as one session. Answers every function a reply named.
+///
+/// No write is refused, with the stage or without it. On a design with an open increment each reply is the reply
+/// with the stage left out and the one field more, and the field names the functions the script says. On a design
+/// with none each reply is byte for byte the reply with the stage left out. Either way nothing is stored for what
+/// was said: `detect_gaps` answers the same on both designs and the two exports are the same bytes; and the gap
+/// keeps listing each function, whether a reply named it or not.
+fn run_the_writes_about_functions(open: bool) -> BTreeSet<&'static str> {
+    let whole = Program::new(callpath::VERSION).expect("the call path");
+    let without =
+        Program::leaving_out(callpath::VERSION, &[StepFour::Increment]).expect("the call path");
+    let (with_stage, bare) = (
+        design_of(&whole, document(open)),
+        design_of(&without, document(open)),
+    );
+    let (ours, theirs) = (Increments::default(), Increments::default());
+    let field = field();
+    let mut named = BTreeSet::new();
+    let mut left_so = BTreeSet::new();
+    for (at, (tool, a, names)) in the_writes_about_functions().into_iter().enumerate() {
+        let with = call(&whole, &with_stage, tool, a.clone(), &facts(&ours));
+        let left_out = call(&without, &bare, tool, a, &facts(&theirs));
+        // Never a refusal: the write is made as sent, whatever it leaves.
+        assert!(
+            !refused(&left_out),
+            "call {at}, {tool}: {}",
+            bytes(&left_out)
+        );
+        assert!(!refused(&with), "call {at}, {tool}: {}", bytes(&with));
+        left_so.extend(names.iter().copied());
+        if !open {
+            // The owner's rule: byte for byte the reply it was before the stage.
+            assert_eq!(bytes(&with), bytes(&left_out), "call {at}, {tool}");
+            assert!(data(&with).get(&field).is_none(), "call {at}, {tool}");
+            continue;
+        }
+        let said = increment(&with);
+        let shown: Vec<&str> = said[BUILT_WITH_NONE]["items"]
+            .as_array()
+            .map(|items| {
+                items
+                    .iter()
+                    .filter_map(|item| item["item_id"].as_str())
+                    .collect()
+            })
+            .unwrap_or_default();
+        assert_eq!(shown, names, "call {at}, {tool}: {said}");
+        assert_eq!(
+            said.get(BUILT_WITH_NONE).is_some(),
+            !names.is_empty(),
+            "call {at}, {tool}: {said}"
+        );
+        if !names.is_empty() {
+            assert_eq!(
+                said[BUILT_WITH_NONE]["count"],
+                names.len(),
+                "call {at}, {tool}: {said}"
+            );
+            assert!(
+                said[BUILT_WITH_NONE]["line"]
+                    .as_str()
+                    .is_some_and(|line| line.ends_with("The write was made as sent.")),
+                "call {at}, {tool}: {said}"
+            );
+        }
+        // No call here touches the open increment's one step.
+        assert_eq!(said["touched"], false, "call {at}, {tool}: {said}");
+        // The reply is the reply with the stage left out and the one field more.
+        let mut replied = data(&with);
+        let removed = replied.as_object_mut().unwrap().remove(&field);
+        assert!(removed.is_some(), "call {at}, {tool}");
+        assert_eq!(replied, data(&left_out), "call {at}, {tool}");
+        let mut as_sent = serde_json::to_value(with.as_ref().unwrap()).unwrap();
+        as_sent["structuredContent"] = replied;
+        assert_eq!(
+            as_sent.to_string(),
+            serde_json::to_value(left_out.as_ref().unwrap())
+                .unwrap()
+                .to_string(),
+            "call {at}, {tool}: nothing but the field differs"
+        );
+        named.extend(names);
+    }
+    // The gap keeps listing each one, on both designs, whatever a reply said of it.
+    for function in &left_so {
+        for (program, design) in [(&whole, &with_stage), (&without, &bare)] {
+            assert!(
+                listed_as_unmotivated(program, design, function).contains(*function),
+                "`detect_gaps` lists {function}"
+            );
+        }
+    }
+    // Nothing is stored for what was said: `detect_gaps` answers the same on both designs, and the two designs
+    // export the same bytes.
+    let asked = |program: &Program, design: &OpenDesign, tool: &str, a: Value| {
+        let answered = call(program, design, tool, a, &CallFacts::nobody_named());
+        assert!(!refused(&answered), "{tool}: {}", bytes(&answered));
+        bytes(&answered)
+    };
+    let every_gap = json!({"budget_chars": 1_000_000});
+    assert_eq!(
+        asked(&whole, &with_stage, "detect_gaps", every_gap.clone()),
+        asked(&without, &bare, "detect_gaps", every_gap)
+    );
+    let (ours, theirs) = (
+        asked(&whole, &with_stage, "export_graph", json!({})),
+        asked(&without, &bare, "export_graph", json!({})),
+    );
+    assert_eq!(ours, theirs);
+    assert!(ours.contains("cap:a-kiln-fires") && ours.contains("cap:a-kiln-is-banked"));
+    for said in [BUILT_WITH_NONE, "Built, with no requirement behind it"] {
+        assert!(!ours.contains(said), "{said}");
+    }
+    named
+}
+
+#[test]
+fn a_function_built_with_no_requirement_is_named_and_the_write_is_never_refused() {
+    let named = run_the_writes_about_functions(true);
+    assert_eq!(
+        named.into_iter().collect::<Vec<_>>(),
+        [
+            "cap:00002",
+            "cap:00003",
+            "cap:00005",
+            "cap:00006",
+            "cap:a-kiln-fires",
+            "cap:ink-is-dried",
+            "cap:tea-is-steeped",
+            "cap:wool-is-spun"
+        ]
+    );
+}
+
+#[test]
+fn on_a_design_with_no_open_increment_a_write_that_leaves_a_function_so_is_answered_byte_for_byte()
+{
+    assert!(run_the_writes_about_functions(false).is_empty());
 }
 
 // =================================================================================================================

@@ -30,6 +30,12 @@ named, and so learns whether the write touched an open increment
 nothing. It reads the one receipt of its own commit, after the commit, and asks nothing new of `graph`. The
 commit of an import is `exchange`'s, so no receipt of it reaches `callpath`, and an import's list is not read.
 
+Since 2026-12-17, with the eighth step of the same increment: the stage's reading also takes from the list which
+functions the write made or moved the `status` of, which links it deleted or drew, and which decisions and deferral
+markers it changed, that can leave a function with nothing behind it and nothing setting it aside, to say when the
+write left a function built with no requirement behind it (interface 10, section 11). For that it reads the names of
+the properties a record entry says changed. It is still not a consumer.
+
 ## 2. The list
 
 One list per commit. It holds:

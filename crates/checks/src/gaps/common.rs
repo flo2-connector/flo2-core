@@ -157,19 +157,10 @@ pub fn open_deferrals(view: &dyn Reader) -> Result<Vec<Deferral>, ChecksError> {
     let mut out = Vec::new();
     for n in view.records_of_type(names::record::TEMPORAL_FACT)? {
         let n = n?;
+        if !is_open_deferral(view, &n)? {
+            continue;
+        }
         let prop = |k: &str| trimmed(&n.properties, k).map(str::to_string);
-        if prop("fact_type").as_deref() != Some("deferred_derivation") || prop("valid_to").is_some()
-        {
-            continue;
-        }
-        if view
-            .links_in(&n.id, Some(names::link::INVALIDATES))?
-            .next()
-            .transpose()?
-            .is_some()
-        {
-            continue;
-        }
         out.push(Deferral {
             fact_id: n.id.clone(),
             subject_id: prop("subject_id").unwrap_or_default(),
@@ -181,6 +172,53 @@ pub fn open_deferrals(view: &dyn Reader) -> Result<Vec<Deferral>, ChecksError> {
     }
     out.sort_by(|a, b| a.since.cmp(&b.since).then(a.fact_id.cmp(&b.fact_id)));
     Ok(out)
+}
+
+/// Whether one TemporalFact is an open deferral marker: its `fact_type` reads `deferred_derivation`, it holds no
+/// `valid_to`, and no INVALIDATES link ends at it. The link is asked only of a fact the two properties leave open.
+/// What an open deferral is, said once: [`open_deferrals`] asks it of every fact, and [`under_open_deferral`] of
+/// the facts that name one record.
+pub fn is_open_deferral(view: &dyn Reader, fact: &Record) -> Result<bool, ChecksError> {
+    if trimmed(&fact.properties, "fact_type") != Some("deferred_derivation")
+        || trimmed(&fact.properties, "valid_to").is_some()
+    {
+        return Ok(false);
+    }
+    Ok(view
+        .links_in(&fact.id, Some(names::link::INVALIDATES))?
+        .next()
+        .transpose()?
+        .is_none())
+}
+
+/// The record a TemporalFact is about, read as a deferral's subject is read: its `subject_id` with the spaces
+/// around it taken off. None when there is no such fact, or it names nothing. One record read.
+pub fn subject_of(view: &dyn Reader, fact_id: &str) -> Result<Option<String>, ChecksError> {
+    Ok(view
+        .record(names::record::TEMPORAL_FACT, fact_id)?
+        .and_then(|fact| trimmed(&fact.properties, "subject_id").map(str::to_string)))
+}
+
+/// Whether one record is under an open deferral, asked of that record alone: one ask of the index for the
+/// TemporalFact records whose `subject_id` is its id, and [`is_open_deferral`] of each. It is what
+/// [`deferred_subjects`] answers for the record wherever a marker's `subject_id` is stored with no space around the
+/// id it names. A served write is refused unless the value is a record's id, so it stores one with spaces only
+/// where a record's own id is written with them; an import keeps any value and reports one that names no record.
+/// It reads no type through, so it can be asked after a write (interface 7, rule 10).
+///
+/// [`deferred_subjects`] holds each subject with the spaces around it taken off, and none that is empty. So an id
+/// that has a space at either end, or is empty, is never in that set, and is answered here without a read.
+pub fn under_open_deferral(view: &dyn Reader, id: &str) -> Result<bool, ChecksError> {
+    if id.is_empty() || id.trim() != id {
+        return Ok(false);
+    }
+    let named = Value::String(id.to_string());
+    for fact in view.records_by_property(names::record::TEMPORAL_FACT, "subject_id", &named)? {
+        if is_open_deferral(view, &fact?)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// The records under an open deferral, which the checks about intent leave alone (reflow2's

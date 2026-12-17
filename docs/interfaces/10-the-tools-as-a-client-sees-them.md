@@ -221,6 +221,7 @@ Section 9 says which the owner has settled so far.
 | `plan_epoch` takes an epoch's own fields and answers the epoch. The items an increment is to deliver are scheduled one call at a time afterwards, and what one needs first is drawn in further calls, or stays in prose | it also takes `steps`, an optional list, and its reply also holds `plan`. Each step is a record of the design, scheduled for the increment in the same call, with the needs between the steps drawn. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (built 2026-12-16, increment "increments have teeth", step 2) | the owner's accepted requirement that an increment's steps are given as records and each is scheduled for it in the same call, so an increment cannot be planned as a loose list in prose (rule 8) |
 | No tool takes an argument that says what the caller is working on, and a write's reply says what was written and nothing about the increment it was for. The open increments are listed by `loop_status` and `graph_report`, when they are asked | every tool that writes also takes `working_on`, optional, and every write's reply also holds `increment`: which open increment is current, whether the design worked it out or the session said it, and whether the write touched it. After three writes in a row that touched no open increment, the reply asks once, in one sentence, whether to go back, add the work, start another increment or set this one aside. No write is refused for it, nothing is stored in the design, and on a design with no open increment the field is absent. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (designed 2026-12-16, increment "increments have teeth", step 3; built with that step) | the owner's accepted requirement that the person can name the increment being worked on, and that each write's reply says whether it touched that increment (rule 8) |
 | `add_change_event`'s reply says what was recorded: the event, what it changed, the findings it answers and the checksums it accepted. Nothing in it says which increment the change belongs to | its reply's `increment` (the row above) also holds `change_touches`: every open increment the recorded change touches, each with its id and its name, the list empty when it touches none; and then `change_in_none`, the one line "This change is in no open increment." The change is recorded as sent whatever it touches: it is never a refusal, nothing is stored for it, and `loop_status` does not count it. On a design with no open increment neither is there. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (built 2026-12-16, increment "increments have teeth", step 4) | the owner's accepted requirement that when a change is recorded, the reply names each open increment the change touches, and says so in one line when it touches none (rule 8) |
+| `set_capability_status`, `add_capability` and the generic writes mark a function built (`realized` or `verified`) whether or not a requirement is behind it, and the reply says what was written. A function nothing asked for shows only when `detect_gaps` is run, as the finding `unmotivated_capability` | the write is made as reflow2 makes it, and is never refused. On a design with an open increment, the reply's `increment` (two rows above) also holds `built_with_no_requirement` when the write left a function built with no requirement behind it: the function, by its id, its name and its status, and one line saying what to do. It is said by whichever write did it: one that made the function built, one that took the last requirement out from behind a built one, and one that took back what had set a built one aside. `detect_gaps` lists the function as before, in reflow2's words. Nothing is stored for it, and on a design with no open increment it is absent. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11. Designed 2026-12-17 and built with the step: increment "increments have teeth", step 8 | the owner's settled choice of 2026-12-16 that a function marked built with no requirement behind it is named in the reply to the write, in one line, and that the write is never refused (rule 8) |
 | The findings on a part floating in the spine, or at its root below its top level, say to contain it under the Project with `contains` | they say a `draw_edges` item `contains` (built 2026-12-13, build 5) | `contains` is run here only as a `draw_edges` item (rule 7) |
 | The finding on a decision with two or more alternatives says to compare them with `analyze_alternatives`, then settle it with `collapse_decision` | it says to compare them, then settle it: `set_decision_status` to accepted, and OBSOLETES drawn from the chosen alternative to each other one with `review_relations`, as `collapse_decision` records it (the owner's word of 2026-12-13) | neither tool is kept (rule 7) |
 | The finding on intent linked to no other intent says to work it with the link-ideas skill (`relation_candidates`, then `review_relations`) | it says to work it with `review_relations` (the owner's word of 2026-12-13) | neither the skill nor `relation_candidates` is kept (rule 7) |
@@ -254,6 +255,8 @@ Section 9 says which the owner has settled so far.
 | `propagate_from` asked through a hub's address carries the walk on into the member designs the change reaches | not yet: the walk names them in `continue_in`, as reflow2's does for a call not made through a hub, and carrying it on is `hub`'s, which a later build brings (interface 8) | the walk of this design and the carrying between designs are different modules |
 | `propagate_from`'s reply says what a change reaches as records: the counts by distance, the records one link out, the risk and boundary crossings, the interfaces reached, the designs the change goes on into and what is to be redone. Nothing in it says which increments the change reaches: an increment shows only as one record among the others, when the walk reached its own record and the reply lists that row | its reply also holds `increments_reached`: every open increment the radius reaches, each with its id and its name, and how many records of the radius the field was made from. It is made from the whole walk, whatever the reply shows of it, and it is outside the size the reply is held to. It is there, with an empty list, when the radius reaches none, and absent on a design with no open increment, where the reply is reflow2's byte for byte. Nothing is stored for it, and nothing reflow2 answers is changed: an addition, set out whole in section 11 (designed 2026-12-16, built with step 5 of the increment "increments have teeth") | the owner's accepted requirement that the blast radius of a change names the open increments it reaches (rule 8) |
 | `what_next` ranks the open decisions in four bands and says nothing of an increment. What is scheduled shows only as two more points in the score of a decision that governs a scheduled record | its reply also holds `current_increment`: the current increment, by its id and its name; how many items are scheduled for it and how many of them are delivered; and the ones not yet delivered, in the order their needs give, the first `limit` of them. The current increment is the one the session said, while it is open, and otherwise the first in the line that has unfinished work: the one reading a write's `increment` is made from. The field is the first member of the reply as the program writes it. With open increments and none current it says so in one sentence; a session whose increment is no longer open is told so in `no_longer`, the sentence a write says; on a design with no open increment it is absent, and the reply is reflow2's byte for byte, unless the session holds such an increment. The four bands, their order and every other field are reflow2's, and nothing is stored for it: an addition, set out whole in section 11 (2026-12-16, with step 6 of the increment "increments have teeth") | the owner's accepted requirement that `what_next` ranks first what is scheduled for the increment being worked on, so asking what is next answers inside the plan (rule 8) |
+| `set_requirement_status`, `add_requirement`, `set_decision_status` and `add_decision` accept a record and say nothing of an increment. A record is scheduled by a call of its own, and a reply never says that an accepted record is scheduled for nothing | each takes one optional argument more, `scheduled_for`: the id of an open increment, for which the record the call leaves at `accepted` is scheduled in the same call. A call that names an increment and cannot be scheduled there is refused with nothing written. On a design with an open increment, the reply of a write that leaves a requirement or an idea newly accepted and scheduled for nothing says so once, in one member of the field every write holds (`increment`), names the open increments and asks which it goes to and names the call that places it; that is said for `create_node` and `create_nodes` too. A call that sends no `scheduled_for` writes what reflow2 writes, on a design with no open increment its reply is reflow2's, and nothing is stored: an addition, set out whole in section 11 (2026-12-17, with step 7 of the increment "increments have teeth") | the owner's accepted requirement that the act of accepting names the increment the work goes to, that the person is asked once when none is given, and that nothing is guessed or placed by itself (rule 8) |
+| `loop_status` lists the open increments and what is scheduled for each. `graph_report` does too. Neither says what is accepted and scheduled for none | on a design with an open increment each reply also holds `accepted_unscheduled`: how many requirements and ideas are accepted and scheduled for nothing, and the first ten of them; `graph_report` with `include_open_increments` lists every one. It is not counted against `clean` and adds no line to `next`. On a design with no open increment it is absent, and the reply is reflow2's byte for byte: an addition, set out whole in section 11 (2026-12-17, with step 7 of the increment "increments have teeth") | the owner's accepted requirement that a report lists everything accepted and scheduled for nothing, as the net behind the ask (rule 8) |
 | The note on the near-match check a generic write does not run ends by pointing to `relation_candidates` | the sentence is left out (built 2026-12-11) | `relation_candidates` is not kept, and no kept tool ranks the records one may duplicate (rule 7) |
 | `search_design` with `tracked_designs`, where reflow2 serves many designs, says the server holds many designs and that `not_searched` names the pinned designs; on a person's own machine reflow2 searches the pins' exports | the note says the server does not read the export file a pin names, that the search covered this design only, and to search the pinned designs through a hub's address. It names `not_searched` again once build 7 of 8 serves it (decided 2026-12-07) | no way of running reads a pin's export (interface 8, section 8), and a reply names nothing it does not hold |
 | The text index is rebuilt only at open, and `search_design`'s reply says nothing of it | an index rebuilt for an answer is reported beside it as `index_rebuilt`: one sentence for each rebuild, with why, present only on that answer (decided 2026-12-07) | the index is checked, and rebuilt if it cannot be trusted, during a call ([detailed design 5](../detailed-design/05-search.md), choice T7), and a rebuild is reported beside the answer (its section 5) |
@@ -388,13 +391,36 @@ step, the first step of the project to add an argument reflow2 does not take:
   2026-12-16. where-am-i is a skill: the sentences of its text that read the field back, the plan first and the
   decisions after, are written in [the skill text changes](../skill-text-changes.md) with the same step, and are
   served with the skill texts (build 6 of 8).
+- **Accepting names the increment.** "When an idea (from a brainstorm) or a requirement is accepted in a design that
+  has a plan, the act of accepting names the increment it goes to. When none is given, the person is asked once;
+  nothing is guessed and nothing is placed by itself. A report lists everything accepted and scheduled for nothing,
+  as the net behind it. A design with no increment gets no prompt and an empty report." Settled by the owner on
+  2026-12-16 for its step: the writes that accept a requirement or an idea take an optional argument naming the
+  increment it goes to; when none is named the reply says it is accepted and scheduled for nothing, and the
+  open-increments reading counts what is accepted and scheduled for nothing. It is named in section 8 and set out in
+  section 11, from "`set_requirement_status`: the argument `scheduled_for`" on, with the increment's seventh step,
+  designed and built on 2026-12-17. The sentences of the skill texts that tell how to accept,
+  and how to read the report back, are written in [the skill text changes](../skill-text-changes.md) with the same
+  step.
 
 Not decided: nothing on this interface's own list as it stood. The point interface 7 held about that memory was
 decided on 2026-12-03 (interface 7, section 8). Section 11 lists the choices made in designing `plan_epoch`'s
 `steps`, each open to the owner's objection: the first of them is that a step is given by the id of a record
 that is already there, where the requirement also allows a record given whole. It ends with the choices made in
 designing the current increment for step 3, a recorded change for step 4, what a change's radius reaches for
-step 5 and what is next in the current increment for step 6, open in the same way.
+step 5, what is next in the current increment for step 6 and what accepting names for step 7, open in the same
+way.
+
+**Settled by the owner on 2026-12-16, for the eighth step of the same increment.** A function marked built with no
+requirement behind it is named in the reply to the write, in one line, and the gap that already lists it keeps
+listing it. The write is never refused; refusing it was weighed and not chosen. It is for the accepted requirement
+"A build step is merged only when its capability satisfies a requirement." What holds across the increment holds
+here: the difference is an addition, nothing new is stored, on a design with no open increment the line is absent
+and nothing is asked, and nothing reads git. It is named in section 8 and set out in section 11, "Every write: what
+`increment` says of a function built with no requirement", designed on 2026-12-17 and built with the step. The
+choices made in designing it are numbered from 78 there, the seventh step's being 52 to 77, and each is open to the
+owner's objection in the same way. The sentences of the skill texts that tell how to mark a function built are
+written in [the skill text changes](../skill-text-changes.md) with the same step.
 
 ## 10. What a check of this interface would show
 
@@ -426,6 +452,18 @@ For step 4.
   touches none is answered with the one line; no other tool's reply holds either member; and `loop_status`
   and the export are the same on a design written with the stage and on one written without it (section 11;
   built 2026-12-16, with the fourth step of the same increment).
+- On a design with an open increment, a write that leaves a function built (`realized` or `verified`) with no
+  requirement behind it is answered as reflow2 answers it, is never refused, and holds `built_with_no_requirement`
+  in its `increment`, which names the function: whichever served tool made it built, whichever took the last
+  SATISFIES link out from behind it, and whichever took back what had set it aside. A function that is not built,
+  one with a requirement behind it, one an accepted decision has withdrawn, one under an open deferral and one whose
+  finding is acknowledged are not named. On a design that holds a requirement, every function a write names is one
+  `detect_gaps` names in a finding `unmotivated_capability`: the two are made with one function, and a test holds
+  them together id for id. A later write that changes nothing the reading reads of the function says nothing of it.
+  The reply made with the stage left out is the same reply less the field, and `detect_gaps` and the export are the
+  same either way. On a design with no open increment no reply holds the member, and each such write is answered
+  byte for byte as with the stage left out (section 11; designed 2026-12-17 and built with the eighth step of the
+  same increment).
 - On a design with an open increment, every reply of `propagate_from` that holds a walk holds
   `increments_reached`, and it is the same field whether the reply is the summary, the whole radius, a page of
   it or held to a small size; the reply with that one field taken off is the reply reflow2 gives. On a design
@@ -442,6 +480,16 @@ For step 4.
   in `no_longer`, on every read until its next write, in the sentence that write says. On a design with no open
   increment no reply holds the field, except the reply to such a session, which holds `no_longer` and `none_because`
   and nothing else (section 11; built 2026-12-16, with the sixth step of the same increment).
+- A call of one of the four accepting tools that names an open increment in
+  `scheduled_for` leaves the design as the same accept followed by a `schedule_for` item of `draw_edges` leaves it,
+  export for export; one that names anything else is refused and writes nothing; and one that names nothing writes
+  what reflow2 writes. On a design with an open increment, the reply of the write that leaves a requirement or an
+  idea newly accepted and scheduled for nothing holds `accepted_unscheduled` in its `increment`, whichever tool
+  accepted, and no later reply holds it for that record. Every record a write asks about is on `loop_status`'s
+  `accepted_unscheduled` until it is placed, delivered or no longer accepted, and `graph_report` with
+  `include_open_increments` lists the same records whole. The reply of either with that one field taken off is the
+  reply reflow2 gives. On a design with no open increment no reply holds the member or the field (section 11;
+  built 2026-12-17, with the seventh step of the same increment).
 
 ## 11. What flo2-core adds to reflow2 0.105.0's tools
 
@@ -461,6 +509,11 @@ Designed on 2026-12-16, with the fourth step of the same increment, and built wi
 that it is in none. It is two more members of the one field, no second field and no argument, and it is set out
 with the field, under "A recorded change".
 
+Designed on 2026-12-17, with the eighth step of the same increment, and built with that step: a write that leaves a
+function built with no requirement behind it says so, in one line. It is one member more of that field,
+`built_with_no_requirement`, no second field and no argument, on the reply of whichever tool wrote, and it is set
+out under "Every write: what `increment` says of a function built with no requirement".
+
 Designed on 2026-12-16, with the fifth step of the same increment, and built with that step: the first addition
 to a tool that reads. The reply of `propagate_from` also names the open increments the change's radius reaches, in
 one field, `increments_reached`. It is a row of the table "The additions", held as `plan_epoch`'s `plan` is,
@@ -471,6 +524,16 @@ of `what_next` holds, before its ranked decisions, the current increment and wha
 delivered, in one field, `current_increment`. It is a row of the table "The additions", held as `increments_reached`
 is, and it is set out under "`what_next`: the reply field `current_increment`". It is the first read that is handed
 what the session said it is working on.
+
+Built on 2026-12-17, with the seventh step of the same increment. The act of
+accepting names the increment the work goes to. The four tools that accept a requirement or a decision take an
+optional argument, `scheduled_for`, which schedules the accepted record for an open increment in the same call. A
+write that leaves a requirement or an idea newly accepted and scheduled for nothing says so once, in one member of
+the field every write's reply holds (`increment`), and asks which increment it goes to. And `loop_status` and
+`graph_report` list what is accepted and scheduled for nothing in one field, `accepted_unscheduled`: the net behind
+the ask. They are six rows of the table "The additions" and one more member of the field of "The additions on every
+write", and they are set out at the end of this section, from "`set_requirement_status`: the argument
+`scheduled_for`" on.
 
 ### How an addition is held
 
@@ -505,6 +568,12 @@ over its input and output, and the one comparison script that starts the program
 | `plan_epoch` | `steps` | `plan` | the increment's steps are given as records of the design, each is scheduled for the increment in the same call, the needs between them are drawn, and the reply says what the increment holds and its longest chain of needs | 2026-12-16, increment "increments have teeth", step 2 |
 | `propagate_from` | none | `increments_reached` | the reply names every open increment the change's radius reaches, each with its id and its name, and says how many records of the radius the field was made from: the whole walk, whatever the reply shows of it | 2026-12-16, increment "increments have teeth", step 5 |
 | `what_next` | none | `current_increment` | the reply names the current increment, says how many items are scheduled for it and how many of them are delivered, and lists the ones not yet delivered in the order their needs give, the first `limit` of them. With open increments and none current it says so in one sentence, and a session whose increment is no longer open is told so | 2026-12-16, increment "increments have teeth", step 6 |
+| `set_requirement_status` | `scheduled_for` | none | a requirement the call leaves at `accepted` is scheduled for the open increment named, in the same call; a call that names an increment and cannot be scheduled there is refused with nothing written | 2026-12-17, increment "increments have teeth", step 7 |
+| `add_requirement` | `scheduled_for` | none | the same, on the call that makes a requirement at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
+| `set_decision_status` | `scheduled_for` | none | the same, for a decision the call leaves at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
+| `add_decision` | `scheduled_for` | none | the same, on the call that makes a decision at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
+| `loop_status` | none | `accepted_unscheduled` | on a design with an open increment the reply says how many requirements and ideas are accepted and scheduled for nothing, and lists the first ten | 2026-12-17, increment "increments have teeth", step 7 |
+| `graph_report` | none | `accepted_unscheduled` | the same field; with the argument that lists every open increment set to true it lists every one | 2026-12-17, increment "increments have teeth", step 7 |
 
 ### The additions on every write
 
@@ -513,11 +582,17 @@ names a tool: the 52 of the 74 whose entry is not marked as reading take the arg
 field. The program serves 66 of the 74 today, and 49 of those write. The test that reads the table above reads
 this one too, against the second table in `tools` and the second list beside the tests, either way. The fourth
 step of the increment adds no row: what it adds is inside the field `increment`, so the field's row names it, and
-neither list holds a row for it.
+neither list holds a row for it. The seventh step adds no row either, for the same reason: what it adds to a write's
+reply is one member more of the same field.
 
 | Added argument | Added reply field | What it does | Since |
 |---|---|---|---|
-| `working_on` | `increment` | a session says which open increment it is working on, or leaves it to be worked out; every write's reply says which increment is current and whether the write touched it, and after three writes in a row that touched no open increment it asks once what to do. On the reply of `add_change_event` the field holds two members more, `change_touches` and `change_in_none`: every open increment the recorded change touches, or one line saying it is in none | designed 2026-12-16, increment "increments have teeth", step 3; built with that step. The two members on `add_change_event`'s reply: 2026-12-16, increment "increments have teeth", step 4 |
+| `working_on` | `increment` | a session says which open increment it is working on, or leaves it to be worked out; every write's reply says which increment is current and whether the write touched it, and after three writes in a row that touched no open increment it asks once what to do. On the reply of `add_change_event` the field holds two members more, `change_touches` and `change_in_none`: every open increment the recorded change touches, or one line saying it is in none. On the reply of a write that leaves a requirement or an idea newly accepted and scheduled for nothing it holds one member more, `accepted_unscheduled`: the record, the open increments, and one ask | designed 2026-12-16, increment "increments have teeth", step 3; built with that step. The two members on `add_change_event`'s reply: 2026-12-16, increment "increments have teeth", step 4. The member `accepted_unscheduled`: 2026-12-17, increment "increments have teeth", step 7 |
+
+The eighth step of the increment adds no row either, for the reason the fourth adds none: what it adds is one member
+more of the field `increment`, `built_with_no_requirement`, on the reply of a write that left a function built with
+no requirement behind it. Neither list holds a row for it. The member is set out under "Every write: what
+`increment` says of a function built with no requirement".
 
 ### `plan_epoch`: the argument `steps`
 
@@ -822,9 +897,11 @@ touches, or about 75 more in all when the change touches none.
 | `also_touched` | present only when it is not empty: the other open increments this write touched, by id, in order of id. Never present when `touched` is null |
 | `change_touches` | on the reply of `add_change_event` only, when the call changed something and its changes were read: every open increment the recorded change touches, the current one included, in order of id, each an object with `epoch_id` and `name`; the name is cut as `name` above is, with `name_cut`, true, beside it only when it was cut. Empty when the change touches none. Never present when `touched` is null, on a call that changed nothing, or on another tool's reply ("A recorded change", below) |
 | `change_in_none` | present only beside an empty `change_touches`: one line saying the change is in no open increment, the sentence below |
+| `accepted_unscheduled` | present only when this write left a requirement or an idea newly accepted and scheduled for nothing, on a design with an open increment: those records, the open increments, and one ask ("Every write: what `increment` says of an accepted record", below) |
 | `ask` | present only on the one reply that asks: the sentence below |
 | `not_taken` | present only when this call sent a `working_on` that was not taken: one sentence saying why |
 | `no_longer` | present only on the one reply after the increment the session said stopped being open: one sentence saying so. When the session's own call is what closed it or marked it arrived, that reply is this call's own |
+| `built_with_no_requirement` | Present only when this write left a function built with no requirement behind it, on a design with an open increment: those functions, and one line saying what to do ("Every write: what `increment` says of a function built with no requirement", at the end of this section). Added 2026-12-17, with the eighth step of the increment |
 | `none_because` | present only when no increment is current: one sentence saying why. `epoch_id`, `name` and `by` are then absent, and `touched` is false |
 | `not_read` | present only when the reading failed after the write was made: one sentence with the failure. The field then holds nothing else but `touched`, which is null; the write stands, and the count is left as it was |
 
@@ -1915,3 +1992,810 @@ Made on 2026-12-16 in designing the sixth step, what is next in the current incr
 51. **where-am-i's sentences are written with this step, and served with the skill texts.** They are four changes to
     its text, in [the skill text changes](../skill-text-changes.md): its entry for `what_next`, its step on what is
     next, its closing step and its caution about the ranking. Their wording is open in the same way.
+
+### `set_requirement_status`: the argument `scheduled_for`
+
+Designed and built on 2026-12-17, with the seventh step of the increment "increments have teeth". The owner's
+requirement (section 9): the act of accepting names the increment the work goes to. The argument is optional, and
+four tools take it: the ones that accept a requirement or a decision through a tool of its own,
+`set_requirement_status`, `add_requirement`, `set_decision_status` and `add_decision`. This part sets it out whole;
+the three parts after it give the same description for the other three tools and say what differs. Its published
+description, word for word, the same on each:
+
+```json
+"scheduled_for": {
+  "default": null,
+  "description": "THE OPEN INCREMENT THIS GOES TO, by its id: when the call leaves the record at status `accepted`, it is scheduled for that increment in the same call (SCHEDULED_FOR, `modality` `expected`). Left out or empty, nothing is scheduled, and on a design with an open increment the reply's `increment` says once that the record is accepted and scheduled for nothing. Refused, with nothing written, when the call leaves another status or the id is not an open DesignEpoch (`planned`). flo2-core's own: reflow2 0.105.0 does not take it.",
+  "type": ["string", "null"]
+}
+```
+
+| Sent | What it does |
+|---|---|
+| left out, null, empty, or spaces only | nothing is scheduled, and the call writes what reflow2's writes. On a design with an open increment, the reply's `increment` says once that the record is accepted and scheduled for nothing, when it is ("Every write: what `increment` says of an accepted record", below) |
+| the id of an open increment, on a call that leaves the record at `accepted` | the record is scheduled for that increment in the same call and the same commit: one SCHEDULED_FOR link from the record to the increment, with `modality` `expected`, the link a `schedule_for` item of `draw_edges` writes. Spaces around the id are not part of it |
+| the same, and the record is already scheduled for that increment | nothing is written for it: the link stays as it is, its `modality` included |
+| an id, on a call that leaves the record at any other status | refused, and nothing is written |
+| an id that is not an open increment | refused, and nothing is written |
+
+- **The handler takes it, and the rest of the call is reflow2's.** The handler takes it out of the arguments by its
+  name before the tool's own arguments are read, as `plan_epoch`'s takes `steps`. The tool's own rules run first and
+  refuse in reflow2's words: the owner's word (`approver`), the statuses a record may hold, the checks of its
+  wording. Then the record is scheduled. Both are in one batch, so a refusal of either leaves nothing written.
+- **The status the call leaves is what counts, not the status it moved from.** A record that already reads
+  `accepted` is scheduled by sending the accept again with `scheduled_for`: the status is written as it stands, the
+  approver signs as before, and the link is added. That is how the ask below is answered, whichever tool accepted
+  the record: `set_requirement_status` and `set_decision_status` read the record by its id, so they place a record
+  `create_node` or `create_nodes` accepted as they place one of their own.
+- **Only an open increment**: a DesignEpoch whose `status` reads `planned`. An increment that arrived or was closed
+  is not one to send work to, and one that states no status reads `arrived`, as everywhere. A Release is not an
+  increment: a record is scheduled for a release with a `schedule_for` item of `draw_edges`, as before.
+- **`modality` is `expected`**, a plan. `required` is an obligation whose miss at arrival is a violation, and
+  accepting does not say that. A claim is made `required` as before: by a `schedule_for` item of `draw_edges` or a
+  step of `plan_epoch` that says so.
+- **A record scheduled for another increment keeps that claim** (choice 74). The call adds one link and removes
+  none, so the record is then scheduled for both, and the first claim keeps its `modality`. Moving a record from one
+  increment to another is a change of the plan, made as before, with the plan put on record first.
+- **It writes what reflow2's tools write.** A design written with `scheduled_for`, and one written by the same
+  accepts each followed by a `schedule_for` item of `draw_edges`, are the same design with the same export. Nothing
+  new is stored: no property, no record, nothing in an export.
+- **The argument is taken on any Decision the call leaves at `accepted`**, an idea or not, as reflow2's schema lets
+  any Decision be scheduled; the ask and the report below speak only of ideas (choices 57 and 62).
+- **A scheduled Decision reads as not delivered**, an accepted idea among them, as every scheduled Decision does in
+  reflow2's reading of delivery ("Every write: the reply field `increment`", above). So an increment an idea is
+  scheduled for reads as holding unfinished work until the increment arrives or is closed, or the idea is taken off
+  its schedule. Whether a scheduled Decision is to read as delivered is put to the owner (2026-12-17). This step
+  changes nothing of that reading and asks it through the one function that answers it, so a change to it is made in
+  one place.
+- **The refusal of an argument a tool does not take names it** on these four tools, at its place in the order, as
+  that refusal names `working_on` on every tool that writes.
+- **Nothing reads git, and nothing is asked of the session.** What the session said with `working_on` is not used as
+  a default: an increment is named on the call or not at all.
+
+### `set_requirement_status`: the refusals `scheduled_for` can meet
+
+Each is reached only by a call that sends `scheduled_for` with an id in it, on any of the four tools. Each is
+flo2-core's own words, and each says that nothing was written. The tool's own refusals come first: a call reflow2
+refuses is refused in reflow2's words, whatever it sent for `scheduled_for`.
+
+| When | The refusal |
+|---|---|
+| the call leaves the record at a status other than `accepted` | "`scheduled_for` goes with a record this call leaves at status `accepted`, and this call leaves '{id}' at `{status}`: nothing was written. Send it with `status` `accepted`, or leave `scheduled_for` out." |
+| no record of the design holds the id | "`scheduled_for` names '{epoch}', which is no increment of this design: nothing was written. {open}" |
+| the id is a DesignEpoch that does not read `planned` | "`scheduled_for` names '{epoch}', which reads `{status}`, and a record is scheduled this way only for an open increment (`planned`): nothing was written. {open}" |
+| the id is a record of another type | "`scheduled_for` names '{epoch}', which is a {type} and not an increment (a DesignEpoch): nothing was written. A release is scheduled for with a `schedule_for` item of draw_edges. {open}" |
+
+`{open}` is one sentence that names the open increments by id, in order of id, the first ten: "The open increments:
+'a', 'b'." When more than ten are open it ends ", and N more (loop_status lists them)." On a design with none it is
+"This design holds no open increment: plan one with plan_epoch." So on a design with no open increment every call
+that names an increment is refused, and every call that names none is reflow2's.
+
+### `add_requirement`: the argument `scheduled_for`
+
+As on `set_requirement_status`, above, with the same refusals. It is for the call that makes a requirement with the
+owner's word already in hand: `status` `accepted`, `approver`, and the increment it goes to, in one call. A call
+that leaves the requirement at `proposed`, which is where one lands when `status` is left out, is refused when it
+names an increment. Its published description, word for word:
+
+```json
+"scheduled_for": {
+  "default": null,
+  "description": "THE OPEN INCREMENT THIS GOES TO, by its id: when the call leaves the record at status `accepted`, it is scheduled for that increment in the same call (SCHEDULED_FOR, `modality` `expected`). Left out or empty, nothing is scheduled, and on a design with an open increment the reply's `increment` says once that the record is accepted and scheduled for nothing. Refused, with nothing written, when the call leaves another status or the id is not an open DesignEpoch (`planned`). flo2-core's own: reflow2 0.105.0 does not take it.",
+  "type": ["string", "null"]
+}
+```
+
+### `set_decision_status`: the argument `scheduled_for`
+
+As on `set_requirement_status`, above, with the same refusals. It is for the call that settles an idea on the
+owner's word: `status` `accepted`, `approver`, and the increment it goes to. Its published description, word for
+word:
+
+```json
+"scheduled_for": {
+  "default": null,
+  "description": "THE OPEN INCREMENT THIS GOES TO, by its id: when the call leaves the record at status `accepted`, it is scheduled for that increment in the same call (SCHEDULED_FOR, `modality` `expected`). Left out or empty, nothing is scheduled, and on a design with an open increment the reply's `increment` says once that the record is accepted and scheduled for nothing. Refused, with nothing written, when the call leaves another status or the id is not an open DesignEpoch (`planned`). flo2-core's own: reflow2 0.105.0 does not take it.",
+  "type": ["string", "null"]
+}
+```
+
+### `add_decision`: the argument `scheduled_for`
+
+As on `set_requirement_status`, above, with the same refusals. A decision lands at `proposed` when `status` is left
+out, and a call that leaves it there is refused when it names an increment. Its published description, word for
+word:
+
+```json
+"scheduled_for": {
+  "default": null,
+  "description": "THE OPEN INCREMENT THIS GOES TO, by its id: when the call leaves the record at status `accepted`, it is scheduled for that increment in the same call (SCHEDULED_FOR, `modality` `expected`). Left out or empty, nothing is scheduled, and on a design with an open increment the reply's `increment` says once that the record is accepted and scheduled for nothing. Refused, with nothing written, when the call leaves another status or the id is not an open DesignEpoch (`planned`). flo2-core's own: reflow2 0.105.0 does not take it.",
+  "type": ["string", "null"]
+}
+```
+
+### Every write: what `increment` says of an accepted record
+
+Designed and built on 2026-12-17, with the same step. The owner's requirement (section 9): when no increment is
+given, the person is asked once; nothing is guessed and nothing is placed by itself. It is one member more of the
+field every write's reply holds, `accepted_unscheduled`, made by the stage that makes the field: no second field on
+any reply, and no change to what a handler answers.
+
+**When it is there.** On a reply that holds `increment`, on a design with an open increment, when the write left a
+requirement or an idea newly accepted and that record is scheduled for nothing. All of these hold:
+
+- the write's list of changes was read (`touched` is not null), and it shows the record made in this commit, or its
+  `status` changed in this commit;
+- the record is a Requirement, or a Decision whose `kind` reads `exploratory`, and after the commit its `status`
+  reads `accepted`;
+- the record is scheduled for nothing, by the reading set out under "What accepted and scheduled for nothing reads,
+  and what it costs", below.
+
+So it is said by whichever tool accepted: the four above, and `create_node` and `create_nodes`, which accept on the
+owner's word too and take no `scheduled_for`. A record this write left accepted and also scheduled for an open
+increment, by `scheduled_for` or by a link drawn in the same call, is not looked at. A call that named an increment
+is not asked: its record is scheduled. A status sent again as it stands changes nothing and is not asked again. A
+refusal holds no `increment`, so it asks nothing. On a design with no open increment the member is never there: not
+on the reply that holds `increment` only to say `not_taken` or `no_longer`, and not on any other.
+
+| In `accepted_unscheduled`, on a write | What it holds |
+|---|---|
+| `count` | how many records this write left newly accepted and scheduled for nothing |
+| `items` | the first ten of them in order of id, each an object with `item_id`, `item_type` (`Requirement` or `Decision`) and `name`. The name is cut to 76 characters as an increment's `name` is, with `name_cut`, true, beside it only when it was cut, and is left out when the record holds none |
+| `not_shown` | present only when above zero: how many of them `items` leaves out |
+| `open` | the open increments the person can choose among, the first ten in order of id, each an object with `epoch_id` and `name`, cut the same way |
+| `open_not_shown` | present only when above zero: how many open increments `open` leaves out |
+| `ask` | the sentence below |
+
+In `ask`, word for word:
+
+```text
+Accepted, and scheduled for nothing. Ask the person once which open increment each goes to. To place one, send set_requirement_status (for a Requirement) or set_decision_status (for a Decision) with `status` `accepted`, the `approver` and `scheduled_for`, whichever tool accepted it; if they name none, leave it. Nothing is placed by itself, and no later reply asks again: loop_status lists it under `accepted_unscheduled` until it is placed.
+```
+
+- **Once is the reply of the write that accepted.** No later write is asked about the same record, in this session
+  or another. Nothing is counted for it and the session holds nothing for it: what makes it once is that a record is
+  newly accepted once. A record moved away from `accepted` and accepted again is accepted anew, and is asked again.
+- **Nothing is guessed.** The member names every open increment and recommends none. The current increment is in the
+  same field and is not offered as the answer.
+- **Nothing is placed by itself.** No link is written for a call that named no increment. The person's answer comes
+  back as a call, and the ask names the one that works for every way a record was accepted: `set_requirement_status`
+  or `set_decision_status` with `status` `accepted`, the `approver` and `scheduled_for`. A test holds the sentence
+  to the words above, and holds that this call places a record `create_node` and `create_nodes` accepted. Two calls
+  of reflow2's place a record too, as before: a `schedule_for` item of `draw_edges`, and `plan_epoch` on the open
+  increment with the record among its `steps`.
+- **"None" is an answer.** Not every accepted record is work for an increment. A record left where it is stays on
+  the report below, which is the net and not a debt: it is not counted against `clean`.
+- **It is not the ask about drift.** `ask`, at the top of `increment`, comes after three writes in a row outside
+  every open increment. An accept that names no increment is one such write like any other, so one reply can hold
+  both.
+- **A write whose changes are not read asks nothing**: `import_graph`, and a write of more than 10,000 changes. What
+  such a write accepted is on the report.
+- **Nothing is stored for it**, as nothing is for the field: a design written with the stage in the call path and
+  one written by the same calls with the stage left out are the same design.
+- **Its size.** About 540 characters, the ask among them, and about 60 more with an id and a name for each record
+  and each open increment it names, ten of each at most. It is outside the size `budget_chars` holds a reply to, as
+  the field is.
+
+### `loop_status`: the reply field `accepted_unscheduled`
+
+Designed and built on 2026-12-17, with the same step. The owner's requirement (section 9): a report lists everything
+accepted and scheduled for nothing, as the net behind the ask. It is one field at the top level of `loop_status`'s
+reply, beside reflow2's `open_increments`.
+
+**When it is there.** On every reply of `loop_status`, whole or scoped, when the design holds an open increment. It
+is the same whoever the call is scoped to with `contributor_id`: it is about the design. On a design with no open
+increment it is absent, and the reply is reflow2's byte for byte. A refusal never holds it.
+
+| In `accepted_unscheduled` | What it holds |
+|---|---|
+| `count` | how many records of the design are accepted and scheduled for nothing: whole, whatever the list shows. 0 when there is none |
+| `items` | the first ten in order of id, each an object with `item_id`, `item_type` (`Requirement` or `Decision`) and `name`, cut and marked as in a write's member, above. Empty when there is none |
+| `not_shown` | present only when above zero: how many `items` leaves out |
+| `full_list` | present only beside `not_shown`: the first sentence below |
+| `not_computed` | present only when the call's time was used up before the reading ended: the second sentence below. The field then holds nothing else |
+
+In `full_list`, word for word:
+
+```text
+graph_report with `include_open_increments` set to true lists every one.
+```
+
+In `not_computed`, word for word:
+
+```text
+What is accepted and scheduled for nothing was not read: this call's time was used up. Ask again with a larger `time_budget_ms`.
+```
+
+A test holds each of the two, and the ask of a write's member, to the words given here.
+
+- **It is reflow2's reply and one field more.** The handler makes reflow2's reply and holds it to its size first,
+  then puts the field on. The reply with the field taken off is the reply the handler gave before this step, field
+  for field, at every `budget_chars`. The field is not counted in that size: it is at most about 2,000 characters.
+- **It is not counted against `clean`, and it adds no line to `next`** (choice 68). Both are reflow2's. A record on
+  this list is owed nothing by the loop: the list says where to look, and the person may leave a record on it for
+  good.
+- **`open_increments` is as it was** (choice 67). The point settled for this step (section 9) says the
+  open-increments reading counts what is accepted and scheduled for nothing. The count is a field at the top level,
+  beside that reading and not inside it, so that reflow2's field stays reflow2's whole.
+- **It honours the call's time.** The reading is made last, with what is left of `time_budget_ms`, and looks at the
+  time before each record. When the time is used up it says so in `not_computed`, counts nothing, since a count of a
+  part would read as the whole, and the rest of the reply stands.
+
+### `graph_report`: the reply field `accepted_unscheduled`
+
+The same field, on `graph_report`'s reply in its `json` form, when the design holds an open increment. With
+`include_open_increments` left out it is as on `loop_status`: the count, the first ten, `not_shown` and `full_list`.
+With `include_open_increments` set to true `items` holds every one, in order of id, and `not_shown` and `full_list`
+are absent: the argument that lists every open increment lists everything scheduled for none of them. The reply in
+its `markdown` form is reflow2's document and holds nothing of it. The field is put on after the reply is held to
+its size and is not counted in it; `graph_report` takes no time of its own to hold a call to, so `not_computed` is
+never there.
+
+### What accepted and scheduled for nothing reads, and what it costs
+
+One reading, in `checks`, for a write's member and for the two reports, so a record a write asks about is a record
+the report lists ([detailed design 7](../detailed-design/07-checks.md), "What is accepted and scheduled for
+nothing").
+
+A record is **held** when a SCHEDULED_FOR link leaves it to a moment still to come: a DesignEpoch whose `status`
+reads `planned` or `deferred`, or a Release whose `status` reads `planned`. A moment that arrived, was dropped or
+was superseded holds nothing.
+
+| The record | It is listed unless |
+|---|---|
+| a Requirement whose `status` reads `accepted` | it is held; or a capability that SATISFIES it is held and is not withdrawn; or a requirement it was split into (DECOMPOSES) is not withdrawn and is held, or is carried in one of these ways itself, as far down as the check for delivery follows a split; or it reads delivered, by the one reading of delivery; or it is one the check for requirements nothing satisfies leaves alone: an accepted ruling parks it, a step of reasoning concludes it, or it is a statement of a line of reasoning |
+| an idea: a Decision whose `kind` reads `exploratory` and whose `status` reads `accepted` | it is held; or it reads delivered, by the same one reading of delivery; or a record it became (EVOLVES_INTO) that is not withdrawn is held, or has landed by the reading the check for an idea overtaken by what it became uses: it has arrived on its own type's terms, or it is a requirement that reads `accepted`; or an accepted ruling parks it |
+| either of the two | an accepted decision has withdrawn it |
+| any other record | it is never listed: a requirement at any other status, a decision whose `kind` is `choice` or is not set, and a record of any other type |
+
+- **A requirement is scheduled through what carries it.** A plan often schedules the capability that delivers a
+  requirement and not the requirement. Such a requirement is scheduled for something, and is not listed.
+- **A withdrawn carrier carries nothing.** A capability an accepted decision has withdrawn, still scheduled for an
+  open increment, does not hold the requirement it satisfied: that requirement is listed, unless something else
+  carries it. The same holds for a withdrawn requirement another was split into. Whether a carrier is withdrawn is
+  asked only of one that would otherwise carry: one ask more for it.
+- **An idea is answered for by what it became.** An accepted idea that became an accepted requirement is not listed:
+  the requirement is, for as long as it is scheduled for nothing. So one intent is listed once, under the record
+  that carries it now.
+- **What is delivered is not listed.** A requirement accepted long ago and delivered, with no schedule link left, is
+  not work waiting for an increment. Delivery is the one reading `arrival_delta` and every increment's count are
+  made from, asked through one function for a requirement and for an idea alike; by it no Decision reads delivered
+  today ("`set_requirement_status`: the argument `scheduled_for`", above).
+- **A record whose increment has passed is listed.** A requirement scheduled only for an increment that arrived or
+  was dropped, and still not delivered, is scheduled for nothing now. `arrival_delta` on that increment says what
+  happened to it there; this list says it waits for a place.
+- **A deferred increment holds what stays with it.** `close_increment` lets an item stay with an increment that is
+  deferred: that is the owner's word on where it is, so it is not listed.
+
+**What it costs**, in the asks the graph offers ([detailed design 7](../detailed-design/07-checks.md) has each ask;
+[detailed design 12](../detailed-design/12-callpath.md), stage 12, has the write's):
+
+| Where | What is read |
+|---|---|
+| a write, the argument `scheduled_for` | inside the handler: one record for the item's status as the batch holds it, one record by type and id for the increment, one ask for the link from the item to the increment, and the write of the link through the body of `schedule_for`. A refusal that names the open increments asks the index for them once. After the commit nothing more is read for a record the call scheduled: the list of changes shows the link |
+| a write on a design with no open increment | nothing more than before: the stage's one ask of the index finds no open increment and the field is absent |
+| a write that made no Requirement or Decision and changed the `status` of none | nothing more than before: the list of changes is in hand, and it shows none |
+| a write that made a Requirement or a Decision, or changed the `status` of one, and did not leave it newly accepted work: a requirement that reads another status, a decision that reads another status or is not an idea | outside the handler, one record for each: what it reads now is not in the list of changes |
+| a write that left a requirement newly accepted and named no increment | outside the handler, for each such record: the record itself; four narrow asks for its links (SCHEDULED_FOR out, SATISFIES in, DECOMPOSES in, GOVERNED_BY out); two narrow asks for the links into it of the types that conclude it and that withdraw it. That is seven asks for a requirement nothing carries yet. For each capability that satisfies it and each requirement it was split into, one more narrow ask for that record's SCHEDULED_FOR links; for a carrier that is held, one narrow ask that says whether it is withdrawn; for each moment a schedule link names that is not among the open increments in hand, one record; and the reading of delivery only when something satisfies it or it was split |
+| a write that left an idea newly accepted and named no increment | outside the handler, for each such record: the record itself; three narrow asks for its links out (SCHEDULED_FOR, EVOLVES_INTO, GOVERNED_BY); one narrow ask for the links that withdraw it. That is five asks for an idea that has become nothing yet. For each record it became: its type and record, one narrow ask for its SCHEDULED_FOR links, the reading of whether it has landed, and, when it answers for the idea, one narrow ask that says whether it is withdrawn |
+| `loop_status` and `graph_report`, on a design with no open increment | nothing: the handler has the count of open increments from reflow2's reading, and does not ask |
+| `loop_status` and `graph_report`, on a design with an open increment | three asks of the index: the open increments, the Requirements whose `status` reads `accepted`, and the Decisions whose `kind` reads `exploratory`. No type is read through. Then, for each accepted record among them, the asks of the two rows above, less the one that withdraws it: the reports read the withdrawn set the design keeps. The reading grows with the accepted requirements and the ideas of the design, as the rest of `loop_status` grows with the design, and never with its other records |
+
+So a write reads nothing more unless it makes a requirement or a decision or moves the status of one, one record
+more when it does and does not leave it newly accepted work, and when it accepts a fixed, small number of asks that
+grows with what the write itself accepted and with what carries those records, never with the size of the design.
+"Most read outside a handler" is held to 48 and stands at 40, by `replace_text`, which accepts nothing. The test
+that holds the number makes three calls of this step on a design with open increments, at both sizes: an accept that
+names the increment, an accept that names none, and an idea made accepted with none named. Measured on 2026-12-17,
+the same at 1,000 and at 10,000 records: they read 34, 39 and 31 stored items outside the handler, and 45, 47 and 37
+in all. In time, measured the same day with a release build on a made-up design of 9,636 records that holds 143
+records accepted and scheduled for nothing: `loop_status` asked again takes about 0.015 s more than before the step,
+`graph_report` about 0.02 s more, and an accept that names no increment 0.002 s more
+([detailed design 7](../detailed-design/07-checks.md) has the runs).
+
+### Accepting names the increment: a worked example
+
+The design is the one the worked example of `plan_epoch` left: `epoch:first-write` is open and holds four steps,
+none delivered, and the design holds no other increment. It also holds one Contributor, `who:planner`. One session
+makes the calls below and says nothing with `working_on`. Each entry is a call and, of its reply, the `increment`
+for a write, the refusal for a call refused, and `accepted_unscheduled` for `loop_status`; the rest of each reply is
+the tool's own.
+
+```json
+[
+  {
+    "tool": "add_requirement",
+    "arguments": {"id": "req:a-report-is-dated", "name": "A report is dated",
+                  "statement": "Each report names the day it was made."},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": false}
+  },
+  {
+    "tool": "set_requirement_status",
+    "arguments": {"requirement_id": "req:a-report-is-dated", "status": "accepted", "approver": "who:planner"},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": false,
+                  "accepted_unscheduled": {
+                    "count": 1,
+                    "items": [{"item_id": "req:a-report-is-dated", "item_type": "Requirement",
+                               "name": "A report is dated"}],
+                    "open": [{"epoch_id": "epoch:first-write", "name": "A first write and read"}],
+                    "ask": "Accepted, and scheduled for nothing. Ask the person once which open increment each goes to. To place one, send set_requirement_status (for a Requirement) or set_decision_status (for a Decision) with `status` `accepted`, the `approver` and `scheduled_for`, whichever tool accepted it; if they name none, leave it. Nothing is placed by itself, and no later reply asks again: loop_status lists it under `accepted_unscheduled` until it is placed."}}
+  },
+  {
+    "tool": "set_requirement_status",
+    "arguments": {"requirement_id": "req:a-report-is-dated", "status": "accepted", "approver": "who:planner",
+                  "scheduled_for": "epoch:first-write"},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": true}
+  },
+  {
+    "tool": "add_requirement",
+    "arguments": {"id": "req:an-export-is-signed", "name": "An export is signed",
+                  "statement": "Every export file carries the signature of the program that wrote it.",
+                  "status": "accepted", "approver": "who:planner", "scheduled_for": "epoch:first-write"},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": true}
+  },
+  {
+    "tool": "add_decision",
+    "arguments": {"id": "dec:a-second-language", "name": "OPEN: whether messages come in a second language",
+                  "decision": "Options, none chosen: add French messages, or stay with English only.",
+                  "kind": "exploratory",
+                  "no_relation_note": "Searched for language and messages: no record of the design is near."},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": false}
+  },
+  {
+    "tool": "set_decision_status",
+    "arguments": {"decision_id": "dec:a-second-language", "status": "accepted", "approver": "who:planner",
+                  "name": "Messages come in a second language"},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": false,
+                  "accepted_unscheduled": {
+                    "count": 1,
+                    "items": [{"item_id": "dec:a-second-language", "item_type": "Decision",
+                               "name": "Messages come in a second language"}],
+                    "open": [{"epoch_id": "epoch:first-write", "name": "A first write and read"}],
+                    "ask": "Accepted, and scheduled for nothing. Ask the person once which open increment each goes to. To place one, send set_requirement_status (for a Requirement) or set_decision_status (for a Decision) with `status` `accepted`, the `approver` and `scheduled_for`, whichever tool accepted it; if they name none, leave it. Nothing is placed by itself, and no later reply asks again: loop_status lists it under `accepted_unscheduled` until it is placed."}}
+  },
+  {
+    "tool": "set_decision_status",
+    "arguments": {"decision_id": "dec:a-second-language", "status": "accepted", "approver": "who:planner",
+                  "scheduled_for": "epoch:third"},
+    "refused": "`scheduled_for` names 'epoch:third', which is no increment of this design: nothing was written. The open increments: 'epoch:first-write'."
+  },
+  {
+    "tool": "loop_status",
+    "arguments": {},
+    "accepted_unscheduled": {
+      "count": 1,
+      "items": [{"item_id": "dec:a-second-language", "item_type": "Decision",
+                 "name": "Messages come in a second language"}]}
+  },
+  {
+    "tool": "set_decision_status",
+    "arguments": {"decision_id": "dec:a-second-language", "status": "accepted", "approver": "who:planner",
+                  "scheduled_for": "epoch:first-write"},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": true}
+  },
+  {
+    "tool": "loop_status",
+    "arguments": {},
+    "accepted_unscheduled": {"count": 0, "items": []}
+  }
+]
+```
+
+The second call accepts and names no increment, so its reply asks. The third is the answer, the call the ask names:
+the same call with the increment the person named. It changes no status, adds the one link, and its reply says the
+write touched the increment. The fourth accepts and places in one call, and is asked nothing. The fifth records an
+idea, and says in `no_relation_note` that no record near it was found. The sixth accepts the idea, gives it the name
+it settles under, and is asked in the same words. The seventh names an increment the design does not hold: the whole
+call is refused, and the idea stays as the sixth call left it. The first `loop_status` lists the idea, the one
+record accepted and scheduled for nothing; the requirement of the second call is not on it, since the third call
+placed it. After the ninth call nothing is on the list, and the field says so with a count of 0. No reply holds the
+ask about drift: no three writes in a row were outside the increment. A test makes these calls on that design and
+holds each answer to what is shown here.
+
+Had the idea become the requirement instead (an EVOLVES_INTO link from `dec:a-second-language` to
+`req:a-report-is-dated`), the first `loop_status` would list nothing: the requirement is accepted, so the idea is
+answered for by it, and the requirement is scheduled.
+
+On the same design with `epoch:first-write` marked arrived and no other increment planned, the second call's reply
+holds no `increment`, the seventh call's refusal ends "This design holds no open increment: plan one with
+plan_epoch.", and `loop_status` holds no `accepted_unscheduled`.
+
+### Choices made in designing what accepting names, each open to the owner's objection
+
+The requirement and the points settled on 2026-12-16 (section 9) are the owner's. These are the designer's, made on
+2026-12-17 so that the step could be designed whole, and each can be changed by a word. They are numbered on from
+the choices above.
+
+52. **Four tools take the argument: the ones that accept a requirement or a decision through a tool of its own.**
+    `create_node` and `create_nodes` accept on the owner's word too, and take no `scheduled_for`: their arguments
+    are a record of any type, or a list of them, and an increment named once for a list would be a guess for each
+    item. Their replies are asked all the same (choice 58). No other served tool accepts: `replace_text` refuses an
+    edit that would settle, `receive_from_design` lands a record at `proposed`, `answer_question` closes a question
+    and moves no requirement or decision, and what `import_graph` brings in is not read after the write and is on
+    the report.
+53. **The argument is named `scheduled_for`**, the name of the link it writes, as `plan_epoch`'s `steps` is named
+    for what it holds. `epoch_id` was weighed and not taken: on `plan_epoch` and `close_increment` that name is the
+    increment the call is about.
+54. **A `scheduled_for` that cannot be taken refuses the whole call: a call does all it says or nothing.** It is
+    this call's own argument, and a call that says "accept this into that increment" is one act: carried out by half
+    it would leave a record accepted and scheduled for nothing, which is what the requirement is there to stop. The
+    refusal lists the open increments. The other way was weighed: carry the accept out as sent and say in the reply
+    that the increment was not taken, as `working_on` does. `working_on` never refuses because it is a word of the
+    session that the write is not about. A call without the argument is never refused for it: where reflow2 accepts
+    a call, the same call is accepted here, and a test holds that for each of the four tools at every status.
+55. **Only an open increment is named.** A Release, and an increment that arrived or was closed, are refused with
+    words that say what is open. Scheduling for a release stays with `draw_edges`.
+56. **The link's `modality` is `expected`**, and the argument has no second part to say `required`.
+57. **It is taken on any call that leaves the record at `accepted`**, whether the call moved it there or found it
+    there, and for a Decision whether it is an idea or not. So the answer to the ask is the accept sent again, and
+    no tool of its own is needed to place an accepted record.
+58. **The ask is a member of `increment`, made after the commit from the list of changes, and not a field of each
+    accepting tool's reply.** One piece of code then says it for every tool that can accept, the generic writes
+    included, and no handler's reply changes. On a design with no open increment the field is absent already, so
+    nothing is said there with no rule of its own. What it costs is read outside the handler, and is set out above.
+59. **Once is the write that accepted.** Nothing is kept in the session for it and nothing in the design. A count in
+    the session's memory, beside the count of writes outside the increments, was weighed and not taken: it would ask
+    again in every new session, and it would have to be told apart from the ask about drift.
+60. **Newly accepted is read from the commit**: the record was made in it, or its `status` changed in it, and it
+    reads `accepted` after. A status sent again as it stands is no change and asks nothing.
+61. **The ask names every open increment and recommends none**, the current one included. Offering the current
+    increment as the default was weighed and not taken: the requirement says nothing is guessed.
+62. **An idea is a Decision whose `kind` reads `exploratory`**, the mark the brainstorm skill puts on an idea when
+    it records one. A decision whose `kind` is `choice`, or is not set, is a ruling and not work for an increment:
+    an acknowledged gap and a parked requirement are each recorded as an accepted decision. Asking about every
+    accepted decision was weighed, and would ask on each of those. The ask and the report speak of ideas only; the
+    argument itself is taken on any Decision the call leaves accepted (choice 57).
+63. **Scheduled for nothing reads through what carries a record, and leaves out what is delivered.** Two narrower
+    readings were weighed. "No SCHEDULED_FOR link leaves the record" lists every requirement whose plan schedules
+    its capability, and every requirement delivered long ago. "A link to any moment counts" lets a record fall
+    through when its increment arrived or was dropped without it.
+64. **A moment still to come is a planned or deferred DesignEpoch, or a planned Release.** A deferred increment
+    counts because the owner's word put the item there.
+65. **A requirement the check for unsatisfied requirements leaves alone is left alone here**, by the same readings,
+    and so is a record an accepted decision has withdrawn.
+66. **An idea is answered for by what it became**, by the reading the check for an overtaken idea uses, so one
+    intent is listed once.
+67. **The report is one field at the top level of the reply, beside `open_increments`, not a count inside it.** A
+    field at the top level is held by the one list of added fields, and reflow2's `open_increments` is compared
+    whole.
+68. **It is not counted against `clean` and adds no line to `next`, and the `markdown` form of `graph_report` holds
+    nothing of it.** Each is reflow2's, and leaving a record on the list is an answer the person may give.
+69. **`loop_status` shows the first ten, and `graph_report` with `include_open_increments` shows every one.** No
+    argument is added for it. The `markdown` form of `graph_report` is reflow2's document and is not changed.
+70. **On a design with an open increment the field is always there, with a count of 0 when nothing is listed**, so
+    an absent field means a design with no open increment and never a reading that was not made.
+71. **The reading honours `loop_status`'s time and says `not_computed`**, as a check that ran out of time does. It
+    is outside `budget_chars`, as every added field is.
+72. **The descriptions of the four tools, of `loop_status` and `graph_report`, and of `include_open_increments`,
+    stay reflow2's.** The argument's own description says what it does, and the fields are named here.
+73. **The skill texts' sentences are written with this step, and served with the skill texts.** They are five
+    changes, in [the skill text changes](../skill-text-changes.md): capture-intent and brainstorm, where a
+    requirement and an idea are accepted; plan-increments, where it tells the reader to look for work scheduled
+    nowhere; and where-am-i twice, where it reads `loop_status` back. Their wording is open in the same way.
+74. **A record already scheduled for one open increment, accepted with `scheduled_for` naming another, holds both
+    claims.** The call writes the second link and leaves the first as it is, its `modality` included, and says
+    nothing of it. That is what `schedule_for` does: it looks only at the link to the moment it is given. Refusing
+    was weighed and not taken: a requirement may be work for two increments, and reflow2 lets a record be scheduled
+    for more than one moment. Taking the first claim away was weighed and not taken: that is a change of the plan,
+    which is made with the plan put on record first and not by an accept. Both increments then count the record, and
+    `arrival_delta` on each says what became of it there.
+75. **The ask names one call, the typed accept with `scheduled_for`**, for every way a record was accepted. A record
+    `create_node` or `create_nodes` accepted is placed by `set_requirement_status` or `set_decision_status` sent
+    with `status` `accepted`: the tool reads the record by its id, writes the status as it stands and adds the link.
+    `plan_epoch` with `steps` and a `schedule_for` item of `draw_edges` place a record too and are named in this
+    document; the ask names one call so that it stays one sentence.
+76. **A carrier that is withdrawn carries nothing.** A requirement whose only scheduled capability an accepted
+    decision has withdrawn is listed. A record an idea became answers for it in the same way only while it is not
+    withdrawn. The reading asks once more for a carrier that would otherwise carry.
+77. **Whether a record is withdrawn is one function, read two ways.** The reports ask the set the design keeps.
+    After a write nothing may be scanned, and that set is built by a scan the first time it is asked for, so for the
+    few records a write accepted the same definition is asked of each record's own links, by the function the set is
+    moved forward with at each commit ([interface 14](14-derived-results.md), "The names in the code").
+
+### Every write: what `increment` says of a function built with no requirement
+
+Designed on 2026-12-17, with the eighth step of the increment "increments have teeth", and built with that step. The
+owner's settled choice (section 9): a function marked built with no requirement behind it is named in the reply to
+the write, in one line; the gap that already lists it keeps listing it; and the write is never refused. It is one
+member more of the field every write's reply holds, `built_with_no_requirement`, made by the stage that makes the
+field: no second field on any reply, no argument, and no change to what a handler answers.
+
+**The words.** A function is a Capability record. It is built when its `status` reads `realized` or `verified`. A
+requirement is behind it when a SATISFIES link runs from it. That is the reading of the gap check
+`unmotivated_capabilities`, which `detect_gaps` runs and which names such a function in the finding
+`unmotivated_capability`. The check and this member ask one function of `checks`
+([detailed design 7](../detailed-design/07-checks.md), "A function built with no requirement behind it"), so what is
+behind a function is read the same way by both. The check reads the link and not what it ends at: a link to a
+requirement that is proposed or dropped, or that an accepted decision has withdrawn, is a requirement behind the
+function, there and here. It reads the function's own links: a requirement that the function's parent satisfies is
+not behind the function, since the DECOMPOSES link between the two is not followed. Both are reflow2 0.105.0's
+reading, and changing either changes what `detect_gaps` answers against reflow2, so neither is changed by this step
+(choice 80). And the check reads every function, built or not; this member names only the built ones.
+
+**When it is there.** On a reply that holds `increment`, on a design with an open increment, when the write's list
+of changes was read (`touched` is not null) and, once the write is done, at least one function reads as all of
+these:
+
+- the write changed something the reading reads of it ("Which writes say it", below);
+- it is built;
+- no SATISFIES link runs from it;
+- the design has not said that it is to be left alone. There are three ways, and each is one the gaps already
+  read: an accepted decision has withdrawn it (an OBSOLETES link from a Decision that reads `accepted`); it is under
+  an open deferral (a TemporalFact whose `fact_type` reads `deferred_derivation` names it in `subject_id`, holds no
+  `valid_to`, and has no INVALIDATES link into it: the marker the adopt skill records for a system whose intent is
+  recovered later); or its finding is acknowledged (`acknowledge_gaps`). `detect_gaps` leaves the first two out and
+  sets the third apart from the open findings.
+
+A refusal holds no `increment`, so it says nothing, and no write is refused for this: the handler has answered and
+the commit is made before the stage reads anything. On a design with no open increment the member is never there:
+not on the reply that holds `increment` only to say `not_taken` or `no_longer`, and not on any other.
+
+| In `built_with_no_requirement` | What it holds |
+|---|---|
+| `count` | how many functions this write left built with no requirement behind it |
+| `items` | the first ten of them in order of id, each an object with `item_id`, `item_type` (`Capability`), `name` and `status` (`realized` or `verified`). The name is cut to 76 characters as an increment's `name` is, with `name_cut`, true, beside it only when it was cut, and is left out when the record holds none |
+| `not_shown` | present only when above zero: how many of them `items` leaves out |
+| `line` | the sentence below |
+
+In `line`, word for word:
+
+```text
+Built, with no requirement behind it: no SATISFIES link runs from it. Ask the person which need each one serves, or whether it should go. Draw the link with a `satisfies` item of draw_edges, after add_requirement when the design lacks the need; write no requirement from the function's own description. The write was made as sent.
+```
+
+- **The line is one fixed sentence** of 330 characters, the same for one function and for many, whichever tool
+  wrote. Every tool it names is served today, and `satisfies` is named as an item of `draw_edges`, which is how
+  flo2-core draws that link (section 8): the item takes `from_id`, the function, and `to_id`, the requirement. A
+  unit test holds the sentence to the words above, as the other sentences of `increment` are held, and holds that
+  the tools it names are served; and the test that no served text names a tool that is not served reads it as it
+  reads every other string (rule 7).
+- **What to do is the person's answer, and the line says both answers.** A function that serves a need gets its
+  link, and the need is recorded first when the design does not hold it. A function that serves none is one to take
+  out of the design, which is the person's to say. The line warns against the one wrong move, which the
+  detect-and-ask skill warns against too: writing a requirement out of the function's own description, so that the
+  link exists and says nothing.
+- **The write is never refused.** A write reflow2 accepts is accepted, with the line or without it: the member is
+  made after the handler has answered and the commit is on disk, by a stage that writes nothing. A test
+  holds it for each tool that can leave a function so: the reply made through the call path is the reply made with
+  that stage left out and the one field more, and the design is the same design either way.
+- **The gap keeps listing it.** `detect_gaps` answers as it did, in reflow2's words, and the function stays in its
+  list until its link is drawn or the design says to leave it alone. The check is silent on a design that holds no
+  Requirement record at all, as reflow2's is, and lists every such function from the first requirement on. The line
+  is said on that design too. The line does not say where the function is listed: it is one line, and it is true
+  whether the design holds a requirement or not.
+- **It is said by the write, and nothing is kept for it.** Nothing is counted and the session holds nothing. A later
+  write that changes nothing the reading reads of the function says nothing of it: an edit of its description, a
+  link drawn to another record, a status sent again as it stands, which moves no status. A function moved from
+  `realized` to `verified` with still nothing behind it is marked built again, and is named again.
+- **It is not the ask about drift.** `ask`, at the top of `increment`, comes after three writes in a row outside
+  every open increment. A write that marks a function built is counted there like any other write, so one reply can
+  hold both.
+- **A write whose changes are not read says nothing**: `import_graph`, and a write of more than 10,000 changes.
+  `touched` is null there. `detect_gaps` lists what such a write left, as it lists every function of the design.
+- **Nothing is stored for it**, as nothing is for the field: a design written with the stage in the call path and
+  one written by the same calls with the stage left out are the same design, with the same export.
+- **Its size.** About 390 characters with the line and before any function, and about 110 more for each function it
+  names when its id and its name are as long as the example's, ten at most. It is outside the size `budget_chars`
+  holds a reply to, as the field is.
+
+**Which writes say it.** The reading is of the write's list of changes and not of the tool, as the reading of
+`touched` is, so a tool served later is read the same way and no handler knows of the line. A function is looked at
+when the list shows that the write changed something the reading reads of it:
+
+| What the list of changes shows | The function looked at | Which served writes that is |
+|---|---|---|
+| a Capability record made, or one whose `status` changed | that record | the write that marks a function built: `set_capability_status`; `add_capability`, making a function with a `status` or sent again with one; `create_node` and `create_nodes`; and `replace_text` on `status`, which the schema lets move from one allowed value to another |
+| a SATISFIES link deleted | the record at its `from` end | the write that takes the requirement out from behind a function: `delete_edge`; `delete_node` of the requirement, whose links go with it and are in the list; and `add_capability` with `replaces`, which moves the replaced function's SATISFIES links to the new one |
+| an OBSOLETES link deleted, or a Decision whose `status` changed | the record at the link's `to` end; each record the decision's OBSOLETES links end at | the write that takes a withdrawal back: the link or the deciding record deleted, or the decision moved away from `accepted` |
+| a HAS_TEMPORAL_FACT link deleted; a TemporalFact whose `valid_to` or `fact_type` changed; an INVALIDATES link drawn | the record at the link's `from` end; the record the fact names in `subject_id`; the record that the fact at the link's `to` end names in `subject_id` | the write that ends a deferral: the marker deleted or pointed at another record, closed with a `valid_to`, or invalidated by a link drawn to it |
+| a Decision whose `status` changed and whose id is an acknowledgement's; a GOVERNED_BY link deleted that ran from a record to the decision acknowledging that record's finding | each record that decision governs and whose finding it acknowledges; the record at the link's `from` end | the write that takes an acknowledgement back: the acknowledging decision moved away from `accepted`, or deleted, its links going first |
+
+Each function looked at is then read as "When it is there" says, and one that is not built, has a requirement
+behind it or is left alone is not named. So:
+
+- marking a function built that has a requirement behind it says nothing, and so does every write to a function
+  that is `planned` or `in_progress`;
+- deleting one of two SATISFIES links says nothing, and deleting the last one names the function;
+- deleting a requirement names every built function that requirement alone stood behind, the first ten of them
+  with the count;
+- a requirement that is dropped, or withdrawn by an accepted decision, keeps its links, so nothing is said, as
+  `detect_gaps` says nothing (choice 80);
+- a function replaced with `replaces` keeps its stored status and loses its links, and replacing does not withdraw
+  it, so the reply names the replaced function, beside what the tool's own `standing` says of it;
+- a function made built in the same call that draws its link (`add_capability` with `status` and `satisfies`) has
+  the requirement behind it when it is read, and nothing is said.
+
+**Where the line and the gap read apart.** They are made with one function for what is behind a function, one for
+what an open deferral is, one for what withdraws a record and one for the finding's id, and a test holds the two
+together id for id. One case is outside that, and it is stated here as it is: a deferral marker whose stored
+`subject_id` has spaces around the id of a function. The gap reads `subject_id` with the spaces taken off, as
+reflow2 does, and leaves that function out. The line finds a function's markers by asking the index for the id as it
+is stored, does not find that marker, and names the function. A served write stores such a value only where the
+design holds a record whose own id is written with those spaces: `subject_id` must name a record, and a write whose
+value names none is refused. An import keeps the value whatever it names, and its reply lists one that names no
+record in `dangling_node_refs`. Finding such a marker from the function's side takes reading every marker of the
+design, which a reading after a write does not do ([interface 7](07-a-tool.md), rule 10); and the link the store
+keeps to a marker runs from the record the stored value names, when it names one, and never from the function, so
+asking by that link finds no more. A function whose own id has a space at either end is read alike by both: the gap
+never holds such an id as deferred, and neither does the line.
+
+**What it reads, and what it costs**, in the asks the graph offers
+([detailed design 12](../detailed-design/12-callpath.md), "Stage 12", has the table beside the stage's other reads):
+
+| When | What more the stage reads |
+|---|---|
+| The design holds no open increment | nothing: the reading is not made |
+| The list shows none of the entries above | nothing: the list is in hand. That is every write that makes no function, moves no function's status, deletes no SATISFIES, OBSOLETES or HAS_TEMPORAL_FACT link and no link to an acknowledgement, moves no decision's status, changes no deferral marker and draws no INVALIDATES link |
+| For each function looked at | its record, by its id: one read. A record that is no Capability, or is not built, is read no further |
+| It is built | one narrow ask for the SATISFIES links out of it, stopped at the first. With one found it is read no further |
+| None is found | one narrow ask for the OBSOLETES links into it and the record at the other end of each; one ask of the index for the TemporalFact records whose `subject_id` is its id, and for each that is an open marker one narrow ask for the INVALIDATES links into it; and one record by its id, the acknowledgement of its finding |
+| For each Decision whose `status` the write changed | one narrow ask for the OBSOLETES links out of it; and, when its id is an acknowledgement's, one narrow ask for the GOVERNED_BY links into it |
+| For each TemporalFact whose `valid_to` or `fact_type` the write changed, and each INVALIDATES link it drew | one record by its id, the marker, to read its `subject_id` |
+
+So marking one function built costs the write one record and one narrow ask when a requirement is behind it, and one
+record, two narrow asks, one ask of the index and one more record when none is; a write that names no function costs
+nothing. The reads grow with what the write itself named, and never with the size of the design. Nothing is scanned:
+withdrawn is asked of the function's own links and not of the kept set, a deferral is asked of the index by the
+function's id and not by reading every marker, and whether the design holds a requirement is not read at all. The
+bound on what a call reads outside its handler stays at 48 stored items (`reads_do_not_grow.rs`): the call that
+stands highest there, `replace_text` at 40, edits the statement of a record that is no function and reads nothing
+more. The same test makes four calls more with this step, each at 1,000 and at 10,000 records: a function marked
+built with a requirement behind it, the last SATISFIES link deleted from behind it, the same function marked built
+again with none, and a function made built with `add_capability`. Measured on 2026-12-17, the same at both sizes:
+they read 39, 30, 37 and 31 stored items outside the handler, and 43, 31, 41 and 31 in all. That is three more than
+before the step for the first, the function's record and the link found, and one more for each of the others, the
+function's record, since an ask that finds nothing reads no stored item. None of the other 94 calls the test makes
+reads more than before the step. In time, measured the same day with a release build on a made-up design of 9,636
+records: a function made built with no requirement named is answered in 0.026 to 0.031 s, where it took 0.025 to
+0.029 s before the step ([detailed design 7](../detailed-design/07-checks.md) has the runs).
+
+**A worked example.** The design is the one the worked example of `plan_epoch` left: `epoch:first-write` is open,
+holds four steps, none delivered, and one of them is the requirement `req:nothing-is-lost`. One session makes five
+writes and says nothing with `working_on`. Each entry is a call and the `increment` its reply holds; the rest of
+each reply is the tool's own, as reflow2 gives it.
+
+```json
+[
+  {
+    "tool": "add_capability",
+    "arguments": {"id": "cap:a-write-is-flushed", "name": "A write is flushed",
+                  "description": "Flushes each write to disk before the call is answered.",
+                  "status": "realized"},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": false,
+                  "built_with_no_requirement": {
+                    "count": 1,
+                    "items": [{"item_id": "cap:a-write-is-flushed", "item_type": "Capability",
+                               "name": "A write is flushed", "status": "realized"}],
+                    "line": "Built, with no requirement behind it: no SATISFIES link runs from it. Ask the person which need each one serves, or whether it should go. Draw the link with a `satisfies` item of draw_edges, after add_requirement when the design lacks the need; write no requirement from the function's own description. The write was made as sent."}}
+  },
+  {
+    "tool": "draw_edges",
+    "arguments": {"edges": [{"tool": "satisfies",
+                             "arguments": {"from_id": "cap:a-write-is-flushed", "to_id": "req:nothing-is-lost"}}]},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": true}
+  },
+  {
+    "tool": "set_capability_status",
+    "arguments": {"capability_id": "cap:a-write-is-flushed", "status": "verified"},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": true}
+  },
+  {
+    "tool": "delete_edge",
+    "arguments": {"edge_type": "SATISFIES", "from_id": "cap:a-write-is-flushed", "to_id": "req:nothing-is-lost"},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": true,
+                  "built_with_no_requirement": {
+                    "count": 1,
+                    "items": [{"item_id": "cap:a-write-is-flushed", "item_type": "Capability",
+                               "name": "A write is flushed", "status": "verified"}],
+                    "line": "Built, with no requirement behind it: no SATISFIES link runs from it. Ask the person which need each one serves, or whether it should go. Draw the link with a `satisfies` item of draw_edges, after add_requirement when the design lacks the need; write no requirement from the function's own description. The write was made as sent."}}
+  },
+  {
+    "tool": "add_capability",
+    "arguments": {"id": "cap:a-list-is-paged", "name": "A list is paged",
+                  "description": "Answers a long list a page at a time."},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": false}
+  }
+]
+```
+
+The first call records a function that is already built and names no requirement. It is made as sent, and its reply
+names the function and says what to do. The second is the person's answer: the function serves the requirement that
+nothing is lost, so the link is drawn with a `satisfies` item of `draw_edges`. That requirement is a step of the
+increment, so the write touches the increment; the list of changes shows a link drawn and none deleted, no function
+is looked at, and the reply holds no member. The third marks the function `verified`: it is looked at, the link is
+found, and nothing is said. The fourth takes the link off again. No tool refuses that, and the reply names the
+function once more, now `verified` with nothing behind it. The fifth records a function with no `status`, which
+lands `planned`: it has no requirement either, and it is not built, so the reply says nothing of it. `detect_gaps`
+asked after the fifth call names both functions in findings `unmotivated_capability`, as reflow2 does on the same
+design, and with them the three functions the design started with, which satisfy no requirement either: the gap
+reads every function, built or not, and the line is said for a built one by the write that leaves it so.
+
+No reply here holds `ask`: the first and the fifth write touch no open increment, and the three between them touch
+one, so no count reaches three.
+
+### Choices made in designing what a write says of a built function, each open to the owner's objection
+
+The settled choice of 2026-12-16 (section 9) is the owner's. These are the designer's, made on 2026-12-17 so that
+the step could be designed whole, and each can be changed by a word. They are numbered from 78: the choices of the
+increment's seventh step are 52 to 77.
+
+78. **The line is one member of `increment`, named `built_with_no_requirement`.** It is no field of its own and no
+    hint. So it holds what the owner settled for the whole increment with no rule of its own: on a design with no
+    open increment the field is absent and the line with it, as `change_touches` is and as `increments_reached` and
+    `current_increment` are on their tools. A field of its own on every design's replies was weighed: it would say
+    the line on a design that plans nothing, at the price of a field on the replies of designs with no increment,
+    which the settled rule excludes. The settled rule was followed.
+79. **Built is `realized` or `verified`**, the two values the other checks read as built. `in_progress` and
+    `planned` are not built, and a function with no stored status is not.
+80. **"Behind it" is the gap's reading as it stands, and one function says it for both.** Any SATISFIES link out of
+    the function is a requirement behind it, whatever the link ends at and whatever that record's status, and a
+    requirement the function's parent satisfies is not behind the function. Reading what the link ends at, and
+    following DECOMPOSES to the parent, were weighed. The gap is the net behind the line, so the gap would have to
+    read them first, and that changes what `detect_gaps` answers against reflow2 0.105.0. They are one choice, and
+    it is the owner's. This step is built to the reading reflow2 has, in the one function the gap and the line both
+    ask, so a change there changes the finding and the line together and nothing built here is undone by it.
+81. **The line is said by the write that leaves the function so, whichever tool that is.** Five served tools can
+    mark a function built in a write whose changes are read, three of them generic. The reading is of the list of
+    changes, so none of them is named in the code and a tool served later is covered.
+82. **The write that takes the requirement out from behind a built function says it too**: the last SATISFIES link
+    deleted, the requirement deleted, the function replaced. Said on the marking alone, a function could be marked
+    built with a requirement behind it and lose it one call later with nothing said.
+83. **So does the write that takes back what set the function aside**: a withdrawal taken back, a deferral ended, an
+    acknowledgement taken back. With that write the function comes back into the gap's open list, built and with
+    nothing behind it, and the line says so then. It costs one narrow ask for each decision whose status a write
+    moves, one more when that decision is an acknowledgement, and one record for each deferral marker a write
+    changes, and nothing on any other write.
+84. **A function the design says to leave alone is not named**: withdrawn, under an open deferral, or with its
+    finding acknowledged. The first two are the gap's own reading. The third is the owner's word that the finding is
+    fine, which `detect_gaps` sets apart from the open findings, and a line that repeated the finding on each later
+    write would not respect it.
+85. **The line is said whatever the design's number of requirements.** The check answers nothing on a design that
+    holds no Requirement record, which keeps a design that records no intent yet from one finding for each function.
+    A write is one function, not a flood, and a function built on a design with a plan and no requirement at all is
+    the case the line is for. The sentence does not say when the gap lists the function; this part does. So the line
+    is true on both designs, and the stage reads nothing to choose between two sentences.
+86. **It is said again when a function is marked built again, and by no other later write.** Nothing is counted and
+    nothing is remembered. A line said once for each function for all time would need something stored, and the
+    increment stores nothing.
+87. **A replaced function is named.** `add_capability` with `replaces` leaves the old function with its stored
+    status and no links, and the gap lists it from then on. The reply says so at the write that did it.
+88. **One fixed sentence of 330 characters, that asks the person.** The owner asked for one line. In this order it
+    holds the fact; the ask, with both answers; the call that draws the link, and the call that records the need
+    first when the design lacks it; the warning against writing a requirement from the function's own description;
+    and that the write was made as sent. It names no finding and no report: where the function is listed is said in
+    this part and in the skill texts.
+89. **An item is its id, its type, its name and its status; the first ten are shown, with the count.** A write that
+    deletes a requirement many functions rest on names ten and counts the rest.
+90. **The member is shaped so that another line about a function can sit beside it.** The increment "a change leaves
+    something owed" is to say, in the reply to the write, that a function was added with no module to deliver it.
+    That is a second member of `increment` beside this one, with the same four members (`count`, `items`,
+    `not_shown`, `line`), made by the same unit of `tools` from the same list of changes, and its reading a second
+    function beside this one in `checks`. Nothing of it is built with this step.
+91. **A write whose list of changes is not read says nothing**, as it says nothing of what it touched (choice 11):
+    `import_graph`, and a write of more than 10,000 changes.
+92. **A failure of the reading is said in `not_read`**, the member and the sentence the field already holds for a
+    reading that failed after the commit. That was read from the code before this was written: the function that
+    makes the field says every failure of the stage in that one sentence, and this reading fails through it. The
+    write stands.
+93. **The descriptions of the tools that mark a function built stay reflow2's**, as `propagate_from`'s and
+    `what_next`'s did (choices 35 and 50): the member is named here.
+94. **The skill texts' sentences are written with this step, and served with the skill texts.** They are five
+    changes, in [the skill text changes](../skill-text-changes.md): where the instructions and the adopt skill tell
+    how to mark what is built, where detect-and-ask tells how to move an understated status, and where
+    capture-intent and revise-design tell what replacing leaves. Their wording is open in the same way.
+95. **A function's deferral is asked of the index, by the function's id as it is stored.** It is the one ask that
+    finds a function's markers without reading every marker. Asking by the link the store keeps from a function to
+    its marker was weighed against it, for the one case where the line and the gap read apart: it costs the same and
+    finds no more, since the store draws that link from the record the stored value names and from no other.

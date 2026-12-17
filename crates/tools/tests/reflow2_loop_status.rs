@@ -24,6 +24,11 @@
 //! pointer to a tool that is not kept or not served is reworded or left out, and the reasoning is a fixed reading
 //! (choice C5). A reply held to a size is held from a reply of another size (reflow2's carries the blocks flo2-core
 //! does not), so there the counts and the lists' lengths but `next` are compared.
+//!
+//! One field of `loop_status`'s reply is flo2-core's own, on a design with an open increment (interface 10, section
+//! 11): what is accepted and scheduled for nothing. One of the five designs holds an open increment, so flo2-core's
+//! eight replies on it hold the field. Each reply is passed through `without_added`, which takes off the fields
+//! `shared/added.json` lists for the tool and nothing else, before it is set beside reflow2's.
 
 use std::collections::BTreeSet;
 use std::time::Duration;
@@ -41,6 +46,11 @@ use tools::served::{Files, Given, Handler, Session, find};
 #[allow(dead_code)]
 mod said_otherwise;
 use said_otherwise::said_otherwise;
+
+#[path = "shared/added.rs"]
+#[allow(dead_code)]
+mod added;
+use added::{added_fields, without_added};
 
 const CAPTURED: &str = include_str!("captured/loop_status.json");
 
@@ -337,6 +347,8 @@ fn loop_status_and_open_questions_answer_as_reflow2_does() {
     let mut compared = 0;
     let mut held = 0;
     let mut refusals = 0;
+    // How many of flo2-core's replies held a field flo2-core adds, by the design they were on.
+    let mut with_an_added_field = Vec::new();
     for d in captured["designs"].as_array().unwrap() {
         let name = d["design"].as_str().unwrap();
         let open = imported(&captured["stamp"], &d["export"]);
@@ -352,6 +364,13 @@ fn loop_status_and_open_questions_answer_as_reflow2_does() {
                 continue;
             }
             let ours = ours.unwrap_or_else(|w| panic!("{at} refused: {w}"));
+            if added_fields()
+                .iter()
+                .any(|(of, field, _)| of == tool && ours.get(field).is_some())
+            {
+                with_an_added_field.push(name.to_string());
+            }
+            let ours = without_added(tool, ours);
             let theirs = if name == "reasoning" {
                 without_the_reasoning_gap(c["reply"].clone())
             } else {
@@ -381,6 +400,9 @@ fn loop_status_and_open_questions_answer_as_reflow2_does() {
         }
     }
     assert_eq!((compared, held, refusals), (32, 9, 7));
+    // The field is on each of the eight replies of `loop_status` on the one design with an open increment, at
+    // every size and with no time, and on no reply on a design without one.
+    assert_eq!(with_an_added_field, vec!["debts".to_string(); 8]);
 }
 
 /// On the design that holds a step of reasoning, the reasoning is a fixed reading, counted in neither `clean` nor

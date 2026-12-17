@@ -316,6 +316,12 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         ],
     ),
     (
+        "kinds/src/typed_links/schedule.rs",
+        "`schedule_for` named as a `draw_edges` item, in the refusal of `scheduled_for` naming a record that is \
+         no increment, which says how a release is scheduled for: an item to send, not a tool to call",
+        &[("schedule_for", 1)],
+    ),
+    (
         "kinds/src/typed_links/link_tools.rs",
         "the item a refusal says to send again, in `draw_edges` (`as_an_item`), and the tool `owners_word` names in \
          its refusal, which `as_an_item` turns into the item",
@@ -346,6 +352,12 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         "tools/src/answer.rs",
         "the sentence beside every reply names each only while it is served (`sentence`)",
         &[("get_instructions", 2), ("get_skill", 2)],
+    ),
+    (
+        "tools/src/functions.rs",
+        "the line a write's reply holds for a function built with no requirement names `satisfies` as a \
+         `draw_edges` item: an item to send, not a tool to call",
+        &[("satisfies", 1)],
     ),
     (
         "tools/src/on_exchange.rs",

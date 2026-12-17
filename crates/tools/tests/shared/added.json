@@ -15,12 +15,22 @@
       "tool": "what_next",
       "field": "current_increment",
       "why": "What is next in the current increment: the increment by its id and its name, how it came to be current, how many items are scheduled for it and how many of them are delivered or are withdrawn questions, and the ones not yet delivered in the order their needs give, the first `limit` of them. The current increment is the one the session said on an earlier write, while it is open, and otherwise the first in the line with unfinished work: the one reading a write's `increment` is made from. With open increments and none current the field holds one sentence, `none_because`. When the increment the session said is no longer open the field says so in `no_longer`, the sentence a write's `increment` says, on every read until the session's next write. Its name comes before each of reflow2's in the order of names, so it is the first member of the reply as written. Added on 2026-12-16 (increment \"increments have teeth\", step 6). It is on every reply of the tool on a design that holds an open increment. A refusal does not hold it, and neither does a reply on a design with no open increment, except the reply to a session whose increment is no longer open, which holds `no_longer` and `none_because` and nothing else."
+    },
+    {
+      "tool": "loop_status",
+      "field": "accepted_unscheduled",
+      "why": "The net behind the ask a write makes: how many requirements and ideas of the design are accepted and scheduled for nothing, and the first ten of them by id, each with its type and its name. A requirement is not counted when it, a capability that satisfies it or a requirement it was split into is scheduled for a moment still to come, when it is delivered, parked, concluded or withdrawn, or when it is a statement of a line of reasoning; an idea is not counted when it or what it became is scheduled, when what it became has landed, or when it is parked or withdrawn. It is put on after the reply is held to its size, and it is not counted against `clean` and adds no line to `next`. Added on 2026-12-17 (increment \"increments have teeth\", step 7). It is on every reply of the tool on a design that holds an open increment; a refusal does not hold it, and neither does any reply on a design with no open increment."
+    },
+    {
+      "tool": "graph_report",
+      "field": "accepted_unscheduled",
+      "why": "The same field as on `loop_status`'s reply, made from the same reading: how many requirements and ideas are accepted and scheduled for nothing, and the first ten of them by id, or every one when `include_open_increments` is true. It is put on after the reply is held to its size. Added on 2026-12-17 (increment \"increments have teeth\", step 7). It is on the reply in its `json` form on a design that holds an open increment; the `markdown` form, a refusal and every reply on a design with no open increment do not hold it."
     }
   ],
   "on_every_write": [
     {
       "field": "increment",
-      "why": "Which open increment is current, whether this write touched it, which other open increments it touched, and after three writes in a row that touched no open increment the one question what to do. Added on 2026-12-16 with the argument `working_on` (increment \"increments have teeth\", step 3). It is on the reply of every tool that writes, on a design that holds an open increment; a read's reply and a refusal never hold it. Since the increment's step 4 (2026-12-16) it holds two members more on `add_change_event`'s reply, `change_touches` and `change_in_none`: every open increment the recorded change touches, or one line saying it is in none. They are inside this field, so they have no row of their own."
+      "why": "Which open increment is current, whether this write touched it, which other open increments it touched, and after three writes in a row that touched no open increment the one question what to do. Added on 2026-12-16 with the argument `working_on` (increment \"increments have teeth\", step 3). It is on the reply of every tool that writes, on a design that holds an open increment; a read's reply and a refusal never hold it. Since the increment's step 4 (2026-12-16) it holds two members more on `add_change_event`'s reply, `change_touches` and `change_in_none`: every open increment the recorded change touches, or one line saying it is in none. They are inside this field, so they have no row of their own. Since the increment's step 7 (2026-12-17) it holds one member more, `accepted_unscheduled`, on the reply of a write that left a requirement or an idea newly accepted and scheduled for nothing: those records, the open increments, and the one ask. It is inside this field too."
     }
   ]
 }

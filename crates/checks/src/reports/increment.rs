@@ -253,18 +253,12 @@ pub fn next_in_current(
     for item_id in ordered.order.iter().take(show) {
         let item_type = types.get(item_id.as_str()).copied().unwrap_or_default();
         let record = view.record(item_type, item_id)?;
-        let called = record.as_ref().and_then(|r| {
-            ["name", "question"]
-                .into_iter()
-                .filter_map(|property| text(&r.properties, property))
-                .find(|said| !said.trim().is_empty())
-        });
-        let cut = called.and_then(cut_name);
+        let (name, name_cut) = record.as_ref().map_or((None, false), name_as_shown);
         next.push(NextItem {
             item_id: item_id.clone(),
             item_type: item_type.to_string(),
-            name_cut: cut.is_some(),
-            name: cut.or_else(|| called.map(str::to_string)),
+            name_cut,
+            name,
         });
     }
     let scheduled = Scheduled {
@@ -280,9 +274,24 @@ pub fn next_in_current(
     }))
 }
 
+/// A record's name as an item is shown: its `name`, or for a question its `question`, the first that is not blank,
+/// cut as `loop_status` cuts an open increment's name; and whether it was cut. None when the record holds neither,
+/// or only blank ones. Said once, for what is next in the current increment, for what is accepted and scheduled
+/// for nothing, and for a function a write left built with no requirement behind it (`reports/functions.rs`).
+pub(crate) fn name_as_shown(record: &Record) -> (Option<String>, bool) {
+    let called = ["name", "question"]
+        .into_iter()
+        .filter_map(|property| text(&record.properties, property))
+        .find(|said| !said.trim().is_empty());
+    let cut = called.and_then(cut_name);
+    let name_cut = cut.is_some();
+    (cut.or_else(|| called.map(str::to_string)), name_cut)
+}
+
 /// The records of the open increments, in order of id: one ask of the index for the DesignEpoch records whose
 /// `status` reads `planned`. "Open" is said here once, for [`current`] and for the reading of which open increments
-/// a walk's radius reaches (`reports/propagate/increments.rs`).
+/// a walk's radius reaches (`reports/propagate/increments.rs`). It is also asked for what is accepted and
+/// scheduled for nothing (`reports/unscheduled.rs`).
 pub(crate) fn open_records(view: &dyn Reader) -> Result<Vec<Record>, ChecksError> {
     let mut records: Vec<Record> = view
         .records_by_property(

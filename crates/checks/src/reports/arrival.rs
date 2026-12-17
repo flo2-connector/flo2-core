@@ -273,7 +273,7 @@ fn question_status(view: &dyn Reader, id: &str) -> Result<String, ChecksError> {
 
 /// Whether the item is delivered: a requirement by the delivery line; a capability checked, and built or declared
 /// delivered by the design change itself; a question answered (reflow2's `item_is_delivered`).
-fn item_is_delivered(
+pub(crate) fn item_is_delivered(
     view: &dyn Reader,
     item_type: &str,
     item_id: &str,

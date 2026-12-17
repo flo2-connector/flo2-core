@@ -338,7 +338,34 @@ pub const ADDED_MARK: &str = "flo2-core's own: reflow2 0.105.0 does not take it.
 ///
 /// `plan_epoch`'s `steps` (2026-12-16; increment "increments have teeth", step 2): an increment's steps, each a
 /// record of the design with the steps it needs first.
-pub const ADDED: &[(&str, &str, &str)] = &[(
+///
+/// `scheduled_for` on the four tools that accept a requirement or a decision (2026-12-17; increment "increments
+/// have teeth", step 7): the open increment the accepted record goes to. The four rows hold one description,
+/// [`SCHEDULED_FOR`].
+pub const ADDED: &[(&str, &str, &str)] = &[
+    PLAN_EPOCH_STEPS,
+    ("add_decision", "scheduled_for", SCHEDULED_FOR),
+    ("add_requirement", "scheduled_for", SCHEDULED_FOR),
+    ("set_decision_status", "scheduled_for", SCHEDULED_FOR),
+    ("set_requirement_status", "scheduled_for", SCHEDULED_FOR),
+];
+
+/// The published description of `scheduled_for`, the same on each of the four tools that take it.
+const SCHEDULED_FOR: &str = concat!(
+    r#"{"#,
+    r#"  "default": null,"#,
+    r#"  "description": "THE OPEN INCREMENT THIS GOES TO, by its id: when the call leaves the record at status "#,
+    r#"`accepted`, it is scheduled for that increment in the same call (SCHEDULED_FOR, `modality` `expected`). "#,
+    r#"Left out or empty, nothing is scheduled, and on a design with an open increment the reply's `increment` "#,
+    r#"says once that the record is accepted and scheduled for nothing. Refused, with nothing written, when the "#,
+    r#"call leaves another status or the id is not an open DesignEpoch (`planned`). flo2-core's own: reflow2 "#,
+    r#"0.105.0 does not take it.","#,
+    r#"  "type": ["string", "null"]"#,
+    r#"}"#,
+);
+
+/// `plan_epoch`'s `steps`, as a row of [`ADDED`].
+const PLAN_EPOCH_STEPS: (&str, &str, &str) = (
     "plan_epoch",
     "steps",
     concat!(
@@ -411,7 +438,7 @@ pub const ADDED: &[(&str, &str, &str)] = &[(
         r#"  ]"#,
         r#"}"#,
     ),
-)];
+);
 
 /// Arguments flo2-core adds to every tool that writes, each `(argument, the argument's published description as
 /// JSON text)`, and no tool: a row is put among the arguments of every entry whose mark says it writes, after

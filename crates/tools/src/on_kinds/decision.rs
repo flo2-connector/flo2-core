@@ -11,9 +11,11 @@
 
 use serde_json::{Value, json};
 
-use super::{Named, decode, nulled, refused};
+use super::{Named, decode, nulled, refused, scheduled_for};
 use crate::answer::Answer;
 use crate::served::Given;
+use schema::names;
+
 use kinds::decision::{
     AddDecision, SetDecisionStatus, SetQualityTarget, add, landing_hint,
     set_quality_target as set_target, set_status,
@@ -21,20 +23,26 @@ use kinds::decision::{
 
 /// `add_decision`.
 pub(crate) fn add_decision(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
-    let args: AddDecision = match decode("add_decision", &given.args) {
+    // `scheduled_for` is flo2-core's own: it is taken out before reflow2's arguments are read.
+    let (sent, increment) = scheduled_for::taken(&given.args);
+    let args: AddDecision = match decode("add_decision", &sent) {
         Ok(args) => args,
         Err(answer) => return answer,
     };
-    let added = match add(
-        batch,
-        given.search,
-        &given.design.id,
-        args,
-        &nulled(&given.args),
-    ) {
+    let added = match add(batch, given.search, &given.design.id, args, &nulled(&sent)) {
         Ok(added) => added,
         Err(r) => return refused(r),
     };
+    // The accepted record goes to the increment the call named, in this batch; a refusal ends the call with
+    // nothing written.
+    if let Some(answer) = scheduled_for::place(
+        batch,
+        names::record::DECISION,
+        &added.record.id,
+        increment.as_deref(),
+    ) {
+        return answer;
+    }
     let hint = landing_hint(
         added.landed.as_deref(),
         added.owner_can_settle,
@@ -65,12 +73,21 @@ pub(crate) fn add_decision(given: &Given<'_>, batch: &mut graph::Batch) -> Answe
 
 /// `set_decision_status`.
 pub(crate) fn set_decision_status(given: &Given<'_>, batch: &mut graph::Batch) -> Answer {
-    let args: SetDecisionStatus = match decode("set_decision_status", &given.args) {
+    let (sent, increment) = scheduled_for::taken(&given.args);
+    let args: SetDecisionStatus = match decode("set_decision_status", &sent) {
         Ok(args) => args,
         Err(answer) => return answer,
     };
     match set_status(batch, args) {
         Ok(moved) => {
+            if let Some(answer) = scheduled_for::place(
+                batch,
+                names::record::DECISION,
+                &moved.record.id,
+                increment.as_deref(),
+            ) {
+                return answer;
+            }
             let mut reply = crate::record::shape(given.design, &moved.record);
             if let Some(note) = moved.carries_nobodys_name {
                 reply.insert("carries_nobodys_name".into(), Value::String(note.into()));

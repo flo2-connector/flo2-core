@@ -15,7 +15,9 @@ its words.
 Two of the five are tools that write, and flo2-core's call path puts a field of its own on every write's reply on a
 design that holds an open increment (interface 10, section 11). Those fields are read from the one place they are
 kept, the list `on_every_write` of crates/tools/tests/shared/added.json, and taken off the top of each reply
-flo2-core gives before it is compared; reflow2 gives none of them.
+flo2-core gives before it is compared; reflow2 gives none of them. The fields flo2-core adds to one tool's reply are
+in the same file's list `fields`, and those of the tool called are taken off the same way: none of the five holds one
+today, and the list is read all the same, so the comparison stands when a compared tool comes to hold one.
 
 It prints COUNTS ONLY, never a record's id or words, so it can be run on real designs: for each file, the first 12
 hex digits of its SHA-256, how many files and checks it holds, and for each call whether it matched or differed,
@@ -47,9 +49,17 @@ def added_on_every_write():
         return [row["field"] for row in json.load(f)["on_every_write"]]
 
 
+def added_to(tool):
+    """The top fields flo2-core adds to the reply of `tool`, from the same file's list `fields`."""
+    kept = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "crates", "tools", "tests", "shared",
+                        "added.json")
+    with open(kept, encoding="utf-8") as f:
+        return [row["field"] for row in json.load(f)["fields"] if row["tool"] == tool]
+
+
 def without_added(reply, added):
-    """flo2-core's reply with the fields it adds on every write taken off the top: what is left is what reflow2
-    answers. A refusal's words and a reply that is not an object are left as they are."""
+    """flo2-core's reply with the fields it adds taken off the top: what is left is what reflow2 answers. A
+    refusal's words and a reply that is not an object are left as they are."""
     if isinstance(reply, dict):
         return {k: v for k, v in reply.items() if k not in added}
     return reply
@@ -183,7 +193,7 @@ def main():
             for label, args in calls:
                 tool = label.split(":")[0]
                 a_refused, a = ours.call(tool, args)
-                a = without_added(a, added)
+                a = without_added(a, added + added_to(tool))
                 b_refused, b = theirs.call(tool, args)
                 a, b = settle(a, version), settle(b, version)
                 if a_refused != b_refused:
