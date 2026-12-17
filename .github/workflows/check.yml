@@ -41,6 +41,15 @@ jobs:
           rustc --version
           cargo --version
 
+      # The saved build holds the dependencies only (2026-12-16). It used to hold everything `target` held when it
+      # was saved, the workspace's own test programs included, and a saved build is kept until the lock file
+      # changes: one saved on 2026-12-15 came back as 42 GB, none of whose workspace programs a later run can use,
+      # since a changed source builds them again under another name. A run then added its own 44 GB beside them
+      # and ended with 1.9 GB of the runner's disk left; the run before it, on the same commit, lost three linker
+      # runs to a bus error in the build without RocksDB. So the last step takes the workspace's own programs out
+      # before the build is saved, the key was given a new name so that the old saved build is not brought back,
+      # and the disk left is printed at three points, with a warning under 20 GB, so that the size is seen before
+      # it is a failure.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -48,8 +57,8 @@ jobs:
             ~/.cargo/registry/cache
             ~/.cargo/git/db
             target
-          key: ${{ runner.os }}-cargo-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
-          restore-keys: ${{ runner.os }}-cargo-
+          key: ${{ runner.os }}-cargo-deps-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-deps-
 
       - name: The disk left, once the saved build is brought back
         run: |
@@ -102,6 +111,10 @@ jobs:
         run: |
           df -h / | tail -1
           du -sh target 2>/dev/null || true
+          left=$(df --output=avail -BG / | tail -1 | tr -dc '0-9')
+          if [ "$left" -lt 20 ]; then
+            echo "::warning::the check ended with ${left} GB of disk left, and under 20 GB is too near the edge"
+          fi
 
       - name: The module rule's trial, a use the list does not allow breaks the build
         run: |
@@ -130,3 +143,12 @@ jobs:
             status=1
           fi
           exit $status
+
+      # Last, and only when everything above passed: what is saved for the next run is `target` as it is now.
+      - name: The saved build keeps the dependencies only
+        run: |
+          members=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[].name')
+          # shellcheck disable=SC2046
+          cargo clean $(printf -- '-p %s ' $members)
+          df -h / | tail -1
+          du -sh target 2>/dev/null || true
