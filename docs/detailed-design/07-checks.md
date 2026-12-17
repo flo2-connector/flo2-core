@@ -214,9 +214,9 @@ unfinished items gives.
 The answer also says what became of an id the session said that is not among the open increments: no
 DesignEpoch holds it, or the status it reads now, `arrived` for an epoch that states none.
 
-**Which open increments a write touched.** Handed the ids a write's list of changes names and the open
-increments already read. For each id it reads the links out of it of four types, and follows them toward the
-increments:
+**Which open increments a write touched.** Handed the ids a write's list of changes names, which of them are
+change events, and the open increments already read. For each id it reads the links out of it of four types, and
+follows them toward the increments:
 
 | The id is | Read | It touches |
 |---|---|---|
@@ -224,6 +224,7 @@ increments:
 | a scheduled item | its SCHEDULED_FOR links | each open increment one ends at |
 | a file or a check | its REALIZES and VERIFIES links, then the SCHEDULED_FOR and SATISFIES links of each record they end at | each open increment such a record is scheduled for, and each one a requirement it satisfies is scheduled for |
 | a capability | its SATISFIES links, then the SCHEDULED_FOR links of each requirement they end at | each open increment such a requirement is scheduled for |
+| a change event (since step 4, below) | its CHANGED links, before the rest | whatever each record they end at touches, read by the rows above |
 
 The id's type is not looked up: the four asks are made for every id, and a type that has no such link answers
 with none. This is `loop_status`' reading of what moves an open increment (`what_moves`: the item, the files
@@ -235,6 +236,34 @@ part a capability is allocated to and the requirements a requirement was split i
 An open increment named by its own id is found first, with no read, and the reading stops once every open
 increment is touched: with one open increment, at the first id that touches it.
 
+**A change event reaches what it changed** (added on 2026-12-16, with the fourth step of the increment; it
+changes the reading step 3 built). A change event is about the records it is drawn CHANGED to, and those links
+are written once: `add_change_event` called again with the event's id and only a `rationale` commits the event's
+record alone, and a link written again unchanged is in no list of changes
+([detailed design 3](03-graph.md)). Read from the list alone, such a write named the event's id, which is
+scheduled nowhere and delivers nothing, so a revise of a change that is in an open increment was read as
+touching none. So the reading is also handed which ids are change events. `tools` tells them from the list
+with no read: the id of each ChangeEvent record entry created or changed, and the `from` end of each CHANGED
+link entry created or changed. Then, before the walk and unless every open increment is already touched by its
+own record:
+
+1. for each change event, the CHANGED links out of it are asked, once;
+2. each record one ends at joins the ids, unless it is among them already. One that is an open increment's own
+   record touches it with no further read;
+3. the walk then reads the ids the list named and the ones reached, each once.
+
+The far ends join the ids before the walk so that no record's links are asked twice: on the call that first
+records a change they are among the ids already, as the ends of the links the call drew, and the only cost is
+the one ask. On a revise each record the change is drawn to is read as any id is. A write that names no change
+event is handed none and reads what it read before. INVALIDATES, to the findings a change answers, is not
+followed, and neither is a finding's link to what it is about: a finding touches an increment on the call that
+draws its link to a scheduled item, and a later revise of the finding alone does not
+([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, choice 22).
+
+What this gives `tools` for `add_change_event`'s reply, with no reading of its own: the open increments the
+recorded change touches, on the first recording and on every revise (interface 10, section 11, "A recorded
+change").
+
 A SCHEDULED_FOR link that ends at a Release, or at an epoch that is not open, touches nothing. An id no record
 holds any more, because the write deleted it, has no links left to read; the links the write deleted with it are
 in the list of changes, and their other ends are read like any other id.
@@ -243,11 +272,11 @@ Failures: a read that fails or is stopped fails the reading, and `tools` says so
 Neither reading has a part that can be left out and named as not computed.
 
 As built on 2026-12-16: `reports/increment.rs` (`current`, `touched`). Its checks run on stand-ins, with no store
-and no other module's code under test: `crates/checks/tests/the_current_increment.rs` holds each case of the
-current increment, the line (PRECEDES against the order of making, `sequence` as the tie, a circle), what a write
-touches and what each reading reads, counted; the file's own tests hold the placing, that whatever `what_moves`
-gives is read as touching, and that the reading stopped at the first unfinished item answers as the whole list
-does.
+and no other module's code under test: `crates/checks/tests/the_current_increment.rs` holds each case of the current
+increment, the line (PRECEDES against the order of making, `sequence` as the tie, a circle), what a write touches, a
+change event read with what it is drawn CHANGED to (step 4), and what each reading reads, counted; the file's own
+tests hold the placing, that whatever `what_moves` gives is read as touching, and that the reading stopped at the
+first unfinished item answers as the whole list does.
 
 ### As built, build 5 of 8
 

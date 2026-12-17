@@ -418,7 +418,12 @@ fn built() -> StandInReader {
 }
 
 fn touched_by(design: &StandInReader, written: &[&str]) -> Vec<String> {
-    touched(design, &ids(written), &open_ones(design))
+    changed_by(design, written, &[])
+}
+
+/// What a write touched whose list of changes names `written`, `events` of them change events.
+fn changed_by(design: &StandInReader, written: &[&str], events: &[&str]) -> Vec<String> {
+    touched(design, &ids(written), &ids(events), &open_ones(design))
         .unwrap()
         .into_iter()
         .collect()
@@ -472,7 +477,7 @@ fn a_write_touches_an_increment_by_its_record_what_is_scheduled_for_it_and_what_
     // With no open increment to touch, nothing is read.
     let before = design.counter().total();
     assert!(
-        touched(&design, &ids(&["req:kept"]), &[])
+        touched(&design, &ids(&["req:kept"]), &ids(&[]), &[])
             .unwrap()
             .is_empty()
     );
@@ -488,7 +493,7 @@ fn what_touching_reads_is_the_links_out_of_what_was_written_and_never_a_plan() {
             design.counter().get(ReadKind::LinksOut),
             design.counter().total(),
         );
-        touched(&design, &ids(written), &open).unwrap();
+        touched(&design, &ids(written), &ids(&[]), &open).unwrap();
         (
             design.counter().get(ReadKind::LinksOut) - out,
             design.counter().total() - all,
@@ -512,9 +517,14 @@ fn what_touching_reads_is_the_links_out_of_what_was_written_and_never_a_plan() {
         .cloned()
         .collect();
     assert_eq!(
-        touched(&design, &ids(&["art:stores", "req:nothing"]), &now_alone)
-            .unwrap()
-            .len(),
+        touched(
+            &design,
+            &ids(&["art:stores", "req:nothing"]),
+            &ids(&[]),
+            &now_alone
+        )
+        .unwrap()
+        .len(),
         1
     );
     assert_eq!(
@@ -526,9 +536,141 @@ fn what_touching_reads_is_the_links_out_of_what_was_written_and_never_a_plan() {
     let two = linked(built(), link::REALIZES, "art:keeps-too", "cap:keeps");
     let open = open_ones(&two);
     let before = two.counter().get(ReadKind::LinksOut);
-    touched(&two, &ids(&["art:keeps", "art:keeps-too"]), &open).unwrap();
+    touched(
+        &two,
+        &ids(&["art:keeps", "art:keeps-too"]),
+        &ids(&[]),
+        &open,
+    )
+    .unwrap();
     assert_eq!(
         two.counter().get(ReadKind::LinksOut) - before,
         4 + 4 + 2 + 1
     );
+}
+
+// =================================================================================================================
+// A change event reaches what it changed
+// =================================================================================================================
+
+/// `built()` with recorded changes, each drawn CHANGED to what it changed: one to a scheduled requirement and to a
+/// record tied to nothing; one to a file of a capability that satisfies that requirement and to the second
+/// increment's question; one to a record tied to nothing; one to the second increment's own record; and one that
+/// changed nothing and answers a finding about a scheduled requirement.
+fn with_changes() -> StandInReader {
+    let mut design = built();
+    for (from, to) in [
+        ("chg:kept", "req:kept"),
+        ("chg:kept", "req:nothing"),
+        ("chg:both", "art:keeps"),
+        ("chg:both", "q:which"),
+        ("chg:apart", "req:nothing"),
+        ("chg:plan", "epoch:next"),
+    ] {
+        design = linked(design, link::CHANGED, from, to);
+    }
+    linked(design, link::INVALIDATES, "chg:answers", "ver:kept")
+}
+
+#[test]
+fn a_change_event_is_read_with_every_record_it_is_drawn_changed_to() {
+    let design = with_changes();
+    // A revise: the write's list names the event's record and nothing the event changed. Read by the list alone,
+    // as it was before, it touches nothing; read as a change event, it touches what the change touches.
+    assert!(changed_by(&design, &["chg:kept"], &[]).is_empty());
+    assert_eq!(
+        changed_by(&design, &["chg:kept"], &["chg:kept"]),
+        ["epoch:now"]
+    );
+    // Through a file that delivers a scheduled item, and through an item of another open increment: both.
+    assert_eq!(
+        changed_by(&design, &["chg:both"], &["chg:both"]),
+        ["epoch:next", "epoch:now"]
+    );
+    // Drawn to an increment's own record.
+    assert_eq!(
+        changed_by(&design, &["chg:plan"], &["chg:plan"]),
+        ["epoch:next"]
+    );
+    // A change to a record tied to nothing touches nothing.
+    assert!(changed_by(&design, &["chg:apart"], &["chg:apart"]).is_empty());
+    // The first recording, whose list names the event and both ends of each link it drew, reads the same.
+    assert_eq!(
+        changed_by(
+            &design,
+            &["chg:kept", "req:kept", "req:nothing"],
+            &["chg:kept"]
+        ),
+        ["epoch:now"]
+    );
+    // A revise that draws one more link, here to the record tied to nothing: the list names the event by the
+    // link's first end and that one record, and the reading is still of everything the change is drawn to.
+    assert_eq!(
+        changed_by(&design, &["chg:kept", "req:nothing"], &["chg:kept"]),
+        ["epoch:now"]
+    );
+    // The findings a change answers are not followed from the event.
+    assert!(changed_by(&design, &["chg:answers"], &["chg:answers"]).is_empty());
+    // An id handed as a change event that no record holds, as one the write deleted, has no link to follow.
+    assert!(changed_by(&design, &["chg:gone"], &["chg:gone"]).is_empty());
+}
+
+#[test]
+fn what_a_change_event_costs_is_one_ask_and_the_reading_of_each_record_it_reached() {
+    let design = with_changes();
+    let open = open_ones(&design);
+    let asks = |written: &[&str], events: &[&str]| -> (u64, u64) {
+        let (out, all) = (
+            design.counter().get(ReadKind::LinksOut),
+            design.counter().total(),
+        );
+        touched(&design, &ids(written), &ids(events), &open).unwrap();
+        (
+            design.counter().get(ReadKind::LinksOut) - out,
+            design.counter().total() - all,
+        )
+    };
+    // The first recording of a change to one record: the event's four and the record's four, as before, and the
+    // one ask for the event's CHANGED links. The record it ends at is among the ids, and is not read twice.
+    assert_eq!(asks(&["chg:apart", "req:nothing"], &[]), (8, 8));
+    assert_eq!(asks(&["chg:apart", "req:nothing"], &["chg:apart"]), (9, 9));
+    // A revise of it: the one ask, the event's four, and the four of the record reached.
+    assert_eq!(asks(&["chg:apart"], &["chg:apart"]), (9, 9));
+    // A record two events are drawn to is read once: two asks, the two events and the two records reached.
+    assert_eq!(
+        asks(&["chg:apart", "chg:kept"], &["chg:apart", "chg:kept"]),
+        (2 + 4 * 4, 2 + 4 * 4)
+    );
+    // Once every open increment is touched by its own record, no event is asked for its links.
+    assert_eq!(
+        asks(&["chg:kept", "epoch:next", "epoch:now"], &["chg:kept"]),
+        (0, 0)
+    );
+    // An event drawn to an increment's own record: the one ask finds it, and with one open increment that is all.
+    let next_alone: Vec<Open> = open
+        .iter()
+        .filter(|o| o.epoch_id == "epoch:next")
+        .cloned()
+        .collect();
+    let before = design.counter().total();
+    assert_eq!(
+        touched(
+            &design,
+            &ids(&["chg:plan"]),
+            &ids(&["chg:plan"]),
+            &next_alone
+        )
+        .unwrap()
+        .len(),
+        1
+    );
+    assert_eq!(design.counter().total() - before, 1);
+    // With no open increment, nothing is read, change event or not.
+    let before = design.counter().total();
+    assert!(
+        touched(&design, &ids(&["chg:kept"]), &ids(&["chg:kept"]), &[])
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(design.counter().total(), before);
 }

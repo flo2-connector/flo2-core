@@ -253,15 +253,16 @@ And a test of `host` holds what the field may not do: for each tool that writes,
 path is the reply made with stage 12 left out and the one field more, so the stage changes nothing a handler
 answered ([detailed design 12](12-callpath.md), section 8).
 
-**What the field says is worked out by one function of `tools`**, in `increment.rs`, which `callpath` asks
-after a write's commit (interface 7, section 3). `callpath` may not use `checks`, where the readings of the open
-increments and of delivery are, so it asks `tools`, as it asks `tools` to check a call's arguments and to put a
-design together. The function is handed a read view, what the write changed, what the call sent for
-`working_on`, and what the session holds for this design. It asks `checks` which increment is current and which
-open increments the write touched (interface 6, section 3), moves the count, and answers the field and what the
-session holds from now on. It holds every sentence the field can carry, each named once, and the test that no
-served text names a tool that is not served reads them as it reads every other string. It keeps nothing between
-calls and writes nothing: what lasts between calls is the session's, kept by `callpath`.
+**What the field says is worked out by one function of `tools`**, in `increment.rs`, which `callpath` asks after a
+write's commit (interface 7, section 3). `callpath` may not use `checks`, where the readings of the open increments
+and of delivery are, so it asks `tools`, as it asks `tools` to check a call's arguments and to put a design
+together. The function is handed a read view, the name of the tool called (since 2026-12-16, step 4, below), what
+the write changed, what the call sent for `working_on`, and what the session holds for this design. It asks `checks`
+which increment is current and which open increments the write touched (interface 6, section 3), moves the count,
+and answers the field and what the session holds from now on. It holds every sentence the field can carry, each
+named once, and the test that no served text names a tool that is not served reads them as it reads every other
+string. It keeps nothing between calls and writes nothing: what lasts between calls is the session's, kept by
+`callpath`.
 
 The function's own tests hand it a reader that fails, to hold that the reply then says so and the session is
 left as it was; for that reader `tools` asks `graph` for its stand-ins in its tests only (the `stand-in` part of
@@ -271,6 +272,34 @@ The worked example of interface 10 is run by a test of `tools` (`crates/tools/te
 reads the example out of the document, makes each write with its handler, hands each commit's list of changes to
 the function with what the session held, and compares each `increment` with the one written there. So the
 example, the sentences and the code cannot come to differ without a test saying so, as with `plan_epoch`'s.
+
+**A recorded change names its increments** (built on 2026-12-16, with the fourth step of the same increment;
+interface 10, section 11, "A recorded change"). On the reply of `add_change_event` the field holds two members
+more: `change_touches`, every open increment the recorded change touches, and `change_in_none`, one line when
+it touches none. They are not a second field, so neither list beside the tests holds a row for them and
+interface 10's table names them in the field's own row; and they are not a second reading, so the function
+makes them from the set of touched increments it already asked `checks` for, with each increment's name from
+the open increments it already holds. Three things were needed for it:
+
+- **The function is handed the tool's name**, one more argument, since the members are on one tool's reply and
+  the list of changes does not say which tool made it: `snapshot_before_change`, `set_artifact_checksums` and a
+  generic write commit a change event too. `callpath` passes the name of the tool it ran and still does not
+  look inside. The tool's name is written once in `increment.rs`.
+- **The function tells `checks` which ids are change events**, from the list of changes with no read: the id
+  of each ChangeEvent record entry created or changed, and the `from` end of each CHANGED link entry created or
+  changed. `checks` then reads each event with the records it is drawn CHANGED to
+  ([detailed design 7](07-checks.md), "The current increment, and what a write touched"). This changes step 3's
+  reading for every tool: a revise of a change event, which commits the event's record alone, is read as the
+  change it is, where step 3 read it as a write outside every increment and counted it toward the ask.
+- **The members are made only when the write changed something that was read.** A call that changed nothing
+  and a list that was not read hold neither.
+
+Nothing is stored for the members and the session holds nothing more for them. The tests are beside step 3's:
+in `increment_on_writes.rs` the members on a first recording and on a revise, the exact line, a file that
+realizes a scheduled function, and the worked example's three calls; in `host`'s `the_current_increment.rs`
+that no other tool's reply holds either member, over the script that calls every served tool that writes, and
+that a design written with the stage and one written without it answer `loop_status` the same and export the
+same ([detailed design 12](12-callpath.md), section 8).
 
 So the next addition on every write is: a row in that table of interface 10; for an argument, a row of
 `ADDED_ON_EVERY_WRITE` and `callpath`'s taking it out; for a reply field, a row of `on_every_write` and the

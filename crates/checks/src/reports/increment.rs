@@ -16,6 +16,11 @@
 //! something scheduled for it: a file that realizes it, a check that verifies it, a capability that satisfies a
 //! scheduled requirement, and that capability's files and checks. That is `loop_status`' reading of what moves an
 //! open increment (`what_moves`), turned around to start from the written record, with the checks beside the files.
+//!
+//! A change event reaches what it changed (2026-12-16, the increment's fourth step): a write that names a change
+//! event is read with every record the event is drawn CHANGED to, whether this write drew the link or an earlier one
+//! did. A change event sent again with only its rationale commits the event's record alone, and without this it was
+//! read as touching nothing.
 
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
@@ -117,11 +122,15 @@ pub fn current(
 }
 
 /// The open increments among `open` that a write touched, by id. `ids` is every id the write's list of changes
-/// names: each record entry's id and both ends of each link entry. The links out of each id are read and followed
-/// toward the increments, never an increment's whole plan, and no further once every open increment is touched.
+/// names: each record entry's id and both ends of each link entry. `events` is those of them that are change events:
+/// the id of each ChangeEvent record entry created or changed, and the `from` end of each CHANGED link entry created
+/// or changed. The CHANGED links out of each event are asked once, and each record one ends at is read as one of the
+/// ids. The links out of each id are then read and followed toward the increments, never an increment's whole plan,
+/// and no further once every open increment is touched.
 pub fn touched(
     view: &dyn Reader,
     ids: &BTreeSet<String>,
+    events: &BTreeSet<String>,
     open: &[Open],
 ) -> Result<BTreeSet<String>, ChecksError> {
     let mut found = BTreeSet::new();
@@ -140,7 +149,24 @@ pub fn touched(
             .filter(|id| toward.open.contains(id.as_str()))
             .cloned(),
     );
-    for id in ids {
+    // Then what each change event is drawn CHANGED to, before the walk, so that no record's links are asked twice:
+    // a record the write named itself is among the ids already.
+    let mut changed = BTreeSet::new();
+    for event in events {
+        if found.len() == open.len() {
+            break;
+        }
+        for link in out_of(view, event, names::link::CHANGED)? {
+            if ids.contains(&link.to) {
+                continue;
+            }
+            if toward.open.contains(link.to.as_str()) {
+                found.insert(link.to.clone());
+            }
+            changed.insert(link.to);
+        }
+    }
+    for id in ids.iter().chain(&changed) {
         // Once every open increment is touched there is nothing left to find: with one open increment, the
         // reading stops at the first record that touches it.
         if found.len() == open.len() {
@@ -429,7 +455,13 @@ mod tests {
             assert!(!plan.is_empty());
             for (item_type, item_id, _) in &plan {
                 for moves in what_moves(&design, item_type, item_id).unwrap() {
-                    let read = touched(&design, &BTreeSet::from([moves.clone()]), &open).unwrap();
+                    let read = touched(
+                        &design,
+                        &BTreeSet::from([moves.clone()]),
+                        &BTreeSet::new(),
+                        &open,
+                    )
+                    .unwrap();
                     assert!(
                         read.contains(&increment.epoch_id),
                         "{moves} moves {} through {item_id} and is not read as touching it: {read:?}",

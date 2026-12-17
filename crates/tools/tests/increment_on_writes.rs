@@ -9,6 +9,10 @@
 //! ask; what the session takes from `working_on`; and the line, on a design the tools wrote. The stage itself, on
 //! every tool that writes and through the program, is held in `crates/host/tests/the_current_increment.rs`; the two
 //! readings alone, in `crates/checks/tests/the_current_increment.rs`.
+//!
+//! The last part holds what the increment's fourth step added: on `add_change_event`'s reply the field names every
+//! open increment the recorded change touches, or says in one line that it is in none, on the call that first
+//! records the change and on every revise of it; and no other tool's reply holds either member.
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -22,8 +26,8 @@ use tools::answer::{Answer, Reply};
 use tools::arguments::{Transport, check, refusal};
 use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::increment::{ARGUMENT, Held, Said, Wrote, after_a_write};
-use tools::list::captured_entry;
-use tools::served::{Files, Given, Handler, Session as Facts, find};
+use tools::list::{Access, captured_entry};
+use tools::served::{Files, Given, Handler, Session as Facts, find, served};
 
 /// The design's id the worked example shows.
 const DESIGN: &str = "0123456789abcdef";
@@ -74,9 +78,16 @@ impl<'a> Session<'a> {
     }
 
     /// What stage 12 does once a write's handler has answered with a reply: the reply's `increment`, when it holds
-    /// one, and the session holds what the function answered.
+    /// one, and the session holds what the function answered. The tool is one whose reply holds the field and
+    /// nothing more.
     fn after(&mut self, wrote: &Wrote, said: &Said) -> Option<Value> {
-        let (field, held) = after_a_write(&self.open.design().view(), wrote, said, &self.held);
+        self.after_tool("add_requirement", wrote, said)
+    }
+
+    /// The same, for the tool that was called.
+    fn after_tool(&mut self, tool: &str, wrote: &Wrote, said: &Said) -> Option<Value> {
+        let view = self.open.design().view();
+        let (field, held) = after_a_write(&view, tool, wrote, said, &self.held);
         self.held = held;
         field.map(Value::Object)
     }
@@ -116,7 +127,7 @@ impl<'a> Session<'a> {
         match handler(&given, &mut batch) {
             Answer::Reply(Reply::Data(_)) => {
                 let wrote = Wrote::Changes(batch.commit().unwrap().changes);
-                Ok(self.after(&wrote, &said))
+                Ok(self.after_tool(tool, &wrote, &said))
             }
             Answer::Reply(Reply::Prose(text)) => panic!("`{tool}` answered in prose: {text}"),
             Answer::Refusal(words)
@@ -295,6 +306,9 @@ const THE_FIELD: &str = "Every write: the reply field `increment`";
 const THE_SENTENCES: &str = "**The sentences**";
 const THE_EXAMPLE: &str = "**A worked example.**";
 
+/// The tool that records a change: the one tool whose reply's `increment` holds `change_touches`.
+const CHANGE: &str = "add_change_event";
+
 /// The two sessions of the worked example: each a list of calls, each call a tool, its arguments and the
 /// `increment` its reply holds.
 fn the_worked_example() -> Vec<Vec<(String, Value, Value)>> {
@@ -326,7 +340,7 @@ fn the_worked_example() -> Vec<Vec<(String, Value, Value)>> {
 }
 
 /// The sentences as the document gives them, field by field in its order: `ask`, `not_taken`, `no_longer`,
-/// `none_because` and `not_read`.
+/// `none_because`, `not_read` and `change_in_none`.
 fn the_sentences() -> Vec<Vec<String>> {
     let part = under(THE_FIELD);
     let part = &part[part
@@ -381,8 +395,8 @@ fn the_worked_examples_of_the_interface_are_answered_field_for_field() {
     let sessions = the_worked_example();
     assert_eq!(
         sessions.iter().map(Vec::len).collect::<Vec<_>>(),
-        [5, 4],
-        "the worked example is one session of five writes and one of four"
+        [8, 4],
+        "the worked example is one session of eight writes and one of four"
     );
     let open = left_by_the_plan_example();
     for (n, calls) in sessions.iter().enumerate() {
@@ -409,8 +423,9 @@ fn each_sentence_is_said_in_the_words_of_the_interface() {
     let sentences = the_sentences();
     assert_eq!(
         sentences.iter().map(Vec::len).collect::<Vec<_>>(),
-        [1, 2, 2, 2, 1],
-        "one `ask`, two `not_taken`, two `no_longer`, two `none_because` and one `not_read`"
+        [1, 2, 2, 2, 1, 1],
+        "one `ask`, two `not_taken`, two `no_longer`, two `none_because`, one `not_read` and one \
+         `change_in_none`"
     );
     let said = |template: &str, with: &[(&str, &str)]| -> Value {
         let mut text = template.to_string();
@@ -514,12 +529,28 @@ fn each_sentence_is_said_in_the_words_of_the_interface() {
         None,
         "the stand-in's disk failed",
     );
-    let (field, _) = after_a_write(&failing, &Wrote::Nothing, &Said::Nothing, &Held::default());
+    let (field, _) = after_a_write(
+        &failing,
+        "add_requirement",
+        &Wrote::Nothing,
+        &Said::Nothing,
+        &Held::default(),
+    );
     assert_eq!(
         Value::Object(field.unwrap()),
         json!({"touched": null,
                "not_read": said(&sentences[4][0], &[("{failure}", "the stand-in's disk failed")])})
     );
+
+    // `change_in_none`: a change recorded on a record that is scheduled nowhere and delivers nothing.
+    let open = with_an_increment();
+    let mut session = Session::on(&open);
+    session.outside(0);
+    assert_eq!(
+        session.write(CHANGE, change("chg:apart", &[APART[0].0]))["change_in_none"],
+        said(&sentences[5][0], &[])
+    );
+    assert_eq!(sentences[5][0], "This change is in no open increment.");
 }
 
 // =================================================================================================================
@@ -971,7 +1002,7 @@ fn a_reading_that_fails_is_said_in_the_field_and_the_session_is_left_as_it_was()
             .failing(ReadKind::LinksIn, None, "the plan is gone"),
     ] {
         for wrote in [Wrote::Nothing, Wrote::NotRead] {
-            let (field, after) = after_a_write(&failing, &wrote, &Said::Clear, &held);
+            let (field, after) = after_a_write(&failing, CHANGE, &wrote, &Said::Clear, &held);
             let field = field.expect("the failure is said");
             assert_eq!(
                 field.keys().collect::<Vec<_>>(),
@@ -1122,4 +1153,382 @@ fn the_line_is_precedes_then_sequence_then_the_order_of_making_on_a_design_the_t
     );
     assert_eq!(circle["epoch_id"], "epoch:a-made-later", "{circle}");
     assert_eq!(worked_out(&open), "epoch:a-made-later", "a circle");
+}
+
+// =================================================================================================================
+// A recorded change: `change_touches` and `change_in_none`
+// =================================================================================================================
+
+/// The one line, as the owner's requirement has it.
+const IN_NONE: &str = "This change is in no open increment.";
+
+/// A change recorded with `add_change_event`: its id and the records it changed.
+fn change(id: &str, affected: &[&str]) -> Value {
+    let affected: Vec<Value> = affected
+        .iter()
+        .map(|node_id| json!({"node_id": node_id}))
+        .collect();
+    json!({"id": id, "name": format!("The change {id}"), "change_type": "refactor",
+           "detected_at": "2026-12-16", "affected": affected})
+}
+
+/// The two members of a reply's `increment`, null for one it does not hold.
+fn members(field: &Value) -> (Value, Value) {
+    (
+        field.get("change_touches").cloned().unwrap_or(Value::Null),
+        field.get("change_in_none").cloned().unwrap_or(Value::Null),
+    )
+}
+
+/// `with_an_increment()` and a second open increment, `epoch:two`, that holds one step: the requirement
+/// `APART[0]`. `epoch:one` has the lower `sequence`, so it is the one worked out.
+fn with_two_increments() -> Assembled {
+    let open = with_an_increment();
+    let mut setup = Session::on(&open);
+    setup.outside(0);
+    setup.write(
+        "plan_epoch",
+        json!({"id": "epoch:two", "name": "The second increment", "epoch_type": "milestone", "sequence": 20,
+               "steps": [{"item_id": APART[0].0}]}),
+    );
+    open
+}
+
+fn one() -> Value {
+    json!({"epoch_id": "epoch:one", "name": "The first increment"})
+}
+
+fn two() -> Value {
+    json!({"epoch_id": "epoch:two", "name": "The second increment"})
+}
+
+#[test]
+fn a_recorded_change_names_every_open_increment_it_touches_or_says_it_is_in_none() {
+    let open = with_two_increments();
+    let mut session = Session::on(&open);
+    session.outside(1);
+    // The current increment: the change names its one step.
+    assert_eq!(
+        session.write(CHANGE, change("chg:current", &["req:scheduled"])),
+        json!({"epoch_id": "epoch:one", "name": "The first increment", "by": "worked_out", "touched": true,
+               "change_touches": [one()]})
+    );
+    // Another open one: the current increment is not touched, and the list names the one that is.
+    assert_eq!(
+        session.write(CHANGE, change("chg:other", &[APART[0].0])),
+        json!({"epoch_id": "epoch:one", "name": "The first increment", "by": "worked_out", "touched": false,
+               "also_touched": ["epoch:two"], "change_touches": [two()]})
+    );
+    // Two: the current one included, in order of id.
+    assert_eq!(
+        session.write(CHANGE, change("chg:both", &[APART[0].0, "req:scheduled"])),
+        json!({"epoch_id": "epoch:one", "name": "The first increment", "by": "worked_out", "touched": true,
+               "also_touched": ["epoch:two"], "change_touches": [one(), two()]})
+    );
+    // None: a record scheduled nowhere, and a change that names no record at all. The list is there and empty, and
+    // the line is the whole of what is said.
+    for (id, affected) in [("chg:apart", &[APART[1].0][..]), ("chg:bare", &[][..])] {
+        assert_eq!(
+            session.write(CHANGE, change(id, affected)),
+            json!({"epoch_id": "epoch:one", "name": "The first increment", "by": "worked_out", "touched": false,
+                   "change_touches": [], "change_in_none": IN_NONE}),
+            "{id}"
+        );
+    }
+    // A change in no open increment is a write outside like any other: the third in a row is asked, and holds the
+    // line too.
+    let third = session.write(CHANGE, change("chg:third", &[APART[1].0]));
+    assert!(asked(&third), "{third}");
+    assert_eq!(members(&third), (json!([]), json!(IN_NONE)));
+    // The session said the other increment: it is current, and the list still names every one the change touches.
+    let mut said = change("chg:said", &["req:scheduled"]);
+    said[ARGUMENT] = json!("epoch:two");
+    assert_eq!(
+        session.write(CHANGE, said),
+        json!({"epoch_id": "epoch:two", "name": "The second increment", "by": "session", "touched": false,
+               "also_touched": ["epoch:one"], "change_touches": [one()]})
+    );
+}
+
+#[test]
+fn an_increment_a_change_touches_is_named_with_its_name_cut_as_the_fields_own_is() {
+    let open = fresh();
+    let mut session = Session::on(&open);
+    session.outside(0);
+    let long =
+        "An increment whose name runs on well past the seventy-six characters a name is shown in";
+    assert!(long.chars().count() > 76);
+    let planned = session.write(
+        "plan_epoch",
+        json!({"id": "epoch:long", "name": long, "epoch_type": "milestone", "sequence": 1,
+               "steps": [{"item_id": APART[0].0}]}),
+    );
+    assert_eq!(planned["name_cut"], true, "{planned}");
+    let field = session.write(CHANGE, change("chg:long", &[APART[0].0]));
+    assert_eq!(
+        field["change_touches"],
+        json!([{"epoch_id": "epoch:long", "name": planned["name"], "name_cut": true}])
+    );
+    assert_ne!(planned["name"], long);
+}
+
+#[test]
+fn a_change_that_names_a_file_that_realizes_a_scheduled_function_touches_its_increment() {
+    let open = fresh();
+    let mut session = Session::on(&open);
+    session.write(
+        "add_capability",
+        json!({"id": "cap:stamps", "name": "Stamps a letter",
+               "description": "Puts a stamp on each letter as it leaves."}),
+    );
+    session.write(
+        "plan_epoch",
+        json!({"id": "epoch:one", "name": "The first increment", "epoch_type": "milestone", "sequence": 10,
+               "steps": [{"item_id": "cap:stamps"}]}),
+    );
+    for (id, location) in [
+        ("art:stamper", "src/stamper.rs"),
+        ("art:readme", "README.md"),
+    ] {
+        session.write(
+            "add_artifact",
+            json!({"id": id, "name": location, "location": location, "checksum": "aa"}),
+        );
+    }
+    session.write(
+        "realizes",
+        json!({"artifact_id": "art:stamper", "target_id": "cap:stamps"}),
+    );
+    let touches = json!({"epoch_id": "epoch:one", "name": "The first increment", "by": "worked_out",
+                         "touched": true,
+                         "change_touches": [{"epoch_id": "epoch:one", "name": "The first increment"}]});
+    // The scheduled function itself, and the file that realizes it.
+    assert_eq!(
+        session.write(CHANGE, change("chg:function", &["cap:stamps"])),
+        touches
+    );
+    assert_eq!(
+        session.write(CHANGE, change("chg:file", &["art:stamper"])),
+        touches
+    );
+    // The file named only by the checksum the change accepts: the change is drawn CHANGED to it all the same.
+    let mut accepted = change("chg:accepted", &[]);
+    accepted["checksums"] = json!([{"artifact_id": "art:stamper", "checksum": "bb"}]);
+    assert_eq!(session.write(CHANGE, accepted), touches);
+    // A file that realizes nothing scheduled is in no open increment.
+    assert_eq!(
+        members(&session.write(CHANGE, change("chg:readme", &["art:readme"]))),
+        (json!([]), json!(IN_NONE))
+    );
+}
+
+#[test]
+fn a_revise_of_a_recorded_change_is_read_as_the_change_it_is() {
+    let open = with_two_increments();
+    let mut session = Session::on(&open);
+    let touches_one = json!({"epoch_id": "epoch:one", "name": "The first increment", "by": "worked_out",
+                             "touched": true, "change_touches": [one()]});
+    assert_eq!(
+        session.write(CHANGE, change("chg:fix", &["req:scheduled"])),
+        touches_one
+    );
+    session.outside(1);
+    session.outside(2);
+    // A revise that sends only the rationale writes the event's record and no link. It is read as touching the
+    // increment the change is in, where the list alone read it as a write outside: `touched` is true, the list
+    // names the increment, and the count is back at none, so this third write is not asked and neither are the
+    // next two.
+    let before = open.design().view().commit_number();
+    let revised = session.write(
+        CHANGE,
+        json!({"id": "chg:fix", "rationale": "The stamp was missing on letters sent abroad."}),
+    );
+    assert_ne!(open.design().view().commit_number(), before);
+    assert_eq!(revised, touches_one);
+    assert!(!asked(&session.outside(3)));
+    assert!(!asked(&session.outside(4)));
+    assert!(asked(&session.outside(5)));
+    // What such a revise commits, handed as its list: the event's record alone. The reading follows the event.
+    let the_event_alone = Wrote::Changes(ChangeList {
+        entries: vec![Change::RecordChanged {
+            record_type: "ChangeEvent".into(),
+            id: "chg:fix".into(),
+            properties: vec!["rationale".into()],
+        }],
+        ..ChangeList::default()
+    });
+    assert_eq!(
+        session
+            .after_tool(CHANGE, &the_event_alone, &Said::Nothing)
+            .unwrap(),
+        touches_one
+    );
+    // Another tool that changes the event's record is read the same way for `touched`, and holds neither member.
+    let reworded = session.write(
+        "replace_text",
+        json!({"node_id": "chg:fix", "field": "rationale",
+               "new": "The stamp was missing on every letter sent abroad."}),
+    );
+    assert_eq!(
+        reworded,
+        json!({"epoch_id": "epoch:one", "name": "The first increment", "by": "worked_out", "touched": true})
+    );
+    // A revise that adds one record the change touched, of the other increment: the list names both increments,
+    // not only the one the new record brings.
+    let widened = session.write(
+        CHANGE,
+        json!({"id": "chg:fix", "affected": [{"node_id": APART[0].0}]}),
+    );
+    assert_eq!(
+        widened,
+        json!({"epoch_id": "epoch:one", "name": "The first increment", "by": "worked_out", "touched": true,
+               "also_touched": ["epoch:two"], "change_touches": [one(), two()]})
+    );
+    // The same call again changes nothing: its commit holds no change, the field is the one any write that
+    // changed nothing holds, and neither member is there.
+    let before = open.design().view().commit_number();
+    let again = session.write(
+        CHANGE,
+        json!({"id": "chg:fix", "affected": [{"node_id": APART[0].0}]}),
+    );
+    assert_eq!(open.design().view().commit_number(), before);
+    assert_eq!(
+        again,
+        json!({"epoch_id": "epoch:one", "name": "The first increment", "by": "worked_out", "touched": false})
+    );
+    // A revise of a change that is in no open increment says so again.
+    session.write(CHANGE, change("chg:apart", &[APART[1].0]));
+    let apart = session.write(
+        CHANGE,
+        json!({"id": "chg:apart", "summary": "The gauge was read at the wrong hour."}),
+    );
+    assert_eq!(members(&apart), (json!([]), json!(IN_NONE)));
+    assert_eq!(apart["touched"], false);
+}
+
+#[test]
+fn neither_member_is_there_when_nothing_was_written_or_the_changes_were_not_read() {
+    let open = with_an_increment();
+    let mut session = Session::on(&open);
+    session.write(CHANGE, change("chg:fix", &["req:scheduled"]));
+    let entries = |many: usize| ChangeList {
+        entries: vec![
+            Change::RecordChanged {
+                record_type: "ChangeEvent".into(),
+                id: "chg:fix".into(),
+                properties: vec!["summary".into()],
+            };
+            many
+        ],
+        ..ChangeList::default()
+    };
+    // Not read: `touched` is null, and nothing is said of the change.
+    for not_read in [
+        Wrote::NotRead,
+        Wrote::Changes(entries(graph::LIST_LIMIT + 1)),
+    ] {
+        assert_eq!(
+            session
+                .after_tool(CHANGE, &not_read, &Said::Nothing)
+                .unwrap(),
+            json!({"epoch_id": "epoch:one", "name": "The first increment", "by": "worked_out",
+                   "touched": null})
+        );
+    }
+    // Nothing written: a discarded batch, and a commit that holds no change.
+    for nothing in [Wrote::Nothing, Wrote::Changes(entries(0))] {
+        assert_eq!(
+            session
+                .after_tool(CHANGE, &nothing, &Said::Nothing)
+                .unwrap(),
+            json!({"epoch_id": "epoch:one", "name": "The first increment", "by": "worked_out",
+                   "touched": false})
+        );
+    }
+    // A list of exactly the limit is read, and the members are there.
+    let read = session
+        .after_tool(
+            CHANGE,
+            &Wrote::Changes(entries(graph::LIST_LIMIT)),
+            &Said::Nothing,
+        )
+        .unwrap();
+    assert_eq!(read["touched"], true);
+    assert_eq!(read["change_touches"][0]["epoch_id"], "epoch:one");
+    // A reading that fails says so and nothing else.
+    let failing =
+        StandInReader::new().failing(ReadKind::RecordsByProperty, None, "the index is gone");
+    let (field, _) = after_a_write(
+        &failing,
+        CHANGE,
+        &Wrote::Changes(entries(1)),
+        &Said::Nothing,
+        &Held::default(),
+    );
+    assert_eq!(
+        field.unwrap().keys().collect::<Vec<_>>(),
+        ["not_read", "touched"]
+    );
+}
+
+#[test]
+fn no_other_tool_that_writes_holds_either_member_for_the_same_list_of_changes() {
+    let open = with_an_increment();
+    let mut setup = Session::on(&open);
+    setup.outside(0);
+    setup.write(CHANGE, change("chg:fix", &["req:scheduled"]));
+    setup.write(CHANGE, change("chg:apart", &[APART[0].0]));
+    let view = open.design().view();
+    let mut others = 0;
+    for (event, touches) in [("chg:fix", true), ("chg:apart", false)] {
+        let wrote = Wrote::Changes(ChangeList {
+            entries: vec![Change::RecordChanged {
+                record_type: "ChangeEvent".into(),
+                id: event.into(),
+                properties: vec!["summary".into()],
+            }],
+            ..ChangeList::default()
+        });
+        let field_of = |tool: &str| {
+            let (field, _) = after_a_write(&view, tool, &wrote, &Said::Nothing, &Held::default());
+            field.expect("the design holds an open increment")
+        };
+        let mut of_the_change = field_of(CHANGE);
+        assert_eq!(of_the_change["touched"], touches);
+        assert!(of_the_change.remove("change_touches").is_some());
+        assert_eq!(of_the_change.remove("change_in_none").is_none(), touches);
+        for tool in served() {
+            let name = tool.entry.name.as_str();
+            if tool.access() != Access::Writes || name == CHANGE {
+                continue;
+            }
+            // The same field less the two members: what every write's reply holds, and nothing of the change.
+            assert_eq!(field_of(name), of_the_change, "{name}");
+            others += 1;
+        }
+    }
+    assert_eq!(others, 2 * 48, "every other served tool that writes, twice");
+}
+
+#[test]
+fn a_design_with_no_open_increment_answers_a_recorded_change_with_no_field() {
+    let open = fresh();
+    let mut session = Session::on(&open);
+    session.outside(0);
+    assert_eq!(
+        session.write(CHANGE, change("chg:apart", &[APART[0].0])),
+        Value::Null
+    );
+    assert_eq!(
+        session.write(CHANGE, json!({"id": "chg:apart", "summary": "Said again."})),
+        Value::Null
+    );
+    // The one reply that holds the field on such a design, because it has something to say of `working_on`: the
+    // rule is the same there, and the line is true of a design with no open increment.
+    let mut sent = change("chg:other", &[APART[0].0]);
+    sent[ARGUMENT] = json!("epoch:nowhere");
+    let field = session.write(CHANGE, sent);
+    assert!(field.get("not_taken").is_some(), "{field}");
+    assert_eq!(members(&field), (json!([]), json!(IN_NONE)));
+    assert_eq!(field["touched"], false);
 }

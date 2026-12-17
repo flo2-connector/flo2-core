@@ -212,6 +212,7 @@ Section 9 says which the owner has settled so far.
 | `close_increment`'s refusal of an approver who is not a Contributor says "Create them with add_contributor first, or check the id." | it says "Record them as a Contributor first, or check the id.", as every approver check here does (built 2026-12-16) | `add_contributor` is not kept (rule 7) |
 | `plan_epoch` takes an epoch's own fields and answers the epoch. The items an increment is to deliver are scheduled one call at a time afterwards, and what one needs first is drawn in further calls, or stays in prose | it also takes `steps`, an optional list, and its reply also holds `plan`. Each step is a record of the design, scheduled for the increment in the same call, with the needs between the steps drawn. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (built 2026-12-16, increment "increments have teeth", step 2) | the owner's accepted requirement that an increment's steps are given as records and each is scheduled for it in the same call, so an increment cannot be planned as a loose list in prose (rule 8) |
 | No tool takes an argument that says what the caller is working on, and a write's reply says what was written and nothing about the increment it was for. The open increments are listed by `loop_status` and `graph_report`, when they are asked | every tool that writes also takes `working_on`, optional, and every write's reply also holds `increment`: which open increment is current, whether the design worked it out or the session said it, and whether the write touched it. After three writes in a row that touched no open increment, the reply asks once, in one sentence, whether to go back, add the work, start another increment or set this one aside. No write is refused for it, nothing is stored in the design, and on a design with no open increment the field is absent. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (designed 2026-12-16, increment "increments have teeth", step 3; built with that step) | the owner's accepted requirement that the person can name the increment being worked on, and that each write's reply says whether it touched that increment (rule 8) |
+| `add_change_event`'s reply says what was recorded: the event, what it changed, the findings it answers and the checksums it accepted. Nothing in it says which increment the change belongs to | its reply's `increment` (the row above) also holds `change_touches`: every open increment the recorded change touches, each with its id and its name, the list empty when it touches none; and then `change_in_none`, the one line "This change is in no open increment." The change is recorded as sent whatever it touches: it is never a refusal, nothing is stored for it, and `loop_status` does not count it. On a design with no open increment neither is there. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (built 2026-12-16, increment "increments have teeth", step 4) | the owner's accepted requirement that when a change is recorded, the reply names each open increment the change touches, and says so in one line when it touches none (rule 8) |
 | The findings on a part floating in the spine, or at its root below its top level, say to contain it under the Project with `contains` | they say a `draw_edges` item `contains` (built 2026-12-13, build 5) | `contains` is run here only as a `draw_edges` item (rule 7) |
 | The finding on a decision with two or more alternatives says to compare them with `analyze_alternatives`, then settle it with `collapse_decision` | it says to compare them, then settle it: `set_decision_status` to accepted, and OBSOLETES drawn from the chosen alternative to each other one with `review_relations`, as `collapse_decision` records it (the owner's word of 2026-12-13) | neither tool is kept (rule 7) |
 | The finding on intent linked to no other intent says to work it with the link-ideas skill (`relation_candidates`, then `review_relations`) | it says to work it with `review_relations` (the owner's word of 2026-12-13) | neither the skill nor `relation_candidates` is kept (rule 7) |
@@ -358,12 +359,17 @@ step, the first step of the project to add an argument reflow2 does not take:
 - **Settled the same day, on the design of that step.** The line is the one drawn with PRECEDES, then
   `sequence`, then the order of making (section 11, "The line"). And the argument's description is short, since
   it is in every client's tool list once for each tool that writes.
+- **A recorded change names the increments it touches.** "When a change is recorded, the reply names each open
+  increment the change touches (it changed something scheduled for the increment, or something that delivers
+  it), and when it touches none, says so in one line. It is never a refusal and is never counted against clean.
+  This changes add_change_event's reply, a named difference from reflow2 0.105.0." It is named in section 8 and
+  set out in section 11, "A recorded change", with the increment's fourth step.
 
 Not decided: nothing on this interface's own list as it stood. The point interface 7 held about that memory was
 decided on 2026-12-03 (interface 7, section 8). Section 11 lists the choices made in designing `plan_epoch`'s
 `steps`, each open to the owner's objection: the first of them is that a step is given by the id of a record
 that is already there, where the requirement also allows a record given whole. It ends with the choices made in
-designing the current increment for step 3, open in the same way.
+designing the current increment for step 3 and a recorded change for step 4, open in the same way.
 
 ## 10. What a check of this interface would show
 
@@ -390,6 +396,11 @@ For step 4.
   increment no reply holds it; and no refusal and no read ever does. Three writes in a row that touch no open
   increment are asked once, on the third, and no later write is asked until one has touched an open increment
   (section 11; designed 2026-12-16, built with the third step of the increment "increments have teeth").
+- On such a design, `add_change_event`'s reply names in `increment` every open increment the change touches,
+  on the call that first records the change and on a revise that sends none of what it changed; a change that
+  touches none is answered with the one line; no other tool's reply holds either member; and `loop_status`
+  and the export are the same on a design written with the stage and on one written without it (section 11;
+  built 2026-12-16, with the fourth step of the same increment).
 
 ## 11. What flo2-core adds to reflow2 0.105.0's tools
 
@@ -403,6 +414,11 @@ set out whole.
 Designed on 2026-12-16, with the third step of the same increment: the first addition that is on every write, an
 argument every tool that writes takes (`working_on`) and a field every write's reply holds (`increment`). It is
 set out at the end of this section and was built with that step, on 2026-12-16.
+
+Designed on 2026-12-16, with the fourth step of the same increment, and built with that step: on the reply of
+`add_change_event`, that field also names every open increment the recorded change touches, or says in one line
+that it is in none. It is two more members of the one field, no second field and no argument, and it is set out
+with the field, under "A recorded change".
 
 ### How an addition is held
 
@@ -441,11 +457,13 @@ over its input and output, and the one comparison script that starts the program
 One row for each argument that every tool that writes takes and each field that every write's reply holds. No row
 names a tool: the 52 of the 74 whose entry is not marked as reading take the argument, and their replies hold the
 field. The program serves 66 of the 74 today, and 49 of those write. The test that reads the table above reads
-this one too, against the second table in `tools` and the second list beside the tests, either way.
+this one too, against the second table in `tools` and the second list beside the tests, either way. The fourth
+step of the increment adds no row: what it adds is inside the field `increment`, so the field's row names it, and
+neither list holds a row for it.
 
 | Added argument | Added reply field | What it does | Since |
 |---|---|---|---|
-| `working_on` | `increment` | a session says which open increment it is working on, or leaves it to be worked out; every write's reply says which increment is current and whether the write touched it, and after three writes in a row that touched no open increment it asks once what to do | designed 2026-12-16, increment "increments have teeth", step 3; built with that step |
+| `working_on` | `increment` | a session says which open increment it is working on, or leaves it to be worked out; every write's reply says which increment is current and whether the write touched it, and after three writes in a row that touched no open increment it asks once what to do. On the reply of `add_change_event` the field holds two members more, `change_touches` and `change_in_none`: every open increment the recorded change touches, or one line saying it is in none | designed 2026-12-16, increment "increments have teeth", step 3; built with that step. The two members on `add_change_event`'s reply: 2026-12-16, increment "increments have teeth", step 4 |
 
 ### `plan_epoch`: the argument `steps`
 
@@ -737,7 +755,9 @@ a design (`not_taken` or `no_longer`, below), which holds the field that once.
 `callpath` puts it on in a stage of its own, after the write's commit and after the receipt
 ([detailed design 12](../detailed-design/12-callpath.md), stage 12): a receipt leaves it whole, `echo` does not
 change it, and it is not counted in the size `budget_chars` holds a reply to. It is about 130 characters and the
-increment's id as a rule, and about 390 and three times the id on the one reply that asks.
+increment's id as a rule, and about 390 and three times the id on the one reply that asks. On `add_change_event`'s
+reply it holds about 20 characters more, then about 25 and an id and a name for each open increment the change
+touches, or about 75 more in all when the change touches none.
 
 | In `increment` | What it holds |
 |---|---|
@@ -746,6 +766,8 @@ increment's id as a rule, and about 390 and three times the id on the one reply 
 | `by` | `worked_out` when the design worked it out; `session` when the session said it with `working_on` |
 | `touched` | true when this write touched the current increment; false when it did not, or when it changed nothing; null on `import_graph` and on a write of more than 10,000 changes, whose changes are not read (below) |
 | `also_touched` | present only when it is not empty: the other open increments this write touched, by id, in order of id. Never present when `touched` is null |
+| `change_touches` | on the reply of `add_change_event` only, when the call changed something and its changes were read: every open increment the recorded change touches, the current one included, in order of id, each an object with `epoch_id` and `name`; the name is cut as `name` above is, with `name_cut`, true, beside it only when it was cut. Empty when the change touches none. Never present when `touched` is null, on a call that changed nothing, or on another tool's reply ("A recorded change", below) |
+| `change_in_none` | present only beside an empty `change_touches`: one line saying the change is in no open increment, the sentence below |
 | `ask` | present only on the one reply that asks: the sentence below |
 | `not_taken` | present only when this call sent a `working_on` that was not taken: one sentence saying why |
 | `no_longer` | present only on the one reply after the increment the session said stopped being open: one sentence saying so. When the session's own call is what closed it or marked it arrived, that reply is this call's own |
@@ -805,21 +827,79 @@ same way. A write touches an open increment when one of those ids is:
 - an item scheduled for the increment: a SCHEDULED_FOR link runs from it to the increment;
 - a file that realizes an item scheduled for it (REALIZES), or a check that verifies one (VERIFIES);
 - a capability that satisfies a requirement scheduled for it (SATISFIES), or a file that realizes or a check
-  that verifies such a capability.
+  that verifies such a capability;
+- a change event that is drawn CHANGED to any of the above (since 2026-12-16, step 4; below).
 
-The last two are the records that deliver a scheduled item, as `checks` reads delivery: a capability is delivered
-by the file that realizes it and the check that verifies it, and a requirement by the capabilities that satisfy
-it. They hold every record `loop_status` already reads as moving an open increment (its `changes_since_it_moved`
-counts the recorded changes since one named anything scheduled for the increment, or something that delivers it),
-and the checks beside the files; a test holds that whatever is read as moving an increment there is read as
-touching it here. Two links the reading of delivery also follows are not followed here: the part a capability is
-allocated to, and the requirements a requirement was split into. A write to one of those touches the increment
-only when the record is itself scheduled, or when the write draws its link to a record that is.
+The third and the fourth are the records that deliver a scheduled item, as `checks` reads delivery: a capability is
+delivered by the file that realizes it and the check that verifies it, and a requirement by the capabilities that
+satisfy it. They hold every record `loop_status` already reads as moving an open increment (its
+`changes_since_it_moved` counts the recorded changes since one named anything scheduled for the increment, or
+something that delivers it), and the checks beside the files; a test holds that whatever is read as moving an
+increment there is read as touching it here. Two links the reading of delivery also follows are not followed here:
+the part a capability is allocated to, and the requirements a requirement was split into. A write to one of those
+touches the increment only when the record is itself scheduled, or when the write draws its link to a record that
+is.
 
 A record the write deleted is read by the links the list says went with it. A schedule link that was taken off
 has the increment as one of its ends, so taking an item off an increment's schedule touches that increment.
 "Open" is open once the write is done: a write that closes an increment or marks it arrived is read by the next
 row of the table below, not by this list.
+
+**A change event reaches what it changed** (2026-12-16, with the fourth step of the increment). A recorded
+change is about the records it is drawn CHANGED to, and those links are written once. `add_change_event` called
+again with the event's id and only what is being corrected, which its own description offers, commits the
+event's record alone; a CHANGED link sent again as it stands is not in the list of changes, and one not sent
+again is not written at all. Read by the list alone, as step 3 was first built, such a call named the event's id
+and nothing the event changed: a revise of a change that is in an open increment read `touched` false and was
+counted as a write outside. So the reading follows the event:
+
+- which of the ids are change events is told from the list itself, with no read: the id of every ChangeEvent
+  record the write created or changed, and the `from` end of every CHANGED link it created or changed;
+- for each of them, the CHANGED links out of the event are asked once, and every record one ends at is read as
+  an id the write named, whether this call drew the link or an earlier one did.
+
+This holds for every tool that writes a change event or one of its CHANGED links, since the reading is of the
+list and not of the tool. It costs one narrow ask for each such event; on the call that first records a change
+the records reached are already among the ids, and on a revise each is read as any id is. A change event the
+write deleted has no links left to ask for; the links deleted with it are in the list. The findings a change
+answers (INVALIDATES) are not followed from the event: a finding is among the ids on the call that draws the
+link to it, as either end of any link is, and on no later call.
+
+**A recorded change: `change_touches` and `change_in_none`.** Designed on 2026-12-16, with the fourth step of
+the increment "increments have teeth", and built with that step. The owner's requirement (section 9): when a
+change is recorded, the reply names each open increment the change touches, and when it touches none, says so
+in one line. It is two more members of `increment`, on the reply of `add_change_event` only, made from what the
+stage has read for `touched` and `also_touched`: no second field, no argument, and no second reading.
+
+- **`change_touches`** is a list, in order of id, of every open increment the change touches, the current one
+  included. Each entry is an object with `epoch_id` and `name`, the name cut as the field's own `name` is, with
+  `name_cut`, true, beside it only when it was cut. It is empty when the change touches none.
+- **`change_in_none`** is there only when `change_touches` is empty. It is one line, word for word:
+  "This change is in no open increment." It gives no advice and names no tool.
+- **When they are there.** On a reply of `add_change_event` that holds `increment`, when the call changed
+  something and its list of changes was read. A call that changed nothing holds neither: an event sent again
+  exactly as it stands writes nothing, so nothing is said of it. Neither is there when `touched` is null. On a
+  design with no open increment the field is absent, and they with it; on the one reply that holds the field
+  there because `not_taken` or `no_longer` is said, `change_touches` is empty and the line is said, which is
+  true of such a design.
+- **What "touches" reads** is the reading above and no other. The change touches an open increment when the
+  event, or a record it is drawn CHANGED to, is the increment's own record, is scheduled for it, or delivers
+  something scheduled for it. So a change that names a scheduled function touches that function's increment,
+  and so does one that names a file that realizes it. Since the event's CHANGED links are followed, the answer
+  is of the change as it stands and not of what one call sent: a revise that sends only a `rationale` names
+  every increment the change touches, and a revise that adds one more `affected` record names them all, not
+  only the one the new record brings.
+- **It is never a refusal, and it is never counted against clean.** The change is recorded as sent whatever it
+  touches. Nothing is stored for the two members, as nothing is for the field: a design that was written with
+  the stage in the call path and one written by the same calls with the stage left out are the same design,
+  with the same export, and `loop_status` answers the same on both. A test holds it.
+- **The line is not the ask.** The ask comes once, after three writes in a row outside every open increment,
+  and gives four answers. The line comes on every recorded change that is in no open increment, and gives
+  none. A change in no open increment is one write outside like any other, so the reply that holds the line
+  may also be the one that holds `ask`.
+- **No other tool's reply holds either member.** `snapshot_before_change` and `set_artifact_checksums` write a
+  change event too, and a generic write can; the requirement names `add_change_event`'s reply. Their writes are
+  read the same way for `touched`, `also_touched` and the count.
 
 **The count, and the one ask.** For each design, the session counts the writes in a row that touched no open
 increment while one increment was current. On the third, the reply holds `ask`, once.
@@ -879,8 +959,14 @@ In `not_read`:
 The call was carried out, and the increment could not be read after it: {failure}.
 ```
 
+In `change_in_none`, on `add_change_event`'s reply:
+
+```text
+This change is in no open increment.
+```
+
 **A worked example.** The design is the one the worked example of `plan_epoch` left: `epoch:first-write` is open
-and holds four steps, none delivered, and the design holds no other increment. One session makes five writes and
+and holds four steps, none delivered, and the design holds no other increment. One session makes eight writes and
 says nothing with `working_on`. Each entry is a call and the `increment` its reply holds; the rest of each reply
 is the tool's own.
 
@@ -921,6 +1007,32 @@ is the tool's own.
     "arguments": {"id": "epoch:first-write", "steps": [{"item_id": "req:an-export-is-signed"}]},
     "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
                   "touched": true}
+  },
+  {
+    "tool": "add_change_event",
+    "arguments": {"id": "chg:a-record-is-written-in-one-commit", "name": "A record is written in one commit",
+                  "change_type": "new_feature", "detected_at": "2026-12-16",
+                  "affected": [{"node_id": "cap:record-is-written"}]},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": true,
+                  "change_touches": [{"epoch_id": "epoch:first-write", "name": "A first write and read"}]}
+  },
+  {
+    "tool": "add_change_event",
+    "arguments": {"id": "chg:the-date-of-a-report-is-reworded", "name": "The date of a report is reworded",
+                  "change_type": "documentation", "detected_at": "2026-12-16",
+                  "affected": [{"node_id": "req:a-report-is-dated"}]},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": false, "change_touches": [],
+                  "change_in_none": "This change is in no open increment."}
+  },
+  {
+    "tool": "add_change_event",
+    "arguments": {"id": "chg:a-record-is-written-in-one-commit",
+                  "rationale": "A record written in two commits could be read half made."},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": true,
+                  "change_touches": [{"epoch_id": "epoch:first-write", "name": "A first write and read"}]}
   }
 ]
 ```
@@ -930,7 +1042,14 @@ it too and is not asked again. The fifth takes the second answer: it schedules t
 increment, so it draws a link that ends at the increment's own record, and the count is back to none. Three more
 writes in a row outside every open increment would be asked once more.
 
-A second session on the same design, after those five writes. Its first call plans a second increment with no
+The last three record changes. The sixth names a capability that is a step of the increment, so the change
+touches the increment and the reply names it. The seventh names a requirement that is scheduled nowhere: the
+change is in no open increment, the reply says so in its one line, and the write is counted as one outside. The
+eighth sends the sixth's change again with only its `rationale`. That call writes the event's record and no
+link, and the reply still names the increment, read from the CHANGED link the sixth call drew; the count is
+back to none.
+
+A second session on the same design, after those eight writes. Its first call plans a second increment with no
 steps; its second says the session is working on that one; its third names an increment the design does not
 hold; its fourth clears what the session said.
 
@@ -1000,7 +1119,8 @@ the same day so that the step could be designed whole, and each can be changed b
    unfinished.
 7. **Touching follows the records that deliver a scheduled item, not the schedule link alone**: a file that
    realizes it, a check that verifies it, a capability that satisfies a scheduled requirement, and that
-   capability's files and checks. Without them, a session that registers the files of a scheduled capability,
+   capability's files and checks; and, since step 4, a change event's own CHANGED links (choice 21). Without
+   them, a session that registers the files of a scheduled capability,
    or records that its checks passed, writes only the file's or the check's record, and would be asked whether
    it had left the increment it is building. It costs four narrow asks for the links out of each id a write
    names, where the schedule link alone would cost one; two more for each record a written file realizes or a
@@ -1033,3 +1153,28 @@ the same day so that the step could be designed whole, and each can be changed b
     `host` holds that number too.
 16. **When the increment cannot be read after a write, the write stands and the reply says so** (`not_read`):
     the reading is never a reason for a write to fail.
+
+Made on 2026-12-16 in designing the fourth step, a recorded change, and open in the same way:
+
+17. **What a recorded change touches is said inside `increment`, on `add_change_event`'s reply only**: two
+    members of the field every write's reply already holds, made from what was read for `touched`. A second
+    field would have been a second place to look, and a second reading could have disagreed with the first.
+    Other tools that write a change event say nothing more than every write says.
+18. **`change_touches` names the current increment too, each with its name**, where `also_touched` gives the
+    other increments by id alone: the list answers "which increments is this change in" whole, for a reader
+    who looks at nothing else.
+19. **The line is one sentence and gives no advice.** What to do about work outside the increments is the
+    ask's, after three writes; a line on every such change that named four tools would be the ask said every
+    time.
+20. **A call that changed nothing says nothing of the change**: an event sent again exactly as it stands holds
+    the field as any write that changed nothing does, and neither member.
+21. **A change event is read with the records it is drawn CHANGED to, on every call that writes the event or
+    one of those links.** It costs one narrow ask for each such event. Without it a revise of a change, which
+    writes the event's record alone, read as a write outside every increment, was counted toward the ask, and
+    would have been answered "in no open increment" one call after the reply that named its increment.
+22. **A finding is not followed to what it is about, and this is a known limit.** A finding recorded about a
+    scheduled item touches the increment on the call that draws its link to the item, since both ends of a
+    link the write drew are read. A later revise of the finding alone writes only the finding's record, and
+    reads as a write outside. The same holds for the findings a change answers. Only what delivers a scheduled
+    item, and a change event's own CHANGED links, are followed. Following more would be one more ask for each
+    record a write names, on every write, for each further link type.

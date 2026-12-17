@@ -332,7 +332,8 @@ impl Program {
             answer
         };
         let answer = if writes && self.keeps(StepFour::Increment) {
-            the_increment(design, answer, &wrote, &general.working_on, facts, trace)
+            let said = &general.working_on;
+            the_increment(design, tool, answer, &wrote, said, facts, trace)
         } else {
             answer
         };
@@ -554,11 +555,13 @@ fn measured<T>(design: &OpenDesign, trace: &mut Trace, handler: impl FnOnce() ->
 
 /// Stage 12: what a write's reply says about the increment (interface 10, section 11). It runs for a write whose
 /// handler answered with a reply, after the commit and after the receipt, so the receipt never sees the field.
-/// `tools` is asked, since `callpath` may not use `checks`: handed a view taken after the commit, what the write
-/// changed, what the call sent for `working_on` and what the session holds for this design, it answers the field
-/// and what the session holds from now on. No write fails here: a reading that fails is said in the field.
+/// `tools` is asked, since `callpath` may not use `checks`: handed a view taken after the commit, the name of the
+/// tool that ran, what the write changed, what the call sent for `working_on` and what the session holds for this
+/// design, it answers the field and what the session holds from now on. No write fails here: a reading that fails
+/// is said in the field.
 fn the_increment(
     design: &OpenDesign,
+    tool: &Tool,
     answer: Answer,
     wrote: &Wrote,
     said: &Said,
@@ -571,7 +574,8 @@ fn the_increment(
     trace.ran(12);
     let before = store_reads(design);
     let field = facts.increments.on_design(&design.id(), |held| {
-        tools::increment::after_a_write(&design.design().view(), wrote, said, held)
+        let view = design.design().view();
+        tools::increment::after_a_write(&view, &tool.entry.name, wrote, said, held)
     });
     trace.increment_reads += store_reads(design).saturating_sub(before);
     if let Some(field) = field {
