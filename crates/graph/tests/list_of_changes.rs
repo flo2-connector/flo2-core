@@ -3,6 +3,9 @@
 //! both store backends (`<check>::in_memory`, and `<check>::on_rocksdb` with `graph`'s `rocksdb` feature). The
 //! same points with `views`' own derived result are checked in `crates/views/tests`.
 //!
+//! The generated sequences of the first check also hold a fact of the store after every commit (2026-12-16;
+//! interface 3, rule 7; detailed design 3, section 8): a link ends at records, and is found from both its ends.
+//!
 //! Not here: the two points about the text index (killed between the store's commit and the index taking the list
 //! in; a search on a view at commit N finding a record written in it) moved to build 3 as a check of their own, on
 //! the owner's word of 2026-12-06.
@@ -14,19 +17,24 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use common::{Backend, all, batch, on_both_backends, req};
+use common::{Backend, all, batch, cap, on_both_backends, req};
 use graph::{
-    Change, Changes, CommitNumber, ConsumerId, DerivedState, Design, Expect, InStepConsumer,
-    LISTS_KEPT, ListsAfter, Reader, View, WriterFacts, props,
+    ById, Change, Changes, CommitNumber, ConsumerId, DerivedState, Design, Expect, ImportWrite,
+    InStepConsumer, LISTS_KEPT, ListsAfter, Reader, View, WriterFacts, props,
 };
 
-/// Every record id of the two types the sequences write, and every link out of them, as one sorted set.
+/// Every record of the three types the sequences write, by its type and id, and every link out of them, as one
+/// sorted set. A record is held by its type as well as its id, since one id may be held by records of two types.
 type Contents = BTreeSet<String>;
 
-const TYPES: [&str; 2] = ["Requirement", "TemporalFact"];
+const TYPES: [&str; 3] = ["Requirement", "TemporalFact", "Capability"];
 
 fn link_line(link_type: &str, from: &str, to: &str) -> String {
     format!("{link_type} {from} -> {to}")
+}
+
+fn record_line(record_type: &str, id: &str) -> String {
+    format!("{record_type} {id}")
 }
 
 /// The set built fresh from a view: the one path that scans.
@@ -37,10 +45,57 @@ fn fresh(view: &View) -> Contents {
             for link in all(view.links_out(&record.id, None)) {
                 set.insert(link_line(&link.link_type, &link.from, &link.to));
             }
-            set.insert(record.id);
+            set.insert(record_line(record_type, &record.id));
         }
     }
     set
+}
+
+/// What the store holds of its links, read from the view a commit left (interface 3, rule 7). Every link the view
+/// lists, of every link type the schema names, has a record at each end. Each of those links is among the links out
+/// of its first end and among the links into its second. And every link out of or into a record the view holds is
+/// among the links listed.
+fn every_link_ends_at_records_and_is_found_from_both_its_ends(view: &View, said: &str) {
+    let mut listed = BTreeSet::new();
+    for link_type in schema::the_schema().link_types() {
+        for link in all(view.links_of_type(link_type)) {
+            let line = link_line(&link.link_type, &link.from, &link.to);
+            for end in [&link.from, &link.to] {
+                assert!(
+                    !matches!(view.record_by_id(end).unwrap(), ById::Absent),
+                    "{said}: {line} ends at {end}, which no record holds"
+                );
+            }
+            assert!(
+                all(view.links_out(&link.from, Some(link_type)))
+                    .iter()
+                    .any(|l| l.to == link.to),
+                "{said}: {line} is not among the links out of its first end"
+            );
+            assert!(
+                all(view.links_in(&link.to, Some(link_type)))
+                    .iter()
+                    .any(|l| l.from == link.from),
+                "{said}: {line} is not among the links into its second end"
+            );
+            listed.insert(line);
+        }
+    }
+    for record_type in TYPES {
+        for record in all(view.records_of_type(record_type)) {
+            for link in all(view.links_out(&record.id, None))
+                .into_iter()
+                .chain(all(view.links_in(&record.id, None)))
+            {
+                let line = link_line(&link.link_type, &link.from, &link.to);
+                assert!(
+                    listed.contains(&line),
+                    "{said}: {line}, at the record {}, is not among the links of its type",
+                    record.id
+                );
+            }
+        }
+    }
 }
 
 /// An in-step consumer whose state is the set, moved forward by each list alone (it reads neither view).
@@ -76,11 +131,11 @@ impl InStepConsumer for Mirror {
         };
         for entry in &list.entries {
             match entry {
-                Change::RecordCreated { id, .. } => {
-                    set.insert(id.clone());
+                Change::RecordCreated { record_type, id } => {
+                    set.insert(record_line(record_type, id));
                 }
-                Change::RecordDeleted { id, .. } => {
-                    set.remove(id);
+                Change::RecordDeleted { record_type, id } => {
+                    set.remove(&record_line(record_type, id));
                 }
                 Change::LinkCreated {
                     link_type,
@@ -121,12 +176,14 @@ impl Numbers {
     }
 }
 
-/// One random write: a record put, deleted or changed; a link put or deleted; or a fact put whose paired property
-/// draws a link. A write the design refuses (a link to a missing record, say) leaves the batch as it was.
+/// One random write: a record put, deleted or changed; a link put or deleted; a fact put whose paired property
+/// draws a link; or a record of another type put under an id a requirement may hold, or deleted from under it (an
+/// id may be held by records of several types: detailed design 3, choice G1). A write the design refuses (a link
+/// to a missing record, say) leaves the batch as it was.
 fn random_write(b: &mut graph::Batch, numbers: &mut Numbers) {
     let name = |n: u64| format!("req:{n}");
     let (x, y) = (name(numbers.below(10)), name(numbers.below(10)));
-    let _ = match numbers.below(8) {
+    let _ = match numbers.below(10) {
         0 | 1 => b
             .put_record("Requirement", &x, req(&x), Expect::Either)
             .map(|_| ()),
@@ -153,7 +210,7 @@ fn random_write(b: &mut graph::Batch, numbers: &mut Numbers) {
         6 => b
             .delete_record("TemporalFact", &format!("fact:{}", numbers.below(4)))
             .map(|_| ()),
-        _ => b
+        7 => b
             .change_record(
                 "Requirement",
                 &x,
@@ -161,10 +218,44 @@ fn random_write(b: &mut graph::Batch, numbers: &mut Numbers) {
                 &[],
             )
             .map(|_| ()),
+        8 => b
+            .put_record("Capability", &x, cap(&x), Expect::Either)
+            .map(|_| ()),
+        _ => b.delete_record("Capability", &x).map(|_| ()),
     };
 }
 
+/// The writes of one import batch: a requirement as an import gives it, a link from it to another requirement, and
+/// a link from it to an id that neither the batch nor the design holds. Answers how many of the links were skipped
+/// for an end no record holds, as an import skips them.
+fn imported_writes(b: &mut graph::Batch, numbers: &mut Numbers) -> u64 {
+    let name = |n: u64| format!("req:{n}");
+    let (x, y) = (name(numbers.below(10)), name(numbers.below(10)));
+    let _ = b.put_imported_record("Requirement", &x, req(&x), None);
+    let mut skipped = 0;
+    for to in [y, "req:nobody-holds".to_string()] {
+        if to == x {
+            continue;
+        }
+        let put = b.put_imported_link(
+            "DEPENDS_ON",
+            "Requirement",
+            &x,
+            "Requirement",
+            &to,
+            props! {},
+        );
+        if matches!(put, Ok(ImportWrite::Skipped)) {
+            skipped += 1;
+        }
+    }
+    skipped
+}
+
 fn after_any_sequence_of_batches_each_derived_result_equals_the_one_built_fresh(backend: Backend) {
+    // What the sequences made, over every seed: imported links skipped for an end no record holds, records deleted
+    // with links at them, and ids held by records of two types when a commit was done.
+    let (mut skipped, mut deleted_with_links, mut held_twice) = (0, 0, 0);
     for seed in 1..=8 {
         let design = backend.design();
         let mirror = Arc::new(Mirror::default());
@@ -173,28 +264,66 @@ fn after_any_sequence_of_batches_each_derived_result_equals_the_one_built_fresh(
         view.attach_derived(id, Arc::new(fresh(&view)));
         let mut numbers = Numbers(seed);
         let mut committed = 0;
-        for _ in 0..150 {
-            let mut b = batch(&design);
-            let mark = (numbers.below(4) == 0).then(|| b.mark());
-            for _ in 0..1 + numbers.below(6) {
-                random_write(&mut b, &mut numbers);
-            }
-            if let Some(mark) = mark {
-                b.go_back(&mark);
-                if numbers.below(2) == 0 {
+        for at in 0..150 {
+            let b = if numbers.below(10) == 0 {
+                // Now and then an import batch in place of an ordinary one.
+                let mut b = design
+                    .import_batch(
+                        Duration::from_secs(5),
+                        WriterFacts::nobody("an import"),
+                        false,
+                    )
+                    .unwrap();
+                skipped += imported_writes(&mut b, &mut numbers);
+                b
+            } else {
+                let mut b = batch(&design);
+                let mark = (numbers.below(4) == 0).then(|| b.mark());
+                for _ in 0..1 + numbers.below(6) {
                     random_write(&mut b, &mut numbers);
                 }
-            }
-            if numbers.below(8) == 0 {
-                b.discard();
-                continue;
-            }
+                if let Some(mark) = mark {
+                    b.go_back(&mark);
+                    if numbers.below(2) == 0 {
+                        random_write(&mut b, &mut numbers);
+                    }
+                }
+                if numbers.below(8) == 0 {
+                    b.discard();
+                    continue;
+                }
+                b
+            };
             let receipt = b.commit().unwrap();
             assert!(receipt.consumer_failures.is_empty(), "seed {seed}");
             committed += u64::from(receipt.committed);
+            let entries = &receipt.changes.entries;
+            // A record deleted in this commit whose links the same commit lists as deleted.
+            let has_link_deleted = |id: &String| {
+                entries.iter().any(|entry| {
+                    matches!(entry, Change::LinkDeleted { from, to, .. } if from == id || to == id)
+                })
+            };
+            deleted_with_links += entries
+                .iter()
+                .filter(|entry| matches!(entry, Change::RecordDeleted { id, .. } if has_link_deleted(id)))
+                .count();
             let now = design.view();
             // Moved forward at every commit, never attached again: the state is there, and equals the fresh one.
             assert_eq!(state_of(&now, id), Some(fresh(&now)), "seed {seed}");
+            // And the store's own fact about its links holds after this commit as after every other.
+            every_link_ends_at_records_and_is_found_from_both_its_ends(
+                &now,
+                &format!("seed {seed}, batch {at}"),
+            );
+            held_twice += (0..10)
+                .filter(|n| {
+                    matches!(
+                        now.record_by_id(&format!("req:{n}")).unwrap(),
+                        ById::Several(_)
+                    )
+                })
+                .count();
         }
         assert_eq!(
             mirror.calls.load(Ordering::Relaxed),
@@ -203,6 +332,17 @@ fn after_any_sequence_of_batches_each_derived_result_equals_the_one_built_fresh(
         );
         assert!(committed > 50, "seed {seed}: {committed} commits");
     }
+    // The sequences made the writes the fact is about: without them it would be held of nothing.
+    println!(
+        "  imported links skipped: {skipped}; records deleted with links at them: {deleted_with_links}; ids held \
+         by records of two types, counted at each commit: {held_twice}"
+    );
+    assert!(skipped > 0, "no imported link was skipped");
+    assert!(
+        deleted_with_links > 0,
+        "no record was deleted with links at it"
+    );
+    assert!(held_twice > 0, "no id was held by records of two types");
 }
 
 fn a_view_taken_before_a_commit_reads_the_derived_results_as_they_were(backend: Backend) {
@@ -247,6 +387,58 @@ fn a_view_taken_before_a_commit_reads_the_derived_results_as_they_were(backend: 
     // The view held across those commits reads its derived result, and the records under it, as they were.
     assert_eq!(state_of(&held, id), Some(as_it_was.clone()));
     assert_eq!(fresh(&held), as_it_was);
+}
+
+/// What the store does today, held as a fact and not as a wish (2026-12-17). An id may be held by records of two
+/// types, and a link is kept by its type and its two ids, with no word of which type's record an end was written
+/// for. So a record deleted from under an id takes every link at that id with it, the links written for the other
+/// type's record among them, and the commit's list names each link deleted. reflow2 0.105.0 does the same. The
+/// rule that a link ends at records still holds after it: the id still holds a record, and no link is left at it.
+fn a_record_deleted_from_under_an_id_takes_the_links_at_that_id_with_it(backend: Backend) {
+    let design = backend.design();
+    let mut b = batch(&design);
+    b.put_record("Requirement", "req:a", req("A"), Expect::New)
+        .unwrap();
+    b.put_record("Requirement", "req:b", req("B"), Expect::New)
+        .unwrap();
+    b.put_link(
+        "DEPENDS_ON",
+        "Requirement",
+        "req:a",
+        "Requirement",
+        "req:b",
+        props! {},
+    )
+    .unwrap();
+    // A second record under the first one's id, of another type.
+    b.put_record("Capability", "req:a", cap("A"), Expect::New)
+        .unwrap();
+    b.commit().unwrap();
+    let before = design.view();
+    assert!(matches!(
+        before.record_by_id("req:a").unwrap(),
+        ById::Several(_)
+    ));
+    assert_eq!(all(before.links_of_type("DEPENDS_ON")).len(), 1);
+
+    let mut b = batch(&design);
+    b.delete_record("Capability", "req:a").unwrap();
+    let receipt = b.commit().unwrap();
+    let after = design.view();
+    // The requirement is still there, alone under the id, and the link written for it is gone.
+    assert!(matches!(
+        after.record_by_id("req:a").unwrap(),
+        ById::One(record) if record.record_type == "Requirement"
+    ));
+    assert!(all(after.links_of_type("DEPENDS_ON")).is_empty());
+    assert!(all(after.links_out("req:a", None)).is_empty());
+    assert!(all(after.links_in("req:b", None)).is_empty());
+    assert!(receipt.changes.entries.iter().any(|entry| matches!(
+        entry,
+        Change::LinkDeleted { link_type, from, to }
+            if link_type == "DEPENDS_ON" && from == "req:a" && to == "req:b"
+    )));
+    every_link_ends_at_records_and_is_found_from_both_its_ends(&after, "after the delete");
 }
 
 fn a_consumer_with_no_state_is_not_called(backend: Backend) {
@@ -510,6 +702,7 @@ fn a_list_over_the_limit_is_handed_on_as_everything_may_have_changed(backend: Ba
 on_both_backends!(
     after_any_sequence_of_batches_each_derived_result_equals_the_one_built_fresh,
     a_view_taken_before_a_commit_reads_the_derived_results_as_they_were,
+    a_record_deleted_from_under_an_id_takes_the_links_at_that_id_with_it,
     a_consumer_with_no_state_is_not_called,
     a_consumer_made_to_fail_does_not_fail_the_write_and_its_result_built_again_equals_the_fresh_one,
     a_consumer_that_panics_is_reported_as_failed_and_the_write_stands,

@@ -6,13 +6,13 @@
 //! nothing. reflow2 0.105.0 has none of it, and the walk and what it answers are as they were.
 //!
 //! The radius is every seed a record holds and every record the walk reached. It reaches an open increment when one
-//! of those records touches the increment, by the one reading of that ([`touched`]). It is worked out from the walk
-//! already made. The walk crosses SCHEDULED_FOR, SATISFIES, REALIZES and VERIFIES and no rule of it stops at one of
-//! them, so an increment that a record nearer than the last depth touches has its own record in the radius, and is
-//! found there with no read. Only a record at the depth the walk was held to can lead to an increment the walk did
-//! not reach, so only those records are read, and only when an open increment is still to be found. A test holds
-//! that this names exactly what the one reading names over the whole radius
-//! (`crates/checks/tests/the_increments_a_radius_reaches.rs`).
+//! of those records touches the increment, by the one reading of that. It is read from the increments' side
+//! (2026-12-16): the ids that touch an open increment are read from the increment, by the table of chains a write's
+//! reading is driven from (`reports/increment.rs`, `touching`), and the increment is reached when one of them is an
+//! id of the radius. Nothing is asked of the radius's records, so the reading takes the ids of the walk's answer
+//! and nothing else: not a record's distance, not the depth the walk was held to, and not which links the walk
+//! crosses. A radius of any size is read whole. A test holds that this names exactly what the reading of a write
+//! names when it is asked of every record of the radius (`crates/checks/tests/the_increments_a_radius_reaches.rs`).
 
 use std::collections::{BTreeSet, HashSet};
 
@@ -20,11 +20,7 @@ use graph::Reader;
 
 use super::radius::BlastRadius;
 use crate::ChecksError;
-use crate::reports::increment::{Open, as_open, open_records, touched};
-
-/// The most records at the last depth whose links are read: the size past which a write's list of changes is not
-/// read either.
-const READ_AT_MOST: usize = graph::LIST_LIMIT;
+use crate::reports::increment::{Open, as_open, open_records, touching};
 
 /// The open increments a walk's radius reaches, with what they were worked out from.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,15 +30,14 @@ pub struct IncrementsReached {
     /// How many records the radius holds: each seed that a record holds and each record the walk reached, each
     /// once.
     pub records_in_radius: usize,
-    /// How many records are at the last depth, when they are more than this reading follows the links of. Their
-    /// links were then not read, and `reached` holds the open increments whose own record is in the radius.
-    pub links_not_read: Option<usize>,
 }
 
 /// The open increments the radius of `radius` reaches on the design as `view` holds it, or nothing on a design with
-/// no open increment. `radius` is the walk's answer, whole. An increment whose own record is in the radius is found
-/// with no read; then, while one is still to be found, the records at the last depth are read by [`touched`], with
-/// no change events: the walk does not cross CHANGED, so what an event in the radius changed is not in the radius.
+/// no open increment. `radius` is the walk's answer, whole; its ids alone are read. For each open increment, in
+/// order of id, the ids that touch it are taken one at a time until one of them is an id of the radius: its own id
+/// first, with no read, and then what is scheduled for it and what delivers that, read from the increment's side.
+/// No change event is followed: the walk does not cross CHANGED, so what an event in the radius changed is not in
+/// the radius.
 pub fn increments_reached(
     view: &dyn Reader,
     radius: &BlastRadius,
@@ -61,49 +56,35 @@ pub fn increments_reached(
         .filter(|seed| !unknown.contains(seed))
         .collect();
     let records_in_radius = seeds.len() + radius.impacted.len();
-
-    // An increment's own record first, which needs no read.
-    let is_open: HashSet<&str> = open.iter().map(|o| o.epoch_id.as_str()).collect();
-    let mut found: BTreeSet<String> = seeds
+    let in_radius: HashSet<&str> = seeds
         .iter()
         .copied()
         .chain(radius.impacted.iter().map(|n| n.node_id.as_str()))
-        .filter(|id| is_open.contains(id))
-        .map(str::to_string)
         .collect();
 
-    // Then the records at the last depth, for the open increments still to be found. With no link walked the last
-    // depth is the seeds themselves.
-    let mut links_not_read = None;
-    let left: Vec<Open> = open
-        .iter()
-        .filter(|o| !found.contains(&o.epoch_id))
-        .cloned()
-        .collect();
-    if !left.is_empty() {
-        let last: BTreeSet<String> = if radius.max_depth == 0 {
-            seeds.iter().map(|seed| seed.to_string()).collect()
-        } else {
-            radius
-                .impacted
-                .iter()
-                .filter(|n| n.distance == radius.max_depth)
-                .map(|n| n.node_id.clone())
-                .collect()
-        };
-        if last.len() > READ_AT_MOST {
-            links_not_read = Some(last.len());
-        } else if !last.is_empty() {
-            found.extend(touched(view, &last, &BTreeSet::new(), &left)?);
+    let mut reached = Vec::new();
+    for increment in open {
+        if reaches(view, &in_radius, &increment.epoch_id)? {
+            reached.push(increment);
         }
     }
-
     Ok(Some(IncrementsReached {
-        reached: open
-            .into_iter()
-            .filter(|o| found.contains(&o.epoch_id))
-            .collect(),
+        reached,
         records_in_radius,
-        links_not_read,
     }))
+}
+
+/// Whether one of the ids that touch the increment `epoch_id` is an id of the radius. The reading stops at the
+/// first that is; when the radius does not reach the increment, the increment's plan is read to its end.
+fn reaches(
+    view: &dyn Reader,
+    in_radius: &HashSet<&str>,
+    epoch_id: &str,
+) -> Result<bool, ChecksError> {
+    for id in touching(view, epoch_id) {
+        if in_radius.contains(id?.as_str()) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }

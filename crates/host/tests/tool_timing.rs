@@ -26,6 +26,18 @@
 //!   (`tool`, `args`, `label`, `expect`). A call to a tool flo2-core does not serve is named as not served and
 //!   not timed.
 //!
+//! A second run in this file, `propagate_from_reads_the_plans_of_open_increments_of_real_size`, times
+//! `propagate_from` alone on the same made-up design given open increments with plans of real size (2026-12-16):
+//! five of 40 scheduled items each; then the same with one more of 2,000 scheduled items that no walk of the run
+//! reaches, read as arrived; then the same with that one open. What `propagate_from` reads for its field
+//! `increments_reached` is the plans of the open increments its walk does not reach (detailed design 7, "The open
+//! increments a change's radius reaches"), so the third design less the second, which hold the same records and
+//! links, is the time of a known number of asks. It is run the same way:
+//!
+//! ```text
+//! cargo test -p host --release --test tool_timing -- --ignored --nocapture propagate_from_reads
+//! ```
+//!
 //! Seconds, sizes and counts only are printed: never a reply, and never the words of a refusal.
 
 #![cfg(feature = "rocksdb")]
@@ -212,14 +224,36 @@ fn made_up(folder: &Path) -> (PathBuf, Vec<Value>, usize) {
     doc["edges"].as_array_mut().expect("links").push(
         json!({"edge_type": "SCHEDULED_FOR", "from_id": seed, "to_id": "epoch:a-timing-probe"}),
     );
-    // A second open increment that nothing is scheduled for (2026-12-16): `propagate_from` is then timed with the
-    // reading of which open increments its walk reaches doing all it can do. The first increment's own record is
-    // in the radius and is found with no read; this one is never found, so the links of every record at the last
-    // depth are read to the end.
+    // A second open increment that nothing is scheduled for (2026-12-16), beside those the made-up design holds
+    // of its own, which nothing is scheduled for either: no walk finds every open increment, so `propagate_from`
+    // is timed with the reading of which open increments its walk reaches reading on every call. The second run
+    // of this file times that reading on plans of real size.
     doc["nodes"].as_array_mut().expect("records").push(
         json!({"node_type": "DesignEpoch", "node_id": "epoch:a-timing-probe-nothing-is-for",
             "properties": {"name": "An open increment nothing is scheduled for, for the timing",
                            "epoch_type": "milestone", "sequence": 10, "status": "planned"}}),
+    );
+    // How many open increments the design holds, and how many of them something is scheduled for.
+    let open: Vec<&str> = doc["nodes"]
+        .as_array()
+        .expect("records")
+        .iter()
+        .filter(|n| n["node_type"] == "DesignEpoch" && n["properties"]["status"] == "planned")
+        .filter_map(|n| n["node_id"].as_str())
+        .collect();
+    let with_a_plan = open
+        .iter()
+        .filter(|id| {
+            doc["edges"]
+                .as_array()
+                .expect("links")
+                .iter()
+                .any(|e| e["edge_type"] == "SCHEDULED_FOR" && e["to_id"] == **id)
+        })
+        .count();
+    println!(
+        "TIME open increments in the design: {}, of which {with_a_plan} with something scheduled for it",
+        open.len()
     );
     doc["stamp"] = stamp;
     let file = folder.join("made-up.json");
@@ -229,11 +263,10 @@ fn made_up(folder: &Path) -> (PathBuf, Vec<Value>, usize) {
         json!({"tool": "search_design", "args": {"query": "the valve shuts when the tank is full"},
                "expect": "hits"}),
         json!({"tool": "propagate_from", "args": {"seed_ids": [seed]}, "expect": "total_impacted"}),
-        // The walk from that record ends two links out, so no record is at the depth it was held to and the reading
-        // of the open increments has nothing to read. Three walks from a release, which ships hundreds of files and
-        // parts, are timed for it (2026-12-16): whole, and cut at two links and at three, where thousands of
-        // records are at the last depth and each one's links are read. The centrality measure is kept from the
-        // call above, so these are the walk and the reading alone.
+        // The walk from that record ends two links out. Three walks from a release, which ships hundreds of files
+        // and parts, are timed beside it (2026-12-16): whole, and cut at two links and at three, where thousands of
+        // records are at the depth the walk was held to. The centrality measure is kept from the call above, so
+        // these are the walk and the reading of the open increments alone.
         json!({"tool": "propagate_from", "label": "propagate_from, from a release",
                "args": {"seed_ids": ["release:made-up-000"]}, "expect": "total_impacted"}),
         json!({"tool": "propagate_from", "label": "propagate_from, a release, 2 links",
@@ -342,8 +375,8 @@ fn the_six_tools_and_opening_are_within_their_limits() {
         };
         let limit_said = limit.map_or("limit none".to_string(), |l| format!("limit {l} s"));
         println!("TIME {label:<34} {seconds:>9.3} s   {limit_said}   {verdict}   ({bytes} bytes)");
-        // How much of the walk the reading of the open increments had to read: the records at the depth the walk
-        // was held to, of all it reached, and how many increments the reply names.
+        // The size of the walk the time is for: the records at the depth the walk was held to, of all it reached,
+        // and how many open increments the reply names.
         if tool == "propagate_from" && !refused {
             let at_the_last_depth = data["counts_by_distance"]
                 .as_array()
@@ -368,6 +401,258 @@ fn the_six_tools_and_opening_are_within_their_limits() {
     assert!(
         over.is_empty(),
         "not within its limit:\n{}",
+        over.join("\n")
+    );
+}
+
+// =================================================================================================================
+// `propagate_from` on open increments with plans of real size
+// =================================================================================================================
+
+/// How many scheduled items each of the five open increments holds.
+const ITEMS: usize = 40;
+
+/// How many the one large open increment holds.
+const LARGE: usize = 2_000;
+
+/// How often each walk is timed.
+const TIMES: usize = 7;
+
+/// One increment with a plan of `items` scheduled items, put into the document under ids of its own, tied to
+/// nothing else in it, with the `status` given (`planned` is open): half its items are requirements, each satisfied
+/// by a function that a file realizes, and half are functions, each realized by a file. Answers how many asks the
+/// reading of `propagate_from` makes for it when it is open and the walk does not reach it: with s scheduled items
+/// and c records that satisfy one of them, 1 + 3s + 2c, which is 1 + 4 * `items` here.
+fn an_increment(doc: &mut Value, tag: &str, sequence: usize, items: usize, status: &str) -> usize {
+    assert!(items.is_multiple_of(2));
+    let epoch = format!("epoch:plan-{tag}");
+    let mut nodes = vec![json!({"node_type": "DesignEpoch", "node_id": epoch,
+        "properties": {"name": format!("An open increment of {items} items, for the timing"),
+                       "epoch_type": "milestone", "sequence": sequence, "status": status}})];
+    let mut edges = Vec::new();
+    let requirement = |id: &str| {
+        json!({"node_type": "Requirement", "node_id": id,
+            "properties": {"lineage": "original", "name": format!("Need {id}"), "priority": "medium",
+                           "provenance": "authored", "statement": format!("It holds for {id}."),
+                           "status": "proposed"}})
+    };
+    let function = |id: &str| {
+        json!({"node_type": "Capability", "node_id": id,
+            "properties": {"description": format!("It does {id}."), "name": format!("Does {id}"),
+                           "provenance": "authored", "status": "planned"}})
+    };
+    let file = |id: &str| {
+        json!({"node_type": "Artifact", "node_id": id,
+            "properties": {"artifact_type": "code", "location": format!("src/{id}.rs"),
+                           "name": format!("File {id}")}})
+    };
+    let link = |link_type: &str, from: &str, to: &str| {
+        let mut link = json!({"edge_type": link_type, "from_id": from, "to_id": to});
+        match link_type {
+            "REALIZES" => link["properties"] = json!({"conformance": "unchecked"}),
+            "SATISFIES" => link["properties"] = json!({}),
+            _ => {}
+        }
+        link
+    };
+    for i in 0..items / 2 {
+        // A requirement of the plan, the function that satisfies it and the file that realizes that.
+        let (need, meets, made) = (
+            format!("req:plan-{tag}-{i:04}"),
+            format!("cap:plan-{tag}-{i:04}-meets"),
+            format!("art:plan-{tag}-{i:04}-meets"),
+        );
+        nodes.extend([requirement(&need), function(&meets), file(&made)]);
+        edges.extend([
+            link("SCHEDULED_FOR", &need, &epoch),
+            link("SATISFIES", &meets, &need),
+            link("REALIZES", &made, &meets),
+        ]);
+        // A function of the plan and the file that realizes it.
+        let (does, made) = (
+            format!("cap:plan-{tag}-{i:04}"),
+            format!("art:plan-{tag}-{i:04}"),
+        );
+        nodes.extend([function(&does), file(&made)]);
+        edges.extend([
+            link("SCHEDULED_FOR", &does, &epoch),
+            link("REALIZES", &made, &does),
+        ]);
+    }
+    doc["nodes"].as_array_mut().expect("records").extend(nodes);
+    doc["edges"].as_array_mut().expect("links").extend(edges);
+    1 + 3 * items + 2 * (items / 2)
+}
+
+/// What a design of the second run holds beside its five open increments.
+#[derive(Clone, Copy, PartialEq)]
+enum Large {
+    /// Nothing more.
+    None,
+    /// The increment of [`LARGE`] scheduled items, read as arrived: every record and link of it is in the design,
+    /// and its plan is not read, since it is not open.
+    Arrived,
+    /// The same increment, open.
+    Open,
+}
+
+/// The made-up design of the everyday size with five open increments of [`ITEMS`] scheduled items each and, as
+/// `large` says, one more of [`LARGE`]: the file to import, how many records it holds, and how many asks the
+/// reading makes on it when the walk reaches no open increment. The open increments the made-up design holds of
+/// its own, which nothing is scheduled for, are read as arrived here, so that the open increments are these and no
+/// other.
+fn with_plans_of_real_size(folder: &Path, large: Large) -> (PathBuf, usize, usize) {
+    let (stamp, mut doc, _, _) = scaled_design::document_linked_as_the_everyday(EVERYDAY_SIZE);
+    for node in doc["nodes"].as_array_mut().expect("records") {
+        if node["node_type"] == "DesignEpoch" && node["properties"]["status"] == "planned" {
+            node["properties"]["status"] = json!("arrived");
+        }
+    }
+    // The ask of the index, and then each open plan to its end.
+    let mut asks = 1;
+    for e in 0..5 {
+        asks += an_increment(&mut doc, &e.to_string(), 100 + e, ITEMS, "planned");
+    }
+    match large {
+        Large::None => {}
+        Large::Arrived => {
+            an_increment(&mut doc, "large", 200, LARGE, "arrived");
+        }
+        Large::Open => asks += an_increment(&mut doc, "large", 200, LARGE, "planned"),
+    }
+    // A record that touches no increment and is tied to nothing: the walk from it reaches nothing.
+    doc["nodes"].as_array_mut().expect("records").push(
+        json!({"node_type": "Requirement", "node_id": "req:plan-tied-to-nothing",
+            "properties": {"lineage": "original", "name": "A need tied to nothing", "priority": "medium",
+                           "provenance": "authored", "statement": "It holds, and nothing is tied to it.",
+                           "status": "proposed"}}),
+    );
+    let open = doc["nodes"]
+        .as_array()
+        .expect("records")
+        .iter()
+        .filter(|n| n["node_type"] == "DesignEpoch" && n["properties"]["status"] == "planned")
+        .count();
+    assert_eq!(open, 5 + usize::from(large == Large::Open));
+    let records = doc["nodes"].as_array().expect("records").len();
+    doc["stamp"] = stamp;
+    let file = folder.join(format!("plans-{}.json", large as u8));
+    std::fs::write(&file, doc.to_string()).expect("the design written");
+    (file, records, asks)
+}
+
+#[test]
+#[ignore = "a timing, run by hand on a release build: see this file's note"]
+fn propagate_from_reads_the_plans_of_open_increments_of_real_size() {
+    let folder = std::env::temp_dir().join(format!(
+        "flo2-core-tool-timing-plans-{}",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).expect("a folder");
+    let limit = LIMITS
+        .iter()
+        .find(|(tool, _)| *tool == "propagate_from")
+        .map(|(_, limit)| *limit)
+        .expect("its limit");
+    // The three walks: what is asked, and how many open increments the reply is to name.
+    let walks = [
+        (
+            "from a record tied to nothing",
+            json!({"seed_ids": ["req:plan-tied-to-nothing"]}),
+            0,
+        ),
+        (
+            "from an item of one increment",
+            json!({"seed_ids": ["req:plan-0-0000"]}),
+            1,
+        ),
+        (
+            "from a release, 2 links",
+            json!({"seed_ids": ["release:made-up-000"], "max_depth": 2}),
+            0,
+        ),
+    ];
+    let mut over = Vec::new();
+    // The smallest time of each walk on each of the three designs.
+    let mut smallest: Vec<Vec<f64>> = Vec::new();
+    let mut asked: Vec<usize> = Vec::new();
+    for (large, said) in [
+        (Large::None, "five open increments"),
+        (Large::Arrived, "five, and the large one arrived"),
+        (Large::Open, "five, and the large one open"),
+    ] {
+        let store = folder.join(format!("graph-{}", large as u8));
+        let (file, records, asks) = with_plans_of_real_size(&folder, large);
+        // A line of its own first: the first line a test prints follows the test's name on one line.
+        println!();
+        println!(
+            "TIME plans: design with {said}: {records} records; import {:.3} s",
+            import(&file, &store)
+        );
+        println!(
+            "TIME plans:   asks of the reading when the walk reaches no open increment: {asks}"
+        );
+        asked.push(asks);
+        let (_, mut session) = Session::start(&store);
+        // The first call works out the centrality measure, which is kept: it is timed apart, and the walks after
+        // it are the walk and the reading alone.
+        let (first, refused, _, _) = session.call("propagate_from", &walks[0].1);
+        assert!(!refused, "the first call was refused");
+        println!(
+            "TIME plans:   {:<34} {first:>9.3} s   (the first call, with the measure)",
+            walks[0].0
+        );
+        let mut of_this_design = Vec::new();
+        for (label, args, named) in &walks {
+            let mut times = Vec::new();
+            for _ in 0..TIMES {
+                let (seconds, refused, _, data) = session.call("propagate_from", args);
+                assert!(!refused, "{label}: refused");
+                assert_eq!(
+                    data["increments_reached"]["count"],
+                    json!(named),
+                    "{label}: how many open increments the reply names"
+                );
+                times.push(seconds);
+            }
+            times.sort_by(f64::total_cmp);
+            let (least, middle, most) = (times[0], times[TIMES / 2], times[TIMES - 1]);
+            println!(
+                "TIME plans:   {label:<34} least {least:>8.4} s   middle {middle:>8.4} s   most {most:>8.4} s   \
+                 ({TIMES} calls)"
+            );
+            if most > limit {
+                over.push(format!("{label}, {said}: {most:.3} s"));
+            }
+            of_this_design.push(least);
+        }
+        smallest.push(of_this_design);
+        session.stop();
+    }
+    // What the large plan costs: the last two designs hold the same records and links, and differ only in whether
+    // the large increment is open. So on the walk that reaches no increment they differ by every ask of its plan
+    // and by nothing else. (The first design is smaller, and a call on it is quicker for that too.)
+    let more_asks = asked[2] - asked[1];
+    let more_seconds = smallest[2][0] - smallest[1][0];
+    println!(
+        "TIME plans: the plan of {LARGE} items, read to its end: {more_asks} asks more, {more_seconds:.4} s more \
+         on the walk that reaches no increment than with that increment arrived (least of {TIMES} on each)"
+    );
+    if more_seconds > 0.0 {
+        let each = more_seconds / more_asks as f64;
+        println!(
+            "TIME plans:   that is {:.2} microseconds for each ask; 0.5 s is {:.0} asks, a plan of {:.0} \
+             scheduled items of this shape (4 asks for each item)",
+            each * 1e6,
+            0.5 / each,
+            0.5 / each / 4.0
+        );
+    }
+    std::fs::remove_dir_all(&folder).expect("the copies deleted");
+    assert!(
+        over.is_empty(),
+        "not within the limit of {limit} s:\n{}",
         over.join("\n")
     );
 }

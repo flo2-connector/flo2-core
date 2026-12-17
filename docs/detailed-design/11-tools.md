@@ -334,13 +334,17 @@ order:
 
 On a design with no open increment `checks` answers nothing and the reply is as it was.
 
-**The field's shape and its one sentence are `tools`'**, in the handler's file: `count`, `items`,
-`records_in_radius`, and `links_not_read` when `checks` says how many records at the last depth were not
-read. Each increment is named by the function of `increment.rs` that names one in `change_touches` (`named`),
-opened to the rest of the crate, so the two fields cannot come to name an increment differently. The sentence
-is a string like any other, and the test that no served text names a tool that is not served reads it; it
-names none. It says 10,000 in words, and the file does not compile if `graph`'s `LIST_LIMIT`, which `checks`
-goes by, is another number.
+**The field's shape is `tools`'**, in the handler's file: `count`, `items` and `records_in_radius`, and no
+other member. Each increment is named by the function of `increment.rs` that names one in `change_touches`
+(`named`), opened to the rest of the crate, so the two fields cannot come to name an increment differently.
+
+Designed on 2026-12-16 and built on 2026-12-17: the field has no fourth member and the handler no sentence. As
+the step first built it on 2026-12-16, the handler also wrote `links_not_read`, one sentence, when `checks`
+said that the records at the walk's last depth were more than 10,000 and were not read, and the file did not
+compile if `graph`'s `LIST_LIMIT` was another number. `checks` now reads from the increments' side and has no
+such answer ([detailed design 7](07-checks.md), "The open increments a change's radius reaches"), so the
+member, the function that made the sentence, the test of its words and the assertion on `LIST_LIMIT` are
+removed. The row of `added.json` names the field and not its members, and did not change.
 
 **A failure of the reading fails the call**, as a failed read of the walk does: the handler answers a
 failure in the store's words.
@@ -370,21 +374,36 @@ holds no field, and the first with its field taken off is the second, field for 
 whole radius, a page from an `offset` and replies held to small sizes among them. It holds that each of those
 shapes holds the same field for the same seeds. And it holds the other cases a client meets through the
 handler: each refusal and `arrived: false`, with no field; a change carried on from another design; a record
-and a file at the last depth; and a name that was cut. Two tests beside the handler hold the field's shape
-and the sentence, which they read out of interface 10. The reading itself is tested in `checks`, on stand-ins
-(detailed design 7).
+and a file at the depth a walk was held to; and a name that was cut. The reading itself is tested in `checks`,
+on stand-ins (detailed design 7).
 
-Two things are not tested through the handler. The sentence is not said by a call on a design with more than
-10,000 records at the last depth: `checks` holds on a walk's answer made by hand that such a walk is not read
-and says how many records there were, and the handler's test holds the words. And a reading that fails is not
-made to fail under the handler, which takes a view of a real store: `checks` holds that a failed read fails
-the reading, and the handler passes that failure on by the same path as a failed read of the walk.
+What follows was designed on 2026-12-16 with the reading from the increments' side, and built with it.
 
-What changed in tests already there: the timing run's made-up design (`crates/host/tests/tool_timing.rs`)
-holds a second open increment that nothing is scheduled for, and the run times three walks more, from a
-release, whole and cut at two links and at three. The run's own call walks two links and ends, so nothing is
-at its last depth; the walks from a release have hundreds of records there, and each one's links are read to
-the end. The run prints how many records were at the last depth of each (detailed design 7 has the figures).
+- **Beside the handler one test is left, of the field's shape**: its members are exactly `count`, `items` and
+  `records_in_radius`, for a radius of one record and of 10,003, and `items` is empty when none is reached.
+  There was a second, which read the sentence of `links_not_read` out of interface 10 and held the handler's
+  words to it; it went with the sentence.
+- **`propagate_increments.rs` keeps every case.** The worked example of interface 10 is the same five writes,
+  the same seven calls and the same seven fields: no call of it ever held the member removed, so a client
+  sees the example unchanged. The record and the file at the depth a walk was held to name their increment as
+  before. One thing is added: no reply of the 52 calls of every shape holds a member of the field beside the
+  three.
+- **A reading that fails is not made to fail under the handler.** `checks` holds, on a stand-in, that a
+  failed read fails the reading, and the handler passes that failure on by the same path as a failed read of
+  the walk; no test of `tools` sees the two together. The handler takes a view of a real store, and the tests
+  of `tools` put a design together with `tools::assemble::put_together`, which takes `store::Store` itself and
+  so cannot be handed `store`'s stand-in that fails. What would test it: `put_together` taking any open
+  store, as `graph::Design::from_store` does, and then one test that fails each read of a call in turn. That
+  changes a public function of `tools` and its line in the interface documents, and no reply of any tool. It
+  is not part of this change. A walk too large to be read was the second thing not tested through the
+  handler, and is no longer a case.
+- **The timing run** (`crates/host/tests/tool_timing.rs`) keeps its made-up design, which holds 19 open
+  increments that nothing is scheduled for, and its four timed walks: the run's own call, and three from a
+  release, whole and cut at two links and at three. They are timed before the change and after. It has a
+  second test, which gives the same design five open increments of 40 scheduled items each, then one more of
+  2,000 that no walk reaches, read as arrived and then open, and times three walks on each. What the tool
+  reads from the store (`crates/host/tests/reads_do_not_grow.rs`) is counted again, with a walk added that
+  reads a plan to its end. Detailed design 7 has the figures ("What it costs in time").
 
 ### Checking a call's arguments
 

@@ -425,7 +425,34 @@ store, and the ones that count reads at the store run against RocksDB as well. I
 - with the `stand-in` feature: the stand-in reader answers each read ask from what it was given, counts each ask by
   kind, fails the read it was told to fail and no other, and once stopped (before any read, or from the n-th ask)
   ends every stream as "stopped" while one record still answers (added 2026-12-16). A type answers the full-text
-  properties it was given, the ones given last, and a type given none answers none (added 2026-12-16).
+  properties it was given, the ones given last, and a type given none answers none (added 2026-12-16);
+- a link ends at records, and is found from both its ends, after every commit of the generated write sequences
+  (designed 2026-12-16, built 2026-12-17). The rule is interface 3's rule 7, and until then it was held case by
+  case: a link to a missing end refused, an imported one skipped, a record's links deleted with it. The
+  sequences are those of `crates/graph/tests/list_of_changes.rs`, the test that after any sequence of batches
+  each derived result equals the one built fresh, which runs on both stores: 8 seeds of 150 batches, of
+  records put, changed and deleted, links put and deleted, a property paired with a link, marks gone back to
+  and batches thrown away. After each commit one function reads the new view and holds three things. Every
+  link the view lists, of every link type the schema names (`links_of_type`), has a record at each end
+  (`record_by_id`). Each of those links is among the links out of its first end and among the links into its
+  second. And every link out of or into a record the view holds is among the links listed. The sequences
+  gained two writes for it: one batch in ten is an import batch, with a requirement, a link from it to
+  another and a link from it to an id that neither the batch nor the design holds, which is skipped; and a
+  capability put under an id a requirement may hold, and deleted from under it. So the set the test's
+  consumer keeps holds a record by its type and its id. The test fails when no sequence skipped an imported
+  link, when none deleted a record with links at it, and when no commit left an id held by records of two
+  types. As run on 2026-12-17, on each store: 167 imported links skipped, 216 records deleted with links at
+  them, and an id found held by records of two types 2,947 times, counted at each commit. It is what the
+  reading of which open increments a radius reaches leaned on until 2026-12-16 and no longer leans on
+  ([detailed design 7](07-checks.md), "The open increments a change's radius reaches"); it is held here as a
+  fact of the store, whoever reads it;
+- a record deleted from under an id that a record of another type also holds takes every link at that id
+  with it, the links written for the other record among them, and the commit's list names each (added
+  2026-12-17, in the same file, on both stores). A link is kept by its type and its two ids and holds no
+  word of which type's record an end was written for, as in reflow2 0.105.0, which does the same. It is
+  held as what the store does today; nothing about it was changed. The rule above still holds after it: the
+  id holds a record, and no link is left at it. What it costs a design is the other record's links, which
+  only a design that holds one id under two types can lose.
 
 ## 9. Changes this asks of interface documents
 
