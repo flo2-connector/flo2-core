@@ -9,17 +9,24 @@
 //! of the finding it is handed (an echo, not an input): its first pass hands back the prompt an agent fills, and its
 //! second phrases the question from the agent's answer and records that it was put.
 //!
+//! `acknowledge_gaps` also records the two answers a person gives in words to what stands unanswered behind a source
+//! (the increment "a change leaves something owed", step 2): it takes no argument more and writes what it writes
+//! for any finding, and the id it is handed is the answer. Its reply says so in one added field,
+//! `recorded_answers`, and only then.
+//!
 //! A finding a `parks` ruling can clear is marked `parks: true` in `detect_gaps`' reply, which carries the parking
 //! sentence once; the finding `gap_to_prompt` phrases from carries it in its description, on both passes, so the
 //! prompt ids still match.
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use checks::reports::behind::recorded_answer;
 use checks::reports::gaps::{DEFAULT_SCOPE_DEPTH, holds, in_scope, parks, parks_route, region};
 use checks::{DEFAULT_REPLY_BUDGET_CHARS, Finding, NARROW_WITH_SCOPE, NotComputed, cut_to_size};
 use graph::{Batch, View};
 use kinds::Refused;
 use kinds::common::bulk::{Failure, checked_note, rejected_words};
+use kinds::common::definitions::DIRECT_THREAD;
 use kinds::decision::acknowledge::{Acknowledge, record_acknowledgement};
 use kinds::question::{PutForFinding, record_put_for_finding};
 use serde::Serialize;
@@ -187,7 +194,16 @@ fn strings(v: Option<&Value>) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// The field flo2-core adds to `acknowledge_gaps`' reply (interface 10, section 11): the acknowledgements of the
+/// call that are one of the two answers a person gives in words to what stands unanswered behind a source.
+const RECORDED_ANSWERS: &str = "recorded_answers";
+
 /// `acknowledge_gaps`: accept findings the person judged fine, each with its own reason; all of it or none of it.
+///
+/// An acknowledgement whose id is the one `checks` makes for an item behind a source, or for every item behind
+/// it, as the source's words now stand, is one of the two answers in words. It is written as every other is, and
+/// the reply names it in `recorded_answers`. A reply with no such acknowledgement holds no such field, so it is
+/// reflow2's.
 pub(crate) fn acknowledge_gaps(given: &Given<'_>, batch: &mut Batch) -> Answer {
     let items: Vec<Acknowledge> = given
         .args
@@ -258,9 +274,32 @@ pub(crate) fn acknowledge_gaps(given: &Given<'_>, batch: &mut Batch) -> Answer {
         .iter()
         .map(|id| json!({ "decision_id": id }))
         .collect();
+    // Which of them answer in words: read through the batch, after its writes, from each item's own list of ids.
+    let mut answers: Vec<Value> = Vec::new();
+    for (item, id) in items.iter().zip(&written) {
+        match recorded_answer(&*batch, &DIRECT_THREAD, &item.gap_id, &item.affected_ids) {
+            Ok(Some(answer)) => {
+                let mut row = json!({
+                    "decision_id": id,
+                    "source": answer.source,
+                    "words_changed_at": answer.words,
+                });
+                match answer.item {
+                    Some(one) => row["item"] = json!(one),
+                    None => row["all"] = json!(true),
+                }
+                answers.push(row);
+            }
+            Ok(None) => {}
+            Err(e) => return failed(e),
+        }
+    }
     let mut reply = json!({ "applied": true, "written": rows.len(), "items": rows });
     if !unsigned.is_empty() {
         reply["unattributed"] = json!({ "gap_ids": unsigned, "note": NOBODYS_NAME });
+    }
+    if !answers.is_empty() {
+        reply[RECORDED_ANSWERS] = json!(answers);
     }
     Answer::data(reply)
 }

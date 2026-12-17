@@ -603,8 +603,12 @@ Three choices, each made to err towards "owed", and each open to the owner's obj
    clear what is owed by running a comparison. A check is different: a recorded run of it is the answer. Should
    the owner want a confirmed file to count, it is one line in `drift.rs`.
 
-What an acknowledgement marks, and under which id, comes with step 2 of the increment, which records the two
-answers a person gives in words.
+An acknowledgement marks nothing. Step 2 of the increment (2026-12-17) records the two answers a person gives
+in words, "looked at, no change needed" and "wording only", as acknowledgements, and the decision unit writes
+each as it writes any other (`decision/acknowledge.rs`, unchanged): no fourth place asks `graph` to move an
+answer time. `checks` looks the acknowledgement up when it reads ([detailed design 7](07-checks.md), "Two
+answers given in words"). The answer time is one time on an item, and an answer in words is given behind one
+source: marked on the item, it would clear the item behind every other source whose words had changed.
 
 ### The direct thread
 
@@ -681,7 +685,8 @@ governed requirement: from the decision that is a second hop.
 **Three writers draw GOVERNED_BY to a decision**: `governed_by`, a requirement handed over as derived from a
 decision, and an acknowledgement, which draws it from each record a finding is about to the accepted decision
 that acknowledges the finding. An acknowledging decision must never be a source, or the answer step 2 records in
-words would itself leave its item unanswered. `checks` tells one by its id, with the test it already has, before
+words, which is such a decision and governs the item and the source it names, would itself leave its item
+unanswered. `checks` tells one by its id, with the test it already has, before
 it reads anything; the table does not say it, because an id's form is no record type, link type or value.
 
 **Considered, and not rows, because they are not direct.** The thread holds what builds a source, what checks

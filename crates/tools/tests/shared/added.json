@@ -25,6 +25,11 @@
       "tool": "graph_report",
       "field": "accepted_unscheduled",
       "why": "The same field as on `loop_status`'s reply, made from the same reading: how many requirements and ideas are accepted and scheduled for nothing, and the first ten of them by id, or every one when `include_open_increments` is true. It is put on after the reply is held to its size. Added on 2026-12-17 (increment \"increments have teeth\", step 7). It is on the reply in its `json` form on a design that holds an open increment; the `markdown` form, a refusal and every reply on a design with no open increment do not hold it."
+    },
+    {
+      "tool": "acknowledge_gaps",
+      "field": "recorded_answers",
+      "why": "Which acknowledgements of the call are one of the two answers a person gives in words to what stands unanswered behind a source: \"looked at, no change needed\" for one item, or \"wording only\" for every item behind the source. One row for each such acknowledgement: the decision that records it, the source, the item or `all`, and the time the source's words last changed, which the answer holds for. The tool takes no argument more and writes what it writes for any acknowledgement; the id it is handed is the answer. Added on 2026-12-17 (increment \"a change leaves something owed\", step 2). It is on the reply only when the call wrote at least one such acknowledgement; every other reply of the tool, a check-only call and a refusal do not hold it."
     }
   ],
   "on_every_write": [
