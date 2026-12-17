@@ -1261,10 +1261,11 @@ reply says that links were not read.
 It is paid on a walk that ends before its depth too, where the reading this one replaced read nothing. Five
 open increments of 40 items each, none of them reached, are 605 to about 1,005 asks, each for the links of one
 type into one record. What that is in time was measured on 2026-12-17, on the test machine with a release
-build, on a made-up design of the everyday size given open increments of real size. Each ask took 9.3 to 9.9
-millionths of a second. So five plans of 40 items, read to the end, took about 0.008 s, and one plan of 2,000
-scheduled items that the change does not reach took 0.075 to 0.079 s. The reading comes to 0.5 s of a call
-when the plans the change does not reach hold about 13,000 scheduled items between them
+build, on a made-up design of the everyday size given open increments of real size. Each ask took 7 to 10
+millionths of a second, the larger figure while another job was building on the machine. So five plans of 40
+items, read to the end, took 0.005 to 0.008 s, and one plan of 2,000 scheduled items that the change does not
+reach took 0.058 to 0.079 s. The reading comes to 0.5 s of a call when the plans the change does not reach
+hold 13,000 to 17,000 scheduled items between them
 ([detailed design 7](../detailed-design/07-checks.md), "The open increments a change's radius reaches",
 "What it costs in time", which has every figure).
 
@@ -1904,8 +1905,9 @@ Made on 2026-12-16 in designing the sixth step, what is next in the current incr
     choose; the whole list would let one large increment make a short answer long.
 48. **The reading has no limit of its own.** It reads what is scheduled for the open increments up to and including
     the current one, as the reading after every write does, and the current one whole where a write stops at its
-    first unfinished item. Step 5's limit of 10,000 was on a reading that grows with a walk; this one grows with a
-    plan.
+    first unfinished item. Step 5's limit of 10,000 was on a reading that grew with a walk; that reading was
+    replaced on 2026-12-17 and its limit went with it (choice 33). This one grows with a plan, as the one that
+    replaced it does.
 49. **A failure of the reading fails the call**, as for `increments_reached` (choice 34).
 50. **The tool's description, and `limit`'s, stay reflow2's**, as `propagate_from`'s did (choice 35): the field is
     named here. `limit`'s words speak of the ranked band alone, as they do today while the handler also cuts

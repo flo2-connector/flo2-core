@@ -287,10 +287,10 @@ fn made_up(folder: &Path) -> (PathBuf, Vec<Value>, usize) {
         json!({"tool": "search_design", "args": {"query": "the valve shuts when the tank is full"},
                "expect": "hits"}),
         json!({"tool": "propagate_from", "args": {"seed_ids": [seed]}, "expect": "total_impacted"}),
-        // The walk from that record ends two links out. Three walks from a release, which ships hundreds of files
-        // and parts, are timed beside it (2026-12-16): whole, and cut at two links and at three, where thousands of
-        // records are at the depth the walk was held to. The centrality measure is kept from the call above, so
-        // these are the walk and the reading of the open increments alone.
+        // The walk from that record ends before its depth, at 16 records. Three walks from a release, which ships
+        // hundreds of files and parts, are timed beside it (2026-12-16): whole, and cut at two links and at three,
+        // where hundreds of records and more are at the depth the walk was held to. The centrality measure is kept
+        // from the call above, so these are the walk and the reading of the open increments alone.
         json!({"tool": "propagate_from", "label": "propagate_from, from a release",
                "args": {"seed_ids": ["release:made-up-000"]}, "expect": "total_impacted"}),
         json!({"tool": "propagate_from", "label": "propagate_from, a release, 2 links",
@@ -399,6 +399,22 @@ fn the_six_tools_and_opening_are_within_their_limits() {
         };
         let limit_said = limit.map_or("limit none".to_string(), |l| format!("limit {l} s"));
         println!("TIME {label:<34} {seconds:>9.3} s   {limit_said}   {verdict}   ({bytes} bytes)");
+        if tool == "propagate_from" && !refused {
+            // What the walk held, so that the figures written beside these times are a run's and no one's count:
+            // the records reached, how many of them are at the depth the walk was held to, and how many open
+            // increments the reply names.
+            let depth = data["max_depth"].as_u64();
+            let at_the_depth = data["counts_by_distance"]
+                .as_array()
+                .and_then(|bands| bands.iter().find(|b| b["distance"].as_u64() == depth))
+                .and_then(|b| b["count"].as_u64())
+                .unwrap_or(0);
+            println!(
+                "TIME   it reached {} records, {at_the_depth} of them at the depth it was held to ({}); open \
+                 increments named: {}",
+                data["total_impacted"], data["max_depth"], data["increments_reached"]["count"]
+            );
+        }
         // The size of the walk the time is for: the records at the depth the walk was held to, of all it reached,
         // and how many open increments the reply names.
         if tool == "propagate_from" && !refused {

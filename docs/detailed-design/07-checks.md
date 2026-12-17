@@ -466,38 +466,44 @@ It is not always less than the reading it replaced. That one read nothing when t
 it was given, which a walk from one record in a small part of a design does; this one reads the unreached
 plans then too. Where the walk is cut off by its depth it is the other way: the reading it replaced made four
 asks and more for each record at the last depth, 2,700 and more on the walk below that holds 675 there. On
-that design this one makes at most 23 beside the ask of the index, and two more for each capability that
-satisfies the one scheduled requirement there, whatever the walk holds: one ask for each of the 19 open
-increments nothing is scheduled for, and 4 for the plan of the one that holds the requirement.
+that design this one makes at most 59 beside the ask of the index, and two more for each capability that
+satisfies a scheduled requirement there, whatever the walk holds: one ask for each of the 19 open increments
+nothing is scheduled for, and 40 for the plan of the one that thirteen items are scheduled for.
 
 **What it costs in time**, measured on 2026-12-17 on the test machine with a release build, by the timing run
 (`crates/host/tests/tool_timing.rs`), three runs on the code before the reading was changed and three after.
-Before is the reading of the last depth, built from the code as it was and run under the same timing tests.
-Another job was building on the machine throughout, so a figure moves by a few thousandths of a second from
-run to run.
+Before is the reading of the last depth: the tree with the increment's sixth step in it and without this
+change, run under the same timing tests. No other job was running on the machine.
 
-**Each ask takes 9.3 to 9.9 millionths of a second.** The five plans of 40 below, read to their end, are 805
-asks and about 0.008 s. A plan of 2,000 scheduled items that the change does not reach is 8,001 asks and 0.075
-to 0.079 s. A call spends 0.5 s on this reading when the plans its walk does not reach come to about 52,000
-asks, which is about 13,000 scheduled items of the shape below, at four asks for each item.
+**Each ask takes 7 to 9 millionths of a second**: 7.8, 7.2 and 9.1 in the three runs. The five plans of 40
+below, read to their end, are 805 asks and 0.005 to 0.007 s. A plan of 2,000 scheduled items that the change
+does not reach is 8,001 asks and 0.058 to 0.073 s. A call spends 0.5 s on this reading when the plans its walk
+does not reach come to 55,000 to 69,000 asks, which is 13,700 to 17,300 scheduled items of the shape below, at
+four asks for each item. Three runs earlier the same day, while another job was building on the machine, gave
+9.3 to 9.9 millionths of a second for each ask, 0.075 to 0.079 s for the plan of 2,000, and 12,600 to 13,400
+scheduled items for 0.5 s.
 
 On the timing run's made-up design of the everyday size: 9,636 records and 84,261 links. It holds 20 open
 increments, as the run counts them: 18 of the made-up design's own and one of the run's, which nothing is
-scheduled for, and one of the run's that the run's seed is scheduled for. So no walk finds them all, and the
-reading reads on every call. The four timed calls:
+scheduled for, and one of the run's that thirteen items are scheduled for. The thirteen are the run's seed, a
+requirement a capability satisfies, and twelve requirements nothing satisfies, six of them in a chain of
+needs, which the increment's sixth step scheduled for it on 2026-12-16 for `what_next`. So no walk finds
+every open increment, and the reading reads on every call. The four timed calls, with what each walk held as
+the run prints it:
 
-| The timed call | Records reached | At the depth it was held to | Before | After |
-|---|---|---|---|---|
-| the run's own call, from a requirement, the first after the design is opened | 2 | 0 | 2.59 to 2.72 s | 2.46 to 2.94 s |
-| from a release, to 5 links | 3,616 | 675 | 0.54 to 0.62 s | 0.52 to 0.61 s |
-| from a release, to 2 links | 990 | 338 | 0.20 to 0.22 s | 0.19 to 0.21 s |
-| from a release, to 3 links | 2,310 | 1,320 | 0.37 to 0.39 s | 0.33 to 0.43 s |
+| The timed call | Records reached | At the depth it was held to | Open increments named | Before | After |
+|---|---|---|---|---|---|
+| the run's own call, from the seed, the first after the design is opened | 16 | 0 | 1 | 2.19 to 2.24 s | 2.12 to 2.21 s |
+| from a release, to 5 links | 3,616 | 675 | 0 | 0.45 to 0.51 s | 0.44 to 0.51 s |
+| from a release, to 2 links | 990 | 338 | 0 | 0.18 to 0.19 s | 0.17 to 0.19 s |
+| from a release, to 3 links | 2,310 | 1,320 | 0 | 0.31 to 0.33 s | 0.29 to 0.33 s |
 
-The difference is less than one run differs from the next. The run's own call walks two links and ends, and
-its time is the centrality measure's. The three walks from a release are the walk and the reading alone, with
-the measure kept from the first call. On them the reading of the last depth read the links of 338 to 1,320
-records, and this one asks once for each of the 19 open increments nothing is scheduled for and reads the one
-plan of one item.
+The difference is less than one run differs from the next. The run's own call reaches 16 records and ends
+before its depth, and its time is the centrality measure's. The three walks from a release are the walk and
+the reading alone, with the measure kept from the first call. On them the reading of the last depth read the
+links of 338 to 1,320 records. This one asks once for each of the 19 open increments nothing is scheduled for
+and reads the plan of thirteen items to its end, since those walks reach none of the thirteen: 59 asks beside
+the ask of the index, and two more for each capability that satisfies the seed.
 
 On plans of real size, which the timing run's second test makes
 (`propagate_from_reads_the_plans_of_open_increments_of_real_size`). The same made-up design, with its own open
@@ -508,29 +514,29 @@ of the five is 806 asks with the ask of the index. That is the first design, of 
 holds one increment more, of 2,000 scheduled items in the same shape, read as arrived: 15,143 records, and
 the same 806 asks, since a plan that is not open is not read. The third is the second with that increment
 open, which no walk of the run reaches: 8,001 asks more, 8,807 in all. The plans are tied to nothing else in
-the design. Three walks are timed on each, seven calls each after a first call that works out the centrality
-measure. Each figure is the least of the seven, over the three runs:
+the design. This test does not schedule the twelve requirements of the sixth step, so its designs are as they
+were before that step. Three walks are timed on each, seven calls each after a first call that works out the
+centrality measure. Each figure is the least of the seven, over the three runs:
 
 | The timed call | Open increments named | Five of 40, before | after | And the large one arrived, before | after | And the large one open, before | after |
 |---|---|---|---|---|---|---|---|
-| from a record tied to nothing, which reaches none | 0 | 0.006 to 0.007 s | 0.012 to 0.024 s | 0.017 to 0.030 s | 0.024 to 0.025 s | 0.014 to 0.017 s | 0.100 to 0.104 s |
-| from an item of one of the five, to 5 links | 1 | 0.010 to 0.012 s | 0.015 to 0.018 s | 0.021 to 0.022 s | 0.027 to 0.037 s | 0.018 to 0.022 s | 0.101 to 0.117 s |
-| from a release, to 2 links | 0 | 0.199 to 0.218 s | 0.199 to 0.227 s | 0.213 to 0.233 s | 0.211 to 0.220 s | 0.194 to 0.228 s | 0.290 to 0.317 s |
+| from a record tied to nothing, which reaches none | 0 | 0.005 to 0.006 s | 0.012 s | 0.014 s | 0.021 to 0.024 s | 0.014 to 0.015 s | 0.081 to 0.094 s |
+| from an item of one of the five, to 5 links | 1 | 0.009 to 0.010 s | 0.014 s | 0.018 s | 0.023 to 0.027 s | 0.018 s | 0.084 to 0.097 s |
+| from a release, to 2 links | 0 | 0.170 to 0.198 s | 0.171 to 0.173 s | 0.180 to 0.190 s | 0.181 to 0.207 s | 0.181 to 0.207 s | 0.241 to 0.245 s |
 
 The second and third designs hold the same records and links, so on the first walk, which reaches no record,
-the third less the second is the time of the 8,001 asks of the large plan and of nothing else: 0.075, 0.079
-and 0.077 s in the three runs, which is 9.3, 9.9 and 9.6 millionths of a second for each ask. Before the
+the third less the second is the time of the 8,001 asks of the large plan and of nothing else: 0.062, 0.058
+and 0.073 s in the three runs, which is 7.8, 7.2 and 9.1 millionths of a second for each ask. Before the
 change the two do not differ, since that reading read no plan. On the first design, before and after differ
-by the 805 asks of the five plans, which a walk that ends before its depth did not pay before. At the time for
-each ask above that is about 0.008 s; the three runs show 0.005, 0.010 and 0.018 s, the largest from a run
-in which every call of that walk was slower.
+by the 805 asks of the five plans, which a walk that ends before its depth did not pay before: 0.005 to 0.007
+s in the three runs, which is what 805 asks come to at the time for each ask above.
 
-A call on the larger design is slower before the change too, by about 0.010 s on a walk that reaches nothing:
-0.006 s at 10,142 records and 0.014 to 0.018 s at 15,143 (0.030 in one run). That is not this reading's,
-which read nothing on that walk before the change. It is the redo list's (`reports/propagate/redo.rs`), which
-on every call reads every file record of the design and asks for the links out of each, and the large
-increment adds 2,000 files: about 5 millionths of a second for each file. That is read from the code and fits
-the figures; it was not timed apart from the rest of the call. This change does not alter the redo list.
+A call on the larger design is slower before the change too, by about 0.009 s on a walk that reaches nothing:
+0.005 to 0.006 s at 10,142 records and 0.014 to 0.015 s at 15,143. That is not this reading's, which read
+nothing on that walk before the change. It is the redo list's (`reports/propagate/redo.rs`), which on every
+call reads every file record of the design and asks for the links out of each, and the large increment adds
+2,000 files: 4 to 5 millionths of a second for each file. That is read from the code and fits the figures; it
+was not timed apart from the rest of the call. This change does not alter the redo list.
 
 What the tool reads from the store (`reads_do_not_grow.rs`), counted at 1,000 and at 10,000 records. The
 walk that file already made reads 519 stored items at both sizes, as it did with the reading of the last
@@ -544,7 +550,8 @@ The limit of 5 seconds is for the hosting box ([checks.md](../checks.md), sectio
 timed there.
 
 What was measured for the reading of the last depth when it was built, on 2026-12-16 on the same machine, by
-the timing run on the first of those designs. Nineteen of its open increments are never found, so that reading
+the timing run on the first of those designs as it then was, with the seed alone scheduled for its increment,
+so that the run's own call reached 2 records. Nineteen of its open increments are never found, so that reading
 read each record at the last depth to the end. Each figure is three runs before the step and three after, the
 first call four before:
 
