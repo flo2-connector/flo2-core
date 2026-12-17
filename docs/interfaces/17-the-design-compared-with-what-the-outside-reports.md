@@ -397,8 +397,11 @@ Joined:
 
 - On designs made for the purpose, each as reflow2 0.105.0 exported it, each of the three tools
   answers as reflow2 answered, field for field, but for the differences named in section 9.
-- A recording pass made twice writes nothing the second time: the second commit's list of changes
-  is empty (interface 3, section 7).
+- A recording pass made twice changes nothing of the design the second time: the second commit's list of changes
+  is empty (interface 3, section 7). Since 2026-12-17 the second pass of `reconcile_verification` still commits,
+  one time for each check the run passed or failed, kept beside the record and outside its properties
+  ([interface 13](13-what-a-kind-offers.md), section 2, "Marked as having answered"); the second pass of
+  `reconcile_artifacts` commits nothing, as before.
 - A drift event and a stamp made by reflow2 and imported are not written again, and the event is
   resolved by a later run that agrees.
 - A drift event recorded here is raised by the check for a divergence nobody has answered, and is

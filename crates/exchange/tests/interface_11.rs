@@ -45,6 +45,228 @@ fn stamped_and_unstamped_exports_have_different_hashes_each_worked_out_again() {
     assert!(plain.nodes.iter().all(|n| n.stamps.is_empty()));
 }
 
+/// The content hash of `a_design`'s export without `stamps`, as main wrote it before the two newer times were kept
+/// (commit 1c0b0ad6b69b, 2026-12-17).
+const PLAIN_HASH_BEFORE: &str =
+    "sha256:118c22f6adbaa9bb736ae884251f4db2cb246363f4e66edba0c5bf3201e6787a";
+
+/// The content hash of the export with `stamps` of `a_design` written with the clock standing at
+/// [`A_FIXED_TIME`], as main wrote it before the two newer times were kept (the same commit).
+const STAMPED_HASH_BEFORE: &str =
+    "sha256:3d906b6c089b6513e9a1893fcceb1f276726d168927ac1ef0ae930591d23b000";
+const A_FIXED_TIME: &str = "2026-12-17T09:00:00.000000Z";
+
+/// The two times `graph` keeps since 2026-12-17 (interface 3, rule 9) ride only when they are asked for by name
+/// (interface 11, section 3, rule 4). Without that, an export is what main writes of the same records, whether
+/// or not they hold the two times: without `stamps` byte for byte and with the content hash main gave, and with
+/// `stamps` byte for byte the export of the same records, with the same older times, in a design that holds
+/// neither newer time. That file is the one handed to reflow2 0.105.0, which would keep the two as properties.
+#[test]
+fn an_export_without_the_new_argument_is_byte_for_byte_what_it_was_whatever_times_the_records_hold()
+{
+    // Without `stamps`.
+    let g = a_design();
+    let mut b = g.batch(WAIT, WriterFacts::nobody("a test")).unwrap();
+    b.mark_answered("Artifact", "art:read").unwrap();
+    b.commit().unwrap();
+    let held = g.view().stamps("Artifact", "art:read").unwrap().unwrap();
+    assert!(held.words.is_some() && held.answered.is_some());
+    let plain = export(&g);
+    let text = plain.to_file_text().unwrap();
+    for name in [graph::STAMP_WORDS, graph::STAMP_ANSWERED] {
+        assert!(!text.contains(name), "{name}");
+    }
+    assert_eq!(plain.content_hash.as_deref(), Some(PLAIN_HASH_BEFORE));
+    // The same records in a design that holds neither time: brought in from that export, which carries none.
+    let neither = empty();
+    import(&neither, &plain).unwrap();
+    let view = neither.view();
+    for node in &plain.nodes {
+        let stamps = view
+            .stamps(&node.node_type, &node.node_id)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            (stamps.words, stamps.answered),
+            (None, None),
+            "{}",
+            node.node_id
+        );
+    }
+    assert_eq!(export(&neither).to_file_text().unwrap(), text);
+
+    // With `stamps`. The clock stands still, so every created and changed time is the one main wrote. A record's
+    // words are changed and put back, and a file is marked as having answered: the records are main's, and two
+    // of them hold newer times.
+    let g = a_design_at(A_FIXED_TIME);
+    let mut b = g.batch(WAIT, WriterFacts::nobody("a test")).unwrap();
+    b.change_record(
+        "Requirement",
+        "req:offline",
+        props! {"name" => "Offline, always"},
+        &[],
+    )
+    .unwrap();
+    b.commit().unwrap();
+    let mut b = g.batch(WAIT, WriterFacts::nobody("a test")).unwrap();
+    b.change_record(
+        "Requirement",
+        "req:offline",
+        props! {"name" => "Offline"},
+        &[],
+    )
+    .unwrap();
+    b.mark_answered("Artifact", "art:read").unwrap();
+    b.commit().unwrap();
+    let req = g
+        .view()
+        .stamps("Requirement", "req:offline")
+        .unwrap()
+        .unwrap();
+    assert!(
+        req.words.as_deref() > Some(A_FIXED_TIME),
+        "its words time moved: {req:?}"
+    );
+    assert_eq!(req.changed.as_deref(), Some(A_FIXED_TIME));
+    let art = g.view().stamps("Artifact", "art:read").unwrap().unwrap();
+    assert!(art.words.is_some() && art.answered > req.words);
+
+    let stamped = exchange::export(&g.view(), &g.identity().id, true).unwrap();
+    let file = stamped.to_file_text().unwrap();
+    assert!(file.contains(graph::STAMP_CREATED) && file.contains(graph::STAMP_CHANGED));
+    for name in [graph::STAMP_WORDS, graph::STAMP_ANSWERED] {
+        assert!(!file.contains(name), "{name}");
+    }
+    assert_eq!(stamped.content_hash.as_deref(), Some(STAMPED_HASH_BEFORE));
+    // And byte for byte the export of the same records, with the same older times, in a design that holds
+    // neither newer time: one brought in from this file.
+    let neither = empty();
+    import(&neither, &stamped).unwrap();
+    let view = neither.view();
+    for node in &stamped.nodes {
+        let stamps = view
+            .stamps(&node.node_type, &node.node_id)
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            (stamps.words, stamps.answered),
+            (None, None),
+            "{}",
+            node.node_id
+        );
+        assert_eq!(
+            stamps.created.as_deref(),
+            Some(A_FIXED_TIME),
+            "{}",
+            node.node_id
+        );
+    }
+    let again = exchange::export(&neither.view(), &neither.identity().id, true).unwrap();
+    assert_eq!(again.to_file_text().unwrap(), file);
+}
+
+/// Asked for by name, with `stamps`, a record that holds either newer time carries it beside the two reflow2
+/// writes, inside the content hash, and one that holds neither carries neither. An import stores them as the
+/// record's times again, never as properties, and raises the design's newest to them: the next time written there
+/// is later than any the file brought, though that design's clock is far behind the file's.
+#[test]
+fn an_export_asked_for_both_newer_times_carries_them_and_an_import_brings_them_back_and_raises_the_newest()
+ {
+    let g = a_design();
+    // The exporting design's clock runs far ahead of the importing one's, which is the machine's.
+    g.set_clock(Arc::new(|| "2099-01-01T00:00:00.000000Z".to_string()));
+    let mut b = g.batch(WAIT, WriterFacts::nobody("a test")).unwrap();
+    b.mark_answered("Artifact", "art:read").unwrap();
+    b.commit().unwrap();
+    let held = g.view().stamps("Artifact", "art:read").unwrap().unwrap();
+    assert_eq!(
+        held.answered.as_deref(),
+        Some("2099-01-01T00:00:00.000000Z")
+    );
+
+    let carried = exchange::export_with_words_and_answers(&g.view(), &g.identity().id).unwrap();
+    let file = carried.to_file_text().unwrap();
+    let read = ExportDocument::from_text(&file).unwrap();
+    assert_eq!(read.verify_content_hash(), Some(true));
+    let node = |id: &str| read.nodes.iter().find(|n| n.node_id == id).unwrap();
+    let time = |id: &str, name: &str| {
+        node(id)
+            .stamps
+            .get(name)
+            .and_then(|v| v.as_str().map(str::to_string))
+    };
+    assert_eq!(time("art:read", graph::STAMP_WORDS), held.words);
+    assert_eq!(time("art:read", graph::STAMP_ANSWERED), held.answered);
+    assert!(time("req:offline", graph::STAMP_WORDS).is_some());
+    assert_eq!(
+        time("req:offline", graph::STAMP_ANSWERED),
+        None,
+        "it never answered"
+    );
+    // In the file they are inside the record, where the two older times are, and inside the hash: the export
+    // with `stamps` alone is this one with the two names taken out of every record.
+    let on_disk: serde_json::Value = serde_json::from_str(&file).unwrap();
+    let art = on_disk["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|n| n["node_id"] == "art:read")
+        .unwrap();
+    assert_eq!(
+        art["properties"][graph::STAMP_ANSWERED],
+        "2099-01-01T00:00:00.000000Z"
+    );
+    assert!(art["properties"][graph::STAMP_CREATED].is_string());
+    let mut without = read.clone();
+    for n in &mut without.nodes {
+        n.stamps.remove(graph::STAMP_WORDS);
+        n.stamps.remove(graph::STAMP_ANSWERED);
+    }
+    let stamps_alone = exchange::export(&g.view(), &g.identity().id, true).unwrap();
+    assert_eq!(
+        without.compute_content_hash(),
+        stamps_alone.compute_content_hash()
+    );
+    assert_ne!(stamps_alone.content_hash, carried.content_hash);
+
+    let h = empty();
+    import(&h, &read).unwrap();
+    let brought = h.view().stamps("Artifact", "art:read").unwrap().unwrap();
+    assert_eq!(
+        (&brought.words, &brought.answered),
+        (&held.words, &held.answered)
+    );
+    let record = h.view().record("Artifact", "art:read").unwrap().unwrap();
+    for name in [graph::STAMP_WORDS, graph::STAMP_ANSWERED] {
+        assert!(
+            !record.properties.contains_key(name),
+            "{name} is no property"
+        );
+    }
+    // Exported again the same way, the design is the file it came from.
+    let again = exchange::export_with_words_and_answers(&h.view(), &h.identity().id).unwrap();
+    assert_eq!(again.content_hash, carried.content_hash);
+
+    // The importing design's clock is the machine's, decades behind the file's: its next answer is still later.
+    let mut b = h.batch(WAIT, WriterFacts::nobody("a test")).unwrap();
+    b.mark_answered("Requirement", "req:offline").unwrap();
+    b.commit().unwrap();
+    let next = h
+        .view()
+        .stamps("Requirement", "req:offline")
+        .unwrap()
+        .unwrap()
+        .answered;
+    assert_eq!(next.as_deref(), Some("2099-01-01T00:00:00.000001Z"));
+
+    // A file made with `stamps` alone brings neither.
+    let h = empty();
+    import(&h, &stamps_alone).unwrap();
+    let brought = h.view().stamps("Artifact", "art:read").unwrap().unwrap();
+    assert_eq!((brought.words, brought.answered), (None, None));
+    assert_eq!(brought.created, held.created);
+}
+
 /// The stamp says which file format it is (reflow2 0.105.0's, the version reflow2 compares when it reads one) and
 /// which program wrote it (flo2-core, at its own version), and the writer is outside the content hash. Decided on the
 /// owner's word of 2026-12-06, after reflow2 0.105.0 was seen to read a file whose stamp names its writer.

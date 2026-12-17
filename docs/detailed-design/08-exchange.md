@@ -68,6 +68,18 @@ unless `stamps` is asked; leave out an artifact's checksum when it equals the on
 (the accepting change with the highest sequence), with reflow2's sentence in `reading_notes`; write the document;
 work out its hash. The document is as of the view's commit and makes no writer wait (interface 11, section 3).
 
+The two times `graph` keeps since 2026-12-17 ride only when they are asked for (interface 11, section 3, rule
+4). `export` is as it was: with `stamps` it carries the created and changed times and no other, so its document is
+the one main wrote of the same records, with `stamps` and without. A second function,
+`export_with_words_and_answers`, is `export` with `stamps` that also puts each newer time a record holds into the
+record's stamps under `graph`'s own name for it (`STAMP_WORDS`, `STAMP_ANSWERED`); the document writes a record's
+stamps among its properties, in sorted order, before the hash is taken. The two functions are one private
+function with a flag, so they cannot come to differ in anything else. The names are in `graph`'s list of reserved
+names, which the document already read out of a record's properties and wrote back, so a document that carries
+them is read and written by the code that carried the older two. The handler of `export_graph` in `tools` calls
+the second when the call gives both `stamps` and flo2-core's own argument `words_and_answer_stamps`
+([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11), and the first otherwise.
+
 With no `path` the document is the reply. With a `path`, see choice X3.
 
 ### An import
@@ -80,8 +92,12 @@ reflow2's order of steps, in one import batch:
    not undone if the import then fails; here the id is written in the same batch, so it is.
 3. Each record in the document's order: the fault for `add_only` if the design holds it; the left-out checksum put
    back; with `merge`, the stored properties the document leaves out kept; the document's stamps kept, and none
-   made up when it states none; checked against the schema, its defaults filled in and counted; the fault for
-   `proposals_only`; the registered rules of choice X2. Every fault is collected; none stops the run.
+   made up when it states none (since 2026-12-17 the two newer times among them, handed to `graph` in
+   `ImportedTimes`; `graph` believes each only when it reads as a time, raises the design's newest to it, and
+   says what a record keeps when the document brings neither: [detailed design 3](03-graph.md), "When a
+   record's words last changed, and when it last answered"); checked against the schema, its defaults filled in
+   and counted; the fault for `proposals_only`; the registered rules of choice X2. Every fault is collected; none
+   stops the run.
 4. Properties that name a record that is in neither the document nor the design are named in the report, not
    refused.
 5. Each link: each end's type taken from the document's own record with that id (the last, in the document's
@@ -154,7 +170,17 @@ Its own tests:
   reasoning is refused (X2);
 - a failed import leaves the design's id as it was (section 3, step 2);
 - an imported record carries no author link the document did not hold (X1);
-- an export to an existing file without `overwrite` writes nothing (X3).
+- an export to an existing file without `overwrite` writes nothing (X3);
+- the two newer times (2026-12-17, two tests of `interface_11.rs`): `export`, of records that hold them, names
+  neither and has the content hash main gave the same records before they were kept, without `stamps` and with
+  `stamps` (on a design written with the clock standing still, so main's times are known), and each is byte for
+  byte the export of the same records in a design that holds neither; `export_with_words_and_answers` carries
+  both on a record that holds both and only the words time on one that never answered, inside the hash, and is
+  `export` with `stamps` once the two names are taken out; an import of it into an empty design stores them as
+  times and not as properties, exports again to the same hash, and gives its next answer a time one microsecond
+  past the newest the file brought, with a clock decades behind the file's; a file made with `stamps` alone
+  brings neither. The test that runs reflow2 0.105.0 on a flo2-core export is unchanged, and so is the file it
+  hands over.
 
 ## 9. Changes this asks of interface documents
 

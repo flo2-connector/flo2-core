@@ -690,6 +690,19 @@ and scheduled for nothing, 143 on that design. Measured on 2026-12-17, `loop_sta
 more than before the step, `graph_report` about 0.02 s and the accepting write 0.002 s (detailed design 7 has the
 table). `reads_do_not_grow.rs` makes three accepts more (detailed design 12 has what they read).
 
+### An argument on `export_graph` that asks for two more times
+
+Built on 2026-12-17, with the first step of the increment "a change leaves something owed"
+([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11,
+"`export_graph`: the argument `words_and_answer_stamps`"). It is one row of `ADDED`, held as the rows before it
+are: a boolean reflow2's captured entry does not hold, optional, its words ending with the sentence that marks an
+addition. The handler in `on_exchange.rs` reads it by name, as it reads `stamps`, and there is no type to decode:
+with `stamps` and the argument both true it asks `exchange` for the export that also carries the two times
+([detailed design 8](08-exchange.md), section 3), and otherwise for the export as it was. Given without `stamps`
+the argument does nothing, as `overwrite` and `accept_divergence` do nothing without `path`. No reply field is
+added, so `added.json` holds no row for it, and the tests that set a reply of `export_graph` beside reflow2's
+send no such argument and compare as before.
+
 ### Checking a call's arguments
 
 reflow2's check, kept: a walker over the arguments as sent, against the tool's arguments in the form they are
@@ -870,6 +883,9 @@ store. Its own tests:
 - the argument `scheduled_for` on the four accepting tools, the member `accepted_unscheduled` of a write's
   `increment`, and the field of that name on `loop_status` and `graph_report`, each against interface 10's worked
   example and tables (2026-12-17; `crates/tools/tests/accepting_names_the_increment.rs`; section 3);
+- the argument `words_and_answer_stamps` of `export_graph`: the export with neither argument, with `stamps`
+  alone, with both, and with the new one alone, and the import of the files made with both and with `stamps`
+  alone (2026-12-17; `crates/tools/tests/exchange_handlers.rs`; section 3);
 - each settling tool's declaration (refused, or recorded with a note) is what its unit of `kinds` does;
 - a write whose end-of-batch hint was already offered to the seat words its `loop_hint` as reflow2 does (L3);
 - on a design exported from reflow2, `get_skill` and `describe_schema` give reflow2's lessons in reflow2's order,

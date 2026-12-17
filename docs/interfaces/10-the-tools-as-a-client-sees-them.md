@@ -264,6 +264,8 @@ Section 9 says which the owner has settled so far.
 | Every tool reflow2 serves is there, so its replies name any of them: a refusal's pointer, the tools that write a record type (`written_by`, and `no_typed_writer` saying `create_node` does) or draw a link type (`drawn_by`) | until each kept tool is served, a reply names only the ones that are (rule 7). The writing tools come with build 4 of 8; until `create_node` was served (2026-12-11), a record type no served tool writes answered `written_by` empty with no `no_typed_writer`, and since, it says `create_node` does, as reflow2 says it (decided 2026-12-08). The import's pointer to `delete_edge` and `draw_edges`' to `create_edges` came back when each was served, later that day | a pointer to a tool that is not there sends an agent to a call that fails |
 | `describe_schema` asked about one tool gives the lessons the design holds for it; with none, `none_because` says the design holds no lesson for the tool and how to record one | until build 6 of 8 brings the lessons, the block keeps reflow2's shape (`count` 0, `items` empty) and `none_because` says this build does not read a design's lessons yet, so none is listed whether or not the design holds one (decided 2026-12-08) | reflow2's sentence would be false on a design that holds lessons, and names tools not served yet (rule 7) |
 | `draw_edges` runs 30 typed link tools as items, checks an item's arguments against that tool's own and refuses them in the tool's words, points to `create_edges` for a link no helper draws, and answers the two retired ones with a notice | it runs all 30 (detailed design 6). For the 27 not served on their own, a refusal of an item's arguments says they do not fit the arguments `draw_edges` takes for that tool, without the advice about a client's tool list; an item is to be sent again, not called; the pointer to `create_edges` waits for it to be served; the retired two are names it does not run; a move's note on the levels says what the mismatch is, where reflow2 points to `hierarchy_issues` (decided 2026-12-09); its pointer to `add_component` for setting the levels was left out until that tool was served and is back since 2026-12-15 (build 5 step 16) | no list publishes those arguments, so "its published input schema" would point to nothing; a pointer to a tool that is not there sends an agent to a call that fails (rule 7) |
+| `export_graph` with `stamps` writes two times into each record, `server_created_at` and `server_changed_at`, with its seal. It keeps no time of when a record's words last changed or of when it last answered, and takes no argument that asks for one | it takes one optional argument more, `words_and_answer_stamps`: with it and `stamps`, a record that holds either of those two times carries it too, as `server_words_changed_at` and `server_answered_at`, beside the two reflow2 writes and inside the content hash; `import_graph` stores them as the record's times again and never as properties. Without the argument an export is reflow2's, with `stamps` and without, whatever times the records hold; the argument given without `stamps` carries nothing more (section 11; [interface 11](11-the-import-and-export-file.md), section 3, rule 4, and section 4, rule 9; added 2026-12-17) | the times are what the increment "a change leaves something owed" reads to say what a change left owed, and a copy of a design that lost them would read everything as owed or nothing. They are off unless asked for by name because the file made with `stamps` is the one handed to reflow2 0.105.0, which reads a file that carries the two names with no fault and keeps them as properties the schema does not declare ([interface 11](11-the-import-and-export-file.md), section 7, measured 2026-12-17) |
+| A write that sets a property named `server_words_changed_at` or `server_answered_at` is an ordinary write of a property the schema does not declare, and it is stored (measured 2026-12-17 with `create_nodes`) | refused, as a write of `server_created_at` is, in words of its own: the name is a time flo2-core keeps itself and a write cannot set or move it ([interface 3](03-read-view-and-write-batch.md), rule 9; added 2026-12-17) | a caller that could write the time could mark its own work as answered. No design reflow2 wrote holds a property under either name unless it imported a flo2-core export made with `stamps`; from such a file the two arrive here as times |
 
 ## 9. Decided by the owner, and not decided
 
@@ -535,6 +537,16 @@ the ask. They are six rows of the table "The additions" and one more member of t
 write", and they are set out at the end of this section, from "`set_requirement_status`: the argument
 `scheduled_for`" on.
 
+Built on 2026-12-17, with the first step of the increment "a change leaves something owed": two times are kept
+beside each record, when its words last changed and when it last answered
+([interface 3](03-read-view-and-write-batch.md), rule 9), and `export_graph` takes one optional argument more,
+`words_and_answer_stamps`, which with `stamps` carries them in the file under two names reflow2 0.105.0 does not
+know. Without the argument every export is reflow2's, so the file handed to reflow2 never holds the names. It is
+a row of the table "The additions", an argument and no reply field, and it is set out at the end of this section,
+under "`export_graph`: the argument `words_and_answer_stamps`". The refusal of a write that sets a property under
+either name is a row of section 8. What reads the times, to say what a change left owed, comes with the second
+part of that step.
+
 ### How an addition is held
 
 | What is added | Where it is kept | What holds it |
@@ -574,6 +586,7 @@ over its input and output, and the one comparison script that starts the program
 | `add_decision` | `scheduled_for` | none | the same, on the call that makes a decision at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
 | `loop_status` | none | `accepted_unscheduled` | on a design with an open increment the reply says how many requirements and ideas are accepted and scheduled for nothing, and lists the first ten | 2026-12-17, increment "increments have teeth", step 7 |
 | `graph_report` | none | `accepted_unscheduled` | the same field; with the argument that lists every open increment set to true it lists every one | 2026-12-17, increment "increments have teeth", step 7 |
+| `export_graph` | `words_and_answer_stamps` | none | with `stamps`, the file also carries when each record's words last changed and when it last answered, on each record that holds the time; without it, or without `stamps`, the export is reflow2's | 2026-12-17, increment "a change leaves something owed", step 1 |
 
 ### The additions on every write
 
@@ -2806,3 +2819,42 @@ increment's seventh step are 52 to 77.
     finds a function's markers without reading every marker. Asking by the link the store keeps from a function to
     its marker was weighed against it, for the one case where the line and the gap read apart: it costs the same and
     finds no more, since the store draws that link from the record the stored value names and from no other.
+
+### `export_graph`: the argument `words_and_answer_stamps`
+
+Added on 2026-12-17, with the first step of the increment "a change leaves something owed". flo2-core keeps two
+times beside each record that reflow2 0.105.0 does not: when its words last changed and when it last answered
+([interface 3](03-read-view-and-write-batch.md), rule 9). A copy of a design that is to be read back by flo2-core
+has to carry them, or what was owed in the design is owed by nothing in the copy. A file that reflow2 is to read
+must not:
+reflow2 0.105.0 imports such a file with no fault, keeps the two as properties the schema does not declare, shows
+them in `get_node` and writes them into its own exports (measured 2026-12-17;
+[interface 11](11-the-import-and-export-file.md), section 7). So they ride only when asked for by name.
+
+| The call gives | The export |
+|---|---|
+| neither `stamps` nor `words_and_answer_stamps` | no time: reflow2's export, byte for byte |
+| `stamps` | each record's created and changed time: reflow2's export with `stamps`, byte for byte, whatever other times the records hold |
+| `stamps` and `words_and_answer_stamps` | those two, and on each record that holds it the time its words last changed (`server_words_changed_at`) and the time it last answered (`server_answered_at`), inside the record's properties and inside the content hash |
+| `words_and_answer_stamps` without `stamps` | as with neither: the argument is read only with `stamps` |
+
+Given without `stamps` it is not refused. The tool's other arguments treat each other so: `overwrite` and
+`accept_divergence` are read only with `path`, and given without it they do nothing, in reflow2 and here. A
+`false` and a null are the argument left out. The reply has no field more: with a `path` it is the receipt
+reflow2 gives, and without one it is the document. `import_graph` takes no argument for it: a file that carries
+the two names brings the times back, and a file that does not brings none
+([interface 11](11-the-import-and-export-file.md), section 4, rule 9). Its published description, word for word:
+
+```json
+"words_and_answer_stamps": {
+  "default": null,
+  "description": "WITH `stamps`, ALSO CARRY THE TWO STAMPS reflow2 DOES NOT KEEP: when each node's words (its full-text fields) last changed, and when it last answered (a file's checksum accepted, a check's run recorded), as `server_words_changed_at` and `server_answered_at` beside the two `stamps` carries, on each node that holds them. For a backup or a move that flo2-core reads back: `import_graph` here restores them as stamps. Off by default, so an export with `stamps` alone is the file reflow2 0.105.0 writes; reflow2 reading a file made with this would keep the two as ordinary properties. It has meaning only with `stamps`: given without it, nothing more is carried. flo2-core's own: reflow2 0.105.0 does not take it.",
+  "type": ["boolean", "null"]
+}
+```
+
+It is held as every added argument is: one row of `ADDED` in `tools`, read by the handler, with its description
+checked against this section by `crates/tools/tests/added_one_place.rs`. A test of the handler holds the four
+rows of the table above and the import of both files (`crates/tools/tests/exchange_handlers.rs`), and two tests
+of `exchange` hold that an export without the argument has the content hash main gave the same records before
+the times were kept, with `stamps` and without (`crates/exchange/tests/interface_11.rs`).

@@ -45,6 +45,9 @@ pub struct Called {
     pub answer: Result<Value, String>,
     /// Whether its batch committed anything.
     pub committed: bool,
+    /// How many entries its commit's list of changes holds: none when nothing of the design changed. A commit
+    /// with none stored only a time `graph` keeps beside a record, outside its properties (interface 3, rule 9).
+    pub changes: usize,
     /// How many reads its handler made of the design.
     pub reads: u64,
 }
@@ -59,6 +62,7 @@ pub fn call(open: &Assembled, tool: &str, args: &Value) -> Called {
         return Called {
             answer: Err(refusal(tool, &violations, Transport::Session)),
             committed: false,
+            changes: 0,
             reads: 0,
         };
     }
@@ -85,7 +89,7 @@ pub fn call(open: &Assembled, tool: &str, args: &Value) -> Called {
         session: Session::default(),
     };
     let counter = ReadCounter::new();
-    let (answer, committed) = match find(tool).unwrap().handler {
+    let (answer, committed, changes) = match find(tool).unwrap().handler {
         Handler::Writes(handler) => {
             let mut batch = open
                 .design()
@@ -93,17 +97,19 @@ pub fn call(open: &Assembled, tool: &str, args: &Value) -> Called {
                 .unwrap();
             batch.set_counter(counter.clone());
             let answer = handler(&given, &mut batch);
-            let committed = if matches!(answer, Answer::Reply(_)) {
-                batch.commit().unwrap().committed
+            let (committed, changes) = if matches!(answer, Answer::Reply(_)) {
+                let receipt = batch.commit().unwrap();
+                (receipt.committed, receipt.changes.entries.len())
             } else {
                 batch.discard();
-                false
+                (false, 0)
             };
-            (answer, committed)
+            (answer, committed, changes)
         }
         Handler::Reads(handler) => (
             handler(&given, &open.design().view().with_counter(counter.clone())),
             false,
+            0,
         ),
         Handler::Imports(_) => unreachable!("no call here imports"),
     };
@@ -118,6 +124,7 @@ pub fn call(open: &Assembled, tool: &str, args: &Value) -> Called {
     Called {
         answer,
         committed,
+        changes,
         reads: counter.total(),
     }
 }

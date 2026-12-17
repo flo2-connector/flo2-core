@@ -351,11 +351,20 @@ pub(crate) fn accept_checksum(
     batch
         .change_record(names::record::ARTIFACT, artifact_id, set, &[])
         .map_err(graph)?;
+    answered(batch, artifact_id).map_err(graph)?;
     let artifact = batch
         .record(names::record::ARTIFACT, artifact_id)
         .map_err(graph)?
         .ok_or_else(|| format!("Node not found: {} {artifact_id}", names::record::ARTIFACT))?;
     Ok((artifact, event))
+}
+
+/// Mark a file as having answered: a checksum was accepted for it, or it was given its first one (interface 13,
+/// section 2, "Marked as having answered"). `graph` writes the time whether or not anything of the file changed,
+/// so a checksum accepted again as it stands still moves it: the acceptance was made again. reflow2 0.105.0 keeps
+/// no such time; no property and no reply is touched.
+pub(crate) fn answered(batch: &mut Batch, artifact_id: &str) -> Result<(), GraphError> {
+    batch.mark_answered(names::record::ARTIFACT, artifact_id)
 }
 
 /// Write the change event an acceptance makes for itself, when it is not there yet (reflow2 writes nothing for one
@@ -650,6 +659,78 @@ mod tests {
             link.properties["checksum_basis"],
             Value::String("asserted".into())
         );
+    }
+
+    /// An accepted checksum marks the file as having answered, and the same checksum accepted again, which changes
+    /// nothing of the file, moves the time; a check of the call, and a call that is rejected, mark nothing.
+    #[test]
+    fn an_accepted_checksum_marks_the_file_answered_and_the_same_one_again_moves_the_time() {
+        use crate::testing::answered;
+        let art = names::record::ARTIFACT;
+        let (d, _s) = design();
+        put(&d, art, "art:a", &[("name", "A")]);
+        let accepts = |checksum: &str, check_only: bool| SetChecksums {
+            check_only,
+            accepts: vec![accept("art:a", Some(checksum), "design_holds")],
+        };
+        let mut b = batch(&d);
+        assert_eq!(answered(&b, art, "art:a"), None);
+        set_artifact_checksums(&mut b, accepts("aa11", true)).unwrap();
+        assert_eq!(answered(&b, art, "art:a"), None, "a check writes nothing");
+        let out = set_artifact_checksums(&mut b, accepts("aa11", false)).unwrap();
+        assert!(matches!(out, Checksums::Applied { .. }), "{out:?}");
+        let first = answered(&b, art, "art:a").expect("the baseline answered");
+        b.commit().unwrap();
+
+        // The same checksum accepted again, as the baseline it is: its event is there, the file is as it was, the
+        // commit's list of changes is empty, and the file answered again.
+        let before = d.view().record(art, "art:a").unwrap().unwrap();
+        let again = SetChecksums {
+            check_only: false,
+            accepts: vec![accept("art:a", Some("aa11"), "baseline_established")],
+        };
+        let mut b = batch(&d);
+        let out = set_artifact_checksums(&mut b, again).unwrap();
+        assert!(matches!(out, Checksums::Applied { .. }), "{out:?}");
+        let second = answered(&b, art, "art:a").unwrap();
+        assert!(second > first, "{second} after {first}");
+        let receipt = b.commit().unwrap();
+        assert!(receipt.committed, "the time is stored");
+        assert!(receipt.changes.entries.is_empty(), "{:?}", receipt.changes);
+        assert_eq!(d.view().record(art, "art:a").unwrap().unwrap(), before);
+
+        // A moved checksum answers too; one that is rejected with another item of the call does not.
+        let moved = |checksum: &str| Accept {
+            change_type: Some("refactor".into()),
+            ..accept("art:a", Some(checksum), "design_holds")
+        };
+        let mut b = batch(&d);
+        let out = set_artifact_checksums(
+            &mut b,
+            SetChecksums {
+                check_only: false,
+                accepts: vec![moved("bb22")],
+            },
+        )
+        .unwrap();
+        assert!(matches!(out, Checksums::Applied { .. }), "{out:?}");
+        let third = answered(&b, art, "art:a").unwrap();
+        assert!(third > second);
+        b.commit().unwrap();
+        let mut b = batch(&d);
+        let out = set_artifact_checksums(
+            &mut b,
+            SetChecksums {
+                check_only: false,
+                accepts: vec![
+                    moved("cc33"),
+                    accept("art:none", Some("cc"), "design_holds"),
+                ],
+            },
+        )
+        .unwrap();
+        assert!(matches!(out, Checksums::Rejected { .. }), "{out:?}");
+        assert_eq!(answered(&b, art, "art:a"), Some(third));
     }
 
     #[test]

@@ -16,7 +16,7 @@ use std::time::Duration;
 
 use graph::{
     Batch, ById, Design, GraphError, ImportWrite, ImportedTimes, Properties, Reader as _,
-    STAMP_CHANGED, STAMP_CREATED, Value, View, WriterFacts,
+    STAMP_ANSWERED, STAMP_CHANGED, STAMP_CREATED, STAMP_WORDS, Value, View, WriterFacts,
 };
 use serde::Serialize;
 
@@ -609,17 +609,19 @@ fn walk(
                 )?);
             }
         }
+        let time = |name: &str| {
+            n.stamps
+                .get(name)
+                .and_then(Value::as_str)
+                .map(str::to_string)
+        };
+        // The two times reflow2 0.105.0 does not know come back with the two it knows (interface 11, section 4):
+        // `graph` believes each only when it reads as a time, and raises the design's newest to it.
         let times = (!n.stamps.is_empty()).then(|| ImportedTimes {
-            created: n
-                .stamps
-                .get(STAMP_CREATED)
-                .and_then(Value::as_str)
-                .map(str::to_string),
-            changed: n
-                .stamps
-                .get(STAMP_CHANGED)
-                .and_then(Value::as_str)
-                .map(str::to_string),
+            created: time(STAMP_CREATED),
+            changed: time(STAMP_CHANGED),
+            words: time(STAMP_WORDS),
+            answered: time(STAMP_ANSWERED),
         });
         let hint = || {
             retired_node_type_hint(&n.node_type)

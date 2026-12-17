@@ -179,6 +179,104 @@ fn hosted_a_path_is_refused_in_import_graphs_words_and_no_file_is_written() {
     let _ = std::fs::remove_dir_all(&f);
 }
 
+/// flo2-core's own argument of `export_graph`, `words_and_answer_stamps` (interface 10, section 11): the two
+/// times reflow2 0.105.0 does not know ride only with it and `stamps` together. With `stamps` alone the document
+/// is the one reflow2 gives, whatever times the records hold; the argument given without `stamps` does nothing,
+/// as `overwrite` does nothing without `path`; and `import_graph` brings the two back as the record's times.
+#[test]
+fn the_two_newer_times_ride_only_when_asked_with_stamps_and_an_import_brings_them_back() {
+    use graph::Reader as _;
+    let (d, v) = design();
+    let mut batch = d
+        .batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
+        .unwrap();
+    batch.mark_answered("Requirement", "req:a").unwrap();
+    batch.commit().unwrap();
+    let held = d.view().stamps("Requirement", "req:a").unwrap().unwrap();
+    assert!(held.words.is_some() && held.answered.is_some());
+
+    let ask = |args: Value| data(export(&d, &v, Files::Served, args));
+    let properties = |doc: &Map<String, Value>| doc["nodes"][0]["properties"].clone();
+    let newer = [graph::STAMP_WORDS, graph::STAMP_ANSWERED];
+
+    // Neither argument, and the new one alone: no time at all, and the same document.
+    let plain = ask(json!({}));
+    assert_eq!(ask(json!({"words_and_answer_stamps": true})), plain);
+    assert!(properties(&plain).get(graph::STAMP_CREATED).is_none());
+    // `stamps` alone, and with the new one said off or null: reflow2's two times and no other.
+    let stamped = ask(json!({"stamps": true}));
+    assert!(properties(&stamped)[graph::STAMP_CREATED].is_string());
+    for name in newer {
+        assert!(properties(&stamped).get(name).is_none(), "{name}");
+    }
+    for off in [json!(false), Value::Null] {
+        assert_eq!(
+            ask(json!({"stamps": true, "words_and_answer_stamps": off})),
+            stamped
+        );
+    }
+    // Both: the two newer times beside the older two, inside the hash.
+    let both = ask(json!({"stamps": true, "words_and_answer_stamps": true}));
+    assert_eq!(
+        properties(&both)[graph::STAMP_WORDS],
+        json!(held.words.clone().unwrap())
+    );
+    assert_eq!(
+        properties(&both)[graph::STAMP_ANSWERED],
+        json!(held.answered.clone().unwrap())
+    );
+    assert_eq!(
+        properties(&both)[graph::STAMP_CREATED],
+        properties(&stamped)[graph::STAMP_CREATED]
+    );
+    assert_ne!(both["content_hash"], stamped["content_hash"]);
+    assert_ne!(stamped["content_hash"], plain["content_hash"]);
+
+    // Imported into an empty design, the file with both brings the times back, and the file with `stamps`
+    // alone brings neither.
+    for (document, words, answered) in [
+        (both, held.words.clone(), held.answered.clone()),
+        (stamped, None, None),
+    ] {
+        let (empty, beside) = {
+            let design =
+                Design::in_memory(schema::the_schema(), "5555555555555555", "empty").unwrap();
+            kinds::register_rules(&design).unwrap();
+            let views =
+                views::Views::register(&design, kinds::common::definitions::view_definitions())
+                    .unwrap();
+            let index = search::Search::attach(
+                &design,
+                kinds::common::definitions::search_definitions(),
+                &search::IndexPlace::Memory,
+                views.clone(),
+            )
+            .unwrap();
+            (design, Beside { views, index })
+        };
+        data(import(
+            &empty,
+            &beside,
+            Files::Served,
+            json!({"document": Value::Object(document)}),
+        ));
+        let brought = empty
+            .view()
+            .stamps("Requirement", "req:a")
+            .unwrap()
+            .unwrap();
+        assert_eq!((brought.words, brought.answered), (words, answered));
+        let record = empty
+            .view()
+            .record("Requirement", "req:a")
+            .unwrap()
+            .unwrap();
+        for name in newer {
+            assert!(!record.properties.contains_key(name), "{name}");
+        }
+    }
+}
+
 #[test]
 fn an_existing_file_is_replaced_only_with_overwrite() {
     let (d, v) = design();

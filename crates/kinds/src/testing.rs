@@ -37,6 +37,15 @@ pub(crate) fn batch(d: &Design) -> Batch {
         .unwrap()
 }
 
+/// When a record last answered, as `graph` keeps it beside the record (interface 3, rule 9), read through `b`.
+pub(crate) fn answered(b: &Batch, record_type: &str, id: &str) -> Option<String> {
+    use graph::Reader as _;
+    b.stamps(record_type, id)
+        .unwrap()
+        .expect("the record is there")
+        .answered
+}
+
 /// The words of a refusal; anything else fails the test.
 pub(crate) fn refusal(r: Result<impl std::fmt::Debug, Refused>) -> String {
     match r {

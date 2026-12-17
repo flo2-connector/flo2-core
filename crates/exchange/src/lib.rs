@@ -18,7 +18,7 @@ pub use conversions::TwinRepairs;
 pub use document::{
     ExportDocument, ExportedEdge, ExportedNode, READS_AND_WRITES_AS, Stamp, TakenAt, WrittenBy,
 };
-pub use export::export;
+pub use export::{export, export_with_words_and_answers};
 pub use import::{
     ImportOptions, ImportReport, ReasoningSteps, SettleRule, SettleWhen, WouldWrite, import,
     scan_hidden_characters,

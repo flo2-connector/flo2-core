@@ -342,13 +342,37 @@ pub const ADDED_MARK: &str = "flo2-core's own: reflow2 0.105.0 does not take it.
 /// `scheduled_for` on the four tools that accept a requirement or a decision (2026-12-17; increment "increments
 /// have teeth", step 7): the open increment the accepted record goes to. The four rows hold one description,
 /// [`SCHEDULED_FOR`].
+///
+/// `export_graph`'s `words_and_answer_stamps` (2026-12-17; increment "a change leaves something owed", step 1):
+/// with `stamps`, the export also carries the two times flo2-core keeps beside a record and reflow2 does not.
 pub const ADDED: &[(&str, &str, &str)] = &[
     PLAN_EPOCH_STEPS,
     ("add_decision", "scheduled_for", SCHEDULED_FOR),
     ("add_requirement", "scheduled_for", SCHEDULED_FOR),
     ("set_decision_status", "scheduled_for", SCHEDULED_FOR),
     ("set_requirement_status", "scheduled_for", SCHEDULED_FOR),
+    EXPORT_GRAPH_WORDS_AND_ANSWER_STAMPS,
 ];
+
+/// `export_graph`'s `words_and_answer_stamps`, as a row of [`ADDED`].
+const EXPORT_GRAPH_WORDS_AND_ANSWER_STAMPS: (&str, &str, &str) = (
+    "export_graph",
+    "words_and_answer_stamps",
+    concat!(
+        r#"{"#,
+        r#"  "default": null,"#,
+        r#"  "description": "WITH `stamps`, ALSO CARRY THE TWO STAMPS reflow2 DOES NOT KEEP: when each node's "#,
+        r#"words (its full-text fields) last changed, and when it last answered (a file's checksum accepted, a "#,
+        r#"check's run recorded), as `server_words_changed_at` and `server_answered_at` beside the two `stamps` "#,
+        r#"carries, on each node that holds them. For a backup or a move that flo2-core reads back: `import_graph` "#,
+        r#"here restores them as stamps. Off by default, so an export with `stamps` alone is the file reflow2 "#,
+        r#"0.105.0 writes; reflow2 reading a file made with this would keep the two as ordinary properties. It "#,
+        r#"has meaning only with `stamps`: given without it, nothing more is carried. flo2-core's own: reflow2 "#,
+        r#"0.105.0 does not take it.","#,
+        r#"  "type": ["boolean", "null"]"#,
+        r#"}"#,
+    ),
+);
 
 /// The published description of `scheduled_for`, the same on each of the four tools that take it.
 const SCHEDULED_FOR: &str = concat!(

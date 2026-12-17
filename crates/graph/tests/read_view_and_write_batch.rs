@@ -748,6 +748,7 @@ fn an_import_batch_runs_only_the_rules_registered_to_run_on_an_import_and_keeps_
     let times = ImportedTimes {
         created: Some("2025-01-01T00:00:00.000000Z".into()),
         changed: Some("2025-02-01T00:00:00.000000Z".into()),
+        ..ImportedTimes::default()
     };
     let written = b
         .put_imported_record(
@@ -764,6 +765,7 @@ fn an_import_batch_runs_only_the_rules_registered_to_run_on_an_import_and_keeps_
     let only_created = ImportedTimes {
         created: Some("2024-06-01T12:00:00.000000Z".into()),
         changed: None,
+        ..ImportedTimes::default()
     };
     b.put_imported_record("Requirement", "req:y", req("Y"), Some(only_created.clone()))
         .unwrap();

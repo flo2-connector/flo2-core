@@ -26,6 +26,21 @@ use crate::common::fields::{
 use crate::common::prose::{ProseCurrency, prior_status, prose_currency};
 use crate::common::resolve::{Unresolved, resolve};
 
+/// The statuses that are a run's outcome: the check ran and gave its verdict. A write that records one marks the
+/// check as having answered ([`ran`]); `planned`, `blocked`, `skipped` and `superseded` say no run gave a verdict.
+const RUN_OUTCOMES: [&str; 2] = ["passing", "failing"];
+
+/// Mark a check as having answered when the status a call recorded is a run's outcome (interface 13, section 2,
+/// "Marked as having answered"). `graph` writes the time whether or not the call changed anything of the check,
+/// so a run recorded with the values the check already holds still moves it: the check was run again. reflow2
+/// 0.105.0 keeps no such time; no property and no reply is touched.
+fn ran(batch: &mut Batch, id: &str, status: Option<&str>) -> Result<(), Refused> {
+    if status.is_some_and(|s| RUN_OUTCOMES.contains(&s)) {
+        batch.mark_answered(names::record::VERIFICATION, id)?;
+    }
+    Ok(())
+}
+
 /// One thing a check verifies, for `add_verification`'s `verifies` (reflow2's `VerifyTargetReq`).
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -146,6 +161,7 @@ pub fn add(batch: &mut Batch, args: AddVerification, nulled: &[String]) -> Resul
 
     let mut set = Properties::new();
     set.insert("name".into(), Value::String(required.get("name").into()));
+    let recorded = args.status.clone();
     // A run's `last_run_at` and `findings` come only with its status (refused above without it).
     let text = [
         ("method", args.method),
@@ -174,6 +190,7 @@ pub fn add(batch: &mut Batch, args: AddVerification, nulled: &[String]) -> Resul
     }
 
     revise_or_create(batch, names::record::VERIFICATION, &id, set)?;
+    ran(batch, &id, recorded.as_deref())?;
     let mut drawn = Drawn::default();
     for (ty, target) in &targets {
         if drawn.classify(&*batch, &id, names::link::VERIFIES, target)? {
@@ -235,6 +252,7 @@ pub fn set_status(batch: &mut Batch, args: SetVerificationStatus) -> Result<Stat
             &id,
         )));
     }
+    let recorded = args.status.clone();
     let mut set = Properties::from_iter([("status".to_string(), Value::String(args.status))]);
     for (field, value) in [
         ("last_run_at", args.last_run_at),
@@ -245,6 +263,7 @@ pub fn set_status(batch: &mut Batch, args: SetVerificationStatus) -> Result<Stat
         }
     }
     batch.change_record(names::record::VERIFICATION, &id, set, &[])?;
+    ran(batch, &id, Some(&recorded))?;
     let record = batch
         .record(names::record::VERIFICATION, &id)?
         .ok_or_else(|| {
@@ -300,6 +319,70 @@ mod tests {
             again.drawn.already_present,
             vec!["ver:a VERIFIES cap:a".to_string()]
         );
+    }
+
+    /// A run's outcome recorded marks the check as having answered, and so does the same run recorded again with
+    /// the values the check already holds; a status that is no run's outcome marks nothing.
+    #[test]
+    fn a_run_recorded_marks_the_check_answered_and_the_same_values_again_move_the_time() {
+        use crate::testing::answered;
+        let (d, _) = design();
+        let ver = names::record::VERIFICATION;
+        let mut b = batch(&d);
+        add(&mut b, check("ver:a"), &[]).unwrap();
+        assert_eq!(answered(&b, ver, "ver:a"), None, "planned: no run yet");
+        let blocked = SetVerificationStatus {
+            verification_id: "ver:a".into(),
+            status: "blocked".into(),
+            last_run_at: None,
+            findings: None,
+        };
+        set_status(&mut b, blocked).unwrap();
+        assert_eq!(answered(&b, ver, "ver:a"), None, "blocked: no verdict");
+        b.commit().unwrap();
+
+        let ran = || SetVerificationStatus {
+            verification_id: "ver:a".into(),
+            status: "passing".into(),
+            last_run_at: Some("2026-12-17".into()),
+            findings: Some("It held.".into()),
+        };
+        let mut b = batch(&d);
+        set_status(&mut b, ran()).unwrap();
+        let first = answered(&b, ver, "ver:a").expect("the run answered");
+        assert_eq!(b.commit().unwrap().changes.entries.len(), 1);
+
+        // The same run's values again: nothing of the check changes, and it answered again.
+        let mut b = batch(&d);
+        set_status(&mut b, ran()).unwrap();
+        let second = answered(&b, ver, "ver:a").unwrap();
+        assert!(second > first, "{second} after {first}");
+        let receipt = b.commit().unwrap();
+        assert!(receipt.committed, "the time is stored");
+        assert!(receipt.changes.entries.is_empty(), "no property changed");
+
+        // The same through `add_verification`, on a revise that states the run again; a failed run answers too.
+        let mut b = batch(&d);
+        let mut again = check("ver:a");
+        again.status = Some("passing".into());
+        again.last_run_at = Some("2026-12-17".into());
+        again.findings = Some("It held.".into());
+        add(&mut b, again, &[]).unwrap();
+        let third = answered(&b, ver, "ver:a").unwrap();
+        assert!(third > second);
+        assert!(b.commit().unwrap().changes.entries.is_empty());
+        let mut b = batch(&d);
+        let mut failed = ran();
+        failed.status = "failing".into();
+        set_status(&mut b, failed).unwrap();
+        let fourth = answered(&b, ver, "ver:a").unwrap();
+        assert!(fourth > third);
+        b.commit().unwrap();
+
+        // A revise that states no status leaves the time.
+        let mut b = batch(&d);
+        add(&mut b, check("ver:a"), &[]).unwrap();
+        assert_eq!(answered(&b, ver, "ver:a"), Some(fourth));
     }
 
     #[test]

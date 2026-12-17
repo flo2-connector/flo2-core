@@ -172,6 +172,9 @@ pub struct Batch {
     id: Option<String>,
     report: ImportReport,
     after_depth: u32,
+    /// The newest words or answer time this batch wrote or an import brought, when it wrote or brought one. With
+    /// the commit it becomes the design's, in `meta`, when it is later than the one held there.
+    newest_time: Option<String>,
     counter: Option<ReadCounter>,
     stop: Option<StopSignal>,
     _guard: WriterGuard,
@@ -222,6 +225,7 @@ impl Batch {
             id: None,
             report: ImportReport::default(),
             after_depth: 0,
+            newest_time: None,
             counter: None,
             stop: None,
             _guard: guard,
@@ -367,6 +371,41 @@ impl Batch {
             .read()
             .unwrap_or_else(PoisonError::into_inner);
         clock()
+    }
+
+    /// The newest words or answer time the design holds, this batch's writes counted.
+    fn newest_time(&self) -> Option<String> {
+        let held = lock(&self.shared.meta).newest_time.clone();
+        match (&self.newest_time, held) {
+            (Some(here), Some(held)) => Some(here.clone().max(held)),
+            (here, held) => here.clone().or(held),
+        }
+    }
+
+    /// The time for a record's words or its answer, now: the later of the clock and one microsecond past the newest
+    /// such time the design holds (`stamps::later_than`). It is then the newest.
+    fn a_later_time(&mut self) -> String {
+        let now = self.now();
+        self.a_later_time_at(&now)
+    }
+
+    /// The same, for a write that has read the clock already: `now` is what it read.
+    fn a_later_time_at(&mut self, now: &str) -> String {
+        let time = stamps::later_than(self.newest_time().as_deref(), now);
+        self.newest_time = Some(time.clone());
+        time
+    }
+
+    /// Hold `time`, which an import brought and which reads as a time, as the newest when it is later.
+    fn raise_newest_time(&mut self, time: &str) {
+        if stamps::is_stamp_time(time)
+            && self
+                .newest_time
+                .as_deref()
+                .is_none_or(|newest| newest < time)
+        {
+            self.newest_time = Some(time.to_string());
+        }
     }
 
     fn fault(&mut self, what: String, refusals: Vec<String>) {
@@ -605,6 +644,31 @@ impl Batch {
         })
     }
 
+    /// Mark a record as having answered, now: its answer time is written, the later of the clock and one
+    /// microsecond past the newest words or answer time the design holds, and nothing else of it is touched. It
+    /// is written whether or not anything of the record changed, so a kind that records the same outcome twice
+    /// still moves the time. No property changes, so the write makes no entry in the commit's list of changes,
+    /// names no record for the writer's credit and runs no rule. What an answer is, and which records answer, is
+    /// the kind's to say: `graph` knows only that it was asked. The record must exist.
+    pub fn mark_answered(&mut self, record_type: &str, id: &str) -> Result<(), GraphError> {
+        let code = self.shared.layout.record_code(record_type)?;
+        check_id(id)?;
+        let Some((mut stamps, properties)) = self.inner().raw_record(code, id)? else {
+            return Err(GraphError::DoesNotExist {
+                record_type: Some(record_type.to_string()),
+                id: id.to_string(),
+            });
+        };
+        stamps.answered = Some(self.a_later_time());
+        let key = self.shared.layout.record_key(code, id);
+        self.set(
+            Space::Records,
+            key,
+            Some(stamps::encode_record(&stamps, &properties)?),
+        );
+        Ok(())
+    }
+
     /// Steps 1 to 9 of a record's write (detailed design 3, section 3). `None` when an import listed a fault and
     /// did not write.
     fn put_record_inner(
@@ -725,10 +789,34 @@ impl Batch {
     ) -> Result<(), GraphError> {
         let changed = old.is_none_or(|(_, before)| before != properties);
         let old_stamps = old.map(|(stamps, _)| stamps);
+        // The record's words are its type's full-text properties, as `schema` names them: `graph` names none.
+        let words_changed = changed
+            && old.is_some_and(|(_, before)| {
+                self.shared
+                    .layout
+                    .schema()
+                    .fulltext_properties(name)
+                    .unwrap_or_default()
+                    .iter()
+                    .any(|property| before.get(property) != properties.get(property))
+            });
         let stamps = if self.is_import() {
-            stamps::stamps_for_import(old_stamps, changed, times)
+            let stamps =
+                stamps::stamps_for_import(old_stamps, changed, times, words_changed, &mut || {
+                    self.a_later_time()
+                });
+            // A time a file brought is from another clock: the design's newest is raised to it, so no write
+            // here is given an earlier one.
+            for time in [&stamps.words, &stamps.answered].into_iter().flatten() {
+                self.raise_newest_time(time);
+            }
+            stamps
         } else {
-            stamps::stamps_for_write(old_stamps, changed, &self.now())
+            // The clock is read once for the write, as it was before the words time: the two older times are
+            // the clock's, and the words time is the clock's unless the design holds a newer one.
+            let now = self.now();
+            let words = (old.is_none() || words_changed).then(|| self.a_later_time_at(&now));
+            stamps::stamps_for_write(old_stamps, changed, &now, words)
         };
         if !changed && old_stamps == Some(&stamps) {
             return Ok(());
@@ -1267,6 +1355,7 @@ impl Batch {
             undeclared,
             name,
             id,
+            newest_time,
             _guard: guard,
             ..
         } = self;
@@ -1338,6 +1427,17 @@ impl Batch {
         let known = layout.schema().version();
         if meta.schema_version != known {
             meta.schema_version = known;
+            meta_changed = true;
+        }
+        // The newest words or answer time the design holds is kept with the commit that wrote or brought it, so
+        // the next write, in this run of the program or another, is given a later one.
+        if let Some(newest) = newest_time
+            && meta
+                .newest_time
+                .as_deref()
+                .is_none_or(|held| held < newest.as_str())
+        {
+            meta.newest_time = Some(newest);
             meta_changed = true;
         }
         for (follower, through) in lock(&shared.confirmed).iter() {

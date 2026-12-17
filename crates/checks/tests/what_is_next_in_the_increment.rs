@@ -35,6 +35,8 @@ fn epoch(design: StandInReader, id: &str, status: &str, sequence: i64) -> StandI
             Stamps {
                 created: None,
                 changed: None,
+                words: None,
+                answered: None,
                 origin: StampOrigin::Written,
             },
         )

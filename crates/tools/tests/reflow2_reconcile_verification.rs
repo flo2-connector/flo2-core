@@ -105,9 +105,12 @@ fn a_look_that_answers_nothing_commits_nothing_and_a_recording_pass_made_twice_w
     assert!(first.committed, "23 stamps and 19 drift events are written");
     let second = call(&open, TOOL, &recording);
     assert_eq!(first.answer, second.answer, "the same reply");
-    assert!(
-        !second.committed,
-        "the second pass finds every stamp and every event there: its commit is empty"
+    // The second pass finds every stamp and every event there, so it changes nothing of the design. Each check
+    // it compared has answered again, a time `graph` keeps beside the record: that alone is committed.
+    assert_eq!(
+        (second.committed, second.changes),
+        (true, 0),
+        "the second pass's list of changes is empty"
     );
 }
 
@@ -125,7 +128,8 @@ fn what_reflow2_recorded_before_an_export_is_not_written_again_and_a_later_run_t
     let reply = again.answer.unwrap();
     assert_eq!(reply["recorded_events"].as_array().unwrap().len(), 23);
     assert_eq!(reply["resolved_events"], json!([]));
-    assert!(!again.committed, "nothing reflow2 wrote is written again");
+    assert_eq!(again.changes, 0, "nothing reflow2 wrote is written again");
+    assert!(again.committed, "each check compared has answered");
 
     // A later run that agrees wherever it can, only looked at: the events it answers are resolved, and that is
     // written (interface 17, rule 4).

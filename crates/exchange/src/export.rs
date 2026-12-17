@@ -6,7 +6,7 @@
 use schema::names;
 use std::collections::BTreeMap;
 
-use graph::{Properties, Reader, STAMP_CHANGED, STAMP_CREATED, Value};
+use graph::{Properties, Reader, STAMP_ANSWERED, STAMP_CHANGED, STAMP_CREATED, STAMP_WORDS, Value};
 
 use crate::ExchangeError;
 use crate::document::{ExportDocument, ExportedEdge, ExportedNode, Stamp, current_acceptances};
@@ -14,11 +14,34 @@ use crate::document::{ExportDocument, ExportedEdge, ExportedNode, Stamp, current
 /// The whole design as of `view`'s commit, as one document: records of every type the schema declares (types by
 /// name, records by id), each record's links (by type and ends), an artifact's checksum left out while it equals
 /// its current acceptance, the note that says so, and the content hash. A record's times are carried only with
-/// `stamps`. The view makes no writer wait.
+/// `stamps`, and then the two reflow2 0.105.0 writes and no other: the document is reflow2's, byte for byte. The
+/// view makes no writer wait.
 pub fn export(
     view: &impl Reader,
     graph_id: &str,
     stamps: bool,
+) -> Result<ExportDocument, ExchangeError> {
+    export_carrying(view, graph_id, stamps, false)
+}
+
+/// [`export`] with `stamps`, and beside the two times reflow2 0.105.0 writes the two it does not know: when each
+/// record's words last changed and when it last answered, on a record that holds them (interface 11, section 3,
+/// rule 4). They ride where the older two do, inside the record and inside the content hash. For a copy of a
+/// design that flo2-core is to read back; reflow2 would keep the two as properties of the record.
+pub fn export_with_words_and_answers(
+    view: &impl Reader,
+    graph_id: &str,
+) -> Result<ExportDocument, ExchangeError> {
+    export_carrying(view, graph_id, true, true)
+}
+
+/// The export, with a record's created and changed times when `stamps`, and its words and answer times too when
+/// `words_and_answers`, which is read only with `stamps`.
+fn export_carrying(
+    view: &impl Reader,
+    graph_id: &str,
+    stamps: bool,
+    words_and_answers: bool,
 ) -> Result<ExportDocument, ExchangeError> {
     let schema = schema::the_schema();
     let mut nodes = Vec::new();
@@ -45,6 +68,17 @@ pub fn export(
                 }
                 if let Some(changed) = times.changed {
                     carried.insert(STAMP_CHANGED.to_string(), Value::String(changed));
+                }
+                // The two times reflow2 0.105.0 does not know ride where the two it knows do, and only when they
+                // are asked for by name (interface 11, section 3, rule 4): an export with `stamps` alone is the
+                // file reflow2 writes and reads, whatever times the records hold.
+                if words_and_answers {
+                    if let Some(words) = times.words {
+                        carried.insert(STAMP_WORDS.to_string(), Value::String(words));
+                    }
+                    if let Some(answered) = times.answered {
+                        carried.insert(STAMP_ANSWERED.to_string(), Value::String(answered));
+                    }
                 }
             }
             nodes.push(ExportedNode {

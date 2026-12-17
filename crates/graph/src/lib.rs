@@ -67,8 +67,8 @@ pub use layout::key_spaces;
 pub use open::{Design, Identity};
 pub use rules::{Fields, LinkPut, RecordPut, Rule, RuleSet, Scope, Written};
 pub use stamps::{
-    Clock, ImportedTimes, STAMP_CHANGED, STAMP_CREATED, STAMP_NAMES, StampOrigin, Stamps,
-    format_stamp_time,
+    Clock, ImportedTimes, STAMP_ANSWERED, STAMP_CHANGED, STAMP_CREATED, STAMP_NAMES, STAMP_WORDS,
+    StampOrigin, Stamps, format_stamp_time,
 };
 pub use view::{ById, ReadCounter, ReadKind, Reader, Reading, StopSignal, Stream, View};
 
@@ -295,6 +295,18 @@ impl fmt::Display for GraphError {
             GraphError::RecordTypeNotKnown(name) => write!(f, "Unknown node type: {name}"),
             GraphError::LinkTypeNotKnown(name) => write!(f, "Unknown edge type: {name}"),
             GraphError::RefusedBySchema(refusal) => refusal.fmt(f),
+            // The two names reflow2 0.105.0 does not know are refused in words of their own: reflow2's speak of
+            // a time written when a node is created or its content changes, which is neither of them.
+            GraphError::StampNamed {
+                type_name,
+                property,
+            } if stamps::STAMP_NAMES_ADDED.contains(&property.as_str()) => write!(
+                f,
+                "Validation error on {type_name}.{property}: REFUSED: `{property}` is a time flo2-core keeps \
+                 itself, from its own clock, beside the two stamps reflow2 records, and a write cannot set or \
+                 move it. Leave it out; date what you observed in the node's own fields (reported_at, \
+                 valid_from, acted_at) instead."
+            ),
             GraphError::StampNamed { type_name, property } => write!(
                 f,
                 "Validation error on {type_name}.{property}: REFUSED: `{property}` is a stamp reflow2 \
