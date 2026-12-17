@@ -201,6 +201,21 @@ fn made_up(folder: &Path) -> (PathBuf, Vec<Value>, usize) {
         .and_then(|n| n["node_id"].as_str())
         .expect("a satisfied requirement")
         .to_string();
+    // Twelve requirements no capability satisfies, so each reads unfinished (2026-12-16): scheduled for the open
+    // increment below, six of them each needing the one before, so that `what_next` is timed with its reading of
+    // the current increment doing all of its work: an increment read whole, its unfinished items put in the order
+    // of their needs, and the names of the ones shown read.
+    let owed: Vec<String> = doc["nodes"]
+        .as_array()
+        .expect("records")
+        .iter()
+        .filter(|n| n["node_type"] == "Requirement")
+        .filter_map(|n| n["node_id"].as_str())
+        .filter(|id| !satisfied.contains(id))
+        .take(12)
+        .map(str::to_string)
+        .collect();
+    assert_eq!(owed.len(), 12, "twelve requirements nothing satisfies");
     // An open increment the record is scheduled for (2026-12-16): the two writes are then timed with the stage
     // that reads the increment after every write doing its whole reading, the current increment worked out and
     // what the write touched followed to it, and not the one ask it makes on a design with no open increment.
@@ -212,6 +227,15 @@ fn made_up(folder: &Path) -> (PathBuf, Vec<Value>, usize) {
     doc["edges"].as_array_mut().expect("links").push(
         json!({"edge_type": "SCHEDULED_FOR", "from_id": seed, "to_id": "epoch:a-timing-probe"}),
     );
+    for (i, id) in owed.iter().enumerate() {
+        let drawn = doc["edges"].as_array_mut().expect("links");
+        drawn.push(
+            json!({"edge_type": "SCHEDULED_FOR", "from_id": id, "to_id": "epoch:a-timing-probe"}),
+        );
+        if (1..6).contains(&i) {
+            drawn.push(json!({"edge_type": "DEPENDS_ON", "from_id": id, "to_id": owed[i - 1]}));
+        }
+    }
     // A second open increment that nothing is scheduled for (2026-12-16): `propagate_from` is then timed with the
     // reading of which open increments its walk reaches doing all it can do. The first increment's own record is
     // in the radius and is found with no read; this one is never found, so the links of every record at the last
@@ -356,6 +380,19 @@ fn the_six_tools_and_opening_are_within_their_limits() {
                 "TIME   records at the last depth: {at_the_last_depth} of {} reached; open increments named: {}",
                 data["total_impacted"], data["increments_reached"]["count"]
             );
+        }
+        // What the reading of the current increment made, in counts (2026-12-16): the increment's scheduled items,
+        // how many are delivered, and how many unfinished ones the reply names and leaves out.
+        if tool == "what_next" && !refused {
+            let made = &data["current_increment"];
+            if made.is_object() {
+                println!(
+                    "TIME   the current increment: scheduled {}, delivered {}, shown {}, not shown {}",
+                    made["scheduled"], made["delivered"], made["shown"], made["not_shown"]
+                );
+            } else {
+                println!("TIME   the current increment: the reply holds no such field");
+            }
         }
         if let Some(l) = limit
             && (refused || empty || seconds > l)

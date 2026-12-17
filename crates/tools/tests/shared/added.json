@@ -10,6 +10,11 @@
       "tool": "propagate_from",
       "field": "increments_reached",
       "why": "Which open increments the change's radius reaches: how many, each with its id and its name, and how many records the radius holds. It is made from the whole walk, whatever the reply shows of it, and is put on after the reply is held to its size. Added on 2026-12-16 (increment \"increments have teeth\", step 5). It is on every reply of the tool that holds a walk, on a design that holds an open increment; a refusal, a reply that says `arrived: false` and every reply on a design with no open increment do not hold it."
+    },
+    {
+      "tool": "what_next",
+      "field": "current_increment",
+      "why": "What is next in the current increment: the increment by its id and its name, how it came to be current, how many items are scheduled for it and how many of them are delivered or are withdrawn questions, and the ones not yet delivered in the order their needs give, the first `limit` of them. The current increment is the one the session said on an earlier write, while it is open, and otherwise the first in the line with unfinished work: the one reading a write's `increment` is made from. With open increments and none current the field holds one sentence, `none_because`. When the increment the session said is no longer open the field says so in `no_longer`, the sentence a write's `increment` says, on every read until the session's next write. Its name comes before each of reflow2's in the order of names, so it is the first member of the reply as written. Added on 2026-12-16 (increment \"increments have teeth\", step 6). It is on every reply of the tool on a design that holds an open increment. A refusal does not hold it, and neither does a reply on a design with no open increment, except the reply to a session whose increment is no longer open, which holds `no_longer` and `none_because` and nothing else."
     }
   ],
   "on_every_write": [

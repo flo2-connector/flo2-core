@@ -62,6 +62,9 @@ pub struct Session {
     pub read_only: bool,
     /// The host's short handle for the caller, if one was sent.
     pub seat: Option<String>,
+    /// The open increment the session said it is working on, for this design, if it said one on an earlier write
+    /// and holds it still (interface 9, section 2). `what_next`'s handler reads it; no handler changes it.
+    pub working_on: Option<String>,
     /// The running program's version.
     pub program_version: &'static str,
     /// Whether the running program's file was replaced since it started; `None` when `host` could not look.
@@ -77,6 +80,7 @@ impl Default for Session {
             writes: 0,
             read_only: false,
             seat: None,
+            working_on: None,
             program_version: env!("CARGO_PKG_VERSION"),
             program_stale: Some(false),
         }

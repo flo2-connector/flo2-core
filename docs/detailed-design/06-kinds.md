@@ -345,8 +345,23 @@ is placed once every item that needs it is placed, and keeps the length of the l
 and the item that follows; two chains of one length from one item differ first in the item that follows, so the
 least id there settles a tie and no list is kept for each item. With nothing scheduled, with no need among what is
 scheduled, or with a circle among the needs, no chain is given and one sentence says why. The reading is one
-function over a reader, so a report of `checks` can ask it when a later step of the increment wants the same answer;
-until one does it is private to the unit.
+function over a reader. The increment's sixth step asks the same needs for another answer, the order they give
+(below), and reads them through it; the chain itself stays private to the unit.
+
+**The order the needs give** (built on 2026-12-16, with the sixth step of the increment). The step that puts the
+current increment on `what_next`'s reply asks for the unfinished items of an increment in the order of their needs
+([detailed design 7](07-checks.md), "What is next in the current increment"). The unit offers it as one more
+function of this file, over a reader, beside the plan's own reading (`order_of_needs`, answering `NeedsOrder`):
+handed a set of ids, it reads the needs among them by the function the chain is read by, so a need stays read in one
+place, and answers the ids in order with the circle that holds some of them up, when there is one. An item is placed
+once every item it needs among the set is placed, and among those free the least id is placed first; so no item
+comes before one it needs, and one set always gives one order. When items are left and none is free, the needs run
+in a circle: what is left is placed in order of id, nothing is refused, and one circle among them is answered, each
+item needing the next and the last the first, from its least id. The chain's reading and this one find that circle
+by one function. It reads one ask for each id, its DEPENDS_ON links out, and no record. It writes nothing and words
+nothing: the sentence a reply says of a circle is `tools`'. A test of the unit holds the order on the worked
+example's steps, with no need, with a need whose other end is not handed in, and with a circle and an item that
+waits on it.
 
 **Why DEPENDS_ON.** The schema's links were read for one that says "this one needs that one first" between two
 records that can be scheduled (a requirement, a capability, a question, a check, a decision). PRECEDES joins two

@@ -1274,3 +1274,332 @@ fn every_served_tool_that_writes_lists_the_argument_and_what_it_adds_to_the_list
     assert_eq!(added_to_each, BTreeMap::from([(234, 49)]));
     assert_eq!(listed.to_string().len() - without.to_string().len(), 11_466);
 }
+
+// =================================================================================================================
+// What a read is handed of the session: `what_next`'s `current_increment`
+// =================================================================================================================
+
+/// The field flo2-core adds to `what_next`'s reply, from the one place it is kept.
+fn what_next_field() -> String {
+    let kept: Value = serde_json::from_str(include_str!("../../tools/tests/shared/added.json"))
+        .expect("added.json is JSON");
+    let of_the_tool: Vec<String> = kept["fields"]
+        .as_array()
+        .expect("added.json holds `fields`")
+        .iter()
+        .filter(|row| row["tool"] == "what_next")
+        .map(|row| row["field"].as_str().unwrap().to_string())
+        .collect();
+    assert_eq!(of_the_tool, ["current_increment"]);
+    of_the_tool[0].clone()
+}
+
+/// One call of `what_next` through the stages: what its reply says of the current increment, or null. The stage
+/// that puts `increment` on a write's reply does not run for it.
+fn next_in(program: &Program, design: &OpenDesign, facts: &CallFacts) -> Value {
+    let (result, trace) = traced(program, design, "what_next", json!({}), facts);
+    assert!(!trace.stages.contains(&12), "{:?}", trace.stages);
+    assert_eq!(trace.increment_reads, 0);
+    let reply = data(&result);
+    assert!(
+        reply.get(field()).is_none(),
+        "a read's reply holds no `increment`"
+    );
+    reply.get(what_next_field()).cloned().unwrap_or(Value::Null)
+}
+
+/// The design with one open increment that holds a step, and a second open increment, later in the line, that
+/// holds none.
+fn with_two_increments() -> (Program, OpenDesign) {
+    let (program, design) = with_an_increment();
+    data(&call(
+        &program,
+        &design,
+        "plan_epoch",
+        json!({"id": "epoch:other", "name": "The other", "epoch_type": "milestone", "sequence": 50}),
+        &facts(&Increments::default()),
+    ));
+    (program, design)
+}
+
+#[test]
+fn what_a_session_said_on_a_write_is_the_increment_what_next_answers_inside() {
+    let (program, design) = with_two_increments();
+    let (first, second) = (Increments::default(), Increments::default());
+    // Nothing said yet: the increment the design works out, on either connection.
+    for session in [&first, &second] {
+        let before = next_in(&program, &design, &facts(session));
+        assert_eq!(
+            (before["epoch_id"].as_str(), before["by"].as_str()),
+            (Some("epoch:open"), Some("worked_out"))
+        );
+        assert_eq!(before["items"][0]["item_id"], "req:00040");
+    }
+    // The first connection names its increment on a write. The write's reply and the read that follows name the
+    // same increment, the same way.
+    let mut a = outside(0);
+    a["working_on"] = json!("epoch:other");
+    let wrote = increment(&call(
+        &program,
+        &design,
+        "add_requirement",
+        a,
+        &facts(&first),
+    ));
+    assert_eq!(
+        (wrote["epoch_id"].as_str(), wrote["by"].as_str()),
+        (Some("epoch:other"), Some("session"))
+    );
+    let read = next_in(&program, &design, &facts(&first));
+    for member in ["epoch_id", "name", "by"] {
+        assert_eq!(read[member], wrote[member], "{member}: {read}");
+    }
+    assert_eq!(
+        read,
+        json!({"epoch_id": "epoch:other", "name": "The other", "by": "session",
+               "scheduled": 0, "delivered": 0, "withdrawn": 0, "shown": 0, "not_shown": 0, "items": []})
+    );
+    // What the first said is its own: the second connection, on the same design, is answered with the one worked
+    // out, and so is a call handed no memory.
+    for other in [facts(&second), CallFacts::nobody_named()] {
+        let read = next_in(&program, &design, &other);
+        assert_eq!(
+            (read["epoch_id"].as_str(), read["by"].as_str()),
+            (Some("epoch:open"), Some("worked_out"))
+        );
+    }
+    // A single call from the shell has said nothing: it is its own connection, with an empty memory.
+    let through_shell = Connection {
+        through_shell: true,
+        ..connection()
+    };
+    let alone = match program.prepare(
+        "what_next",
+        args(json!({})),
+        &through_shell,
+        &Counts::default(),
+    ) {
+        Stage::Ready(ready) => program.run(&design, ready, &CallFacts::nobody_named()),
+        Stage::Answered(answer) => answer,
+    };
+    assert_eq!(data(&alone)[what_next_field()]["by"], "worked_out");
+    // The first connection is still answered inside its own.
+    assert_eq!(
+        next_in(&program, &design, &facts(&first))["epoch_id"],
+        "epoch:other"
+    );
+}
+
+#[test]
+fn what_next_changes_nothing_of_the_session_however_often_it_is_asked() {
+    let (program, design) = with_two_increments();
+    let session = Increments::default();
+    let write = |n: usize, working_on: Option<&str>| {
+        let mut a = outside(n);
+        if let Some(id) = working_on {
+            a["working_on"] = json!(id);
+        }
+        increment(&call(
+            &program,
+            &design,
+            "add_requirement",
+            a,
+            &facts(&session),
+        ))
+    };
+    // The count of writes outside the increments is not moved and not put back by a read between them: the third
+    // write outside is still the one that is asked.
+    assert!(!asked(&write(0, None)));
+    next_in(&program, &design, &facts(&session));
+    assert!(!asked(&write(1, None)));
+    for _ in 0..3 {
+        next_in(&program, &design, &facts(&session));
+    }
+    assert!(asked(&write(2, None)));
+
+    // The session names the other increment, which then arrives, marked by another connection. The read works the
+    // current increment out and says that the word no longer holds, however often it is asked.
+    assert_eq!(write(3, Some("epoch:other"))["by"], "session");
+    assert_eq!(
+        next_in(&program, &design, &facts(&session))["epoch_id"],
+        "epoch:other"
+    );
+    data(&call(
+        &program,
+        &design,
+        "add_epoch",
+        json!({"id": "epoch:other", "status": "arrived"}),
+        &facts(&Increments::default()),
+    ));
+    let said = "'epoch:other', which this session said it was working on, reads `arrived` now, so the current \
+                increment is worked out again.";
+    for _ in 0..3 {
+        let read = next_in(&program, &design, &facts(&session));
+        assert_eq!(
+            (read["epoch_id"].as_str(), read["by"].as_str()),
+            (Some("epoch:open"), Some("worked_out"))
+        );
+        assert_eq!(read["no_longer"], said, "{read}");
+    }
+    // The session's next write still says it, in the same sentence, once: the reads let go of nothing. After it
+    // no read says it.
+    let next = write(4, None);
+    assert_eq!(next["no_longer"], said, "{next}");
+    assert_eq!(next["by"], "worked_out");
+    assert!(
+        next_in(&program, &design, &facts(&session))
+            .get("no_longer")
+            .is_none()
+    );
+    assert!(write(5, None).get("no_longer").is_none());
+}
+
+#[test]
+fn an_increment_one_connection_named_and_another_closed_is_said_on_the_firsts_read() {
+    let (program, design) = with_two_increments();
+    let (first, second) = (Increments::default(), Increments::default());
+    let mut a = outside(0);
+    a["working_on"] = json!("epoch:other");
+    let wrote = increment(&call(
+        &program,
+        &design,
+        "add_requirement",
+        a,
+        &facts(&first),
+    ));
+    assert_eq!(wrote["by"], "session");
+    // The second connection closes the increment the first one named.
+    data(&call(
+        &program,
+        &design,
+        "close_increment",
+        json!({"epoch_id": "epoch:other", "how": "deferred", "reason": "Not this season.",
+               "approver": "who:tester"}),
+        &facts(&second),
+    ));
+    // The first connection's read is answered with the increment worked out, and is told what became of the one
+    // it named, in the sentence its next write says.
+    let read = next_in(&program, &design, &facts(&first));
+    assert_eq!(
+        (read["epoch_id"].as_str(), read["by"].as_str()),
+        (Some("epoch:open"), Some("worked_out"))
+    );
+    let said = read["no_longer"]
+        .as_str()
+        .expect("the read says it")
+        .to_string();
+    assert_eq!(
+        said,
+        "'epoch:other', which this session said it was working on, reads `deferred` now, so the current increment \
+         is worked out again."
+    );
+    // The second connection named nothing, and is told nothing of it.
+    assert!(
+        next_in(&program, &design, &facts(&second))
+            .get("no_longer")
+            .is_none()
+    );
+    let next = increment(&call(
+        &program,
+        &design,
+        "add_requirement",
+        outside(1),
+        &facts(&first),
+    ));
+    assert_eq!(next["no_longer"], said.as_str());
+}
+
+#[test]
+fn one_connection_is_answered_by_what_next_for_each_design_apart() {
+    let program = Program::new(callpath::VERSION).expect("the call path");
+    let session = Increments::default();
+    let designs: Vec<OpenDesign> = ["aaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbb"]
+        .into_iter()
+        .map(|id| {
+            let design = design_of(
+                &program,
+                json!({"graph_id": id, "edges": [], "nodes": [
+                    {"node_type": "Contributor", "node_id": "who:tester", "properties": {"name": "Tester"}}]}),
+            );
+            for (tool, a) in [
+                ("add_requirement", json!({"id": "req:scheduled", "name": "A letter is stamped",
+                                           "statement": "Every letter leaves the office with a stamp."})),
+                ("plan_epoch", json!({"id": "epoch:one", "name": "One", "epoch_type": "milestone",
+                                      "sequence": 1, "steps": [{"item_id": "req:scheduled"}]})),
+                ("plan_epoch", json!({"id": "epoch:two", "name": "Two", "epoch_type": "milestone",
+                                      "sequence": 2})),
+            ] {
+                data(&call(&program, &design, tool, a, &facts(&Increments::default())));
+            }
+            design
+        })
+        .collect();
+    // Said on the first design. The ids are the same on both, and the second is still answered with the one worked
+    // out.
+    let mut a = outside(0);
+    a["working_on"] = json!("epoch:two");
+    data(&call(
+        &program,
+        &designs[0],
+        "add_requirement",
+        a,
+        &facts(&session),
+    ));
+    let (on_the_first, on_the_second) = (
+        next_in(&program, &designs[0], &facts(&session)),
+        next_in(&program, &designs[1], &facts(&session)),
+    );
+    assert_eq!(
+        (
+            on_the_first["epoch_id"].as_str(),
+            on_the_first["by"].as_str()
+        ),
+        (Some("epoch:two"), Some("session"))
+    );
+    assert_eq!(
+        (
+            on_the_second["epoch_id"].as_str(),
+            on_the_second["by"].as_str()
+        ),
+        (Some("epoch:one"), Some("worked_out"))
+    );
+    assert_eq!(on_the_second["items"][0]["name"], "A letter is stamped");
+}
+
+/// Nothing is stored for the field: a design asked what is next, by a session that named its increment and by one
+/// that did not, exports the same bytes as before it was asked, and `loop_status` answers the same.
+#[test]
+fn what_next_stores_nothing_so_the_export_is_the_same_before_and_after() {
+    let (program, design) = with_two_increments();
+    let session = Increments::default();
+    let mut a = outside(0);
+    a["working_on"] = json!("epoch:other");
+    data(&call(
+        &program,
+        &design,
+        "add_requirement",
+        a,
+        &facts(&session),
+    ));
+    let export = || {
+        let exported = call(
+            &program,
+            &design,
+            "export_graph",
+            json!({}),
+            &CallFacts::nobody_named(),
+        );
+        assert!(!refused(&exported));
+        bytes(&exported)
+    };
+    let (before, status_before) = (export(), loop_status(&program, &design));
+    for limit in [json!({}), json!({"limit": 0}), json!({"limit": 10})] {
+        for asking in [facts(&session), facts(&Increments::default())] {
+            let answered = call(&program, &design, "what_next", limit.clone(), &asking);
+            assert!(data(&answered)[what_next_field()].is_object(), "{limit}");
+        }
+    }
+    assert_eq!(export(), before);
+    assert!(!before.contains(&what_next_field()));
+    assert_eq!(loop_status(&program, &design), status_before);
+}

@@ -5,6 +5,12 @@
 //! Neither is a report or a check: they run no check, take no kept results, are never cut to a size and write
 //! nothing. reflow2 0.105.0 has neither.
 //!
+//! A third reading is asked by `what_next`'s handler, a read: what is next in the current increment, for the field
+//! `current_increment` of its reply (2026-12-16, the increment's sixth step; detailed design 7, "What is next in the
+//! current increment"). Which increment is current is worked out for it by the function [`current`] is worked out
+//! by, so the two cannot come to name different increments; it then answers what is scheduled for that increment,
+//! with the unfinished items in the order their needs give, which `kinds` answers.
+//!
 //! An increment is open while its `status` reads `planned`, as `loop_status` reads it. The current one is the one a
 //! session said, while it is open; otherwise the first in the line that has unfinished work, where unfinished is
 //! `arrival_delta`'s reading of one scheduled item and nothing worked out a second time. The line is the owner's
@@ -25,11 +31,12 @@
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
 use graph::{Reader, Record, Value};
+use kinds::epoch::plan::order_of_needs;
 use schema::names;
 
 use crate::ChecksError;
 use crate::gaps::common::{out_of, text};
-use crate::reports::arrival::any_unfinished;
+use crate::reports::arrival::{any_unfinished, unfinished_items};
 use crate::reports::loop_status::open_increments::cut_name;
 
 /// The status an open increment reads.
@@ -83,6 +90,24 @@ pub fn current(
     sent: Option<&str>,
     held: Option<&str>,
 ) -> Result<Current, ChecksError> {
+    let (found, ()) = decided(view, sent, held, |id| {
+        Ok(any_unfinished(view, id)?.then_some(()))
+    })?;
+    Ok(found)
+}
+
+/// Everything that decides which increment is current, said once for [`current`] and [`next_in_current`]: the open
+/// increments, what was said and whether it is still open, and the line. The two differ in one thing, which each
+/// hands in as `unfinished_in`: how an increment of the line is asked for its unfinished work. It answers something
+/// when the increment has some, and the first increment of the line that does is the current one. What it answered
+/// for that increment is handed back beside the answer, so nothing of the increment is read again; it is the
+/// default when the current increment was said, when none is current, and when no increment is open.
+fn decided<W: Default>(
+    view: &dyn Reader,
+    sent: Option<&str>,
+    held: Option<&str>,
+    mut unfinished_in: impl FnMut(&str) -> Result<Option<W>, ChecksError>,
+) -> Result<(Current, W), ChecksError> {
     let records = open_records(view)?;
     let mut found = Current {
         open: records.iter().map(as_open).collect(),
@@ -101,17 +126,131 @@ pub fn current(
         if is_open(said) {
             found.current = Some(said.to_string());
             found.by_session = true;
-            return Ok(found);
+            return Ok((found, W::default()));
         }
         found.held_not_open = Some(not_open(view, said)?);
     }
     for id in line(view, &records)? {
-        if any_unfinished(view, &id)? {
+        if let Some(work) = unfinished_in(&id)? {
             found.current = Some(id);
-            break;
+            return Ok((found, work));
         }
     }
-    Ok(found)
+    Ok((found, W::default()))
+}
+
+/// One unfinished item of the current increment, as it is named where what is next is listed.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NextItem {
+    /// The item's id.
+    pub item_id: String,
+    /// The item's type.
+    pub item_type: String,
+    /// What the record is called, cut as an increment's name is: its `name`, or a Question's `question`, the two
+    /// properties the schema names the five schedulable types by. None when the record holds neither, or holds it
+    /// empty: an item is never named by an empty string.
+    pub name: Option<String>,
+    /// Whether the name was cut.
+    pub name_cut: bool,
+}
+
+/// What is scheduled for the current increment, by `arrival_delta`'s reading of each item.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Scheduled {
+    /// How many scheduled items read delivered.
+    pub delivered: usize,
+    /// How many are questions that were withdrawn.
+    pub withdrawn: usize,
+    /// How many are unfinished: every other scheduled item.
+    pub unfinished: usize,
+    /// The first of the unfinished items, as many as were asked for, in the order their needs give.
+    pub next: Vec<NextItem>,
+    /// One circle among the unfinished items the needs do not order: each item needing the next and the last the
+    /// first, said from its least id. Empty when the needs order every one.
+    pub circle: Vec<String>,
+}
+
+/// What is next in the current increment: which increment is current, as [`current`] answers it, and what is
+/// scheduled for it when one is.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct NextInCurrent {
+    /// Which increment is current, with the open increments it was worked out from.
+    pub current: Current,
+    /// What is scheduled for the current increment; none when no increment is current.
+    pub scheduled: Option<Scheduled>,
+}
+
+/// What is next in the current increment on the design as `view` holds it, for the field `current_increment` of
+/// `what_next`'s reply (interface 10, section 11; detailed design 7, "What is next in the current increment").
+/// `held` is the increment the session said it is working on, if it holds one; a read sends none of its own. `show`
+/// is how many unfinished items are named. It answers nothing on a design with no open increment, unless the
+/// session holds an id that is no longer an open increment: then it answers that no increment is current and what
+/// that id reads now (`Current`'s `held_not_open`), as the reading after a write does, so the read can say it.
+///
+/// Which increment is current is [`current`]'s answer for the same view and the same held id, worked out by the one
+/// function the two share. Where `current` reads each increment of the line as far as its first unfinished item,
+/// this reads each one's plan whole by [`unfinished_items`] and keeps the answer for the one that turns out
+/// current, so no item's delivery is read twice. The unfinished items are then put in the order their needs give,
+/// which `kinds` answers, and the name is read of each item shown and of no other.
+pub fn next_in_current(
+    view: &dyn Reader,
+    held: Option<&str>,
+    show: usize,
+) -> Result<Option<NextInCurrent>, ChecksError> {
+    let (current, read) = decided(view, None, held, |id| {
+        let all = unfinished_items(view, id)?;
+        Ok((!all.items.is_empty()).then_some(Some(all)))
+    })?;
+    if current.open.is_empty() && current.held_not_open.is_none() {
+        return Ok(None);
+    }
+    let Some(id) = current.current.as_deref() else {
+        return Ok(Some(NextInCurrent {
+            current,
+            scheduled: None,
+        }));
+    };
+    // An increment taken as the session said it was read by nobody on the way here.
+    let all = match read {
+        Some(all) => all,
+        None => unfinished_items(view, id)?,
+    };
+    let types: HashMap<&str, &str> = all
+        .items
+        .iter()
+        .map(|(item_type, item_id, _)| (item_id.as_str(), item_type.as_str()))
+        .collect();
+    let ids: BTreeSet<String> = all.items.iter().map(|(_, id, _)| id.clone()).collect();
+    let ordered = order_of_needs(view, &ids)?;
+    let mut next = Vec::with_capacity(show.min(ordered.order.len()));
+    for item_id in ordered.order.iter().take(show) {
+        let item_type = types.get(item_id.as_str()).copied().unwrap_or_default();
+        let record = view.record(item_type, item_id)?;
+        let called = record.as_ref().and_then(|r| {
+            ["name", "question"]
+                .into_iter()
+                .filter_map(|property| text(&r.properties, property))
+                .find(|said| !said.trim().is_empty())
+        });
+        let cut = called.and_then(cut_name);
+        next.push(NextItem {
+            item_id: item_id.clone(),
+            item_type: item_type.to_string(),
+            name_cut: cut.is_some(),
+            name: cut.or_else(|| called.map(str::to_string)),
+        });
+    }
+    let scheduled = Scheduled {
+        delivered: all.delivered,
+        withdrawn: all.withdrawn,
+        unfinished: all.items.len(),
+        next,
+        circle: ordered.circle,
+    };
+    Ok(Some(NextInCurrent {
+        current,
+        scheduled: Some(scheduled),
+    }))
 }
 
 /// The records of the open increments, in order of id: one ask of the index for the DesignEpoch records whose
@@ -357,7 +496,6 @@ mod tests {
     use kinds::typed_links::schedule::live_plan;
 
     use super::*;
-    use crate::reports::arrival::unfinished_items;
     use crate::reports::loop_status::open_increments::what_moves;
 
     /// Whether an increment has unfinished work is `arrival_delta`'s reading and no second one: read one link at

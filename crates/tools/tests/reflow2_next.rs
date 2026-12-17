@@ -22,6 +22,11 @@
 //! 2026-12-13), so it must answer as reflow2 does on the same design with them removed. `open_questions`, served
 //! with `loop_status` in part 2, must answer as reflow2 does, its empty answer's `loop_hint` included, but for the
 //! hints beside a reply, which come with build 6.
+//!
+//! flo2-core adds one field to `what_next`'s reply, `current_increment`, on a design that holds an open increment
+//! (interface 10, section 11). None of the six designs holds one (the one epoch among them has arrived), so no reply
+//! here holds the field and each is compared whole, which the test holds by count; each is passed through
+//! `without_added` all the same, so that the comparison stands when a design with an open increment is captured.
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -34,6 +39,10 @@ use tools::arguments::{Transport, check, refusal};
 use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::list::captured_entry;
 use tools::served::{Files, Given, Handler, find};
+
+#[path = "shared/added.rs"]
+mod added;
+use added::{added_fields, without_added};
 
 #[path = "shared/said_otherwise.rs"]
 #[allow(dead_code)]
@@ -193,6 +202,8 @@ fn what_next_unclaimed_findings_and_the_open_questions_answer_as_reflow2_does() 
         .map(|d| (d["design"].as_str().unwrap(), d))
         .collect();
     let mut compared = 0;
+    let mut next_compared = 0;
+    let mut held_an_added_field = 0;
     let mut questions_compared = 0;
     for d in designs {
         let name = d["design"].as_str().unwrap();
@@ -247,11 +258,25 @@ fn what_next_unclaimed_findings_and_the_open_questions_answer_as_reflow2_does() 
             }
             let theirs = &answers_of["calls"][i];
             assert_eq!(theirs["label"], c["label"], "{at}");
-            assert_eq!(ours, theirs["reply"], "{at}");
+            if added_fields()
+                .iter()
+                .any(|(of, field, _)| of == tool && ours.get(field).is_some())
+            {
+                held_an_added_field += 1;
+            }
+            assert_eq!(without_added(tool, ours), theirs["reply"], "{at}");
             compared += 1;
+            if tool == "what_next" {
+                next_compared += 1;
+            }
         }
     }
     assert_eq!(compared, 32);
+    assert_eq!(next_compared, 26, "every reply reflow2 gave for what_next");
+    assert_eq!(
+        held_an_added_field, 0,
+        "no captured design holds an open increment, so no reply holds a field flo2-core adds"
+    );
     assert_eq!(questions_compared, 9);
 }
 
