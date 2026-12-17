@@ -728,7 +728,8 @@ commit asks what a build asks for each item, five asks, 1,000 in all. Over the t
 0.027 to 0.035 s with nothing kept and 0.037 to 0.049 s with the ids kept. Pair by pair the second took 0.011
 to 0.021 s longer in eight of the nine and 0.002 s in the ninth, which is 55 to 105 millionths of a second for
 each item scheduled. A walk from an item so scheduled, and from a file two links behind one, then names the
-increment, from the ids as that commit left them.
+increment, from the ids as that commit left them. What those walks take is in "The walk after a write that
+leaves the network as it was", below.
 
 What such a write reads from the store, counted once on 2026-12-17 by a call added to `reads_do_not_grow.rs`
 for the count and not kept in it: 100 requirements, each satisfied by one function, scheduled in one call for
@@ -741,6 +742,49 @@ handler in step with what it writes, with the ids kept or not: the reading after
 each id the write names. What the kept ids add is the asks a build would make for those items, made once, in
 the commit that schedules them. Letting the increment's ids go at such a write instead would move the cost to
 the next call and make it the whole plan: 8,001 asks for the plan of 2,000 after one item more.
+
+**The walk after a write that leaves the network as it was**, timed by the same test on the evening of
+2026-12-17. As the afternoon's change left it, the walk after either of those writes worked the centrality
+measure out again, as a first call does: `views` dropped the design network and the measure at any link of a
+coupling type made or deleted, and SCHEDULED_FOR is one. But a link that schedules an item ends at the
+increment's record, and the network holds no increment, so the network after such a write is the network
+before it. Since that evening `views` keeps both through every write that leaves the network as it was
+([detailed design 4](04-views.md), section 3, "When the network is kept"), and the test holds each walk after
+its scheduling writes to the tool's limit of 5 s. The test also times one item scheduled alone, a record made
+that the network holds (a requirement tied to nothing), and the walk after each.
+
+Before is the code of the afternoon under the same test: one whole run that afternoon and one more of the first
+design, and one whole run that evening. After is two runs that evening, one before and one after the evening's
+run of before. The machine was quicker in the evening:
+the first call of a session took 2.69 to 2.88 s in the afternoon's runs and 2.25 to 2.38 s in the evening's,
+before and after alike. Over the three designs:
+
+| The timed call | Before, the afternoon | Before, the evening | After, the evening, two runs |
+|---|---|---|---|
+| the walk after a write that schedules 200 items | 2.60 to 2.79 s | 2.13 to 2.19 s | 0.009 to 0.022 s |
+| one item scheduled, the ids kept | 0.013 to 0.016 s | 0.005 to 0.027 s | 0.002 to 0.006 s |
+| the walk after it | 2.63 to 2.77 s | 2.15 to 2.16 s | 0.009 to 0.022 s |
+| a record made that the network holds | 0.012 to 0.016 s | 0.005 to 0.013 s | 0.004 to 0.008 s |
+| the walk after it | 2.60 to 2.69 s | 2.15 to 2.24 s | 2.15 to 2.28 s |
+| the write that schedules 200 items, the ids kept | 0.038 to 0.047 s | 0.034 to 0.045 s | 0.033 to 0.039 s |
+| the first call of the session | 2.69 to 2.88 s | 2.25 to 2.33 s | 2.25 to 2.38 s |
+
+The walk after a scheduling write now takes what the same walk takes at any other time on that design, 0.009 s
+on the first and 0.021 to 0.022 s on the two larger. What the commit does to tell is one look at each entry of
+its list and no read, and the writes show no cost from it: the times of a write differ more from one run to
+the next than from before to after. On the timing run's first test, the made-up design of the everyday size, the
+first `propagate_from` took 2.27 s before that evening and 2.36 and 2.13 s after, and every limit is met.
+
+The walk after a record of the network is made is as it was, 2.15 to 2.28 s: the network gained a record, and
+both are built again. So is the walk after a link that makes two records neighbours or parts two. That is the
+subject of the next change of the same increment.
+
+What the walk reads from the store is held too (`reads_do_not_grow.rs`): the walk after one item is scheduled
+reads the 169 stored items the same walk read before the write, at 1,000 and at 10,000 records, and none outside
+its handler. In `tools`, a design asked after each of 19 writes answers every call as a design given the same
+writes and never asked, the centrality of every row with it, and builds the network and the measure again
+after exactly the 7 writes that change the network (`propagate_increments.rs`,
+`after_each_write_the_network_and_the_measure_kept_answer_as_those_worked_out_fresh`).
 
 **The first call, and how `views` is compiled.** The first `propagate_from` after a design is opened is the
 dearest call there is, and the centrality measure is nearly all of it. Timed alone in the test's own process,
@@ -1014,7 +1058,10 @@ with the ids kept" says. With the ids kept (2026-12-17), `reads_do_not_grow.rs` 
 that walk, each held to one count at both sizes and to the bound on what a call reads outside its handler: a
 write that names nothing of a plan, the same walk again, and one item scheduled for the increment. And the
 second timing test times the first ask about a plan alone, the walks with every plan kept, and a write that
-schedules 200 items at once.
+schedules 200 items at once. Later that day a fourth call was added, the same walk after the item was
+scheduled, held to read what the walk before the write read; and the timing test holds the walks after its
+scheduling writes to the tool's limit ("The walk after a write that leaves the network as it was", above). In
+`crates/tools`, `propagate_increments.rs` has one test more for the network and the measure kept, named there.
 
 In `crates/views`: the result itself, built and changed in place, on stand-ins and through real commits
 ([detailed design 4](04-views.md), section 8).

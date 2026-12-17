@@ -600,8 +600,11 @@ For what the eighth step of the same increment added, a function built with no r
   ids are kept: a write that names nothing of a plan reads 35 stored items outside its handler; one item scheduled
   for the increment, a requirement a function satisfies, reads 29, the commit's asks for the two ids that are new
   among them; and the walk asked again reads none outside its handler and 169 in all, where it read 189 while it
-  read the plan. Each is the same at both sizes. Over the 102 calls now measured the most is still 40, by
-  `replace_text`, within the bound of 48.
+  read the plan. Each is the same at both sizes. Over the 102 calls then measured the most is still 40, by
+  `replace_text`, within the bound of 48. A 103rd call was added later that day, the same walk once more after
+  the item was scheduled: it reads 169 stored items again and none outside its handler, at both sizes, because the
+  link that schedules an item leaves the design network as it was and `views` keeps the network and the measure
+  through it ([detailed design 4](04-views.md), section 3, "When the network is kept").
 
 As built on 2026-12-16: stage 12 is a function of `stages.rs` and can be left out as stages 3 and 8 can
 (`StepFour::Increment`); the memory is `session::Increments`, which `host` makes once for a connection and hands

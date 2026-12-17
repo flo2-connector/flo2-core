@@ -139,6 +139,8 @@ fn args(v: Value) -> Option<Map<String, Value>> {
 /// The same at both sizes. A write that schedules many items at once for such an increment asks at its commit
 /// what a build asks for each, which follows the write's own size and not the design's; it is timed in
 /// `tool_timing.rs`.
+/// Measured again the same day with the walk made once more after the item was scheduled, over 103 calls: the
+/// largest is still 40, by `replace_text`, and that walk reads none outside its handler, at both sizes.
 const OUTSIDE_THE_HANDLER: u64 = 48;
 
 thread_local! {
@@ -1027,9 +1029,11 @@ fn measure(size: usize) -> Measured {
     // - one item scheduled for the increment, a requirement a function satisfies: its commit asks what a build
     //   asks for the two ids that are new (what satisfies the requirement, and the files and checks of both).
     //
-    // A walk after that last write is not measured here. A link written drops the kept network whole (choice V3),
-    // so the next walk reads the design to build it again, whatever the ids hold; that the ids are changed in
-    // place and not read again is held in `crates/tools/tests/propagate_increments.rs`, by the count of builds.
+    // And a fourth, the same walk after that last write. The link that schedules an item ends at the increment's
+    // record, which the design network does not hold, so the network and the measure stand through the write
+    // (2026-12-17; detailed design 4, section 3) and the walk reads what it read before the write: no record of
+    // the design to build either again. Until that day any coupling link written dropped both, and this walk read
+    // the whole design.
     let mut ids_kept = BTreeMap::new();
     let last_outside = || OUTSIDE.with(|outside| outside.borrow().last().expect("a call").1);
     let name = "replace_text, the ids of a plan kept";
@@ -1066,6 +1070,18 @@ fn measure(size: usize) -> Measured {
             json!({"edges": [{"tool": "schedule_for", "arguments": {"item_id": "req:00050",
             "target_id": "epoch:steps"}}]}),
             &tester,
+        ),
+    );
+    ids_kept.insert(name, last_outside());
+    let name = "propagate_from, a plan not reached, after one item was scheduled";
+    held.insert(
+        name,
+        call(
+            &program,
+            &design,
+            "propagate_from",
+            json!({"seed_ids": ["req:00400"]}),
+            &the_tester(),
         ),
     );
     ids_kept.insert(name, last_outside());
@@ -1246,6 +1262,13 @@ fn the_same_calls_read_the_same_number_of_stored_items_on_a_design_ten_times_lar
             at.held[kept] < whole,
             "{kept}: {} stored items read, and {whole} when the plan was read",
             at.held[kept]
+        );
+        // The walk after an item was scheduled reads what the walk before it read: the network and the measure
+        // stood through the write, and the ids were changed in its commit.
+        let after = "propagate_from, a plan not reached, after one item was scheduled";
+        assert_eq!(
+            at.held[after], at.held[kept],
+            "{after}: stored items read, against the same walk before the write"
         );
     }
 

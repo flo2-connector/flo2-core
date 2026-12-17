@@ -6,7 +6,7 @@
 
 mod common;
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -583,13 +583,22 @@ fn random_quiet_write(b: &mut graph::Batch, n: &mut Numbers) {
     };
 }
 
-/// Whether a commit's list makes or deletes a record of a type the network holds, or a coupling link: the test's
-/// own reading of when the network must be built again.
-fn touches_the_network(entries: &[Change]) -> bool {
+/// Whether a commit's list makes or deletes a record of the network: one of a type the network holds that is no
+/// review record. With whether the network built fresh differs from the one before, it is the test's own reading
+/// of when the network must be built again (2026-12-17; until then, any record of such a type and any coupling
+/// link made or deleted).
+fn makes_or_deletes_a_record_of_the_network(entries: &[Change]) -> bool {
     entries.iter().any(|entry| match entry {
-        Change::RecordCreated { record_type, .. } | Change::RecordDeleted { record_type, .. } => {
-            !LEFT_OUT.contains(&record_type.as_str())
+        Change::RecordCreated { record_type, id } | Change::RecordDeleted { record_type, id } => {
+            !LEFT_OUT.contains(&record_type.as_str()) && !id.starts_with("decision:ack:")
         }
+        _ => false,
+    })
+}
+
+/// Whether a commit's list makes or deletes a link of a coupling type.
+fn makes_or_deletes_a_coupling_link(entries: &[Change]) -> bool {
+    entries.iter().any(|entry| match entry {
         Change::LinkCreated { link_type, .. } | Change::LinkDeleted { link_type, .. } => {
             COUPLING.contains(&link_type.as_str())
         }
@@ -600,6 +609,9 @@ fn touches_the_network(entries: &[Change]) -> bool {
 fn after_any_sequence_of_batches_the_counts_the_network_and_the_centrality_equal_the_ones_built_fresh_from_a_view(
     backend: Backend,
 ) {
+    // Over every seed: commits that kept the network, those of them whose list made or deleted a coupling link,
+    // and commits after which it was built again.
+    let mut in_all = (0, 0, 0);
     for seed in 1..=8 {
         let design = backend.design();
         let views = Views::register(&design, definitions()).unwrap();
@@ -639,6 +651,9 @@ fn after_any_sequence_of_batches_the_counts_the_network_and_the_centrality_equal
         let mut numbers = Numbers(seed);
         let (mut committed, mut kept, mut rebuilt, mut deletes) = (0, 0, 0, 0);
         let (mut largest, mut highest) = (0, 0.0f64);
+        // How many commits kept the network though their list made or deleted a coupling link.
+        let mut kept_over_a_link = 0;
+        let mut last = fresh_network(&first);
         for _ in 0..150 {
             let mut b = batch(&design);
             let quiet = numbers.below(3) == 0;
@@ -696,14 +711,16 @@ fn after_any_sequence_of_batches_the_counts_the_network_and_the_centrality_equal
             let again = views.builds(Derived::Network) - built_before;
             assert_eq!(
                 again == 1,
-                touches_the_network(&receipt.changes.entries),
-                "seed {seed}: built again exactly when the list touched the network: {:?}",
+                fresh != last || makes_or_deletes_a_record_of_the_network(&receipt.changes.entries),
+                "seed {seed}: built again exactly when the list changed the network: {:?}",
                 receipt.changes.entries
             );
             if again == 1 {
                 rebuilt += 1;
             } else if receipt.committed {
                 kept += 1;
+                kept_over_a_link +=
+                    usize::from(makes_or_deletes_a_coupling_link(&receipt.changes.entries));
             }
             largest = largest.max(network.link_count());
 
@@ -721,12 +738,27 @@ fn after_any_sequence_of_batches_the_counts_the_network_and_the_centrality_equal
             }
             assert_eq!(measure.scores().len(), expected.len());
             highest = measure.scores().iter().copied().fold(highest, f64::max);
+            // And bit for bit the measure `views` works out fresh from this view, kept or built again.
+            #[cfg(feature = "stand-in")]
+            {
+                use views::Kept as _;
+                let anew = views::stand_in::StandInKept::over(&now)
+                    .with_network(common::network_definition())
+                    .centrality()
+                    .unwrap();
+                let bits = |scores: &[f64]| scores.iter().map(|s| s.to_bits()).collect::<Vec<_>>();
+                assert_eq!(bits(measure.scores()), bits(anew.scores()), "seed {seed}");
+            }
+            last = fresh;
         }
         assert!(committed > 50, "seed {seed}: {committed} commits");
         assert!(
             kept > 10 && rebuilt > 20,
             "seed {seed}: the network was kept at {kept} commits and built again after {rebuilt}"
         );
+        in_all.0 += kept;
+        in_all.1 += kept_over_a_link;
+        in_all.2 += rebuilt;
         assert!(deletes > 40, "seed {seed}: {deletes} deletes");
         assert!(largest > 5, "seed {seed}: at most {largest} links");
         assert!(
@@ -734,6 +766,189 @@ fn after_any_sequence_of_batches_the_counts_the_network_and_the_centrality_equal
             "seed {seed}: no record scored above {highest}"
         );
     }
+    println!(
+        "  the network kept at {} commits, of them {} whose list made or deleted a coupling link; built again \
+         after {}",
+        in_all.0, in_all.1, in_all.2
+    );
+    assert!(in_all.1 > 20, "{}", in_all.1);
+}
+
+/// One random write among four requirements and three functions that are all there: a coupling link put or
+/// deleted between a function and a requirement, of the type that says the function satisfies it, of another type,
+/// and of that type the other way; between two requirements; and to a requirement from a review record and from a
+/// record of a type the network leaves out. A write the design refuses leaves the batch as it was.
+fn random_joining_write(b: &mut graph::Batch, n: &mut Numbers) {
+    let r = |n: &mut Numbers| format!("req:{}", n.below(4));
+    let c = |n: &mut Numbers| format!("cap:{}", n.below(3));
+    let put = |b: &mut graph::Batch, link_type: &str, from: &str, to: &str| {
+        let properties = if link_type == "SATISFIES" {
+            props(&[("coverage", "full")])
+        } else {
+            Properties::new()
+        };
+        b.put_link(link_type, type_of(from), from, type_of(to), to, properties)
+            .map(|_| ())
+    };
+    let _ = match n.below(22) {
+        0..=2 => put(b, "SATISFIES", &c(n), &r(n)),
+        3..=5 => put(b, "DEPENDS_ON", &c(n), &r(n)),
+        6..=8 => put(b, "DEPENDS_ON", &r(n), &c(n)),
+        9 | 10 => put(b, "DEPENDS_ON", &r(n), &r(n)),
+        11 => put(b, "GOVERNED_BY", &r(n), "decision:ack:gap-0"),
+        12 => put(b, "DEPENDS_ON", "epoch:0", &r(n)),
+        13..=15 => b.delete_link("SATISFIES", &c(n), &r(n)).map(|_| ()),
+        16..=18 => b.delete_link("DEPENDS_ON", &c(n), &r(n)).map(|_| ()),
+        19 | 20 => b.delete_link("DEPENDS_ON", &r(n), &c(n)).map(|_| ()),
+        _ => b.delete_link("DEPENDS_ON", &r(n), &r(n)).map(|_| ()),
+    };
+}
+
+/// For each two records of the network that a coupling link joins, how many join them and whether one goes each
+/// way, in the test's own words: read from every coupling link of the view.
+fn joined(view: &View, ids: &[String]) -> BTreeMap<(String, String), (u32, bool)> {
+    let mut joined: BTreeMap<(String, String), (u32, BTreeSet<bool>)> = BTreeMap::new();
+    for t in COUPLING {
+        for link in view.links_of_type(t).expect("links") {
+            let link = link.expect("a link");
+            if link.from != link.to && ids.contains(&link.from) && ids.contains(&link.to) {
+                let forward = link.from < link.to;
+                let pair = if forward {
+                    (link.from, link.to)
+                } else {
+                    (link.to, link.from)
+                };
+                let at = joined.entry(pair).or_default();
+                at.0 += 1;
+                at.1.insert(forward);
+            }
+        }
+    }
+    joined
+        .into_iter()
+        .map(|(pair, (links, ways))| (pair, (links, ways.len() == 2)))
+        .collect()
+}
+
+/// Two records of the network are neighbours while any coupling link joins them (2026-12-17). Through real
+/// commits, with every record there from the start, so that only links decide: the network and the measure are
+/// kept at every commit that leaves each two records neighbours or not as they were, and built again at every
+/// other; a second link between two neighbours, of another type or the other way, and the deletion of one of
+/// several, keep both; and what is kept equals what is built fresh.
+fn after_any_sequence_of_batches_two_records_are_neighbours_while_any_coupling_link_joins_them(
+    backend: Backend,
+) {
+    let (mut commits, mut kept, mut kept_over_a_link, mut rebuilt) = (0, 0, 0, 0);
+    let (mut joined_by_several, mut joined_both_ways, mut highest) = (0, 0, 0.0f64);
+    for seed in 1..=6 {
+        let design = backend.design();
+        let views = Views::register(&design, definitions()).unwrap();
+        let mut b = batch(&design);
+        for i in 0..4 {
+            let id = format!("req:{i}");
+            b.put_record("Requirement", &id, req(&id), Expect::New)
+                .unwrap();
+        }
+        for i in 0..3 {
+            b.put_record(
+                "Capability",
+                &format!("cap:{i}"),
+                props(&[("name", "Do it"), ("description", "Does it.")]),
+                Expect::New,
+            )
+            .unwrap();
+        }
+        b.put_record(
+            "Decision",
+            "decision:ack:gap-0",
+            decision("proposed"),
+            Expect::New,
+        )
+        .unwrap();
+        b.put_record(
+            "DesignEpoch",
+            "epoch:0",
+            props(&[("name", "E")]),
+            Expect::New,
+        )
+        .unwrap();
+        b.commit().unwrap();
+        let first = design.view();
+        assert_eq!(views.centrality(&first).unwrap().scores(), [0.0; 7]);
+        let mut last = fresh_network(&first);
+        let mut numbers = Numbers(0x00a0 + seed);
+        for _ in 0..160 {
+            let mut b = batch(&design);
+            for _ in 0..1 + numbers.below(3) {
+                random_joining_write(&mut b, &mut numbers);
+            }
+            let receipt = b.commit().unwrap();
+            assert!(receipt.consumer_failures.is_empty(), "seed {seed}");
+            if !receipt.committed {
+                continue;
+            }
+            commits += 1;
+            let entries = &receipt.changes.entries;
+            assert!(
+                !makes_or_deletes_a_record_of_the_network(entries),
+                "only links are written"
+            );
+            let now = design.view();
+            let (built_before, measured_before) = (
+                views.builds(Derived::Network),
+                views.builds(Derived::Centrality),
+            );
+            let network = views.network(&now).unwrap();
+            let fresh = fresh_network(&now);
+            assert_eq!(as_network(&network), fresh, "seed {seed}");
+            let again = views.builds(Derived::Network) - built_before;
+            assert_eq!(
+                again == 1,
+                fresh != last,
+                "seed {seed}: built again exactly when two records became neighbours or stopped being: {entries:?}"
+            );
+            let measure = views.centrality(&now).unwrap();
+            assert_eq!(views.builds(Derived::Centrality) - measured_before, again);
+            assert!(Arc::ptr_eq(measure.network(), &network));
+            let expected = fresh_centrality(&fresh.0, &fresh.1);
+            for (id, score) in measure.iter() {
+                assert!((score - expected[id]).abs() < 1e-12, "seed {seed}: {id}");
+            }
+            #[cfg(feature = "stand-in")]
+            {
+                use views::Kept as _;
+                let anew = views::stand_in::StandInKept::over(&now)
+                    .with_network(common::network_definition())
+                    .centrality()
+                    .unwrap();
+                let bits = |scores: &[f64]| scores.iter().map(|s| s.to_bits()).collect::<Vec<_>>();
+                assert_eq!(bits(measure.scores()), bits(anew.scores()), "seed {seed}");
+            }
+            highest = measure.scores().iter().copied().fold(highest, f64::max);
+            if again == 1 {
+                rebuilt += 1;
+            } else {
+                kept += 1;
+                kept_over_a_link += usize::from(makes_or_deletes_a_coupling_link(entries));
+            }
+            let joined = joined(&now, &fresh.0);
+            assert_eq!(joined.len(), fresh.1.len());
+            joined_by_several += usize::from(joined.values().any(|(links, _)| *links > 1));
+            joined_both_ways += usize::from(joined.values().any(|(_, both)| *both));
+            last = fresh;
+        }
+    }
+    println!(
+        "  commits: {commits}; the network kept: {kept}, of them over a coupling link made or deleted: \
+         {kept_over_a_link}; built again: {rebuilt}; commits that left two records joined by several links: \
+         {joined_by_several}, by one each way: {joined_both_ways}; the highest score: {highest:.3}"
+    );
+    assert!(commits > 500, "{commits}");
+    assert!(kept_over_a_link > 300, "{kept_over_a_link}");
+    assert!(rebuilt > 200, "{rebuilt}");
+    assert!(joined_by_several > 500, "{joined_by_several}");
+    assert!(joined_both_ways > 500, "{joined_both_ways}");
+    assert!(highest > 0.5, "{highest}");
 }
 
 /// The ids chained to `end` built fresh from a view, in the test's own words: for each row of the table, the ids
@@ -967,5 +1182,6 @@ on_both_backends!(
     a_consumer_that_fails_does_not_fail_the_write_and_its_result_built_again_equals_a_fresh_one,
     when_views_itself_fails_to_move_its_set_forward_the_write_stands_and_the_set_is_built_again,
     after_any_sequence_of_batches_the_counts_the_network_and_the_centrality_equal_the_ones_built_fresh_from_a_view,
+    after_any_sequence_of_batches_two_records_are_neighbours_while_any_coupling_link_joins_them,
     after_any_sequence_of_batches_the_ids_chained_to_each_open_increment_equal_those_built_fresh,
 );

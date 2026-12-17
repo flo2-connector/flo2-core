@@ -18,7 +18,7 @@ use graph::{Changes, GraphError, Reader};
 use crate::centrality::Centrality;
 use crate::chains::ChainedTo;
 use crate::counts::{Count, Counts};
-use crate::network::{Network, NetworkDefinition};
+use crate::network::{KeptNetwork, Network, NetworkDefinition};
 use crate::{Chains, Definitions, Views, ViewsError, Withdrawn};
 
 /// The results `views` keeps (choice V6), by name: what a failure names, and what a build counter counts. A
@@ -90,7 +90,7 @@ pub(crate) fn lock<T>(slot: &Mutex<T>) -> MutexGuard<'_, T> {
 pub(crate) struct ViewsState {
     counts: Mutex<Counts>,
     withdrawn: Mutex<Option<Arc<BTreeSet<String>>>>,
-    network: Mutex<Option<Arc<Network>>>,
+    network: Mutex<Option<KeptNetwork>>,
     centrality: Mutex<Option<Arc<Centrality>>>,
     /// The ids chained to each record asked about so far, by the record's id.
     chained: Mutex<BTreeMap<String, ChainedTo>>,
@@ -180,19 +180,17 @@ impl ViewsState {
         builds: &Builds,
     ) -> Result<Arc<Network>, ViewsError> {
         let mut slot = lock(&self.network);
-        if let Some(network) = slot.as_ref() {
-            return Ok(Arc::clone(network));
+        if let Some(kept) = slot.as_ref() {
+            return Ok(Arc::clone(&kept.network));
         }
-        let built =
-            Arc::new(
-                Network::build(view, def).map_err(|failure| ViewsError::NotBuilt {
-                    result: Derived::Network,
-                    failure,
-                })?,
-            );
+        let built = KeptNetwork::build(view, def).map_err(|failure| ViewsError::NotBuilt {
+            result: Derived::Network,
+            failure,
+        })?;
         builds.counted(Derived::Network);
-        *slot = Some(Arc::clone(&built));
-        Ok(built)
+        let network = Arc::clone(&built.network);
+        *slot = Some(built);
+        Ok(network)
     }
 
     /// The centrality measure as of `view`'s commit, built from the design network on the first ask. The
@@ -282,10 +280,17 @@ impl ViewsState {
             )),
         };
 
-        // The network is kept or dropped whole, and the centrality with it (choices V3 and V5).
-        let kept = !defs.network.touched_by(list);
-        let network = lock(&self.network).clone().filter(|_| kept);
-        let centrality = lock(&self.centrality).clone().filter(|_| kept);
+        // The network is kept or dropped whole, and the centrality with it (choices V3 and V5): kept when the list
+        // leaves the network as it was, which the kept network tells from the list with no read. The measure is
+        // worked out over the network and nothing else, so it stands exactly while the network it was worked out
+        // over is the one kept.
+        let held = lock(&self.network).clone();
+        let network = held.and_then(|kept| kept.forward(&defs.network, list));
+        let centrality = lock(&self.centrality).clone().filter(|measure| {
+            network
+                .as_ref()
+                .is_some_and(|kept| Arc::ptr_eq(&kept.network, measure.network()))
+        });
 
         // The ids chained to each record held are changed in place by the entries that change them; a list that
         // changes none of them reads nothing and copies nothing.
@@ -664,5 +669,416 @@ mod tests {
         let empty = ViewsState::default();
         assert!(empty.moved_forward(&changes, &failing, &defs).is_ok());
         assert_eq!(failing.counter().total(), reads);
+    }
+
+    // The names of a made-up design for the sequences below: two types whose records the network holds, one it
+    // leaves out, two link types that couple and one that does not.
+    const PART: &str = "Part";
+    const PIECE: &str = "Piece";
+    const NOTE: &str = "Note";
+    const JOINS: &str = "JOINS";
+    const HOLDS: &str = "HOLDS";
+    const CITES: &str = "CITES";
+    const REVIEW: &str = "review:";
+
+    fn parts_definitions() -> Definitions {
+        Definitions {
+            network: NetworkDefinition {
+                member_types: vec![PART.into(), PIECE.into()],
+                coupling_types: vec![JOINS.into(), HOLDS.into()],
+                review_prefix: REVIEW.into(),
+            },
+            ..definitions()
+        }
+    }
+
+    /// A made-up design, kept as the test changes it: every record by its type and id, so that one id may be held
+    /// by records of two types, and every link by its type and its two ids. A stand-in reader is made from it for
+    /// each commit.
+    #[derive(Debug, Clone, Default)]
+    struct Parts {
+        records: BTreeSet<(&'static str, String)>,
+        links: BTreeSet<(&'static str, String, String)>,
+    }
+
+    impl Parts {
+        fn reader(&self) -> StandInReader {
+            let mut reader = StandInReader::new();
+            for (record_type, id) in &self.records {
+                reader = reader.with_record(record_type, id, props! {"name" => id.as_str()});
+            }
+            for (link_type, from, to) in &self.links {
+                reader = reader.with_link(link_type, from, to, props! {});
+            }
+            reader
+        }
+
+        /// Whether `id` is a record of the network, in the test's own words.
+        fn is_member(&self, id: &str) -> bool {
+            !id.starts_with(REVIEW)
+                && [PART, PIECE]
+                    .iter()
+                    .any(|t| self.records.contains(&(*t, id.to_string())))
+        }
+
+        /// How many links of a coupling type join each two records of the network, in the test's own words.
+        fn joined(&self) -> BTreeMap<(String, String), u32> {
+            let mut joined = BTreeMap::new();
+            for (link_type, from, to) in &self.links {
+                if [JOINS, HOLDS].contains(link_type)
+                    && from != to
+                    && self.is_member(from)
+                    && self.is_member(to)
+                {
+                    let pair = (from.min(to).clone(), from.max(to).clone());
+                    *joined.entry(pair).or_default() += 1;
+                }
+            }
+            joined
+        }
+    }
+
+    /// Numbers that look random and are the same on every run: a generator of 64 bits (xorshift), from a seed.
+    struct Numbers(u64);
+
+    impl Numbers {
+        fn below(&mut self, n: usize) -> usize {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            usize::try_from(self.0 % n as u64).unwrap()
+        }
+    }
+
+    /// An id of a generated design: most often one a record of the network may hold, now and then a review
+    /// record's, a note's, or one no record holds.
+    fn any_id(numbers: &mut Numbers) -> String {
+        match numbers.below(14) {
+            0 => format!("{REVIEW}{}", numbers.below(2)),
+            1 => format!("note:{}", numbers.below(2)),
+            2 => format!("nobody:{}", numbers.below(2)),
+            _ => format!("rec:{}", numbers.below(7)),
+        }
+    }
+
+    /// A link of the made-up design: its type and its two ids.
+    type PartsLink = (&'static str, String, String);
+
+    /// Make `link` in `model` and name it in `entries`, unless it is there or this list changed it already; whether
+    /// it was made.
+    fn make_link(
+        model: &mut Parts,
+        entries: &mut Vec<Change>,
+        held: &mut Held,
+        changed: &mut BTreeSet<PartsLink>,
+        link: PartsLink,
+    ) -> bool {
+        if model.links.contains(&link) || !changed.insert(link.clone()) {
+            return false;
+        }
+        held.coupling_link |= link.0 != CITES;
+        held.to_itself |= link.0 != CITES && link.1 == link.2;
+        entries.push(Change::LinkCreated {
+            link_type: link.0.into(),
+            from: link.1.clone(),
+            to: link.2.clone(),
+        });
+        model.links.insert(link);
+        true
+    }
+
+    /// What one generated list held, for the counts the test holds at its end.
+    #[derive(Debug, Default)]
+    struct Held {
+        coupling_link: bool,
+        other_way: bool,
+        second_type: bool,
+        to_itself: bool,
+        swapped: bool,
+    }
+
+    /// One list of changes, made to `model` as it is written: a few changes of every kind the network reads and
+    /// every kind it does not. A record or a link is changed at most once in a list, as a commit's list has it.
+    fn a_parts_list(numbers: &mut Numbers, model: &mut Parts, commit: u64) -> (ChangeList, Held) {
+        let mut entries = Vec::new();
+        let mut held = Held::default();
+        let mut links_changed: BTreeSet<PartsLink> = BTreeSet::new();
+        let mut records_changed: BTreeSet<(&'static str, String)> = BTreeSet::new();
+        for _ in 0..1 + numbers.below(3) {
+            match numbers.below(24) {
+                // A link made: of any type, between any two ids, a record to itself among them.
+                0..=5 => {
+                    let link_type = [JOINS, JOINS, HOLDS, CITES][numbers.below(4)];
+                    let link = (link_type, any_id(numbers), any_id(numbers));
+                    make_link(model, &mut entries, &mut held, &mut links_changed, link);
+                }
+                // A link deleted.
+                6..=9 => {
+                    if !model.links.is_empty() {
+                        let at = numbers.below(model.links.len());
+                        let link = model.links.iter().nth(at).cloned().expect("a link");
+                        if links_changed.insert(link.clone()) {
+                            model.links.remove(&link);
+                            held.coupling_link |= link.0 != CITES;
+                            entries.push(Change::LinkDeleted {
+                                link_type: link.0.into(),
+                                from: link.1,
+                                to: link.2,
+                            });
+                        }
+                    }
+                }
+                // Beside a coupling link that is there: the same two records joined the other way, or by the
+                // other type.
+                10..=14 => {
+                    let coupling: Vec<_> = model
+                        .links
+                        .iter()
+                        .filter(|(t, _, _)| *t != CITES)
+                        .cloned()
+                        .collect();
+                    if !coupling.is_empty() {
+                        let (link_type, from, to) = coupling[numbers.below(coupling.len())].clone();
+                        let other = if link_type == JOINS { HOLDS } else { JOINS };
+                        if numbers.below(2) == 0 {
+                            let link = ([link_type, other][numbers.below(2)], to, from);
+                            let made =
+                                make_link(model, &mut entries, &mut held, &mut links_changed, link);
+                            held.other_way |= made;
+                        } else {
+                            let link = (other, from, to);
+                            let made =
+                                make_link(model, &mut entries, &mut held, &mut links_changed, link);
+                            held.second_type |= made;
+                        }
+                    }
+                }
+                // The one coupling link taken away and another put between the same two records, in one list.
+                15 | 16 => {
+                    let coupling: Vec<_> = model
+                        .links
+                        .iter()
+                        .filter(|(t, _, _)| *t != CITES)
+                        .cloned()
+                        .collect();
+                    if !coupling.is_empty() {
+                        let link = coupling[numbers.below(coupling.len())].clone();
+                        let other = if link.0 == JOINS { HOLDS } else { JOINS };
+                        let put = (other, link.2.clone(), link.1.clone());
+                        if !links_changed.contains(&link)
+                            && make_link(model, &mut entries, &mut held, &mut links_changed, put)
+                        {
+                            links_changed.insert(link.clone());
+                            model.links.remove(&link);
+                            entries.push(Change::LinkDeleted {
+                                link_type: link.0.into(),
+                                from: link.1,
+                                to: link.2,
+                            });
+                            held.swapped = true;
+                        }
+                    }
+                }
+                // A link and a record whose properties changed.
+                17 | 18 => {
+                    if let Some(link) = model.links.iter().next() {
+                        entries.push(Change::LinkChanged {
+                            link_type: link.0.into(),
+                            from: link.1.clone(),
+                            to: link.2.clone(),
+                        });
+                    }
+                    entries.push(Change::RecordChanged {
+                        record_type: PART.into(),
+                        id: any_id(numbers),
+                        properties: vec!["name".into()],
+                    });
+                }
+                // A record made or deleted: a note, a review record, or a record of either member type, under an
+                // id a record of another type may hold already.
+                _ => {
+                    let record_type = [NOTE, NOTE, PART, PART, PIECE][numbers.below(5)];
+                    let id = match numbers.below(4) {
+                        0 => format!("{REVIEW}{}", numbers.below(2)),
+                        _ => format!("rec:{}", numbers.below(7)),
+                    };
+                    let record = (record_type, id);
+                    if !records_changed.insert(record.clone()) {
+                        continue;
+                    }
+                    let (record_type, id) = (record.0.to_string(), record.1.clone());
+                    if model.records.remove(&record) {
+                        entries.push(Change::RecordDeleted { record_type, id });
+                    } else {
+                        model.records.insert(record);
+                        entries.push(Change::RecordCreated { record_type, id });
+                    }
+                }
+            }
+        }
+        let list = ChangeList {
+            before: CommitNumber::new(commit - 1),
+            after: CommitNumber::new(commit),
+            entries,
+        };
+        (list, held)
+    }
+
+    /// The rule interface 5 asks of every result moved forward, for the network and the measure, which are kept
+    /// or dropped: after any sequence of lists, a network kept is the one that was held, nothing of it copied, and
+    /// equals the one built fresh from the design after, with its counts; the counts are the ones the test works
+    /// out in its own words; and the measure kept with it equals one worked out fresh, bit for bit. The network is
+    /// kept exactly when the list makes or deletes no record of it and leaves every two records neighbours or not
+    /// as they were, and nothing is read to tell.
+    #[test]
+    fn after_any_sequence_of_lists_a_network_kept_and_its_measure_equal_the_ones_built_fresh() {
+        let defs = parts_definitions();
+        let builds = Builds::default();
+        let (mut kept, mut dropped, mut in_doubt, mut counted) = (0u64, 0u64, 0u64, 0u64);
+        let (mut kept_over_a_link, mut other_way, mut second_type, mut to_itself, mut swapped) =
+            (0, 0, 0, 0, 0);
+        let (mut two_types, mut highest, mut scores) = (0, 0.0f64, 0);
+        for seed in 1..=40u64 {
+            let mut numbers = Numbers(0x2026_1217_00a0_0000 + seed);
+            let mut model = Parts::default();
+            for i in 0..5 {
+                model.records.insert((PART, format!("rec:{i}")));
+            }
+            model.records.insert((NOTE, "note:0".into()));
+            model.records.insert((PART, format!("{REVIEW}0")));
+            for i in 0..4 {
+                model
+                    .links
+                    .insert((JOINS, format!("rec:{i}"), format!("rec:{}", i + 1)));
+            }
+            let mut state = ViewsState::default();
+            for commit in 2..=120u64 {
+                // Both are asked for before every list, as a call asks: one not held is built.
+                let before = model.reader();
+                let network = state.network(&before, &defs.network, &builds).unwrap();
+                let measure = state.centrality(&before, &defs.network, &builds).unwrap();
+                let counts_before = lock(&state.network).clone().expect("held");
+                two_types += usize::from(
+                    model
+                        .records
+                        .iter()
+                        .any(|(t, id)| *t == PIECE && model.records.contains(&(PART, id.clone()))),
+                );
+
+                let (list, held) = a_parts_list(&mut numbers, &mut model, commit);
+                let after = model.reader();
+                let moved = state
+                    .moved_forward(&Changes::List(list.clone()), &after, &defs)
+                    .unwrap();
+                assert_eq!(after.counter().total(), 0, "seed {seed}, commit {commit}");
+
+                let fresh = KeptNetwork::build(&after, &defs.network).unwrap();
+                let record_of_it = list.entries.iter().any(|entry| match entry {
+                    Change::RecordCreated { record_type, id }
+                    | Change::RecordDeleted { record_type, id } => {
+                        [PART, PIECE].contains(&record_type.as_str()) && !id.starts_with(REVIEW)
+                    }
+                    _ => false,
+                });
+                let same = *fresh.network == *network;
+                let now = lock(&moved.network).clone();
+                let measure_now = lock(&moved.centrality).clone();
+                let Some(now) = now else {
+                    assert!(
+                        record_of_it || !same,
+                        "seed {seed}, commit {commit}: dropped by a list that left it as it was: {list:?}"
+                    );
+                    assert!(measure_now.is_none(), "the measure is dropped with it");
+                    dropped += 1;
+                    in_doubt += u64::from(same);
+                    state = moved;
+                    continue;
+                };
+                assert!(
+                    !record_of_it && same,
+                    "seed {seed}, commit {commit}: kept over a list that changed it: {list:?}"
+                );
+                assert!(
+                    Arc::ptr_eq(&now.network, &network),
+                    "nothing of it is copied"
+                );
+                assert_eq!(now, fresh, "seed {seed}, commit {commit}: {list:?}");
+                // The counts, against the test's own.
+                let own = model.joined();
+                for (i, j) in now.network.links() {
+                    let pair = (now.network.id(i).to_string(), now.network.id(j).to_string());
+                    assert_eq!(
+                        own.get(&pair).copied(),
+                        Some(now.joined((i, j))),
+                        "seed {seed}, commit {commit}: {pair:?}"
+                    );
+                }
+                assert_eq!(own.len(), now.network.link_count());
+                // The measure: the one held, and bit for bit the one worked out fresh.
+                let measure_now = measure_now.expect("the measure is kept with it");
+                assert!(Arc::ptr_eq(&measure_now, &measure));
+                let anew = Centrality::over(Arc::clone(&fresh.network), &|| false).unwrap();
+                assert_eq!(
+                    measure_now
+                        .scores()
+                        .iter()
+                        .map(|s| s.to_bits())
+                        .collect::<Vec<_>>(),
+                    anew.scores()
+                        .iter()
+                        .map(|s| s.to_bits())
+                        .collect::<Vec<_>>(),
+                    "seed {seed}, commit {commit}"
+                );
+                scores += anew.scores().len();
+                highest = anew.scores().iter().copied().fold(highest, f64::max);
+                kept += 1;
+                counted += u64::from(now != counts_before);
+                kept_over_a_link += usize::from(held.coupling_link);
+                other_way += usize::from(held.other_way);
+                second_type += usize::from(held.second_type);
+                to_itself += usize::from(held.to_itself);
+                swapped += usize::from(held.swapped);
+                state = moved;
+            }
+            // Asked for once more, so that a network dropped by the last list is built again as every other is.
+            let last = model.reader();
+            state.centrality(&last, &defs.network, &builds).unwrap();
+        }
+        println!(
+            "  lists: {}; the network kept: {kept}, dropped: {dropped}, of them dropped in doubt with the network \
+             the same: {in_doubt}; kept with a count changed: {counted}",
+            kept + dropped
+        );
+        println!(
+            "  kept over a list with a coupling link made or deleted: {kept_over_a_link}, with one made the other \
+             way: {other_way}, of a second type: {second_type}, from a record to itself: {to_itself}"
+        );
+        println!(
+            "  kept with one link taken away and another put: {swapped}; lists on a design with one id under two \
+             member types: {two_types}"
+        );
+        println!(
+            "  scores compared bit for bit: {scores}, the highest {highest:.3}; builds of the network: {}, of the \
+             measure: {}",
+            builds.get(Derived::Network),
+            builds.get(Derived::Centrality)
+        );
+        assert_eq!(kept + dropped, 40 * 119);
+        assert_eq!(builds.get(Derived::Network), dropped + 40);
+        assert_eq!(builds.get(Derived::Centrality), dropped + 40);
+        // Both paths ran, each often; and a network was kept over lists of each kind that leaves it as it was.
+        assert!(kept > 3_000, "{kept}");
+        assert!(dropped > 1_000, "{dropped}");
+        assert!(in_doubt > 100, "{in_doubt}");
+        assert!(counted > 400, "{counted}");
+        assert!(kept_over_a_link > 2_000, "{kept_over_a_link}");
+        assert!(
+            other_way > 400 && second_type > 400,
+            "{other_way}, {second_type}"
+        );
+        assert!(to_itself > 150 && swapped > 300, "{to_itself}, {swapped}");
+        assert!(two_types > 2_000, "{two_types}");
+        assert!(scores > 10_000 && highest > 0.5, "{scores}, {highest}");
     }
 }

@@ -225,11 +225,18 @@ answered, and is recorded in the design:
   times there (1.1 to 1.6 times its laptop times), that flo2-core's first `propagate_from` would take between
   4.5 and 6.3 s on the box and `detect_gaps` between 3.4 and 4.7 s. Measured: 3.8 to 4.3 s and 3.2 to 4.2 s.
 - **A nightly run pointed at flo2-core** is not installed; the run on the box was made once.
-- **`propagate_from` after a write.** The centrality measure is dropped by every write that changes the design
-  network and worked out again by the next `propagate_from`: about 3 s of the 3.9. The measure can be worked
-  out on several threads with the same bits, which would divide that by the cores; `views` has no threads of
-  its own today. Decided by the owner on 2026-12-15: it stays on one thread unless the first `propagate_from` is
-  over 5 s on the box, and it was not, so one thread stands.
+- **`propagate_from` after a write.** Since 2026-12-17 the design network and the centrality measure are kept
+  through every write that leaves the network as it was, told from the commit's list with no read: an item
+  scheduled for an increment, a link to a review record, a second link between two neighbours. Until then any
+  record made or deleted of a type the network holds, and any coupling link, dropped both. On the test machine
+  the walk after a write that schedules items took 2.13 to 2.79 s before and takes 0.009 to 0.022 s since
+  ([detailed design 7](detailed-design/07-checks.md), "The walk after a write that leaves the network as it
+  was"); the box has not been timed with it. A write that does change the network still drops both, which is
+  the subject of the next change of the same increment: the measure is then worked out again by the next
+  `propagate_from`, about 3 s of the 3.9 on the box. The measure can be worked out on several threads with the
+  same bits, which would divide that by the cores; `views` has no threads of its own today. Decided by the owner
+  on 2026-12-15: it stays on one thread unless the first `propagate_from` is over 5 s on the box, and it was
+  not, so one thread stands.
 - **The seventeen tools without a limit** are timed above where they read a whole design; none has a limit yet.
 - **The first `propagate_from`, and how `views` is compiled** (2026-12-17). A file added to `views` that day
   changed how the compiler split the crate into units. The centrality measure, of which no line changed, then
