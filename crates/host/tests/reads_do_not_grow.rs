@@ -991,6 +991,22 @@ fn measure(size: usize) -> Measured {
         }
     }
 
+    // `propagate_from` once more (2026-12-17), from a record far along the chain of requirements. The walk above
+    // holds the open increment's own record, so its reading of which open increments the radius reaches asks the
+    // index and nothing more. This walk does not reach the increment, so the increment's plan is read from the
+    // increment's side, to its end: what is scheduled for it, what satisfies that, and the files and checks of
+    // both. What that reads follows the plan and not the design, so it is held to one count at both sizes.
+    held.insert(
+        "propagate_from, a plan not reached",
+        call(
+            &program,
+            &design,
+            "propagate_from",
+            json!({"seed_ids": ["req:00400"]}),
+            &the_tester(),
+        ),
+    );
+
     Measured {
         held,
         first,

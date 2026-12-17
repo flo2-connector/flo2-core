@@ -467,10 +467,11 @@ For step 4.
 - On a design with an open increment, every reply of `propagate_from` that holds a walk holds
   `increments_reached`, and it is the same field whether the reply is the summary, the whole radius, a page of
   it or held to a small size; the reply with that one field taken off is the reply reflow2 gives. On a design
-  with no open increment no reply holds it, and no refusal ever does. And the field, which is made from the
-  increments' own records and the records at the last depth, names exactly the increments the one reading of
-  what touches an increment names when it is asked of every record of the radius (section 11; built 2026-12-16,
-  with the fifth step of the same increment).
+  with no open increment no reply holds it, and no refusal ever does. And the field, which is read from the
+  increments' side, names exactly the increments the one reading of what touches an increment names when it is
+  asked of every record of the radius, at any depth and on a design with a link whose end no record holds
+  (section 11; built 2026-12-16, with the fifth step of the same increment; the reading from the increments'
+  side designed the same day and built on 2026-12-17).
 - On a design with an open increment, every reply of `what_next` holds `current_increment`, first in the reply as
   written, and the reply with that one field taken off is the reply reflow2 gives, at every `limit`. The increment
   it names is the one a write's `increment` names in the same session on the same design. Its items are the ones
@@ -1231,6 +1232,11 @@ requirement (section 9): the blast radius of a change names the open increments 
 on the reply of `propagate_from`, a tool that reads. No argument is added, nothing is stored, nothing reads
 git, and the stage that puts `increment` on a write's reply has no part in it.
 
+How the field is worked out was designed again on 2026-12-16 and built again on 2026-12-17: it is read from
+the increments' side, with no bound on the size of a walk. This part says the field as it is built. As the
+step first built it, the reply of a walk with more than 10,000 records at its last depth held a fourth member,
+`links_not_read`, which was removed (choices 32 and 33).
+
 **What the walk hands back**, read from the code on 2026-12-16 before the field was designed, since the field
 is made from it:
 
@@ -1240,10 +1246,9 @@ is made from it:
   and nothing of a walk.
 - **The walk holds every record it reached**, each once, by its shortest path, with its distance, to
   `max_depth` links (5 unless asked). The seeds are not among the records reached. The walk is breadth first,
-  so the distance a record is listed with is its nearest, and "the records at the last depth" says one thing:
-  those whose distance is the depth the walk was held to.
-- **Past that depth the walk only counts.** A record one link past a record at the last depth is counted in
-  `truncated_beyond_depth`, whatever link leads to it, and nothing else about it leaves the walk.
+  so the distance a record is listed with is its nearest.
+- **Past that depth the walk only counts.** A record one link past a record at the depth the walk was held to
+  is counted in `truncated_beyond_depth`, whatever link leads to it, and nothing else about it leaves the walk.
 - **The reply shows less than the walk holds.** Unless `full` is asked it is a summary: the counts by
   distance, the records one link out and the risk crossings. With `full` it lists the records from `offset`
   on. Either is then held to `budget_chars` by withholding whole rows. The count of the radius stays whole;
@@ -1266,31 +1271,26 @@ verifies an item scheduled for it; or it satisfies a requirement scheduled for i
 capability that does. An open increment is a DesignEpoch whose `status` reads `planned`, as everywhere in this
 section. A SCHEDULED_FOR link that ends at a Release, or at an epoch that arrived or was closed, names nothing.
 
-**It is worked out from the walk already made.** The walk crosses the links that reading follows, so an open
-increment that a record of the radius touches has its own record in the radius too, at most three links
-further on: the walk has been there. The one place where that fails is the depth the walk was held to, where
-it stopped. A record at that depth is in the radius, and the increment it is scheduled for, or the scheduled
-item it delivers, may lie past it. So the field is made in two passes:
+**It is read from the increments' side** (designed 2026-12-16, built 2026-12-17). An open increment whose own
+record is in the radius, as a seed or as a record the walk reached, is named with no read. For each other open
+increment the ids that touch it are read from the increment: what is scheduled for it, what satisfies a
+scheduled requirement, and what realizes or verifies either. The increment is named when one of those ids is a
+record of the radius, and the reading of that increment stops there. Nothing is asked of the radius's own
+records. So how many records the walk reached, how deep it went and where it stopped change neither the field
+nor what it costs.
 
-- an open increment whose own record is in the radius, as a seed or as a record the walk reached, is named
-  with no read;
-- then, when an open increment is still not found, the records at the last depth are read by the one reading,
-  and only they: the records whose distance is the depth the walk was given, which are the seeds themselves
-  when `max_depth` is 0. A record nearer than that is not read, since the walk has already crossed its links.
-
-The two passes name exactly the increments the one reading names when it is asked of every record of the
-radius. That rests on the walk's table of links, so a test holds it: on generated designs, at each depth from
-0 to 5, the field is the same made either way
-([detailed design 7](../detailed-design/07-checks.md), "The open increments a change's radius reaches"). It
-rests also on the store's rule that a link ends at records: the walk passes over an id no record holds, and
-the reading does not look.
+That is the one reading and no second. What touches an increment is written once, as a table of four chains of
+links, and both readings are driven from it: a write's from the record toward the increment, and this one from
+the increment back ([detailed design 7](../detailed-design/07-checks.md), "The current increment, and what a
+write touched"). A test holds the two equal, id for id, on generated designs that hold links with an end no
+record holds, and over whole walks at each depth from 0 to 5. The field therefore rests on nothing about the
+walk, and on nothing about the store but the links it reads.
 
 | In `increments_reached` | What it holds |
 |---|---|
 | `count` | how many open increments the radius reaches |
 | `items` | each of them, in order of id: an object with `epoch_id` and `name`, the name cut to 76 characters as the field `increment` cuts it, with `name_cut`, true, beside it only when it was cut. Empty when the radius reaches none |
 | `records_in_radius` | how many records the radius holds: each seed that a record holds and every record the walk reached, each once. It is the whole radius the field was made from, whatever the reply shows of it |
-| `links_not_read` | present only when more than 10,000 records are at the last depth and an open increment was still not found: the sentence below. `items` then names the open increments whose own record is in the radius, and `count` counts those |
 
 **When it is there.** On every reply of `propagate_from` that holds a walk, on a design that holds an open
 increment: a walk from seeds, from a recorded change, or carried on from another design when a way in was
@@ -1326,21 +1326,25 @@ recorded change asked alone loses nothing by this, since its walk starts from th
 the increments those records touch are named, as `change_touches` named them when the change was recorded,
 together with those the spread reaches beyond them.
 
-**What it costs, and where it stops.** One ask of the index for the open increments, on every call; on a
-design with none that is the whole cost. Then an increment whose own record is in the radius is found with no
-read, and when every open increment is found that way nothing more is asked. Otherwise the links out of each
-record at the last depth are asked, four narrow asks for each, as they are for each record a write names
-([detailed design 7](../detailed-design/07-checks.md), "The open increments a change's radius reaches"), and
-the reading stops once every open increment is found. A walk that ends before the depth it was given has no
-record at the last depth, and nothing is read for it. So the cost grows with the records at the last depth
-and not with the radius, and it is held: when more than 10,000 records are at the last depth their links are
-not read, the field names the increments whose own record is in the radius, and `links_not_read` says so.
-10,000 is the size past which a write's list of changes is not read either. The sentence, the whole value of
-its field, `{n}` being the number of records at the last depth:
+**What it costs.** One ask of the index for the open increments, on every call; on a design with none that is
+the whole cost. An increment whose own record is in the radius is found with no read, and when every open
+increment is found that way nothing more is asked. For each other open increment its plan is read from its
+side: one ask for what is scheduled for it, which is all when one of those records is in the radius; otherwise
+three asks for each scheduled item and two for each record that satisfies one, to the end when the radius does
+not reach the increment. So the cost grows with the plans of the open increments the change does not reach,
+and with nothing else: not with the radius, the depth or the design. No walk is too large to be read, and no
+reply says that links were not read.
 
-```text
-The walk holds {n} records at the depth it was held to, more than the 10,000 whose links this reading follows, so only the open increments whose own record is in the radius are named. To have them read, walk from fewer seeds or to another depth with `max_depth`.
-```
+It is paid on a walk that ends before its depth too, where the reading this one replaced read nothing. Five
+open increments of 40 items each, none of them reached, are 605 to about 1,005 asks, each for the links of one
+type into one record. What that is in time was measured on 2026-12-17, on the test machine with a release
+build, on a made-up design of the everyday size given open increments of real size. Each ask took 7 to 10
+millionths of a second, the larger figure while another job was building on the machine. So five plans of 40
+items, read to the end, took 0.005 to 0.008 s, and one plan of 2,000 scheduled items that the change does not
+reach took 0.058 to 0.079 s. The reading comes to 0.5 s of a call when the plans the change does not reach
+hold 13,000 to 17,000 scheduled items between them
+([detailed design 7](../detailed-design/07-checks.md), "The open increments a change's radius reaches",
+"What it costs in time", which has every figure).
 
 A failure of the reading fails the call, as a failed read of the walk does: both read the same view, and a
 radius answered without the increments it was asked to name would read as reaching none.
@@ -1362,8 +1366,8 @@ radius answered without the increments it was asked to name would read as reachi
 | the summary, `full`, a page from an `offset`, a reply held to a small `budget_chars` | the same field in each, made from the whole walk and outside the size |
 | a record at the depth the walk was held to, scheduled for an increment whose own record is past it | names the increment |
 | a file at that depth that realizes a scheduled capability the walk did not reach | names the increment |
-| a walk that ends before the depth it was given | the increments whose own record is in the radius, which are all the radius touches; no link is read |
-| a walk with more than 10,000 records at the last depth, and an open increment still not found | the increments whose own record is in the radius, and `links_not_read` |
+| a walk that ends before the depth it was given | the same field as at any greater depth |
+| a walk of any size, with any number of records at the depth it was held to | every open increment a record of it touches, as for a small one; the field holds its three members and no more |
 
 **A worked example.** The design is the one the worked example of `plan_epoch` left: `epoch:first-write` is
 open and holds four steps. Five writes are made first:
@@ -1453,8 +1457,9 @@ reflow2's.
 
 The first seed is a step of `epoch:first-write`. The walk reaches five records: the capability it needs and
 the increment's own record at one link, the other two steps at two, and at three the capability that
-satisfies one of them. With the seed that is six, and nothing among them leads to `epoch:second`. The walk
-ends two links short of the depth it was given, so no record is at the last depth and no link is read.
+satisfies one of them. With the seed that is six. The increment's own record is among them, so it is named
+with no read. `epoch:second`'s is not, so what is scheduled for it is read from its side, and none of that is
+among the six.
 
 The second call gives two seeds, one in each increment. Each increment's own record is one link from its
 seed, so both are named, in order of id, with no link read for the field: every open increment is found by
@@ -1465,8 +1470,8 @@ list: the design holds open increments and this change reaches none of them.
 
 The fourth walk is held to one link. It reaches `req:nothing-is-lost`, which the seed satisfies, and stops
 there: `epoch:first-write` is one link further, as is the capability the requirement needs, and the reply's
-own `truncated_beyond_depth` counts the two. The increment is named all the same: the requirement is at the
-last depth, so its links are read, and it is scheduled for the increment.
+own `truncated_beyond_depth` counts the two. The increment is named all the same: read from its side, the
+requirement is scheduled for it, and the requirement is in the radius.
 
 The fifth call gives a recorded change alone. reflow2 walks it from `cap:record-is-written`, the record it
 CHANGED, and says so in `seeded_by_change`; the six records are that seed and the five the walk reaches from
@@ -1890,7 +1895,7 @@ step was built the same day:
     since step 6 `what_next`'s does (choice 39).
 27. **The field is an object, not a bare list**: `count` and `items`, as a reply gives a list, and
     `records_in_radius`, which says in a number that the field was made from the whole walk. A bare list
-    could not say that, nor say when the links were not read.
+    could not say that.
 28. **It is made from the whole walk and is outside `budget_chars`.** The summary, the whole radius, a page
     and a reply held to a small size hold the same field. Counted in the size, it would take room from
     reflow2's rows, and the reply less the field would no longer be reflow2's on a design with an open
@@ -1902,26 +1907,25 @@ step was built the same day:
 30. **A seed no record holds is no record of the radius.** reflow2 does not refuse it, and neither does
     flo2-core: the reply names it in `unknown_seeds`, and the field is made from the other seeds.
 31. **A reply that holds no walk holds no field**: `arrived: false`, and every refusal.
-32. **Only the records at the last depth are read.** The walk crosses the links the reading follows, and no
-    rule of it stops at one of them, so an open increment that a nearer record touches has its own record in
-    the radius and is found with no read. Only a record at the depth the walk was held to can lead to an
-    increment the walk did not reach. This is the plan's "worked out from the walk already made". The step's
-    first design read every record of the radius, four asks for each; it was changed on 2026-12-16, when the
-    design was read and before anything was built. The answer now rests on the walk's table of links agreeing
-    with the reading's, link type for link type, so a test holds the two equal: on generated designs, at each
-    depth from 0 to 5, the field names exactly the increments the one reading names over the whole radius. A
-    walk changed to stop at one of those links fails that test. The ids the walk counts past its depth
+32. **The field is read from the increments' side.** For each open increment whose own record is not in the
+    radius, the ids that touch it are read from the increment, by the one table of chains a write's reading
+    is driven from, and the increment is named when one of them is a record of the radius. Nothing is asked
+    of the radius's records, and the answer rests on nothing about the walk: not its depth, and not which
+    links it crosses. A test holds this reading and the write's equal on generated designs, id for id and
+    over whole walks at each depth from 0 to 5, with links whose end no record holds among them. The reading
+    built on 2026-12-16 read only the records at the walk's last depth; it had a bound and a dependence, and
+    it was replaced the day after, on the owner's word that a limit a design states is addressed and not
+    accepted (designed 2026-12-16, built 2026-12-17). The ids the walk counts past its depth
     (`truncated_beyond_depth`) are not used in place of the reading: they are reached by any link the walk
     crosses, not by SCHEDULED_FOR alone, and the walk hands back their count and not their ids.
-33. **The reading is held to 10,000 records at the last depth.** Past that the field names the increments
-    whose own record is in the radius and says that the links were not read. The number is the one past
-    which a write's list of changes is not read (choice 11), and it counts the records that would be read,
-    not the radius. Measured on 2026-12-16 on the test machine, on a design of the everyday size with an
-    open increment that nothing reaches: a walk with 1,320 records at the last depth, each read to the end,
-    took 0.33 to 0.36 s with the reading and 0.34 to 0.38 s before it, less than one run differs from the
-    next ([detailed design 7](../detailed-design/07-checks.md), "The open increments a change's radius
-    reaches"). The limit of 5 seconds ([the checks](../checks.md), section 5) is for the hosting box, where
-    this step was not timed.
+33. **The reading has no bound.** A walk of any size is read whole, and no reply says that links were not
+    read: the field holds `count`, `items` and `records_in_radius`, and no fourth member. What the reading
+    costs follows the plans of the open increments the change does not reach, three asks for each scheduled
+    item and two for each record that satisfies one, and not the size of the walk ("What it costs", above,
+    which has what that is in time as measured). The reading built on 2026-12-16 was held to 10,000
+    records at the walk's last depth, and past that it named only the increments whose own record was in the
+    radius and said so in a member `links_not_read`; the bound and the member went the day after with the
+    reading they belonged to, on the same word of the owner (designed 2026-12-16, built 2026-12-17).
 34. **A failure of the reading fails the call**, as a failed read of the walk does. A write's reply stands
     when its increment cannot be read (choice 16) because the write has been made; a read has made nothing,
     and a radius answered without its increments would read as reaching none.
@@ -1978,8 +1982,9 @@ Made on 2026-12-16 in designing the sixth step, what is next in the current incr
     choose; the whole list would let one large increment make a short answer long.
 48. **The reading has no limit of its own.** It reads what is scheduled for the open increments up to and including
     the current one, as the reading after every write does, and the current one whole where a write stops at its
-    first unfinished item. Step 5's limit of 10,000 was on a reading that grows with a walk; this one grows with a
-    plan.
+    first unfinished item. Step 5's limit of 10,000 was on a reading that grew with a walk; that reading was
+    replaced on 2026-12-17 and its limit went with it (choice 33). This one grows with a plan, as the one that
+    replaced it does.
 49. **A failure of the reading fails the call**, as for `increments_reached` (choice 34).
 50. **The tool's description, and `limit`'s, stay reflow2's**, as `propagate_from`'s did (choice 35): the field is
     named here. `limit`'s words speak of the ranked band alone, as they do today while the handler also cuts

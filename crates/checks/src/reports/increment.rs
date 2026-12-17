@@ -27,6 +27,12 @@
 //! event is read with every record the event is drawn CHANGED to, whether this write drew the link or an earlier one
 //! did. A change event sent again with only its rationale commits the event's record alone, and without this it was
 //! read as touching nothing.
+//!
+//! What touches an increment is written once, as a table of four chains of links (`CHAINS`), and read from
+//! either end (2026-12-16): [`touched`] follows the chains forward from records, and `touching` follows them back
+//! from an increment, for the reading of which open increments a walk's radius reaches
+//! (`reports/propagate/increments.rs`). Neither names a link type of its own, so a chain cannot come to be in one
+//! reading and not in the other.
 
 use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 
@@ -35,7 +41,7 @@ use kinds::epoch::plan::order_of_needs;
 use schema::names;
 
 use crate::ChecksError;
-use crate::gaps::common::{out_of, text};
+use crate::gaps::common::{into, out_of, text};
 use crate::reports::arrival::{any_unfinished, unfinished_items};
 use crate::reports::loop_status::open_increments::cut_name;
 
@@ -44,6 +50,27 @@ const PLANNED: &str = "planned";
 
 /// The status an epoch that states none is read with, as everywhere.
 const UNSTATED: &str = "arrived";
+
+/// The chains of links by which a record touches an open increment, beside being the increment's own record. Each
+/// row is one chain: its steps in order from the record to the increment, each step the link types that may be
+/// crossed at it. The record is, as a rule: a scheduled item; a capability that satisfies a scheduled requirement; a
+/// file or a check of a scheduled item; a file or a check of a capability that satisfies a scheduled requirement.
+///
+/// It is the one place the chains are written. [`touched`] crosses each row forward, by the links out of an id, and
+/// [`touching`] crosses each row back, by the links into one.
+static CHAINS: [&[&[&str]]; 4] = [
+    &[&[names::link::SCHEDULED_FOR]],
+    &[&[names::link::SATISFIES], &[names::link::SCHEDULED_FOR]],
+    &[
+        &[names::link::REALIZES, names::link::VERIFIES],
+        &[names::link::SCHEDULED_FOR],
+    ],
+    &[
+        &[names::link::REALIZES, names::link::VERIFIES],
+        &[names::link::SATISFIES],
+        &[names::link::SCHEDULED_FOR],
+    ],
+];
 
 /// One open increment: its id, and its name as `loop_status` shows it where it lists the open increments.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -281,8 +308,8 @@ pub(crate) fn open_records(view: &dyn Reader) -> Result<Vec<Record>, ChecksError
 /// names: each record entry's id and both ends of each link entry. `events` is those of them that are change events:
 /// the id of each ChangeEvent record entry created or changed, and the `from` end of each CHANGED link entry created
 /// or changed. The CHANGED links out of each event are asked once, and each record one ends at is read as one of the
-/// ids. The links out of each id are then read and followed toward the increments, never an increment's whole plan,
-/// and no further once every open increment is touched.
+/// ids. The links out of each id are then read and followed toward the increments along the rows of `CHAINS`,
+/// never an increment's whole plan, and no further once every open increment is touched.
 pub fn touched(
     view: &dyn Reader,
     ids: &BTreeSet<String>,
@@ -296,8 +323,7 @@ pub fn touched(
     let mut toward = Toward {
         view,
         open: open.iter().map(|o| o.epoch_id.as_str()).collect(),
-        scheduled: HashMap::new(),
-        satisfies: HashMap::new(),
+        asked: HashMap::new(),
     };
     // An increment's own record first, which needs no read.
     found.extend(
@@ -329,53 +355,195 @@ pub fn touched(
             break;
         }
         toward.reached_from(id, &mut found)?;
-        for link_type in [names::link::REALIZES, names::link::VERIFIES] {
-            for delivers in out_of(view, id, link_type)? {
-                toward.reached_from(&delivers.to, &mut found)?;
-            }
-        }
     }
     Ok(found)
 }
 
-/// The walk from a written record toward the open increments, each record's links read once.
+/// The walk from a written record toward the open increments, along the rows of [`CHAINS`]: the links out of one id,
+/// of one link type, are asked once in a reading, however many ids lead to it.
 struct Toward<'a> {
     view: &'a dyn Reader,
     open: HashSet<&'a str>,
-    /// The open increments each record read so far is scheduled for.
-    scheduled: HashMap<String, Vec<String>>,
-    /// The records each record read so far satisfies.
-    satisfies: HashMap<String, Vec<String>>,
+    /// The far ends of the links out of each id asked so far, by the id and the link type.
+    asked: HashMap<(String, &'static str), Vec<String>>,
 }
 
 impl Toward<'_> {
-    /// The open increments `id` is scheduled for.
-    fn scheduled_for(&mut self, id: &str) -> Result<&[String], ChecksError> {
-        if !self.scheduled.contains_key(id) {
-            let at: Vec<String> = out_of(self.view, id, names::link::SCHEDULED_FOR)?
-                .into_iter()
-                .map(|l| l.to)
-                .filter(|to| self.open.contains(to.as_str()))
-                .collect();
-            self.scheduled.insert(id.to_string(), at);
+    /// The far ends of the links of one type out of `id`, asked of the view the first time only.
+    fn out(&mut self, id: &str, link_type: &'static str) -> Result<Vec<String>, ChecksError> {
+        let key = (id.to_string(), link_type);
+        if let Some(known) = self.asked.get(&key) {
+            return Ok(known.clone());
         }
-        Ok(self.scheduled.get(id).map_or(&[][..], Vec::as_slice))
+        let ends: Vec<String> = out_of(self.view, id, link_type)?
+            .into_iter()
+            .map(|l| l.to)
+            .collect();
+        self.asked.insert(key, ends.clone());
+        Ok(ends)
     }
 
-    /// The open increments `id` is scheduled for, and those a requirement it satisfies is scheduled for.
+    /// The open increments a row of [`CHAINS`] leads to from `id`: each row's steps crossed in order, and the open
+    /// increments its last step ends at kept.
     fn reached_from(&mut self, id: &str, found: &mut BTreeSet<String>) -> Result<(), ChecksError> {
-        found.extend(self.scheduled_for(id)?.iter().cloned());
-        if !self.satisfies.contains_key(id) {
-            let requirements: Vec<String> = out_of(self.view, id, names::link::SATISFIES)?
-                .into_iter()
-                .map(|l| l.to)
-                .collect();
-            self.satisfies.insert(id.to_string(), requirements);
-        }
-        for requirement in self.satisfies.get(id).cloned().unwrap_or_default() {
-            found.extend(self.scheduled_for(&requirement)?.iter().cloned());
+        for chain in &CHAINS {
+            let mut at = vec![id.to_string()];
+            for step in chain.iter() {
+                let mut next = Vec::new();
+                for from in &at {
+                    for &link_type in step.iter() {
+                        next.extend(self.out(from, link_type)?);
+                    }
+                }
+                at = next;
+            }
+            found.extend(
+                at.into_iter()
+                    .filter(|end| self.open.contains(end.as_str())),
+            );
         }
         Ok(())
+    }
+}
+
+/// The ids that touch the increment `epoch_id` on the design as `view` holds it, read from the increment's side:
+/// the rows of [`CHAINS`] crossed back, by the links into each id. An id is given for an increment exactly when
+/// [`touched`] names the increment for that id; both follow a link by its type and its two ids, whatever its ends
+/// hold, so an id no record holds is given like any other.
+///
+/// They are given one after another, each once, in an order that is the same on every run: the increment's own id
+/// first, with no read; then row by row. Within a row the asks are made in order of the id asked and then in the
+/// order the row's first step names its link types, and the ids one ask finds are given in order of id. It reads as
+/// it is asked for the next id: a caller that needs only whether one of them is in a set stops at the first that
+/// is, and a caller that takes them all holds the whole set. A read that fails is given in the id's place, and
+/// nothing is given after it.
+///
+/// With s ids scheduled for the increment and c ids that satisfy one of those, taken to its end it is at most
+/// 1 + 3s + 2c asks, each made once for one id and one link type.
+pub(crate) fn touching<'a>(view: &'a dyn Reader, epoch_id: &str) -> Touching<'a> {
+    Touching {
+        view,
+        epoch_id: epoch_id.to_string(),
+        own: true,
+        asked: HashMap::new(),
+        given: HashSet::new(),
+        row: 0,
+        to_ask: VecDeque::new(),
+        ready: VecDeque::new(),
+        ended: false,
+    }
+}
+
+/// The ids that touch one increment, given one at a time ([`touching`]).
+pub(crate) struct Touching<'a> {
+    view: &'a dyn Reader,
+    epoch_id: String,
+    /// Whether the increment's own id is still to be given.
+    own: bool,
+    /// The first ends of the links into each id asked so far, in order of id, by the id and the link type.
+    asked: HashMap<(String, &'static str), Vec<String>>,
+    /// The ids given, or found and waiting to be given.
+    given: HashSet<String>,
+    /// The next row of [`CHAINS`] to lay out.
+    row: usize,
+    /// The asks still to make for the row being crossed: an id at the far end of the row's first step, and a link
+    /// type of that step.
+    to_ask: VecDeque<(String, &'static str)>,
+    /// The ids found and not given yet.
+    ready: VecDeque<String>,
+    /// Set when no row is left, or once a read failed.
+    ended: bool,
+}
+
+impl Touching<'_> {
+    /// The first ends of the links of one type into `id`, in order of id, asked of the view the first time only.
+    fn links_into(
+        &mut self,
+        id: &str,
+        link_type: &'static str,
+    ) -> Result<Vec<String>, ChecksError> {
+        let key = (id.to_string(), link_type);
+        if let Some(known) = self.asked.get(&key) {
+            return Ok(known.clone());
+        }
+        let mut ends: Vec<String> = into(self.view, id, link_type)?
+            .into_iter()
+            .map(|l| l.from)
+            .collect();
+        ends.sort();
+        ends.dedup();
+        self.asked.insert(key, ends.clone());
+        Ok(ends)
+    }
+
+    /// Reads on by one step: the next ask of the row being crossed, or, when that row has none left, the laying out
+    /// of the next row. False when no row is left.
+    fn read_on(&mut self) -> Result<bool, ChecksError> {
+        if let Some((id, link_type)) = self.to_ask.pop_front() {
+            for from in self.links_into(&id, link_type)? {
+                if self.given.insert(from.clone()) {
+                    self.ready.push_back(from);
+                }
+            }
+            return Ok(true);
+        }
+        let Some(chain) = CHAINS.get(self.row) else {
+            return Ok(false);
+        };
+        self.row += 1;
+        let Some((first, later)) = chain.split_first() else {
+            return Ok(true);
+        };
+        // The row is crossed from its last step to its first. Every step but the first is crossed here, whole: what
+        // it asks an earlier row has asked already, for the rows as they are, and is answered from what is kept.
+        let mut at = BTreeSet::from([self.epoch_id.clone()]);
+        for step in later.iter().rev() {
+            let mut next = BTreeSet::new();
+            for id in &at {
+                for &link_type in step.iter() {
+                    next.extend(self.links_into(id, link_type)?);
+                }
+            }
+            at = next;
+        }
+        // The first step is the one whose far ends are given, and it is crossed one ask at a time.
+        for id in at {
+            for &link_type in first.iter() {
+                self.to_ask.push_back((id.clone(), link_type));
+            }
+        }
+        Ok(true)
+    }
+}
+
+impl Iterator for Touching<'_> {
+    type Item = Result<String, ChecksError>;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.ended {
+            return None;
+        }
+        if self.own {
+            self.own = false;
+            self.given.insert(self.epoch_id.clone());
+            return Some(Ok(self.epoch_id.clone()));
+        }
+        loop {
+            if let Some(id) = self.ready.pop_front() {
+                return Some(Ok(id));
+            }
+            match self.read_on() {
+                Ok(true) => {}
+                Ok(false) => {
+                    self.ended = true;
+                    return None;
+                }
+                Err(failure) => {
+                    self.ended = true;
+                    return Some(Err(failure));
+                }
+            }
+        }
     }
 }
 
@@ -500,8 +668,8 @@ fn placed(standings: &[Standing], reaches: &[HashSet<usize>]) -> Vec<usize> {
 
 #[cfg(test)]
 mod tests {
-    use graph::Properties;
     use graph::stand_in::StandInReader;
+    use graph::{Properties, ReadKind};
     use kinds::typed_links::schedule::live_plan;
 
     use super::*;
@@ -745,5 +913,350 @@ mod tests {
         let line = the_line(&standings, &[(0, 1), (1, 0), (2, 2), (3, 0)]);
         assert_eq!(line.len(), 4);
         assert_eq!(line.iter().collect::<HashSet<_>>().len(), 4);
+    }
+
+    // =============================================================================================================
+    // The table of chains, read from either end
+    // =============================================================================================================
+
+    /// Numbers that look random and are the same on every run: a generator of 64 bits (xorshift), from a seed.
+    struct Numbers(u64);
+
+    impl Numbers {
+        fn next(&mut self) -> u64 {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            self.0
+        }
+
+        fn below(&mut self, n: usize) -> usize {
+            usize::try_from(self.next() % n as u64).unwrap()
+        }
+    }
+
+    fn planned(design: StandInReader, id: &str) -> StandInReader {
+        design.with_record(
+            names::record::DESIGN_EPOCH,
+            id,
+            graph::props! {"name" => id, "status" => PLANNED},
+        )
+    }
+
+    /// Every id `touching` gives for an increment, taken to the end.
+    fn all_touching(design: &StandInReader, epoch_id: &str) -> BTreeSet<String> {
+        touching(design, epoch_id)
+            .collect::<Result<_, _>>()
+            .unwrap()
+    }
+
+    /// The link types drawn between any two ids of a generated design, beside SCHEDULED_FOR. The three the chains
+    /// cross are each given twice, so that they are drawn more often; the rest are links no chain crosses.
+    const BETWEEN: [&str; 9] = [
+        names::link::SATISFIES,
+        names::link::SATISFIES,
+        names::link::REALIZES,
+        names::link::REALIZES,
+        names::link::VERIFIES,
+        names::link::VERIFIES,
+        names::link::DEPENDS_ON,
+        names::link::CHANGED,
+        names::link::CONTAINS,
+    ];
+
+    /// A design made from `numbers`; the same design less every link with an end no record holds; every id either
+    /// names, the ids no record holds among them; and how many links have such an end. One end in six is an id no
+    /// record holds: the first end of a link, its second, and so the middle of a chain.
+    fn generated(numbers: &mut Numbers) -> (StandInReader, StandInReader, Vec<String>, usize) {
+        let (mut design, mut clean) = (StandInReader::new(), StandInReader::new());
+        let mut scheduled_for: Vec<String> = Vec::new();
+        for n in 0..2 + numbers.below(3) {
+            let id = format!("epoch:open-{n}");
+            design = planned(design, &id);
+            clean = planned(clean, &id);
+            scheduled_for.push(id);
+        }
+        for (record_type, id) in [
+            (names::record::DESIGN_EPOCH, "epoch:arrived"),
+            (names::record::RELEASE, "rel:one"),
+        ] {
+            let properties = graph::props! {"name" => id, "status" => "arrived"};
+            design = design.with_record(record_type, id, properties.clone());
+            clean = clean.with_record(record_type, id, properties);
+            scheduled_for.push(id.to_string());
+        }
+        let mut held: Vec<String> = Vec::new();
+        for n in 0..16 + numbers.below(16) {
+            let record_type = [
+                names::record::REQUIREMENT,
+                names::record::CAPABILITY,
+                names::record::ARTIFACT,
+                names::record::VERIFICATION,
+                names::record::QUESTION,
+            ][numbers.below(5)];
+            let id = format!("rec:{n}");
+            design = design.with_record(record_type, &id, graph::props! {"name" => id.as_str()});
+            clean = clean.with_record(record_type, &id, graph::props! {"name" => id.as_str()});
+            held.push(id);
+        }
+        let nobody: Vec<String> = (0..6).map(|n| format!("nobody:{n}")).collect();
+        // One end of a link, and whether a record holds it.
+        let end = |numbers: &mut Numbers| -> (String, bool) {
+            if numbers.below(6) == 0 {
+                (nobody[numbers.below(nobody.len())].clone(), false)
+            } else {
+                (held[numbers.below(held.len())].clone(), true)
+            }
+        };
+        let mut missing = 0;
+        for _ in 0..2 * held.len() {
+            let (from, from_held) = end(numbers);
+            let (link_type, to, to_held) = if numbers.below(4) == 0 {
+                if numbers.below(8) == 0 {
+                    (
+                        names::link::SCHEDULED_FOR,
+                        nobody[numbers.below(nobody.len())].clone(),
+                        false,
+                    )
+                } else {
+                    (
+                        names::link::SCHEDULED_FOR,
+                        scheduled_for[numbers.below(scheduled_for.len())].clone(),
+                        true,
+                    )
+                }
+            } else {
+                let (to, to_held) = end(numbers);
+                (BETWEEN[numbers.below(BETWEEN.len())], to, to_held)
+            };
+            if from == to {
+                continue;
+            }
+            design = design.with_link(link_type, &from, &to, Properties::new());
+            if from_held && to_held {
+                clean = clean.with_link(link_type, &from, &to, Properties::new());
+            } else {
+                missing += 1;
+            }
+        }
+        let ids = held
+            .into_iter()
+            .chain(scheduled_for)
+            .chain(nobody)
+            .collect();
+        (design, clean, ids, missing)
+    }
+
+    /// Forward equals back, id for id: the ids `touching` gives for an increment are exactly the ids for which
+    /// `touched`, asked of that one id, names the increment. It is asked of every id the design names, the ids no
+    /// record holds among them, on designs whose links have such ids at either end. So neither reading leans on a
+    /// link ending at records, and a chain cannot be in one reading and not in the other.
+    #[test]
+    fn an_id_is_given_for_an_increment_exactly_when_touched_names_the_increment_for_it() {
+        let mut numbers = Numbers(0x2026_1216_0006_0001);
+        let (mut missing_ends, mut named_through_one, mut given) = (0, 0, 0);
+        for made in 0..240 {
+            let (design, clean, ids, missing) = generated(&mut numbers);
+            missing_ends += missing;
+            let open: Vec<Open> = open_records(&design).unwrap().iter().map(as_open).collect();
+            assert!(open.len() >= 2, "design {made}");
+            let alone = |design: &StandInReader, id: &String| {
+                touched(
+                    design,
+                    &BTreeSet::from([id.clone()]),
+                    &BTreeSet::new(),
+                    &open,
+                )
+                .unwrap()
+            };
+            for increment in &open {
+                let back = all_touching(&design, &increment.epoch_id);
+                let forward: BTreeSet<String> = ids
+                    .iter()
+                    .filter(|id| alone(&design, id).contains(&increment.epoch_id))
+                    .cloned()
+                    .collect();
+                assert_eq!(
+                    back, forward,
+                    "design {made}, {}: the ids read back from the increment (left) and the ids `touched` names \
+                     it for (right)",
+                    increment.epoch_id
+                );
+                given += back.len();
+            }
+            // The ids for which a link with an end no record holds changes what is named.
+            named_through_one += ids
+                .iter()
+                .filter(|id| alone(&design, id) != alone(&clean, id))
+                .count();
+        }
+        // The designs are of the kind that tells: many links have an end no record holds, and many ids touch an
+        // increment only through one.
+        println!(
+            "  links with an end no record holds: {missing_ends}; ids named through one: {named_through_one}; \
+             ids given: {given}"
+        );
+        assert!(missing_ends > 1_000, "{missing_ends}");
+        assert!(named_through_one > 50, "{named_through_one}");
+        assert!(given > 2_000, "{given}");
+    }
+
+    /// Every choice of one link type at each step of a row.
+    fn choices(chain: &[&[&'static str]]) -> Vec<Vec<&'static str>> {
+        let mut made: Vec<Vec<&'static str>> = vec![Vec::new()];
+        for step in chain {
+            made = made
+                .iter()
+                .flat_map(|so_far| {
+                    step.iter().map(move |link_type| {
+                        let mut longer = so_far.clone();
+                        longer.push(*link_type);
+                        longer
+                    })
+                })
+                .collect();
+        }
+        made
+    }
+
+    /// Each row of the table is read both ways. The designs are made from the table, a chain of records for each
+    /// row and each choice of link type at each of its steps: the record at its start touches the increment by
+    /// both readings, and with any one link of the chain taken away, by neither.
+    #[test]
+    fn each_row_of_the_table_is_read_from_both_its_ends() {
+        let mut chains = 0;
+        for chain in &CHAINS {
+            for choice in choices(chain) {
+                let ids: Vec<String> = (0..choice.len())
+                    .map(|n| format!("rec:{n}"))
+                    .chain(["epoch:one".to_string()])
+                    .collect();
+                for without in std::iter::once(None).chain((0..choice.len()).map(Some)) {
+                    let mut design = planned(StandInReader::new(), "epoch:one");
+                    for id in &ids[..choice.len()] {
+                        design = design.with_record(
+                            names::record::REQUIREMENT,
+                            id,
+                            graph::props! {"name" => id.as_str()},
+                        );
+                    }
+                    for (at, link_type) in choice.iter().enumerate() {
+                        if without != Some(at) {
+                            design = design.with_link(
+                                link_type,
+                                &ids[at],
+                                &ids[at + 1],
+                                Properties::new(),
+                            );
+                        }
+                    }
+                    let open: Vec<Open> =
+                        open_records(&design).unwrap().iter().map(as_open).collect();
+                    let forward = touched(
+                        &design,
+                        &BTreeSet::from([ids[0].clone()]),
+                        &BTreeSet::new(),
+                        &open,
+                    )
+                    .unwrap();
+                    let back = all_touching(&design, "epoch:one");
+                    assert_eq!(
+                        forward.contains("epoch:one"),
+                        without.is_none(),
+                        "{choice:?} without link {without:?}, forward"
+                    );
+                    assert_eq!(
+                        back.contains(&ids[0]),
+                        without.is_none(),
+                        "{choice:?} without link {without:?}, back"
+                    );
+                }
+                chains += 1;
+            }
+        }
+        // One chain for each choice: SCHEDULED_FOR alone; SATISFIES; REALIZES or VERIFIES; and each of those two
+        // before SATISFIES.
+        assert_eq!(chains, 1 + 1 + 2 + 2);
+    }
+
+    /// An increment's plan: two scheduled items, a capability that satisfies one of them, and the files and the
+    /// check of what delivers. The links are given in an order unlike that of the ids.
+    fn one_plan() -> StandInReader {
+        let mut design = planned(StandInReader::new(), "epoch:now");
+        for (link_type, from, to) in [
+            (names::link::VERIFIES, "ver:keeps", "cap:keeps"),
+            (names::link::SCHEDULED_FOR, "req:kept", "epoch:now"),
+            (names::link::REALIZES, "art:stores", "cap:stores"),
+            (names::link::REALIZES, "art:keeps", "cap:keeps"),
+            (names::link::SATISFIES, "cap:keeps", "req:kept"),
+            (names::link::SCHEDULED_FOR, "cap:stores", "epoch:now"),
+        ] {
+            design = design.with_link(link_type, from, to, Properties::new());
+        }
+        design
+    }
+
+    /// The ids are given in one order, the same on every run: the increment's own id, then row by row, and within
+    /// a row by the id asked, the link type and the id found. And the reading reads as it is asked for the next
+    /// id: the increment's own id costs nothing, the items scheduled for it one ask, and the whole plan
+    /// 1 + 3s + 2c.
+    #[test]
+    fn the_ids_are_given_in_one_order_and_read_only_as_far_as_they_are_taken() {
+        let design = one_plan();
+        let asks = |taken: usize| -> (Vec<String>, u64, u64) {
+            let (all, into) = (
+                design.counter().total(),
+                design.counter().get(ReadKind::LinksIn),
+            );
+            let given: Vec<String> = touching(&design, "epoch:now")
+                .take(taken)
+                .collect::<Result<_, _>>()
+                .unwrap();
+            (
+                given,
+                design.counter().total() - all,
+                design.counter().get(ReadKind::LinksIn) - into,
+            )
+        };
+        let (whole, all, into) = asks(usize::MAX);
+        assert_eq!(
+            whole,
+            [
+                "epoch:now",
+                "cap:stores",
+                "req:kept",
+                "cap:keeps",
+                "art:stores",
+                "art:keeps",
+                "ver:keeps"
+            ]
+        );
+        // Two scheduled items and one capability that satisfies one: 1 + 3 * 2 + 2 * 1, every one for links in.
+        assert_eq!((all, into), (9, 9));
+        assert_eq!(asks(1), (vec!["epoch:now".to_string()], 0, 0));
+        let (items, all, _) = asks(3);
+        assert_eq!(items, ["epoch:now", "cap:stores", "req:kept"]);
+        assert_eq!(all, 1);
+        // As far as the capability: the one ask, and SATISFIES into each of the two items.
+        let (as_far, all, _) = asks(4);
+        assert_eq!(as_far.last().map(String::as_str), Some("cap:keeps"));
+        assert_eq!(all, 3);
+    }
+
+    /// A read that fails is given in the id's place, and nothing is given after it.
+    #[test]
+    fn a_read_that_fails_ends_the_ids() {
+        let design = one_plan().failing(
+            ReadKind::LinksIn,
+            Some(names::link::SATISFIES),
+            "the disk is gone",
+        );
+        let given: Vec<Result<String, ChecksError>> = touching(&design, "epoch:now").collect();
+        assert_eq!(given.len(), 4, "{given:?}");
+        assert!(given[..3].iter().all(Result::is_ok), "{given:?}");
+        assert!(
+            matches!(given[3], Err(ChecksError::Storage(_))),
+            "{given:?}"
+        );
     }
 }

@@ -8,8 +8,8 @@
 //! differ; that the reply with the field taken off is the reply the same design gives with no open increment, for
 //! the summary, the whole radius, a page of it and replies held to small sizes, and that each of those holds the
 //! same field; and what holds no field. `reflow2_propagate.rs` holds that every reply reflow2 gave is still
-//! answered as reflow2 answered it. The reading itself, the last depth and what it reads, is held on stand-ins in
-//! `crates/checks/tests/the_increments_a_radius_reaches.rs`.
+//! answered as reflow2 answered it. The reading itself, made from the increments' side, and what it reads are held
+//! on stand-ins in `crates/checks/tests/the_increments_a_radius_reaches.rs`.
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -412,7 +412,17 @@ fn the_reply_less_the_field_is_the_reply_of_the_same_design_with_no_open_increme
     for call in &calls {
         let with = reply(&open, call.clone());
         let without = reply(&arrived, call.clone());
-        assert!(with[FIELD].is_object(), "{call}: {with}");
+        // The field holds its three members and no other, whatever the call and the size its reply is held to.
+        let members: Vec<&String> = with[FIELD]
+            .as_object()
+            .unwrap_or_else(|| panic!("{call}: {with}"))
+            .keys()
+            .collect();
+        assert_eq!(
+            members,
+            ["count", "items", "records_in_radius"],
+            "{call}: {with}"
+        );
         assert!(
             without.get(FIELD).is_none(),
             "{call}: no open increment, and the reply holds the field"
@@ -549,7 +559,7 @@ fn a_change_carried_on_from_another_design_names_the_increments_it_reaches() {
 }
 
 // =================================================================================================================
-// The last depth
+// The depth a walk was held to: an increment is named though the walk stopped short of its record
 // =================================================================================================================
 
 #[test]

@@ -57,21 +57,8 @@ const TOOL: &str = "propagate_from";
 /// The field flo2-core adds to the reply: the open increments the walk's radius reaches.
 const INCREMENTS_REACHED: &str = "increments_reached";
 
-// The sentence below says the number in words a reader is shown; it is `graph`'s, and `checks` goes by it.
-const _: () = assert!(graph::LIST_LIMIT == 10_000);
-
-/// What `links_not_read` says when the walk holds more records at the last depth than the reading follows the
-/// links of. It names no tool.
-fn links_not_read(at_the_last_depth: usize) -> String {
-    format!(
-        "The walk holds {at_the_last_depth} records at the depth it was held to, more than the 10,000 whose \
-         links this reading follows, so only the open increments whose own record is in the radius are named. To \
-         have them read, walk from fewer seeds or to another depth with `max_depth`."
-    )
-}
-
 /// The field as a client is shown it: how many open increments the radius reaches, each named as a recorded
-/// change's list names one, how many records the radius holds, and the sentence when the links were not read.
+/// change's list names one, and how many records the radius holds. It holds these three members and no other.
 fn increments_field(reached: &IncrementsReached) -> Value {
     let mut field = Map::new();
     field.insert("count".into(), reached.reached.len().into());
@@ -84,12 +71,6 @@ fn increments_field(reached: &IncrementsReached) -> Value {
             .collect(),
     );
     field.insert("records_in_radius".into(), reached.records_in_radius.into());
-    if let Some(at_the_last_depth) = reached.links_not_read {
-        field.insert(
-            "links_not_read".into(),
-            links_not_read(at_the_last_depth).into(),
-        );
-    }
     Value::Object(field)
 }
 
@@ -396,22 +377,6 @@ mod tests {
 
     use super::*;
 
-    /// The sentence the interface gives for `links_not_read`, with its `{n}`.
-    fn the_interfaces_sentence() -> String {
-        let path = concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../../docs/interfaces/10-the-tools-as-a-client-sees-them.md"
-        );
-        let document = std::fs::read_to_string(path).expect("interface 10");
-        let heading = "\n### `propagate_from`: the reply field `increments_reached`\n";
-        let part = &document[document.find(heading).expect("the field's part")..];
-        part.split("```text\n")
-            .nth(1)
-            .and_then(|rest| rest.split("\n```").next())
-            .expect("the part gives the sentence")
-            .to_string()
-    }
-
     fn one() -> Open {
         Open {
             epoch_id: "epoch:one".into(),
@@ -421,31 +386,10 @@ mod tests {
     }
 
     #[test]
-    fn the_field_says_that_the_links_were_not_read_in_the_words_of_the_interface() {
-        let sentence = the_interfaces_sentence().replace("{n}", "10001");
-        assert_eq!(links_not_read(10_001), sentence);
-        assert!(!sentence.contains('{'), "{sentence}");
-        let field = increments_field(&IncrementsReached {
-            reached: vec![one()],
-            records_in_radius: 10_003,
-            links_not_read: Some(10_001),
-        });
-        assert_eq!(
-            field,
-            json!({"count": 1,
-                   "items": [{"epoch_id": "epoch:one", "name": "The first increment"}],
-                   "records_in_radius": 10_003,
-                   "links_not_read": sentence})
-        );
-    }
-
-    #[test]
-    fn the_field_holds_three_members_when_the_links_were_read_and_an_empty_list_when_none_is_reached()
-     {
+    fn the_field_holds_three_members_and_an_empty_list_when_none_is_reached() {
         let field = increments_field(&IncrementsReached {
             reached: Vec::new(),
             records_in_radius: 1,
-            links_not_read: None,
         });
         assert_eq!(
             field,
@@ -455,12 +399,19 @@ mod tests {
             name_cut: true,
             ..one()
         };
+        // A radius of any size holds the same three members: no fourth says that something was not read.
         let field = increments_field(&IncrementsReached {
             reached: vec![one(), cut],
-            records_in_radius: 7,
-            links_not_read: None,
+            records_in_radius: 10_003,
         });
+        let members: Vec<&String> = field.as_object().expect("an object").keys().collect();
+        assert_eq!(members, ["count", "items", "records_in_radius"]);
         assert_eq!(field["count"], json!(2));
+        assert_eq!(field["records_in_radius"], json!(10_003));
+        assert_eq!(
+            field["items"][0],
+            json!({"epoch_id": "epoch:one", "name": "The first increment"})
+        );
         assert_eq!(field["items"][1]["name_cut"], json!(true));
         assert!(field["items"][0].get("name_cut").is_none());
     }

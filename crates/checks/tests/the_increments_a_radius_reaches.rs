@@ -2,13 +2,14 @@
 //! of `propagate_from`'s reply (interface 6, section 3; interface 10, section 11; detailed design 7, "The open
 //! increments a change's radius reaches").
 //!
-//! The reading is worked out from the walk already made: an increment whose own record is in the radius is found
-//! with no read, and only the records at the depth the walk was held to are read by the one reading of what touches
-//! an increment. That rests on the walk's table of links, so the last test here holds it: on generated designs, at
-//! each depth from 0 to the default, it names exactly the increments the one reading names when it is asked of every
-//! record of the radius.
+//! The reading is made from the increments' side: for each open increment the ids that touch it are read from the
+//! increment, by the table of chains a write's reading (`touched`) is driven from, until one of them is an id of the
+//! radius. Nothing is asked of the radius's records. The tests here hold that it names exactly what `touched` names:
+//! for any ids, the ids no record holds among them, and over whole walks at each depth from 0 to the default, on
+//! generated designs whose links have ends no record holds.
 //!
-//! The stand-in counts each ask, so what the reading reads is held ask by ask.
+//! The stand-in counts each ask, so what the reading reads is held ask by ask: the plans of the open increments
+//! whose own record the radius does not hold, and nothing of the radius.
 
 use std::collections::BTreeSet;
 
@@ -62,16 +63,23 @@ fn reaches(design: &StandInReader, seeds: &[&str], depth: usize) -> Vec<String> 
         .collect()
 }
 
-/// What the reading asked of the design: every ask, and those of them for a record's links out.
+/// What the reading asked of the design: every ask, and those of them for the links into an id. It asks for the
+/// links out of none: nothing is asked of a record of the radius.
 fn asks_of(design: &StandInReader, radius: &BlastRadius) -> (u64, u64) {
-    let (all, out) = (
+    let (all, into, out) = (
         design.counter().total(),
+        design.counter().get(ReadKind::LinksIn),
         design.counter().get(ReadKind::LinksOut),
     );
     increments_reached(design, radius).unwrap();
+    assert_eq!(
+        design.counter().get(ReadKind::LinksOut),
+        out,
+        "the reading asked for the links out of a record"
+    );
     (
         design.counter().total() - all,
-        design.counter().get(ReadKind::LinksOut) - out,
+        design.counter().get(ReadKind::LinksIn) - into,
     )
 }
 
@@ -236,12 +244,11 @@ fn the_radius_is_counted_whole_each_record_once() {
         let field = increments_reached(&design, &radius).unwrap().unwrap();
         assert_eq!(field.records_in_radius, records, "{seeds:?} to {depth}");
         assert_eq!(field.records_in_radius, known + radius.impacted.len());
-        assert_eq!(field.links_not_read, None);
     }
 }
 
 // =================================================================================================================
-// The last depth
+// The depth a walk was held to
 // =================================================================================================================
 
 #[test]
@@ -278,30 +285,39 @@ fn a_file_at_the_last_depth_that_realizes_a_scheduled_function_names_its_increme
     assert_eq!(reaches(&design, &["art:far"], 1), ["epoch:next"]);
 }
 
+// =================================================================================================================
+// What is read
+// =================================================================================================================
+
 #[test]
-fn only_the_records_at_the_last_depth_are_read_and_only_while_an_increment_is_to_be_found() {
+fn the_plans_of_the_increments_still_to_find_are_read_and_no_record_of_the_radius() {
     let design = built();
-    // Two links down the chain: the one record at the last depth is read, its links of four types, and the two
-    // records nearer than it are not. The ask of the index for the open increments is the fifth.
+    // What each plan costs, read to its end: `epoch:next` holds three scheduled items and nothing satisfies one,
+    // 1 + 3 * 3; `epoch:now` holds two and one capability satisfies one of them, 1 + 3 * 2 + 2 * 1. The ask of the
+    // index for the open increments is one more, on every call.
+    let (next, now) = (10, 9);
+    // Two links down the chain, to the requirement scheduled for `epoch:next`: one ask finds it there. Nothing of
+    // the radius touches `epoch:now`, whose plan is read to its end.
     let radius = walked(&design, &["req:far-1"], 2);
-    assert_eq!(asks_of(&design, &radius), (5, 4));
-    // One link down: the one record at the last depth, which touches nothing.
+    assert_eq!(asks_of(&design, &radius), (1 + 1 + now, 1 + now));
+    // One link down: the radius touches neither, and both plans are read to the end.
     let radius = walked(&design, &["req:far-1"], 1);
-    assert_eq!(asks_of(&design, &radius), (5, 4));
-    // No link walked: the seeds are the last depth. The file's four, two for its capability, and one for the
-    // requirement that capability satisfies.
+    assert_eq!(asks_of(&design, &radius), (1 + next + now, next + now));
+    // A file as the one seed, no link walked. `epoch:next`'s plan to its end; `epoch:now`'s as far as the file:
+    // the ask for its items, SATISFIES into each of the two, REALIZES and VERIFIES into each of the two, and
+    // REALIZES into the capability, where the file is.
     let radius = walked(&design, &["art:keeps"], 0);
-    assert_eq!(asks_of(&design, &radius), (8, 7));
-    // A walk that ends before the depth it was given has no record at the last depth: the ask of the index is all,
-    // though one open increment is not found.
+    assert_eq!(asks_of(&design, &radius), (1 + next + 8, next + 8));
+    // A walk that ends before the depth it was given, and holds `epoch:now`'s own record: that increment costs
+    // nothing, and the plan of the one not reached is read all the same.
     let radius = walked(&design, &["req:kept"], DEFAULT_DEPTH);
     assert!(radius.impacted.iter().all(|n| n.distance < DEFAULT_DEPTH));
     assert_eq!(
         reaches(&design, &["req:kept"], DEFAULT_DEPTH),
         ["epoch:now"]
     );
-    assert_eq!(asks_of(&design, &radius), (1, 0));
-    // Every open increment found by its own record: nothing is read, whatever is at the last depth.
+    assert_eq!(asks_of(&design, &radius), (1 + next, next));
+    // Every open increment found by its own record: nothing is read, whatever else the radius holds.
     let radius = walked(&design, &["epoch:next", "epoch:now"], 0);
     assert_eq!(asks_of(&design, &radius), (1, 0));
     let radius = walked(&design, &["req:kept", "q:which"], 1);
@@ -309,12 +325,11 @@ fn only_the_records_at_the_last_depth_are_read_and_only_while_an_increment_is_to
         assert!(radius.impacted.iter().any(|n| n.node_id == own), "{own}");
     }
     assert_eq!(asks_of(&design, &radius), (1, 0));
-    // One found by its own record and one not: the records at the last depth are read for the one still to find.
+    // One found by its own record and one not: the plan of the one still to find, and nothing for the other.
     let radius = walked(&design, &["req:kept"], 1);
     let ids: BTreeSet<&str> = radius.impacted.iter().map(|n| n.node_id.as_str()).collect();
     assert_eq!(ids, BTreeSet::from(["cap:keeps", "epoch:now"]));
-    // The capability's four and one for the requirement it satisfies; the increment's own four.
-    assert_eq!(asks_of(&design, &radius), (1 + 5 + 4, 9));
+    assert_eq!(asks_of(&design, &radius), (1 + next, next));
 }
 
 /// A walk's answer made by hand: these seeds, and these records reached, each at a distance.
@@ -347,8 +362,17 @@ fn radius_of(seeds: &[&str], reached: &[(String, usize)], max_depth: usize) -> B
 }
 
 #[test]
-fn more_records_at_the_last_depth_than_the_limit_are_not_read_and_the_answer_says_so() {
+fn a_radius_of_any_size_is_read_whole_and_costs_what_a_small_one_costs() {
     let design = built();
+    let named = |radius: &BlastRadius| -> Vec<String> {
+        increments_reached(&design, radius)
+            .unwrap()
+            .unwrap()
+            .reached
+            .into_iter()
+            .map(|o| o.epoch_id)
+            .collect()
+    };
     let many = |n: usize| -> Vec<(String, usize)> {
         let mut reached: Vec<(String, usize)> =
             (0..n - 1).map(|i| (format!("req:row-{i:05}"), 2)).collect();
@@ -357,41 +381,108 @@ fn more_records_at_the_last_depth_than_the_limit_are_not_read_and_the_answer_say
         reached.push(("epoch:now".to_string(), 1));
         reached
     };
-    // At the limit the links are read, and the scheduled record names its increment.
-    let radius = radius_of(&["req:nothing"], &many(graph::LIST_LIMIT), 2);
-    let field = increments_reached(&design, &radius).unwrap().unwrap();
-    assert_eq!(field.links_not_read, None);
-    assert_eq!(field.records_in_radius, graph::LIST_LIMIT + 2);
-    let named: Vec<&str> = field.reached.iter().map(|o| o.epoch_id.as_str()).collect();
-    assert_eq!(named, ["epoch:next", "epoch:now"]);
-    // One past it they are not: the increment whose own record is in the radius is named, the other is not, the
-    // answer says how many records were at the last depth, and nothing but the index was asked.
-    let radius = radius_of(&["req:nothing"], &many(graph::LIST_LIMIT + 1), 2);
-    let field = increments_reached(&design, &radius).unwrap().unwrap();
-    assert_eq!(field.links_not_read, Some(graph::LIST_LIMIT + 1));
-    assert_eq!(field.records_in_radius, graph::LIST_LIMIT + 3);
-    let named: Vec<&str> = field.reached.iter().map(|o| o.epoch_id.as_str()).collect();
-    assert_eq!(named, ["epoch:now"]);
-    assert_eq!(asks_of(&design, &radius), (1, 0));
-    // The limit counts the records at the last depth, not the radius: as many again nearer than that are not
-    // counted, and with every open increment found by its own record the limit is never met.
+    // 10,000 records at the depth the walk was held to, and 10,001: the size at which the reading this one
+    // replaces stopped reading. Both name both increments, and each costs two asks, as the same radius does
+    // without its rows: the index, and the one that finds the scheduled record for `epoch:next`.
+    for at_the_depth in [graph::LIST_LIMIT, graph::LIST_LIMIT + 1] {
+        let radius = radius_of(&["req:nothing"], &many(at_the_depth), 2);
+        let field = increments_reached(&design, &radius).unwrap().unwrap();
+        assert_eq!(field.records_in_radius, at_the_depth + 2);
+        assert_eq!(
+            named(&radius),
+            ["epoch:next", "epoch:now"],
+            "{at_the_depth}"
+        );
+        assert_eq!(asks_of(&design, &radius), (2, 1), "{at_the_depth}");
+    }
+    let small = radius_of(
+        &["req:nothing"],
+        &[("req:far-3".to_string(), 2), ("epoch:now".to_string(), 1)],
+        2,
+    );
+    assert_eq!(named(&small), ["epoch:next", "epoch:now"]);
+    assert_eq!(asks_of(&design, &small), (2, 1));
+    // As many again nearer than the depth, and no increment's own record: `epoch:next` by the one ask, and
+    // `epoch:now`'s plan to its end, 9, as for the same radius of two records.
     let mut nearer: Vec<(String, usize)> = (0..graph::LIST_LIMIT + 1)
         .map(|i| (format!("req:row-{i:05}"), 1))
         .collect();
     nearer.push(("req:far-3".to_string(), 2));
-    let field = increments_reached(&design, &radius_of(&["req:nothing"], &nearer, 2))
-        .unwrap()
-        .unwrap();
-    assert_eq!(field.links_not_read, None);
-    let named: Vec<&str> = field.reached.iter().map(|o| o.epoch_id.as_str()).collect();
-    assert_eq!(named, ["epoch:next"]);
+    let radius = radius_of(&["req:nothing"], &nearer, 2);
+    assert_eq!(named(&radius), ["epoch:next"]);
+    assert_eq!(asks_of(&design, &radius), (1 + 1 + 9, 1 + 9));
+    // With every open increment's own record in it, the index alone.
     let mut found = many(graph::LIST_LIMIT + 1);
     found.push(("epoch:next".to_string(), 1));
-    let field = increments_reached(&design, &radius_of(&["req:nothing"], &found, 2))
-        .unwrap()
-        .unwrap();
-    assert_eq!(field.links_not_read, None);
-    assert_eq!(field.reached.len(), 2);
+    let radius = radius_of(&["req:nothing"], &found, 2);
+    assert_eq!(named(&radius), ["epoch:next", "epoch:now"]);
+    assert_eq!(asks_of(&design, &radius), (1, 0));
+}
+
+/// The asks, counted, for the cases the cost is said in (detailed design 7, "What it reads"): with s ids scheduled
+/// for an increment and c ids that satisfy one of those, an increment the radius does not reach costs 1 + 3s + 2c,
+/// one it reaches by a scheduled record costs 1, and one whose own record is in the radius costs nothing.
+#[test]
+fn the_asks_are_the_plans_of_the_increments_not_reached_whatever_the_radius_holds() {
+    // The shape of the timing design's two: an increment with one scheduled requirement that `c` capabilities
+    // satisfy, beside one that nothing is scheduled for.
+    for c in [0, 1, 3] {
+        let mut design = epoch(StandInReader::new(), "epoch:holds-one", Some("planned"));
+        design = epoch(design, "epoch:holds-none", Some("planned"));
+        design = with(design, record::REQUIREMENT, "req:one");
+        design = with(design, record::REQUIREMENT, "req:apart");
+        design = linked(design, link::SCHEDULED_FOR, "req:one", "epoch:holds-one");
+        for n in 0..c {
+            let id = format!("cap:{n}");
+            design = with(design, record::CAPABILITY, &id);
+            design = linked(design, link::SATISFIES, &id, "req:one");
+        }
+        // The first one's own record in the radius: the index, and one ask that finds nothing for the other.
+        let radius = radius_of(&["epoch:holds-one"], &[], 0);
+        assert_eq!(asks_of(&design, &radius), (2, 1), "{c}");
+        // Its requirement and not its record: one ask finds the requirement.
+        let radius = radius_of(&["req:one"], &[], 0);
+        assert_eq!(asks_of(&design, &radius), (3, 2), "{c}");
+        // Neither: its plan to the end, 1 + 3 * 1 + 2c.
+        let radius = radius_of(&["req:apart"], &[], 0);
+        assert_eq!(asks_of(&design, &radius), (6 + 2 * c, 5 + 2 * c), "{c}");
+        let field = increments_reached(&design, &radius).unwrap().unwrap();
+        assert!(field.reached.is_empty(), "{c}: {field:?}");
+    }
+    // Five open increments of 40 scheduled requirements each and a radius that reaches none: 121 asks for each
+    // when nothing satisfies a requirement, and 201 when one capability satisfies each. The same for a radius of
+    // one record and for one of 10,000.
+    for (satisfied, each) in [(false, 121), (true, 201)] {
+        let mut design = with(StandInReader::new(), record::REQUIREMENT, "req:apart");
+        for e in 0..5 {
+            let increment = format!("epoch:{e}");
+            design = epoch(design, &increment, Some("planned"));
+            for n in 0..40 {
+                let item = format!("req:{e}-{n:02}");
+                design = with(design, record::REQUIREMENT, &item);
+                design = linked(design, link::SCHEDULED_FOR, &item, &increment);
+                if satisfied {
+                    let by = format!("cap:{e}-{n:02}");
+                    design = with(design, record::CAPABILITY, &by);
+                    design = linked(design, link::SATISFIES, &by, &item);
+                }
+            }
+        }
+        let rows: Vec<(String, usize)> = (0..graph::LIST_LIMIT)
+            .map(|i| (format!("req:row-{i:05}"), 1))
+            .collect();
+        for radius in [
+            radius_of(&["req:apart"], &[], DEFAULT_DEPTH),
+            radius_of(&["req:apart"], &rows, DEFAULT_DEPTH),
+        ] {
+            assert_eq!(
+                asks_of(&design, &radius),
+                (1 + 5 * each, 5 * each),
+                "satisfied: {satisfied}, {} records reached",
+                radius.impacted.len()
+            );
+        }
+    }
 }
 
 #[test]
@@ -415,7 +506,7 @@ fn a_read_that_fails_fails_the_reading() {
     let radius = walked(&built(), &["req:far-1"], 2);
     for (read, of) in [
         (ReadKind::RecordsByProperty, record::DESIGN_EPOCH),
-        (ReadKind::LinksOut, link::SCHEDULED_FOR),
+        (ReadKind::LinksIn, link::SCHEDULED_FOR),
     ] {
         let design = built().failing(read, Some(of), "the disk is gone");
         let told = increments_reached(&design, &radius);
@@ -424,7 +515,7 @@ fn a_read_that_fails_fails_the_reading() {
 }
 
 // =================================================================================================================
-// The last depth names what the whole radius names
+// The increments' side names what `touched` names
 // =================================================================================================================
 
 /// Numbers that look random and are the same on every run: a generator of 64 bits (xorshift), from a seed.
@@ -479,19 +570,38 @@ const BETWEEN: [&str; 17] = [
     link::CONTAINS,
 ];
 
-/// A design made from `numbers`, with the ids of its records and how many open increments it holds. Every link
-/// ends at records the design holds, as a store's links do.
-fn generated(numbers: &mut Numbers) -> (StandInReader, Vec<String>, usize) {
-    let mut design = StandInReader::new();
+/// A generated design.
+struct Generated {
+    /// The design, with its links that have an end no record holds.
+    design: StandInReader,
+    /// The same design less those links: every link ends at records the design holds, as a store's links do.
+    ends_held: StandInReader,
+    /// The ids of its records, the epochs and the release last.
+    ids: Vec<String>,
+    /// The ids no record holds that a link of it names.
+    nobody: Vec<String>,
+    /// How many open increments it holds.
+    epochs: usize,
+}
+
+/// A design made from `numbers`, and from `loose` its links that have an end no record holds. Those are drawn from
+/// numbers of their own, so that the design less them is the design `numbers` alone gives.
+fn generated(numbers: &mut Numbers, loose: &mut Numbers) -> Generated {
+    let mut records: Vec<(&str, String, Option<&str>)> = Vec::new();
+    let mut links: Vec<(&str, String, String)> = Vec::new();
     let mut ids: Vec<String> = Vec::new();
     let mut epochs: Vec<String> = Vec::new();
     for n in 0..2 + numbers.below(3) {
         let id = format!("epoch:open-{n}");
-        design = epoch(design, &id, Some("planned"));
+        records.push((record::DESIGN_EPOCH, id.clone(), Some("planned")));
         epochs.push(id);
     }
-    design = epoch(design, "epoch:arrived", Some("arrived"));
-    design = with(design, record::RELEASE, "rel:one");
+    records.push((
+        record::DESIGN_EPOCH,
+        "epoch:arrived".to_string(),
+        Some("arrived"),
+    ));
+    records.push((record::RELEASE, "rel:one".to_string(), None));
     let scheduled_for: Vec<String> = epochs
         .iter()
         .cloned()
@@ -500,7 +610,7 @@ fn generated(numbers: &mut Numbers) -> (StandInReader, Vec<String>, usize) {
     for n in 0..24 + numbers.below(24) {
         let (record_type, prefix) = TYPES[numbers.below(TYPES.len())];
         let id = format!("{prefix}:{n}");
-        design = with(design, record_type, &id);
+        records.push((record_type, id.clone(), None));
         ids.push(id);
     }
     // Few links for the records there are, so that a walk of one link, of two and of five end in different places.
@@ -508,28 +618,98 @@ fn generated(numbers: &mut Numbers) -> (StandInReader, Vec<String>, usize) {
         let from = &ids[numbers.below(ids.len())];
         if numbers.below(6) == 0 {
             let to = &scheduled_for[numbers.below(scheduled_for.len())];
-            design = linked(design, link::SCHEDULED_FOR, from, to);
+            links.push((link::SCHEDULED_FOR, from.clone(), to.clone()));
         } else {
             let to = &ids[numbers.below(ids.len())];
             if from != to {
-                design = linked(design, BETWEEN[numbers.below(BETWEEN.len())], from, to);
+                links.push((
+                    BETWEEN[numbers.below(BETWEEN.len())],
+                    from.clone(),
+                    to.clone(),
+                ));
             }
         }
     }
     // And now and then a link from one epoch to another, as the line is drawn.
     if numbers.below(2) == 0 {
-        design = linked(design, link::PRECEDES, &epochs[0], &epochs[1]);
+        links.push((link::PRECEDES, epochs[0].clone(), epochs[1].clone()));
     }
+    // The links with an end no record holds: an id nobody holds that is scheduled, so that a chain's last link
+    // starts at it; a record that satisfies, realizes or verifies such an id, so that a chain passes through it;
+    // and such an id that delivers a record.
+    let nobody: Vec<String> = (0..4).map(|n| format!("nobody:{n}")).collect();
+    let delivers = [link::SATISFIES, link::REALIZES, link::VERIFIES];
+    let mut loose_links: Vec<(&str, String, String)> = Vec::new();
+    for _ in 0..6 + loose.below(6) {
+        let stranger = nobody[loose.below(nobody.len())].clone();
+        let held = ids[loose.below(ids.len())].clone();
+        loose_links.push(match loose.below(5) {
+            0 | 1 => (
+                link::SCHEDULED_FOR,
+                stranger,
+                scheduled_for[loose.below(scheduled_for.len())].clone(),
+            ),
+            2 | 3 => (delivers[loose.below(delivers.len())], held, stranger),
+            _ => (delivers[loose.below(delivers.len())], stranger, held),
+        });
+    }
+    let made = |with_loose: bool| -> StandInReader {
+        let mut design = StandInReader::new();
+        for (record_type, id, status) in &records {
+            design = match status {
+                Some(_) => epoch(design, id, *status),
+                None => with(design, record_type, id),
+            };
+        }
+        for (link_type, from, to) in links
+            .iter()
+            .chain(loose_links.iter().filter(|_| with_loose))
+        {
+            design = linked(design, link_type, from, to);
+        }
+        design
+    };
+    let (design, ends_held) = (made(true), made(false));
+    let epochs = epochs.len();
     ids.extend(scheduled_for);
-    (design, ids, epochs.len())
+    Generated {
+        design,
+        ends_held,
+        ids,
+        nobody,
+        epochs,
+    }
 }
 
+/// The ids of a walk's radius: each seed a record holds and each record reached.
+fn whole_radius(radius: &BlastRadius) -> BTreeSet<String> {
+    radius
+        .seeds
+        .iter()
+        .filter(|s| !radius.unknown_seeds.contains(s))
+        .cloned()
+        .chain(radius.impacted.iter().map(|n| n.node_id.clone()))
+        .collect()
+}
+
+/// The 4,320 walks: on 240 generated designs, from three sets of seeds each and at each depth from 0 to the
+/// default, the reading names exactly the increments `touched` names when it is asked of every record of the
+/// radius. The designs hold links with an end no record holds, which the walk passes over and both readings follow:
+/// a reading that leaned on a link ending at records, as the one this replaces did, fails here.
 #[test]
-fn the_last_depth_names_exactly_the_increments_the_whole_radius_names() {
+fn the_increments_side_names_exactly_what_touched_names_over_the_whole_radius() {
     let mut numbers = Numbers(0x2026_1216_0005_0001);
-    let (mut walks, mut named_some, mut by_the_last_depth, mut left_unnamed) = (0, 0, 0, 0);
+    let mut loose = Numbers(0x2026_1216_0006_0002);
+    let (mut walks, mut named_some, mut not_by_its_own_record, mut left_unnamed) = (0, 0, 0, 0);
+    let mut changed_by_a_loose_link = 0;
     for made in 0..240 {
-        let (design, ids, epochs) = generated(&mut numbers);
+        let Generated {
+            design,
+            ends_held,
+            ids,
+            epochs,
+            ..
+        } = generated(&mut numbers, &mut loose);
         let open: Vec<Open> = current(&design, None, None).unwrap().open;
         assert_eq!(open.len(), epochs);
         for _ in 0..3 {
@@ -546,13 +726,7 @@ fn the_last_depth_names_exactly_the_increments_the_whole_radius_names() {
                 let radius = walked(&design, &seeds, depth);
                 let field = increments_reached(&design, &radius).unwrap().unwrap();
                 // The one reading, asked of every record of the radius.
-                let whole: BTreeSet<String> = radius
-                    .seeds
-                    .iter()
-                    .filter(|s| !radius.unknown_seeds.contains(s))
-                    .cloned()
-                    .chain(radius.impacted.iter().map(|n| n.node_id.clone()))
-                    .collect();
+                let whole = whole_radius(&radius);
                 let by_the_whole = touched(&design, &whole, &BTreeSet::new(), &open).unwrap();
                 let named: BTreeSet<String> =
                     field.reached.iter().map(|o| o.epoch_id.clone()).collect();
@@ -562,31 +736,97 @@ fn the_last_depth_names_exactly_the_increments_the_whole_radius_names() {
                      the whole radius (right)"
                 );
                 assert_eq!(field.records_in_radius, whole.len());
-                assert_eq!(field.links_not_read, None);
                 walks += 1;
                 if !named.is_empty() {
                     named_some += 1;
                 }
                 if named.iter().any(|id| !whole.contains(id)) {
-                    by_the_last_depth += 1;
+                    not_by_its_own_record += 1;
                 }
                 if named.len() < open.len() {
                     left_unnamed += 1;
                 }
+                // Whether a link with an end no record holds changes what the radius touches.
+                if by_the_whole != touched(&ends_held, &whole, &BTreeSet::new(), &open).unwrap() {
+                    changed_by_a_loose_link += 1;
+                }
             }
         }
     }
-    // The designs are of the kind that tells the two apart: many walks name an increment, many name one only by
-    // the reading of the last depth, and many leave one unnamed.
+    // The designs are of the kind that tells: many walks name an increment, many name one whose own record is
+    // not in the radius, many leave one unnamed, and on some a link with an end no record holds is what names it.
     println!(
-        "  walks: {walks}; named an increment: {named_some}; named one only by the last depth: \
-         {by_the_last_depth}; left one unnamed: {left_unnamed}"
+        "  walks: {walks}; named an increment: {named_some}; named one whose own record is not in the radius: \
+         {not_by_its_own_record}; left one unnamed: {left_unnamed}; named through a link with an end no record \
+         holds: {changed_by_a_loose_link}"
     );
     assert_eq!(walks, 240 * 3 * (DEFAULT_DEPTH + 1));
     assert!(named_some > 400, "{named_some} of {walks} walks named one");
     assert!(
-        by_the_last_depth > 100,
-        "{by_the_last_depth} of {walks} walks named an increment whose own record was not in the radius"
+        not_by_its_own_record > 100,
+        "{not_by_its_own_record} of {walks} walks named an increment whose own record was not in the radius"
     );
     assert!(left_unnamed > 400, "{left_unnamed} of {walks}");
+    assert!(
+        changed_by_a_loose_link > 100,
+        "{changed_by_a_loose_link} of {walks} walks touched an increment through a link with an end no record holds"
+    );
+}
+
+/// Forward equals back through the door `tools` uses: for any ids, the reading names what `touched` names for
+/// them. The radius is made by hand, of one id for every id the design names and of sets drawn at random, the ids
+/// no record holds among them, so nothing of a walk is in it.
+#[test]
+fn for_any_ids_the_reading_names_what_touched_names() {
+    let mut numbers = Numbers(0x2026_1216_0006_0003);
+    let mut loose = Numbers(0x2026_1216_0006_0004);
+    let (mut radii, mut named_some, mut named_for_nobody) = (0, 0, 0);
+    for made in 0..240 {
+        let Generated {
+            design,
+            ids,
+            nobody,
+            ..
+        } = generated(&mut numbers, &mut loose);
+        let open: Vec<Open> = current(&design, None, None).unwrap().open;
+        let every: Vec<&String> = ids.iter().chain(&nobody).collect();
+        let mut sets: Vec<BTreeSet<String>> = every
+            .iter()
+            .map(|id| BTreeSet::from([(*id).clone()]))
+            .collect();
+        for _ in 0..8 {
+            let mut set = BTreeSet::new();
+            for _ in 0..2 + numbers.below(12) {
+                set.insert(every[numbers.below(every.len())].clone());
+            }
+            sets.push(set);
+        }
+        for set in sets {
+            let seeds: Vec<&str> = set.iter().map(String::as_str).collect();
+            let radius = radius_of(&seeds, &[], 0);
+            let field = increments_reached(&design, &radius).unwrap().unwrap();
+            let named: BTreeSet<String> =
+                field.reached.iter().map(|o| o.epoch_id.clone()).collect();
+            assert_eq!(
+                named,
+                touched(&design, &set, &BTreeSet::new(), &open).unwrap(),
+                "design {made}, ids {set:?}: the field (left) and the one reading of those ids (right)"
+            );
+            assert_eq!(field.records_in_radius, set.len());
+            radii += 1;
+            if !named.is_empty() {
+                named_some += 1;
+                if set.len() == 1 && set.iter().all(|id| nobody.contains(id)) {
+                    named_for_nobody += 1;
+                }
+            }
+        }
+    }
+    println!(
+        "  radii: {radii}; named an increment: {named_some}; of one id no record holds, and named one: \
+         {named_for_nobody}"
+    );
+    assert!(radii > 10_000, "{radii}");
+    assert!(named_some > 1_000, "{named_some} of {radii}");
+    assert!(named_for_nobody > 50, "{named_for_nobody}");
 }
