@@ -238,6 +238,7 @@ impl Program {
             writes,
             read_only: connection.allows.read_only,
             seat: None,
+            working_on: None,
             program_version: connection.program_version,
             program_stale: connection.program_stale,
         };
@@ -304,6 +305,8 @@ impl Program {
             mut session,
         } = ready;
         session.seat = facts.seat.clone();
+        // What the session said it is working on, as it stands when the call arrives: read, and not changed.
+        session.working_on = facts.increments.said_for(&design.id());
         let writes = tool.access() == Access::Writes;
         if writes && let Err(answer) = check_the_writer(design, facts) {
             return answer;

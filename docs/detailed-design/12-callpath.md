@@ -288,6 +288,52 @@ running program's and not a thread's: a program serving many connections keeps o
 9, and `working_on` names an increment of the design aimed at. A write aimed at one member is counted on that
 member's entry.
 
+### What a handler is handed of the session's increment
+
+Built on 2026-12-16, with the sixth step of the increment "increments have teeth". `what_next`'s reply names the
+current increment and what is next in it ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md),
+section 11, "`what_next`: the reply field `current_increment`"), and the current increment is the one the session
+said, while that is open. `what_next` reads, so stage 12 does not run for it, and before this step nothing a handler
+is handed said what the session said.
+
+**What was added.** When the caller's facts are built for the handler (stage 4, in its part that has the design,
+where the seat is put among them), one fact more is put there: the open increment the session said it is working on,
+for the design the call is on, if the connection's memory holds one for that design (`Increments::said_for`, read in
+`run_traced`). It is handed on every call, to a tool that reads and to one that writes, as the seat is;
+`what_next`'s handler is the one that reads it.
+
+- **It is read and not changed.** The entry for the design is looked up under the connection's lock and the id it
+  holds is copied out. The entry is left where it is in the memory's order, so a read does not make a design the one
+  written to last, and no count is moved. Stage 12 stays the one place that changes what a session holds.
+- **`callpath` still does not look inside an entry.** `tools` offers what an entry holds of this, the id the session
+  said ([detailed design 11](11-tools.md), "A second added field on a read"), as it works out the next entry from
+  the last.
+- **It is the session's word as it stands when the call arrives.** A write's own `working_on` is taken at its stage
+  12, after its handler ran, so a write's handler is handed what the session said before the call. No handler of a
+  write reads it.
+- **It is not the argument.** `working_on` is taken out of a write's arguments at stage 2 as before, reaches no
+  handler and is not cleaned. What is handed is what the session holds once an earlier write's `working_on` was
+  taken: an id that named an open increment on that call.
+- **An increment that is no longer open is handed all the same.** Whether it still reads `planned` is `checks`' to
+  read, in the one working-out of the current increment. The handler says what became of it, in the sentence a write
+  says, and since nothing here is changed by a read it is handed again on the next one: it is said on every read
+  until the session's next write, whose stage 12 says it once and lets it go.
+- **What it reads.** Nothing of the store: one short lock of the connection's own, held to copy one id out, never
+  across a handler.
+- **A call made with `--call` from the shell** is handed an empty memory, so it is handed no increment.
+
+**Its tests**, in `host`'s tests, which go through the call path (`the_current_increment.rs`, five tests more): what
+a connection says with `working_on` on a write is the increment `what_next` answers inside on that connection, named
+as the write's own reply named it, while another connection on the same design, a call handed no memory and a call
+through the shell are answered with the one worked out; a `what_next` between two writes outside the increments
+moves no count, and the third write is still the one that is asked; a session whose increment arrived is answered by
+`what_next` with the one worked out and with `no_longer`, however often it asks, its next write says the same
+sentence, once, and no read after that says it; an increment one connection named and a second connection closed is
+said on the first connection's `what_next`, which reads `by: worked_out`, and not on the second's; one connection on
+two designs is answered for each apart; and the export and `loop_status` are the same before and after `what_next`
+is asked, so nothing is stored. The most any call reads outside its handler is what it was before the fact was
+handed: 40 stored items, of the 48 allowed, over the 91 calls `reads_do_not_grow.rs` measures.
+
 ### The stop signal, and the time a call may take
 
 The stop signal comes in the session: it is raised when the client cancels, the connection drops, or the call's

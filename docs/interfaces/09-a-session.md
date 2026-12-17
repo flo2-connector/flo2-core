@@ -67,7 +67,7 @@ flowchart TB
 | The finder | interface 8 |
 | When the call arrived, and the stop signal | the stop signal is raised when the client cancels, the connection drops, or the call's time is over. Hosted, a call's time is 300 seconds to start; on a person's own machine there is none ([detailed design 13](../detailed-design/13-host.md), choice R5) |
 | What this connection has done so far | the counts of its reads and writes, and whether they are counted at all (section 7) |
-| What this connection has said and been asked about the increment | for each design the connection has written to: the open increment it said it is working on, if it said one; the increment its count runs against; how many writes in a row have touched no open increment (none to three); and whether it has been asked since the count was last at none. `host` makes it empty when the connection opens and hands it with every call; only stage 12 of `callpath` reads and changes it. Designed on 2026-12-16 and built with the third step of the increment "increments have teeth" (section 7; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11) |
+| What this connection has said and been asked about the increment | for each design the connection has written to: the open increment it said it is working on, if it said one; the increment its count runs against; how many writes in a row have touched no open increment (none to three); and whether it has been asked since the count was last at none. `host` makes it empty when the connection opens and hands it with every call; only stage 12 of `callpath` reads and changes it. Designed on 2026-12-16 and built with the third step of the increment "increments have teeth" (section 7; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11). Since the sixth step of the same increment, built on 2026-12-16, `callpath` also reads, of this, the increment the connection said for the design a call is on, and hands it to the handler with the caller's other facts ([interface 7](07-a-tool.md), section 3), so that `what_next` answers inside the increment the session named. That read changes nothing here, and stage 12 stays the one place that does |
 
 ## 3. What crosses
 
@@ -188,6 +188,14 @@ built with that step:
 - **It does not follow the seat.** Agents that share one connection share what it said. Hosted, where the
   gateway names a seat (build 7 of 8), a caller is counted and asked while its connection lasts.
 - **A call that is refused changes none of it**, and neither does a read.
+- **A read is handed what the session said, and changes none of it** (built on 2026-12-16, with the sixth step of
+  the same increment). The owner's requirement for that step is that `what_next` ranks first what is scheduled for
+  the increment being worked on. What a session says holds for that session, so the increment it said is handed to
+  every handler with the caller's facts, and `what_next`'s reads it
+  ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "`what_next`: the reply field
+  `current_increment`"). An increment the session said that is no longer open is said on that read, in the sentence
+  a write says, and on every read after it until the session's next write, which says it once and lets it go: a read
+  lets go of nothing. A session of one call has said nothing.
 
 Not decided: nothing on this interface's own list.
 
@@ -199,7 +207,8 @@ For step 4.
   settle intent.
 - The same tool call gives the same reply on a connection that has made a hundred calls and on a new one, apart
   from the counts and a write's `increment` (since the third step of the increment "increments have teeth",
-  built on 2026-12-16).
+  built on 2026-12-16). Since the sixth step of that increment, built the same day, `what_next`'s
+  `current_increment` is a third thing apart: it names the increment the connection said, when it said one.
 - What one connection says with `working_on` is not seen by another connection on the same design; three writes
   outside the increments on one connection are asked there and not on the other; and a connection that closes
   and opens again starts from the increment the design works out (section 7). Built on 2026-12-16 as far as the

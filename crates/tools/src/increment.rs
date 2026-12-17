@@ -87,6 +87,14 @@ pub struct Held {
 }
 
 impl Held {
+    /// The open increment the session said it is working on, if it said one and it was open when it was last read
+    /// after a write. `callpath` hands it to every handler with the session's other facts
+    /// ([`crate::served::Session`]), so that `what_next` answers inside the increment the session named; reading it
+    /// changes nothing.
+    pub fn said(&self) -> Option<&str> {
+        self.said.as_deref()
+    }
+
     /// Back to a count of none, with the ask free to be put again.
     fn count_from_none(&mut self) {
         self.outside = 0;
@@ -349,8 +357,9 @@ fn not_taken(id: &str, reads: &NotOpen) -> String {
     format!("`working_on` was not taken, and the rest of the call was carried out as sent: {why}")
 }
 
-/// That the increment the session said it is working on is no longer one to work on.
-fn no_longer(id: &str, reads: &NotOpen) -> String {
+/// That the increment the session said it is working on is no longer one to work on. `what_next`'s handler says it
+/// through this function too, on a read, so a write's reply and a read's never come to say it differently.
+pub(crate) fn no_longer(id: &str, reads: &NotOpen) -> String {
     let what = match reads {
         NotOpen::Gone => "is no longer in the design".to_string(),
         NotOpen::Reads(status) => format!("reads `{status}` now"),
@@ -360,8 +369,9 @@ fn no_longer(id: &str, reads: &NotOpen) -> String {
     )
 }
 
-/// Why no increment is current, on a design with `open` open increments.
-fn none_because(open: usize) -> String {
+/// Why no increment is current, on a design with `open` open increments. `what_next`'s handler says it through this
+/// function too, so a write's reply and a read's never come to say it differently.
+pub(crate) fn none_because(open: usize) -> String {
     if open == 0 {
         "No increment is current, because this design holds no open increment: plan one with plan_epoch."
             .to_string()

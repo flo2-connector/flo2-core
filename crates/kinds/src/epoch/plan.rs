@@ -279,6 +279,83 @@ fn circle_through(needs: &Needs, item: &str, needed: &str) -> Option<Vec<String>
     Some(from_its_least(circle))
 }
 
+/// One circle of needs that passes through one of `items`, read in the order given: the first need of the first
+/// item that the needs lead back from, each item needing the next and the last the first, said from its least id.
+fn a_circle_among<'a>(needs: &Needs, items: impl Iterator<Item = &'a str>) -> Option<Vec<String>> {
+    items
+        .flat_map(|item| {
+            needs
+                .get(item)
+                .into_iter()
+                .flatten()
+                .map(move |needed| (item, needed.as_str()))
+        })
+        .find_map(|(item, needed)| circle_through(needs, item, needed))
+}
+
+/// Some items in the order their needs give ([`order_of_needs`]).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct NeedsOrder {
+    /// Every item handed in, once: first the ones the needs order, each after every item it needs; then, when the
+    /// needs run in a circle, the ones they do not order, by id.
+    pub order: Vec<String>,
+    /// One circle among the items the needs do not order: each item needing the next and the last the first, said
+    /// from its least id. Empty when the needs order every item.
+    pub circle: Vec<String>,
+}
+
+/// `items` in the order their needs give, read through `reader`. A need is a DEPENDS_ON link from an item to the
+/// item it needs first, and it counts when both its ends are among `items`: the needs are read by the function the
+/// critical path of `plan_epoch`'s reply is read by, one ask for each item and no record. The items are placed one
+/// at a time: each time, among those not yet placed whose every need is placed, the one whose id comes first. So no
+/// item comes before one it needs, and one set always gives one order. When items are left and none is free, the
+/// needs run in a circle among what is left: those are placed in order of id, and one circle among them is
+/// answered. Nothing is refused and nothing is written; the sentence a reply says of a circle is the caller's.
+pub fn order_of_needs<R: Reader + ?Sized>(
+    reader: &R,
+    items: &BTreeSet<String>,
+) -> Result<NeedsOrder, GraphError> {
+    let needs = needs_among(reader, items)?;
+    // How many of its needs each item still waits on, and the items that wait on each item.
+    let mut waits_on: BTreeMap<&str, usize> = items.iter().map(|i| (i.as_str(), 0)).collect();
+    let mut needed_by: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for (item, needed) in &needs {
+        waits_on.insert(item.as_str(), needed.len());
+        for one in needed {
+            needed_by
+                .entry(one.as_str())
+                .or_default()
+                .push(item.as_str());
+        }
+    }
+    let mut free: BTreeSet<&str> = waits_on
+        .iter()
+        .filter(|(_, left)| **left == 0)
+        .map(|(item, _)| *item)
+        .collect();
+    let mut found = NeedsOrder::default();
+    while let Some(item) = free.pop_first() {
+        found.order.push(item.to_string());
+        waits_on.remove(item);
+        for waiting in needed_by.get(item).into_iter().flatten() {
+            if let Some(left) = waits_on.get_mut(waiting) {
+                *left = left.saturating_sub(1);
+                if *left == 0 {
+                    free.insert(*waiting);
+                }
+            }
+        }
+    }
+    if !waits_on.is_empty() {
+        // What is left waits on a circle, or is on one. By id, which is the map's order.
+        found.circle = a_circle_among(&needs, waits_on.keys().copied()).unwrap_or_default();
+        found
+            .order
+            .extend(waits_on.keys().map(|item| (*item).to_string()));
+    }
+    Ok(found)
+}
+
 /// What the needs among an increment's items give for its critical path.
 #[derive(Debug, PartialEq, Eq)]
 enum Chain {
@@ -328,18 +405,11 @@ fn chain_of(needs: &Needs, items: &BTreeSet<String>) -> Chain {
     }
     if placed < waiting.len() {
         // What is left waits on itself. The least id on a circle is the least of its own circle.
-        let circle = waiting
+        let left = waiting
             .iter()
             .filter(|(_, left)| **left > 0)
-            .flat_map(|(item, _)| {
-                needs
-                    .get(*item)
-                    .into_iter()
-                    .flatten()
-                    .map(move |needed| (*item, needed.as_str()))
-            })
-            .find_map(|(item, needed)| circle_through(needs, item, needed));
-        return Chain::Circle(circle.unwrap_or_default());
+            .map(|(item, _)| *item);
+        return Chain::Circle(a_circle_among(needs, left).unwrap_or_default());
     }
     // The longest, and among equals the least first id: the lists differ there.
     let mut first: Option<(&str, usize)> = None;
@@ -1442,6 +1512,83 @@ mod tests {
                 serde_json::json!({"item_id": "cap:a", "fate": "stays"})
             )
             .is_err()
+        );
+    }
+
+    #[test]
+    fn the_order_of_needs_places_each_item_after_what_it_needs_and_the_least_id_first() {
+        let set = |list: &[&str]| -> BTreeSet<String> { ids(list).into_iter().collect() };
+        let d = farm();
+        let mut b = batch(&d);
+        plan(&mut b, epoch("epoch:first-write", Some(30)), &[], example()).unwrap();
+        b.commit().unwrap();
+        let example = [
+            "cap:record-is-read",
+            "cap:record-is-written",
+            "cap:store-opens",
+            "req:nothing-is-lost",
+        ];
+        // The worked example: the store first, then the least id among the two that are free, and the one it frees
+        // before the requirement, by id.
+        let b = batch(&d);
+        assert_eq!(
+            order_of_needs(&b, &set(&example)).unwrap(),
+            NeedsOrder {
+                order: ids(&[
+                    "cap:store-opens",
+                    "cap:record-is-written",
+                    "cap:record-is-read",
+                    "req:nothing-is-lost"
+                ]),
+                circle: vec![],
+            }
+        );
+        // A need counts only when both its ends are handed in: without the store, two items are free at once.
+        assert_eq!(
+            order_of_needs(&b, &set(&example[..2])).unwrap().order,
+            ids(&["cap:record-is-written", "cap:record-is-read"])
+        );
+        assert_eq!(
+            order_of_needs(&b, &set(&["req:nothing-is-lost", "cap:record-is-written"]))
+                .unwrap()
+                .order,
+            ids(&["cap:record-is-written", "req:nothing-is-lost"])
+        );
+        // No need among them: by id. An id no record holds is placed as any other, and none is no order.
+        assert_eq!(
+            order_of_needs(&b, &set(&["req:held", "cap:b", "no:such", "cap:a"]))
+                .unwrap()
+                .order,
+            ids(&["cap:a", "cap:b", "no:such", "req:held"])
+        );
+        assert_eq!(
+            order_of_needs(&b, &BTreeSet::new()).unwrap(),
+            NeedsOrder::default()
+        );
+        drop(b);
+        // A circle among three, an item that waits on it, and one item the needs still order: the free one first,
+        // the rest by id, and the circle said from its least id.
+        draw_need(&d, "cap:store-opens", "cap:record-is-read");
+        draw_need(&d, "cap:b", "cap:a");
+        let b = batch(&d);
+        let all = [&example[..], &["cap:a", "cap:b"]].concat();
+        assert_eq!(
+            order_of_needs(&b, &set(&all)).unwrap(),
+            NeedsOrder {
+                order: ids(&[
+                    "cap:a",
+                    "cap:b",
+                    "cap:record-is-read",
+                    "cap:record-is-written",
+                    "cap:store-opens",
+                    "req:nothing-is-lost"
+                ]),
+                circle: ids(&[
+                    "cap:record-is-read",
+                    "cap:record-is-written",
+                    "cap:store-opens"
+                ]),
+            }
         );
     }
 }

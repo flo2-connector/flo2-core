@@ -405,6 +405,109 @@ What follows was designed on 2026-12-16 with the reading from the increments' si
   reads from the store (`crates/host/tests/reads_do_not_grow.rs`) is counted again, with a walk added that
   reads a plan to its end. Detailed design 7 has the figures ("What it costs in time").
 
+### A second added field on a read: `what_next`'s `current_increment`
+
+Built on 2026-12-16, with the sixth step of the same increment. `what_next`'s reply holds, before its ranked
+decisions, the current increment and what is scheduled for it and not yet delivered, in one field,
+`current_increment` ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`what_next`:
+the reply field `current_increment`"). It is the second addition to a tool that reads, and the first that needs a
+word of the session.
+
+**It is held as `increments_reached` is**: one row of `fields` in `crates/tools/tests/shared/added.json`
+(`what_next`, `current_increment`, and why), and one row of the table "The additions" of interface 10. It adds no
+argument, so `ADDED` holds no row for it, and the tool's entry in the served list is reflow2's, its description and
+`limit`'s included. The test of the list needed nothing changed: it holds an entry to reflow2's, and this step moved
+none.
+
+**What the handler is handed.** A handler is handed its arguments, the design's identity, the kept results, the text
+index, the size allowed, whether it may open a file, the day, the way the caller came, and a part of the session
+(`Given`, `Session`). Before this step nothing of that said which increment the session is working on: `working_on`
+is taken out of a write's arguments by `callpath`'s stage 2, kept in the connection's memory, and read by
+`after_a_write`, which stage 12 asks for a write. Three small things were added, and no "may use" list changed:
+
+- the part of the session a handler is handed holds one fact more, the increment the session holds for this design,
+  if it holds one (`Session`'s `working_on`, beside the seat). It is handed to every handler, as the seat is, and
+  `what_next`'s is the one that reads it;
+- `increment.rs` offers what `Held` holds of it, the id the session said (`Held::said`), since `callpath` keeps a
+  `Held` and does not look inside;
+- `callpath` reads it from the connection's memory when it makes the caller's facts for the handler, and changes
+  nothing there ([detailed design 12](12-callpath.md), "What a handler is handed of the session's increment").
+
+**The handler makes the field last.** `on_checks/what_next.rs` asks `checks` for the bands and makes reflow2's reply
+from them, as before. Then it asks `checks` what is next in the current increment, with the view, the increment the
+session holds and `limit` ([detailed design 7](07-checks.md), "What is next in the current increment"), and when the
+answer is not nothing it puts the field at the top level of the reply. Three things follow:
+
+- the bands are made first and are not touched, so the reply with the field taken off is what the handler answered
+  before this step, field for field, at every `limit`;
+- a reply is a map ordered by name, and `current_increment` comes before each of reflow2's nine names, so it is the
+  first member of the reply as written. A test holds that against the text of a reply, so a change to how a map is
+  kept or written, which would move it, fails; a unit test holds the name against each of the nine;
+- a call the argument check refuses never reaches the handler, and holds nothing.
+
+On a design with no open increment `checks` answers nothing and the reply is as it was, unless the session holds an
+increment, which is then no longer open: `checks` answers what it reads now, and the field holds `no_longer` and
+`none_because` and nothing else, as a write's `increment` does on such a design.
+
+**The field's shape and its sentences are `tools`'**, in the handler's file: the increment's `epoch_id`, `name` and
+`name_cut`, made by the function of `increment.rs` that names an increment in `change_touches` and in
+`increments_reached` (`named`); `by`, in the two words a write's `increment` uses; the five counts; `items`; and
+`needs_in_a_circle`. `none_because` and `no_longer` are the sentences a write's `increment` says, each made by the
+same function of `increment.rs` (`none_because`, `no_longer`), opened to the rest of the crate, so the two fields
+cannot come to say either differently. `no_longer` is put on in every shape of the field when `checks` answers that
+the id the session holds is not an open increment; the handler changes nothing of the session, so it is said on
+every read until the session's next write, whose stage 12 says it once and lets the id go. An item's `name` is left
+out when `checks` answers none for it. The sentence about a circle is new, and the test that no served text names a
+tool that is not served reads it: it names `delete_edge`, which is served. A unit test reads both sentences out of
+interface 10 and holds the handler's words to them; one holds `no_longer` in each shape, beside the increment worked
+out, beside `none_because` with open increments and with none, to the write's function; and one holds an item with
+no name to its id and its type.
+
+**`limit` is read once.** The handler reads `limit` as before, 4 when it is left out, and hands the one number to
+the bands and to the reading. It reads no `budget_chars`: the tool declares none, so `callpath` hands none.
+
+**A failure of the reading fails the call**, as a failed read of the bands does: the handler answers a failure in
+the store's words.
+
+**What it means for the tests that set flo2-core beside reflow2:**
+
+- `reflow2_next.rs` sets 26 replies of `what_next` beside the ones in `captured/next_and_questions.json` and
+  compares each whole. None of that file's six designs holds an open increment (the one that holds an epoch holds
+  one that arrived), so no reply it compares holds the field, which the test holds by count. It passes flo2-core's
+  replies through `without_added` all the same, as `reflow2_propagate.rs` does: the pass-through is what keeps the
+  comparison standing when a design with an open increment is captured.
+- `added_one_place.rs` holds that no reply reflow2 gave for the tool holds a field of that name. Its reader finds
+  these replies as it stood: each call in that file names its tool beside its reply. The 26 are held by count, as
+  the other tools' are.
+- `tools/compare-next.py` compares `what_next` on real designs, and `added_one_place.rs` holds every such script to
+  reading `added.json`. The script's side of flo2-core is an example that asks `checks`' own function for the bands,
+  which this step did not change, so its answers hold no field and its counts stand; the script reads the list and
+  takes the listed fields off all the same, so that it stays right if the example comes to ask the handler. So the
+  comparison on real designs does not make the field today.
+
+**Its tests.** `crates/tools/tests/what_next_increment.rs` (7 tests) reads the worked example out of interface 10,
+makes its eight calls on the design `plan_epoch`'s example left, and compares each `current_increment` with the one
+written there, and the field the example gives once another session marked the named increment as arrived; the
+session's word is handed as `callpath` hands it, since these tests call a handler as the call path calls it and not
+through it. It holds what the order above promises, by asking the same calls on the example's design, with three
+decisions for the bands to hold, and on the same design with its increments read `arrived`: the second reply holds
+no field, and the first with its field taken off is the second, at `limit` left out, 0, 1, 2 and 10. It holds that
+the field is first in the text of a reply, that the list follows `limit` with the counts whole, and the cases of
+interface 10's table that a client meets through the handler: the session's increment; one that is no longer open,
+said on every read in the sentence the next write says, and by no read after that write; a design with no open
+increment, where a session that holds such an increment is answered with the two sentences and nothing else, and its
+reply with the field taken off is, to the letter, the reply of a session that said nothing; none current; a refusal;
+a circle; a name that was cut; and a record whose name is blank, listed with no `name` (one that holds no name at
+all is held by `checks`' test on a stand-in and by the handler's unit test, since only an import brings one into a
+store and only `exchange` opens an import). The reading itself is tested in `checks`, on stand-ins (detailed design
+7). That what a session says on a write reaches `what_next` on the same connection and on no other, and that the
+read leaves the session as it was, is `host`'s to hold, through the call path (detailed design 12).
+
+What changed in tests already there: `reads_do_not_grow.rs` counts `what_next` on a design that holds an open
+increment, so its count rose by what the reading reads, 59 stored items, the same at both sizes; and the timing
+run's made-up design was given an open increment with unfinished items that need each other, so that it times the
+reading at work. The figures are in detailed design 7.
+
 ### Checking a call's arguments
 
 reflow2's check, kept: a walker over the arguments as sent, against the tool's arguments in the form they are

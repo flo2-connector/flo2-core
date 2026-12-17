@@ -193,6 +193,14 @@ fn no_reply_reflow2_gave_holds_an_added_field() {
             .count(),
         54
     );
+    // And for `what_next` the 26 replies of the file that holds its calls, each naming its tool beside its reply.
+    assert_eq!(
+        replies
+            .iter()
+            .filter(|(of, _, file)| of == "what_next" && file == "next_and_questions.json")
+            .count(),
+        26
+    );
 }
 
 #[test]
