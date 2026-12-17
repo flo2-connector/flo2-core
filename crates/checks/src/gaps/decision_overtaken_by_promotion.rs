@@ -79,7 +79,11 @@ fn has_arrived(view: &dyn Reader, ty: &str, n: &Record) -> Result<bool, ChecksEr
 
 /// Whether what an idea became has landed: it has arrived, or it is a requirement accepted (reflow2's
 /// `promotion_has_landed`).
-fn promotion_has_landed(view: &dyn Reader, ty: &str, n: &Record) -> Result<bool, ChecksError> {
+pub(crate) fn promotion_has_landed(
+    view: &dyn Reader,
+    ty: &str,
+    n: &Record,
+) -> Result<bool, ChecksError> {
     if has_arrived(view, ty, n)? {
         return Ok(true);
     }

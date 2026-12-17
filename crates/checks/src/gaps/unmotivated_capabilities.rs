@@ -6,8 +6,8 @@
 //!
 //! What "no requirement behind it" means is [`satisfies_nothing`], said here once. The check asks it of every
 //! function in a run; the reading after a write asks it of the few functions the write changed something of
-//! (`reports/functions.rs`), so the finding and the line a write's reply holds cannot come to differ. The id of the
-//! finding for one function is [`finding_for`], for the same reason: an acknowledgement is found by it.
+//! (`reports/functions.rs`), so the finding and the line a write's reply holds read that the same way. The id of
+//! the finding for one function is [`finding_for`], for the same reason: an acknowledgement is found by it.
 
 use graph::Reader;
 use schema::names;

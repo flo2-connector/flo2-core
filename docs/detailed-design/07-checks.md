@@ -419,6 +419,16 @@ counted. The check reads what it read before the step: the same asks in the same
 **Failures.** After a write, a read that fails or is stopped fails the reading, and `tools` says so in the field's
 `not_read`, as for any failure of that stage; the write stands. In a run nothing changes.
 
+**Its time.** Measured on 2026-12-17 with a release build, on the made-up design of the timing run
+(`crates/host/tests/tool_timing.rs`: 9,636 records and 84,261 links, with an open increment). The step gives that
+run one call more, made last: `add_capability` making a function `realized` with no requirement named, whose reply
+holds the line. The same test was run six times with the step and five times on the tree without it, the two trees
+in turn for the last five runs. The call took 0.026 to 0.031 s with the step and 0.025 to 0.029 s without it, and
+its reply grew from 2,166 bytes to 2,676 by the member. No other timed call moved by more than it moves from one run
+to the next: `detect_gaps`, whose check now asks `satisfies_nothing`, took 1.21 to 1.32 s with the step and 1.18 to
+1.28 s without it; `add_change_event` 0.006 to 0.014 s and 0.007 to 0.014 s; `replace_text` 0.003 to 0.004 s and
+0.003 s; and the accept that names no increment 0.008 to 0.014 s and 0.014 to 0.017 s.
+
 **Its checks.** Nine tests on stand-ins, with no store
 (`crates/checks/tests/a_function_built_with_no_requirement.rs`), over one made-up design of eighteen functions, one
 for each line of a table of cases. Each line is read as the table says: a function built with nothing behind it is
@@ -437,10 +447,10 @@ the reading, in the storage failure's words. The check's own findings are held t
 
 
 **What it asks of the interface documents.** [Interface 6](../interfaces/06-a-check.md) names the reading and what
-it answers, and says how it is called. [Interface 14](../interfaces/14-derived-results.md) names
-`Withdrawn::is_withdrawn_in`. The increment's seventh step, built beside this one and merged before it, makes that
-same function public for its own reading after a write; whichever is merged second finds it done and adds nothing.
-Interface 10 sets the member out, in sections 8 to 11. None changes what a caller of a kept tool is answered.
+it answers, and says how it is called. [Interface 14](../interfaces/14-derived-results.md) already names
+`Withdrawn::is_withdrawn_in`: the increment's seventh step made that function public for its own reading after a
+write, and this step asks the same function and adds nothing there. Interface 10 sets the member out, in sections 8
+to 11. None changes what a caller of a kept tool is answered.
 
 ### The open increments a change's radius reaches
 
@@ -766,6 +776,165 @@ passed over for the question beside it, and a record with no name or a blank one
 kind; that a read that fails fails the reading; and the two agreements on designs made from numbers, with `current`
 and with `arrival_delta`. The order itself is also tested in `kinds`, on a design the tools' units wrote
 (`epoch/plan.rs`).
+
+### What is accepted and scheduled for nothing
+
+Built on 2026-12-17, with the seventh step of the increment "increments have teeth". A fifth reading beside the four
+above, for two things a client sees ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section
+11): the member `accepted_unscheduled` of a write's `increment`, asked by `tools` after a write's commit, and the
+field `accepted_unscheduled` of `loop_status`'s and `graph_report`'s replies, asked by their handlers. Like the
+others it is no report and no check: it runs no check and writes nothing. reflow2 0.105.0 has none of it. It is a
+module of its own, `reports/unscheduled.rs`.
+
+`loop_status`'s own function, `LoopStatus`, `open_increments` and `graph_report`'s function are as they were. They
+are reflow2's replies; the comparisons on real designs ask those functions and set their answers beside reflow2's
+whole (`tools/compare-loop.py`, `tools/compare-graph.py`); and a count put into `OpenIncrements` would be written
+out with reflow2's reply.
+
+**What the inputs hold**, read from the code on 2026-12-17 before this was designed, since the reading is made from
+them.
+
+- **What accepts.** A Requirement's `status` is one of `proposed`, `accepted`, `deferred`, `dropped` and `met`; a
+  Decision's is one of `proposed`, `accepted`, `deferred`, `contested`, `superseded` and `rejected`. Both are
+  indexed. Six served tools can leave one at `accepted`: `set_requirement_status` and `add_requirement`
+  (`kinds::requirement`), `set_decision_status` and `add_decision` (`kinds::decision`), and `create_node` and
+  `create_nodes`, gated by the owner's word (`kinds`' `owners_word.rs`). `replace_text` refuses an edit that would
+  settle, `receive_from_design` lands a record at `proposed`, and `answer_question` moves no requirement and no
+  decision.
+- **What an idea is.** The brainstorm skill records an idea as a Decision with `kind` `exploratory`. `kind` is
+  `exploratory`, `choice` or not set, it is indexed, and no status move reads or changes it: an accepted idea is
+  still a Decision whose `kind` reads `exploratory`. What an idea became is drawn EVOLVES_INTO from it.
+- **What may be scheduled.** SCHEDULED_FOR runs from a Requirement, Capability, Question, Verification or Decision
+  to a DesignEpoch or a Release, with `modality` `expected` or `required`. `schedule_for` (`kinds`'
+  `typed_links/schedule.rs`) writes it to any such moment, open or not, and adding a link is never refused for the
+  plan's sake; only changing or removing one asks for the plan on record.
+- **What reads delivered.** `item_is_delivered` (`reports/arrival.rs`): a Requirement by `requirement_is_delivered`
+  (`gaps/delivery.rs`), which needs a capability that satisfies it, realized and checked, or requirements it was
+  split into, all delivered; a Capability checked and realized, or delivered by a model; a Question answered. A
+  Verification and a Decision never read delivered. This reading asks delivery through that one function and nowhere
+  else, for a requirement and for an idea alike, so a change to what reads delivered is made there and reaches this
+  reading with no change here. The function is opened to the rest of the crate for it, and its body is as it was.
+- **What the open-increments reading holds.** `open_increments` (`reports/loop_status/open_increments.rs`) answers
+  reflow2's `OpenIncrements`: the counts (`open`, `done_but_not_closed`, `overtaken`, `empty`, `no_signal`,
+  `never_moved`, `deferred`, and three about recorded changes), the oldest ten in full, and `full_list`, which
+  points at `graph_report` with `include_open_increments`. Every member is reflow2's. `loop_status` adds a line to
+  `next` for open increments and does not count them against `clean`.
+- **What leaves a requirement alone.** The check for requirements nothing satisfies
+  (`gaps/unsatisfied_requirements.rs`) passes over one that an accepted ruling parks (`is_parked`), that a step of
+  reasoning concludes (`is_concluded`), or that is a statement of a line of reasoning (`is_a_statement`), and reads
+  only records no accepted decision has withdrawn.
+- **What an idea's heir having landed reads.** The check for an idea overtaken by what it became
+  (`gaps/decision_overtaken_by_promotion.rs`, `promotion_has_landed`): the record has arrived on its own type's
+  terms, or it is a requirement that reads `accepted`.
+
+**Held.** A record is held when a SCHEDULED_FOR link leaves it to a moment still to come: a DesignEpoch whose
+`status` reads `planned` or `deferred`, or a Release whose `status` reads `planned`. One narrow ask gives the
+record's schedule links. A moment among the open increments the caller has in hand reads `planned` with no read; any
+other is read once, by its id.
+
+**One record.** Asked of a record that reads `accepted`, in this order, stopping at the first that answers. The
+order puts the cheapest asks first, and the ones a newly accepted record most often stops at.
+
+| Step | A Requirement | An idea (a Decision whose `kind` reads `exploratory`) |
+|---|---|---|
+| 1 | it is held: not listed | it is held: not listed |
+| 2 | a capability that SATISFIES it is held, and no accepted decision has withdrawn the capability: not listed. One ask for the links into it, one for each capability's schedule links, and one more for a capability that is held, to say whether it is withdrawn | a record it became (EVOLVES_INTO) is held, or has landed by `promotion_has_landed`, and is not withdrawn: not listed. One ask for the links out of it; for each heir its type and record, one ask for its schedule links, the reading of whether it has landed, and one more for an heir that answers, to say whether it is withdrawn |
+| 3 | a requirement it was split into (DECOMPOSES) is held, or carried by steps 2 and 3 in turn, and is not withdrawn: not listed. One ask for the links into it; each requirement is looked at once, to the depth delivery reads a split to (`SPLIT_DEPTH`, the one number, in `gaps/delivery.rs`) | |
+| 4 | it reads delivered, by `item_is_delivered`: not listed. Asked only when step 2 found a capability or step 3 a requirement, since delivery is read from those two | it reads delivered, by `item_is_delivered`: not listed. No Decision reads delivered today, and the ask reads nothing |
+| 5 | it is left alone: a statement (from the record in hand), parked (one ask), concluded (one ask): not listed | it is parked (one ask): not listed |
+| 6 | an accepted decision has withdrawn it: not listed | the same |
+| | otherwise it is listed | otherwise it is listed |
+
+A record of another type, a Requirement at another status, and a Decision whose `kind` is not `exploratory`, are
+never listed. Each of the existing readings it uses is used as it stands: `item_is_delivered`,
+`decomposed_children`, `is_parked`, `is_concluded`, `is_a_statement` and `promotion_has_landed`, the first and the
+last opened to the rest of the crate. A name is shown by the function that shows an increment's item
+(`name_as_shown`, in `reports/increment.rs`, which `next_in_current` uses too). No second reading of any of them is
+made.
+
+**Withdrawn: one function, asked two ways.** Whether an accepted decision has withdrawn a record is one definition,
+`kinds`', and one function over it, `views::Withdrawn::is_withdrawn_in`, which reads the links of the withdrawing
+type into one record. The set `views` keeps is that function's answers, built by a scan the first time it is asked
+for and moved forward at each commit by asking the function of each record the commit may have changed
+([detailed design 4](04-views.md), section 3). The reports ask the kept set (`Kept::is_withdrawn`), as every reading
+of `loop_status` does. After a write nothing may be scanned ([interface 7](../interfaces/07-a-tool.md), rule 10), so
+for the few records a write accepted `checks` takes the definition from `kinds`
+(`kinds::common::definitions::view_definitions`) and asks the function itself, one record at a time. The two differ
+in what they are handed, a kept result or a reader, and that is the whole of the difference: no second function says
+what withdrawn means. Inside the module one private type (`Withdrawal`) holds which of the two is asked, so the
+reading itself is written once.
+
+**A withdrawn carrier carries nothing.** A capability that satisfies a requirement, a requirement another was split
+into, and a record an idea became, each answer for the record only while no accepted decision has withdrawn them. It
+is asked only of one that would otherwise answer, so a record nothing carries costs nothing more for it. A test
+holds it for a capability, for a split and for an heir.
+
+**The two asks.**
+
+- `unscheduled_among`, for a write. It is handed the view after the commit, the records the write left newly
+  settled, each by type and id, and the open increments already read. With no record or no open increment it reads
+  nothing. It reads each record, passes over one that does not read `accepted` or is a Decision that is not an idea,
+  asks the steps above of the rest, and answers those that are listed, in order of id, each with its type and its
+  name as cut. `tools` finds the records in the list of changes, every Requirement and Decision the commit made or
+  whose `status` it changed, less those the same commit scheduled for an open increment, and cuts the answer to ten;
+  `checks` reads the list of changes nowhere. So a record made or moved that does not read `accepted` costs its one
+  read here.
+- `accepted_unscheduled`, for the reports. It is handed the view, the kept results, how many to show and the call's
+  time. It asks the index three times: for the open increments, and answers nothing when there is none; for the
+  Requirements whose `status` reads `accepted`; and for the Decisions whose `kind` reads `exploratory`, of which it
+  passes over those that do not read `accepted`. It asks the steps above of each in order of id, and answers the
+  whole count and the first `show`. It looks at the call's time before each record, as a run looks between checks,
+  and when the time is used it answers that it was not computed, with a count of none: a count of a part would read
+  as the whole. The handler asks only on a design with an open increment, which it knows from the count reflow2's
+  reading already made: on a design with none this reading is not asked and reads nothing.
+
+**What it reads.** For a requirement nothing carries yet: the record, and six narrow asks (its schedule links; the
+links into it that satisfy it, split it, conclude it and withdraw it; its GOVERNED_BY links). For an idea that has
+become nothing yet: the record, and four (its schedule links, its EVOLVES_INTO links, its GOVERNED_BY links, the
+links that withdraw it). That is seven asks and five, and a test counts them kind by kind. More only for what
+carries the record: one ask for each capability or requirement that does, one more for one that is held, one record
+for each moment not already in hand, and the readings of delivery and of landing as they stand. A record that is
+scheduled for an open increment in hand costs two: the record and its schedule links. On a report the withdrawn set
+is read from `views` and costs no ask of the store once it is built. So after a write the reading grows with what
+the write accepted and with what carries it, and on a report with the accepted requirements and the ideas of the
+design. It never reads a record of any other kind, and no other reading of `loop_status` is made slower by it.
+
+**What it costs in time**, measured on 2026-12-17 on the test machine with a release build, by the timing run
+(`crates/host/tests/tool_timing.rs`), on the made-up design of the everyday size, 9,636 records and 84,261 links.
+For this step the design was given 100 accepted requirements and 25 accepted ideas that nothing carries, and one
+requirement that is satisfied and waits to be accepted. With what it held already, 143 records are accepted and
+scheduled for nothing. The design is the same before and after. Four runs each, two before and two after, and the
+same again:
+
+| The timed call | The reply before | The reply after | Before | After |
+|---|---|---|---|---|
+| `loop_status`, the first after the design is opened | 30,801 bytes | 32,261 bytes, with the field | 1.74 to 1.97 s | 1.88 to 1.93 s |
+| `loop_status`, asked again | 30,801 bytes | 32,261 bytes | 0.106 to 0.118 s | 0.116 to 0.136 s |
+| `graph_report` | 62,507 bytes | 63,967 bytes, with the field | 0.60 to 0.67 s | 0.65 to 0.68 s |
+| `set_requirement_status`, a requirement accepted with no increment named | 1,602 bytes | 2,753 bytes, with the ask | 0.013 to 0.015 s | 0.015 to 0.017 s |
+
+The first `loop_status` runs the gap checks, and its two sides differ by less than one run differs from the next:
+1.88 s and 1.91 s on the average of four. Asked again, with the checks' results kept, the reading of 143 records
+costs about 0.015 s. `graph_report` costs about 0.02 s more, and the accepting write 0.002 s. The two sides were run
+in turn because a first series, three before and then three after, was crossed by another job on the machine:
+`propagate_from` and `detect_gaps`, which this step does not touch, moved in it as far as `loop_status` did, so that
+series says nothing of the step.
+
+**Failures.** After a write, a read that fails is said in the field's `not_read`, as any failure of that stage is:
+the write stands. On a report, a read that fails fails the call in the storage failure's words, as a failed read of
+the open increments does. Time used up is not a failure: it is `not_computed`.
+
+**Its checks.** On stand-ins, with no store (`crates/checks/tests/accepted_and_scheduled_for_nothing.rs`, ten tests
+over one design that holds a record for each line of the reading, 37 records looked at and 11 listed): each line,
+for a requirement and for an idea, listed and not, read for the whole design; the same records read one by one as a
+write names them, to the same answer; a moment of each status, for an epoch and for a release; a capability that
+carries, one that is scheduled for nothing and one that is withdrawn; a requirement split one deep and two deep, and
+one split into a withdrawn requirement; an idea whose heir is scheduled, is an accepted requirement, is a proposed
+one and is withdrawn; a decision that is a choice, and decisions with no kind; the count whole and the list cut at
+`show`, in order of id; a name cut and a name left out; a design with no open increment, asked nothing after one ask
+of the index; what a write reads, kind by kind, for a bare requirement, a bare idea, a scheduled record and a record
+that is not accepted; that the whole design is found by three asks of the index with no type read through; time
+used, which counts nothing; and a read that fails, which fails the reading.
 
 ### As built, build 5 of 8
 
@@ -1222,6 +1391,10 @@ Its own tests:
   in the store's words; a reader stopped before the run starts no check, and one stopped part-way loses the check it
   stopped and those after it; a run that finished is kept and read nothing the second time; the defect checks fail
   without a network and run with one; and the blast radius carries each record's centrality;
+- what is accepted and scheduled for nothing, on stand-ins (2026-12-17;
+  `crates/checks/tests/accepted_and_scheduled_for_nothing.rs`; section 3, "What is accepted and scheduled for
+  nothing"), and its timing on the made-up design of the timing run, which is given accepted requirements and ideas
+  scheduled for nothing so that `loop_status` is timed with the reading at work;
 - the sources of `checks` name no file, session or other design (read from the crate).
 
 ## 9. Changes this asks of interface documents
@@ -1244,6 +1417,11 @@ All five were made on the owner's word of 2026-12-05.
 
 None changes what an interface promised a caller, except the fourth, which corrects a line that did not match
 reflow2.
+
+**Step 7 of the increment "increments have teeth", 2026-12-17.** The step asks three more: interface 6 names the two
+asks of "What is accepted and scheduled for nothing" and what they answer, in `checks::reports::unscheduled`
+(sections 10 and 11); interface 13 names `kinds::typed_links::schedule::schedule_accepted`; and interface 14 names
+`views::Withdrawn::is_withdrawn_in`. Each is an ask more, and none changes what an interface promised a caller.
 
 ## 10. Left for the owner
 

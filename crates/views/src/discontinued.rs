@@ -85,7 +85,7 @@ impl Withdrawn {
     /// withdrawing type into it, and the record at the other end of each. It builds nothing and keeps nothing.
     /// This is the reading [`Withdrawn::forward`] moves the set forward with, so it answers what the set answers.
     /// It is public for a reading that looks at a few records after a write, where building the set would be a
-    /// scan (detailed design 4, section 3; detailed design 7, "A function built with no requirement behind it").
+    /// scan (detailed design 4, section 3; detailed design 7, "What is accepted and scheduled for nothing").
     pub fn is_withdrawn_in(&self, view: &dyn Reader, id: &str) -> Result<bool, GraphError> {
         for link in view.links_in(id, Some(&self.link_type))? {
             let link = link?;

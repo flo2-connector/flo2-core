@@ -561,6 +561,14 @@ fn a_write_that_leaves_no_function_so_says_nothing() {
         ),
         ids(&["cap:a-list-is-paged"])
     );
+    // The same status sent again moves no status, so the list of changes shows none and nothing is said.
+    assert_eq!(
+        session.names(
+            "set_capability_status",
+            json!({"capability_id": "cap:a-list-is-paged", "status": "realized"}),
+        ),
+        None
+    );
     // Its description edited, a link drawn from it to another record, and a requirement written beside it: none
     // changes what the reading reads of it, and nothing is said.
     assert_eq!(

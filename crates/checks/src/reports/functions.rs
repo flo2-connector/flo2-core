@@ -10,7 +10,7 @@
 //!
 //! Nothing is worked out here a second time. A function is a Capability record, and it is built when its `status`
 //! reads `realized` or `verified`. Whether a requirement is behind it is the gap check's own function
-//! (`satisfies_nothing`), so the finding `unmotivated_capability` and the line cannot come to differ. What the
+//! (`satisfies_nothing`), so the finding `unmotivated_capability` and the line read that the same way. What the
 //! design says to leave alone is read as the gaps read it, each by the one function that says what the word means:
 //! withdrawn by the definition `kinds` gives `views` ([`views::Withdrawn::is_withdrawn_in`], the function the kept
 //! set is moved forward with), an open deferral by `under_open_deferral`, and an acknowledged finding by
@@ -27,7 +27,7 @@
 
 use std::collections::BTreeSet;
 
-use graph::{Change, Reader, Record};
+use graph::{Change, Reader};
 use schema::names;
 use views::Withdrawn;
 
@@ -35,7 +35,7 @@ use crate::ChecksError;
 use crate::finding::{acknowledgement_id, is_an_acknowledgement};
 use crate::gaps::common::{into, out_of, subject_of, text, under_open_deferral};
 use crate::gaps::unmotivated_capabilities::{finding_for, satisfies_nothing};
-use crate::reports::loop_status::open_increments::cut_name;
+use crate::reports::increment::name_as_shown;
 use crate::run::acknowledgement;
 
 /// The two values of `status` a built function reads, as the other checks read them.
@@ -46,7 +46,8 @@ const BUILT: [&str; 2] = ["realized", "verified"];
 pub struct BuiltFunction {
     /// The Capability record's id.
     pub id: String,
-    /// Its name, cut as an increment's name is cut; none when the record holds no name, or a blank one.
+    /// Its name as an item is shown (`name_as_shown`, said once for every such item): cut as an increment's name
+    /// is cut, and none when the record holds none, or a blank one.
     pub name: Option<String>,
     /// Whether the name was cut.
     pub name_cut: bool,
@@ -101,15 +102,6 @@ pub fn built_with_no_requirement(
         });
     }
     Ok((!functions.is_empty()).then_some(BuiltWithNoRequirement { functions }))
-}
-
-/// A function's name as an item is shown: its `name` when it is not blank, cut as `loop_status` cuts an open
-/// increment's name; and whether it was cut.
-fn name_as_shown(record: &Record) -> (Option<String>, bool) {
-    let called = text(&record.properties, "name").filter(|said| !said.trim().is_empty());
-    let cut = called.and_then(cut_name);
-    let name_cut = cut.is_some();
-    (cut.or_else(|| called.map(str::to_string)), name_cut)
 }
 
 /// The ids to look at, each once, in order of id: every record the entries show the write may have left built with

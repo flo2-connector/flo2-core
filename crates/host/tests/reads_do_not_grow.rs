@@ -123,6 +123,15 @@ fn args(v: Value) -> Option<Map<String, Value>> {
 /// beside this bound on each run. With stage 12 left out the largest was 26, by `close_increment`, and the bound
 /// was 32: the stage reads the open increments from the index and the first unfinished item of the current one,
 /// which is what it costs a write, and nothing that grows with the design.
+/// Measured again on 2026-12-17 with the three accepts of the increment's seventh step, over 94 calls: the largest
+/// is still 40, by `replace_text`, and the three read 34 (an accept that names its increment), 39 (an accept that
+/// names none) and 31 (an idea made accepted) outside their handlers, the same at both sizes.
+/// Measured again the same day with the four writes of the increment's eighth step, over 98 calls: the largest is
+/// still 40, by `replace_text`. The four read 39 (a function marked built with a requirement behind it), 30 (its
+/// last requirement taken from behind it), 37 (the same function marked built again, with none) and 31 (a function
+/// made built with none) outside their handlers, the same at both sizes. Set beside the same test run on the tree
+/// without the step, that is three stored items more for the first and one more for each of the others, and none
+/// of the other 94 calls reads more.
 const OUTSIDE_THE_HANDLER: u64 = 48;
 
 thread_local! {
@@ -819,6 +828,46 @@ fn measure(size: usize) -> Measured {
             &tester,
         ),
     );
+    // The seventh step of the increment "increments have teeth": accepting names the increment. An increment is
+    // open here (`epoch:steps`), so stage 12 reads what each accept left scheduled for nothing. Three accepts: one
+    // that names the increment, which is scheduled inside the handler and asked nothing after; one that names none,
+    // of a requirement a capability satisfies, which is the dearest reading after a write (the requirement, its
+    // links, what carries it and its delivery); and an idea accepted as it is made, naming none. Each reads the
+    // same at both sizes, and what each reads outside its handler is under the bound below.
+    held.insert(
+        "set_requirement_status, accepted into an increment",
+        call(
+            &program,
+            &design,
+            "set_requirement_status",
+            json!({"requirement_id": "req:00040", "status": "accepted", "approver": "who:tester",
+            "scheduled_for": "epoch:steps"}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "set_requirement_status, accepted and scheduled for nothing",
+        call(
+            &program,
+            &design,
+            "set_requirement_status",
+            json!({"requirement_id": "req:00041", "status": "accepted", "approver": "who:tester"}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "add_decision, an idea accepted and scheduled for nothing",
+        call(
+            &program,
+            &design,
+            "add_decision",
+            json!({"id": "dec:a-second-pump", "name": "A second pump stands by",
+            "decision": "A second pump could stand by for the first.", "kind": "exploratory",
+            "status": "accepted", "approver": "who:tester",
+            "no_relation_note": "Searched pumps and standing by; nothing near."}),
+            &tester,
+        ),
+    );
     let mut whole_type = BTreeMap::new();
     whole_type.insert(
         "answer_question, nobody recorded it",
@@ -857,9 +906,9 @@ fn measure(size: usize) -> Measured {
     // increment is open here (`epoch:steps`), so stage 12 reads each function these writes changed something of.
     // Four writes: a function marked built with a requirement behind it, which is read no further than its one
     // link; the last requirement taken from behind it; the same function marked built again, with none, which is
-    // the dearest reading (the record, its links, the markers that name it and its acknowledgement); and a function
-    // made built with no requirement named. Each reads the same at both sizes, and what each reads outside its
-    // handler is under the bound above.
+    // the reading that asks the most (the record, its links, the markers that name it and its acknowledgement), and
+    // an ask that finds nothing reads no stored item; and a function made built with no requirement named. Each
+    // reads the same at both sizes, and what each reads outside its handler is under the bound above.
     held.insert(
         "set_capability_status, built with a requirement behind it",
         call(
@@ -1120,6 +1169,11 @@ fn the_same_calls_read_the_same_number_of_stored_items_on_a_design_ten_times_lar
         "reads outside the handler grew with the design:\n{}",
         outside_grew.join("\n")
     );
+    // Each call in the order made, with what it read outside its handler at both sizes: the figures the documents
+    // quote for a call are read off these lines.
+    for (at, ((name, a), (_, b))) in small_outside.iter().zip(&large_outside).enumerate() {
+        println!("outside its handler, call {at:>3}: {name:<28} {a:>6} {b:>6}");
+    }
     let most = large_outside
         .iter()
         .max_by_key(|(_, n)| *n)

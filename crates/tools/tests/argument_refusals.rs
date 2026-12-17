@@ -2,7 +2,8 @@
 //!
 //! Each expected text below is reflow2 0.105.0's reply to the same call, captured over stdio on
 //! 2026-12-05. Two differences are allowed: the program's version in the advice to reconnect, and, in the list of
-//! the arguments a tool that writes takes, the argument flo2-core adds to every such tool (interface 10, section 11).
+//! the arguments a tool takes, what flo2-core adds: the argument every tool that writes takes, and an argument
+//! added to the tool itself, as `scheduled_for` is to `add_requirement` (interface 10, section 11).
 
 use serde_json::{Value, json};
 use tools::arguments::{Transport, check, refusal};
@@ -24,6 +25,7 @@ fn an_unknown_argument_is_refused_with_every_name_the_tool_takes() {
         .replace("(0.105.0)", &format!("({})", env!("CARGO_PKG_VERSION")));
     let expected = replay::with_what_every_write_takes(&expected);
     assert!(expected.contains("`variables`, `working_on`, `would_hold_if`."));
+    assert!(expected.contains("`same_formula_as`, `scheduled_for`, `silent_on`"));
     let got = refused(
         "add_requirement",
         json!({"id": "req:x", "name": "X", "statement": "Y", "colour": "blue"}),

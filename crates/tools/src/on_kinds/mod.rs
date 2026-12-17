@@ -23,6 +23,7 @@ pub mod interface;
 pub mod project_start;
 pub mod question;
 pub mod requirement;
+pub(crate) mod scheduled_for;
 pub mod typed_links;
 pub mod verification;
 

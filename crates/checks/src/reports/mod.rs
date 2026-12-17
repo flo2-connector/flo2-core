@@ -15,4 +15,5 @@ pub mod propagate;
 pub mod questions;
 pub mod repair;
 pub mod unclaimed;
+pub mod unscheduled;
 pub mod what_next;

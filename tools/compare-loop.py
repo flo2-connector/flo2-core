@@ -18,6 +18,11 @@ On a design that holds steps of reasoning, reflow2 also reads what only the eval
 step concludes is delivered when the step holds, and the three reasoning checks): an answer that differs there is
 counted as `reasoning`, apart, with the fields it differs in. Every other difference counts.
 
+flo2-core adds a field of its own to `loop_status`'s reply on a design that holds an open increment (interface 10,
+section 11). The fields it adds to a tool's reply are read from the one place they are kept, the list `fields` of
+crates/tools/tests/shared/added.json, and taken off the top of each answer of flo2-core's before it is compared;
+reflow2 gives none of them. The example asks the tool itself, so on such a design the field is there to take off.
+
 It prints COUNTS ONLY, never a record's id or words, so it can be run on real designs: for each file, the first 12 hex
 digits of its SHA-256 and, for each answer, whether it matched or differed, with the names of the fields that differ
 (reflow2's field names, never the design's). It exits 1 when any answer differs on a design with no reasoning.
@@ -52,6 +57,22 @@ def said_otherwise(*lists):
 
 
 SAID_OTHERWISE = said_otherwise("loop_status")
+
+
+def added_to(tool):
+    """The top fields flo2-core adds to the reply of `tool`, from the one place they are kept: the list `fields` of
+    crates/tools/tests/shared/added.json, which the tests read too."""
+    kept = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "crates", "tools", "tests", "shared",
+                        "added.json")
+    with open(kept, encoding="utf-8") as f:
+        return [row["field"] for row in json.load(f)["fields"] if row["tool"] == tool]
+
+
+def without_added(reply, added):
+    """flo2-core's reply with the fields it adds taken off the top: what is left is what reflow2 answers."""
+    if isinstance(reply, dict):
+        return {k: v for k, v in reply.items() if k not in added}
+    return reply
 
 OTHER_CALL = "loop_status with a larger `time_budget_ms` (no other call computes it)"
 SECTION_CALLS = {"confirmation_ledger": OTHER_CALL, "reasoning_report": OTHER_CALL, "detect_defects": OTHER_CALL}
@@ -137,6 +158,7 @@ def main():
         print(__doc__)
         return 2
     binary, example, files = sys.argv[1], sys.argv[2], sys.argv[3:]
+    added = added_to("loop_status")
     differs = False
     for path in files:
         digest = hashlib.sha256(open(path, "rb").read()).hexdigest()[:12]
@@ -158,7 +180,7 @@ def main():
             continue
         for o, t in pairs:
             not_computed += len(o.get("not_computed", [])) + len(t.get("not_computed", []))
-            a, b = common(o), common(t)
+            a, b = common(without_added(o, added)), common(t)
             if a == b:
                 counts["match"] += 1
                 continue

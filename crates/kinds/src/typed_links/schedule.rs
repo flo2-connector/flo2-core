@@ -293,6 +293,135 @@ pub fn schedule_for(batch: &mut Batch, a: ScheduleFor) -> Result<Linked, Refused
     })
 }
 
+/// The status a record reads when the owner's word has accepted it.
+const ACCEPTED: &str = "accepted";
+
+/// The status an open increment reads.
+const PLANNED: &str = "planned";
+
+/// How many open increments a refusal of [`schedule_accepted`] names.
+const OPEN_NAMED: usize = 10;
+
+/// Schedule a record the call leaves accepted for the open increment `epoch_id`: what `scheduled_for` asks on the
+/// four tools that accept a requirement or a decision (interface 10, section 11; detailed design 6, "Accepting
+/// into an increment"). reflow2 0.105.0 has none of it. The handler asks it in the batch of the accept, after the
+/// accepting unit has answered, so a refusal here leaves the accept unwritten too.
+///
+/// The record must read `accepted` as the batch holds it, and the id must be a DesignEpoch that reads `planned`:
+/// an increment that arrived or was closed is not one to send work to, and a Release is scheduled for through
+/// [`schedule_for`] as before. A claim on that increment that is already there is left as it is, its modality
+/// included. Otherwise the link is written by [`schedule_for`], the one place a SCHEDULED_FOR link is written,
+/// with the modality that function gives a claim that states none. A claim the record holds on another moment is
+/// not touched: the call adds one link and removes none.
+pub fn schedule_accepted(
+    batch: &mut Batch,
+    item_type: &str,
+    item_id: &str,
+    epoch_id: &str,
+) -> Result<(), Refused> {
+    let left_at = batch
+        .record(item_type, item_id)?
+        .and_then(|r| {
+            r.properties
+                .get("status")
+                .and_then(Value::as_str)
+                .map(str::to_string)
+        })
+        .unwrap_or_else(|| "proposed".to_string());
+    if left_at != ACCEPTED {
+        return Err(Refused::Refusal(format!(
+            "`scheduled_for` goes with a record this call leaves at status `accepted`, and this call leaves \
+             '{item_id}' at `{left_at}`: nothing was written. Send it with `status` `accepted`, or leave \
+             `scheduled_for` out."
+        )));
+    }
+    match batch.record(names::record::DESIGN_EPOCH, epoch_id)? {
+        Some(epoch) => {
+            // An epoch that states no status reads `arrived`, as everywhere.
+            let reads = epoch
+                .properties
+                .get("status")
+                .and_then(Value::as_str)
+                .unwrap_or("arrived");
+            if reads != PLANNED {
+                return Err(Refused::Refusal(format!(
+                    "`scheduled_for` names '{epoch_id}', which reads `{reads}`, and a record is scheduled this way \
+                     only for an open increment (`planned`): nothing was written. {}",
+                    open_named(&*batch)?
+                )));
+            }
+        }
+        None => {
+            let held_as = match batch.record_by_id(epoch_id)? {
+                graph::ById::Absent => None,
+                graph::ById::One(record) => Some(record.record_type),
+                graph::ById::Several(types) => Some(types.join(" and a ")),
+            };
+            let open = open_named(&*batch)?;
+            return Err(Refused::Refusal(match held_as {
+                None => format!(
+                    "`scheduled_for` names '{epoch_id}', which is no increment of this design: nothing was \
+                     written. {open}"
+                ),
+                Some(record_type) => format!(
+                    "`scheduled_for` names '{epoch_id}', which is a {record_type} and not an increment (a \
+                     DesignEpoch): nothing was written. A release is scheduled for with a `schedule_for` item of \
+                     draw_edges. {open}"
+                ),
+            }));
+        }
+    }
+    if batch
+        .link(names::link::SCHEDULED_FOR, item_id, epoch_id)?
+        .is_some()
+    {
+        return Ok(());
+    }
+    schedule_for(
+        batch,
+        ScheduleFor {
+            item_type: Some(item_type.to_string()),
+            item_id: item_id.to_string(),
+            target_type: Some(names::record::DESIGN_EPOCH.to_string()),
+            target_id: epoch_id.to_string(),
+            modality: None,
+            recorded_at: None,
+        },
+    )
+    .map(|_| ())
+}
+
+/// The sentence that ends a refusal of [`schedule_accepted`]: the open increments by id, in order of id, the first
+/// [`OPEN_NAMED`], or that the design holds none. One ask of the index.
+fn open_named<R: Reader + ?Sized>(reader: &R) -> Result<String, GraphError> {
+    let mut ids: Vec<String> = Vec::new();
+    for record in reader.records_by_property(
+        names::record::DESIGN_EPOCH,
+        "status",
+        &Value::String(PLANNED.to_string()),
+    )? {
+        ids.push(record?.id);
+    }
+    ids.sort();
+    if ids.is_empty() {
+        return Ok("This design holds no open increment: plan one with plan_epoch.".to_string());
+    }
+    let named = ids
+        .iter()
+        .take(OPEN_NAMED)
+        .map(|id| format!("'{id}'"))
+        .collect::<Vec<_>>()
+        .join(", ");
+    Ok(if ids.len() > OPEN_NAMED {
+        format!(
+            "The open increments: {named}, and {} more (loop_status lists them).",
+            ids.len() - OPEN_NAMED
+        )
+    } else {
+        format!("The open increments: {named}.")
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -445,5 +574,250 @@ mod tests {
                 "Verification"
             ]
         );
+    }
+
+    /// A design with a requirement and a decision, each at `status`, and three epochs: one open, one arrived and
+    /// one that states no status.
+    fn with_an_accepted(status: &str) -> (graph::Design, search::Search) {
+        let (d, search) = design();
+        put(
+            &d,
+            "Requirement",
+            "req:a",
+            &[("name", "A"), ("statement", "A"), ("status", status)],
+        );
+        put(
+            &d,
+            "Decision",
+            "dec:a",
+            &[("name", "D"), ("decision", "D"), ("status", status)],
+        );
+        put(
+            &d,
+            "DesignEpoch",
+            "ep:open",
+            &[
+                ("name", "Open"),
+                ("epoch_type", "milestone"),
+                ("status", "planned"),
+            ],
+        );
+        put(
+            &d,
+            "DesignEpoch",
+            "ep:done",
+            &[
+                ("name", "Done"),
+                ("epoch_type", "milestone"),
+                ("status", "arrived"),
+            ],
+        );
+        put(
+            &d,
+            "DesignEpoch",
+            "ep:unstated",
+            &[("name", "Unstated"), ("epoch_type", "milestone")],
+        );
+        (d, search)
+    }
+
+    /// An accepted record scheduled for an open increment holds the link `schedule_for` writes, for a requirement
+    /// and for a decision; sent again it writes nothing; and a claim already there keeps its modality.
+    #[test]
+    fn an_accepted_record_is_scheduled_as_schedule_for_schedules_it() {
+        let (d, _search) = with_an_accepted("accepted");
+        let mut b = batch(&d);
+        schedule_accepted(&mut b, "Requirement", "req:a", "ep:open").unwrap();
+        schedule_accepted(&mut b, "Decision", "dec:a", "ep:open").unwrap();
+        let link = b
+            .link("SCHEDULED_FOR", "req:a", "ep:open")
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            link.properties["modality"],
+            Value::String("expected".into())
+        );
+        assert!(!link.properties.contains_key("recorded_at"));
+
+        // The same design, the link written by `schedule_for` itself: the two links are one.
+        let (other, _others_search) = with_an_accepted("accepted");
+        let mut ob = batch(&other);
+        schedule_for(&mut ob, scheduled("req:a", "ep:open", None)).unwrap();
+        let by_schedule_for = ob
+            .link("SCHEDULED_FOR", "req:a", "ep:open")
+            .unwrap()
+            .unwrap();
+        assert_eq!(link, by_schedule_for);
+        ob.discard();
+
+        // Sent again: nothing moves.
+        schedule_accepted(&mut b, "Requirement", "req:a", "ep:open").unwrap();
+        assert_eq!(
+            b.link("SCHEDULED_FOR", "req:a", "ep:open")
+                .unwrap()
+                .unwrap()
+                .properties,
+            link.properties
+        );
+        b.discard();
+
+        // A claim that is `required` stays `required`, and the plan is not asked to be on the record for it.
+        let mut b = batch(&d);
+        schedule_for(&mut b, scheduled("req:a", "ep:open", Some("required"))).unwrap();
+        schedule_accepted(&mut b, "Requirement", "req:a", "ep:open").unwrap();
+        assert_eq!(
+            b.link("SCHEDULED_FOR", "req:a", "ep:open")
+                .unwrap()
+                .unwrap()
+                .properties["modality"],
+            Value::String("required".into())
+        );
+        b.discard();
+    }
+
+    /// A record already scheduled for one open increment and accepted into another holds both claims: the call
+    /// adds a link and removes none (interface 10, section 11, the choice on a second claim).
+    #[test]
+    fn a_record_scheduled_elsewhere_keeps_that_claim_and_gains_one() {
+        let (d, _search) = with_an_accepted("accepted");
+        put(
+            &d,
+            "DesignEpoch",
+            "ep:other",
+            &[
+                ("name", "Other"),
+                ("epoch_type", "milestone"),
+                ("status", "planned"),
+            ],
+        );
+        let mut b = batch(&d);
+        schedule_for(&mut b, scheduled("req:a", "ep:other", Some("required"))).unwrap();
+        schedule_accepted(&mut b, "Requirement", "req:a", "ep:open").unwrap();
+        let first = b
+            .link("SCHEDULED_FOR", "req:a", "ep:other")
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            first.properties["modality"],
+            Value::String("required".into())
+        );
+        let second = b
+            .link("SCHEDULED_FOR", "req:a", "ep:open")
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            second.properties["modality"],
+            Value::String("expected".into())
+        );
+        b.discard();
+    }
+
+    /// Each refusal, in the words interface 10 gives, with nothing written.
+    #[test]
+    fn what_cannot_be_scheduled_is_refused_with_the_open_increments_named() {
+        // A record the call leaves at another status.
+        let (d, _search) = with_an_accepted("proposed");
+        let mut b = batch(&d);
+        assert_eq!(
+            refusal(schedule_accepted(&mut b, "Requirement", "req:a", "ep:open")),
+            "`scheduled_for` goes with a record this call leaves at status `accepted`, and this call leaves 'req:a' \
+             at `proposed`: nothing was written. Send it with `status` `accepted`, or leave `scheduled_for` out."
+        );
+        assert!(
+            b.link("SCHEDULED_FOR", "req:a", "ep:open")
+                .unwrap()
+                .is_none()
+        );
+        b.discard();
+
+        let (d, _search) = with_an_accepted("accepted");
+        put(
+            &d,
+            "Release",
+            "rel:one",
+            &[("name", "One"), ("version", "1.0")],
+        );
+        let mut b = batch(&d);
+        assert_eq!(
+            refusal(schedule_accepted(&mut b, "Decision", "dec:a", "ep:none")),
+            "`scheduled_for` names 'ep:none', which is no increment of this design: nothing was written. The open \
+             increments: 'ep:open'."
+        );
+        assert_eq!(
+            refusal(schedule_accepted(&mut b, "Decision", "dec:a", "ep:done")),
+            "`scheduled_for` names 'ep:done', which reads `arrived`, and a record is scheduled this way only for \
+             an open increment (`planned`): nothing was written. The open increments: 'ep:open'."
+        );
+        assert!(
+            refusal(schedule_accepted(
+                &mut b,
+                "Decision",
+                "dec:a",
+                "ep:unstated"
+            ))
+            .starts_with("`scheduled_for` names 'ep:unstated', which reads `arrived`,")
+        );
+        assert_eq!(
+            refusal(schedule_accepted(&mut b, "Decision", "dec:a", "rel:one")),
+            "`scheduled_for` names 'rel:one', which is a Release and not an increment (a DesignEpoch): nothing was \
+             written. A release is scheduled for with a `schedule_for` item of draw_edges. The open increments: \
+             'ep:open'."
+        );
+        assert_eq!(
+            refusal(schedule_accepted(&mut b, "Decision", "dec:a", "req:a")),
+            "`scheduled_for` names 'req:a', which is a Requirement and not an increment (a DesignEpoch): nothing \
+             was written. A release is scheduled for with a `schedule_for` item of draw_edges. The open \
+             increments: 'ep:open'."
+        );
+        for target in ["ep:none", "ep:done", "ep:unstated", "rel:one", "req:a"] {
+            assert!(
+                b.link("SCHEDULED_FOR", "dec:a", target).unwrap().is_none(),
+                "{target}"
+            );
+        }
+        b.discard();
+    }
+
+    /// The sentence that names the open increments: none, a few in order of id, and the first ten of twelve.
+    #[test]
+    fn a_refusal_names_the_open_increments_none_a_few_and_the_first_ten() {
+        let (d, _search) = design();
+        let b = batch(&d);
+        assert_eq!(
+            open_named(&b).unwrap(),
+            "This design holds no open increment: plan one with plan_epoch."
+        );
+        b.discard();
+        let planned = |d: &graph::Design, id: &str| {
+            put(
+                d,
+                "DesignEpoch",
+                id,
+                &[
+                    ("name", "E"),
+                    ("epoch_type", "milestone"),
+                    ("status", "planned"),
+                ],
+            );
+        };
+        for id in ["ep:c", "ep:a", "ep:b"] {
+            planned(&d, id);
+        }
+        let b = batch(&d);
+        assert_eq!(
+            open_named(&b).unwrap(),
+            "The open increments: 'ep:a', 'ep:b', 'ep:c'."
+        );
+        b.discard();
+        for n in 0..9 {
+            planned(&d, &format!("ep:d{n}"));
+        }
+        let b = batch(&d);
+        assert_eq!(
+            open_named(&b).unwrap(),
+            "The open increments: 'ep:a', 'ep:b', 'ep:c', 'ep:d0', 'ep:d1', 'ep:d2', 'ep:d3', 'ep:d4', 'ep:d5', \
+             'ep:d6', and 2 more (loop_status lists them)."
+        );
+        b.discard();
     }
 }
