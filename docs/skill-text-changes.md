@@ -32,6 +32,15 @@ that is four changes to its text, set out in section 5 under where-am-i and coun
 the changes agreed on 2026-12-05: they were written with the step, and their wording is open to the owner's
 objection. They are served with the texts, from build 6 of 8.
 
+**Added on 2026-12-17, for an argument and two fields flo2-core adds.** The seventh step of the same increment lets
+the act of accepting name the increment the work goes to: `scheduled_for` on the four tools that accept,
+`accepted_unscheduled` in a write's `increment` when none was named, and `accepted_unscheduled` on `loop_status` and
+`graph_report` ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11). The texts that tell
+how to accept, and how to read the open increments back, are changed in five places, set out in section 5 under
+capture-intent, brainstorm, plan-increments and where-am-i and counted in section 2. Like step 6's they are not
+among the changes agreed on 2026-12-05, their wording is open to the owner's objection, and they are served with the
+texts, from build 6 of 8.
+
 ## 1. What was read, and how far to trust it
 
 - **The texts:** reflow2 0.105.0's fourteen kept skills, `getting-started/skills/<name>/SKILL.md`, and its
@@ -103,11 +112,21 @@ not kept.
 | Step | Tool, and the field added | Text | Changes | Sentences reworded | Sentences added |
 |---|---|---|---:|---:|---:|
 | Increment "increments have teeth", step 6 | `what_next`, `current_increment` | where-am-i | 4 (lines 46, 217, 254 and 276) | 2 (46 and 217) | 2 (254 and 276) |
+| Increment "increments have teeth", step 7 | the four accepting tools, `scheduled_for`; every write, `accepted_unscheduled` in `increment`; `loop_status` and `graph_report`, `accepted_unscheduled` | capture-intent, brainstorm, plan-increments, where-am-i | 5 (capture-intent 178; brainstorm 185; plan-increments 127; where-am-i 74 and 253) | 0 | 5 |
 
 So the texts as they are to be served differ from reflow2 0.105.0's by 152 changes: the 148 that stand and these 4.
 The sixteen texts were read again for the step: every sentence that names `what_next` or says how to tell the person
 what is next is in where-am-i, at the four lines above. plan-increments says when to use it ("what to do next, in
 what order") and names no reply of `what_next`; `AGENTS.md` and `POINTER.md` do not name the tool.
+
+With step 7's five the texts as they are to be served differ from reflow2 0.105.0's by 157 changes: the 148 that
+stand, step 6's 4 and these 5. The sixteen texts were read again for the step, on 2026-12-17. A requirement is
+accepted in capture-intent (line 174, and line 176 for `add_requirement`) and an idea in brainstorm (lines 78 and
+183); work scheduled nowhere is looked for in plan-increments (line 127); and `loop_status`'s open increments are
+read back in where-am-i (lines 66 and 242). Three more sentences name an accepting tool and are left as reflow2 has
+them, since none tells how to accept: revise-design line 67 names the two status tools for any move of a status, hub
+line 176 moves a decision to `superseded`, and `AGENTS.md` line 449 lists the statuses a requirement may hold. An
+accept made by following any of them is still asked by the reply.
 
 ## 3. The rules applied
 
@@ -129,6 +148,9 @@ what order") and names no reply of `what_next`; `AGENTS.md` and `POINTER.md` do 
    so that the text tells the reader what the field holds, where it stands beside what reflow2 answers, and what to
    say when it is absent. Nothing of reflow2's advice is removed by this rule. Each such change names the step that
    added the field and is open to the owner's objection as that step's choices are.
+   Since 2026-12-17 (step 7) the rule also covers a sentence that tells how to make a call, when
+   flo2-core adds an argument to that call whose absence the reply then asks about: the sentence is told of the
+   argument, so that a reader who follows the text is not asked by every reply.
 
 **Seven of the helper's changes were corrected.** Six (in brainstorm, intent capture and the opening
 instructions, two each) kept a sentence reading a requirement's reason to exist and one arguing a link by a step;
@@ -868,6 +890,23 @@ are written as decided; a change a question covers says so.
 
 > An alternative is any Artifact GOVERNED_BY the Decision (alternatives_for, crates/reflow2-core/src/alternatives.rs:253-266), which is what undecided_decision_point counts. register_alternative wrote that pair plus CONTRADICTS to each sibling alternative in one batch and refused a Decision not `proposed` (alternatives.rs:282-345); the two kept tools write the pair without that refusal or the sibling CONTRADICTS. The owner may prefer removing the clause.
 
+**Line 185** · `set_decision_status` · sentences added for `scheduled_for` and `accepted_unscheduled` · added 2026-12-17 (increment "increments have teeth", step 7) · rule 5
+
+```diff
+  - **Promoted** → **capture-intent** takes over: Requirements at `proposed`, capabilities, the
+    golden thread. The brainstorm Decision stays, now with the road that was taken recorded on it —
+-   and **`EVOLVES_INTO`, drawn from the idea to what it became, is how you record that.**
++   and **`EVOLVES_INTO`, drawn from the idea to what it became, is how you record that.**
++   When the person's word settles the idea itself (`set_decision_status` to `accepted`) on a
++   design with an open increment, ask which increment it goes to and pass `scheduled_for` on
++   that call, as capture-intent does for a requirement; with none named, the reply's
++   `increment` asks once in `accepted_unscheduled`. An idea that became an accepted requirement
++   is answered for by that requirement: name the increment on the requirement's accept, and the
++   idea needs none of its own.
+```
+
+> The same requirement, for an idea from a brainstorm. flo2-core's `set_decision_status` takes `scheduled_for`, and an idea (a Decision whose `kind` reads `exploratory`) that a write leaves newly accepted and scheduled for nothing is asked about once (interface 10, section 11). The last sentence is the reading's rule that an idea is answered for by what it became: an accepted requirement drawn EVOLVES_INTO from it takes it off the list of what is accepted and scheduled for nothing ("What accepted and scheduled for nothing reads, and what it costs"). reflow2's sentences are unchanged.
+
 **Line 198** · `add_inference` · reasoning (2026-12-03)
 
 ```diff
@@ -1158,6 +1197,28 @@ are written as decided; a change a question covers says so.
 *Removed.*
 
 > relation_candidates ranked candidates by shared neighbours and rare shared terms (crates/reflow2-mcp/src/tools/exchange.rs:1338); no kept tool reports that (search_design is a text search, not the same). the next sentence ('Put the two or three real candidates to the person…') then rests on the near-matches the write returns (search_first.near_matches, line 112).
+
+**Line 178** · `set_requirement_status`, `add_requirement` · sentences added for `scheduled_for` and `accepted_unscheduled` · added 2026-12-17 (increment "increments have teeth", step 7) · rule 5
+
+```diff
+     the approver is the signature on it. When the word is already in hand as you capture, pass
+     `status: "accepted"` and `approver` to `add_requirement` itself: one call, and a settling
+-    status without an approver is refused rather than recorded with nobody's name.
++    status without an approver is refused rather than recorded with nobody's name.
++
++    **Accepting names the increment.** On a design with an open increment, ask the person which
++    one the requirement goes to before you write the accept, and pass its id as `scheduled_for`
++    on that same call (`set_requirement_status` or `add_requirement`): it is scheduled there in
++    the one write. Never choose the increment yourself, and never take the current one as the
++    answer. If the accept went in with no `scheduled_for`, the reply's `increment` holds
++    `accepted_unscheduled`: the record, the open increments and one `ask`. Put that to the
++    person once. When they name an increment, send `set_requirement_status` with `status`
++    `accepted`, the `approver` and `scheduled_for`, as the `ask` says; when they say it goes to
++    none, leave it, and say that `loop_status` goes on listing it. A design with no open
++    increment asks nothing, and neither should you.
+```
+
+> The owner's requirement of 2026-12-16: the act of accepting names the increment the work goes to; when none is given the person is asked once, and nothing is guessed or placed by itself. flo2-core's `set_requirement_status` and `add_requirement` take `scheduled_for`, and a write that leaves a requirement newly accepted and scheduled for nothing says so in `increment`, under `accepted_unscheduled` (interface 10, section 11, "`set_requirement_status`: the argument `scheduled_for`" and "Every write: what `increment` says of an accepted record"). reflow2 0.105.0's tools take no such argument and say nothing of an increment on an accept (crates/reflow2-mcp/src/tools/capture.rs, `set_requirement_status`). The sentences above the added paragraph are reflow2's, unchanged.
 
 **Line 180** · `add_inference` · reasoning (2026-12-03)
 
@@ -1764,6 +1825,22 @@ are written as decided; a change a question covers says so.
 
 > set_epoch_status is not kept. add_epoch writes the status it is given on an existing id (reflow2 0.105.0, tools/temporal_tools.rs 509-517; the store upserts, temporal.rs 690-697), and needs the name, type and sequence again. Lost: set_epoch_status's refusal to mark arrived an increment that was closed as dropped, deferred or superseded; close_increment was not kept either (open question 4). It is kept since 2026-12-14 and served since 2026-12-16, and `add_epoch` here refuses to mark arrived one closed as dropped or superseded, as set_epoch_status does (the owner's word of 2026-12-09).
 
+**Line 127** · `loop_status`, `graph_report` · sentences added for `accepted_unscheduled` · added 2026-12-17 (increment "increments have teeth", step 7) · rule 5
+
+```diff
+  `planned` months after its release was `deployed`, while every new capability was scheduled into
+  nothing at all. The plan looked present and was answering nobody, because arrival was never
+  recorded and nothing new was ever scheduled. Check both directions: increments that arrived and
+- were never closed, and work that exists and is scheduled nowhere.
++ were never closed, and work that exists and is scheduled nowhere. On a design with an open
++ increment `loop_status` counts the second direction: `accepted_unscheduled` holds how many
++ accepted requirements and ideas are scheduled for nothing and names the first ten, and
++ `graph_report` with `include_open_increments` set to true names every one. Put each to the
++ person: an increment for it, or their word that it goes to none.
+```
+
+> reflow2's text tells the reader to look for work that is scheduled nowhere and names no reply that lists it. flo2-core's `loop_status` and `graph_report` hold `accepted_unscheduled` on a design with an open increment (interface 10, section 11, "`loop_status`: the reply field `accepted_unscheduled`"). The field counts accepted requirements and ideas; capabilities scheduled nowhere are still found as the text says, by reading the plan.
+
 **Line 131** · `set_epoch_status`, `retire-from-design` · pointed at add_epoch + skill pointer · questions 2 and 4 · `close_increment` put back on 2026-12-16 (the first step after build 5)
 
 ```diff
@@ -2111,6 +2188,23 @@ are written as decided; a change a question covers says so.
 
 > invalidated_findings (crates/reflow2-mcp/src/tools/assure.rs:435) has no kept equivalent, and the bullet carries the warning 'read it before quoting any `failing` verdict as current'; the owner may want that warning kept without the tool.
 
+**Line 74** · `loop_status` · an entry added for `accepted_unscheduled` · added 2026-12-17 (increment "increments have teeth", step 7) · rule 5
+
+```diff
+    and `graph_report` with `include_open_increments` set to true lists every one. `graph_report`
+    with `format` `markdown` shows the same list under **Open increments**. `deferred` counts the
+-   increments their owner deferred (closed for now, not listed).
++   increments their owner deferred (closed for now, not listed).
++ - `loop_status` → `accepted_unscheduled` — **what was accepted and has no place in the plan.**
++   There only on a design with an open increment: how many accepted requirements and ideas are
++   scheduled for nothing, and the first ten by id and name. One that is delivered, or carried by
++   something that is scheduled, is not counted. `not_shown` says how many the list leaves out,
++   and `graph_report` with `include_open_increments` set to true lists every one. Absent means
++   the design has no open increment, not that the list is empty: an empty list is `count` 0.
+```
+
+> flo2-core's `loop_status` puts `accepted_unscheduled` on its reply, beside `open_increments`, on a design that holds an open increment (interface 10, section 11, "`loop_status`: the reply field `accepted_unscheduled`"; crates/tools/src/on_checks/loop_status.rs). reflow2 0.105.0's reply has no such field. The entry for `open_increments` above it is reflow2's, unchanged.
+
 **Line 194** · `coverage_report` · withdrawn on 2026-12-15 (build 5 step 14)
 
 *No change: the text stays as reflow2 has it.*
@@ -2167,6 +2261,21 @@ are written as decided; a change a question covers says so.
 ```
 
 > As agreed on 2026-12-05 this was removed, because close_increment was not kept and plan-increments step 4b, which it points at, was removed with it (skills/plan-increments/SKILL.md:131). close_increment is kept since 2026-12-14 and served since the first step after build 5, and step 4b is back, so the text is not changed.
+
+**Line 253** · `loop_status` · sentences added for `accepted_unscheduled` · added 2026-12-17 (increment "increments have teeth", step 7) · rule 5
+
+```diff
+     say how many were left out. If some were deferred, say how many in a clause. When the person
+     says one will not be finished, the honest close is **plan-increments**' step 4b
+-    (`close_increment`): deferred, dropped or superseded, every unfinished item answered for.
++    (`close_increment`): deferred, dropped or superseded, every unfinished item answered for.
++    Then, when `accepted_unscheduled` is there and its `count` is above zero, say how many
++    accepted requirements and ideas have no place in the plan, and name the few listed. Report
++    it as a list to go through, not as a debt: the person may place each in an increment or
++    say it goes to none. When the field says `not_computed`, say it was not read.
+```
+
+> Step 9 reads the open increments back; what is accepted and scheduled for none of them is the other half of the same reading, so it is said in the same step. The field is not counted against `clean` (interface 10, section 11), which is why the sentence says it is not a debt. The lines above are reflow2's, as they stand since `close_increment` was served (the entry for line 251). The step keeps its number.
 
 **Line 254** · `what_next` · a sentence added for `current_increment` · added 2026-12-16 (increment "increments have teeth", step 6) · rule 5
 

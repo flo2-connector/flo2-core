@@ -409,6 +409,47 @@ reflow2 records it with a note and does not refuse, and that is kept; write; sig
 add the reply's prose fields (`prose_currency`, `settled_question_prose`, `name_still_reads_open`,
 `carries_nobodys_name`). Every other property is kept.
 
+### Accepting into an increment (`scheduled_for` on the four accepting tools)
+
+Built on 2026-12-17, with the seventh step of the increment "increments have teeth"
+([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`set_requirement_status`: the
+argument `scheduled_for`"). The four units that accept are as they were: `requirement::add` and
+`requirement::set_status`, `decision::add` and `decision::set_status` take the arguments reflow2's take and write
+what reflow2's write. The scheduling is one ask more of the schedule unit, made by the tool's handler in the same
+batch after the unit has answered (`typed_links/schedule.rs`, `schedule_accepted`). It is handed the batch, the
+record's type and id, and the increment's id.
+
+1. Read the record as the batch holds it. When its `status` does not read `accepted`, refuse: the call leaves it at
+   another status. A record that states none reads `proposed`.
+2. Read the DesignEpoch of that id. When there is none, read whatever record holds the id, to say in the refusal
+   that the design holds no such increment or what type the record is. When the epoch's `status` does not read
+   `planned`, refuse with the status it reads; an epoch that states none reads `arrived`, as everywhere. Each of
+   these refusals ends with the open increments, by one ask of the index for the DesignEpoch records whose `status`
+   reads `planned`: the first ten in order of id, how many more there are, or that the design holds none.
+3. Read the link from the record to the increment. When it is there, write nothing: the claim stands as it is, its
+   `modality` included.
+4. Otherwise write the link through `schedule_for`, with no `modality` stated, so it is `expected`, and no
+   `recorded_at`: the one place a SCHEDULED_FOR link is written, so the link is the one a `schedule_for` item of
+   `draw_edges` writes.
+
+Every refusal is flo2-core's own words and says that nothing was written (interface 10 gives them); the handler
+discards the batch on it, so the accept is not written either. The unit's own refusals have come first, since the
+unit ran first. On the path that schedules it reads three stored items and writes one link; nothing is scanned.
+
+The rule that only an open increment is named is this ask's, and `schedule_for` is not changed by it: a
+`schedule_for` item of `draw_edges` still schedules for any DesignEpoch and for a Release, as reflow2's does.
+
+**A claim on another moment is not looked at.** `schedule_for` reads only the link from the record to the moment it
+is given, and so does this ask. A record already scheduled for one open increment and accepted with `scheduled_for`
+naming another gains a second claim, and the first stays as it is
+([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, choice 74). A test holds it.
+
+**Whether a record is withdrawn is not asked here.** `decision::discontinued` answers from the set `views` keeps, as
+before, and nothing is added beside it. The reading `checks` makes after a write may not scan, and takes the one
+function `views` offers for a single record (`views::Withdrawn::is_withdrawn_in`), of the definition `kinds` hands
+to `views` (`common::definitions::view_definitions`); it needs no function of `kinds`' own
+([detailed design 4](04-views.md), section 3).
+
 ### A typed link (`governed_by`, `realizes`, `authored_by`, `review_relations`, and `draw_edges`)
 
 Each link tool checks its own guard (a ruling that parks only from an accepted decision; a file that realizes
@@ -668,6 +709,12 @@ in-memory store. Its own tests:
 - each unit's read count, held to the limits of section 6;
 - `plan_epoch` with steps (added 2026-12-16): every problem named in one refusal with nothing written, a step
   and a need already there left as they are, and the longest chain the same on every call (section 3);
+- `schedule_accepted` (2026-12-17, four tests): a record that reads `accepted` scheduled for an open increment
+  leaves the batch as `schedule_for` leaves it; a claim already there is left as it is, `required` included, and a
+  record scheduled for another increment keeps that claim and gains one; each refusal, with nothing written, for a
+  record at another status, an id no record holds, an epoch at each status that is not `planned`, a release and a
+  record of another type; and the open increments a refusal names, none, a few and the first ten of twelve (section
+  3);
 - the sources of `kinds` name no file, session, connection or gateway (read from the crate).
 
 ## 9. Changes this asks of interface documents
@@ -691,6 +738,11 @@ All six were made on the owner's word of 2026-12-05.
    the snapshots are read by `target_id` (K3). The agreed views design carries a dated note saying so.
 
 None changes what an interface already promised to a caller.
+
+**Step 7 of the increment "increments have teeth", 2026-12-17.** Interface 13 names the ask of "Accepting into an
+increment", `kinds::typed_links::schedule::schedule_accepted`, in its sections 9 and 10, and says in its section 5
+that the four accepting tools' handlers ask the schedule unit after the accepting unit. Interface 14 names
+`views::Withdrawn::is_withdrawn_in`. Each is an ask more.
 
 ## 10. Left for the owner
 

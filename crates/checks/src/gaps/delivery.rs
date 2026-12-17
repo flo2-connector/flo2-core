@@ -14,7 +14,7 @@ use graph::Reader;
 use schema::names;
 
 /// How deep a split is followed before the answer is no (reflow2's bound of 64).
-const DEPTH: usize = 64;
+pub(crate) const SPLIT_DEPTH: usize = 64;
 
 /// The requirements this one was split into, by id (reflow2's `decomposed_children`).
 pub(crate) fn decomposed_children(view: &dyn Reader, id: &str) -> Result<Vec<String>, ChecksError> {
@@ -52,7 +52,7 @@ pub(crate) fn requirement_delivered_by(
     view: &dyn Reader,
     id: &str,
 ) -> Result<Option<Vec<String>>, ChecksError> {
-    delivered_within(view, id, DEPTH)
+    delivered_within(view, id, SPLIT_DEPTH)
 }
 
 /// reflow2's `requirement_delivered_by_within`.

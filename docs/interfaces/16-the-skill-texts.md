@@ -83,6 +83,7 @@ section 3). Decided on 2026-12-04.
 | More skills are served | fourteen are kept; the three proof and argument skills are among those left out | the module list; [the reasoning rules](../reasoning-rules.md), section 1 |
 | Three kept skills have a step that writes a line of reasoning | that step is changed in each, when the skills are brought over | [the reasoning rules](../reasoning-rules.md), section 5 |
 | where-am-i reads `what_next` back as three bands of decisions, and names no increment there | it reads the reply's `current_increment` back first, the plan and then the decisions: four changes to its text, added 2026-12-16 with the sixth step of the increment "increments have teeth" | [the skill text changes](../skill-text-changes.md), section 5; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11 |
+| capture-intent and brainstorm tell how to accept a requirement and an idea, and name no increment; plan-increments tells the reader to look for work scheduled nowhere, and where-am-i reads `loop_status` back, and neither names a reply that lists it | the texts that accept tell the reader to ask which open increment the work goes to and to pass `scheduled_for` on the accept, and what to do when the reply asks; the texts that read the plan back name `accepted_unscheduled`: five changes, added 2026-12-17 with the seventh step of the increment "increments have teeth" | [the skill text changes](../skill-text-changes.md), sections 2 and 5; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11 |
 
 ## 6. Decided by the owner
 
@@ -127,6 +128,16 @@ that day that `what_next`, and where-am-i, rank first what is scheduled for the 
   before and after, in [the skill text changes](../skill-text-changes.md). The requirement is the owner's; the
   sentences were written with the step, and their wording is open to the owner's objection, as the step's choices
   are (interface 10, section 11).
+
+Added on 2026-12-17, with the seventh step of the same increment, on the owner's requirement of 2026-12-16 that the
+act of accepting names the increment the work goes to ([interface 10](10-the-tools-as-a-client-sees-them.md),
+section 9):
+
+- **The sentences that tell how to accept, and how to read the open increments back, take in the argument and the
+  field flo2-core adds**: five changes, before and after, in [the skill text changes](../skill-text-changes.md):
+  capture-intent and brainstorm for `scheduled_for` and what the reply asks, plan-increments and where-am-i, twice,
+  for `accepted_unscheduled`. The requirement is the owner's; the sentences were written with the step, and their
+  wording is open to the owner's objection, as the step's choices are (interface 10, section 11).
 
 ## 7. Not decided
 

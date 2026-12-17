@@ -123,6 +123,9 @@ fn args(v: Value) -> Option<Map<String, Value>> {
 /// beside this bound on each run. With stage 12 left out the largest was 26, by `close_increment`, and the bound
 /// was 32: the stage reads the open increments from the index and the first unfinished item of the current one,
 /// which is what it costs a write, and nothing that grows with the design.
+/// Measured again on 2026-12-17 with the three accepts of the increment's seventh step, over 94 calls: the largest
+/// is still 40, by `replace_text`, and the three read 34 (an accept that names its increment), 39 (an accept that
+/// names none) and 31 (an idea made accepted) outside their handlers, the same at both sizes.
 const OUTSIDE_THE_HANDLER: u64 = 48;
 
 thread_local! {
@@ -816,6 +819,46 @@ fn measure(size: usize) -> Measured {
                 {"item_id": "req:00012", "needs": ["req:00010"], "modality": "required"},
                 {"item_id": "cap:00030", "needs": ["req:00012"]}
             ]}),
+            &tester,
+        ),
+    );
+    // The seventh step of the increment "increments have teeth": accepting names the increment. An increment is
+    // open here (`epoch:steps`), so stage 12 reads what each accept left scheduled for nothing. Three accepts: one
+    // that names the increment, which is scheduled inside the handler and asked nothing after; one that names none,
+    // of a requirement a capability satisfies, which is the dearest reading after a write (the requirement, its
+    // links, what carries it and its delivery); and an idea accepted as it is made, naming none. Each reads the
+    // same at both sizes, and what each reads outside its handler is under the bound below.
+    held.insert(
+        "set_requirement_status, accepted into an increment",
+        call(
+            &program,
+            &design,
+            "set_requirement_status",
+            json!({"requirement_id": "req:00040", "status": "accepted", "approver": "who:tester",
+            "scheduled_for": "epoch:steps"}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "set_requirement_status, accepted and scheduled for nothing",
+        call(
+            &program,
+            &design,
+            "set_requirement_status",
+            json!({"requirement_id": "req:00041", "status": "accepted", "approver": "who:tester"}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "add_decision, an idea accepted and scheduled for nothing",
+        call(
+            &program,
+            &design,
+            "add_decision",
+            json!({"id": "dec:a-second-pump", "name": "A second pump stands by",
+            "decision": "A second pump could stand by for the first.", "kind": "exploratory",
+            "status": "accepted", "approver": "who:tester",
+            "no_relation_note": "Searched pumps and standing by; nothing near."}),
             &tester,
         ),
     );

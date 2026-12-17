@@ -245,6 +245,8 @@ fn made_up(folder: &Path) -> (PathBuf, Vec<Value>, usize) {
             "properties": {"name": "An open increment nothing is scheduled for, for the timing",
                            "epoch_type": "milestone", "sequence": 10, "status": "planned"}}),
     );
+    // What is accepted and scheduled for nothing (2026-12-17), in a block of its own below.
+    let to_accept = accepted_for_the_timing(&mut doc);
     doc["stamp"] = stamp;
     let file = folder.join("made-up.json");
     std::fs::write(&file, doc.to_string()).expect("the design written");
@@ -280,7 +282,63 @@ fn made_up(folder: &Path) -> (PathBuf, Vec<Value>, usize) {
     for report in REPORTS {
         plan.push(json!({"tool": report, "args": {}}));
     }
+    // What is accepted and scheduled for nothing (2026-12-17), after every call above so that none of them is
+    // timed on another commit than before. `loop_status` asked again of the same commit reads its findings kept,
+    // and reads what is accepted and scheduled for nothing anew: that reading is not kept, so this is its time.
+    // Then one accepting write that names no increment, whose reply must hold `increment`: stage 12 reads the
+    // record it accepted, what carries it and its delivery.
+    plan.push(
+        json!({"tool": "loop_status", "label": "loop_status, asked again", "args": {},
+                     "expect": "accepted_unscheduled"}),
+    );
+    plan.push(json!({"tool": "set_requirement_status", "label": "set_requirement_status, accepted",
+                     "args": {"requirement_id": to_accept, "status": "accepted"}, "expect": "increment"}));
     (file, plan, count)
+}
+
+/// How many requirements, and how many ideas, the made-up design is given that are accepted and scheduled for
+/// nothing.
+const ACCEPTED_FOR_THE_TIMING: (usize, usize) = (100, 25);
+
+/// The made-up design with records that are accepted and scheduled for nothing (2026-12-17; interface 10, section
+/// 11), so that `loop_status` and `graph_report` are timed with that reading doing its work: for each record its
+/// links are asked, seven asks for a requirement and five for an idea. They are records of their own, linked to
+/// nothing, so no record the other calls are timed on is changed. Answers a requirement of the design that a
+/// capability satisfies and nothing schedules, for the one accepting write to accept.
+fn accepted_for_the_timing(doc: &mut Value) -> String {
+    let (requirements, ideas) = ACCEPTED_FOR_THE_TIMING;
+    let records = doc["nodes"].as_array_mut().expect("records");
+    for i in 0..requirements {
+        records.push(json!({"node_type": "Requirement", "node_id": format!("req:a-timing-probe-{i:03}"),
+            "properties": {"name": format!("Accepted and scheduled for nothing, for the timing, {i}"),
+                           "statement": format!("A statement of its own, for the timing, {i}."),
+                           "status": "accepted"}}));
+    }
+    for i in 0..ideas {
+        records.push(json!({"node_type": "Decision", "node_id": format!("dec:a-timing-probe-{i:03}"),
+            "properties": {"name": format!("An idea accepted and scheduled for nothing, for the timing, {i}"),
+                           "decision": format!("An idea of its own, for the timing, {i}."),
+                           "kind": "exploratory", "status": "accepted"}}));
+    }
+    let ends = |edge_type: &str, end: &str| -> Vec<String> {
+        doc["edges"]
+            .as_array()
+            .expect("links")
+            .iter()
+            .filter(|e| e["edge_type"] == edge_type)
+            .filter_map(|e| e[end].as_str().map(str::to_string))
+            .collect()
+    };
+    let (satisfied, scheduled) = (ends("SATISFIES", "to_id"), ends("SCHEDULED_FOR", "from_id"));
+    doc["nodes"]
+        .as_array()
+        .expect("records")
+        .iter()
+        .filter(|n| n["node_type"] == "Requirement" && n["properties"]["status"] != "accepted")
+        .filter_map(|n| n["node_id"].as_str())
+        .find(|id| satisfied.iter().any(|s| s == id) && !scheduled.iter().any(|s| s == id))
+        .expect("a satisfied requirement that nothing schedules")
+        .to_string()
 }
 
 /// Load the exported design `file` into a new store at `store` with the program's own `--import`: how long it took.
@@ -393,6 +451,14 @@ fn the_six_tools_and_opening_are_within_their_limits() {
             } else {
                 println!("TIME   the current increment: the reply holds no such field");
             }
+        }
+        // What is accepted and scheduled for nothing, as a count (2026-12-17): how many records that reading
+        // found, so a time taken where it found none is not taken for its time.
+        if tool == "loop_status" && !refused {
+            println!(
+                "TIME   accepted and scheduled for nothing: {}",
+                data["accepted_unscheduled"]["count"]
+            );
         }
         if let Some(l) = limit
             && (refused || empty || seconds > l)

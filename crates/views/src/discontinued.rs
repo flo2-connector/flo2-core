@@ -81,7 +81,12 @@ impl Withdrawn {
         record.properties.get(&self.property) == Some(&Value::String(self.value.clone()))
     }
 
-    fn is_withdrawn_in(&self, view: &dyn Reader, id: &str) -> Result<bool, GraphError> {
+    /// Whether the record `id` is withdrawn, read from that record's own links: one ask for the links of the
+    /// withdrawing type into it, and the record at the other end of each. It builds nothing and keeps nothing.
+    /// This is the reading [`Withdrawn::forward`] moves the set forward with, so it answers what the set answers.
+    /// It is public for a reading that looks at a few records after a write, where building the set would be a
+    /// scan (detailed design 4, section 3; detailed design 7, "What is accepted and scheduled for nothing").
+    pub fn is_withdrawn_in(&self, view: &dyn Reader, id: &str) -> Result<bool, GraphError> {
         for link in view.links_in(id, Some(&self.link_type))? {
             let link = link?;
             if let Some(by) = view.record(&self.by_type, &link.from)?
@@ -282,6 +287,48 @@ mod tests {
         assert_eq!(counter.get(ReadKind::RecordsOfType), 1);
         assert_eq!(counter.get(ReadKind::LinksOut), 3);
         assert_eq!(counter.total(), 4);
+    }
+
+    /// One record read from its own links answers what the built set answers, record by record, on the design
+    /// before the commit and on the design after it; and it reads the links into the one record and the records
+    /// at their other ends, never the withdrawing type through.
+    #[test]
+    fn one_record_read_from_its_own_links_answers_what_the_set_answers() {
+        let withdrawn = definitions().withdrawn;
+        let ids = [
+            "req:old",
+            "req:other",
+            "req:gone",
+            "req:kept",
+            "req:new",
+            "req:needed",
+            "req:nothing-names",
+        ];
+        for design in [before(), after().0] {
+            let built = withdrawn.build(&design).unwrap();
+            for id in ids {
+                assert_eq!(
+                    withdrawn.is_withdrawn_in(&design, id).unwrap(),
+                    built.contains(id),
+                    "{id}"
+                );
+            }
+        }
+        // `req:kept` before the commit: one link into it, from a decision that is not accepted.
+        let design = before();
+        assert!(!withdrawn.is_withdrawn_in(&design, "req:kept").unwrap());
+        let counter = design.counter();
+        assert_eq!(counter.get(ReadKind::LinksIn), 1);
+        assert_eq!(counter.get(ReadKind::RecordsOfType), 0);
+        assert_eq!(counter.total(), 2);
+        // A record nothing withdraws costs the one ask.
+        let design = before();
+        assert!(
+            !withdrawn
+                .is_withdrawn_in(&design, "req:nothing-names")
+                .unwrap()
+        );
+        assert_eq!(design.counter().total(), 1);
     }
 
     #[test]

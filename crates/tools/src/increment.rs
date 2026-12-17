@@ -15,6 +15,11 @@
 //! reading, and a change event is read with the records it is drawn CHANGED to, so a change sent again with none of
 //! what it changed is read as the change it is.
 //!
+//! On the reply of a write that left a requirement or an idea newly accepted and scheduled for nothing, the field
+//! also names those records and the open increments, and asks once which increment each goes to (interface 10,
+//! section 11, "Every write: what `increment` says of an accepted record"). That member is made in `unscheduled.rs`,
+//! from the list of changes and `checks`' one reading; the session holds nothing for it.
+//!
 //! reflow2 0.105.0 has none of this. No write is refused for it, and on a design with no open increment the field
 //! is absent, so such a design's replies are what they were.
 
@@ -220,6 +225,15 @@ fn read_after(
             }
             field.insert("change_touches".into(), touches.into());
         }
+    }
+    // What this write left newly accepted and scheduled for nothing: the records, the open increments and the one
+    // ask (interface 10, section 11, "Every write: what `increment` says of an accepted record"). Only on a list
+    // that was read, and read from that list first: a write that accepted nothing, or that named the increment its
+    // record goes to, reads nothing more here. Nothing of the session is read or moved for it.
+    if let (Wrote::Changes(list), Did::Changed { .. }) = (wrote, &read)
+        && let Some(member) = crate::unscheduled::after_a_write(view, list, &now.open)?
+    {
+        field.insert(crate::unscheduled::FIELD.into(), member);
     }
 
     // The count is against one increment: when another is current, it starts again from none.

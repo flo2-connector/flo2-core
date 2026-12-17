@@ -7,9 +7,14 @@
 //! full. `served_by` says whether the program is current, as `loop_status`' does. The saved copy's standing
 //! (`export_standing`), the record behind the server (`behind_record`) and, in the document, the note that the
 //! shared record moved are not carried, as `loop_status` does not carry them (interface 10, section 8).
+//!
+//! One field of the JSON report is flo2-core's own, `accepted_unscheduled`, as on `loop_status`'s reply (interface
+//! 10, section 11; `crate::unscheduled`): put on after the reply is held to its size, on a design with an open
+//! increment, and every record of it listed when `include_open_increments` asks. The document holds none of it.
 
 use serde_json::{Value, json};
 
+use checks::Until;
 use checks::reports::graph_report::{GraphReport, graph_report as report_of, markdown};
 use checks::reports::loop_status::{
     OPEN_INCREMENTS_LISTED, digest, invalidated_verifications, needing_attention, open_increments,
@@ -98,5 +103,25 @@ pub(crate) fn graph_report(given: &Given<'_>, view: &graph::View) -> Answer {
     let budget = given.budget_chars.map_or(DEFAULT_REPLY_BUDGET_CHARS, |b| {
         usize::try_from(b).unwrap_or(usize::MAX)
     });
-    Answer::data(bound_reply(out, budget, BOUND_HINT))
+    let mut reply = bound_reply(out, budget, BOUND_HINT);
+    // What is accepted and scheduled for nothing (interface 10, section 11): flo2-core's own field, put on after
+    // reflow2's reply is held to its size. The argument that lists every open increment lists every record
+    // scheduled for none of them. On a design with no open increment nothing is asked and the reply is reflow2's.
+    if open.open > 0 {
+        match crate::unscheduled::on_a_report(
+            view,
+            &given.views.of(view),
+            include_open_increments,
+            Until::none(),
+        ) {
+            Ok(Some(field)) => {
+                if let Some(reply) = reply.as_object_mut() {
+                    reply.insert(crate::unscheduled::FIELD.into(), field);
+                }
+            }
+            Ok(None) => {}
+            Err(e) => return failed(e),
+        }
+    }
+    Answer::data(reply)
 }

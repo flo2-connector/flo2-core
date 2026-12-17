@@ -20,6 +20,11 @@
 //! a pointer to a tool that is not kept is left out, and the findings' words are said as the findings test has them.
 //! A reply held to a size is held from a reply of another size (reflow2's names its program in more words), so there
 //! the counts and the lists' lengths are compared.
+//!
+//! One field of the JSON report is flo2-core's own, on a design with an open increment (interface 10, section 11):
+//! what is accepted and scheduled for nothing. One of the four designs holds open increments, so flo2-core's seven
+//! JSON replies on it hold the field, and its documents do not. Each reply is passed through `without_added`, which
+//! takes off the fields `shared/added.json` lists for the tool and nothing else, before it is set beside reflow2's.
 
 use std::time::Duration;
 
@@ -36,6 +41,11 @@ use tools::served::{Files, Given, Handler, Session, find};
 #[allow(dead_code)]
 mod said_otherwise;
 use said_otherwise::said_otherwise;
+
+#[path = "shared/added.rs"]
+#[allow(dead_code)]
+mod added;
+use added::{added_fields, without_added};
 
 const CAPTURED: &str = include_str!("captured/graph_report.json");
 
@@ -209,6 +219,8 @@ fn graph_report_answers_as_reflow2_does() {
     let mut documents = 0;
     let mut held = 0;
     let mut refusals = 0;
+    // How many of flo2-core's replies held a field flo2-core adds, by the design they were on.
+    let mut with_an_added_field = Vec::new();
     for d in captured["designs"].as_array().unwrap() {
         let name = d["design"].as_str().unwrap();
         let open = imported(&captured["stamp"], &d["export"]);
@@ -222,6 +234,13 @@ fn graph_report_answers_as_reflow2_does() {
                 continue;
             }
             let ours = ours.unwrap_or_else(|w| panic!("{at} refused: {w}"));
+            if added_fields()
+                .iter()
+                .any(|(of, field, _)| of == "graph_report" && ours.get(field).is_some())
+            {
+                with_an_added_field.push(name.to_string());
+            }
+            let ours = without_added("graph_report", ours);
             let theirs = as_flo2_core_says(c["reply"].clone());
             if theirs.get("text").is_some() {
                 assert!(ours == theirs, "{at}: {:?}", difference(&ours, &theirs, ""));
@@ -237,4 +256,7 @@ fn graph_report_answers_as_reflow2_does() {
         }
     }
     assert_eq!((compared, documents, held, refusals), (20, 8, 8, 12));
+    // The field is on each of the seven JSON replies on the one design with open increments, at every size, and on
+    // no document and no reply on a design without one.
+    assert_eq!(with_an_added_field, vec!["increments".to_string(); 7]);
 }

@@ -11,6 +11,11 @@
 //! `search_index_rebuilt_on_open`, `auto_export`, `artifacts`, `nudge`, the upstream and the saved-copy blocks.
 //! `since_export` is an argument still, and answers that it is not computed.
 //!
+//! One field of `loop_status`'s reply is flo2-core's own, `accepted_unscheduled`: the requirements and ideas that
+//! are accepted and scheduled for nothing, on a design with an open increment (interface 10, section 11;
+//! `crate::unscheduled`). It is put on after the reply is held to its size, so the reply without it is the reply
+//! as it was.
+//!
 //! `open_questions` lists the questions put and not settled; an empty list always says whether the loop is owed
 //! anything else, as reflow2's does.
 
@@ -237,13 +242,28 @@ pub(crate) fn loop_status(given: &Given<'_>, view: &graph::View) -> Answer {
     let budget = given.budget_chars.map_or(DEFAULT_REPLY_BUDGET_CHARS, |n| {
         usize::try_from(n).unwrap_or(usize::MAX)
     });
-    Answer::data(bound_reply_list_first(
+    let mut reply = bound_reply_list_first(
         payload,
         budget,
         "awaiting_word",
         &["next", "not_computed"],
         BOUND_HINT,
-    ))
+    );
+    // What is accepted and scheduled for nothing (interface 10, section 11): flo2-core's own field, put on after
+    // reflow2's reply is held to its size, and read last, with what is left of the call's time. On a design with
+    // no open increment nothing is asked and the reply is reflow2's.
+    if status.open_increments.open > 0 {
+        match crate::unscheduled::on_a_report(view, &given.views.of(view), false, time.until()) {
+            Ok(Some(field)) => {
+                if let Some(reply) = reply.as_object_mut() {
+                    reply.insert(crate::unscheduled::FIELD.into(), field);
+                }
+            }
+            Ok(None) => {}
+            Err(e) => return Answer::Failure(e.to_string()),
+        }
+    }
+    Answer::data(reply)
 }
 
 /// The one line saying what the loop is owed, for an empty read (reflow2's `read_debt_summary`).

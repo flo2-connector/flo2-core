@@ -489,6 +489,125 @@ increment, so its count rose by what the reading reads, 59 stored items, the sam
 run's made-up design was given an open increment with unfinished items that need each other, so that it times the
 reading at work. The figures are in detailed design 7.
 
+### An argument on the tools that accept, a member of `increment`, and a third added field on a read
+
+Built on 2026-12-17, with the seventh step of the increment "increments have teeth": the act of accepting names the
+increment the work goes to ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, from
+"`set_requirement_status`: the argument `scheduled_for`" on). It is three things in `tools`, each held as the
+additions before it are.
+
+**The argument `scheduled_for`** is four rows of `ADDED`: `set_requirement_status`, `add_requirement`,
+`set_decision_status` and `add_decision`, each with the one description, held in one constant so the four cannot
+come to differ. The test of the list holds each row as it holds `steps`: reflow2's entry holds no argument and no
+alias of that name (read on 2026-12-17: none of the 74 entries holds `scheduled_for`), it is optional, and nothing
+else in the entry moved. The four tools' settling declarations are reflow2's, unchanged.
+
+**The handlers.** `on_kinds/requirement.rs` and `on_kinds/decision.rs` take the argument out of the arguments by its
+name before reflow2's arguments type reads them, as `plan_epoch`'s handler takes `steps`: that type refuses a name
+it does not know. One small function does the taking for the four (`on_kinds/scheduled_for.rs`): nothing for left
+out, null, empty or spaces only, and otherwise the id with the spaces around it taken off. Then the handler runs the
+unit of `kinds` as before. When an id was sent and the unit answered, it asks `kinds` to schedule the record
+(`kinds::typed_links::schedule::schedule_accepted`; [detailed design 6](06-kinds.md), "Accepting into an increment")
+in the same batch, and answers the unit's reply untouched. A refusal from that ask is the call's refusal, and
+`callpath` discards the batch, so the accept is not written. The reply holds nothing new: what the call scheduled
+shows in the field `increment`, where `touched` or `also_touched` names the increment. The same function hands the
+refusal on (`place`), so the four handlers each add two lines.
+
+**The member `accepted_unscheduled` of `increment`** is put in by `increment.rs`, in `after_a_write`, the function
+stage 12 asks, and made in `unscheduled.rs`, the one file that holds the shape of an item and every sentence of this
+step. Its arguments and its answer are as they were, so `callpath` changes nothing
+([detailed design 12](12-callpath.md) says what the stage reads now). It needs no row of either list beside the
+tests: it is inside the field `increment`, which is listed, as `change_touches` is. After the field's other members
+are made, on a design with an open increment and a list of changes that was read:
+
+1. From the list, with no read: each Requirement and each Decision the commit made, or whose `status` it changed
+   (`RecordCreated`, and `RecordChanged` with `status` among the names that changed). The list names only what
+   really changed, so a status sent again as it stands is not among them.
+2. Of those, with no read: one the list shows scheduled in the same commit for an open increment (`LinkCreated`,
+   SCHEDULED_FOR, from the record to one of the open increments in hand) is set aside. That is every record a call
+   placed with `scheduled_for`.
+3. For the rest, `checks` is asked which are accepted and scheduled for nothing
+   (`checks::reports::unscheduled::unscheduled_among`; [detailed design 7](07-checks.md), "What is accepted and
+   scheduled for nothing"), with the open increments the stage already read. `checks` reads each record once, and
+   passes over one that does not read `accepted` or is a decision that is not an idea.
+4. When the answer is not empty the member is put in: `count`, the first ten `items`, `not_shown` when above zero,
+   the open increments as `named` names them (the function that names an increment in `change_touches`), the first
+   ten in order of id, with `open_not_shown` when above zero, and `ask`, the one sentence, a constant.
+
+Nothing of the session is read or changed for it: `Held` is as it was, and the count of writes outside the
+increments goes on as before. A failure of the reading is the stage's failure, said in `not_read`. On a list that
+was not read (`import_graph`, more than 10,000 changes) the member is not made.
+
+**The field `accepted_unscheduled` on `loop_status` and `graph_report`** is two rows of `fields` in
+`crates/tools/tests/shared/added.json`, and two rows of the table "The additions". Each handler makes reflow2's
+reply and holds it to its size as before. Then, when reflow2's reading counted an open increment
+(`open_increments.open` above zero), it asks `checks::reports::unscheduled::accepted_unscheduled` and puts the field
+at the top level, after the reply is held to its size and outside that size, as `propagate_from`'s handler puts
+`increments_reached`. On a design with no open increment the handler asks nothing. `loop_status` hands it what is
+left of the call's time and shows ten; `graph_report` hands it no limit of time, and shows ten, or every one when
+`include_open_increments` is true. `graph_report` in its `markdown` form answers reflow2's document and asks
+nothing. A read that fails fails the call, as a failed read of the open increments does. The field's shape and its
+two sentences are in the file the member is made in (`unscheduled.rs`, `on_a_report`), so the two replies and a
+write's member cannot come to name a record differently.
+
+**What it means for the tests that set flo2-core beside reflow2:**
+
+- The tests that compare `loop_status` and `graph_report` with reflow2's captured replies (`reflow2_loop_status.rs`,
+  `reflow2_graph_report.rs`) pass flo2-core's replies through `without_added`, as `reflow2_next.rs` does for
+  `what_next`. A captured design that holds an open increment now answers with the field, and it is taken off before
+  the two are set side by side. Each test counts the replies that held the field, by the captured design they were
+  made on, so a run in which none held it is not taken for a comparison.
+- `added_one_place.rs` holds that no reply reflow2 gave for either tool holds a field of that name. Its reader finds
+  30 captured replies of `loop_status` in `loop_status.json` and 36 of `graph_report` in `graph_report.json`, and
+  holds each by count. No count the test held before moved.
+- The four accepting tools get no added reply field, so that test asks no captured reply of them. That matters: no
+  file under `tests/captured/` holds a reply of `set_requirement_status` or of `add_requirement` (read on
+  2026-12-17), and a field on their replies would have had nothing to be held against.
+- A refusal of an argument a tool does not take lists every argument the tool takes, so on the four tools it now
+  names `scheduled_for`. The tests that set such a refusal beside reflow2's say reflow2's list as flo2-core says it,
+  from the table of what is added: the one function that does so for `working_on` (`with_what_every_write_takes`, in
+  `tests/shared/replay.rs`) now also puts in a tool's own rows of `ADDED`.
+- `tools/compare-loop.py` and `tools/compare-graph.py` read `added.json` and take the listed fields off flo2-core's
+  reply before it is set beside reflow2's, as `tools/compare-next.py` does, which `added_one_place.rs` holds every
+  such script to. `tools/compare-served.py` asks the program itself and takes a tool's own listed fields off with
+  the ones every write holds.
+
+**Its tests.** `crates/tools/tests/accepting_names_the_increment.rs`, thirteen tests, each call made as the call
+path makes it. It reads the worked example out of interface 10, makes its ten calls on the design `plan_epoch`'s
+example left, with one Contributor more, and compares each `increment`, the refusal and each `accepted_unscheduled`
+with the one written there; then what the document says under the example: the idea drawn to the requirement it
+became, and the same calls on the design with its increment marked arrived. It holds that a call which names no
+increment is never refused for it: each of the four tools, at every status a requirement and a decision may hold,
+with the argument left out, null, empty and spaces only, on a design with an open increment and on one with none, is
+answered with a reply, the four replies are the same bytes, the four designs export the same, and nothing is
+scheduled. The one member left out of that comparison is `index_rebuilt`, the note a reply holds when the text index
+was built again: whether the call or the worker that follows every commit built it first is a matter of timing, so
+two designs made by the same calls can say it on different replies. It holds each of the four tools scheduling what
+it accepts in the same call; that a design written with `scheduled_for` and one written by the same accepts each
+followed by a `schedule_for` item export the same; each refusal in the words of interface 10's table, on each of the
+four tools, with the export left as it was; the second claim of choice 74; a write asked once, by each of the four
+tools, and not again when the status is sent as it stands or by a later write; a record moved away and accepted
+again, asked again; a decision that is a choice and one with no kind, asked nothing; an accept through `create_node`
+and through `create_nodes`, asked in the same words and placed by the typed accept, by `plan_epoch` with `steps` and
+by a `schedule_for` item; `loop_status` and `graph_report` listing the first ten of twelve, whole and scoped, at a
+small `budget_chars`, `graph_report` listing every one with `include_open_increments`, the `markdown` form holding
+nothing of it, and `loop_status` with no time left saying `not_computed`; that the field moves neither `clean` nor
+`next`; and a design with no open increment holding no field on either report in any form. Each sentence is read out
+of interface 10. The unit tests hold the taking of the argument (`on_kinds/scheduled_for.rs`, one), and the
+sentences against interface 10, the reading of the list of changes and the member's shape (`unscheduled.rs`, three).
+The test that no served text names a tool that is not served reads the new sentences: they name
+`set_requirement_status`, `set_decision_status`, `loop_status`, `graph_report`, `plan_epoch` and `draw_edges`, all
+served; `kinds`' refusal for a record of another type names a `schedule_for` item of `draw_edges`, and that one
+naming is listed as allowed. Through the call path, `host`'s tests hold the rest (detailed design 12).
+
+What changed in tests already there: the timing run's made-up design (`crates/host/tests/tool_timing.rs`) is given
+100 accepted requirements and 25 accepted ideas that nothing carries, so that `loop_status` and `graph_report` are
+timed with the reading at work, and the run times two calls more: `loop_status` asked again, and
+`set_requirement_status` accepting a requirement with no increment named. It prints how many records are accepted
+and scheduled for nothing, 143 on that design. Measured on 2026-12-17, `loop_status` asked again takes about 0.015 s
+more than before the step, `graph_report` about 0.02 s and the accepting write 0.002 s (detailed design 7 has the
+table). `reads_do_not_grow.rs` makes three accepts more (detailed design 12 has what they read).
+
 ### Checking a call's arguments
 
 reflow2's check, kept: a walker over the arguments as sent, against the tool's arguments in the form they are
@@ -666,6 +785,9 @@ store. Its own tests:
 - an argument flo2-core adds is one reflow2's entry does not hold, is optional, and moves nothing else in the
   entry; a reply field flo2-core adds is one no captured reply of reflow2's holds, and is taken off before a
   reply is compared; and the additions are the ones interface 10 names (section 3; added 2026-12-16);
+- the argument `scheduled_for` on the four accepting tools, the member `accepted_unscheduled` of a write's
+  `increment`, and the field of that name on `loop_status` and `graph_report`, each against interface 10's worked
+  example and tables (2026-12-17; `crates/tools/tests/accepting_names_the_increment.rs`; section 3);
 - each settling tool's declaration (refused, or recorded with a note) is what its unit of `kinds` does;
 - a write whose end-of-batch hint was already offered to the seat words its `loop_hint` as reflow2 does (L3);
 - on a design exported from reflow2, `get_skill` and `describe_schema` give reflow2's lessons in reflow2's order,
@@ -705,6 +827,13 @@ All six were made on the owner's word of 2026-12-05.
 The first corrects a line that did not match reflow2. None of the others changes what a client is promised. With
 the fifth, a dated note in the agreed [detailed design 3](03-graph.md) says that a commit writes a name a batch
 set.
+
+**Step 7 of the increment "increments have teeth", 2026-12-17.** The step asks these: interface 10, sections 8 to
+11, name the argument `scheduled_for`, the member and the field `accepted_unscheduled`, and the choices made in
+designing them; interfaces 6, 13 and 14 name the asks `tools` and `checks` make for them; and
+[the skill text changes](../skill-text-changes.md) hold the five sentences of the skill texts that tell how to
+accept and how to read the report back. Interface 7 and interface 9 are not changed: the function stage 12 asks is
+called as before, and the session holds nothing new.
 
 ## 10. Left for the owner
 
