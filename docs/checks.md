@@ -231,6 +231,14 @@ answered, and is recorded in the design:
   its own today. Decided by the owner on 2026-12-15: it stays on one thread unless the first `propagate_from` is
   over 5 s on the box, and it was not, so one thread stands.
 - **The seventeen tools without a limit** are timed above where they read a whole design; none has a limit yet.
+- **The first `propagate_from`, and how `views` is compiled** (2026-12-17). A file added to `views` that day
+  changed how the compiler split the crate into units. The centrality measure, of which no line changed, then
+  took 2.73 to 2.74 s where it had taken 2.53 to 2.55 s, timed alone six times each on the test machine on the
+  made-up design. Since then `views` is compiled as one unit in a release build (`Cargo.toml`), and the measure
+  took 2.53 to 2.56 s. Through the program the first call took 2.60 to 2.65 s before that day's change, in six
+  runs, and 2.63 to 2.72 s after it with the setting, in six. On the box the margin on that call is 0.7 to 1.2 s
+  (above), and seven hundredths of 3.8 to 4.3 s is about 0.3 s. The box has not been timed since the run above
+  ([detailed design 7](detailed-design/07-checks.md), "The first call, and how `views` is compiled").
 
 **How it is run.** On a made-up design of the everyday size (9,636 records and 84,261 links, with 120 releases
 shipping their share of it, so that it is linked as much as the real one):
@@ -239,7 +247,10 @@ limited tool is over its limit, is refused or answers nothing, and when the made
 its records than the everyday one. On the test machine (eight cores) on 2026-12-15: opening 0.34 s,
 `propagate_from` 2.74 s, `detect_gaps` 1.14 s, the other four under 0.02 s. On a real design, with flo2's own
 plan: set `FLO2_CORE_TIMING_EXPORT` and `FLO2_CORE_TIMING_PLAN`. The centrality's own time against reflow2's way:
-`cargo test -p views --release --lib -- --ignored --nocapture`.
+`cargo test -p views --release --lib -- --ignored --nocapture`. A second test of the timing file gives the
+made-up design open increments with plans of real size and times `propagate_from` on them, the first ask about
+a plan, and a write that schedules 200 items at once; what it measured on 2026-12-17 is in
+[detailed design 7](detailed-design/07-checks.md), "What it costs in time, with the ids kept".
 
 ### The load that "100 people at once" means
 

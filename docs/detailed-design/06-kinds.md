@@ -78,7 +78,7 @@ The shared part, `common`:
 | `resolve.rs` | the type of the record an id names, when a call leaves it out: given, it is used; held by one type, that type; held by several, refused in reflow2's words, naming the argument to pass; held by none, refused in reflow2's words, except for a link tool that names a usual type for that end, which takes it, so the missing record is refused by the link's own check as in reflow2 (`resolve_node_type_or`). Used by `kinds`' link tools and by `tools`' handlers, so there is one copy (added 2026-12-08, when `graph`'s link was given its end types). It also holds reflow2's typed-id convention, the type each id prefix names (`ID_PREFIXES`), which `delete_node` reads when no type is passed (added 2026-12-11) | `service.rs` `resolve_node_type`, `resolve_node_type_or`; `query.rs` `ID_PREFIXES` |
 | `design_reference.rs` | the reference a design keeps for a record another design holds, `xref:<design>:<record>`, written or refreshed with the fingerprint of that design as this one last pinned it; one copy for `review_relations` and `add_decision` with `other_design`, and for `receive_from_design` and `send_to_design` (moved here from the typed links' review on 2026-12-11) | `crosslink.rs` `ensure_design_reference`, `reference_id`; `depends.rs` `declared_dependencies` |
 | `credit.rs` | the writer's credit, asked for by `callpath` once per batch; and the check of the writer, asked before a write's batch is opened (added 2026-12-05) | `attribution.rs`; `acting.rs` |
-| `definitions.rs` | the definitions `views` and `search` are handed (decided 2026-12-05, choices V1 and T6); and the table of which stored values settle intent, from `owners_word.rs`, handed to `exchange` for an import (decided 2026-12-08: one copy, so the import's `proposals_only` fault and its count of records arriving settled without a signature read the same table as the rule that refuses intent settled with nobody established) | `detect.rs`, `structure.rs`, `search.rs` constants; `intent.rs` `SETTLING` |
+| `definitions.rs` | the definitions `views` and `search` are handed (decided 2026-12-05, choices V1 and T6); the table of four chains by which a record touches an open increment and the status an open increment reads, each written here once (`TOUCHING_CHAINS`, `OPEN_STATUS`; moved here from `checks` on 2026-12-17), read by `checks` as they are and handed to `views` as data with the rule's name and version (`chains_definition`; [detailed design 7](07-checks.md), "The four chains are one table, read from either end"); and the table of which stored values settle intent, from `owners_word.rs`, handed to `exchange` for an import (decided 2026-12-08: one copy, so the import's `proposals_only` fault and its count of records arriving settled without a signature read the same table as the rule that refuses intent settled with nobody established) | `detect.rs`, `structure.rs`, `search.rs` constants; `intent.rs` `SETTLING` |
 
 The public types:
 
@@ -449,6 +449,16 @@ before, and nothing is added beside it. The reading `checks` makes after a write
 function `views` offers for a single record (`views::Withdrawn::is_withdrawn_in`), of the definition `kinds` hands
 to `views` (`common::definitions::view_definitions`); it needs no function of `kinds`' own
 ([detailed design 4](04-views.md), section 3).
+
+**What touches an open increment is written here, once** (2026-12-17). The table of four chains was `checks`'
+own, and a second module now reads it: `views` keeps the ids that touch each open increment
+([detailed design 4](04-views.md), "The ids chained to a record"). `views` may use only `graph` and names no
+type of a design, and `checks` may use `kinds`, so the table is written where both are served from, the
+definitions unit: `TOUCHING_CHAINS`, the rows; `OPEN_STATUS`, the status an open increment reads; and
+`chains_definition`, which hands `views` the rows as data with the record type (DesignEpoch), the property
+(`status`), that value, and the rule's name and version. The version is raised with any change that changes
+what is kept for some design. A test of this unit holds that the definition is the table, row for row, and that
+every link type, the record type, the property and the value it names are the schema's.
 
 ### A typed link (`governed_by`, `realizes`, `authored_by`, `review_relations`, and `draw_edges`)
 

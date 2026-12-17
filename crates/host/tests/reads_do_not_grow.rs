@@ -132,6 +132,13 @@ fn args(v: Value) -> Option<Map<String, Value>> {
 /// made built with none) outside their handlers, the same at both sizes. Set beside the same test run on the tree
 /// without the step, that is three stored items more for the first and one more for each of the others, and none
 /// of the other 94 calls reads more.
+/// Measured again the same day with the ids that touch an open increment kept by `views` and changed in place at
+/// each commit, over 102 calls: the largest is still 40, by `replace_text`. Three of the calls are made with the
+/// ids of an increment kept: a write that names nothing of a plan reads 35 outside its handler, one item scheduled
+/// for that increment reads 29, its commit's asks for the ids that are new among them, and the walk reads none.
+/// The same at both sizes. A write that schedules many items at once for such an increment asks at its commit
+/// what a build asks for each, which follows the write's own size and not the design's; it is timed in
+/// `tool_timing.rs`.
 const OUTSIDE_THE_HANDLER: u64 = 48;
 
 thread_local! {
@@ -156,6 +163,9 @@ struct Measured {
     whole_design: BTreeMap<&'static str, u64>,
     /// The reports of [`ASKED_AGAIN`] asked a second time on the same commit, held to a share of the first ask.
     again: BTreeMap<&'static str, u64>,
+    /// What each call made once the ids that touch an open increment were kept read outside its handler, by the
+    /// same names as in `held`.
+    ids_kept: BTreeMap<&'static str, u64>,
 }
 
 /// The reports that run every gap check, every defect check or both, and so read far less when asked again of a
@@ -1007,12 +1017,66 @@ fn measure(size: usize) -> Measured {
         ),
     );
 
+    // That call was the first to ask about the increment from outside its own record, so the ids that touch it are
+    // kept from here on, and each commit changes them in place (2026-12-17; detailed design 4, "The ids chained to
+    // a record"). Three calls with the ids kept, each held to one count at both sizes, and what each reads outside
+    // its handler is under the bound above:
+    //
+    // - a write that names nothing of a plan, whose commit reads nothing for the kept ids;
+    // - the same walk again, which now reads the walk and the index and no plan;
+    // - one item scheduled for the increment, a requirement a function satisfies: its commit asks what a build
+    //   asks for the two ids that are new (what satisfies the requirement, and the files and checks of both).
+    //
+    // A walk after that last write is not measured here. A link written drops the kept network whole (choice V3),
+    // so the next walk reads the design to build it again, whatever the ids hold; that the ids are changed in
+    // place and not read again is held in `crates/tools/tests/propagate_increments.rs`, by the count of builds.
+    let mut ids_kept = BTreeMap::new();
+    let last_outside = || OUTSIDE.with(|outside| outside.borrow().last().expect("a call").1);
+    let name = "replace_text, the ids of a plan kept";
+    held.insert(
+        name,
+        call(
+            &program,
+            &design,
+            "replace_text",
+            json!({"node_id": "env:ifc", "field": "statement", "new": "Read with the ids kept."}),
+            &tester,
+        ),
+    );
+    ids_kept.insert(name, last_outside());
+    let name = "propagate_from, a plan not reached, its ids kept";
+    held.insert(
+        name,
+        call(
+            &program,
+            &design,
+            "propagate_from",
+            json!({"seed_ids": ["req:00400"]}),
+            &the_tester(),
+        ),
+    );
+    ids_kept.insert(name, last_outside());
+    let name = "draw_edges, one item scheduled onto a plan whose ids are kept";
+    held.insert(
+        name,
+        call(
+            &program,
+            &design,
+            "draw_edges",
+            json!({"edges": [{"tool": "schedule_for", "arguments": {"item_id": "req:00050",
+            "target_id": "epoch:steps"}}]}),
+            &tester,
+        ),
+    );
+    ids_kept.insert(name, last_outside());
+
     Measured {
         held,
         first,
         whole_type,
         whole_design,
         again,
+        ids_kept,
     }
 }
 
@@ -1166,6 +1230,24 @@ fn the_same_calls_read_the_same_number_of_stored_items_on_a_design_ten_times_lar
         "reads grew with the design:\n{}",
         grew.join("\n")
     );
+
+    // The ids that touch an open increment, kept (2026-12-17): the walk that read the plan reads less once the ids
+    // are kept. Each line is what the call read, then what it read outside its handler, at both sizes.
+    for (name, outside) in &small.ids_kept {
+        println!(
+            "  ids kept: {name}: read {} and {}; outside its handler {outside} and {}",
+            small.held[name], large.held[name], large.ids_kept[name]
+        );
+    }
+    for at in [&small, &large] {
+        let whole = at.held["propagate_from, a plan not reached"];
+        let kept = "propagate_from, a plan not reached, its ids kept";
+        assert!(
+            at.held[kept] < whole,
+            "{kept}: {} stored items read, and {whole} when the plan was read",
+            at.held[kept]
+        );
+    }
 
     // Interface 7, section 9: a call on a design of 10,000 records reads a fixed, small number of stored items
     // outside its handler. The same calls are made in the same order at both sizes.

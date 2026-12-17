@@ -16,9 +16,10 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use graph::{Changes, GraphError, Reader};
 
 use crate::centrality::Centrality;
+use crate::chains::ChainedTo;
 use crate::counts::{Count, Counts};
 use crate::network::{Network, NetworkDefinition};
-use crate::{Definitions, Views, ViewsError, Withdrawn};
+use crate::{Chains, Definitions, Views, ViewsError, Withdrawn};
 
 /// The results `views` keeps (choice V6), by name: what a failure names, and what a build counter counts. A
 /// record's neighbours is an ask that keeps no state (choice V2), so it is not one.
@@ -32,6 +33,8 @@ pub enum Derived {
     Network,
     /// The centrality measure over the design network (choice V5).
     Centrality,
+    /// The ids chained to a record, by the table of chains `kinds` hands in.
+    ChainedTo,
 }
 
 impl Derived {
@@ -42,6 +45,7 @@ impl Derived {
             Derived::Withdrawn => "the withdrawn set",
             Derived::Network => "the design network",
             Derived::Centrality => "the centrality measure",
+            Derived::ChainedTo => "the ids chained to a record",
         }
     }
 }
@@ -54,16 +58,16 @@ impl fmt::Display for Derived {
 
 /// One build counter per result, across every view of an open design (detailed design 4, section 7: reflow2's
 /// `betweenness_builds` and the rest, kept for tests). A count built for one more type is one more build of the
-/// counts.
+/// counts, and the ids chained to one more record are one more build of those.
 #[derive(Debug, Default)]
-pub(crate) struct Builds([AtomicU64; 4]);
+pub(crate) struct Builds([AtomicU64; 5]);
 
 impl Builds {
     fn counted(&self, result: Derived) {
         self.0[result as usize].fetch_add(1, Ordering::Relaxed);
     }
 
-    fn get(&self, result: Derived) -> u64 {
+    pub(crate) fn get(&self, result: Derived) -> u64 {
         self.0[result as usize].load(Ordering::Relaxed)
     }
 }
@@ -88,6 +92,8 @@ pub(crate) struct ViewsState {
     withdrawn: Mutex<Option<Arc<BTreeSet<String>>>>,
     network: Mutex<Option<Arc<Network>>>,
     centrality: Mutex<Option<Arc<Centrality>>>,
+    /// The ids chained to each record asked about so far, by the record's id.
+    chained: Mutex<BTreeMap<String, ChainedTo>>,
     /// What a user of `views` keeps with this view, by the name it keeps it under (interface 14, section 2). Never
     /// moved forward: the state of the next commit starts with none.
     kept: Mutex<BTreeMap<&'static str, Arc<dyn Any + Send + Sync>>>,
@@ -214,6 +220,30 @@ impl ViewsState {
         Ok(built)
     }
 
+    /// The ids chained to the record `end` as of `view`'s commit, built on the first ask for that record. A second
+    /// caller asking while one is built waits for it, whichever record it asks about.
+    pub(crate) fn chained_to(
+        &self,
+        view: &dyn Reader,
+        def: &Chains,
+        end: &str,
+        builds: &Builds,
+    ) -> Result<ChainedTo, ViewsError> {
+        let mut slot = lock(&self.chained);
+        if let Some(held) = slot.get(end) {
+            return Ok(held.clone());
+        }
+        let built = def
+            .build(view, end)
+            .map_err(|failure| ViewsError::NotBuilt {
+                result: Derived::ChainedTo,
+                failure,
+            })?;
+        builds.counted(Derived::ChainedTo);
+        slot.insert(end.to_string(), built.clone());
+        Ok(built)
+    }
+
     /// This state moved forward by one commit: each held slot moved or kept, or every slot emptied when everything
     /// may have changed (section 3). A slot that cannot be moved forward fails the whole state, naming it; `graph`
     /// then drops the state, every slot is built again on its next ask, and the commit stands (interface 5,
@@ -257,11 +287,23 @@ impl ViewsState {
         let network = lock(&self.network).clone().filter(|_| kept);
         let centrality = lock(&self.centrality).clone().filter(|_| kept);
 
+        // The ids chained to each record held are changed in place by the entries that change them; a list that
+        // changes none of them reads nothing and copies nothing.
+        let held = lock(&self.chained).clone();
+        let chained =
+            defs.chains
+                .forward(&held, list, after)
+                .map_err(|e| ViewsError::NotMovedForward {
+                    result: Derived::ChainedTo,
+                    failure: e.to_string(),
+                })?;
+
         Ok(ViewsState {
             counts: Mutex::new(counts),
             withdrawn: Mutex::new(withdrawn),
             network: Mutex::new(network),
             centrality: Mutex::new(centrality),
+            chained: Mutex::new(chained),
             // A kept result is worked out from one view and is not known to hold for the next.
             kept: Mutex::default(),
         })
@@ -288,6 +330,7 @@ mod tests {
                 coupling_types: vec!["SATISFIES".into()],
                 review_prefix: "decision:ack:".into(),
             },
+            chains: Chains::default(),
         }
     }
 

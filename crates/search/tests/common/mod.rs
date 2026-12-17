@@ -109,6 +109,7 @@ pub fn views_of(design: &Design) -> views::Views {
                 coupling_types: vec!["SATISFIES".into(), "DEPENDS_ON".into()],
                 review_prefix: "decision:ack:".into(),
             },
+            chains: views::Chains::default(),
         },
     )
     .expect("views registered")

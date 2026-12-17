@@ -10,6 +10,8 @@
 //! - **a count**, counted from the reader on the first ask for a type and held, unless it was given the answer;
 //! - **the withdrawn set**, when it was given what withdraws a record ([`StandInKept::with_withdrawn_by`]): built
 //!   from the reader on the first ask and held;
+//! - **the ids chained to a record**, when it was given the table of chains ([`StandInKept::with_chains`]): built
+//!   from the reader on the first ask for that record and held;
 //! - **a result its user keeps** under a name: the first kept wins, and both callers are answered with it.
 //!
 //! A build that fails or is stopped holds nothing, and fails the ask naming the result, as `views` does.
@@ -23,6 +25,8 @@
 //! - **A count it was given is answered as given**, whatever the reader holds.
 //! - **Given no network definition, it has no network.** The asks for the network and for the centrality measure
 //!   then fail as "not built", with a storage failure that says no definition was given.
+//! - **Given no table of chains, no id is chained to a record.** The ask then fails as "not built", with a storage
+//!   failure that says no table was given.
 //! - **Nothing is moved forward.** It is over one reader as of one commit: no list of changes reaches it, and what
 //!   it holds or keeps is never dropped.
 //! - **It counts no build** ([`Views::builds`](crate::Views::builds) is asked of `Views` only).
@@ -34,6 +38,7 @@ use std::sync::{Arc, Mutex};
 use graph::{GraphError, Reader};
 
 use crate::centrality::Centrality;
+use crate::chains::{ChainedTo, Chains};
 use crate::counts::{Count, Counts};
 use crate::network::{Network, NetworkDefinition};
 use crate::state::lock;
@@ -55,6 +60,10 @@ pub struct StandInKept<'a> {
     counts: Mutex<Counts>,
     network: Mutex<Option<Arc<Network>>>,
     centrality: Mutex<Option<Arc<Centrality>>>,
+    /// The table of chains; `None`, and no id is chained to a record.
+    chains: Option<Chains>,
+    /// The ids chained to each record asked about so far.
+    chained: Mutex<BTreeMap<String, ChainedTo>>,
     kept: Mutex<BTreeMap<&'static str, Arc<dyn Any + Send + Sync>>>,
 }
 
@@ -70,6 +79,8 @@ impl<'a> StandInKept<'a> {
             counts: Mutex::default(),
             network: Mutex::default(),
             centrality: Mutex::default(),
+            chains: None,
+            chained: Mutex::default(),
             kept: Mutex::default(),
         }
     }
@@ -95,6 +106,14 @@ impl<'a> StandInKept<'a> {
     /// set is still built on the first ask, whichever record is asked about.
     pub fn with_withdrawn_by(mut self, definition: Withdrawn) -> Self {
         self.withdrawn_by = Some(definition);
+        self
+    }
+
+    /// These results with `definition` as the table of chains: the ids chained to a record are then worked out from
+    /// the reader as `views` works them out, on the first ask for that record, and held. A build that fails or is
+    /// stopped holds nothing and fails the ask, naming the result.
+    pub fn with_chains(mut self, definition: Chains) -> Self {
+        self.chains = Some(definition);
         self
     }
 
@@ -186,6 +205,25 @@ impl Kept for StandInKept<'_> {
         Ok(built)
     }
 
+    fn chained_to(&self, end: &str) -> Result<ChainedTo, ViewsError> {
+        let not_built = |failure| ViewsError::NotBuilt {
+            result: Derived::ChainedTo,
+            failure,
+        };
+        let Some(definition) = &self.chains else {
+            return Err(not_built(GraphError::Storage(
+                "the stand-in was given no table of chains".to_string(),
+            )));
+        };
+        let mut slot = lock(&self.chained);
+        if let Some(held) = slot.get(end) {
+            return Ok(held.clone());
+        }
+        let built = definition.build(self.reader, end).map_err(not_built)?;
+        slot.insert(end.to_string(), built.clone());
+        Ok(built)
+    }
+
     fn kept_any(&self, name: &'static str) -> Option<Arc<dyn Any + Send + Sync>> {
         lock(&self.kept).get(name).cloned()
     }
@@ -227,6 +265,30 @@ mod tests {
                 link_type: "OBSOLETES".into(),
             },
             network: network_definition(),
+            chains: chains_definition(),
+        }
+    }
+
+    /// The table of chains as `kinds` hands it in, in the test's own words.
+    fn chains_definition() -> Chains {
+        let step =
+            |types: &[&str]| -> Vec<String> { types.iter().map(|t| t.to_string()).collect() };
+        Chains {
+            rule: "the ids that touch an open increment",
+            version: 1,
+            end_type: "DesignEpoch".into(),
+            property: "status".into(),
+            value: "planned".into(),
+            rows: vec![
+                vec![step(&["SCHEDULED_FOR"])],
+                vec![step(&["SATISFIES"]), step(&["SCHEDULED_FOR"])],
+                vec![step(&["REALIZES", "VERIFIES"]), step(&["SCHEDULED_FOR"])],
+                vec![
+                    step(&["REALIZES", "VERIFIES"]),
+                    step(&["SATISFIES"]),
+                    step(&["SCHEDULED_FOR"]),
+                ],
+            ],
         }
     }
 
@@ -487,5 +549,158 @@ mod tests {
             assert_eq!(stand_in.is_withdrawn(id), real.is_withdrawn(id), "{id}");
         }
         assert_eq!(stand_in.is_withdrawn("req:a"), Ok(true));
+    }
+
+    /// The ids chained to a record are worked out from the reader by `views`' own code, once for each record asked
+    /// about: over a view of a real design the stand-in answers the result `Views` holds for that view, the same in
+    /// everything it holds and in what it says made it. `Views` built its result two commits earlier and changed it
+    /// in place at each commit since; the stand-in builds its own fresh from the last view. So this is also the
+    /// check that a result moved forward through real commits equals one built fresh, the rule's name, its version
+    /// and the commit it is current at among what is compared.
+    #[test]
+    fn given_the_table_of_chains_it_answers_what_views_answers_after_commits() {
+        let design = empty();
+        let views = Views::register(&design, definitions()).unwrap();
+        fill(&design);
+        let batch = || {
+            design
+                .batch(Duration::from_secs(1), WriterFacts::nobody("test"))
+                .unwrap()
+        };
+        let mut b = batch();
+        let open = props! {"name" => "The first increment", "status" => "planned"};
+        b.put_record("DesignEpoch", "epoch:one", open, Expect::New)
+            .unwrap();
+        b.put_link(
+            "SCHEDULED_FOR",
+            "Requirement",
+            "req:a",
+            "DesignEpoch",
+            "epoch:one",
+            props! {},
+        )
+        .unwrap();
+        b.commit().unwrap();
+        let first = design.view();
+        let held = views.chained_to(&first, "epoch:one").unwrap();
+        let ids =
+            |result: &ChainedTo| -> BTreeSet<String> { result.ids().map(str::to_string).collect() };
+        let set =
+            |ids: &[&str]| -> BTreeSet<String> { ids.iter().map(|id| id.to_string()).collect() };
+        // The requirement, and the capability that satisfies it.
+        assert_eq!(ids(&held), set(&["epoch:one", "req:a", "cap:hub"]));
+        assert_eq!(views.builds(Derived::ChainedTo), 1);
+
+        // Two commits: a file that realizes the capability, and a second requirement scheduled; then the first
+        // requirement taken out of the plan.
+        let mut b = batch();
+        b.put_record(
+            "Artifact",
+            "art:hub",
+            props! {"name" => "hub.rs"},
+            Expect::New,
+        )
+        .unwrap();
+        b.put_link(
+            "REALIZES",
+            "Artifact",
+            "art:hub",
+            "Capability",
+            "cap:hub",
+            props! {},
+        )
+        .unwrap();
+        b.put_link(
+            "SCHEDULED_FOR",
+            "Requirement",
+            "req:lone",
+            "DesignEpoch",
+            "epoch:one",
+            props! {},
+        )
+        .unwrap();
+        b.commit().unwrap();
+        let second = design.view();
+        let after_one = views.chained_to(&second, "epoch:one").unwrap();
+        assert_eq!(
+            ids(&after_one),
+            set(&["epoch:one", "req:a", "cap:hub", "art:hub", "req:lone"])
+        );
+        let mut b = batch();
+        b.delete_link("SCHEDULED_FOR", "req:a", "epoch:one")
+            .unwrap();
+        b.put_link(
+            "SCHEDULED_FOR",
+            "Requirement",
+            "req:b",
+            "DesignEpoch",
+            "epoch:one",
+            props! {},
+        )
+        .unwrap();
+        b.commit().unwrap();
+        let last = design.view();
+        let moved = views.chained_to(&last, "epoch:one").unwrap();
+        assert_eq!(
+            views.builds(Derived::ChainedTo),
+            1,
+            "moved at each commit, never built again"
+        );
+
+        let counter = ReadCounter::new();
+        let counted = last.with_counter(counter.clone());
+        let results = StandInKept::over(&counted).with_chains(chains_definition());
+        let fresh = results.chained_to("epoch:one").unwrap();
+        assert_eq!(moved, fresh);
+        assert_eq!(
+            ids(&fresh),
+            set(&["epoch:one", "req:b", "req:lone", "cap:hub", "art:hub"])
+        );
+        let made_by = fresh.made_by();
+        assert_eq!(
+            (made_by.rule, made_by.version, made_by.current_at),
+            (
+                "the ids that touch an open increment",
+                1,
+                last.commit_number()
+            )
+        );
+        assert_eq!(moved.made_by(), made_by);
+        // Two scheduled requirements, and one capability that satisfies one of them: 1 + 3 * 2 + 2 * 1 asks.
+        let asked = counter.total();
+        assert_eq!((asked, counter.get(ReadKind::LinksIn)), (9, 9));
+        // Asked again it is held, for each record asked about; another record is built on its own first ask.
+        assert_eq!(results.chained_to("epoch:one").unwrap(), fresh);
+        assert_eq!(counter.total(), asked);
+        assert_eq!(results.chained_to("epoch:none").unwrap().count(), 1);
+        assert_eq!(counter.total(), asked + 1);
+        // The views of the two commits before still answer as each was.
+        assert_eq!(views.chained_to(&first, "epoch:one").unwrap(), held);
+        assert_eq!(views.chained_to(&second, "epoch:one").unwrap(), after_one);
+    }
+
+    #[test]
+    fn given_no_table_of_chains_or_a_stopped_reader_the_ask_fails_by_name() {
+        let design = empty();
+        fill(&design);
+        let view = design.view();
+        let none = StandInKept::over(&view);
+        let failed = none.chained_to("epoch:one").unwrap_err();
+        assert_eq!(
+            failed.to_string(),
+            "the ids chained to a record could not be built from the view: the stand-in was given no table of \
+             chains"
+        );
+        let stop = StopSignal::new();
+        let stopped = view.with_stop(stop.clone());
+        stop.raise();
+        let results = StandInKept::over(&stopped).with_chains(chains_definition());
+        assert_eq!(
+            results.chained_to("epoch:one").unwrap_err(),
+            ViewsError::NotBuilt {
+                result: Derived::ChainedTo,
+                failure: GraphError::Stopped,
+            }
+        );
     }
 }

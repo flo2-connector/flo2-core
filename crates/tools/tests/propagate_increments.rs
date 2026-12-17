@@ -10,6 +10,10 @@
 //! same field; and what holds no field. `reflow2_propagate.rs` holds that every reply reflow2 gave is still
 //! answered as reflow2 answered it. The reading itself, made from the increments' side, and what it reads are held
 //! on stand-ins in `crates/checks/tests/the_increments_a_radius_reaches.rs`.
+//!
+//! Since 2026-12-17 the ids that touch an open increment are kept by `views` and changed in place at each commit.
+//! The last test here holds that through the handler: after each write of a sequence, every reply of a design
+//! that was asked after every write before is the reply of a design that was given the same writes and never asked.
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -689,4 +693,228 @@ fn an_increment_is_named_with_its_name_cut_as_a_recorded_change_names_it() {
     let open = of_the_example();
     let increments = field(&open, json!({"seed_ids": ["cap:record-is-read"]}));
     assert_eq!(increments["items"][0].as_object().unwrap().len(), 2);
+}
+
+// =================================================================================================================
+// The ids that touch an open increment are kept from one call to the next, and each write changes them in place
+// =================================================================================================================
+
+/// One write of the sequence below, made on a design.
+type Write = Box<dyn Fn(&Assembled)>;
+
+/// A write made directly: links deleted, then a record deleted, in one commit.
+fn take_out(open: &Assembled, links: &[(&str, &str, &str)], record: Option<(&str, &str)>) {
+    let mut batch = open
+        .design()
+        .batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
+        .unwrap();
+    for (link_type, from, to) in links {
+        batch
+            .delete_link(link_type, from, to)
+            .unwrap_or_else(|e| panic!("{link_type} {from} {to}: {e}"));
+    }
+    if let Some((record_type, id)) = record {
+        batch.delete_record(record_type, id).unwrap();
+    }
+    batch.commit().unwrap();
+}
+
+/// Kept and changed in place, the ids answer what ids read fresh answer. One design is asked every call after every
+/// write, so from the first call each open increment's ids are held and each later write changes them in place.
+/// After each write a second design is given the same writes with no call between them, so its ids are read fresh
+/// for its one round of calls. Every reply of the first is the reply of the second, whole. The writes are the kinds
+/// that change what touches an increment: items scheduled and taken out of a plan, what satisfies, realizes and
+/// verifies them made and deleted, an increment closed, opened again and deleted, a plan of an increment not yet
+/// asked about; and writes that change none of it.
+#[test]
+fn after_each_write_the_replies_of_a_design_asked_all_along_are_those_of_one_never_asked() {
+    fn tool(name: &'static str, args: Value) -> Write {
+        Box::new(move |open| write(open, name, &args))
+    }
+    fn record(record_type: &'static str, id: &'static str, second: &'static str) -> Write {
+        Box::new(move |open| put(open, record_type, id, &[("name", id), (second, id)]))
+    }
+    fn linked(
+        link_type: &'static str,
+        from: (&'static str, &'static str),
+        to: (&'static str, &'static str),
+    ) -> Write {
+        Box::new(move |open| link(open, link_type, from, to))
+    }
+    fn unlinked(link_type: &'static str, from: &'static str, to: &'static str) -> Write {
+        Box::new(move |open| take_out(open, &[(link_type, from, to)], None))
+    }
+    fn status(epoch: &'static str, status: &'static str) -> Write {
+        Box::new(move |open| set_status(open, epoch, status))
+    }
+    // An increment's plan put on the record as it stands, which an item may then be taken out of: a change
+    // recorded against the increment, filed in an increment of its own that has arrived.
+    fn on_the_record(epoch: &'static str, n: u32) -> Write {
+        Box::new(move |open| {
+            let past = format!("epoch:past-{n}");
+            put(
+                open,
+                "DesignEpoch",
+                &past,
+                &[("name", "An increment that arrived"), ("status", "arrived")],
+            );
+            let args = json!({"epoch_id": past, "change_event_id": format!("chg:plan-{n}"),
+                              "name": "The plan changes", "target_type": "DesignEpoch", "target_id": epoch,
+                              "change_type": "scope_change", "action": "modified"});
+            write(open, "snapshot_before_change", &args);
+        })
+    }
+    let writes: Vec<Write> = vec![
+        record("Requirement", "req:sorts", "statement"),
+        record("Requirement", "req:weighs", "statement"),
+        tool(
+            "add_capability",
+            json!({"id": "cap:stamps", "name": "Stamps a letter",
+                   "description": "Puts a stamp on each letter as it leaves."}),
+        ),
+        tool(
+            "plan_epoch",
+            json!({"id": "epoch:one", "name": "The first increment", "epoch_type": "milestone", "sequence": 10,
+                   "steps": [{"item_id": "req:sorts"}]}),
+        ),
+        tool(
+            "plan_epoch",
+            json!({"id": "epoch:two", "name": "The second increment", "epoch_type": "milestone",
+                   "sequence": 20}),
+        ),
+        // What satisfies a scheduled item, and a file that realizes that.
+        linked(
+            "SATISFIES",
+            ("Capability", "cap:stamps"),
+            ("Requirement", "req:sorts"),
+        ),
+        tool(
+            "add_artifact",
+            json!({"id": "art:stamper", "name": "src/stamper.rs", "location": "src/stamper.rs",
+                   "checksum": "aa"}),
+        ),
+        tool(
+            "realizes",
+            json!({"artifact_id": "art:stamper", "target_id": "cap:stamps"}),
+        ),
+        // A write that changes nothing an increment's plan is made of.
+        record("Component", "cmp:desk", "purpose"),
+        linked(
+            "DEPENDS_ON",
+            ("Component", "cmp:desk"),
+            ("Artifact", "art:stamper"),
+        ),
+        // A check that verifies a requirement not yet scheduled, and then the requirement scheduled: the whole
+        // chain behind it comes in at once.
+        record("Verification", "ver:scale", "name"),
+        linked(
+            "VERIFIES",
+            ("Verification", "ver:scale"),
+            ("Requirement", "req:weighs"),
+        ),
+        linked(
+            "SCHEDULED_FOR",
+            ("Requirement", "req:weighs"),
+            ("DesignEpoch", "epoch:two"),
+        ),
+        // The same item scheduled for both, and taken out of one: it still touches the other.
+        linked(
+            "SCHEDULED_FOR",
+            ("Requirement", "req:weighs"),
+            ("DesignEpoch", "epoch:one"),
+        ),
+        on_the_record("epoch:two", 1),
+        unlinked("SCHEDULED_FOR", "req:weighs", "epoch:two"),
+        // What satisfies is taken away, and the file behind it no longer touches.
+        unlinked("SATISFIES", "cap:stamps", "req:sorts"),
+        linked(
+            "SATISFIES",
+            ("Capability", "cap:stamps"),
+            ("Requirement", "req:weighs"),
+        ),
+        // The first increment closes, its plan changes while it is closed, and it opens again.
+        status("epoch:one", "arrived"),
+        linked(
+            "SCHEDULED_FOR",
+            ("Capability", "cap:stamps"),
+            ("DesignEpoch", "epoch:one"),
+        ),
+        on_the_record("epoch:one", 2),
+        unlinked("SCHEDULED_FOR", "req:sorts", "epoch:one"),
+        status("epoch:one", "planned"),
+        // A scheduled item is deleted with its links, and the second increment is deleted.
+        on_the_record("epoch:one", 3),
+        Box::new(|open| {
+            take_out(
+                open,
+                &[
+                    ("SCHEDULED_FOR", "req:weighs", "epoch:one"),
+                    ("VERIFIES", "ver:scale", "req:weighs"),
+                    ("SATISFIES", "cap:stamps", "req:weighs"),
+                ],
+                Some(("Requirement", "req:weighs")),
+            )
+        }),
+        Box::new(|open| take_out(open, &[], Some(("DesignEpoch", "epoch:two")))),
+        linked(
+            "SCHEDULED_FOR",
+            ("Requirement", "req:sorts"),
+            ("DesignEpoch", "epoch:one"),
+        ),
+    ];
+    let calls = [
+        json!({"seed_ids": ["art:stamper"], "max_depth": 0}),
+        json!({"seed_ids": ["ver:scale"], "max_depth": 0}),
+        json!({"seed_ids": ["cap:stamps"], "max_depth": 0}),
+        json!({"seed_ids": ["req:sorts", "req:weighs"], "max_depth": 0}),
+        json!({"seed_ids": ["cmp:desk"], "max_depth": 1, "full": true}),
+        json!({"seed_ids": ["cmp:desk"]}),
+    ];
+    let asked_all_along = fresh();
+    let mut fields: Vec<Value> = Vec::new();
+    let (mut compared, mut changed) = (0, 0);
+    let mut last: Vec<Value> = Vec::new();
+    for upto in 0..writes.len() {
+        writes[upto](&asked_all_along);
+        let never_asked = fresh();
+        for write in &writes[..=upto] {
+            write(&never_asked);
+        }
+        // A call that names a record not yet made is refused, by both in the same words.
+        let held: Vec<Result<Value, String>> = calls
+            .iter()
+            .map(|call| ask(&asked_all_along, call))
+            .collect();
+        let anew: Vec<Result<Value, String>> =
+            calls.iter().map(|call| ask(&never_asked, call)).collect();
+        assert_eq!(held, anew, "after write {upto}");
+        let now: Vec<Value> = held
+            .iter()
+            .map(|reply| reply.as_ref().map_or(Value::Null, |r| r[FIELD].clone()))
+            .collect();
+        compared += now.iter().filter(|field| !field.is_null()).count();
+        if !last.is_empty() && now != last {
+            changed += 1;
+        }
+        for field in &now {
+            if !field.is_null() && !fields.contains(field) {
+                fields.push(field.clone());
+            }
+        }
+        last = now;
+    }
+    // The sequence is of the kind that tells: most writes changed what some call was told, the calls were told many
+    // different things, and the design asked all along built each increment's ids only when it had none: once for
+    // each increment's first ask, and once more for the one that closed and opened again.
+    let builds = asked_all_along.views().builds(views::Derived::ChainedTo);
+    println!(
+        "  replies compared that hold the field: {compared}; writes after which a field changed: {changed} of \
+         {}; different fields: {}; builds of the ids in the design asked all along: {builds}",
+        writes.len(),
+        fields.len()
+    );
+    assert!(compared > 80, "{compared}");
+    assert!(changed > 10, "{changed}");
+    assert!(fields.len() > 8, "{}", fields.len());
+    assert_eq!(builds, 3);
 }

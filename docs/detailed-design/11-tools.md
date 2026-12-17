@@ -382,8 +382,11 @@ recorded change, and a change carried on from another design when a way in was f
 from the walk's answer and holds it to its size, as before. Then, with the walk's whole answer still in hand,
 it asks `checks` which open increments the radius reaches
 ([detailed design 7](07-checks.md), "The open increments a change's radius reaches"), and when the answer is
-not nothing it puts the field at the top level of the reply (`with_increments`). Three things follow from the
-order:
+not nothing it puts the field at the top level of the reply (`with_increments`). Since 2026-12-17 it hands
+`checks` the kept results of the call's view beside the view (`given.views.of(view)`), as the handlers of the
+reports do: `checks` asks them for the ids that touch each open increment, which `views` keeps from one call to
+the next and changes in place at each commit. The handler holds nothing of that and its reply is unchanged, byte
+for byte. Three things follow from the order:
 
 - the field is made from the whole walk, whatever the summary, a page or the size left of it in the reply;
 - it is outside the size the reply is held to, so everything else in the reply, the rows withheld and the
@@ -462,7 +465,8 @@ What follows was designed on 2026-12-16 with the reading from the increments' si
   second test, which gives the same design five open increments of 40 scheduled items each, then one more of
   2,000 that no walk reaches, read as arrived and then open, and times three walks on each. What the tool
   reads from the store (`crates/host/tests/reads_do_not_grow.rs`) is counted again, with a walk added that
-  reads a plan to its end. Detailed design 7 has the figures ("What it costs in time").
+  reads a plan to its end. Detailed design 7 has the figures ("What the reading cost while it kept nothing",
+  and since the ids are kept, "What it costs in time, with the ids kept").
 
 ### A second added field on a read: `what_next`'s `current_increment`
 

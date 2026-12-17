@@ -202,6 +202,7 @@ pub(crate) mod tests {
                     coupling_types: Vec::new(),
                     review_prefix: String::new(),
                 },
+                chains: views::Chains::default(),
             },
         )
         .unwrap()

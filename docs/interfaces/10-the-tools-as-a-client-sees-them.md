@@ -1275,9 +1275,14 @@ section. A SCHEDULED_FOR link that ends at a Release, or at an epoch that arrive
 record is in the radius, as a seed or as a record the walk reached, is named with no read. For each other open
 increment the ids that touch it are read from the increment: what is scheduled for it, what satisfies a
 scheduled requirement, and what realizes or verifies either. The increment is named when one of those ids is a
-record of the radius, and the reading of that increment stops there. Nothing is asked of the radius's own
-records. So how many records the walk reached, how deep it went and where it stopped change neither the field
-nor what it costs.
+record of the radius. Nothing is asked of the radius's own records. So how many records the walk reached, how
+deep it went and where it stopped change neither the field nor what it costs.
+
+**The ids that touch an open increment are kept** (since later on 2026-12-17). The first call that asks about an
+increment reads its plan whole, and the ids are kept from then on and changed in place by every write, inside
+the write's commit, until the increment closes. A later call reads none of the plan. The field is the same,
+member for member, as when every call read the plans: a test holds every reply of a design that was asked after
+each of a sequence of writes equal to the reply of a design given the same writes and never asked before.
 
 That is the one reading and no second. What touches an increment is written once, as a table of four chains of
 links, and both readings are driven from it: a write's from the record toward the increment, and this one from
@@ -1329,22 +1334,23 @@ together with those the spread reaches beyond them.
 **What it costs.** One ask of the index for the open increments, on every call; on a design with none that is
 the whole cost. An increment whose own record is in the radius is found with no read, and when every open
 increment is found that way nothing more is asked. For each other open increment its plan is read from its
-side: one ask for what is scheduled for it, which is all when one of those records is in the radius; otherwise
-three asks for each scheduled item and two for each record that satisfies one, to the end when the radius does
-not reach the increment. So the cost grows with the plans of the open increments the change does not reach,
-and with nothing else: not with the radius, the depth or the design. No walk is too large to be read, and no
-reply says that links were not read.
+side the first time the increment is asked about: one ask for what is scheduled for it, three for each
+scheduled item and two for each record that satisfies one. After that first time nothing of the plan is read,
+by any call, while the increment stays open. So a call's cost does not grow with the radius, the depth or the
+design, and after the first call not with the plans either. No walk is too large to be read, and no reply says
+that links were not read.
 
-It is paid on a walk that ends before its depth too, where the reading this one replaced read nothing. Five
-open increments of 40 items each, none of them reached, are 605 to about 1,005 asks, each for the links of one
+Five open increments of 40 items each are 605 to about 1,005 asks the first time, each for the links of one
 type into one record. What that is in time was measured on 2026-12-17, on the test machine with a release
-build, on a made-up design of the everyday size given open increments of real size. Each ask took 7 to 10
-millionths of a second, the larger figure while another job was building on the machine. So five plans of 40
-items, read to the end, took 0.005 to 0.008 s, and one plan of 2,000 scheduled items that the change does not
-reach took 0.058 to 0.079 s. The reading comes to 0.5 s of a call when the plans the change does not reach
-hold 13,000 to 17,000 scheduled items between them
+build, on a made-up design of the everyday size given open increments of real size. The first ask about a plan
+of 40 items took 0.002 to 0.004 s, and about one of 2,000 scheduled items 0.08 to 0.10 s, once, on a design
+just opened. With the plans kept, a call that does not reach the plan of 2,000 took the same time, within
+0.0004 s, as on the same design with that increment closed; before the ids were kept it took 0.083 to 0.085 s
+longer at every call. A first call spends half a second on plans when the open increments hold 11,000 to
+12,000 scheduled items between them. A write pays for what it schedules: 200 items scheduled in one call for
+an increment whose ids are kept took 0.002 to 0.021 s longer than the same call with nothing kept
 ([detailed design 7](../detailed-design/07-checks.md), "The open increments a change's radius reaches",
-"What it costs in time", which has every figure).
+"What it costs in time, with the ids kept", which has every figure).
 
 A failure of the reading fails the call, as a failed read of the walk does: both read the same view, and a
 radius answered without the increments it was asked to name would read as reaching none.
@@ -1920,9 +1926,10 @@ step was built the same day:
     crosses, not by SCHEDULED_FOR alone, and the walk hands back their count and not their ids.
 33. **The reading has no bound.** A walk of any size is read whole, and no reply says that links were not
     read: the field holds `count`, `items` and `records_in_radius`, and no fourth member. What the reading
-    costs follows the plans of the open increments the change does not reach, three asks for each scheduled
-    item and two for each record that satisfies one, and not the size of the walk ("What it costs", above,
-    which has what that is in time as measured). The reading built on 2026-12-16 was held to 10,000
+    costs follows the plans of the open increments, three asks for each scheduled item and two for each
+    record that satisfies one, and not the size of the walk; since later on 2026-12-17 it is paid the first
+    time an increment is asked about and not at each call, the ids being kept ("What it costs", above, which
+    has what that is in time as measured). The reading built on 2026-12-16 was held to 10,000
     records at the walk's last depth, and past that it named only the increments whose own record was in the
     radius and said so in a member `links_not_read`; the bound and the member went the day after with the
     reading they belonged to, on the same word of the owner (designed 2026-12-16, built 2026-12-17).
