@@ -74,7 +74,9 @@ the record and outside its properties, which no reply shows:
 A mark changes no property, so it makes no entry in the commit's list of changes. A write that used to commit
 nothing, because it found everything as it stood, now commits the time alone: a run recorded with the same
 values, a checksum accepted again, a recording pass of `reconcile_verification` made twice. The reading of the
-times, which says what a change left owed, is `checks`' and comes with the second part of the step.
+times, which says what stands unanswered behind a source, is `checks`'
+([interface 6](06-a-check.md), section 3), by the table of the direct thread `kinds` hands it (below, "Asked by
+`checks`").
 
 ### Asked by `callpath`
 
@@ -92,6 +94,8 @@ times, which says what a change left owed, is `checks`' and comes with the secon
 | Record an acknowledgement | a write batch; the findings' ids and reasons; the approver, if named | done: what reflow2 writes for `acknowledge_gaps`, by the decision unit (decided 2026-12-05, [detailed design 7](../detailed-design/07-checks.md), choice C3) |
 | Record a question put for a finding | a write batch; the finding's id, the question and its evidence | done: what reflow2 writes on `gap_to_prompt`'s second pass, by the question unit (the same) |
 | The order the needs give among some items of an increment | a read view; the items' ids | the ids in the order their needs give: an item comes after every item of the set it needs first (a DEPENDS_ON link from it to that item), and among those free the least id comes first; and, when the needs run in a circle, the items left in order of id, with one circle among them, each item needing the next and the last the first, from its least id. The needs are read by the function `plan_epoch`'s critical path is made from. Asked by `checks` for the field `current_increment` of `what_next`'s reply ([interface 6](06-a-check.md), section 3; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11). It writes nothing, refuses nothing and words nothing: the sentence a reply says of a circle is `tools`'. Built on 2026-12-16, with the sixth step of the increment "increments have teeth"; its names are in sections 9 and 10 |
+
+| The direct thread (added 2026-12-17, with the second part of step 1 of the increment "a change leaves something owed") | nothing: it is data, handed to `checks` by whoever asks for the reading | for each kind of source (a requirement that is not dropped, a decision while it is accepted, an interface) the rows that lead to it from an item that answers, a file or a check (what builds it, what checks it, and a file that documents or specifies it directly, the owner's choice of 2026-12-17): the item's type, the values of its standing with which it is no item, and the link types crossed at each step from the item to the source. `checks` reads what stands unanswered behind a source by it and names no record or link type of its own ([interface 6](06-a-check.md), section 3; [detailed design 6](../detailed-design/06-kinds.md), section 3, "The direct thread", which sets out every row) |
 
 ### Asked by a handler in `tools`, for `reconcile`
 
@@ -232,6 +236,9 @@ For step 4.
   the same values recorded again move the time; a check a real run passed or failed is marked on every recording
   pass; and none of the cases in the table's last column marks anything (*checked 2026-12-17 by the units' own
   tests in `checksums.rs`, `register.rs`, `verification.rs` and `reconciled.rs`*).
+- Everything the direct thread names is in the schema, every row of it can be drawn, a file that describes a
+  source is behind it by the direct hop only, and behind what a decision governs stands what builds and checks
+  behind a requirement (*checked 2026-12-17 by three tests beside the table, in `common/definitions.rs`*).
 - `kinds` uses no code of a session, a connection or a gateway: no such crate, module or type (read from its
   dependencies and its imports). Quoting reflow2's words about the gateway, and reading how a writer was
   established, are not such code.
@@ -292,6 +299,7 @@ links drawn, and the one among the typed links holds what `draw_edges` answers.
 | The note a record taking part in a line of reasoning carries when read | `kinds::typed_links::reasoning::NOTE`, `kinds::typed_links::reasoning::note` |
 | The rule that a signature is the caller's own, by the name `graph` reports it under | `kinds::typed_links::signature::SIGNATURE_RULE` |
 | The definitions `views` and `search` are handed as data when a design is put together, and the table an import settles with ([interface 14](14-derived-results.md); [interface 15](15-text-search.md)) | `kinds::common::definitions::COUPLING_LINKS`, `kinds::common::definitions::LEFT_OUT`, `kinds::common::definitions::OPERATING_TYPES`, `kinds::common::definitions::REVIEW_RELATIONS`, `kinds::common::definitions::TOUCHING_CHAINS`, `kinds::common::definitions::OPEN_STATUS`, `kinds::common::definitions::chains_definition`, `kinds::common::definitions::network_definition`, `kinds::common::definitions::part_network_definition`, `kinds::common::definitions::search_definitions`, `kinds::common::definitions::settle_definitions`, `kinds::common::definitions::view_definitions` |
+| The direct thread: what stands behind each kind of source and answers when its words change, handed to `checks` as data (section 2, "Asked by `checks`"; added 2026-12-17) | `kinds::common::definitions::DIRECT_THREAD`, `kinds::common::definitions::ThreadSource`, `kinds::common::definitions::ThreadRow`, `kinds::common::definitions::ThreadItem` |
 | The writer's credit and the writer's check, as `callpath` asks them once for each batch (section 2) | `kinds::common::credit::check_writer`, `kinds::common::credit::credit` |
 | The owner's word: which stored values settle intent, who may settle them, and the signature a settling write needs | `kinds::common::owners_word::NOBODYS_NAME`, `kinds::common::owners_word::SETTLING`, `kinds::common::owners_word::SettleWhen`, `kinds::common::owners_word::SettleWhen::settles`, `kinds::common::owners_word::Settling`, `kinds::common::owners_word::Unsigned`, `kinds::common::owners_word::approver_must_exist`, `kinds::common::owners_word::authored_by`, `kinds::common::owners_word::authored_roles`, `kinds::common::owners_word::gate`, `kinds::common::owners_word::newly_settles`, `kinds::common::owners_word::owner_can_settle`, `kinds::common::owners_word::require_contributor`, `kinds::common::owners_word::role_via`, `kinds::common::owners_word::settles_intent`, `kinds::common::owners_word::settling_property`, `kinds::common::owners_word::sign_as_approver` |
 | The near-match check before a new record of a kind is made: what was searched, what was kept, and a caller's judgement that two are distinct | `kinds::common::near_match::Checked`, `kinds::common::near_match::JudgedDistinct`, `kinds::common::near_match::Kept`, `kinds::common::near_match::NearMatch`, `kinds::common::near_match::SearchFirst`, `kinds::common::near_match::SearchFirst::speaks`, `kinds::common::near_match::Supersession`, `kinds::common::near_match::judged_distinct`, `kinds::common::near_match::search_first` |

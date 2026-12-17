@@ -284,7 +284,8 @@ record then reads as written here, with a changed time and no created time (sett
 Added on 2026-12-17, as the first part of step 1 of the increment "a change leaves something owed" (interface 3,
 rule 9). The increment's reading compares two times: an item is owed while the time it last answered is absent or
 not later than the time its source's words last changed. This step keeps the two times; the reading is `checks`',
-and comes with the second part of the step.
+built with the second part of the step ([detailed design 7](07-checks.md), "What stands unanswered behind a
+source").
 
 **Where they are kept.** In the record's value, where the two older times are. The first byte of the value is a
 set of flags; it held three (the times came with an import; a creation time follows; a change time follows) and
@@ -325,8 +326,9 @@ no read. `search` is told a list is ready and finds no record to write again.
 **The result `views` keeps for one commit is let go of by such a commit, on purpose.** `views` holds one slot of
 results worked out from a single view, and empties it at every commit ([detailed design 4](04-views.md)); it
 does so here too, though no property changed. Keeping the slot across a commit with an empty list was weighed
-and left: the reading of what is owed, which the second part of the step brings, reads the answer times, so a
-result kept from before an answer would say that something is still owed after it was answered. What it costs
+and left: the reading of what stands unanswered behind each source ([detailed design 7](07-checks.md)), which
+is kept in that slot, reads the answer times, so a result kept from before an answer would say that something
+is still unanswered after it was answered. What it costs
 is that the first report asked after such a commit is worked out again, as it is after any write.
 
 **Neither time goes back.** `meta` holds the newest words or answer time any record of the design was given
@@ -346,8 +348,8 @@ whatever the file states, so an item the design holds that answered the earlier 
 brings neither time leaves a record the design holds with the times it had, and leaves a new record with none.
 
 **What a record with no words time means.** It was stored before 2026-12-17 or imported from a file that did not
-carry the time, and its words have not changed since. What the reading makes of a source with no words time is
-settled with the reading, in the second part of the step; `graph` only says which it is.
+carry the time, and its words have not changed since. The reading takes a source with no words time as having
+nothing unanswered behind it ([detailed design 7](07-checks.md)); `graph` only says which it is.
 
 ### Commit
 
