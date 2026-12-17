@@ -5,12 +5,18 @@
 //! will read it: over the whole design, and one source at a time with a cap. One test holds the two together. The
 //! stand-in counts each ask, so what a reading costs is held ask by ask, and it holds whatever times it is given, so
 //! no clock runs.
+//!
+//! The last part of the file holds step 2 of the increment: the two answers a person gives in words, each an
+//! accepted acknowledgement under an id the reading makes, which the reading looks up and nothing marks.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::time::Instant;
 
-use checks::reports::behind::{Unanswered, unanswered_behind, unanswered_in_design};
+use checks::reports::behind::{
+    RecordedAnswer, Unanswered, item_answer_id, recorded_answer, unanswered_behind,
+    unanswered_in_design, wording_only_answer_id,
+};
 use checks::{ChecksError, Until};
 use graph::stand_in::StandInReader;
 use graph::{Properties, ReadKind, StampOrigin, Stamps, props};
@@ -655,8 +661,12 @@ fn the_walk_for_one_source_stops_at_its_cap_and_says_more() {
     // The source's times and its record, and whether it is withdrawn. The links into the source, three times: the
     // checks drawn to it, the files that document it, and the functions that deliver it, of which four are taken.
     // For each of three functions: whether it is withdrawn, its files, its checks. For each of three files: its
-    // times, whether it is withdrawn, its checks.
-    assert_eq!(reads(10), (1 + 3, 1, 1 + 3 + 3 * 3 + 3 * 2, 4 + 1 + 19));
+    // times, whether it is withdrawn, its checks. And the answers in words: one record asked for the source, and
+    // one for each of the three files.
+    assert_eq!(
+        reads(10),
+        (1 + 3, 1 + 1 + 3, 1 + 3 + 3 * 3 + 3 * 2, 4 + 5 + 19)
+    );
 }
 
 /// In one reading of the whole design the links into a record are asked once for each link type, however many
@@ -686,10 +696,12 @@ fn each_records_links_and_times_are_asked_once_in_a_reading() {
     // Into each source: the checks drawn to it, the files that document it, and the functions that deliver it.
     // Into the function, once: its files, and its checks. Into the file, once: its checks.
     assert_eq!(counter.get(ReadKind::LinksIn), 3 * sources as u64 + 3);
-    assert_eq!(counter.get(ReadKind::Record), 0);
+    // The answers in words, which are each source's own: one record asked for the source and one for the file
+    // behind it.
+    assert_eq!(counter.get(ReadKind::Record), 2 * sources as u64);
     assert_eq!(
         counter.total(),
-        3 + (sources as u64 + 1) + (3 * sources as u64 + 3)
+        3 + (sources as u64 + 1) + (3 * sources as u64 + 3) + 2 * sources as u64
     );
 }
 
@@ -825,6 +837,8 @@ fn a_read_that_fails_or_is_stopped_fails_the_reading_and_nothing_is_kept() {
         (ReadKind::Record, record::REQUIREMENT),
         (ReadKind::LinksIn, link::OBSOLETES),
         (ReadKind::LinksIn, link::REALIZES),
+        // The answers in words are looked up as records of the acknowledging type.
+        (ReadKind::Record, record::DECISION),
     ] {
         let design = the_design().failing(read, Some(of), "the disk is gone");
         let told = unanswered_behind(
@@ -858,4 +872,452 @@ fn a_read_that_fails_or_is_stopped_fails_the_reading_and_nothing_is_kept() {
     let kept = StandInKept::over(&design);
     let stopped = unanswered_in_design(&design, &kept, &DIRECT_THREAD, Until::none());
     assert_eq!(stopped, Err(ChecksError::Stopped));
+}
+
+// =================================================================================================================
+// Step 2: the two answers a person gives in words
+// =================================================================================================================
+
+/// The id of the decision that acknowledges `gap_id`, as reflow2 makes it.
+fn acknowledging(gap_id: &str) -> String {
+    format!(
+        "decision:ack:{}",
+        gap_id
+            .strip_prefix("gap:")
+            .expect("an id made as a finding's is")
+    )
+}
+
+/// This design with an acknowledgement under `gap_id`, its decision at this status.
+fn answered_in_words(design: StandInReader, gap_id: &str, status: &str) -> StandInReader {
+    decision(design, &acknowledging(gap_id), status, Some(30))
+}
+
+/// Two requirements delivered by one function, with two files and a check behind it and a check drawn straight to
+/// the first. The first requirement's words last changed at `words`, the second's at second 10, and nothing behind
+/// them has answered since.
+fn two_sources(words: u32) -> StandInReader {
+    let mut d = StandInReader::new();
+    d = requirement(d, "req:r", "accepted", Some(words));
+    d = requirement(d, "req:other", "accepted", Some(10));
+    d = function(d, "cap:f");
+    d = linked(d, link::SATISFIES, "cap:f", "req:r");
+    d = linked(d, link::SATISFIES, "cap:f", "req:other");
+    d = file(d, "art:a", None);
+    d = linked(d, link::REALIZES, "art:a", "cap:f");
+    d = file(d, "art:b", Some(5));
+    d = linked(d, link::REALIZES, "art:b", "cap:f");
+    d = check(d, "ver:on-function", "planned", None);
+    d = linked(d, link::VERIFIES, "ver:on-function", "cap:f");
+    d = check(d, "ver:straight", "planned", None);
+    d = linked(d, link::VERIFIES, "ver:straight", "req:r");
+    d
+}
+
+/// The ids listed behind `source` when the whole design is read, and when that source is read alone: the two must
+/// agree.
+fn listed(design: &StandInReader, source: &str) -> Vec<String> {
+    let ids = |found: Option<&Unanswered>| -> Vec<String> {
+        found
+            .map(|u| u.items.iter().map(|i| i.id.clone()).collect())
+            .unwrap_or_default()
+    };
+    let whole = whole(design);
+    let in_whole = ids(whole.iter().find(|u| u.source == source));
+    let alone = one(design, record::REQUIREMENT, source);
+    assert_eq!(ids(alone.as_ref()), in_whole, "{source}");
+    in_whole
+}
+
+/// Each row of the reading carries the id its answer is recorded under: an item's, made from the source, the item
+/// and the source's words time, and the source's, made from the source and its words time. Each is made as a
+/// finding's id is, and no two are alike.
+#[test]
+fn each_row_carries_the_id_its_answer_is_recorded_under() {
+    let design = two_sources(10);
+    let found = whole(&design);
+    let mut ids = std::collections::BTreeSet::new();
+    for unanswered in found.iter() {
+        assert_eq!(
+            unanswered.wording_only_gap_id,
+            wording_only_answer_id(&unanswered.source, &unanswered.words)
+        );
+        assert!(ids.insert(unanswered.wording_only_gap_id.clone()));
+        for item in &unanswered.items {
+            assert_eq!(
+                item.gap_id,
+                item_answer_id(&unanswered.source, &item.id, &unanswered.words)
+            );
+            assert!(ids.insert(item.gap_id.clone()), "{}", item.gap_id);
+        }
+    }
+    assert_eq!(ids.len(), 2 + 4 + 3);
+    for id in &ids {
+        let hex = id.strip_prefix("gap:").expect("`gap:` first");
+        assert!(
+            hex.len() == 16 && hex.chars().all(|c| c.is_ascii_hexdigit()),
+            "{id}"
+        );
+    }
+    // The id is of the pair, in that order, and of the time.
+    assert_ne!(
+        item_answer_id("req:r", "art:a", &at(10)),
+        item_answer_id("art:a", "req:r", &at(10))
+    );
+    assert_ne!(
+        item_answer_id("req:r", "art:a", &at(10)),
+        item_answer_id("req:r", "art:a", &at(11))
+    );
+    assert_ne!(
+        wording_only_answer_id("req:r", &at(10)),
+        wording_only_answer_id("req:r", &at(11))
+    );
+}
+
+/// "Looked at, no change needed" clears the one item behind the one source it was given for. The same item still
+/// stands unanswered behind the other source, and the other items behind the first.
+#[test]
+fn looked_at_clears_one_item_behind_one_source_and_no_other() {
+    let before = two_sources(10);
+    assert_eq!(
+        listed(&before, "req:r"),
+        ["art:a", "art:b", "ver:on-function", "ver:straight"]
+    );
+    assert_eq!(
+        listed(&before, "req:other"),
+        ["art:a", "art:b", "ver:on-function"]
+    );
+    let design = answered_in_words(
+        two_sources(10),
+        &item_answer_id("req:r", "art:a", &at(10)),
+        "accepted",
+    );
+    assert_eq!(
+        listed(&design, "req:r"),
+        ["art:b", "ver:on-function", "ver:straight"]
+    );
+    assert_eq!(
+        listed(&design, "req:other"),
+        ["art:a", "art:b", "ver:on-function"]
+    );
+    // The file's own times are as they were: nothing marked it.
+    assert_eq!(
+        graph::Reader::stamps(&design, record::ARTIFACT, "art:a")
+            .unwrap()
+            .unwrap()
+            .answered,
+        None
+    );
+    // Every item behind a source answered one by one: the source is no longer listed.
+    let mut all = two_sources(10);
+    for item in ["art:a", "art:b", "ver:on-function", "ver:straight"] {
+        all = answered_in_words(all, &item_answer_id("req:r", item, &at(10)), "accepted");
+    }
+    assert!(listed(&all, "req:r").is_empty());
+    assert_eq!(whole(&all).len(), 1);
+}
+
+/// "Wording only" clears every item behind the source until its words next change, a file drawn behind it
+/// afterwards included; the other source is as it was.
+#[test]
+fn wording_only_clears_every_item_behind_the_source_and_a_file_drawn_later() {
+    let answer = wording_only_answer_id("req:r", &at(10));
+    let design = answered_in_words(two_sources(10), &answer, "accepted");
+    assert!(listed(&design, "req:r").is_empty());
+    assert_eq!(
+        listed(&design, "req:other"),
+        ["art:a", "art:b", "ver:on-function"]
+    );
+    // A file drawn behind the function afterwards, and a check drawn straight to the requirement.
+    let mut later = answered_in_words(two_sources(10), &answer, "accepted");
+    later = file(later, "art:new", None);
+    later = linked(later, link::REALIZES, "art:new", "cap:f");
+    later = check(later, "ver:new", "planned", None);
+    later = linked(later, link::VERIFIES, "ver:new", "req:r");
+    assert!(listed(&later, "req:r").is_empty());
+    assert_eq!(
+        listed(&later, "req:other"),
+        ["art:a", "art:b", "art:new", "ver:on-function"]
+    );
+    // Capped, it answers nothing too, whatever the cap left unread.
+    assert_eq!(
+        unanswered_behind(
+            &later,
+            &withdrawn_by(),
+            &DIRECT_THREAD,
+            record::REQUIREMENT,
+            "req:r",
+            1
+        )
+        .unwrap(),
+        None
+    );
+}
+
+/// An answer holds for the words it was given on. With the source's words changed again the same decisions stand
+/// in the design, nothing deleted, and everything behind the source reads unanswered: the reading looks for the
+/// ids of the new time.
+#[test]
+fn an_answer_lapses_when_the_words_change_again_and_nothing_is_deleted() {
+    let answers = [
+        wording_only_answer_id("req:r", &at(10)),
+        item_answer_id("req:r", "art:a", &at(10)),
+    ];
+    for answer in &answers {
+        let given = answered_in_words(two_sources(10), answer, "accepted");
+        assert!(!listed(&given, "req:r").contains(&"art:a".to_string()));
+        // The words changed one second later.
+        let after = answered_in_words(two_sources(11), answer, "accepted");
+        assert_eq!(
+            listed(&after, "req:r"),
+            ["art:a", "art:b", "ver:on-function", "ver:straight"]
+        );
+        assert!(
+            graph::Reader::record(&after, record::DECISION, &acknowledging(answer))
+                .unwrap()
+                .is_some()
+        );
+        // The same answer given again, on the new words, clears again.
+        let renewed = if answer == &answers[0] {
+            wording_only_answer_id("req:r", &at(11))
+        } else {
+            item_answer_id("req:r", "art:a", &at(11))
+        };
+        let again = answered_in_words(after, &renewed, "accepted");
+        assert!(!listed(&again, "req:r").contains(&"art:a".to_string()));
+    }
+}
+
+/// A decision that recorded an answer and is no longer accepted stops clearing.
+#[test]
+fn an_answer_whose_decision_is_no_longer_accepted_does_not_clear() {
+    for status in [
+        "proposed",
+        "deferred",
+        "contested",
+        "superseded",
+        "rejected",
+    ] {
+        for answer in [
+            wording_only_answer_id("req:r", &at(10)),
+            item_answer_id("req:r", "art:a", &at(10)),
+        ] {
+            let design = answered_in_words(two_sources(10), &answer, status);
+            assert_eq!(
+                listed(&design, "req:r"),
+                ["art:a", "art:b", "ver:on-function", "ver:straight"],
+                "{status}"
+            );
+        }
+    }
+}
+
+/// What looking the answers up costs, counted: nothing for a source with nothing unanswered behind it; one record
+/// for a source answered "wording only"; and otherwise one for the source and one for each item that would be
+/// listed.
+#[test]
+fn the_answers_are_looked_up_only_for_what_would_be_listed() {
+    let records = |design: &StandInReader| {
+        let before = design.counter().get(ReadKind::Record);
+        let found = one(design, record::REQUIREMENT, "req:r");
+        (
+            found.map_or(0, |u| u.items.len()),
+            design.counter().get(ReadKind::Record) - before,
+        )
+    };
+    // Everything behind the source answered after its words changed: the source's own record, for its standing.
+    let mut clean = StandInReader::new();
+    clean = requirement(clean, "req:r", "accepted", Some(10));
+    clean = function(clean, "cap:f");
+    clean = linked(clean, link::SATISFIES, "cap:f", "req:r");
+    clean = file(clean, "art:a", Some(20));
+    clean = linked(clean, link::REALIZES, "art:a", "cap:f");
+    assert_eq!(records(&clean), (0, 1));
+    // Four items unanswered, two of them checks whose standing is read: the source's record, one ask for "wording
+    // only", four for the items, two for the checks.
+    assert_eq!(records(&two_sources(10)), (4, 1 + 1 + 4 + 2));
+    // One of the files answered in words: it is asked, and not listed.
+    let one_answered = answered_in_words(
+        two_sources(10),
+        &item_answer_id("req:r", "art:a", &at(10)),
+        "accepted",
+    );
+    assert_eq!(records(&one_answered), (3, 1 + 1 + 4 + 2));
+    // "Wording only": the source's record, the standing of the first item that would be listed, which is a check,
+    // the answer, and nothing after it.
+    let all = answered_in_words(
+        two_sources(10),
+        &wording_only_answer_id("req:r", &at(10)),
+        "accepted",
+    );
+    assert_eq!(records(&all), (0, 1 + 1 + 1));
+}
+
+/// An item answered in words does not count towards the cap: four checks drawn straight to one requirement, read
+/// with a cap of three, and then with one of them answered.
+#[test]
+fn an_item_answered_in_words_does_not_count_towards_the_cap() {
+    let four = || {
+        let mut d = StandInReader::new();
+        d = requirement(d, "req:r", "accepted", Some(10));
+        for n in 0..4 {
+            let id = format!("ver:{n}");
+            d = check(d, &id, "planned", None);
+            d = linked(d, link::VERIFIES, &id, "req:r");
+        }
+        d
+    };
+    let capped = |design: &StandInReader| {
+        let found = unanswered_behind(
+            design,
+            &withdrawn_by(),
+            &DIRECT_THREAD,
+            record::REQUIREMENT,
+            "req:r",
+            3,
+        )
+        .unwrap()
+        .unwrap();
+        (
+            found.items.iter().map(|i| i.id.clone()).collect::<Vec<_>>(),
+            found.more,
+        )
+    };
+    assert_eq!(
+        capped(&four()),
+        (
+            vec!["ver:0".to_string(), "ver:1".into(), "ver:2".into()],
+            true
+        )
+    );
+    let one_answered = answered_in_words(
+        four(),
+        &item_answer_id("req:r", "ver:0", &at(10)),
+        "accepted",
+    );
+    assert_eq!(
+        capped(&one_answered),
+        (
+            vec!["ver:1".to_string(), "ver:2".into(), "ver:3".into()],
+            false
+        )
+    );
+}
+
+/// The whole-design reading that is kept with its view leaves out what is answered in words, and is answered from
+/// what is kept when asked again.
+#[test]
+fn the_kept_reading_leaves_out_what_is_answered_in_words() {
+    let design = answered_in_words(
+        answered_in_words(
+            two_sources(10),
+            &item_answer_id("req:other", "art:a", &at(10)),
+            "accepted",
+        ),
+        &wording_only_answer_id("req:r", &at(10)),
+        "accepted",
+    );
+    let kept = StandInKept::over(&design).with_withdrawn_by(withdrawn_by());
+    let first = unanswered_in_design(&design, &kept, &DIRECT_THREAD, Until::none()).unwrap();
+    assert_eq!(
+        as_table(&first),
+        [("req:other", vec!["art:b", "ver:on-function"])]
+    );
+    let read = design.counter().total();
+    let second = unanswered_in_design(&design, &kept, &DIRECT_THREAD, Until::none()).unwrap();
+    assert!(Arc::ptr_eq(&first, &second));
+    assert_eq!(design.counter().total(), read);
+}
+
+/// An acknowledgement is told as one of the two answers from the id it was given under and the ids it names: the
+/// source's "wording only" id with the source among them, or the id of an item behind it with both among them, as
+/// the source's words now stand. Anything else is an acknowledgement like any other.
+#[test]
+fn an_acknowledgement_is_told_as_an_answer_from_its_id_and_the_ids_it_names() {
+    let design = decision(
+        decision(
+            requirement(two_sources(10), "req:dropped", "dropped", Some(10)),
+            "dec:accepted",
+            "accepted",
+            Some(10),
+        ),
+        "dec:proposed",
+        "proposed",
+        Some(10),
+    );
+    let told = |gap_id: &str, affected: &[&str]| {
+        let affected: Vec<String> = affected.iter().map(|id| id.to_string()).collect();
+        recorded_answer(&design, &DIRECT_THREAD, gap_id, &affected).unwrap()
+    };
+    let answer = |source_type: &str, source: &str, item: Option<&str>| {
+        Some(RecordedAnswer {
+            source_type: source_type.to_string(),
+            source: source.to_string(),
+            item: item.map(str::to_string),
+            words: at(10),
+        })
+    };
+    let all = wording_only_answer_id("req:r", &at(10));
+    let item = item_answer_id("req:r", "art:a", &at(10));
+    // The two answers, in the shape a caller sends them.
+    assert_eq!(
+        told(&all, &["req:r"]),
+        answer(record::REQUIREMENT, "req:r", None)
+    );
+    assert_eq!(
+        told(&item, &["art:a", "req:r"]),
+        answer(record::REQUIREMENT, "req:r", Some("art:a"))
+    );
+    assert_eq!(
+        told(&item, &["req:r", "art:a"]),
+        answer(record::REQUIREMENT, "req:r", Some("art:a"))
+    );
+    // "Wording only" told with more ids named beside the source, and an id sent without `gap:`.
+    assert_eq!(
+        told(&all, &["art:a", "req:r"]),
+        answer(record::REQUIREMENT, "req:r", None)
+    );
+    assert_eq!(
+        told(all.strip_prefix("gap:").unwrap(), &["req:r"]),
+        answer(record::REQUIREMENT, "req:r", None)
+    );
+    // A decision is a source while it is accepted.
+    assert_eq!(
+        told(
+            &wording_only_answer_id("dec:accepted", &at(10)),
+            &["dec:accepted"]
+        ),
+        answer(record::DECISION, "dec:accepted", None)
+    );
+    // None of these is an answer: the source is not named, or the item is not; the id was made for earlier words,
+    // or for another source; the record is no source as it stands; the id is a finding's.
+    for (gap_id, affected) in [
+        (all.clone(), vec![]),
+        (all.clone(), vec!["art:a"]),
+        (item.clone(), vec!["req:r"]),
+        (item.clone(), vec!["art:b", "req:r"]),
+        (wording_only_answer_id("req:r", &at(9)), vec!["req:r"]),
+        (
+            item_answer_id("req:r", "art:a", &at(9)),
+            vec!["art:a", "req:r"],
+        ),
+        (all.clone(), vec!["req:other"]),
+        (
+            wording_only_answer_id("req:dropped", &at(10)),
+            vec!["req:dropped"],
+        ),
+        (
+            wording_only_answer_id("dec:proposed", &at(10)),
+            vec!["dec:proposed"],
+        ),
+        (wording_only_answer_id("cap:f", &at(1)), vec!["cap:f"]),
+        ("gap:0a77650b58242054".to_string(), vec!["req:r", "art:a"]),
+    ] {
+        assert_eq!(told(&gap_id, &affected), None, "{gap_id} {affected:?}");
+    }
+    // With no id named nothing is read, and an acknowledging decision is never read as a source.
+    let before = design.counter().total();
+    assert_eq!(told(&all, &[]), None);
+    assert_eq!(told(&all, &["decision:ack:0a77650b58242054"]), None);
+    assert_eq!(design.counter().total(), before);
 }

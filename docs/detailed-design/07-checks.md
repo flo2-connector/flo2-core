@@ -1401,7 +1401,8 @@ in `loop_status`, so this one is named for what it reads, here and in the code.
 
 It is no report and no check: it runs no check and writes nothing. No tool asks for it in this step, so no reply
 changes. Step 3 of the increment asks it after a write, for the write's reply, and step 4 asks it over the whole
-design, for the gap list and the loop's reading; until then its tests and its timing run call it.
+design, for the gap list and the loop's reading; until then its tests and its timing run call it. Step 2 added
+the two answers a person gives in words, set out after this part under "Two answers given in words".
 
 **The rule.** An item is unanswered behind a source while its answer time is absent, or is not later than the
 source's words time. A tie reads unanswered. The times are text in one form, UTC to the microsecond, so comparing
@@ -1412,7 +1413,8 @@ stored: the answer is worked out from the two times on each ask, so it cannot fa
 **Which records.** The direct thread is `kinds`' table ([detailed design 6](06-kinds.md), "The direct thread"):
 for each kind of source, the rows that lead to it from an item that answers. The reading is handed the table and
 follows it. It names no record type, no link type and no value of its own, and a test hands it a table of made-up
-types to hold that. One thing it does know: an acknowledging decision is never a source, and it tells one by its
+types to hold that; the answers in words it asks of `checks`' own reading of an acknowledgement, which is
+reflow2's (`run.rs`). One thing it does know: an acknowledging decision is never a source, and it tells one by its
 id, with the test `checks` already has for one, before it reads anything. The table could not say that, since
 the form of an id is no type and no value.
 
@@ -1510,7 +1512,8 @@ What the made-up design does not show is a design with many more files and check
 of that size is timed with the comparison of real designs, and its figure is written here then.
 
 **Its checks.** Eleven tests on stand-ins, with no store and no clock
-(`crates/checks/tests/unanswered_behind_a_source.rs`), most over one made-up design that holds a record for
+(`crates/checks/tests/unanswered_behind_a_source.rs`, which holds nine more since step 2), most over one made-up
+design that holds a record for
 each line of a table of cases: behind a requirement, a file that answered later, at the same instant, earlier
 and never, a check on the function, on a file and drawn straight to the requirement, a check that ran since, a
 superseded check, a withdrawn file, a file behind a withdrawn function, a function with no file, a link left by
@@ -1527,6 +1530,107 @@ the cap, with the same asks made behind ten functions and behind a hundred, coun
 links and times are asked once in a whole reading, counted; that the result is kept through the trait and a
 second ask reads nothing; that a made-up table of made-up types is followed; and each failure. Three more tests
 beside the table in `kinds` hold the table itself.
+
+### Two answers given in words
+
+Built on 2026-12-17, as step 2 of the increment "a change leaves something owed" (`reports/behind.rs`;
+[interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`acknowledge_gaps`: the reply
+field `recorded_answers`", sets out what a client sends and is answered). A file answers by a checksum accepted
+and a check by a run recorded. A person answers in words, in one of two ways: "looked at, no change needed", for
+one item behind one source, and "wording only", for every item behind one source. Both are given through
+`acknowledge_gaps` as it is, with no argument more: the id the tool is handed is the answer.
+
+**The two ids** (`item_answer_id`, `wording_only_answer_id`). Each is `gap:` and 16 hex digits of the hash a
+finding's id is made with, over a name no finding has, the records, and the time the source's words last
+changed: the item and the source for one item, the source alone for "wording only". One private function makes
+both. The reading carries them on its rows, an item's on the item and the source's on the source's entry, so
+steps 3 and 4 hand them out with what they list and a caller hands one back.
+
+**The reading looks the answer up, and nothing marks the item.** `acknowledge_gaps` writes what reflow2 0.105.0
+writes for any acknowledgement: the accepted decision `decision:ack:` and the id's digits, its links and its
+signature (section 3, "The two writes"). The reading asks `checks`' own reading of an acknowledgement
+(`run::acknowledgement`: one record by its id, which must read `accepted`) for an item it would otherwise list.
+The other way considered was to move the item's answer time when the tool is called. It was not taken, for four
+reasons: the answer time is one time on an item and an answer in words is given behind one source, so a marked
+item would read answered behind every other source whose words had changed; "wording only" would have to walk
+the whole thread inside a write; a marked time could not be told from an accepted checksum in the file; and the
+tool's writes would no longer be reflow2's.
+
+**The rule, in the order the reading applies it.** An item reaches this point only when it would be listed: it
+has not answered since the words changed, it is not withdrawn, and its standing does not end it.
+
+| Step | What is asked | What follows |
+|---|---|---|
+| 1 | once for a source, when its first such item is found: the acknowledgement under the source's "wording only" id | accepted: nothing stands unanswered behind the source, and the walk ends there |
+| 2 | for the item: the acknowledgement under the item's id for this source | accepted: the item is not listed and does not count towards the cap |
+| 3 | nothing | the item is listed, with its id |
+
+So a source with nothing unanswered behind it costs no ask more, a source answered "wording only" costs one,
+and any other source costs one and one more for each item that would be listed. A walk with a cap asks for the
+item past the cap too, since it says `more` only when an item is left.
+
+**"Wording only" covers every item behind the source until its words next change, a file drawn behind it
+afterwards included.** The id is of the source and its words, not of the items that stood behind it that day.
+
+**An answer holds for the words it was given on, and lapses with nothing deleted.** The words time is in the
+id, and `graph` never lets it go back within a design ([detailed design 3](03-graph.md)). When the words change
+again the reading makes another id and finds no decision under it, so everything behind the source stands
+unanswered again; the decision that recorded the earlier answer stays in the design. A wording that returns to
+an earlier one has a new words time, so the earlier answer does not come back with it.
+
+**Its cases.**
+
+| The case | What the reading says |
+|---|---|
+| the same answer given twice | still cleared: the tool rewrites the one decision, and a call that changes nothing of it commits nothing |
+| an answer with no approver | cleared; the tool's reply carries its note about nobody's name, as for any acknowledgement |
+| the decision that recorded an answer no longer reads `accepted` | not cleared; accepted again, cleared again |
+| that decision deleted | not cleared |
+| "looked at" for an item behind two sources | cleared behind the one it was given for; unanswered behind the other |
+| an id made for earlier words, given after the words changed | an acknowledgement like any other: it clears nothing |
+| an item answered in words that then answers by a checksum or a run | answered by its time; the decision stays and is not asked |
+| the acknowledging decision itself | never a source, though it is accepted and governs the records it names (told by its id) |
+
+**Whether an acknowledgement is an answer** (`recorded_answer`, for the tool's reply). The handler of
+`acknowledge_gaps` asks it for each acknowledgement it wrote, with the id and the ids the call named. It is an
+answer when one of those ids is a source by the table that holds a words time and stands, and the id handed in
+is that source's "wording only" id or its id for another of them as the item. It reads the times of each id
+named, once for each kind of source until one holds it, and the record of one that proves a source told apart by
+a value: what it reads follows the call's own list. An id whose source the call does not name is not told as an
+answer, though the reading still finds the decision by its id; the interface asks a caller to name the source.
+
+**Kept for one commit, as before.** The whole-design result leaves out what is answered in words. Writing an
+acknowledgement is a commit, and every commit lets go of what is kept, so the next ask reads the design again and
+finds the decision. `crates/tools/tests/answers_in_words.rs` holds that on a real design: the result kept before
+the call is not the one answered after it.
+
+**Its time.** The lookups add record reads to the whole-design reading. Measured on 2026-12-17 on the made-up
+design of the everyday size in the state where no file or check ever answered, release build, store on disk,
+two runs each, before the step and with it:
+
+| | Seconds | Asks | Of them one record at a time | Stored items read |
+|---|---|---|---|---|
+| before the step | 0.070 and 0.086 s | 17,689 | 81 | 9,444 |
+| with the step | 0.071 and 0.084 s | 18,229 | 621 | 9,444 |
+
+The 540 asks more are one for each of the 195 sources listed and one for each of the 345 items. No decision is
+held under any of those ids, and a record that is not there costs the store nothing it counts, so the stored
+items read are the same. The time is within what two runs differ by. `detect_gaps` took 1.29 s beside it, of
+the 5 s it is allowed.
+
+`acknowledge_gaps` is not among the calls `reads_do_not_grow.rs` measures, and what this step adds to it is read
+inside its handler, so the most any call reads outside its handler is unchanged.
+
+**Its checks.** Nine tests on stand-ins in `crates/checks/tests/unanswered_behind_a_source.rs`: each row carries
+the id its answer is recorded under; "looked at" clears one item behind one source and no other, and marks no
+time; "wording only" clears every item and a file drawn later; an answer lapses when the words time moves, with
+the decision still held, and clears again under the new id; a decision at each status that is not `accepted`
+does not clear; the lookups are made only for what would be listed, counted; an answered item does not count
+towards the cap; the kept result leaves out what is answered; and which acknowledgements are told as answers.
+Six tests through the served tool on a real design in `crates/tools/tests/answers_in_words.rs`: each answer
+recorded and cleared, with the reply's field; the lapse after `replace_text`, the stale id and the renewed one;
+a decision no longer accepted; that an answer is written as any acknowledgement is and every other reply is as
+it was; and an answer with and without an approver.
 
 ### As built, build 5 of 8
 
@@ -1987,6 +2091,9 @@ Its own tests:
   `crates/checks/tests/accepted_and_scheduled_for_nothing.rs`; section 3, "What is accepted and scheduled for
   nothing"), and its timing on the made-up design of the timing run, which is given accepted requirements and ideas
   scheduled for nothing so that `loop_status` is timed with the reading at work;
+- the two answers given in words (2026-12-17, step 2 of the increment: nine tests on stand-ins in the file of the
+  next bullet, and six through the served tool in `crates/tools/tests/answers_in_words.rs`; section 3, "Two
+  answers given in words");
 - what stands unanswered behind a source, on stand-ins (2026-12-17;
   `crates/checks/tests/unanswered_behind_a_source.rs`, eleven tests; section 3, "What stands unanswered behind a
   source"), and its timing beside `detect_gaps` on the made-up design of the everyday size in three states

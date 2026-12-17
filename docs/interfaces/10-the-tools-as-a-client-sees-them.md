@@ -549,6 +549,12 @@ source ([interface 6](06-a-check.md), section 3), built with the second part of 
 yet and no reply holds it: a write's reply says it with step 3 of the increment, and the gap list and the loop's
 reading with step 4.
 
+With its second step (2026-12-17) a person answers what stands unanswered in words, through `acknowledge_gaps`
+as it is: "looked at, no change needed" for one item, and "wording only" for every item behind one source. The
+tool takes no argument more and writes what it writes for any acknowledgement. Its reply holds one field more,
+`recorded_answers`, and only for such an answer. It is a row of the table "The additions", and it is set out at
+the end of this section, under "`acknowledge_gaps`: the reply field `recorded_answers`".
+
 ### How an addition is held
 
 | What is added | Where it is kept | What holds it |
@@ -589,6 +595,7 @@ over its input and output, and the one comparison script that starts the program
 | `loop_status` | none | `accepted_unscheduled` | on a design with an open increment the reply says how many requirements and ideas are accepted and scheduled for nothing, and lists the first ten | 2026-12-17, increment "increments have teeth", step 7 |
 | `graph_report` | none | `accepted_unscheduled` | the same field; with the argument that lists every open increment set to true it lists every one | 2026-12-17, increment "increments have teeth", step 7 |
 | `export_graph` | `words_and_answer_stamps` | none | with `stamps`, the file also carries when each record's words last changed and when it last answered, on each record that holds the time; without it, or without `stamps`, the export is reflow2's | 2026-12-17, increment "a change leaves something owed", step 1 |
+| `acknowledge_gaps` | none | `recorded_answers` | an acknowledgement given under the id of an item that stands unanswered behind a source, or under the source's id for all of them, is one of the two answers a person gives in words; the reply names each such acknowledgement of the call, and holds the field only then | 2026-12-17, increment "a change leaves something owed", step 2 |
 
 ### The additions on every write
 
@@ -2860,3 +2867,112 @@ checked against this section by `crates/tools/tests/added_one_place.rs`. A test 
 rows of the table above and the import of both files (`crates/tools/tests/exchange_handlers.rs`), and two tests
 of `exchange` hold that an export without the argument has the content hash main gave the same records before
 the times were kept, with `stamps` and without (`crates/exchange/tests/interface_11.rs`).
+
+### `acknowledge_gaps`: the reply field `recorded_answers`
+
+Added on 2026-12-17, with step 2 of the increment "a change leaves something owed". When the words of a
+requirement, an accepted decision or an interface change, the files and checks behind it stand unanswered until
+each answers: a file by a checksum accepted, a check by a run recorded
+([interface 6](06-a-check.md), section 3). Two more answers are a person's, given in words:
+
+| The answer | What it clears | The id it is given under |
+|---|---|---|
+| "looked at, no change needed" | one item behind one source | the item's: made from the source, the item and the time the source's words last changed |
+| "wording only" | every item behind one source | the source's: made from the source and the time its words last changed |
+
+Both are given through `acknowledge_gaps`, which takes no argument more. The id is the answer: the reading of
+what stands unanswered carries both ids on its rows, each `gap:` and 16 hex digits as a finding's id is, and
+the caller hands one back as `gap_id` with a reason. Step 3 of the increment puts the rows in a write's reply
+and step 4 in the gap list; until then the ids are made by `checks`' two functions (interface 6, section 10).
+
+**What a caller sends.** For one item, both records are named, so that the acknowledgement is reached from
+each; for a whole change, the source:
+
+```json
+{
+  "gaps": [
+    {
+      "gap_id": "gap:5d0c1e8a2b7f4a31",
+      "affected_ids": ["art:frame", "req:hive"],
+      "reason": "Looked at, no change needed: the frame is as the requirement now says.",
+      "approver": "who:keeper"
+    },
+    {
+      "gap_id": "gap:9a3b6c2d1e0f7a58",
+      "affected_ids": ["req:honey"],
+      "reason": "Wording only: the sentence was made shorter and asks for nothing new.",
+      "approver": "who:keeper"
+    }
+  ]
+}
+```
+
+**What is written** is what reflow2 0.105.0 writes for any acknowledgement, and nothing else: the accepted
+decision `decision:ack:` and the id's 16 digits, with reflow2's fixed words and the reason; a GOVERNED_BY link
+to it from each record named that the design holds; and the approver's signature. No time is marked on the item
+and no property is written on it or on the source. The reading looks the decision up, by the id it would make
+for the item as the source's words now stand, and leaves the item out while the decision reads `accepted`.
+
+**What the reply says.** The reply is the tool's reply, and when at least one acknowledgement of the call is
+such an answer it holds `recorded_answers` at its top, one row for each, in the order of the call:
+
+```json
+"recorded_answers": [
+  {
+    "decision_id": "decision:ack:5d0c1e8a2b7f4a31",
+    "source": "req:hive",
+    "item": "art:frame",
+    "words_changed_at": "2026-12-17T09:00:10.000000Z"
+  },
+  {
+    "decision_id": "decision:ack:9a3b6c2d1e0f7a58",
+    "source": "req:honey",
+    "all": true,
+    "words_changed_at": "2026-12-17T09:00:12.000000Z"
+  }
+]
+```
+
+| Member | What it holds |
+|---|---|
+| `decision_id` | the decision that records the answer, as in the row of `items` for the same acknowledgement |
+| `source` | the requirement, decision or interface the answer was given behind |
+| `item` | the one file or check it answers for; left out for "wording only" |
+| `all` | `true` for "wording only", which answers for every item behind the source; left out for one item |
+| `words_changed_at` | when the source's words last changed: the words the answer holds for |
+
+**The rules.**
+
+1. *An acknowledgement is an answer when its id is the one made for the source as its words now stand, and the
+   source is among `affected_ids`*: the source's own id for "wording only", or its id for another record among
+   `affected_ids` as the item. The source must stand as one: a requirement that is not dropped, a decision that
+   is accepted, an interface.
+2. *Every other acknowledgement is as it was.* A reply with no such answer holds no `recorded_answers`, so it is
+   reflow2's reply, and its writes are reflow2's. A call that only checks holds none, and neither does a refusal.
+3. *An answer holds for the words it was given on.* The time the words last changed is in the id. When the words
+   change again the reading makes another id and finds no decision under it, so everything behind the source
+   stands unanswered again. Nothing is deleted: the decision that recorded the earlier answer stays, as history.
+   An id made for earlier words, handed in afterwards, is acknowledged as any id is, clears nothing, and gets no
+   row: the missing row is how a caller sees it.
+4. *"Wording only" covers every item behind the source until its words next change, a file drawn behind it
+   afterwards included.*
+5. *"Looked at" clears the item behind that source only.* The same file behind a second source whose words
+   changed still stands unanswered there.
+6. *The same answer given twice still clears.* It rewrites the one decision, as acknowledging any finding again
+   does.
+7. *An answer with no approver clears*, and the reply carries the note about nobody's name as for any
+   acknowledgement that names none.
+8. *A decision that recorded an answer and is no longer accepted stops clearing.*
+9. *An acknowledging decision is never itself a source*, though it is an accepted decision that governs the
+   records it names: the reading tells one by its id before it reads anything.
+
+**What it reads.** The handler reads, after its writes and for each acknowledgement, the times of each record
+among its `affected_ids` and the record of one that proves a source told apart by its status. That follows the
+call's own list and never the design. The reading of what stands unanswered then reads one record for each
+source with something to list and one for each item that would be listed
+([detailed design 7](../detailed-design/07-checks.md), "Two answers given in words").
+
+**How it is held.** One row of `fields` in `crates/tools/tests/shared/added.json`, and the row of the table "The
+additions" above; the comparison of the tool beside reflow2's replies takes the field off by name
+(`crates/tools/tests/reflow2_gaps.rs`). `crates/tools/tests/answers_in_words.rs` holds the rules on a real
+design, through the served tool.

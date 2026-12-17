@@ -27,6 +27,10 @@ use tools::served::{Files, Given, Handler, find};
 mod said_otherwise;
 use said_otherwise::said_otherwise;
 
+#[path = "shared/added.rs"]
+#[allow(dead_code)]
+mod added;
+
 const CAPTURED: &str = include_str!("captured/gaps_and_questions.json");
 
 /// reflow2's words as flo2-core gives them where reflow2 points to a tool flo2-core does not keep: `add_contributor`,
@@ -299,7 +303,12 @@ fn detect_gaps_acknowledge_gaps_and_gap_to_prompt_answer_as_reflow2_does() {
             let label = c["label"].as_str().unwrap();
             let tool = c["tool"].as_str().unwrap();
             let args = renamed(c["args"].clone(), &prompt_ids);
-            let ours = call(&open, tool, &args).map(masked);
+            // What flo2-core adds to a tool's reply is taken off by name, from the one place it is kept: of these
+            // three tools `acknowledge_gaps` holds such a field, and only for an answer in words, which no call
+            // reflow2 answered here is.
+            let ours = call(&open, tool, &args)
+                .map(|reply| added::without_added(tool, reply))
+                .map(masked);
             if let Some(Value::String(words)) = c.get("refused") {
                 assert_eq!(ours, Err(words.clone()), "{name}, call {i} ({label})");
                 compared += 1;

@@ -377,6 +377,15 @@ used: a read does not go through stage 12, takes no `working_on` and holds no `i
 table "The additions" of interface 10. It adds no argument, so `ADDED` holds no row for it and the tool's
 entry in the served list is reflow2's, its description included.
 
+**`acknowledge_gaps`' field `recorded_answers` is held the same way** (2026-12-17, step 2 of the increment "a
+change leaves something owed"): one row of `fields` in `added.json` and one row of the table "The additions".
+The handler (`on_checks/gaps.rs`) writes every acknowledgement of the call as it did, and then asks `checks`,
+for each one written and through its batch, whether it is one of the two answers a person gives in words
+([detailed design 7](07-checks.md), "Two answers given in words"). When at least one is, the field is put at the
+top of the reply, one row for each; otherwise the reply is made as before, byte for byte. A call that only
+checks and a rejected call return before that point. The rows of `items` are never touched, since the comparison
+beside reflow2 takes an added field off at the top only.
+
 **The handler makes it last.** `on_checks/propagate.rs` has three ways in that end in a walk: seeds, one
 recorded change, and a change carried on from another design when a way in was found. Each makes the reply
 from the walk's answer and holds it to its size, as before. Then, with the walk's whole answer still in hand,
