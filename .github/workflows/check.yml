@@ -51,6 +51,11 @@ jobs:
           key: ${{ runner.os }}-cargo-${{ hashFiles('rust-toolchain.toml', 'Cargo.lock') }}
           restore-keys: ${{ runner.os }}-cargo-
 
+      - name: The disk left, once the saved build is brought back
+        run: |
+          df -h / | tail -1
+          du -sh target 2>/dev/null || true
+
       - name: The formatter reports no difference
         run: cargo fmt --all --check
 
@@ -82,10 +87,21 @@ jobs:
       - name: Every test, both store backends
         run: cargo test --workspace $ALL_BACKENDS
 
+      - name: The disk left, after the build and tests with both store backends
+        run: |
+          df -h / | tail -1
+          du -sh target 2>/dev/null || true
+
       - name: The build without RocksDB, linted and tested
         run: |
           cargo clippy --workspace --all-targets --no-default-features -- -D warnings
           cargo test --workspace --no-default-features
+
+      - name: The disk left, after the build and tests without RocksDB
+        if: always()
+        run: |
+          df -h / | tail -1
+          du -sh target 2>/dev/null || true
 
       - name: The module rule's trial, a use the list does not allow breaks the build
         run: |
