@@ -7,8 +7,9 @@
 //! One thing is made here: the member `built_with_no_requirement` of a write's `increment`, which
 //! [`crate::increment::after_a_write`] puts in when the write left a function so. Which functions those are is
 //! `checks`' one reading (`checks::reports::functions`), made with the function the gap check
-//! `unmotivated_capabilities` is made with, so a function the line names is one `detect_gaps` lists. The shape of
-//! an item and the sentence are here, each once.
+//! `unmotivated_capabilities` is made with, so a function the line names is one `detect_gaps` lists on every
+//! design that holds a requirement; on one that holds none the check answers nothing and the line is still said
+//! (interface 10, section 11, choice 85). The shape of an item and the sentence are here, each once.
 //!
 //! No handler knows of it and no tool is named in the code: the reading is of the write's list of changes, so a
 //! tool served later is read the same way. reflow2 0.105.0 has none of this, and on a design with no open
