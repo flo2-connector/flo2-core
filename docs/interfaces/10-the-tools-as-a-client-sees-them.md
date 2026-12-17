@@ -221,6 +221,7 @@ Section 9 says which the owner has settled so far.
 | `plan_epoch` takes an epoch's own fields and answers the epoch. The items an increment is to deliver are scheduled one call at a time afterwards, and what one needs first is drawn in further calls, or stays in prose | it also takes `steps`, an optional list, and its reply also holds `plan`. Each step is a record of the design, scheduled for the increment in the same call, with the needs between the steps drawn. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (built 2026-12-16, increment "increments have teeth", step 2) | the owner's accepted requirement that an increment's steps are given as records and each is scheduled for it in the same call, so an increment cannot be planned as a loose list in prose (rule 8) |
 | No tool takes an argument that says what the caller is working on, and a write's reply says what was written and nothing about the increment it was for. The open increments are listed by `loop_status` and `graph_report`, when they are asked | every tool that writes also takes `working_on`, optional, and every write's reply also holds `increment`: which open increment is current, whether the design worked it out or the session said it, and whether the write touched it. After three writes in a row that touched no open increment, the reply asks once, in one sentence, whether to go back, add the work, start another increment or set this one aside. No write is refused for it, nothing is stored in the design, and on a design with no open increment the field is absent. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (designed 2026-12-16, increment "increments have teeth", step 3; built with that step) | the owner's accepted requirement that the person can name the increment being worked on, and that each write's reply says whether it touched that increment (rule 8) |
 | `add_change_event`'s reply says what was recorded: the event, what it changed, the findings it answers and the checksums it accepted. Nothing in it says which increment the change belongs to | its reply's `increment` (the row above) also holds `change_touches`: every open increment the recorded change touches, each with its id and its name, the list empty when it touches none; and then `change_in_none`, the one line "This change is in no open increment." The change is recorded as sent whatever it touches: it is never a refusal, nothing is stored for it, and `loop_status` does not count it. On a design with no open increment neither is there. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (built 2026-12-16, increment "increments have teeth", step 4) | the owner's accepted requirement that when a change is recorded, the reply names each open increment the change touches, and says so in one line when it touches none (rule 8) |
+| `set_capability_status`, `add_capability` and the generic writes mark a function built (`realized` or `verified`) whether or not a requirement is behind it, and the reply says what was written. A function nothing asked for shows only when `detect_gaps` is run, as the finding `unmotivated_capability` | the write is made as reflow2 makes it, and is never refused. On a design with an open increment, the reply's `increment` (two rows above) also holds `built_with_no_requirement` when the write left a function built with no requirement behind it: the function, by its id, its name and its status, and one line saying what to do. It is said by whichever write did it: one that made the function built, one that took the last requirement out from behind a built one, and one that took back what had set a built one aside. `detect_gaps` lists the function as before, in reflow2's words. Nothing is stored for it, and on a design with no open increment it is absent. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11. Designed 2026-12-17 and built with the step: increment "increments have teeth", step 8 | the owner's settled choice of 2026-12-16 that a function marked built with no requirement behind it is named in the reply to the write, in one line, and that the write is never refused (rule 8) |
 | The findings on a part floating in the spine, or at its root below its top level, say to contain it under the Project with `contains` | they say a `draw_edges` item `contains` (built 2026-12-13, build 5) | `contains` is run here only as a `draw_edges` item (rule 7) |
 | The finding on a decision with two or more alternatives says to compare them with `analyze_alternatives`, then settle it with `collapse_decision` | it says to compare them, then settle it: `set_decision_status` to accepted, and OBSOLETES drawn from the chosen alternative to each other one with `review_relations`, as `collapse_decision` records it (the owner's word of 2026-12-13) | neither tool is kept (rule 7) |
 | The finding on intent linked to no other intent says to work it with the link-ideas skill (`relation_candidates`, then `review_relations`) | it says to work it with `review_relations` (the owner's word of 2026-12-13) | neither the skill nor `relation_candidates` is kept (rule 7) |
@@ -396,6 +397,17 @@ that is already there, where the requirement also allows a record given whole. I
 designing the current increment for step 3, a recorded change for step 4, what a change's radius reaches for
 step 5 and what is next in the current increment for step 6, open in the same way.
 
+**Settled by the owner on 2026-12-16, for the eighth step of the same increment.** A function marked built with no
+requirement behind it is named in the reply to the write, in one line, and the gap that already lists it keeps
+listing it. The write is never refused; refusing it was weighed and not chosen. It is for the accepted requirement
+"A build step is merged only when its capability satisfies a requirement." What holds across the increment holds
+here: the difference is an addition, nothing new is stored, on a design with no open increment the line is absent
+and nothing is asked, and nothing reads git. It is named in section 8 and set out in section 11, "Every write: what
+`increment` says of a function built with no requirement", designed on 2026-12-17 and built with the step. The
+choices made in designing it are numbered from 78 there, the seventh step's being 52 to 77, and each is open to the
+owner's objection in the same way. The sentences of the skill texts that tell how to mark a function built are
+written in [the skill text changes](../skill-text-changes.md) with the same step.
+
 ## 10. What a check of this interface would show
 
 For step 4.
@@ -426,6 +438,18 @@ For step 4.
   touches none is answered with the one line; no other tool's reply holds either member; and `loop_status`
   and the export are the same on a design written with the stage and on one written without it (section 11;
   built 2026-12-16, with the fourth step of the same increment).
+- On a design with an open increment, a write that leaves a function built (`realized` or `verified`) with no
+  requirement behind it is answered as reflow2 answers it, is never refused, and holds `built_with_no_requirement`
+  in its `increment`, which names the function: whichever served tool made it built, whichever took the last
+  SATISFIES link out from behind it, and whichever took back what had set it aside. A function that is not built,
+  one with a requirement behind it, one an accepted decision has withdrawn, one under an open deferral and one whose
+  finding is acknowledged are not named. On a design that holds a requirement, every function a write names is one
+  `detect_gaps` names in a finding `unmotivated_capability`: the two are made with one function, and a test holds
+  them together id for id. A later write that changes nothing the reading reads of the function says nothing of it.
+  The reply made with the stage left out is the same reply less the field, and `detect_gaps` and the export are the
+  same either way. On a design with no open increment no reply holds the member, and each such write is answered
+  byte for byte as with the stage left out (section 11; designed 2026-12-17 and built with the eighth step of the
+  same increment).
 - On a design with an open increment, every reply of `propagate_from` that holds a walk holds
   `increments_reached`, and it is the same field whether the reply is the summary, the whole radius, a page of
   it or held to a small size; the reply with that one field taken off is the reply reflow2 gives. On a design
@@ -459,6 +483,11 @@ Designed on 2026-12-16, with the fourth step of the same increment, and built wi
 `add_change_event`, that field also names every open increment the recorded change touches, or says in one line
 that it is in none. It is two more members of the one field, no second field and no argument, and it is set out
 with the field, under "A recorded change".
+
+Designed on 2026-12-17, with the eighth step of the same increment, and built with that step: a write that leaves a
+function built with no requirement behind it says so, in one line. It is one member more of that field,
+`built_with_no_requirement`, no second field and no argument, on the reply of whichever tool wrote, and it is set
+out under "Every write: what `increment` says of a function built with no requirement".
 
 Designed on 2026-12-16, with the fifth step of the same increment, and built with that step: the first addition
 to a tool that reads. The reply of `propagate_from` also names the open increments the change's radius reaches, in
@@ -517,6 +546,11 @@ neither list holds a row for it.
 | Added argument | Added reply field | What it does | Since |
 |---|---|---|---|
 | `working_on` | `increment` | a session says which open increment it is working on, or leaves it to be worked out; every write's reply says which increment is current and whether the write touched it, and after three writes in a row that touched no open increment it asks once what to do. On the reply of `add_change_event` the field holds two members more, `change_touches` and `change_in_none`: every open increment the recorded change touches, or one line saying it is in none | designed 2026-12-16, increment "increments have teeth", step 3; built with that step. The two members on `add_change_event`'s reply: 2026-12-16, increment "increments have teeth", step 4 |
+
+The eighth step of the increment adds no row either, for the reason the fourth adds none: what it adds is one member
+more of the field `increment`, `built_with_no_requirement`, on the reply of a write that left a function built with
+no requirement behind it. Neither list holds a row for it. The member is set out under "Every write: what
+`increment` says of a function built with no requirement".
 
 ### `plan_epoch`: the argument `steps`
 
@@ -824,6 +858,7 @@ touches, or about 75 more in all when the change touches none.
 | `ask` | present only on the one reply that asks: the sentence below |
 | `not_taken` | present only when this call sent a `working_on` that was not taken: one sentence saying why |
 | `no_longer` | present only on the one reply after the increment the session said stopped being open: one sentence saying so. When the session's own call is what closed it or marked it arrived, that reply is this call's own |
+| `built_with_no_requirement` | Present only when this write left a function built with no requirement behind it, on a design with an open increment: those functions, and one line saying what to do ("Every write: what `increment` says of a function built with no requirement", at the end of this section). Added 2026-12-17, with the eighth step of the increment |
 | `none_because` | present only when no increment is current: one sentence saying why. `epoch_id`, `name` and `by` are then absent, and `touched` is false |
 | `not_read` | present only when the reading failed after the write was made: one sentence with the failure. The field then holds nothing else but `touched`, which is null; the write stands, and the count is left as it was |
 
@@ -1910,3 +1945,302 @@ Made on 2026-12-16 in designing the sixth step, what is next in the current incr
 51. **where-am-i's sentences are written with this step, and served with the skill texts.** They are four changes to
     its text, in [the skill text changes](../skill-text-changes.md): its entry for `what_next`, its step on what is
     next, its closing step and its caution about the ranking. Their wording is open in the same way.
+
+Step 8's part begins here.
+
+### Every write: what `increment` says of a function built with no requirement
+
+Designed on 2026-12-17, with the eighth step of the increment "increments have teeth", and built with that step. The
+owner's settled choice (section 9): a function marked built with no requirement behind it is named in the reply to
+the write, in one line; the gap that already lists it keeps listing it; and the write is never refused. It is one
+member more of the field every write's reply holds, `built_with_no_requirement`, made by the stage that makes the
+field: no second field on any reply, no argument, and no change to what a handler answers.
+
+**The words.** A function is a Capability record. It is built when its `status` reads `realized` or `verified`. A
+requirement is behind it when a SATISFIES link runs from it. That is the reading of the gap check
+`unmotivated_capabilities`, which `detect_gaps` runs and which names such a function in the finding
+`unmotivated_capability`. The check and this member ask one function of `checks`
+([detailed design 7](../detailed-design/07-checks.md), "A function built with no requirement behind it"), so the two
+cannot come to differ. The check reads the link and not what it ends at: a link to a requirement that is proposed or
+dropped, or that an accepted decision has withdrawn, is a requirement behind the function, there and here. It reads
+the function's own links: a requirement that the function's parent satisfies is not behind the function, since the
+DECOMPOSES link between the two is not followed. Both are reflow2 0.105.0's reading, and changing either changes
+what `detect_gaps` answers against reflow2, so neither is changed by this step (choice 80). And the check reads
+every function, built or not; this member names only the built ones.
+
+**When it is there.** On a reply that holds `increment`, on a design with an open increment, when the write's list
+of changes was read (`touched` is not null) and, once the write is done, at least one function reads as all of
+these:
+
+- the write changed something the reading reads of it ("Which writes say it", below);
+- it is built;
+- no SATISFIES link runs from it;
+- the design has not said that it is to be left alone. There are three ways, and each is one the gaps already
+  read: an accepted decision has withdrawn it (an OBSOLETES link from a Decision that reads `accepted`); it is under
+  an open deferral (a TemporalFact whose `fact_type` reads `deferred_derivation` names it in `subject_id`, holds no
+  `valid_to`, and has no INVALIDATES link into it: the marker the adopt skill records for a system whose intent is
+  recovered later); or its finding is acknowledged (`acknowledge_gaps`). `detect_gaps` leaves the first two out and
+  sets the third apart from the open findings.
+
+A refusal holds no `increment`, so it says nothing, and no write is refused for this: the handler has answered and
+the commit is made before the stage reads anything. On a design with no open increment the member is never there:
+not on the reply that holds `increment` only to say `not_taken` or `no_longer`, and not on any other.
+
+| In `built_with_no_requirement` | What it holds |
+|---|---|
+| `count` | how many functions this write left built with no requirement behind it |
+| `items` | the first ten of them in order of id, each an object with `item_id`, `item_type` (`Capability`), `name` and `status` (`realized` or `verified`). The name is cut to 76 characters as an increment's `name` is, with `name_cut`, true, beside it only when it was cut, and is left out when the record holds none |
+| `not_shown` | present only when above zero: how many of them `items` leaves out |
+| `line` | the sentence below |
+
+In `line`, word for word:
+
+```text
+Built, with no requirement behind it: no SATISFIES link runs from it. Ask the person which need each one serves, or whether it should go. Draw the link with a `satisfies` item of draw_edges, after add_requirement when the design lacks the need; write no requirement from the function's own description. The write was made as sent.
+```
+
+- **The line is one fixed sentence** of 330 characters, the same for one function and for many, whichever tool
+  wrote. Every tool it names is served today, and `satisfies` is named as an item of `draw_edges`, which is how
+  flo2-core draws that link (section 8): the item takes `from_id`, the function, and `to_id`, the requirement. A
+  unit test holds the sentence to the words above, as the other sentences of `increment` are held, and holds that
+  the tools it names are served; and the test that no served text names a tool that is not served reads it as it
+  reads every other string (rule 7).
+
+- **What to do is the person's answer, and the line says both answers.** A function that serves a need gets its
+  link, and the need is recorded first when the design does not hold it. A function that serves none is one to take
+  out of the design, which is the person's to say. The line warns against the one wrong move, which the
+  detect-and-ask skill warns against too: writing a requirement out of the function's own description, so that the
+  link exists and says nothing.
+- **The write is never refused.** A write reflow2 accepts is accepted, with the line or without it: the member is
+  made after the handler has answered and the commit is on disk, by a stage that reads and writes nothing. A test
+  holds it for each tool that can leave a function so: the reply made through the call path is the reply made with
+  that stage left out and the one field more, and the design is the same design either way.
+- **The gap keeps listing it.** `detect_gaps` answers as it did, in reflow2's words, and the function stays in its
+  list until its link is drawn or the design says to leave it alone. The check is silent on a design that holds no
+  Requirement record at all, as reflow2's is, and lists every such function from the first requirement on. The line
+  is said on that design too. The line does not say where the function is listed: it is one line, and it is true
+  whether the design holds a requirement or not.
+
+- **It is said by the write, and nothing is kept for it.** Nothing is counted and the session holds nothing. A later
+  write that changes nothing the reading reads of the function says nothing of it: an edit of its description, a
+  link drawn to another record, a status sent again as it stands, which writes nothing. A function moved from
+  `realized` to `verified` with still nothing behind it is marked built again, and is named again.
+- **It is not the ask about drift.** `ask`, at the top of `increment`, comes after three writes in a row outside
+  every open increment. A write that marks a function built is counted there like any other write, so one reply can
+  hold both.
+- **A write whose changes are not read says nothing**: `import_graph`, and a write of more than 10,000 changes.
+  `touched` is null there. `detect_gaps` lists what such a write left, as it lists every function of the design.
+- **Nothing is stored for it**, as nothing is for the field: a design written with the stage in the call path and
+  one written by the same calls with the stage left out are the same design, with the same export.
+- **Its size.** About 390 characters with the line and before any function, and about 110 more for each function it
+  names when its id and its name are as long as the example's, ten at most. It is outside the size `budget_chars`
+  holds a reply to, as the field is.
+
+**Which writes say it.** The reading is of the write's list of changes and not of the tool, as the reading of
+`touched` is, so a tool served later is read the same way and no handler knows of the line. A function is looked at
+when the list shows that the write changed something the reading reads of it:
+
+| What the list of changes shows | The function looked at | Which served writes that is |
+|---|---|---|
+| a Capability record made, or one whose `status` changed | that record | the write that marks a function built: `set_capability_status`; `add_capability`, making a function with a `status` or sent again with one; `create_node` and `create_nodes`; and `replace_text` on `status`, which the schema lets move from one allowed value to another |
+| a SATISFIES link deleted | the record at its `from` end | the write that takes the requirement out from behind a function: `delete_edge`; `delete_node` of the requirement, whose links go with it and are in the list; and `add_capability` with `replaces`, which moves the replaced function's SATISFIES links to the new one |
+| an OBSOLETES link deleted, or a Decision whose `status` changed | the record at the link's `to` end; each record the decision's OBSOLETES links end at | the write that takes a withdrawal back: the link or the deciding record deleted, or the decision moved away from `accepted` |
+| a HAS_TEMPORAL_FACT link deleted; a TemporalFact whose `valid_to` or `fact_type` changed; an INVALIDATES link drawn | the record at the link's `from` end; the record the fact names in `subject_id`; the record that the fact at the link's `to` end names in `subject_id` | the write that ends a deferral: the marker deleted or pointed at another record, closed with a `valid_to`, or invalidated by a link drawn to it |
+| a Decision whose `status` changed and whose id is an acknowledgement's; a GOVERNED_BY link deleted that ran from a record to the decision acknowledging that record's finding | each record that decision governs and whose finding it acknowledges; the record at the link's `from` end | the write that takes an acknowledgement back: the acknowledging decision moved away from `accepted`, or deleted, its links going first |
+
+Each function looked at is then read as "When it is there" says, and one that is not built, has a requirement
+behind it or is left alone is not named. So:
+
+- marking a function built that has a requirement behind it says nothing, and so does every write to a function
+  that is `planned` or `in_progress`;
+- deleting one of two SATISFIES links says nothing, and deleting the last one names the function;
+- deleting a requirement names every built function that requirement alone stood behind, the first ten of them
+  with the count;
+- a requirement that is dropped, or withdrawn by an accepted decision, keeps its links, so nothing is said, as
+  `detect_gaps` says nothing (choice 80);
+- a function replaced with `replaces` keeps its stored status and loses its links, and replacing does not withdraw
+  it, so the reply names the replaced function, beside what the tool's own `standing` says of it;
+- a function made built in the same call that draws its link (`add_capability` with `status` and `satisfies`) has
+  the requirement behind it when it is read, and nothing is said.
+
+**Where the line and the gap read apart.** They are made with one function for what is behind a function, one for
+what an open deferral is, one for what withdraws a record and one for the finding's id, and a test holds the two
+together id for id. One case is outside that, and it is stated here as it is: a deferral marker whose stored
+`subject_id` has spaces around the id of a function. The gap reads `subject_id` with the spaces taken off, as
+reflow2 does, and leaves that function out. The line finds a function's markers by asking the index for the id as it
+is stored, does not find that marker, and names the function. A served write stores such a value only where the
+design holds a record whose own id is written with those spaces: `subject_id` must name a record, and a write whose
+value names none is refused. An import keeps the value whatever it names, and its reply lists one that names no
+record in `dangling_node_refs`. Finding such a marker from the function's side takes reading every marker of the
+design, which a reading after a write does not do ([interface 7](07-a-tool.md), rule 10); and the link the store
+keeps to a marker runs from the record the stored value names, when it names one, and never from the function, so
+asking by that link finds no more. A function whose own id has a space at either end is read alike by both: the gap
+never holds such an id as deferred, and neither does the line.
+
+**What it reads, and what it costs**, in the asks the graph offers
+([detailed design 12](../detailed-design/12-callpath.md), "Stage 12", has the table beside the stage's other reads):
+
+| When | What more the stage reads |
+|---|---|
+| The design holds no open increment | nothing: the reading is not made |
+| The list shows none of the entries above | nothing: the list is in hand. That is every write that makes no function, moves no function's status, deletes no SATISFIES, OBSOLETES or HAS_TEMPORAL_FACT link and no link to an acknowledgement, moves no decision's status, changes no deferral marker and draws no INVALIDATES link |
+| For each function looked at | its record, by its id: one read. A record that is no Capability, or is not built, is read no further |
+| It is built | one narrow ask for the SATISFIES links out of it, stopped at the first. With one found it is read no further |
+| None is found | one narrow ask for the OBSOLETES links into it and the record at the other end of each; one ask of the index for the TemporalFact records whose `subject_id` is its id, and for each that is an open marker one narrow ask for the INVALIDATES links into it; and one record by its id, the acknowledgement of its finding |
+| For each Decision whose `status` the write changed | one narrow ask for the OBSOLETES links out of it; and, when its id is an acknowledgement's, one narrow ask for the GOVERNED_BY links into it |
+| For each TemporalFact whose `valid_to` or `fact_type` the write changed, and each INVALIDATES link it drew | one record by its id, the marker, to read its `subject_id` |
+
+So marking one function built costs the write one record and one narrow ask when a requirement is behind it, and one
+record, two narrow asks, one ask of the index and one more record when none is; a write that names no function costs
+nothing. The reads grow with what the write itself named, and never with the size of the design. Nothing is scanned:
+withdrawn is asked of the function's own links and not of the kept set, a deferral is asked of the index by the
+function's id and not by reading every marker, and whether the design holds a requirement is not read at all. The
+bound on what a call reads outside its handler stays at 48 stored items (`reads_do_not_grow.rs`): the call that
+stands highest there, `replace_text` at 40, edits the statement of a record that is no function and reads nothing
+more. The same test makes four calls more with this step, each at 1,000 and at 10,000 records: a function marked
+built with a requirement behind it, the last SATISFIES link deleted from behind it, the same function marked built
+again with none, and a function made built with `add_capability`.
+
+**A worked example.** The design is the one the worked example of `plan_epoch` left: `epoch:first-write` is open,
+holds four steps, none delivered, and one of them is the requirement `req:nothing-is-lost`. One session makes five
+writes and says nothing with `working_on`. Each entry is a call and the `increment` its reply holds; the rest of
+each reply is the tool's own, as reflow2 gives it.
+
+```json
+[
+  {
+    "tool": "add_capability",
+    "arguments": {"id": "cap:a-write-is-flushed", "name": "A write is flushed",
+                  "description": "Flushes each write to disk before the call is answered.",
+                  "status": "realized"},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": false,
+                  "built_with_no_requirement": {
+                    "count": 1,
+                    "items": [{"item_id": "cap:a-write-is-flushed", "item_type": "Capability",
+                               "name": "A write is flushed", "status": "realized"}],
+                    "line": "Built, with no requirement behind it: no SATISFIES link runs from it. Ask the person which need each one serves, or whether it should go. Draw the link with a `satisfies` item of draw_edges, after add_requirement when the design lacks the need; write no requirement from the function's own description. The write was made as sent."}}
+  },
+  {
+    "tool": "draw_edges",
+    "arguments": {"edges": [{"tool": "satisfies",
+                             "arguments": {"from_id": "cap:a-write-is-flushed", "to_id": "req:nothing-is-lost"}}]},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": true}
+  },
+  {
+    "tool": "set_capability_status",
+    "arguments": {"capability_id": "cap:a-write-is-flushed", "status": "verified"},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": true}
+  },
+  {
+    "tool": "delete_edge",
+    "arguments": {"edge_type": "SATISFIES", "from_id": "cap:a-write-is-flushed", "to_id": "req:nothing-is-lost"},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": true,
+                  "built_with_no_requirement": {
+                    "count": 1,
+                    "items": [{"item_id": "cap:a-write-is-flushed", "item_type": "Capability",
+                               "name": "A write is flushed", "status": "verified"}],
+                    "line": "Built, with no requirement behind it: no SATISFIES link runs from it. Ask the person which need each one serves, or whether it should go. Draw the link with a `satisfies` item of draw_edges, after add_requirement when the design lacks the need; write no requirement from the function's own description. The write was made as sent."}}
+  },
+  {
+    "tool": "add_capability",
+    "arguments": {"id": "cap:a-list-is-paged", "name": "A list is paged",
+                  "description": "Answers a long list a page at a time."},
+    "increment": {"epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+                  "touched": false}
+  }
+]
+```
+
+The first call records a function that is already built and names no requirement. It is made as sent, and its reply
+names the function and says what to do. The second is the person's answer: the function serves the requirement that
+nothing is lost, so the link is drawn with a `satisfies` item of `draw_edges`. That requirement is a step of the
+increment, so the write touches the increment; the list of changes shows a link drawn and none deleted, no function
+is looked at, and the reply holds no member. The third marks the function `verified`: it is looked at, the link is
+found, and nothing is said. The fourth takes the link off again. No tool refuses that, and the reply names the
+function once more, now `verified` with nothing behind it. The fifth records a function with no `status`, which
+lands `planned`: it has no requirement either, and it is not built, so the reply says nothing of it. `detect_gaps`
+asked after the fifth call names both functions in findings `unmotivated_capability`, as reflow2 does on the same
+design, and with them the three functions the design started with, which satisfy no requirement either: the gap
+reads every function, built or not, and the line is said for a built one by the write that leaves it so.
+
+No reply here holds `ask`: the first and the fifth write touch no open increment, and the three between them touch
+one, so no count reaches three.
+
+### Choices made in designing what a write says of a built function, each open to the owner's objection
+
+The settled choice of 2026-12-16 (section 9) is the owner's. These are the designer's, made on 2026-12-17 so that
+the step could be designed whole, and each can be changed by a word. They are numbered from 78: the choices of the
+increment's seventh step, which is built beside this one and merged before it, are 52 to 77.
+
+78. **The line is one member of `increment`, named `built_with_no_requirement`.** It is no field of its own and no
+    hint. So it holds what the owner settled for the whole increment with no rule of its own: on a design with no
+    open increment the field is absent and the line with it, as `change_touches` is and as `increments_reached` and
+    `current_increment` are on their tools. A field of its own on every design's replies was weighed: it would say
+    the line on a design that plans nothing, at the price of a field on the replies of designs with no increment,
+    which the settled rule excludes. The settled rule was followed.
+79. **Built is `realized` or `verified`**, the two values the other checks read as built. `in_progress` and
+    `planned` are not built, and a function with no stored status is not.
+80. **"Behind it" is the gap's reading as it stands, and one function says it for both.** Any SATISFIES link out of
+    the function is a requirement behind it, whatever the link ends at and whatever that record's status, and a
+    requirement the function's parent satisfies is not behind the function. Reading what the link ends at, and
+    following DECOMPOSES to the parent, were weighed. The gap is the net behind the line, so the gap would have to
+    read them first, and that changes what `detect_gaps` answers against reflow2 0.105.0. They are one choice, and
+    it is the owner's. This step is built to the reading reflow2 has, in the one function the gap and the line both
+    ask, so a change there changes the finding and the line together and nothing built here is undone by it.
+81. **The line is said by the write that leaves the function so, whichever tool that is.** Five served tools can
+    mark a function built in a write whose changes are read, three of them generic. The reading is of the list of
+    changes, so none of them is named in the code and a tool served later is covered.
+82. **The write that takes the requirement out from behind a built function says it too**: the last SATISFIES link
+    deleted, the requirement deleted, the function replaced. Said on the marking alone, a function could be marked
+    built with a requirement behind it and lose it one call later with nothing said.
+83. **So does the write that takes back what set the function aside**: a withdrawal taken back, a deferral ended, an
+    acknowledgement taken back. With that write the function comes back into the gap's open list, built and with
+    nothing behind it, and the line says so then. It costs one narrow ask for each decision whose status a write
+    moves, one more when that decision is an acknowledgement, and one record for each deferral marker a write
+    changes, and nothing on any other write.
+84. **A function the design says to leave alone is not named**: withdrawn, under an open deferral, or with its
+    finding acknowledged. The first two are the gap's own reading. The third is the owner's word that the finding is
+    fine, which `detect_gaps` sets apart from the open findings, and a line that repeated the finding on each later
+    write would not respect it.
+85. **The line is said whatever the design's number of requirements.** The check answers nothing on a design that
+    holds no Requirement record, which keeps a design that records no intent yet from one finding for each function.
+    A write is one function, not a flood, and a function built on a design with a plan and no requirement at all is
+    the case the line is for. The sentence does not say when the gap lists the function; this part does. So the line
+    is true on both designs, and the stage reads nothing to choose between two sentences.
+86. **It is said again when a function is marked built again, and by no other later write.** Nothing is counted and
+    nothing is remembered. A line said once for each function for all time would need something stored, and the
+    increment stores nothing.
+87. **A replaced function is named.** `add_capability` with `replaces` leaves the old function with its stored
+    status and no links, and the gap lists it from then on. The reply says so at the write that did it.
+88. **One fixed sentence of 330 characters, that asks the person.** The owner asked for one line. In this order it
+    holds the fact; the ask, with both answers; the call that draws the link, and the call that records the need
+    first when the design lacks it; the warning against writing a requirement from the function's own description;
+    and that the write was made as sent. It names no finding and no report: where the function is listed is said in
+    this part and in the skill texts.
+89. **An item is its id, its type, its name and its status; the first ten are shown, with the count.** A write that
+    deletes a requirement many functions rest on names ten and counts the rest.
+90. **The member is shaped so that another line about a function can sit beside it.** The increment "a change leaves
+    something owed" is to say, in the reply to the write, that a function was added with no module to deliver it.
+    That is a second member of `increment` beside this one, with the same four members (`count`, `items`,
+    `not_shown`, `line`), made by the same unit of `tools` from the same list of changes, and its reading a second
+    function beside this one in `checks`. Nothing of it is built with this step.
+91. **A write whose list of changes is not read says nothing**, as it says nothing of what it touched (choice 11):
+    `import_graph`, and a write of more than 10,000 changes.
+92. **A failure of the reading is said in `not_read`**, the member and the sentence the field already holds for a
+    reading that failed after the commit. That was read from the code before this was written: the function that
+    makes the field says every failure of the stage in that one sentence, and this reading fails through it. The
+    write stands.
+93. **The descriptions of the tools that mark a function built stay reflow2's**, as `propagate_from`'s and
+    `what_next`'s did (choices 35 and 50): the member is named here.
+94. **The skill texts' sentences are written with this step, and served with the skill texts.** They are five
+    changes, in [the skill text changes](../skill-text-changes.md): where the instructions and the adopt skill tell
+    how to mark what is built, where detect-and-ask tells how to move an understated status, and where
+    capture-intent and revise-design tell what replacing leaves. Their wording is open in the same way.
+95. **A function's deferral is asked of the index, by the function's id as it is stored.** It is the one ask that
+    finds a function's markers without reading every marker. Asking by the link the store keeps from a function to
+    its marker was weighed against it, for the one case where the line and the gap read apart: it costs the same and
+    finds no more, since the store draws that link from the record the stored value names and from no other.

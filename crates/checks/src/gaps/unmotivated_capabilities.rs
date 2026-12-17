@@ -3,14 +3,42 @@
 //! one written down: it is a feature in production that no stated need justifies.
 //!
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_unmotivated_capabilities`), with its words and severities.
+//!
+//! What "no requirement behind it" means is [`satisfies_nothing`], said here once. The check asks it of every
+//! function in a run; the reading after a write asks it of the few functions the write changed something of
+//! (`reports/functions.rs`), so the finding and the line a write's reply holds cannot come to differ. The id of the
+//! finding for one function is [`finding_for`], for the same reason: an acknowledgement is found by it.
 
+use graph::Reader;
 use schema::names;
 
 use super::common::{deferred_subjects, name_of, text};
 use crate::check::{Check, ChecksError, Ran, Reading};
-use crate::finding::{Finding, Scope};
+use crate::finding::{Finding, Scope, finding_id};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
+
+/// Whether no requirement is behind a function: no SATISFIES link runs out of it. One narrow ask, stopped at the
+/// first link. It reads the link and nothing of what the link ends at, as reflow2's check does.
+pub(crate) fn satisfies_nothing(
+    view: &dyn Reader,
+    capability_id: &str,
+) -> Result<bool, ChecksError> {
+    Ok(view
+        .links_out(capability_id, Some(names::link::SATISFIES))?
+        .next()
+        .transpose()?
+        .is_none())
+}
+
+/// The id of the finding this check raises for one function. The finding is about that function alone, so its id is
+/// made from the one id, by the function that makes every finding's id.
+pub(crate) fn finding_for(capability_id: &str) -> String {
+    finding_id(
+        FindingName::UnmotivatedCapability,
+        &[capability_id.to_string()],
+    )
+}
 
 /// The unmotivated-capabilities check.
 #[derive(Debug)]
@@ -41,12 +69,7 @@ impl Check for UnmotivatedCapabilities {
             if views.is_withdrawn(&cap.id)? || deferred.contains(&cap.id) {
                 continue;
             }
-            if view
-                .links_out(&cap.id, Some(names::link::SATISFIES))?
-                .next()
-                .transpose()?
-                .is_some()
-            {
+            if !satisfies_nothing(view, &cap.id)? {
                 continue;
             }
             let name = name_of(&cap);

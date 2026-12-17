@@ -32,6 +32,14 @@ that is four changes to its text, set out in section 5 under where-am-i and coun
 the changes agreed on 2026-12-05: they were written with the step, and their wording is open to the owner's
 objection. They are served with the texts, from build 6 of 8.
 
+**Added on 2026-12-17, for a member flo2-core adds to every write's reply.** The eighth step of the same increment
+has a write that leaves a function built with no requirement behind it say so, in `built_with_no_requirement` under
+the reply's `increment` ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11). The texts
+that tell the reader to mark what is built, and what replacing a function leaves, are changed in five places, set
+out in section 5 under AGENTS.md, adopt, capture-intent, detect-and-ask and revise-design and counted in section 2.
+Like step 6's they are not among the changes agreed on 2026-12-05: they were written with the step, their wording is
+open to the owner's objection, and they are served with the texts, from build 6 of 8.
+
 ## 1. What was read, and how far to trust it
 
 - **The texts:** reflow2 0.105.0's fourteen kept skills, `getting-started/skills/<name>/SKILL.md`, and its
@@ -103,11 +111,28 @@ not kept.
 | Step | Tool, and the field added | Text | Changes | Sentences reworded | Sentences added |
 |---|---|---|---:|---:|---:|
 | Increment "increments have teeth", step 6 | `what_next`, `current_increment` | where-am-i | 4 (lines 46, 217, 254 and 276) | 2 (46 and 217) | 2 (254 and 276) |
+| Increment "increments have teeth", step 8 | every write, `built_with_no_requirement` in `increment` | AGENTS.md, adopt, capture-intent, detect-and-ask, revise-design | 5 (AGENTS.md 454; adopt 141; capture-intent 130; detect-and-ask 169; revise-design 111) | 0 | 5 |
 
 So the texts as they are to be served differ from reflow2 0.105.0's by 152 changes: the 148 that stand and these 4.
 The sixteen texts were read again for the step: every sentence that names `what_next` or says how to tell the person
 what is next is in where-am-i, at the four lines above. plan-increments says when to use it ("what to do next, in
 what order") and names no reply of `what_next`; `AGENTS.md` and `POINTER.md` do not name the tool.
+
+With step 8's five the texts as they are to be served differ from reflow2 0.105.0's by 157 changes: the 148 that
+stand, step 6's 4 and these 5. Step 7 of the same increment, built beside this step and merged before it, counts 5
+of its own, and with them the number is 162. The sixteen texts were read again for the step, on 2026-12-17, for
+every sentence that tells the reader to mark a capability built, to replace one, or to read the finding
+`unmotivated_capability`. A capability is marked built in `AGENTS.md` (lines 452 to 454) and in adopt (lines 135 to
+141), and moved up to what the evidence shows in detect-and-ask (line 169); what replacing one leaves is told in
+capture-intent (lines 129 and 130) and in revise-design (lines 109 to 111). Each of the five gets one sentence more.
+The sentence of revise-design follows one that an earlier change reworded, the change at its line 109, which took a
+skill pointer out; so it is set out as a change on top of that one, with the earlier change's words as its before.
+Eight other places are left as they stand, since none tells how to mark a capability built or says more than the
+reply now says: detect-and-ask line 160, the row for the finding itself, which already says what to do and what not
+to; adopt lines 202 and 298, which name the finding as the engine of Phase 3 and say the deferral marker quiets it,
+and the marker quiets the line the same way; and `AGENTS.md` lines 463 and 475, revise-design line 69,
+capture-intent line 119 and capture-session line 148, which name `set_capability_status` or `replaces` in passing. A
+write made by following any of them is answered by the reply all the same.
 
 ## 3. The rules applied
 
@@ -129,6 +154,9 @@ what order") and names no reply of `what_next`; `AGENTS.md` and `POINTER.md` do 
    so that the text tells the reader what the field holds, where it stands beside what reflow2 answers, and what to
    say when it is absent. Nothing of reflow2's advice is removed by this rule. Each such change names the step that
    added the field and is open to the owner's objection as that step's choices are.
+   Since 2026-12-17 (step 8) the rule also covers a sentence that tells the reader to make a write
+   whose reply may then hold such a field: one sentence is added beside it, which says what the reply may say and
+   what to do then.
 
 **Seven of the helper's changes were corrected.** Six (in brainstorm, intent capture and the opening
 instructions, two each) kept a sentence reading a requirement's reason to exist and one arguing a link by a step;
@@ -472,6 +500,22 @@ are written as decided; a change a question covers says so.
 
 > withdraw_question only rewrote the Question node's `status` to `withdrawn`, keeping its other properties (set_question_status, crates/reflow2-core/src/detect.rs:2727, 2771-2793); create_node merges the same way and Question.status allows `withdrawn` (schema/core.yaml:327). It took a `gap_id`; open_questions returns each question's `question_id` (AskedRecord, detect.rs:1404).
 
+**Line 454** · `set_capability_status`, `add_capability` · a sentence added for `built_with_no_requirement` · added 2026-12-17 (increment "increments have teeth", step 8) · rule 5
+
+```diff
+  - **Capability lifecycle:** `set_capability_status` — `planned` / `in_progress` / `realized` /
+    `verified`. `add_capability` also takes `status` directly, which is what you want when recording
+-   something that already exists: leaving it at the default describes a running system as unbuilt.
++   something that already exists: leaving it at the default describes a running system as unbuilt.
++   On a design with an open increment, a write that leaves a capability `realized` or `verified`
++   with no requirement behind it (no SATISFIES link) says so in its reply: `increment` then holds
++   `built_with_no_requirement`, which names the capability. The write was made. Ask the person
++   which need it serves and draw the link (`draw_edges` with a `satisfies` item), or whether it
++   should go; never write a requirement from the capability's own description to quiet the line.
+```
+
+> The owner's settled choice of 2026-12-16: a function marked built with no requirement behind it is named in the reply to the write, in one line, and the write is never refused. flo2-core's reply to such a write holds `built_with_no_requirement` in `increment`, on a design with an open increment (interface 10, section 11, "Every write: what `increment` says of a function built with no requirement"). reflow2 0.105.0's replies say nothing of it; the function shows there only in `detect_gaps`, as `unmotivated_capability` (crates/reflow2-core/src/detect.rs, `detect_unmotivated_capabilities`). reflow2's sentences are unchanged.
+
 **Line 455** · `set_provenance` · create_node
 
 ```diff
@@ -686,6 +730,22 @@ are written as decided; a change a question covers says so.
 ```
 
 > As agreed on 2026-12-05 add_component was named as `create_node` with type `Component`, because it was not kept. It is kept since 2026-12-14 and served since build 5 step 16, so the text is not changed.
+
+**Line 141** · `add_capability` · a sentence added for `built_with_no_requirement` · added 2026-12-17 (increment "increments have teeth", step 8) · rule 5
+
+```diff
+    `add_capability`, `add_release` all take it; every constructor of a type that carries a status
+    does, and names what omitting it lands). Omitted, a part lands `planned`, and there is no
+-   component status setter to fix it afterwards.
++   component status setter to fix it afterwards. On a design that already holds an open
++   increment, the reply to each such call for a capability then names it under `increment`, in
++   `built_with_no_requirement`: built, and no requirement behind it yet. During an adoption that
++   is expected, and it names what Phase 3 recovers intent for. Answer it there, with the person,
++   never by writing a requirement out of the capability's description; a part left under a
++   `deferred_derivation` marker is not named.
+```
+
+> The same member, where adopt tells the reader to record what ships as `realized`. An adoption records built capabilities before their requirements, so each such write would be answered with the line; the sentence says that this is the work of Phase 3 and not a fault, and that the deferral marker of the skill's region mode quiets the line as it quiets the finding (interface 10, section 11, "When it is there"). The bullet after this one sends the first pass through `import_graph`, whose changes are not read, so that pass is answered with no line. reflow2's sentences are unchanged.
 
 **Line 162** · `establish-taxonomy` · skill pointer · question 2
 
@@ -1132,6 +1192,20 @@ are written as decided; a change a question covers says so.
 
 > As agreed on 2026-12-05 add_interface was named as `create_node` with type `Interface`, because it was not kept. It is kept since 2026-12-14 and served since build 5 step 16, so the text is not changed.
 
+**Line 130** · `add_capability` · a sentence added for `built_with_no_requirement` · added 2026-12-17 (increment "increments have teeth", step 8) · rule 5
+
+```diff
+     could have said at the time. `replaces` leaves the old node's stored status alone — it records what was
+-    built — so read the reply's `standing` for what, if anything, still withdraws it.
++    built — so read the reply's `standing` for what, if anything, still withdraws it. `replaces`
++    also moves a capability's SATISFIES links to the new node, so on a design with an open
++    increment a replaced capability that was built is named in the same reply, under `increment`,
++    in `built_with_no_requirement`: built, with nothing behind it any more. Tell the person, and
++    ask whether the replaced one is to be withdrawn; `standing` says what withdraws it.
+```
+
+> `add_capability` with `replaces` moves the replaced capability's SATISFIES links to the new one and leaves its stored status (crates/kinds/src/common/near_match.rs, `supersede`, as reflow2 0.105.0 does), and replacing does not withdraw it. So a replaced capability that reads `realized` or `verified` is left built with no requirement behind it, `detect_gaps` lists it from then on, and flo2-core's reply names it at the write (interface 10, section 11, choice 87). reflow2's sentences are unchanged. revise-design tells replacing in the same words (its lines 100 to 111) and gets the same sentence, at its line 111.
+
 **Line 132** · `record_alias` · create_node · question 3
 
 ```diff
@@ -1424,6 +1498,15 @@ are written as decided; a change a question covers says so.
 ```
 
 > As agreed on 2026-12-05 add_component was named as `create_node` with type `Component`, because it was not kept. It is kept since 2026-12-14 and served since build 5 step 16, so the text is not changed.
+
+**Line 169** · `set_capability_status` · a sentence added for `built_with_no_requirement` · added 2026-12-17 (increment "increments have teeth", step 8) · rule 5
+
+```diff
+- Move the status to what the evidence shows (`set_capability_status`; `add_component` or `add_release` again with the id and `status`), or, if `planned` is deliberate, `acknowledge_gaps` with why.
++ Move the status to what the evidence shows (`set_capability_status`; `add_component` or `add_release` again with the id and `status`), or, if `planned` is deliberate, `acknowledge_gaps` with why. On a design with an open increment, the reply to moving a capability up holds `built_with_no_requirement` under `increment` when no requirement is behind it: that is the row `unmotivated_capability` above, said at the write, and it is answered as that row says.
+```
+
+> Moving an understated capability to `realized` is a write that marks a function built, so flo2-core's reply names it when it satisfies no requirement (interface 10, section 11). The sentence ties the member to the row of the same table that already says what to do and what not to do (line 160). reflow2's sentence is unchanged, and the row stays one row of the table.
 
 **Line 170** · `add_environment`, `deploy_to`, `add_resource`, `require_resource` · create_node + draw_edges item
 
@@ -1913,6 +1996,21 @@ are written as decided; a change a question covers says so.
 ```
 
 > No one of the 14 retires a node; the pointer is removed. Not decided by S1.
+
+**Line 111** · `add_capability` · a sentence added for `built_with_no_requirement`, on top of the change at line 109 · added 2026-12-17 (increment "increments have teeth", step 8) · rule 5
+
+```diff
+  The old node's stored status does not move; `standing` in the reply says what, if anything,
+     still withdraws it — for a requirement that is `dropped` on the owner's word, and for a
+-    capability or component it is an accepted Decision that OBSOLETES it.
++    capability or component it is an accepted Decision that OBSOLETES it. A replaced capability
++    that was built stays built, with its SATISFIES links moved to the new node, so on a design
++    with an open increment the same reply names it under `increment`, in
++    `built_with_no_requirement`: built, with nothing behind it any more. Tell the person, and ask
++    whether the replaced one is to be withdrawn.
+```
+
+> The before is the sentence as the change at line 109 left it: reflow2 0.105.0's line 111 ends with a pointer to a skill that is not kept, and that change took the pointer out. This change adds one sentence after it and removes nothing. `add_capability` with `replaces` moves the replaced capability's SATISFIES links to the new one and leaves its stored status (crates/kinds/src/common/near_match.rs, `supersede`, as reflow2 0.105.0 does), and replacing does not withdraw it; so a replaced capability that reads `realized` or `verified` is left built with no requirement behind it, and flo2-core's reply names it at the write (interface 10, section 11, choice 87). capture-intent tells the same at its line 130.
 
 ### root-cause (`texts/skills/root-cause/SKILL.md`)
 

@@ -83,6 +83,7 @@ section 3). Decided on 2026-12-04.
 | More skills are served | fourteen are kept; the three proof and argument skills are among those left out | the module list; [the reasoning rules](../reasoning-rules.md), section 1 |
 | Three kept skills have a step that writes a line of reasoning | that step is changed in each, when the skills are brought over | [the reasoning rules](../reasoning-rules.md), section 5 |
 | where-am-i reads `what_next` back as three bands of decisions, and names no increment there | it reads the reply's `current_increment` back first, the plan and then the decisions: four changes to its text, added 2026-12-16 with the sixth step of the increment "increments have teeth" | [the skill text changes](../skill-text-changes.md), section 5; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11 |
+| The opening instructions and adopt tell the reader to record what is built as `realized`, detect-and-ask to move an understated status up, and capture-intent and revise-design what replacing a capability leaves; none says what the reply says of a capability built with no requirement behind it | each says that the reply's `increment` then names it in `built_with_no_requirement`, and what to do: five changes, one sentence added in each. Added 2026-12-17 with the eighth step of the increment "increments have teeth" | [the skill text changes](../skill-text-changes.md), sections 2 and 5; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11 |
 
 ## 6. Decided by the owner
 
@@ -127,6 +128,17 @@ that day that `what_next`, and where-am-i, rank first what is scheduled for the 
   before and after, in [the skill text changes](../skill-text-changes.md). The requirement is the owner's; the
   sentences were written with the step, and their wording is open to the owner's objection, as the step's choices
   are (interface 10, section 11).
+
+Added on 2026-12-17, with the eighth step of the same increment, on the owner's settled choice of 2026-12-16 that a
+function marked built with no requirement behind it is named in the reply to the write
+([interface 10](10-the-tools-as-a-client-sees-them.md), section 9):
+
+- **The sentences that tell the reader to mark a capability built, and what replacing one leaves, take in the member
+  flo2-core adds to the write's reply**: five changes, before and after, in
+  [the skill text changes](../skill-text-changes.md): the opening instructions, adopt, detect-and-ask,
+  capture-intent and revise-design, one sentence added in each. The one in revise-design is a change on top of an
+  earlier change to the same sentence. The choice is the owner's; the sentences were written with the step, and
+  their wording is open to the owner's objection, as the step's choices are (interface 10, section 11).
 
 ## 7. Not decided
 

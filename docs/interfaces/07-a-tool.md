@@ -62,7 +62,7 @@ One entry in the tool list per tool. `callpath` reads the entry; it never reads 
 | One tool | its name | its entry and its handler, or "not known" |
 | Check a call's arguments | the tool; the arguments as sent | the arguments decoded, or every fault found, in reflow2's words |
 | The opening instructions | nothing | the fixed text, which `tools` takes from `skills` ([interface 16](16-the-skill-texts.md)). Decided on 2026-12-04 |
-| What a write's reply says about the increment | a read view of the design as the write left it; the name of the tool called (added 2026-12-16, with the fourth step of the increment "increments have teeth": the reply of `add_change_event` holds two members more, [interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "A recorded change"); the list of changes of the write's commit (interface 5), or "nothing was changed", or "not read" for an import; what the call sent for `working_on`; what the session holds for this design (interface 9, section 2) | the reply's `increment`, or nothing on a design with no open increment; and what the session holds from now on. `tools` holds the field's shape and every sentence in it, and asks `checks` for the two readings (interface 6, section 3), since `callpath` may not use `checks`; it is not a handler, writes nothing and keeps nothing. Designed on 2026-12-16, built with the third step of the increment "increments have teeth" ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11) |
+| What a write's reply says about the increment | a read view of the design as the write left it; the name of the tool called (added 2026-12-16, with the fourth step of the increment "increments have teeth": the reply of `add_change_event` holds two members more, [interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "A recorded change"); the list of changes of the write's commit (interface 5), or "nothing was changed", or "not read" for an import; what the call sent for `working_on`; what the session holds for this design (interface 9, section 2) | the reply's `increment`, or nothing on a design with no open increment; and what the session holds from now on. `tools` holds the field's shape and every sentence in it, and asks `checks` for the two readings (interface 6, section 3), since `callpath` may not use `checks`; it is not a handler, writes nothing and keeps nothing. Designed on 2026-12-16, built with the third step of the increment "increments have teeth" ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11). Added on 2026-12-17, with the eighth step of the same increment: it asks `checks` for a third reading, which functions the write left built with no requirement behind them, and puts the answer in the same field as the member `built_with_no_requirement`; it is handed nothing more |
 
 ### Handed to a handler
 
@@ -153,7 +153,9 @@ What it reads is set out in [detailed design 12](../detailed-design/12-callpath.
     number and with what is scheduled for those in the line up to the current one, and never with the size of
     the design
     ([detailed design 12](../detailed-design/12-callpath.md), section 3). Its memory is the session's
-    (interface 9).
+    (interface 9). Since 2026-12-17, with the eighth step of the same increment: for a function the write left
+    built, it also reads that function's record and its links, and asks the index for the deferral markers that
+    name it. That grows with what the write named, and it scans nothing either.
 11. **Each stage reads the arguments once.** reflow2 copies and walks a call's arguments several times: for the
     schema check, once for each of its twelve removal entries, and to look for references to other designs. Here
     a stage that needs the arguments walks them once and hands on what it found; a counter of the passes checks

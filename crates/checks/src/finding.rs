@@ -106,9 +106,17 @@ pub fn finding_id(name: FindingName, affected: &[String]) -> String {
     )
 }
 
+/// What the id of every decision that acknowledges a finding starts with.
+const ACKNOWLEDGES: &str = "decision:ack:";
+
 /// The id of the accepted decision that acknowledges the finding `id`: `decision:ack:` and the id without `gap:`.
 pub fn acknowledgement_id(id: &str) -> String {
-    format!("decision:ack:{}", id.strip_prefix("gap:").unwrap_or(id))
+    format!("{ACKNOWLEDGES}{}", id.strip_prefix("gap:").unwrap_or(id))
+}
+
+/// Whether `id` is made as an acknowledging decision's id is made. It reads nothing.
+pub(crate) fn is_an_acknowledgement(id: &str) -> bool {
+    id.starts_with(ACKNOWLEDGES)
 }
 
 /// The id of the question that records the finding `id` was put to someone: `question:` and the id without `gap:`.

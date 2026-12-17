@@ -281,6 +281,167 @@ change event read with what it is drawn CHANGED to (step 4), and what each readi
 tests hold the placing, that whatever `what_moves` gives is read as touching, and that the reading stopped at the
 first unfinished item answers as the whole list does.
 
+### A function built with no requirement behind it
+
+Designed on 2026-12-17, with the eighth step of the increment "increments have teeth", and built with that step. One
+reading, asked two ways: by the gap check `unmotivated_capabilities` in a run, of every function of the design, and
+by `tools` after a write's commit, of the few functions the write changed something of, for the member
+`built_with_no_requirement` of the field `increment`
+([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "Every write: what `increment`
+says of a function built with no requirement"). reflow2 0.105.0 has the check and not the second ask. Nothing the
+check answers changes with this step.
+
+
+**What the inputs hold**, read from the code on 2026-12-17 before this was designed, since the reading is made from
+them.
+
+- **The check** is the unit `gaps/unmotivated_capabilities.rs`, drawn from reflow2's
+  `detect_unmotivated_capabilities`. It answers nothing on a design that holds no Requirement record, by the count
+  of the shared population, which counts every record of the type. Otherwise it reads every Capability that is not
+  withdrawn, leaves out one whose id is the subject of an open deferral, and raises `unmotivated_capability` for
+  each that has no SATISFIES link out of it: one narrow ask, stopped at the first link. It reads no status, of the
+  function or of what the link ends at, and follows no DECOMPOSES link. Its finding is about the one function, so
+  the finding's id is made from that function's id alone.
+- **Withdrawn** is the kept set of `views`, as `kinds` defines it: an OBSOLETES link from a Decision whose `status`
+  reads `accepted` ([detailed design 4](04-views.md)). A function that another function replaced is not withdrawn
+  by that: its OBSOLETES link comes from a Capability.
+- **An open deferral** is read by `open_deferrals` in `gaps/common.rs`, which reads every TemporalFact: one whose
+  `fact_type` reads `deferred_derivation`, that holds no `valid_to`, and that no INVALIDATES link ends at. Its
+  subject is its `subject_id`. The schema indexes `subject_id`, refuses a served write whose `subject_id` names no
+  record, and pairs the property with a HAS_TEMPORAL_FACT link from the subject to the fact, which `graph` keeps in
+  step with it.
+- **An acknowledgement** is the accepted decision whose id is made from the finding's id (`acknowledgement`, in
+  `run.rs`): one record read by its id. `acknowledge_gaps` writes that decision and a GOVERNED_BY link to it from
+  each record the finding is about (`decision/acknowledge.rs` in `kinds`), so a write that deletes the decision
+  holds those links in its list of changes, deleted before the record.
+
+- **A function becomes built** by a write that makes a Capability record with `status` `realized` or `verified`, or
+  changes that property. The owner's-word gate does not cover the type, and `kinds` lets any status follow any
+  other. Among the served tools those are `set_capability_status`, `add_capability`, `create_node`, `create_nodes`,
+  `replace_text` and `import_graph`; no other served tool writes a Capability record.
+- **The requirement goes from behind a function** when its last SATISFIES link is deleted: by `delete_edge`, by
+  `delete_node` of the requirement, whose links are deleted with it and are entries of the list before the record's,
+  and by `add_capability` with `replaces`, which moves the replaced function's SATISFIES links to the new one
+  (`common/near_match.rs` in `kinds`) and leaves the replaced one its stored status. A requirement that is dropped
+  or withdrawn keeps its links.
+- **The list of changes** names each record made, changed or deleted, with the names of the properties that
+  changed, and each link made, changed or deleted, with its type and both ends
+  ([interface 5](../interfaces/05-list-of-changes.md)). It holds no value, so what a record reads after the write
+  is read from the view.
+
+**The test is one function.** `satisfies_nothing`, in the check's own unit: handed a reader and a function's id,
+whether no SATISFIES link runs out of it, by the one narrow ask the check made in line until this step. The check's
+`run` asks it of each function it reads, and the reading after a write asks it of each built function it looks at.
+What "a requirement behind it" means is therefore written once, and a change to it changes the finding and the line
+together. The same unit gives the id of the finding it raises for one function (`finding_for`), so the id the check
+writes and the id the reading asks the acknowledgement of are made in one place.
+
+
+**What is left alone is asked by one function each, in two ways.** A run reads the whole design, so it asks sets
+built once. A reading after a write looks at a few functions, and building a set for them would be a scan, which
+stage 12 does not make ([interface 7](../interfaces/07-a-tool.md), rule 10). So each of the three is one function
+that says what the word means, asked of a set in a run and of the one record after a write:
+
+| What | In a run of the check | After a write | The one function |
+|---|---|---|---|
+| Withdrawn | the kept set, `Kept::is_withdrawn` | `Withdrawn::is_withdrawn_in`, of the definition `kinds` gives: one narrow ask for the OBSOLETES links into the function, and the record at the other end of each | `is_withdrawn_in` is the function `views` builds the kept set from and moves it forward with. This step makes it public, which is one word in `views` ([detailed design 4](04-views.md), section 3) |
+| Under an open deferral | `deferred_subjects`, the subjects of `open_deferrals`, which reads every TemporalFact | `under_open_deferral`, new in `gaps/common.rs`: one ask of the index for the TemporalFact records whose `subject_id` is the function's id, and the test below of each | `is_open_deferral`, new in `gaps/common.rs`: of one TemporalFact, whether it is an open deferral marker. `open_deferrals` asks it of each fact it reads, where it made the same three tests in line |
+| Its finding acknowledged | `set_acknowledged_apart`, by the handler, after the run | `acknowledgement`, of the id `finding_for` gives for the function: one record | `acknowledgement`, as it stands. The id is made by the function that makes a finding's id, through `finding_for` of the check's own unit |
+
+The two ways of asking for a deferral differ in one case, and it is stated as it is. `open_deferrals` reads
+`subject_id` with the spaces around it taken off, as reflow2 does, and the index holds the value as stored. So for a
+marker whose stored `subject_id` has spaces around a function's id, the run leaves that function out and the reading
+after a write does not find the marker, and the line is said for a function `detect_gaps` does not list. A served
+write stores such a value only where a record's own id is written with those spaces, since the value must be a
+record's id; an import keeps any value, and reports one that names no record. Whether the reading can agree with the
+run here at no more cost was worked through on 2026-12-17. It cannot: from the function's side such a marker is
+found only by reading every TemporalFact, since no ask of the index answers a value that is the id with spaces
+around it; and the HAS_TEMPORAL_FACT link `graph` keeps with the property runs from the record the stored value
+names, when it names one, so asking for that link out of the function finds no marker the index does not. The other
+side is closed at no cost: a function whose own id is empty or has a space at either end is never in the run's set
+of subjects, which holds each with the spaces taken off, and `under_open_deferral` answers no for it without a read.
+
+
+**The reading after a write.** One public function, in a file of its own, `reports/functions.rs`, where a second
+reading of a function after a write can sit beside it (interface 10, section 11, choice 90):
+
+- `built_with_no_requirement`, handed a reader and the entries of the write's list of changes. It answers nothing
+  when no function reads so, and otherwise every such function in order of id, each with its id, its name as an
+  item is shown (cut as an open increment's name is) and its status. `tools` shows the first ten.
+
+It is handed the entries and not a list of ids, where `touched` is handed ids `tools` picked: which entries matter
+is what the reading reads, and that is this module's to know. In order:
+
+1. **Which functions are looked at, from the entries alone.** The id of each Capability record made; the id of each
+   Capability record changed whose changed properties hold `status`; the `from` end of each SATISFIES link deleted;
+   the `to` end of each OBSOLETES link deleted; the `from` end of each HAS_TEMPORAL_FACT link deleted; and the
+   `from` end of each GOVERNED_BY link deleted whose `to` end is the decision that acknowledges that record's
+   finding, which is told from the two ids alone, since an acknowledging decision's id is made from the finding's.
+2. **Which more, at one read each.** For each Decision record changed whose changed properties hold `status`: the
+   OBSOLETES links out of it, one narrow ask, and the record each ends at; and, when its id is an acknowledgement's
+   (`is_an_acknowledgement`, beside the function that makes that id), the GOVERNED_BY links into it, one narrow ask,
+   and the `from` end of each whose finding it acknowledges. For each TemporalFact record changed whose changed
+   properties hold `valid_to` or `fact_type`, and for the `to` end of each INVALIDATES link made: the TemporalFact
+   of that id, one read, and the record its `subject_id` names (`subject_of`, in `gaps/common.rs`).
+
+3. **Each id once, in order of id.** The Capability of that id is read: one read. With none, or with a `status`
+   that is neither `realized` nor `verified`, the id is done. Then `satisfies_nothing`; then withdrawn; then the
+   deferral; then the acknowledgement; each only when the one before did not settle it.
+4. **What is left is the answer.**
+
+Step 1 reads nothing. An id that is no function costs the one read that finds no Capability: the `from` end of a
+SATISFIES link may be a part or a file, since the schema lets any record satisfy. The entries the first two steps
+read are the ones `views` reads to move the withdrawn set forward (the ends of OBSOLETES links, and the links out of
+a decision that changed), narrowed to what can bring a function back: a link deleted, and a decision whose status
+moved. A link drawn, and a decision or a marker made, can only set a function aside, and a function set aside is not
+named. An acknowledgement taken back is read the same way: the decision moved away from `accepted`, or deleted, its
+links going first.
+
+
+What it does not read: how many requirements the design holds, which the check reads to stay silent on a design
+with none (interface 10, section 11, choice 85); the status of what a SATISFIES link ends at; and the function's
+parent.
+
+**What it reads.** With f functions looked at, b of them built, and n of those with no SATISFIES link:
+
+| For | What is read |
+|---|---|
+| a write whose entries name none of the above | nothing |
+| each of the f | one record by its id |
+| each of the b | one narrow ask for its SATISFIES links, stopped at the first |
+| each of the n | one narrow ask for the OBSOLETES links into it, and one record for each link found; one ask of the index for the TemporalFact records that name it, and for each open marker found one narrow ask for the INVALIDATES links into it; one record by its id, the acknowledgement |
+| each Decision whose `status` changed | one narrow ask for its OBSOLETES links; and, when its id is an acknowledgement's, one narrow ask for the GOVERNED_BY links into it |
+| each TemporalFact whose `valid_to` or `fact_type` changed, and each INVALIDATES link made | one record by its id |
+
+It grows with what the write named and never with the size of the design. No type is read through and nothing is
+counted. The check reads what it read before the step: the same asks in the same order, through the one function.
+
+**Failures.** After a write, a read that fails or is stopped fails the reading, and `tools` says so in the field's
+`not_read`, as for any failure of that stage; the write stands. In a run nothing changes.
+
+**Its checks.** Nine tests on stand-ins, with no store
+(`crates/checks/tests/a_function_built_with_no_requirement.rs`), over one made-up design of eighteen functions, one
+for each line of a table of cases. Each line is read as the table says: a function built with nothing behind it is
+answered, with its status, and one with a requirement, one that is `planned`, one that is `in_progress`, one
+withdrawn, one under an open deferral and one whose finding is acknowledged are not. One test holds the two ways of
+asking together: handed an entry for every function, the reading answers exactly the built functions among the open
+findings `unmotivated_capability` of a run of the check on the same design, id for id. A function is looked at for
+each entry of the list above and for no other: an edit of its description, a link drawn and a decision made answer
+nothing and read nothing. The last SATISFIES link deleted answers the function and one of two deleted does not, and
+a requirement deleted answers each built function it alone stood behind, in order of id. Each of the three ways a
+function is set aside is answered by the write that takes it back. A name is cut as an increment's is and left out
+when the record holds none. What each case reads is counted, ask by ask: five for a built function with nothing
+behind it, two with a requirement, one for a record that is not built or is no function. And a read that fails fails
+the reading, in the storage failure's words. The check's own findings are held to reflow2's as before
+(`crates/tools/tests/reflow2_findings.rs`), and its reads as before (`crates/tools/tests/reads_of_the_checks.rs`).
+
+
+**What it asks of the interface documents.** [Interface 6](../interfaces/06-a-check.md) names the reading and what
+it answers, and says how it is called. [Interface 14](../interfaces/14-derived-results.md) names
+`Withdrawn::is_withdrawn_in`. The increment's seventh step, built beside this one and merged before it, makes that
+same function public for its own reading after a write; whichever is merged second finds it done and adds nothing.
+Interface 10 sets the member out, in sections 8 to 11. None changes what a caller of a kept tool is answered.
+
 ### The open increments a change's radius reaches
 
 Designed and built on 2026-12-16, with the fifth step of the increment "increments have teeth"

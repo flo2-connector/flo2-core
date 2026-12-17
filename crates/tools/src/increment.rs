@@ -10,6 +10,11 @@
 //! on. The field's shape and every sentence in it are here, each once. Nothing is kept here between calls and
 //! nothing is written: what lasts between calls is the session's, kept by `callpath`.
 //!
+//! On the reply of a write that left a function built with no requirement behind it, the field also names the
+//! function and says in one line what to do (interface 10, section 11, "Every write: what `increment` says of a
+//! function built with no requirement"). That member is made in `functions.rs`, from the list of changes and
+//! `checks`' one reading, which is the gap check's; the session holds nothing for it.
+//!
 //! On the reply of the tool that records a change, the field also names every open increment the change touches, or
 //! says in one line that it is in none (interface 10, section 11, "A recorded change"). They are made from the same
 //! reading, and a change event is read with the records it is drawn CHANGED to, so a change sent again with none of
@@ -243,6 +248,18 @@ fn read_after(
                 }
             }
         }
+    }
+
+    // The functions this write left built with no requirement behind them, and the one line (interface 10, section
+    // 11, "Every write: what `increment` says of a function built with no requirement"). Only on a design with an
+    // open increment, and only on a list that was read: a list that shows no function made or marked, and nothing
+    // taken out from behind one, reads nothing more here. Nothing of the session is read or moved for it, and a
+    // read that fails is said as any failure of this function is.
+    if let (Wrote::Changes(list), Did::Changed { .. }) = (wrote, &read)
+        && !now.open.is_empty()
+        && let Some(member) = crate::functions::after_a_write(view, list)?
+    {
+        field.insert(crate::functions::FIELD.into(), member);
     }
 
     if let (Some(id), Some(reads)) = (sent, &now.sent_not_open) {

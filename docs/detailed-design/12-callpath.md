@@ -259,6 +259,44 @@ at a time since the same day: the text index's follower reads that view at the s
 before, each of the two could find the space not yet looked at and look, so the count of what a call reads moved
 by one from run to run.
 
+**What the stage reads for a function a write left built.** Designed on 2026-12-17 and built with the eighth step of
+the increment, which puts one member more in the field, `built_with_no_requirement`, on the reply of a write that
+left a function built with no requirement behind it
+([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "Every write: what `increment`
+says of a function built with no requirement"). The stage hands `tools` what it handed before, and nothing of the
+stage itself changes: `tools` asks `checks` with the view and the entries of the list of changes the stage already
+hands over. With k open increments, the reading adds to the table above:
+
+
+| When | What more is read |
+|---|---|
+| k is 0, a write that changed nothing, and a list that was not read | nothing: the reading is not made |
+| The list shows no Capability made or with its `status` changed, no SATISFIES, OBSOLETES or HAS_TEMPORAL_FACT link deleted, no GOVERNED_BY link deleted that ran to the decision acknowledging its `from` end's finding, no Decision with its `status` changed, no TemporalFact with its `valid_to` or `fact_type` changed, and no INVALIDATES link made | nothing: the list is in hand. Which decision acknowledges a record's finding is told from the two ids |
+| For each function the list shows that way | its record, by its id: one read. One that is no Capability, or is neither `realized` nor `verified`, is read no further |
+| It is built | one narrow ask for the SATISFIES links out of it, stopped at the first |
+| It has none | one narrow ask for the OBSOLETES links into it and one record for each link found; one ask of the index for the TemporalFact records whose `subject_id` is its id, and one narrow ask for the INVALIDATES links into each open marker found; and one record by its id, the acknowledgement of its finding |
+| For each Decision whose `status` changed | one narrow ask for the OBSOLETES links out of it, and each record one ends at is read as a function is; and, when the decision's id is an acknowledgement's, one narrow ask for the GOVERNED_BY links into it, and each record it governs whose finding it acknowledges is read as a function is |
+| For each TemporalFact whose `valid_to` or `fact_type` changed, and each INVALIDATES link made | one record by its id, and the record its `subject_id` names is read as a function is |
+
+So a write that makes no function and moves no function's status, deletes none of those links, moves no decision and
+touches no deferral marker reads what it read before. A write that marks one function built reads one record and one
+narrow ask more when a requirement is behind it, and one record, two narrow asks, one ask of the index and one
+record more when none is. A write that deletes a requirement reads that much for each function the requirement stood
+behind, which grows with the write's own list of changes and never with the size of the design. Nothing is scanned
+(interface 7, rule 10): whether an accepted decision has withdrawn the function is read from the function's own
+links by the function `views` moves its kept set forward with, since building that set is a scan
+([detailed design 4](04-views.md), section 3); a deferral is asked of the index by the function's id, where the
+check reads every marker; and the number of requirements the design holds is not read
+([detailed design 7](07-checks.md), "A function built with no requirement behind it"). The bound on what a call
+reads outside its handler stays at 48 stored items: the call that stands highest, `replace_text` at 40, replaces
+words in the statement of a record that is no function, shows none of the entries above, and reads nothing more.
+`reads_do_not_grow.rs` makes four calls more on its design with open increments, each at 1,000 and at 10,000
+records, and holds each to the same number at both sizes and to the bound: `set_capability_status` to `realized` on
+a function that satisfies a requirement, `delete_edge` of that function's last SATISFIES link,
+`set_capability_status` to `verified` on the same function with nothing behind it, and `add_capability` making a
+function `realized` with no `satisfies`.
+
+
 **Nothing is kept between writes, apart from the session's memory.** A kept answer to "which increment is
 current" was looked at and left out. Every committed write moves the commit number, and whether a write changed
 what is delivered cannot be told without reading what the reading of delivery reads: a check set to passed, a
@@ -491,6 +529,22 @@ For what the fourth step of the same increment added, a recorded change, built o
   `snapshot_before_change` 39 where it read 36; `set_artifact_checksums` 35 where it read 33. These are the
   calls of that test that write a change event or one of its CHANGED links. The most read outside a handler is
   still 40, by `replace_text`, and the bound of 48 stands.
+
+For what the eighth step of the same increment added, a function built with no requirement, built with that step:
+
+- over one script of thirteen writes about functions, which holds every served tool that can mark a function built
+  in a write whose changes are read and each way a requirement goes from behind a built one, run on a design with an
+  open increment and on one with none: no write is refused; with an open increment each reply made with the stage is
+  the reply made with the stage left out and the one field more, and the field names the functions the script says;
+  with none each reply is byte for byte the reply with the stage left out, and no reply holds the member
+  (`the_current_increment.rs`);
+- nothing is stored for the line: the same calls made through the call path, and through the call path with stage 12
+  left out, leave two designs whose exports are the same bytes and that answer `detect_gaps` the same, and
+  `detect_gaps` keeps listing each function left so in `unmotivated_capability`, on both
+  (`the_current_increment.rs`);
+
+- what the reading costs, in `reads_do_not_grow.rs` at 1,000 and at 10,000 records: the four calls set out in
+  section 3, each the same at both sizes, and the most any call reads outside its handler within the bound of 48.
 
 As built on 2026-12-16: stage 12 is a function of `stages.rs` and can be left out as stages 3 and 8 can
 (`StepFour::Increment`); the memory is `session::Increments`, which `host` makes once for a connection and hands

@@ -853,6 +853,56 @@ fn measure(size: usize) -> Measured {
         ),
     );
 
+    // The eighth step of the increment "increments have teeth": a function built with no requirement is named. An
+    // increment is open here (`epoch:steps`), so stage 12 reads each function these writes changed something of.
+    // Four writes: a function marked built with a requirement behind it, which is read no further than its one
+    // link; the last requirement taken from behind it; the same function marked built again, with none, which is
+    // the dearest reading (the record, its links, the markers that name it and its acknowledgement); and a function
+    // made built with no requirement named. Each reads the same at both sizes, and what each reads outside its
+    // handler is under the bound above.
+    held.insert(
+        "set_capability_status, built with a requirement behind it",
+        call(
+            &program,
+            &design,
+            "set_capability_status",
+            json!({"capability_id": "cap:00032", "status": "realized"}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "delete_edge, the last requirement from behind a built function",
+        call(
+            &program,
+            &design,
+            "delete_edge",
+            json!({"edge_type": "SATISFIES", "from_id": "cap:00032", "to_id": "req:00032"}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "set_capability_status, built with no requirement behind it",
+        call(
+            &program,
+            &design,
+            "set_capability_status",
+            json!({"capability_id": "cap:00032", "status": "verified"}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "add_capability, built with no requirement behind it",
+        call(
+            &program,
+            &design,
+            "add_capability",
+            json!({"id": "cap:a-kiln-fires", "name": "A kiln fires",
+            "description": "Brings the kiln to one thousand degrees within three hours of lighting.",
+            "status": "realized"}),
+            &tester,
+        ),
+    );
+
     // The reports that read the whole design, last, so that each reads what the calls above left. `loop_status` is
     // given time enough to finish: a run cut short would read less.
     //

@@ -348,6 +348,12 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("get_instructions", 2), ("get_skill", 2)],
     ),
     (
+        "tools/src/functions.rs",
+        "the line a write's reply holds for a function built with no requirement names `satisfies` as a \
+         `draw_edges` item: an item to send, not a tool to call",
+        &[("satisfies", 1)],
+    ),
+    (
         "tools/src/on_exchange.rs",
         "the word: \"your design contains everything\"",
         &[("contains", 1)],

@@ -149,6 +149,21 @@ works the withdrawn set out from its reader by `Withdrawn::build`, the function 
 holds it. A build that fails or is stopped holds nothing and fails the ask naming the withdrawn set. The ids it was
 told still count: told some and given the definition, a record is withdrawn when either says so.
 
+**Whether one record is withdrawn, asked after a write.** Designed on 2026-12-17 and built with the eighth step of
+the increment "increments have teeth". The definition of what withdraws a record (`Withdrawn`) offers to other
+modules the reading it moves the set forward with: `Withdrawn::is_withdrawn_in`, handed a reader and a record's id,
+answers whether a record of the withdrawing type that holds the accepted value links to it by the withdrawing link
+type. It asks once for the links of that type into the record and reads the record at the other end of each. It
+builds nothing and keeps nothing. `checks` asks it, of the definition `kinds` gives, for a function a write left
+built with nothing behind it ([detailed design 7](07-checks.md), "A function built with no requirement behind it"),
+where building the set would be a scan. The function is made public and nothing else of `views` changes: the kept
+set is still built by asking it of each record and moved forward by asking it of each record a commit may have
+changed, so there is one function for whether a record is withdrawn and not two. A test holds that on the stand-in
+designs of `discontinued.rs`: the function and the built set answer the same, record by record, and one ask reads
+one ask for the links and one record for each link. The seventh step of the same increment, built beside this one
+and merged before it, makes the same function public for its own reading after a write. The step merged second finds
+it public and changes nothing in `views`.
+
 **How `views` reads (added 2026-12-16).** Every function of `views` that builds a result or moves one forward takes
 the read asks of `graph` as a trait (`&dyn graph::Reader`) and no view: the four slots of `ViewsState` (the withdrawn
 set, a count, the network, the centrality measure, which asks the reader whether it is stopped), the state moved
