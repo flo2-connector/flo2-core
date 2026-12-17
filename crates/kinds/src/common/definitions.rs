@@ -2,7 +2,8 @@
 //! section 2; choices V1 and T6), and the table of which stored values settle intent, handed to `exchange` for
 //! each import (added 2026-12-08). Every one is written here, on the owner's word of 2026-12-07: the withdrawn set,
 //! the design network and what a search hit carries; and, since 2026-12-17, the table of chains by which a record
-//! touches an increment, which `views` keeps the ids of for each open increment and `checks` reads a write by. The units that keep the same lists for their own work (the
+//! touches an increment, which `views` keeps the ids of for each open increment and `checks` reads a write by; and
+//! the direct thread, which `checks` reads what stands unanswered behind a source by ([`DIRECT_THREAD`]). The units that keep the same lists for their own work (the
 //! decision unit, and "typed links and their review" for a change's spread and the review relations) read them
 //! from here.
 //!
@@ -116,6 +117,221 @@ pub fn chains_definition() -> Chains {
             .collect(),
     }
 }
+
+/// One kind of record that answers behind a source of [`DIRECT_THREAD`]: its record type, and the values of the
+/// source's `property` with which a record of the type is no item.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ThreadItem {
+    /// The item's record type.
+    pub record_type: &'static str,
+    /// The values of the property with which a record is no item: nothing more will be asked of it.
+    pub never_while: &'static [&'static str],
+}
+
+/// One way from an item to the source it stands behind: the item, and the steps in order from the item to the
+/// source, each step the link types that may be crossed at it. Every step is crossed out of a record, as a row of
+/// [`TOUCHING_CHAINS`] is, so from the source it is read back by the links into each id.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ThreadRow {
+    /// What stands at the start of the row and answers.
+    pub item: ThreadItem,
+    /// The steps from the item to the source. Never empty. The records between two steps are the path: they are
+    /// crossed and never answer.
+    pub steps: &'static [&'static [&'static str]],
+}
+
+/// One kind of source and what stands behind it on the direct thread.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ThreadSource {
+    /// The source's record type.
+    pub record_type: &'static str,
+    /// The property that says the standing of a record, of the source and of each item of its rows.
+    pub property: &'static str,
+    /// The values of the property with which a record of the type is a source; none means any value, and no value.
+    pub only_while: &'static [&'static str],
+    /// The values of the property with which a record of the type is no source.
+    pub never_while: &'static [&'static str],
+    /// Every way from an item to a source of this type.
+    pub rows: &'static [ThreadRow],
+}
+
+/// A file: it answers when its checksum is accepted.
+const A_FILE: ThreadItem = ThreadItem {
+    record_type: names::record::ARTIFACT,
+    never_while: &[],
+};
+
+/// A check: it answers when its run is recorded. One that reads `superseded` was replaced by a broader check and
+/// will not run again.
+const A_CHECK: ThreadItem = ThreadItem {
+    record_type: names::record::VERIFICATION,
+    never_while: &["superseded"],
+};
+
+/// The property that says a record's standing, on every type the thread names.
+const STANDING: &str = "status";
+
+/// The direct thread: for each kind of source, what stands behind it and answers when its words change (the
+/// increment "a change leaves something owed", step 1; detailed design 6, "The direct thread"). It is the one
+/// place the thread is written. `checks` is handed it and reads what stands unanswered behind a source
+/// (`checks::reports::behind`), naming no record or link type of its own.
+///
+/// - Behind a requirement: the files that build the functions that deliver it, the checks on those functions and
+///   on those files, and a check drawn straight to the requirement. A dropped requirement is no source.
+/// - Behind a decision, while it is accepted: what it governs, where that is a file or a check; and behind what
+///   it governs, the same as behind a requirement, whether it governs a requirement, a function or a file.
+/// - Behind an interface: the files that build it and the checks on it or on them; and the files that build the
+///   parts at both ends, with the checks on those parts and on those files.
+/// - Behind each of the three: a file that describes the source itself, drawn straight to it by DOCUMENTS or,
+///   where the schema lets the link enter the source's type, by SPECIFIES (the owner's choice of 2026-12-17).
+///   Only the direct hop: a file that documents or specifies a record on the path is not behind the source.
+///
+/// Only a file and a check answer. A function, a part and whatever a decision governs are the path.
+pub const DIRECT_THREAD: [ThreadSource; 3] = [
+    ThreadSource {
+        record_type: names::record::REQUIREMENT,
+        property: STANDING,
+        only_while: &[],
+        never_while: &["dropped"],
+        rows: &[
+            ThreadRow {
+                item: A_CHECK,
+                steps: &[&[names::link::VERIFIES]],
+            },
+            ThreadRow {
+                item: A_FILE,
+                steps: &[&[names::link::DOCUMENTS]],
+            },
+            ThreadRow {
+                item: A_FILE,
+                steps: &[&[names::link::REALIZES], &[names::link::SATISFIES]],
+            },
+            ThreadRow {
+                item: A_CHECK,
+                steps: &[&[names::link::VERIFIES], &[names::link::SATISFIES]],
+            },
+            ThreadRow {
+                item: A_CHECK,
+                steps: &[
+                    &[names::link::VERIFIES],
+                    &[names::link::REALIZES],
+                    &[names::link::SATISFIES],
+                ],
+            },
+        ],
+    },
+    ThreadSource {
+        record_type: names::record::DECISION,
+        property: STANDING,
+        only_while: &["accepted"],
+        never_while: &[],
+        rows: &[
+            ThreadRow {
+                item: A_FILE,
+                steps: &[&[names::link::DOCUMENTS]],
+            },
+            ThreadRow {
+                item: A_FILE,
+                steps: &[&[names::link::GOVERNED_BY]],
+            },
+            ThreadRow {
+                item: A_CHECK,
+                steps: &[&[names::link::GOVERNED_BY]],
+            },
+            ThreadRow {
+                item: A_CHECK,
+                steps: &[&[names::link::VERIFIES], &[names::link::GOVERNED_BY]],
+            },
+            ThreadRow {
+                item: A_FILE,
+                steps: &[&[names::link::REALIZES], &[names::link::GOVERNED_BY]],
+            },
+            ThreadRow {
+                item: A_CHECK,
+                steps: &[
+                    &[names::link::VERIFIES],
+                    &[names::link::REALIZES],
+                    &[names::link::GOVERNED_BY],
+                ],
+            },
+            ThreadRow {
+                item: A_FILE,
+                steps: &[
+                    &[names::link::REALIZES],
+                    &[names::link::SATISFIES],
+                    &[names::link::GOVERNED_BY],
+                ],
+            },
+            ThreadRow {
+                item: A_CHECK,
+                steps: &[
+                    &[names::link::VERIFIES],
+                    &[names::link::SATISFIES],
+                    &[names::link::GOVERNED_BY],
+                ],
+            },
+            ThreadRow {
+                item: A_CHECK,
+                steps: &[
+                    &[names::link::VERIFIES],
+                    &[names::link::REALIZES],
+                    &[names::link::SATISFIES],
+                    &[names::link::GOVERNED_BY],
+                ],
+            },
+        ],
+    },
+    ThreadSource {
+        record_type: names::record::INTERFACE,
+        property: STANDING,
+        only_while: &[],
+        never_while: &[],
+        rows: &[
+            ThreadRow {
+                item: A_FILE,
+                steps: &[&[names::link::DOCUMENTS]],
+            },
+            ThreadRow {
+                item: A_FILE,
+                steps: &[&[names::link::SPECIFIES]],
+            },
+            ThreadRow {
+                item: A_FILE,
+                steps: &[&[names::link::REALIZES]],
+            },
+            ThreadRow {
+                item: A_CHECK,
+                steps: &[&[names::link::VERIFIES]],
+            },
+            ThreadRow {
+                item: A_CHECK,
+                steps: &[&[names::link::VERIFIES], &[names::link::REALIZES]],
+            },
+            ThreadRow {
+                item: A_FILE,
+                steps: &[
+                    &[names::link::REALIZES],
+                    &[names::link::PROVIDES, names::link::CONSUMES],
+                ],
+            },
+            ThreadRow {
+                item: A_CHECK,
+                steps: &[
+                    &[names::link::VERIFIES],
+                    &[names::link::PROVIDES, names::link::CONSUMES],
+                ],
+            },
+            ThreadRow {
+                item: A_CHECK,
+                steps: &[
+                    &[names::link::VERIFIES],
+                    &[names::link::REALIZES],
+                    &[names::link::PROVIDES, names::link::CONSUMES],
+                ],
+            },
+        ],
+    },
+];
 
 /// The review relations: a hit's linked records are read along these and DECOMPOSES (reflow2's
 /// `REVIEW_RELATIONS`, in its order).
@@ -257,6 +473,158 @@ mod tests {
                 .iter()
                 .all(|t| !LEFT_OUT.contains(&t.as_str()))
         );
+    }
+
+    /// Everything the direct thread names is in the schema, and every row can be drawn: the item's type may leave
+    /// the row's first step, a step's link may be followed by the next (some type may enter the one and leave the
+    /// other), and the last step may enter the source's type. A source told apart by a value is found through
+    /// the index, so its property is indexed; each value named is one the type's property allows; and no row is
+    /// written twice.
+    #[test]
+    fn the_direct_thread_names_only_what_the_schema_knows_and_every_row_can_be_drawn() {
+        let schema = schema::the_schema();
+        let allowed = |record_type: &str, property: &str, value: &str| {
+            schema
+                .record_type(record_type)
+                .and_then(|t| t.properties.get(property))
+                .and_then(|p| p.values.as_ref())
+                .is_some_and(|values| values.iter().any(|v| v == value))
+        };
+        for source in &DIRECT_THREAD {
+            let of = source.record_type;
+            assert!(schema.record_type(of).is_some(), "{of} is a record type");
+            for value in source.only_while.iter().chain(source.never_while) {
+                assert!(allowed(of, source.property, value), "{value} of {of}");
+            }
+            if !source.only_while.is_empty() {
+                assert!(
+                    schema
+                        .indexed_properties(of)
+                        .is_some_and(|indexed| indexed.iter().any(|p| p == source.property)),
+                    "{of} is found by {}, which the index keeps",
+                    source.property
+                );
+            }
+            let mut written = std::collections::BTreeSet::new();
+            for row in source.rows {
+                let item = row.item.record_type;
+                assert!(
+                    schema.record_type(item).is_some(),
+                    "{item} is a record type"
+                );
+                for value in row.item.never_while {
+                    assert!(allowed(item, source.property, value), "{value} of {item}");
+                }
+                assert!(!row.steps.is_empty(), "a row of {of} has a step");
+                assert!(
+                    written.insert((item, row.steps)),
+                    "a row of {of} is written once"
+                );
+                for (at, step) in row.steps.iter().enumerate() {
+                    assert!(!step.is_empty());
+                    for link_type in *step {
+                        let link = schema.link_type(link_type).expect("a link type");
+                        if at == 0 {
+                            assert!(link.from.accepts(item), "{item} may leave {link_type}");
+                        }
+                        match row.steps.get(at + 1) {
+                            None => assert!(link.to.accepts(of), "{link_type} may enter {of}"),
+                            Some(next) => {
+                                // Some record type may stand between the two steps.
+                                let between = next.iter().any(|after| {
+                                    let after = schema.link_type(after).expect("a link type");
+                                    schema
+                                        .record_types()
+                                        .any(|t| link.to.accepts(t) && after.from.accepts(t))
+                                });
+                                assert!(between, "{link_type} leads to the next step of its row");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // The three kinds of source the increment names, and only a file and a check answer.
+        let sources: Vec<&str> = DIRECT_THREAD.iter().map(|s| s.record_type).collect();
+        assert_eq!(
+            sources,
+            [
+                names::record::REQUIREMENT,
+                names::record::DECISION,
+                names::record::INTERFACE
+            ]
+        );
+        for row in DIRECT_THREAD.iter().flat_map(|s| s.rows) {
+            assert!(
+                [names::record::ARTIFACT, names::record::VERIFICATION]
+                    .contains(&row.item.record_type)
+            );
+        }
+    }
+
+    /// A file that describes a source stands behind it by the direct hop only (the owner's choice of 2026-12-17):
+    /// every kind of source has the row for DOCUMENTS, a kind the schema lets SPECIFIES enter has that row too and
+    /// no other kind has, and neither link type is a step of any longer row, so a file that documents or specifies
+    /// a record on the path is behind no source.
+    #[test]
+    fn a_file_that_describes_a_source_is_behind_it_by_the_direct_hop_only() {
+        let schema = schema::the_schema();
+        let describing = [names::link::DOCUMENTS, names::link::SPECIFIES];
+        for source in &DIRECT_THREAD {
+            for link_type in describing {
+                let enters = schema
+                    .link_type(link_type)
+                    .expect("a link type")
+                    .to
+                    .accepts(source.record_type);
+                let direct = source.rows.iter().any(|row| {
+                    row.item == A_FILE && row.steps.len() == 1 && row.steps[0] == [link_type]
+                });
+                assert_eq!(direct, enters, "{link_type} into {}", source.record_type);
+            }
+            for row in source.rows.iter().filter(|row| row.steps.len() > 1) {
+                for step in row.steps {
+                    assert!(
+                        step.iter().all(|link_type| !describing.contains(link_type)),
+                        "{:?} behind {}",
+                        row.steps,
+                        source.record_type
+                    );
+                }
+            }
+        }
+        // As the schema stands: every kind of source may be documented, and only an interface specified.
+        let specified: Vec<&str> = DIRECT_THREAD
+            .iter()
+            .filter(|s| {
+                s.rows
+                    .iter()
+                    .any(|row| row.steps[0] == [names::link::SPECIFIES])
+            })
+            .map(|s| s.record_type)
+            .collect();
+        assert_eq!(specified, [names::record::INTERFACE]);
+    }
+
+    /// Behind what a decision governs stands what stands behind a requirement: each row of a requirement, with
+    /// the step to the decision after it, is a row of a decision. The row of a file that describes the
+    /// requirement is not among them: it is the direct hop, and from the decision it would be a second.
+    #[test]
+    fn what_a_decision_governs_is_followed_as_a_requirement_is() {
+        let [requirement, decision, _] = &DIRECT_THREAD;
+        let describes = |row: &ThreadRow| row.steps == [&[names::link::DOCUMENTS][..]];
+        for row in requirement.rows.iter().filter(|row| !describes(row)) {
+            let mut steps: Vec<&[&str]> = row.steps.to_vec();
+            steps.push(&[names::link::GOVERNED_BY]);
+            assert!(
+                decision
+                    .rows
+                    .iter()
+                    .any(|d| d.item == row.item && d.steps == steps.as_slice()),
+                "{:?} behind a governed requirement",
+                row.steps
+            );
+        }
     }
 
     /// The table of chains is handed to `views` row for row, and everything it names is in the schema: each link

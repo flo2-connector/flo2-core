@@ -1389,6 +1389,145 @@ of the index; what a write reads, kind by kind, for a bare requirement, a bare i
 that is not accepted; that the whole design is found by three asks of the index with no type read through; time
 used, which counts nothing; and a read that fails, which fails the reading.
 
+### What stands unanswered behind a source
+
+Built on 2026-12-17, as the second part of step 1 of the increment "a change leaves something owed"
+(`reports/behind.rs`; interface 6, section 3). The first part made `graph` keep two times beside every record:
+when its words last changed, and when it last answered ([detailed design 3](03-graph.md)). This part reads them.
+When the words of a requirement, an accepted decision or an interface change, the files and checks behind it have
+not answered that change until each answers again, and the reading says which have not. The increment's own
+record calls this what is owed; `checks` already has a reading under that word, the kept outputs owed a re-run
+in `loop_status`, so this one is named for what it reads, here and in the code.
+
+It is no report and no check: it runs no check and writes nothing. No tool asks for it in this step, so no reply
+changes. Step 3 of the increment asks it after a write, for the write's reply, and step 4 asks it over the whole
+design, for the gap list and the loop's reading; until then its tests and its timing run call it.
+
+**The rule.** An item is unanswered behind a source while its answer time is absent, or is not later than the
+source's words time. A tie reads unanswered. The times are text in one form, UTC to the microsecond, so comparing
+the text compares the times. A source that holds no words time has nothing unanswered behind it: it was stored, or
+brought in from reflow2, before the time was kept, and reads so until its words next change here. Nothing is
+stored: the answer is worked out from the two times on each ask, so it cannot fall behind the design.
+
+**Which records.** The direct thread is `kinds`' table ([detailed design 6](06-kinds.md), "The direct thread"):
+for each kind of source, the rows that lead to it from an item that answers. The reading is handed the table and
+follows it. It names no record type, no link type and no value of its own, and a test hands it a table of made-up
+types to hold that. One thing it does know: an acknowledging decision is never a source, and it tells one by its
+id, with the test `checks` already has for one, before it reads anything. The table could not say that, since
+the form of an id is no type and no value.
+
+**How one source is read.** A row is written from its item to the source, and every link on the thread is stored
+that way, so the reading crosses a row back from the source by the links into each id: the row's last step first,
+then the one before, until the row's first step, whose far ends are the row's items. What it does at each record:
+
+| The record | What is asked | What follows |
+|---|---|---|
+| the source | its times, one ask | no words time: nothing more is read |
+| | its record, when the table tells sources of its kind apart by a value | not standing as a source: nothing more is read |
+| | whether it is withdrawn | withdrawn: nothing more is read |
+| a record on the path | whether it is withdrawn | withdrawn: not crossed. Otherwise the links into it for the next step |
+| a record a row ends at | its times, as a record of the row's item type | no such record: no item (a governed requirement where a governed file is looked for; a link left with nothing at its end). Answered later than the words: not listed |
+| an item that would be listed | whether it is withdrawn; and its record, when the table names a standing that ends an item of its type | either: not listed |
+
+The links into one id for one link type are asked once in a reading, and a record's times once, however many rows
+and sources cross it; the rows of one source share their last steps, and many requirements share one function.
+An item reached by two rows is listed once. The items come in order of id.
+
+**One source, with a cap** (`unanswered_behind`). For a write's reply, where the reading must not grow with what
+stands behind the source. It is handed the source's type and id, what withdraws a record (`kinds`' definition,
+read from each record's own links, since after a write the kept set may not be built), and a cap. It lists at
+most the cap's number of items, crosses at most that many records at each step of a row, and takes at most one
+link more than that from the answer to any one ask. When any of the three stopped it, it says so (`more`), and a
+walk stopped before its first item answers the source with no item and `more` set.
+
+The cap bounds what the walk takes, which is the number of asks it makes, and not what the store reads for an
+ask. `graph` reads the links at a record in chunks of 256, so one ask can read up to 256 links, 512 stored
+items, whatever the walk takes of them. And the cap is applied at each step of a row: with a cap of c the walk
+can cross c records at a step and ask for the links into each, so the most it can ask grows with the square of
+c. Both numbers are fixed by the cap and the table and neither grows with the design, but neither is small.
+Bounding the stored items a write's reading may read is step 3's, with an ask of `graph` for the links at a
+record that reads no more than a number it is handed. What the cap is, and what the reply says past it, is step
+3's too.
+A record that holds no words time costs the one ask for its times, and a type the table names no source of, or
+an acknowledging decision's id, costs nothing.
+
+**The whole design** (`unanswered_in_design`). Every source with at least one item, in the order of the table's
+kinds of source and then of id, with no cap. A kind of source told apart by a value it must read is found through
+the index, one ask for each value, so the decisions that are not accepted are never read; any other kind by one
+pass over its type. Whether a record is withdrawn is asked of the set `views` keeps. The call's time is looked at
+before each source, and a reading out of time fails as stopped, as one whose view is stopped does.
+
+**Kept for one commit.** The whole-design result is kept with its view under a name of its own, through the trait
+the kept results are asked by (interface 14, section 2), so the stand-in holds it as `views` does. A second ask
+at the same commit reads nothing. What is kept is the result beside the table it was read by, and an ask with
+another table is worked out and not answered from it. Every commit lets go of it, and that includes a commit that
+only marks an answer and changes no property ([detailed design 3](03-graph.md), "A commit whose list of changes is
+empty"): a result kept across such a commit would go on listing an item after it answered. A reading that failed
+or was stopped keeps nothing.
+
+**Its cases.**
+
+| The case | What the reading says |
+|---|---|
+| an item or a source was deleted | nothing: a deleted record takes its links with it, so it is on no thread |
+| a function was deleted | the files behind it are no longer behind the source; the function left behind a deleted requirement is named by the reading of a function built with no requirement behind it |
+| a source withdrawn by an accepted decision | no source; if the withdrawal is taken back, what stands behind it reads by the times as they are |
+| a decision that is no longer accepted | no source; accepted again, the same |
+| a requirement that reads `dropped` | no source. Proposed, accepted, deferred and met are sources |
+| a function with no file | crossed, with nothing behind it to list; the gap check `unrealized_capabilities` names it |
+| a function withdrawn | not crossed, so its files are not behind the source through it |
+| a file or a check withdrawn, or a check that reads `superseded` | no item |
+| an item behind two sources | read against each source's own words time, and listed behind each it has not answered |
+| a wording that returns to an earlier one | unanswered: the words time moved |
+| a record first written | it holds a words time, so a file drawn behind it later reads unanswered until it answers |
+
+**Failures.** A read that fails fails the reading with the storage failure's words, and a stopped view or a call
+out of time fails it as stopped. Nothing is kept either way.
+
+**Its time.** Measured on 2026-12-17 with a release build and the store on disk
+(`crates/tools/tests/unanswered_timing.rs`, run by hand as its note says), on the made-up design of the everyday
+size, 9,636 records and 84,261 links, in three states. The times are put into the file the design is imported
+from, under the two names an import brings back as a record's times. Each state was read twice as a first ask at
+its commit, and `detect_gaps` was called twice on the same design as the call path calls it.
+
+| The state | The whole-design reading | Sources and items listed | Asks | Stored items read | `detect_gaps` |
+|---|---|---|---|---|---|
+| as imported: no record holds a words time | 0.012 and 0.009 s | none | 2,261: two types passed over, one ask of the index, 2,256 for a record's times | 6,970 | 1.323 and 1.323 s |
+| every requirement, decision and interface holds a words time, and no file or check ever answered | 0.072 and 0.070 s | 195 sources, 345 items | 17,689: the same three, 2,898 for a record's times, 8,879 for the links into a record, 81 for a check's record | 9,444 | 1.290 and 1.274 s |
+| the same, and every file and check answered later | 0.069 and 0.069 s | none | 17,254: as the row above without what the items listed there cost, the 81 among it | 9,365 | 1.271 and 1.281 s |
+
+`detect_gaps`' limit is 5 seconds, so the reading at its most is about a twentieth of what `detect_gaps` takes
+today and about a seventieth of its limit. Asked again at the same commit it is answered from what is kept, in a
+few millionths of a second. The withdrawn set, which `views` builds on its first ask whoever asks, took 0.004 s
+and is not counted in the reading. Reading one id at a time is therefore kept; the other form weighed, one pass
+over every link of each type on the thread in place of the asks at each id, was not built, since it would read
+all 84,261 links to find the few thousand on a thread. Before the rows for a file that describes a source were
+added the same run took 0.055 to 0.057 s in the two states with words times, with 6,281 asks for links: the rows
+cost one ask more at each source.
+
+What the made-up design does not show is a design with many more files and checks behind each source: it lists
+345 items behind 195 of 2,256 sources. The reading's cost follows the links on the thread, so the real design
+of that size is timed with the comparison of real designs, and its figure is written here then.
+
+**Its checks.** Eleven tests on stand-ins, with no store and no clock
+(`crates/checks/tests/unanswered_behind_a_source.rs`), most over one made-up design that holds a record for
+each line of a table of cases: behind a requirement, a file that answered later, at the same instant, earlier
+and never, a check on the function, on a file and drawn straight to the requirement, a check that ran since, a
+superseded check, a withdrawn file, a file behind a withdrawn function, a function with no file, a link left by
+a file the design does not hold, a file that documents the requirement and one that documented it and answered
+since, and files that specify and document the function, a check's own file and a file a run left, which are not
+the direct hop; a requirement at each standing, one with no words time and one withdrawn; a decision at each
+standing, governing a file, a check, a function and a requirement, with a file that documents the decision and
+one that documents the requirement it governs, and an acknowledging decision; and an interface with a part at
+each end, a file that documents it, one that specifies it, one that specifies a part, and a function given to a
+part. The tests hold: that the whole design is read as the table says, only files and checks
+listed; the rule at one microsecond either side of a tie; that a source with no words time costs one ask; that
+one source at a time and the whole design answer alike; a source by its standing; an item behind two sources;
+the cap, with the same asks made behind ten functions and behind a hundred, counted kind by kind; that each record's
+links and times are asked once in a whole reading, counted; that the result is kept through the trait and a
+second ask reads nothing; that a made-up table of made-up types is followed; and each failure. Three more tests
+beside the table in `kinds` hold the table itself.
+
 ### As built, build 5 of 8
 
 Built in parts, one pull request each, every check compared with reflow2 0.105.0 (the plan is on build 5's record
@@ -1848,6 +1987,10 @@ Its own tests:
   `crates/checks/tests/accepted_and_scheduled_for_nothing.rs`; section 3, "What is accepted and scheduled for
   nothing"), and its timing on the made-up design of the timing run, which is given accepted requirements and ideas
   scheduled for nothing so that `loop_status` is timed with the reading at work;
+- what stands unanswered behind a source, on stand-ins (2026-12-17;
+  `crates/checks/tests/unanswered_behind_a_source.rs`, eleven tests; section 3, "What stands unanswered behind a
+  source"), and its timing beside `detect_gaps` on the made-up design of the everyday size in three states
+  (`crates/tools/tests/unanswered_timing.rs`, run by hand);
 - the sources of `checks` name no file, session or other design (read from the crate).
 
 ## 9. Changes this asks of interface documents

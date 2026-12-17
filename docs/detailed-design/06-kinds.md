@@ -603,7 +603,108 @@ Three choices, each made to err towards "owed", and each open to the owner's obj
    clear what is owed by running a comparison. A check is different: a recorded run of it is the answer. Should
    the owner want a confirmed file to count, it is one line in `drift.rs`.
 
-What an acknowledgement marks, and under which id, comes with the reading, in the second part of the step.
+What an acknowledgement marks, and under which id, comes with step 2 of the increment, which records the two
+answers a person gives in words.
+
+### The direct thread
+
+Added on 2026-12-17, with the second part of step 1 of the increment "a change leaves something owed". When the
+words of a requirement, an accepted decision or an interface change, the files and checks behind it have not
+answered that change until each answers again. Which records are "behind it" is the direct thread, and it is
+written once, here, as data: `DIRECT_THREAD` in `common/definitions.rs`, beside the table of chains by which a
+record touches an increment. `checks` is handed the table and reads what stands unanswered behind a source by it
+([detailed design 7](07-checks.md), "What stands unanswered behind a source"); it names no record type and no
+link type of its own.
+
+**Its shape.** Three entries, one for each kind of source (`ThreadSource`). An entry names the source's record
+type; the property that says a record's standing, with the values a source must read and the values with which
+it is none; and its rows (`ThreadRow`). A row is one way from an item to the source: what the item is
+(`ThreadItem`: its record type, and the values of the standing with which it is no item), and the steps from the
+item to the source, each step the link types that may be crossed at it. A row is written from the item to the
+source because that is the way every link on the thread is stored: a file REALIZES a function, a function
+SATISFIES a requirement, a record is GOVERNED_BY a decision, a part PROVIDES or CONSUMES an interface. So a row
+reads as a row of the chains table reads, and from a source it is crossed back, by the links into each id. Only
+a row's first record answers. The records between two steps are the path.
+
+| Behind | The item | The steps, from the item to the source | In words |
+|---|---|---|---|
+| a requirement, unless it reads `dropped` | a check | VERIFIES | a check drawn straight to the requirement |
+| | a file | DOCUMENTS | a file that documents the requirement itself |
+| | a file | REALIZES, SATISFIES | a file that builds a function that delivers it |
+| | a check | VERIFIES, SATISFIES | a check on such a function |
+| | a check | VERIFIES, REALIZES, SATISFIES | a check on such a file |
+| a decision, while it reads `accepted` | a file | DOCUMENTS | a file that documents the decision itself |
+| | a file, a check | GOVERNED_BY | a file or a check the decision governs |
+| | a check | VERIFIES, GOVERNED_BY | a check on what it governs |
+| | a file | REALIZES, GOVERNED_BY | a file that builds what it governs |
+| | a check | VERIFIES, REALIZES, GOVERNED_BY | a check on such a file |
+| | a file | REALIZES, SATISFIES, GOVERNED_BY | a file that builds a function that delivers a requirement it governs |
+| | a check | VERIFIES, SATISFIES, GOVERNED_BY | a check on such a function |
+| | a check | VERIFIES, REALIZES, SATISFIES, GOVERNED_BY | a check on such a file |
+| an interface | a file | DOCUMENTS | a file that documents the interface itself |
+| | a file | SPECIFIES | a file that specifies the interface itself |
+| | a file | REALIZES | a file that builds the interface |
+| | a check | VERIFIES | a check drawn straight to the interface |
+| | a check | VERIFIES, REALIZES | a check on such a file |
+| | a file | REALIZES, then PROVIDES or CONSUMES | a file that builds a part at either end |
+| | a check | VERIFIES, then PROVIDES or CONSUMES | a check on such a part |
+| | a check | VERIFIES, REALIZES, then PROVIDES or CONSUMES | a check on such a file |
+
+A file is an Artifact record and a check a Verification record; a check that reads `superseded` is no item, since
+a broader check replaced it and it will not run again.
+
+**The standing of a source.** A decision is a source only while it reads `accepted`: a proposal, a decision set
+aside, a contested one, a superseded one and a rejected one bind nothing behind them. A requirement is a source at
+every standing but `dropped`: proposed, accepted, deferred and met. A met requirement whose words change is the
+case the increment is for, and a proposed one with files behind it is rare and errs towards saying so. An
+interface holds no standing and is always a source.
+
+**Read by link type, not by record type.** reflow2's schema lets a SATISFIES link and a GOVERNED_BY link leave and
+enter any record type, and a CONSUMES link leave any. So a row names link types, and whatever record stands
+between two steps is crossed: a part that satisfies a requirement is crossed as a function is. A record a row
+ends at is an item only when a record of the row's item type holds that id, which is how a governed requirement
+is told from a governed file with no read of its type.
+
+**A file that describes a source stands behind it** (the owner's choice of 2026-12-17). A document or a
+specification drawn straight to a source says in its own words what the source says, so when the source's words
+change it reads unanswered until its checksum is accepted again. The row is the one direct hop: DOCUMENTS into
+each kind of source, and SPECIFIES into an interface, the one kind of source reflow2's schema lets that link
+enter. A test reads the schema for this, so a schema that came to let SPECIFIES enter a requirement would fail it
+until the row is written.
+
+**What a decision governs is followed as a requirement is.** Behind a governed requirement stand the rows of a
+requirement that build and check, each with the step to the decision after it, and a test holds that every one is
+there. A governed function is reached by the same rows one step shorter, and a governed file or check is itself
+the item. The parts at the ends of a governed interface are not followed, and neither is a file that documents a
+governed requirement: from the decision that is a second hop.
+
+**Three writers draw GOVERNED_BY to a decision**: `governed_by`, a requirement handed over as derived from a
+decision, and an acknowledgement, which draws it from each record a finding is about to the accepted decision
+that acknowledges the finding. An acknowledging decision must never be a source, or the answer step 2 records in
+words would itself leave its item unanswered. `checks` tells one by its id, with the test it already has, before
+it reads anything; the table does not say it, because an id's form is no record type, link type or value.
+
+**Considered, and not rows, because they are not direct.** The thread holds what builds a source, what checks
+it, and what describes it directly. Four other hops put a file beside something on the thread and are left out:
+
+- a file that DOCUMENTS or SPECIFIES a record on the path, a function, a part or a governed record: it describes
+  that record, and stands behind the source at one remove;
+- IMPLEMENTS, the file a check is written in: the check is the item and answers by its run;
+- PRODUCES, a file a check's run leaves, the one link here that is stored from the check to the file: it is an
+  output of the check, not something that answers;
+- ALLOCATED_TO, the functions given to a part: the thread goes from an interface to the parts at its ends and to
+  what builds and checks those parts, and following every function of both parts would put most of a design
+  behind each interface.
+
+The table is data, so a hop that comes to count is one entry more.
+
+**Its tests**, beside the table: every name in it is in the schema; each value named is one the type's property
+allows; a source told apart by a value has that property indexed, since the whole-design reading finds it
+through the index; every row can be drawn, its item's type leaving its first link, each link leading to the next
+through some record type, and its last link entering the source's type; no row is written twice; the sources
+are the three the increment names and only a file and a check answer; a file that describes a source is behind
+it by the direct hop only, in each kind the schema allows; and what a decision governs is followed as a
+requirement is.
 
 ### A question and its answer (`ask_question`, `answer_question`)
 
@@ -766,6 +867,10 @@ in-memory store. Its own tests:
   time; a run recorded as `passing` or `failing` marks the check, the same values again move the time with an
   empty list of changes, and `planned`, `blocked` and a revise with no status mark nothing; a check a real run
   passed or failed is marked on every pass, and one it skipped or was blocked on is not (section 3);
+- the direct thread (2026-12-17, three tests beside the table): everything it names is in the schema and every
+  row can be drawn; a file that describes a source is behind it by the direct hop only; and each row that builds
+  or checks behind a requirement is a row behind a decision with the step to the decision after it (section 3,
+  "The direct thread");
 - the sources of `kinds` name no file, session, connection or gateway (read from the crate).
 
 ## 9. Changes this asks of interface documents

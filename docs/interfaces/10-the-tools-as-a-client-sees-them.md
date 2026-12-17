@@ -544,8 +544,10 @@ beside each record, when its words last changed and when it last answered
 know. Without the argument every export is reflow2's, so the file handed to reflow2 never holds the names. It is
 a row of the table "The additions", an argument and no reply field, and it is set out at the end of this section,
 under "`export_graph`: the argument `words_and_answer_stamps`". The refusal of a write that sets a property under
-either name is a row of section 8. What reads the times, to say what a change left owed, comes with the second
-part of that step.
+either name is a row of section 8. What reads the times is `checks`' reading of what stands unanswered behind a
+source ([interface 6](06-a-check.md), section 3), built with the second part of that step. No tool asks for it
+yet and no reply holds it: a write's reply says it with step 3 of the increment, and the gap list and the loop's
+reading with step 4.
 
 ### How an addition is held
 
