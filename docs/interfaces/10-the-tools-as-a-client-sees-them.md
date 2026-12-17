@@ -74,6 +74,10 @@ The reply of one tool that reads holds a field flo2-core adds: `propagate_from`'
 names the open increments the change's radius reaches (section 11; designed 2026-12-16, built with the fifth step
 of the same increment).
 
+A second tool that reads holds one: `what_next`'s `current_increment`, which names the current increment and lists
+what is scheduled for it and not yet delivered, in the order the steps' needs give (section 11; built 2026-12-16
+with the sixth step of the same increment).
+
 A refusal comes in one of two shapes, as in reflow2, and a client can tell them apart:
 
 | Shape | When | What it carries |
@@ -249,6 +253,7 @@ Section 9 says which the owner has settled so far.
 | `propagate_from` carried on from a design this one has as a part, where nothing here records what requires that part, says to record it with `require_resource` | it says to record it with a `draw_edges` item `require_resource` (built 2026-12-12, build 5) | `require_resource` is run here only as a `draw_edges` item (rule 7) |
 | `propagate_from` asked through a hub's address carries the walk on into the member designs the change reaches | not yet: the walk names them in `continue_in`, as reflow2's does for a call not made through a hub, and carrying it on is `hub`'s, which a later build brings (interface 8) | the walk of this design and the carrying between designs are different modules |
 | `propagate_from`'s reply says what a change reaches as records: the counts by distance, the records one link out, the risk and boundary crossings, the interfaces reached, the designs the change goes on into and what is to be redone. Nothing in it says which increments the change reaches: an increment shows only as one record among the others, when the walk reached its own record and the reply lists that row | its reply also holds `increments_reached`: every open increment the radius reaches, each with its id and its name, and how many records of the radius the field was made from. It is made from the whole walk, whatever the reply shows of it, and it is outside the size the reply is held to. It is there, with an empty list, when the radius reaches none, and absent on a design with no open increment, where the reply is reflow2's byte for byte. Nothing is stored for it, and nothing reflow2 answers is changed: an addition, set out whole in section 11 (designed 2026-12-16, built with step 5 of the increment "increments have teeth") | the owner's accepted requirement that the blast radius of a change names the open increments it reaches (rule 8) |
+| `what_next` ranks the open decisions in four bands and says nothing of an increment. What is scheduled shows only as two more points in the score of a decision that governs a scheduled record | its reply also holds `current_increment`: the current increment, by its id and its name; how many items are scheduled for it and how many of them are delivered; and the ones not yet delivered, in the order their needs give, the first `limit` of them. The current increment is the one the session said, while it is open, and otherwise the first in the line that has unfinished work: the one reading a write's `increment` is made from. The field is the first member of the reply as the program writes it. With open increments and none current it says so in one sentence; a session whose increment is no longer open is told so in `no_longer`, the sentence a write says; on a design with no open increment it is absent, and the reply is reflow2's byte for byte, unless the session holds such an increment. The four bands, their order and every other field are reflow2's, and nothing is stored for it: an addition, set out whole in section 11 (2026-12-16, with step 6 of the increment "increments have teeth") | the owner's accepted requirement that `what_next` ranks first what is scheduled for the increment being worked on, so asking what is next answers inside the plan (rule 8) |
 | The note on the near-match check a generic write does not run ends by pointing to `relation_candidates` | the sentence is left out (built 2026-12-11) | `relation_candidates` is not kept, and no kept tool ranks the records one may duplicate (rule 7) |
 | `search_design` with `tracked_designs`, where reflow2 serves many designs, says the server holds many designs and that `not_searched` names the pinned designs; on a person's own machine reflow2 searches the pins' exports | the note says the server does not read the export file a pin names, that the search covered this design only, and to search the pinned designs through a hub's address. It names `not_searched` again once build 7 of 8 serves it (decided 2026-12-07) | no way of running reads a pin's export (interface 8, section 8), and a reply names nothing it does not hold |
 | The text index is rebuilt only at open, and `search_design`'s reply says nothing of it | an index rebuilt for an answer is reported beside it as `index_rebuilt`: one sentence for each rebuild, with why, present only on that answer (decided 2026-12-07) | the index is checked, and rebuilt if it cannot be trusted, during a call ([detailed design 5](../detailed-design/05-search.md), choice T7), and a rebuild is reported beside the answer (its section 5) |
@@ -375,13 +380,21 @@ step, the first step of the project to add an argument reflow2 does not take:
   requirement that each kept tool keeps its name, arguments and behaviour." It is named in section 8 and set out
   in section 11, "`propagate_from`: the reply field `increments_reached`", with the increment's fifth step, built
   on 2026-12-16.
+- **Asking what is next answers inside the plan.** "what_next, and where-am-i, rank first what is scheduled for the
+  increment being worked on (or, with none named, the first open increment in the owner's line that has unfinished
+  work), so asking what is next answers inside the plan. A named difference in what_next from reflow2 0.105.0." The
+  statement was revised on 2026-12-16 to the line the owner chose that day. It is named in section 8 and set out in
+  section 11, "`what_next`: the reply field `current_increment`", with the increment's sixth step, built on
+  2026-12-16. where-am-i is a skill: the sentences of its text that read the field back, the plan first and the
+  decisions after, are written in [the skill text changes](../skill-text-changes.md) with the same step, and are
+  served with the skill texts (build 6 of 8).
 
 Not decided: nothing on this interface's own list as it stood. The point interface 7 held about that memory was
 decided on 2026-12-03 (interface 7, section 8). Section 11 lists the choices made in designing `plan_epoch`'s
 `steps`, each open to the owner's objection: the first of them is that a step is given by the id of a record
 that is already there, where the requirement also allows a record given whole. It ends with the choices made in
-designing the current increment for step 3, a recorded change for step 4 and what a change's radius reaches for
-step 5, open in the same way.
+designing the current increment for step 3, a recorded change for step 4, what a change's radius reaches for
+step 5 and what is next in the current increment for step 6, open in the same way.
 
 ## 10. What a check of this interface would show
 
@@ -420,6 +433,14 @@ For step 4.
   increments' own records and the records at the last depth, names exactly the increments the one reading of
   what touches an increment names when it is asked of every record of the radius (section 11; built 2026-12-16,
   with the fifth step of the same increment).
+- On a design with an open increment, every reply of `what_next` holds `current_increment`, first in the reply as
+  written, and the reply with that one field taken off is the reply reflow2 gives, at every `limit`. The increment
+  it names is the one a write's `increment` names in the same session on the same design. Its items are the ones
+  `arrival_delta` reads outstanding for that increment, none is listed before an item it needs, and `scheduled` is
+  `delivered`, `withdrawn`, `shown` and `not_shown` added up. A session whose increment is no longer open is told so
+  in `no_longer`, on every read until its next write, in the sentence that write says. On a design with no open
+  increment no reply holds the field, except the reply to such a session, which holds `no_longer` and `none_because`
+  and nothing else (section 11; built 2026-12-16, with the sixth step of the same increment).
 
 ## 11. What flo2-core adds to reflow2 0.105.0's tools
 
@@ -443,6 +464,12 @@ Designed on 2026-12-16, with the fifth step of the same increment, and built wit
 to a tool that reads. The reply of `propagate_from` also names the open increments the change's radius reaches, in
 one field, `increments_reached`. It is a row of the table "The additions", held as `plan_epoch`'s `plan` is,
 and it is set out under "`propagate_from`: the reply field `increments_reached`".
+
+Built on 2026-12-16, with the sixth step of the same increment: the second addition to a tool that reads. The reply
+of `what_next` holds, before its ranked decisions, the current increment and what is scheduled for it and not yet
+delivered, in one field, `current_increment`. It is a row of the table "The additions", held as `increments_reached`
+is, and it is set out under "`what_next`: the reply field `current_increment`". It is the first read that is handed
+what the session said it is working on.
 
 ### How an addition is held
 
@@ -476,6 +503,7 @@ over its input and output, and the one comparison script that starts the program
 |---|---|---|---|---|
 | `plan_epoch` | `steps` | `plan` | the increment's steps are given as records of the design, each is scheduled for the increment in the same call, the needs between them are drawn, and the reply says what the increment holds and its longest chain of needs | 2026-12-16, increment "increments have teeth", step 2 |
 | `propagate_from` | none | `increments_reached` | the reply names every open increment the change's radius reaches, each with its id and its name, and says how many records of the radius the field was made from: the whole walk, whatever the reply shows of it | 2026-12-16, increment "increments have teeth", step 5 |
+| `what_next` | none | `current_increment` | the reply names the current increment, says how many items are scheduled for it and how many of them are delivered, and lists the ones not yet delivered in the order their needs give, the first `limit` of them. With open increments and none current it says so in one sentence, and a session whose increment is no longer open is told so | 2026-12-16, increment "increments have teeth", step 6 |
 
 ### The additions on every write
 
@@ -1210,9 +1238,9 @@ size `budget_chars` holds the reply to, so the rest of the reply, rows withheld 
 without the field: on a design with open increments too, the reply with this one field taken off is
 reflow2's. It is about 65 characters, and about 25 and an id and a name for each increment it names.
 
-**The current increment is not marked.** Which increment is current is the session's or is worked out for a
-write (above), and a read holds no word of the session. The field says what the change reaches, and every
-increment in it is named the same way.
+**The current increment is not marked.** The field says what the change reaches, and every increment in it is named
+the same way. Which increment is current is said on a write's reply (above) and, since the increment's sixth step,
+on `what_next`'s (below).
 
 **A change event in the radius is read as any record is.** The reading of a write follows a change event to
 the records it is drawn CHANGED to. Here it does not: the walk does not cross CHANGED, so what an event
@@ -1378,6 +1406,307 @@ On the design as `plan_epoch`'s example found it, before any increment was plann
 requirement, and no epoch), the first call is answered as reflow2 answers it, and the reply holds no
 `increments_reached`.
 
+### `what_next`: the reply field `current_increment`
+
+Built on 2026-12-16, with the sixth step of the increment "increments have teeth", on the owner's requirement
+(section 9): `what_next` ranks first what is scheduled for the increment being worked on, so asking what is next
+answers inside the plan. It is one object on the reply of `what_next`, a tool that reads. No argument is added,
+nothing is stored, nothing reads git, and the ranking reflow2 gives is unchanged.
+
+**What reflow2's reply holds**, since the field is put beside it:
+
+- **The reply is reflow2's nine fields**: `marked`, `ranked`, `unexplored`, `open_total`, `not_shown`,
+  `unranked_pool`, `rotation`, `note` and `shaping`. They are about open decisions, in four bands, and none names an
+  increment. What is scheduled shows in one place: two more points in the score of a decision that governs a
+  scheduled record.
+- **Its one argument is `limit`**, 4 unless asked: how many of `ranked` and how many of `shaping` are given.
+  `marked` is given whole and `unexplored` is one decision. `not_shown` counts the open decisions the answer leaves
+  out. The tool takes no `budget_chars` and its reply is not held to a size, as reflow2's is not.
+- **It refuses nothing of its own.** A call that passes the argument check is answered, or fails on a read that
+  failed.
+- **The reply is one JSON object, and the program writes an object's members in the order of their names.** A reply
+  is kept as a map ordered by name from the handler on, so the order the code declares reflow2's fields in does not
+  reach a client: `marked` is written first and `unranked_pool` last. The replies captured from reflow2 are in the
+  same order.
+
+**Which increment.** The current increment, by the one reading of it: the reading a write's `increment` is made from
+("The current increment", above), and no second one.
+
+1. **What the session said** with `working_on` on an earlier write, while that increment still reads `planned`: `by`
+   is `session`. It is taken as said, whatever it holds.
+2. **Otherwise the first open increment in the owner's line that has unfinished work**: `by` is `worked_out`. The
+   line is PRECEDES, then `sequence`, then the order of making.
+3. **No increment**, when no open one has unfinished work: the field holds `none_because`, and nothing else but
+   `no_longer` when that is said (below).
+
+**What the session said reaches this read.** `what_next` takes no `working_on`: a session names its increment on a
+write, as before, and what it names holds for the session. So that a session which named one is answered inside the
+same increment by its writes and by `what_next`, the call path hands every handler, with the caller's other facts,
+the increment the session holds for this design, when it holds one ([interface 7](07-a-tool.md), section 3;
+[interface 9](09-a-session.md), section 2). It is handed as it stands when the call arrives, and the read changes
+none of it:
+
+- an increment the session said that has since been closed, has arrived or is gone is not current. The read works
+  the increment out, says `by: worked_out`, and says what became of the one that was said, in `no_longer`: the
+  sentence a write's `increment` says there, made by the same function. A read lets go of nothing, so it is said on
+  every read until the session's next write, whose reply says it once more and lets it go;
+- no count is moved and nothing is asked on a read;
+- a session of one call, such as a call made from the shell with `--call`, has said nothing, and is answered with
+  the increment the design works out.
+
+**What is scheduled for it and not yet delivered.** Every item scheduled for the current increment now is read by
+`checks`' one reading of delivery, the reading `close_increment` asks an answer for and `arrival_delta` calls
+`outstanding`. An item is a record a SCHEDULED_FOR link runs from to the increment; a link from an id no record
+holds is passed over, as everywhere. The five types a schedule link may leave from read so:
+
+| The item | It reads delivered when | Otherwise |
+|---|---|---|
+| a Requirement | a capability satisfies it that a passing check verifies and that is built; or it was split into requirements and each of those reads delivered | unfinished |
+| a Capability | a passing check verifies it, or a part it is allocated to; and it is built: a file realizes it or such a part, or its `delivery` reads `model` | unfinished |
+| a Question | its `status` reads `answered` | withdrawn, when its `status` reads `withdrawn`: it is owed nothing and is counted apart. Unfinished otherwise |
+| a Verification, a Decision | never: the reading of delivery reads neither as delivered, whatever its `status` | unfinished for as long as it is scheduled for the increment |
+
+Nothing here works delivery out a second time, and one reading of the increment serves both questions: the reading
+that finds the current increment has unfinished work is the reading the list is made from
+([detailed design 7](../detailed-design/07-checks.md), "What is next in the current increment").
+
+| In `current_increment` | What it holds |
+|---|---|
+| `epoch_id` | the current increment's id |
+| `name` | its name, cut to 76 characters as `increment` cuts it; `name_cut`, true, is beside it only when it was cut |
+| `by` | `worked_out` when the design worked it out; `session` when the session said it with `working_on` on an earlier write |
+| `scheduled` | how many items are scheduled for the increment now |
+| `delivered` | how many of them read delivered |
+| `withdrawn` | how many of them are questions that were withdrawn |
+| `shown` | how many items `items` holds |
+| `not_shown` | how many unfinished items `items` does not hold. `scheduled` is always `delivered`, `withdrawn`, `shown` and `not_shown` added up |
+| `items` | the unfinished items, the first `limit` of them in the order below: each an object with `item_id`, `item_type` and `name`. The name is the record's `name`; a Question holds none, and its `question` is given in its place. A record that holds neither, or holds it blank, is listed with no `name` member: an item is never given an empty name. Either is cut to 76 characters as an increment's name is, with `name_cut`, true, beside it only when it was cut. Empty when nothing is unfinished, and when `limit` is 0 |
+| `needs_in_a_circle` | present only when the needs among the unfinished items run in a circle: the sentence below |
+| `no_longer` | present only when the session holds an increment that is no longer open: one sentence saying what it reads now, the sentence a write's `increment` says in its `no_longer` ("The current increment", above). It is beside the increment worked out, or beside `none_because` |
+| `none_because` | present only when no increment is current: the sentence a write's `increment` says there. The field then holds nothing else but `no_longer`, when that is said |
+
+An item's members are named as a step of `plan_epoch` is (`item_id`, `item_type`), so scheduling keeps one
+vocabulary. What an item is called is read from the two properties the schema names the five schedulable types by:
+`name`, which a Requirement, a Capability, a Verification and a Decision must hold, and `question`, which a Question
+must hold in its place. An ordinary write of a record without it is refused by the schema, so an item with no `name`
+member is a record an import brought and kept with that fault, or one that holds it blank, which the schema does not
+refuse. It is listed by its id and its type.
+
+**The order the needs give.** A need is the link `plan_epoch` draws for a step's `needs`: a DEPENDS_ON link from an
+item to the item it needs first, whichever tool drew it. For the order it counts when both its ends are unfinished
+items of the current increment. A need of an item that is delivered or withdrawn is met, and orders nothing. A
+DEPENDS_ON link to a record that is not scheduled for the increment orders nothing today: the order is made from the
+needs among the increment's own unfinished items, and what such a record needs in turn is not read.
+
+The unfinished items are placed one at a time: each time, among those not yet placed whose every need is placed, the
+one whose id comes first. So, a circle apart (below), no item is listed before an item it needs, the first item
+listed needs nothing that is unfinished, and the same design always gives the same list. With no need among them the
+items are in order of id. It is the rule the line of increments is placed by, said of items.
+
+A circle of needs is not refused. Once no item is free, what is left is the circle and what waits on it: those are
+listed in order of id, after the items the needs do order, and `needs_in_a_circle` says so. `plan_epoch` refuses a
+circle its own call would close, so this is met only when the links were drawn another way. The sentence, the whole
+value of its field, with every hop of one circle named from its least id:
+
+```text
+The needs among the unfinished items of '{epoch}' run in a circle ('{a}' needs '{b}', '{b}' needs '{a}'), so they give no order for those items or for what waits on them: they are listed in order of id, after the items the needs do order. Take one of those DEPENDS_ON links off with delete_edge.
+```
+
+The order `plan_epoch` was given the steps in is not kept in the design: a schedule link holds its modality and
+nothing of its place. So it cannot break a tie, and the id does.
+
+**How it is bounded.**
+
+- **The list follows `limit`**, the tool's one argument about size: `items` holds the first `limit` unfinished
+  items, 4 unless asked, as `ranked` and `shaping` hold `limit` of theirs. With `limit` 0 it holds none.
+- **The counts are whole whatever `limit` is**, so a cut list is never read as the whole: `not_shown` says how many
+  unfinished items are left out, as the reply's own `not_shown` does for the open decisions. `arrival_delta` asked
+  of the increment lists every one.
+- **`budget_chars` has no part in it.** The tool takes none, so there is no size for the field to be inside or
+  outside of. The field is about 120 characters and the increment's id and name, and about 50 and an id and a name
+  for each item shown.
+- **What is read does not follow `limit`.** The counts need every scheduled item read, so the reading grows with
+  what is scheduled for the open increments up to and including the current one in the line, as the reading after
+  every write does, and never with the size of the design. Only the names are read for the shown items alone.
+
+**Where it is put.** At the top level of the reply, beside reflow2's nine fields, which are not touched: no band, no
+count and not a word of `note` changes, and the reply with this one field taken off is reflow2's. Its name is chosen
+to come before theirs in the order of names, so it is the first member of the reply as the program writes it, before
+`marked` and `ranked`. That is what "before its ranked decisions" can honestly mean: the order of an object's
+members says nothing in JSON, a client may show them in any order, and nothing depends on the place. A test holds
+that the field is first in the text of the reply.
+
+**When it is there.** On every reply of `what_next`, on a design that holds an open increment: a DesignEpoch whose
+`status` reads `planned`. On a design that holds none it is absent, with the one exception a write's `increment` has
+there too: a session that holds an increment which is no longer open is told so, in `no_longer` beside
+`none_because`.
+
+| The design, and the session | The field |
+|---|---|
+| the design holds no DesignEpoch, or none that reads `planned`, and the session holds no increment | absent: the reply is reflow2's byte for byte |
+| the design holds no open increment, and the session holds one it said that has since been closed, has arrived or is gone | present, with `no_longer` and `none_because`, which says that the design holds no open increment, and nothing else. The rest of the reply is reflow2's byte for byte. It is said on every read until the session's next write |
+| the session said nothing, and an open increment has unfinished work | the first such increment in the line, `by: worked_out`, with its counts and its items |
+| the session said an increment that is still open | that increment, `by: session`, whatever it holds. With nothing scheduled for it `scheduled` is 0; with every item delivered `items` is empty and `delivered` says why |
+| the session said an increment that has since been closed, has arrived or is gone, and another is open | the increment worked out, `by: worked_out`, or `none_because` when none has unfinished work; and `no_longer` says what became of the one that was said, on every read until the session's next write |
+| open increments are there and none has unfinished work, and the session holds no increment | present, with `none_because` alone |
+| `limit` is 0 | present, the counts whole, `items` empty and `shown` 0 |
+| the current increment's unfinished items are more than `limit` | the first `limit` in the order of needs; `not_shown` counts the rest |
+| the needs among the unfinished items run in a circle | every unfinished item is still listed or counted, and `needs_in_a_circle` says which circle |
+| a call the argument check refuses (a `limit` that is not a whole number) | none: the refusal is reflow2's, word for word |
+
+**Present, and saying so, when no increment is current.** Absent says one thing: the design holds no open increment,
+and there is nothing to say of what the session said; the reply is then reflow2's. A design whose open increments
+hold nothing unfinished is another case, and it is what a caller asking what is next most needs to be told: the plan
+owes nothing more. So the field is there with the one sentence, as a write's `increment` is on such a design, and
+the sentence is the same one, made by the same function, with `{n}` the number of open increments:
+
+```text
+No increment is current, because none of the {n} open increment(s) holds unfinished work: give one its steps (plan_epoch with `steps`), or say which one this session is on (`working_on`).
+```
+
+On a design with no open increment the field is there only to tell a session that the increment it said is no longer
+open: `no_longer`, and beside it `none_because` in the words a write says on such a design, "No increment is
+current, because this design holds no open increment: plan one with plan_epoch." A session that said nothing, or
+whose increment was let go by a write, is answered there with reflow2's reply and no field.
+
+**It is never a refusal and never a finding.** Nothing is counted against clean, `loop_status` says nothing of it,
+and no write is asked for. A failure of the reading fails the call, as a failed read of the bands does: a read has
+made nothing, and an answer to "what is next" without the increment would read as a design that holds none.
+
+**The skill's part.** The requirement names `what_next` and where-am-i. where-am-i is a skill text: its sentences
+that tell a reader how to read `what_next` back are changed so that it leads with this field, then the decision
+bands as before, tells the reader to pass `no_longer` on, and says what to say when the field holds `none_because`
+or is absent. The four changes are written, before and after, in [the skill text changes](../skill-text-changes.md)
+(section 5, where-am-i; rule 5 of its section 3). `skills` holds the fourteen names today and the texts come with
+build 6 of 8, so the sentences are served with the texts.
+
+**A worked example.** The design is the one the worked example of `plan_epoch` left: `epoch:first-write` is open and
+holds four steps, named "The store opens", "A record is written", "A record is read" and "Nothing is lost", none of
+them delivered. One session makes eight calls. Each entry is a call; for a call of `what_next` it also gives the
+`current_increment` its reply holds, and the rest of each reply is reflow2's.
+
+```json
+[
+  {
+    "tool": "what_next",
+    "arguments": {},
+    "current_increment": {
+      "epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+      "scheduled": 4, "delivered": 0, "withdrawn": 0, "shown": 4, "not_shown": 0,
+      "items": [
+        {"item_id": "cap:store-opens", "item_type": "Capability", "name": "The store opens"},
+        {"item_id": "cap:record-is-written", "item_type": "Capability", "name": "A record is written"},
+        {"item_id": "cap:record-is-read", "item_type": "Capability", "name": "A record is read"},
+        {"item_id": "req:nothing-is-lost", "item_type": "Requirement", "name": "Nothing is lost"}
+      ]
+    }
+  },
+  {
+    "tool": "what_next",
+    "arguments": {"limit": 2},
+    "current_increment": {
+      "epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+      "scheduled": 4, "delivered": 0, "withdrawn": 0, "shown": 2, "not_shown": 2,
+      "items": [
+        {"item_id": "cap:store-opens", "item_type": "Capability", "name": "The store opens"},
+        {"item_id": "cap:record-is-written", "item_type": "Capability", "name": "A record is written"}
+      ]
+    }
+  },
+  {
+    "tool": "link_artifact",
+    "arguments": {"artifact_id": "art:the-store", "target_id": "cap:store-opens", "name": "The store",
+                  "location": "src/store.rs"}
+  },
+  {
+    "tool": "add_verification",
+    "arguments": {"id": "ver:the-store-opens", "name": "The store opens and closes", "status": "passing",
+                  "verifies": [{"target_id": "cap:store-opens", "target_type": "Capability"}]}
+  },
+  {
+    "tool": "what_next",
+    "arguments": {},
+    "current_increment": {
+      "epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+      "scheduled": 4, "delivered": 1, "withdrawn": 0, "shown": 3, "not_shown": 0,
+      "items": [
+        {"item_id": "cap:record-is-written", "item_type": "Capability", "name": "A record is written"},
+        {"item_id": "cap:record-is-read", "item_type": "Capability", "name": "A record is read"},
+        {"item_id": "req:nothing-is-lost", "item_type": "Requirement", "name": "Nothing is lost"}
+      ]
+    }
+  },
+  {
+    "tool": "add_requirement",
+    "arguments": {"id": "req:an-answer-comes-within-a-second", "name": "An answer comes within a second",
+                  "statement": "A read is answered within one second on the largest design."}
+  },
+  {
+    "tool": "plan_epoch",
+    "arguments": {"id": "epoch:second", "name": "Search", "epoch_type": "milestone", "sequence": 40,
+                  "steps": [{"item_id": "req:an-answer-comes-within-a-second"}], "working_on": "epoch:second"}
+  },
+  {
+    "tool": "what_next",
+    "arguments": {"limit": 0},
+    "current_increment": {
+      "epoch_id": "epoch:second", "name": "Search", "by": "session",
+      "scheduled": 1, "delivered": 0, "withdrawn": 0, "shown": 0, "not_shown": 1,
+      "items": []
+    }
+  }
+]
+```
+
+The first call lists all four steps. `cap:store-opens` needs nothing, so it is first. Two items then need nothing
+that is not placed, `cap:record-is-written` and `req:nothing-is-lost`, and the capability's id comes first;
+`cap:record-is-read` needs it, and is free once it is placed, before the requirement by its id. The second call asks
+for two: the same order, cut after two, and `not_shown` says two more are unfinished.
+
+The third and the fourth call register a file that realizes `cap:store-opens` and record a passing check of it, so
+it reads delivered. The fifth call counts it in `delivered` and lists the three that are left; the two that needed
+it now need nothing unfinished.
+
+The sixth and the seventh call plan a second increment with one step, and the seventh says the session is working on
+it. The eighth call is answered inside that increment, because the session said so: worked out, it would be
+`epoch:first-write`, which has the lower `sequence` and unfinished work. Asked with `limit` 0 it shows no item, and
+the counts are whole.
+
+A second session on the same design, which has said nothing, is answered by `what_next` with `epoch:first-write` and
+its three unfinished items, `by: worked_out`: what the first session said is its own.
+
+Had another session then marked `epoch:second` as arrived (`add_epoch` with `status: arrived`), the first session,
+which still holds it, is answered by `what_next` with the increment worked out, and is told what became of the one
+it named:
+
+```json
+"current_increment": {
+  "epoch_id": "epoch:first-write", "name": "A first write and read", "by": "worked_out",
+  "scheduled": 4, "delivered": 1, "withdrawn": 0, "shown": 3, "not_shown": 0,
+  "items": [
+    {"item_id": "cap:record-is-written", "item_type": "Capability", "name": "A record is written"},
+    {"item_id": "cap:record-is-read", "item_type": "Capability", "name": "A record is read"},
+    {"item_id": "req:nothing-is-lost", "item_type": "Requirement", "name": "Nothing is lost"}
+  ],
+  "no_longer": "'epoch:second', which this session said it was working on, reads `arrived` now, so the current increment is worked out again."
+}
+```
+
+It is told so on every `what_next` until its next write, whose `increment` says the same sentence once more and lets
+the increment go; a `what_next` after that write says nothing of it.
+
+On a design whose two open increments hold only delivered steps, a session that has said nothing is answered with
+reflow2's reply and:
+
+```json
+"current_increment": {
+  "none_because": "No increment is current, because none of the 2 open increment(s) holds unfinished work: give one its steps (plan_epoch with `steps`), or say which one this session is on (`working_on`)."
+}
+```
+
+On the design as `plan_epoch`'s example found it, before any increment was planned, `what_next` is answered as
+reflow2 answers it, and the reply holds no `current_increment`.
+
 ### Choices made in designing the current increment, each open to the owner's objection
 
 The requirement and the points settled on 2026-12-16 (section 9) are the owner's. These are the designer's, made
@@ -1478,9 +1807,10 @@ step was built the same day:
     reaches none**, with no sentence. This is a read's answer, the requirement asks for no line, and the
     tool's own lists are given empty when they hold nothing. The line "This change is in no open increment."
     stays `add_change_event`'s.
-26. **Each increment is named by its id and its name, in order of id, and the current one is not marked.**
-    They are named as `change_touches` names them. A read holds no session, and working out the current
-    increment costs the reading of the line and of unfinished work on every call.
+26. **Each increment is named by its id and its name, in order of id, and the current one is not marked.** They are
+    named as `change_touches` names them. Working out the current increment costs the reading of the line and of
+    unfinished work on every call, and this field does not need it: a write's reply names the current increment, and
+    since step 6 `what_next`'s does (choice 39).
 27. **The field is an object, not a bare list**: `count` and `items`, as a reply gives a list, and
     `records_in_radius`, which says in a number that the field was made from the whole walk. A bare list
     could not say that, nor say when the links were not read.
@@ -1520,3 +1850,63 @@ step was built the same day:
     and a radius answered without its increments would read as reaching none.
 35. **The field's name is `increments_reached`**, after the reply's own `interfaces_reached`. The tool's
     description stays reflow2's, as `plan_epoch`'s did (choice 8 of `steps`): the field is named here.
+
+Made on 2026-12-16 in designing the sixth step, what is next in the current increment, and open in the same way:
+
+36. **It is one field on the reply of `what_next`, and no argument.** It is held as `increments_reached` is: a row
+    of the table "The additions" and a row of the list beside the tests. `checks`' ranking of the decisions is not
+    touched, and the field is made by a reading of its own beside it.
+37. **The field's name is `current_increment`, and its name is what puts it first.** The program writes a reply's
+    members in the order of their names, and this name comes before each of reflow2's nine. Nothing reorders
+    reflow2's fields, and `note`, which is reflow2's sentence about the bands, is left as it is and says nothing of
+    the field. A client that shows the members in another order loses the place and nothing else.
+38. **The increment is the one reading's.** With none named it is the first open increment in the owner's line that
+    has unfinished work, as the requirement says and as for a write. A second reading for `what_next` could name one
+    increment here and another on the next write's reply.
+39. **What the session said reaches this read, through the call path, and the read changes none of it.** Step 5
+    handed a read no word of the session (choice 26). Here the requirement begins with "the increment being worked
+    on", and the owner settled that what a session says holds for that session: worked out alone, `what_next` would
+    answer a session that named an increment inside another one, one call after a write's reply named the first. It
+    costs one fact more handed to every handler, read from the connection's memory with no read of the store. The
+    narrower design, the increment worked out and nothing else, changes nothing in the call path; it was weighed and
+    not taken.
+40. **`what_next` takes no `working_on`.** A session names its increment on a write. A client that makes each call
+    on its own connection, and a call from the shell, can therefore name none for `what_next`, and are answered with
+    the increment worked out. Naming one on this read would take one added argument on this one tool, for that call
+    alone; none is added.
+41. **A word of the session that no longer holds is said on the read, as a write says it.** The read works the
+    increment out, says `by: worked_out`, and says what became of the one that was said in `no_longer`, the write's
+    member and the write's sentence, made by one function. A read changes nothing of the session, so it does not let
+    the word go: it is said on every read until the session's next write, which says it once and lets it go. Saying
+    it once on a read would take a read that changes what the session holds.
+42. **With open increments and none current, the field is present and says so**, in the sentence a write's
+    `increment` says. Absent means a design with no open increment and nothing to say of the session's word, as on a
+    write: on such a design a session that holds an increment which is no longer open is answered with `no_longer`
+    and `none_because`, and every other reply is reflow2's.
+43. **Unfinished is the one reading of delivery, as it stands today.** A withdrawn question is owed nothing and is
+    counted apart in `withdrawn`. The reading reads no Verification and no Decision as delivered, so one that is
+    scheduled is listed for as long as it is scheduled. This step reads delivery and does not change it.
+44. **The order is the needs among the unfinished items, and the id where they do not say.** A need of a delivered
+    item is met and orders nothing. Two other tie-breaks were weighed and not taken: `required` before `expected`,
+    which would be a ranking the plan does not ask for; and the order the steps were given in, which the design does
+    not keep.
+45. **A circle of needs is listed, not refused**: by id, after what the needs do order, with one sentence that names
+    the circle and the tool that takes a link off.
+46. **An item is its id, its type and its name, and nothing more.** Its modality, and for each item the unfinished
+    items it waits on, were weighed and left out: the first is on the schedule link and costs nothing more to read,
+    the second makes the order legible, and either is one member more on each item. `arrival_delta` gives the
+    modality and the outcome of every item.
+47. **The list follows `limit`, and the counts are whole.** It is the tool's one argument about size, and each of
+    its lists is already cut by it. A number of its own, or the whole list whatever `limit` says, are there to
+    choose; the whole list would let one large increment make a short answer long.
+48. **The reading has no limit of its own.** It reads what is scheduled for the open increments up to and including
+    the current one, as the reading after every write does, and the current one whole where a write stops at its
+    first unfinished item. Step 5's limit of 10,000 was on a reading that grows with a walk; this one grows with a
+    plan.
+49. **A failure of the reading fails the call**, as for `increments_reached` (choice 34).
+50. **The tool's description, and `limit`'s, stay reflow2's**, as `propagate_from`'s did (choice 35): the field is
+    named here. `limit`'s words speak of the ranked band alone, as they do today while the handler also cuts
+    `shaping` by it.
+51. **where-am-i's sentences are written with this step, and served with the skill texts.** They are four changes to
+    its text, in [the skill text changes](../skill-text-changes.md): its entry for `what_next`, its step on what is
+    next, its closing step and its caution about the ranking. Their wording is open in the same way.

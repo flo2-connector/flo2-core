@@ -445,6 +445,167 @@ or the walk ended before its depth; that more than 10,000 records at the last de
 answer says how many; that a read that fails fails the reading; and that the answer is `touched`'s over the
 whole radius, on the generated designs.
 
+### What is next in the current increment
+
+Built on 2026-12-16, with the sixth step of the increment "increments have teeth". A fourth reading beside the three
+above, asked by `what_next`'s handler beside the bands, for the field `current_increment` of its reply
+([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`what_next`: the reply field
+`current_increment`"). Like them it is no report and no check: it runs no check, takes no kept results, and writes
+nothing. reflow2 0.105.0 has none of it.
+
+`what_next`'s own function, its arguments and `WhatNext` are as they were. The bands are reflow2's reply; the
+comparison on real designs asks that function and sets its answer beside reflow2's whole (`tools/compare-next.py`);
+and a field put into `WhatNext` would be written out with reflow2's reply.
+
+**What the inputs hold**, read from the code on 2026-12-16 before this was built, since the reading is made from
+them.
+
+- `what_next` (`reports/what_next.rs`) reads every Decision and every Requirement, and the links of the open and the
+  accepted decisions. It answers `WhatNext`, nine fields declared in reflow2's order, of which `limit` cuts `ranked`
+  and `shaping`. Nothing in it reads an increment: a SCHEDULED_FOR link is read only to add two points to a
+  decision's score.
+- `current` (`reports/increment.rs`) finds the open increments by one ask of the index, takes what was said when it
+  is among them, and otherwise goes down the line asking `any_unfinished` of each increment, which stops at an
+  increment's first unfinished item. It answers which increment is current, and nothing of what it read of it.
+- `unfinished_items` (`reports/arrival.rs`) reads one increment's plan whole, each item by `scheduled_item`, and
+  answers the unfinished items, each as its type, its id and its claim's modality, with how many are delivered and
+  how many are withdrawn questions. An item of the plan as it stands is still pointed at the increment, so of
+  `arrival_delta`'s outcomes only three can arise: delivered, discontinued for a withdrawn question, and
+  outstanding.
+- A test of `reports/increment.rs` holds that `any_unfinished` answers what the whole list says: true exactly when
+  `unfinished_items` lists an item.
+- Delivery has a case for three of the five types a schedule link may leave from (`item_is_delivered`): a
+  Requirement, a Capability and a Question. A Verification and a Decision are read as not delivered, whatever their
+  status.
+- The needs among a set of items are read in `kinds`, by the function the critical path of `plan_epoch`'s reply is
+  made from (`epoch/plan.rs`, `needs_among`): each item's DEPENDS_ON links out that end at another item of the set.
+  The same file finds a circle among them and names it from its least id.
+- The order `plan_epoch` was given the steps in is stored nowhere: a schedule link holds its modality and, when
+  given, when it was recorded.
+- `live_plan` looks each scheduled item up by its id, to learn its type and to pass over a link from an id no record
+  holds, and hands the record on to nobody. A name is therefore a read of its own.
+
+**The reading.** One function, in `reports/increment.rs` beside `current`:
+
+```text
+checks::reports::increment::next_in_current(view: &dyn Reader, held: Option<&str>, show: usize) -> Result<Option<NextInCurrent>, ChecksError>
+```
+
+`held` is the increment the session holds for this design, if it holds one; a read sends none of its own. `show` is
+how many unfinished items are named, the handler's `limit`. It answers nothing on a design with no open increment
+when the session holds nothing. When the session holds an id, which on such a design is no longer an open increment,
+it answers there too: `NextInCurrent` then holds the `Current` with no increment open, none current, and what the id
+reads now (`held_not_open`), and nothing scheduled, so that the read can say what a write says there. Otherwise
+`NextInCurrent` holds the `Current` that `current` answers for the same view and the same held id, and, when an
+increment is current, what is scheduled for it (`Scheduled`): how many items are delivered, how many are withdrawn
+questions and how many are unfinished; the first `show` unfinished items in the order of their needs (`NextItem`),
+each with its id, its type, what it is called as it is shown, when it holds that, and whether it was cut; and the
+circle, when the needs run in one.
+
+1. **Which increment is current is worked out in one place, which `current` shares.** `current` and this reading go
+   through one private function (`decided`) for everything that decides it: the open increments, what was said and
+   whether it is still open, and the line. They differ in one thing, which each hands in: how an increment of the
+   line is asked for its unfinished work. `current` asks `any_unfinished`, which stops at the first unfinished item,
+   since a write needs only whether there is one. This reading asks `unfinished_items`, whole, and the function
+   hands back what it answered for the increment that turns out current. So there is no second reading of "current",
+   and a test holds, on 300 designs made from numbers and every id a session may hold on each, that the two
+   functions answer the same `Current`.
+2. **No increment's work is read twice.** An increment before the current one in the line holds nothing unfinished,
+   so either function reads it whole. The current one is read whole, once, and that reading is the counts and the
+   list. When the session's increment is current the line is not read, and `unfinished_items` is asked of that
+   increment once. Asking `current` and then `unfinished_items` would read the current increment's items up to its
+   first unfinished one a second time.
+3. **The counts** are that reading's: `delivered` and `withdrawn` as it counts them, and the unfinished as it lists
+   them. A test holds, on designs made from numbers, that the unfinished items are exactly the ones `arrival_delta`
+   reads `outstanding` for the same increment, and that the three counts are its delivered, its discontinued and its
+   outstanding.
+4. **The order is asked of `kinds`**, handed the ids of the unfinished items (`kinds::epoch::plan::order_of_needs`):
+   the ids in the order their needs give, each placed once every item it needs among them is placed, the least id
+   first among those free; and, when no item is free, the rest in order of id, with one circle among them
+   ([interface 13](../interfaces/13-what-a-kind-offers.md), section 2). `kinds` reads the needs by the function the
+   critical path reads them by, so a need is read in one place. Only the unfinished items are handed over: a need of
+   a delivered item is met, and its links are not asked.
+5. **The names** are read last, for the first `show` items of the order and no other: the record's `name`, or a
+   Question's `question`, cut by the one function that cuts an increment's name. Those are the two properties the
+   schema names the five schedulable types by: `name` is required of a Requirement, a Capability, a Verification and
+   a Decision, and `question` of a Question, which has no `name`. The store refuses an ordinary write of such a
+   record without it and refuses its being unset; an import that keeps what the schema faults can bring one without
+   it, and a blank value is not refused. A record that holds neither, or holds it blank, is given no name
+   (`NextItem`'s `name` is then nothing), and the handler leaves the member out: an item is never named by an empty
+   string. `checks` has a function that answers what a record is called for a finding's words, its `name` or else
+   its id (`gaps::common::name_of`); it is not used here, since it does not know a Question's `question` and would
+   give every Question its id, which the item already holds as `item_id`.
+
+**What it reads.** With k open increments, and u unfinished items in the current one:
+
+| When | What is read |
+|---|---|
+| Always | one ask of the index: the DesignEpoch records whose `status` reads `planned` |
+| k is 0, and the session holds nothing | nothing more. The reply holds no field: one ask that finds nothing is the whole cost on a design with no open increment |
+| k is 0, and the session holds an id | one record by that id, the row below, and nothing more: the reading answers what it reads now, for the field's `no_longer` |
+| The session holds an id that is not among the k | one record by that id, as `current` reads it, to say what it reads now. The answer is handed on in `Current`, and the handler says it in `no_longer`, as a write does |
+| The session's increment is among the k | no line. That increment's plan, as two rows below |
+| Otherwise, with k above 1 | the line, as after a write: the time each of the k was made, and one ask for the PRECEDES links out of each epoch a chain of them reaches |
+| For each increment in the line, up to and including the current one | one ask for the schedule links into it; one lookup of each scheduled item by its id; the reading of delivery for each item; and, for each item not delivered, one ask for its SCHEDULED_FOR links out |
+| For the current increment | one ask for the DEPENDS_ON links out of each of its u unfinished items; and one record for each item shown, at most `show` |
+
+It is what the reading after a write reads on the same design (above), with the current increment read whole where a
+write stops at its first unfinished item, the last row more, and nothing of what a write touched. So it grows with
+the open increments and with what is scheduled for those up to the current one, and not with the size of the design.
+Of `show` it follows only the names. A test holds the asks kind by kind on a design of three open increments, and
+that showing two items reads two records more and nothing else.
+
+**What it costs**, measured on 2026-12-17 on the test machine, before the step on a copy of the commit it started
+from and after it.
+
+What it reads: `host` counts what `what_next` reads on a design of 1,000 records and on one of 10,000, and holds it
+as a report that reads the whole design, at most eleven times as much on the larger (`reads_do_not_grow.rs`). When
+`what_next` is asked there the design holds an increment planned with four steps. The reading adds 59 stored items,
+the same number at both sizes:
+
+| `what_next` reads | At 1,000 records | At 10,000 records |
+|---|---:|---:|
+| before the step | 1,022 | 10,022 |
+| after it | 1,081 | 10,081 |
+
+What it costs in time: the timing run (`crates/host/tests/tool_timing.rs`), a release build, on the made-up design
+of the everyday size, 9,636 records and 84,261 links. For this step the design's first open increment was given
+twelve requirements no capability satisfies, six of them each needing the one before, beside the one item it held,
+so that the reading does all of its work: 13 items scheduled, none delivered, 4 named and 9 counted as not shown.
+The design is the same before and after. Three runs each:
+
+| `what_next` | The reply | Run 1 | Run 2 | Run 3 |
+|---|---|---:|---:|---:|
+| before the step | 2,462 bytes, no `current_increment` | 0.016 s | 0.016 s | 0.016 s |
+| after it | 2,961 bytes, with the field | 0.018 s | 0.018 s | 0.017 s |
+
+So the reading costs about two thousandths of a second there. `what_next` has no time limit of its own
+([checks.md](../checks.md), section 5). The two timed writes, which read the current increment after their commit,
+took 0.003 to 0.030 s in the six runs, before and after alike.
+
+**What was weighed and not taken.** Putting the list into `WhatNext`: it would be written out with reflow2's reply,
+and the comparison on real designs would see it. Ordering every scheduled item and then leaving out the delivered
+ones: one ask more for each delivered item, and an order made of needs that are already met. Reading the needs in
+`checks`: a second reading of what a need is, beside the one the critical path is made from. A limit on how many
+scheduled items are read: a write has none on the same reading, and the counts would then be of a part.
+
+Failures: a read that fails or is stopped fails the reading, and the handler fails the call with it (section 5,
+"Storage failed"). No part of it can be left out and named as not computed.
+
+**Its checks.** On stand-ins, with no store, beside the three readings' own
+(`crates/checks/tests/what_is_next_in_the_increment.rs`, 18 tests): a design with no open increment costs the one
+ask and answers nothing for a session that holds nothing, and answers what a held id reads now, arrived, closed or
+gone, for one that holds one; open increments with none current; the increment worked out and the increment said,
+each with its counts; an increment that was said and is closed, has arrived or is gone; each of the five types,
+delivered and not, and a withdrawn question counted apart; a link from an id no record holds passed over; the order
+on a chain, on two chains that meet, with a need of a delivered or a withdrawn item, with a need of a record outside
+the increment, and with no need at all; a circle, and an item that waits on one; `show` 0, below and above the
+number unfinished, with the counts whole in each; a name cut, a Question named by its `question`, an empty name
+passed over for the question beside it, and a record with no name or a blank one given none; what is read, kind by
+kind; that a read that fails fails the reading; and the two agreements on designs made from numbers, with `current`
+and with `arrival_delta`. The order itself is also tested in `kinds`, on a design the tools' units wrote
+(`epoch/plan.rs`).
+
 ### As built, build 5 of 8
 
 Built in parts, one pull request each, every check compared with reflow2 0.105.0 (the plan is on build 5's record

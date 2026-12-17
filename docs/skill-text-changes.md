@@ -24,6 +24,14 @@ which serves it, those that name `coverage_report`, the same day, with step 14, 
 2026-12-16, with the first step after build 5, which serves it (section 2, the second table; each is marked in
 section 5). Every change that names one of the eight has now been looked at again.
 
+**Added on 2026-12-16, for a field flo2-core adds to a kept tool's reply.** The sixth step of the increment
+"increments have teeth" puts `current_increment` on `what_next`'s reply
+([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11), on the owner's requirement that
+`what_next`, and where-am-i, rank first what is scheduled for the increment being worked on. where-am-i's half of
+that is four changes to its text, set out in section 5 under where-am-i and counted in section 2. They are not among
+the changes agreed on 2026-12-05: they were written with the step, and their wording is open to the owner's
+objection. They are served with the texts, from build 6 of 8.
+
 ## 1. What was read, and how far to trust it
 
 - **The texts:** reflow2 0.105.0's fourteen kept skills, `getting-started/skills/<name>/SKILL.md`, and its
@@ -87,6 +95,20 @@ served yet waits for that tool's step.
 
 So 148 of the 169 changes stand, and the last of the eight is served: no change waits for a tool now.
 
+**Since 2026-12-16, for what flo2-core adds to a kept tool's reply.** A sentence that tells the reader how to read a
+tool's reply is changed when flo2-core adds a field to that reply which the sentence would otherwise leave out (rule
+5 of section 3). These are counted apart from the 169, which were all made because a text named something that is
+not kept.
+
+| Step | Tool, and the field added | Text | Changes | Sentences reworded | Sentences added |
+|---|---|---|---:|---:|---:|
+| Increment "increments have teeth", step 6 | `what_next`, `current_increment` | where-am-i | 4 (lines 46, 217, 254 and 276) | 2 (46 and 217) | 2 (254 and 276) |
+
+So the texts as they are to be served differ from reflow2 0.105.0's by 152 changes: the 148 that stand and these 4.
+The sixteen texts were read again for the step: every sentence that names `what_next` or says how to tell the person
+what is next is in where-am-i, at the four lines above. plan-increments says when to use it ("what to do next, in
+what order") and names no reply of `what_next`; `AGENTS.md` and `POINTER.md` do not name the tool.
+
 ## 3. The rules applied
 
 1. **A link tool that `draw_edges` also runs becomes a `draw_edges` item** (S1): "call `satisfies`" becomes
@@ -102,6 +124,11 @@ So 148 of the 169 changes stand, and the last of the eight is served: no change 
    a consequential choice as a chain; root-cause keeps recording the cause as a dated finding with its cause link
    and evidence, and drops the chain. Sentences that read a requirement's reason to exist, or argue a link by a
    step, go too: interface 4 and detailed design 7 already say flo2-core does not work those out.
+5. **A sentence that says how to read a kept tool's reply takes in a field flo2-core adds to that reply** (added
+   2026-12-16, with the first such field a skill reads back). The sentence is reworded, or one is added beside it,
+   so that the text tells the reader what the field holds, where it stands beside what reflow2 answers, and what to
+   say when it is absent. Nothing of reflow2's advice is removed by this rule. Each such change names the step that
+   added the field and is open to the owner's objection as that step's choices are.
 
 **Seven of the helper's changes were corrected.** Six (in brainstorm, intent capture and the opening
 instructions, two each) kept a sentence reading a requirement's reason to exist and one arguing a link by a step;
@@ -2053,6 +2080,22 @@ are written as decided; a change a question covers says so.
 
 > reviewed_gaps listed acknowledged gaps with their reasons (crates/reflow2-mcp/src/tools/coherence.rs:2032); no kept tool lists them as such. The acknowledgements are Decision nodes with ids `decision:ack:…` that `scan_nodes` for `Decision` (line 42) already returns, but without whether the gap is still raised.
 
+**Line 46** · `what_next` · reworded for `current_increment` · added 2026-12-16 (increment "increments have teeth", step 6) · rule 5
+
+```diff
+- - `what_next` — which decisions to settle next, in three bands. On a design with dozens of open
+-   questions this is the part that turns a list into a starting point; on a small one it is cheap
+-   and says so.
++ - `what_next` — what is next. On a design with an open increment its reply begins with
++   `current_increment`: which increment is being worked on, how much of what is scheduled for it is
++   delivered, and what is not yet delivered, in the order those steps need each other. After it,
++   which decisions to settle next, in three bands. On a design with dozens of open
++   questions this is the part that turns a list into a starting point; on a small one it is cheap
++   and says so.
+```
+
+> flo2-core's `what_next` puts `current_increment` on its reply, before the bands in the reply as written, on a design that holds an open increment (interface 10, section 11, "`what_next`: the reply field `current_increment`"; crates/tools/src/on_checks/what_next.rs). reflow2 0.105.0's reply has no such field (crates/reflow2-mcp/src/tools/coherence.rs, `what_next`). The words about the bands are reflow2's, unchanged.
+
 **Line 57** · `invalidated_findings` · removed · question 4
 
 ```diff
@@ -2079,6 +2122,40 @@ are written as decided; a change a question covers says so.
 
 > As agreed on 2026-12-05 this was removed, because coverage_report (crates/reflow2-mcp/src/tools/assure.rs:815) was not kept and no kept tool takes a sweep of paths and names what no registered file claims. It is kept since 2026-12-14 and served since build 5 step 14, so the text is not changed.
 
+**Line 217** · `what_next` · reworded for `current_increment` · added 2026-12-16 (increment "increments have teeth", step 6) · rule 5
+
+```diff
+- 7. **Which decisions to make next** — read `what_next` back as three bands, and keep them apart,
+-    because they answer different questions:
++ 7. **What is next** — read `what_next` back in two parts: the plan first, then the decisions.
++
++    **Inside the plan first.** When the reply holds `current_increment` with an increment in it,
++    lead with that. Name the increment being worked on, by its name. Say how much of what is
++    scheduled for it is delivered (`delivered` of `scheduled`). Then say what is not yet delivered,
++    in the order the reply lists it: that is the order the steps need each other, so the first one
++    listed has nothing unfinished in front of it, and it is the next thing to do. `by` says how the
++    increment came to be the current one: `session` means this session named it on a write;
++    `worked_out` means nobody named one, and it is the first open increment in the owner's line
++    that has unfinished work. When it was worked out, say so, so the person can name another.
++    If `not_shown` is above zero, say how many unfinished items the list leaves out. If
++    `needs_in_a_circle` is there, say that some of the steps wait on each other in a circle, so
++    their order is not settled, and which ones. If `no_longer` is there, pass it on: the
++    increment this session named has since been closed, has arrived or is gone, so what the
++    reply names is the one worked out, and the person may want to name another.
++
++    When `current_increment` holds `none_because` and no increment, say what it says in the
++    person's own words. Increments are open and none of them has unfinished work, so the plan
++    owes nothing more: ask whether one of them should be given its steps or be closed. Or, beside
++    `no_longer`, the design holds no open increment now: pass both on. When the reply holds no
++    `current_increment` at all, the design has no open increment and there is nothing to pass
++    on: say nothing of a plan, and go straight to the decisions.
++
++    **Then which decisions to make next** — three bands, and keep them apart,
++    because they answer different questions:
+```
+
+> The owner's requirement of 2026-12-16: `what_next`, and where-am-i, rank first what is scheduled for the increment being worked on, so asking what is next answers inside the plan. The field's members named here (`delivered`, `scheduled`, `by`, `not_shown`, `needs_in_a_circle`, `no_longer`, `none_because`) and when it is absent are as interface 10, section 11 sets them out. `no_longer` is said on every `what_next` until the session's next write, so a reader who passes it on each time repeats what the reply repeats. The three bands below this sentence are reflow2's, word for word. The step keeps its number, so no later step is renumbered.
+
 **Line 251** · `close_increment` · withdrawn on 2026-12-16 (the first step after build 5)
 
 *No change: the text stays as reflow2 has it.*
@@ -2090,3 +2167,31 @@ are written as decided; a change a question covers says so.
 ```
 
 > As agreed on 2026-12-05 this was removed, because close_increment was not kept and plan-increments step 4b, which it points at, was removed with it (skills/plan-increments/SKILL.md:131). close_increment is kept since 2026-12-14 and served since the first step after build 5, and step 4b is back, so the text is not changed.
+
+**Line 254** · `what_next` · a sentence added for `current_increment` · added 2026-12-16 (increment "increments have teeth", step 6) · rule 5
+
+```diff
+  10. **Where to go next** — the one or two things worth doing now, and offer the choice rather than
+-    assuming: keep filling in the design, or start building.
++    assuming: keep filling in the design, or start building. When step 7 named an increment being
++    worked on that has unfinished work, the first thing worth doing is its first unfinished item:
++    offer that before anything outside the plan.
+```
+
+> Without this the closing step could offer work outside the plan one step after step 7 answered inside it. It names no tool and no field: it rests on what step 7 read.
+
+**Line 276** · `what_next` · a sentence added for `current_increment` · added 2026-12-16 (increment "increments have teeth", step 6) · rule 5
+
+```diff
+  - **Never present the ranking as a verdict on what matters.** `what_next` scores what the graph
+    can see — how much waits on a decision, whether it blocks planned work, whether it conflicts
+    with something settled. A decision nobody has linked yet scores zero however important it is,
+    and a `Decision` carries no timestamp so nothing about age enters the score at all. Report it
+    as a starting point and let the user overrule it; the one signal that outranks the score is
+-   their own marking, which is why it has its own band.
++   their own marking, which is why it has its own band. What `current_increment` lists is not
++   scored at all: it is the plan somebody recorded, in the order its steps need each other, and
++   where the needs say nothing, in the order of their ids. Say it as the plan, not as a ranking.
+```
+
+> The list in `current_increment` is ordered by the DEPENDS_ON links among the increment's unfinished items and then by id (interface 10, section 11, "The order the needs give"); no score enters it. The sentence keeps a reader from reporting the order of ids as a judgement of importance.

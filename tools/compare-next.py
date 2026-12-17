@@ -12,6 +12,13 @@ withdrawn, when reflow2 gives flo2-core's answer on the same design with those d
 (choice C6 and the owner's choice of 2026-12-13: a withdrawn decision is in no band and counts toward nothing). Every
 other difference counts.
 
+flo2-core adds one field to `what_next`'s reply, `current_increment`, on a design that holds an open increment
+(interface 10, section 11). The fields it adds to a tool's reply are read from the one place they are kept, the list
+`fields` of crates/tools/tests/shared/added.json, and taken off the top of each `what_next` answer of flo2-core's
+before it is compared; reflow2 gives none of them. The example asks the bands of the module that makes them, which
+holds no such field, so today nothing is taken off: the list is read all the same, so that the comparison stands if
+the example comes to ask the tool itself.
+
 It prints COUNTS ONLY, never a record's id or words, so it can be run on real designs: for each file, the first 12 hex
 digits of its SHA-256 and, for each answer, whether it matched, was explained or differed. It exits 1 when any answer
 differs unexplained.
@@ -31,6 +38,22 @@ import tempfile
 
 # Room for every question whole.
 ROOM = 100_000_000
+
+
+def added_to(tool):
+    """The top fields flo2-core adds to the reply of `tool`, from the one place they are kept: the list `fields` of
+    crates/tools/tests/shared/added.json, which the tests read too."""
+    kept = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "crates", "tools", "tests", "shared",
+                        "added.json")
+    with open(kept, encoding="utf-8") as f:
+        return [row["field"] for row in json.load(f)["fields"] if row["tool"] == tool]
+
+
+def without_added(reply, added):
+    """flo2-core's reply with the fields it adds taken off the top: what is left is what reflow2 answers."""
+    if isinstance(reply, dict):
+        return {k: v for k, v in reply.items() if k not in added}
+    return reply
 
 
 class Reflow2:
@@ -96,6 +119,7 @@ def main():
         return 2
     binary, example, files = sys.argv[1], sys.argv[2], sys.argv[3:]
     differs = False
+    added = added_to("what_next")
     for path in files:
         digest = hashlib.sha256(open(path, "rb").read()).hexdigest()[:12]
         ours = json.loads(subprocess.run([example, path], check=True, capture_output=True, text=True).stdout)
@@ -108,7 +132,7 @@ def main():
             theirs_by = {who: r2.call("open_questions", {"asked_of": who, "budget_chars": ROOM})["items"]
                          for who in ours["open_questions_by_contributor"]}
             r2.close()
-            ours_next = [ours["what_next"], ours["what_next_whole"]]
+            ours_next = [without_added(ours["what_next"], added), without_added(ours["what_next_whole"], added)]
             if ours_next == theirs_next:
                 counts["what_next:match"] += 2
             elif ours["withdrawn_decisions"]:

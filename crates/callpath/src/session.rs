@@ -123,8 +123,9 @@ const DESIGNS_REMEMBERED: usize = 64;
 /// write was for"): for each design the connection has written to, what it said it is working on and its count of
 /// writes outside the increments. It is the connection's, never the running program's or a thread's: `host` makes
 /// an empty one when a connection opens, hands a copy of the handle with every call's facts, and drops it with the
-/// connection. A copy shares the one memory. Nothing of it is written anywhere, and only stage 12 reads and changes
-/// it; what an entry holds is `tools`' to work out, and this module does not look inside.
+/// connection. A copy shares the one memory. Nothing of it is written anywhere, and only stage 12 changes it; the
+/// one other read of it copies out the increment the connection said, for the facts a handler is handed. What an
+/// entry holds is `tools`' to work out, and this module does not look inside.
 #[derive(Debug, Clone, Default)]
 pub struct Increments {
     /// Each design's id with what is held for it, the one written longest ago first.
@@ -132,6 +133,20 @@ pub struct Increments {
 }
 
 impl Increments {
+    /// The open increment the connection said it is working on, for `design`, if its memory holds one: read for the
+    /// facts every handler is handed (detailed design 12, "What a handler is handed of the session's increment").
+    /// Nothing is changed: the entry stays where it is in the memory's order and no count moves. The lock is held
+    /// to copy the one id out.
+    pub(crate) fn said_for(&self, design: &str) -> Option<String> {
+        let held = self
+            .held
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        held.iter()
+            .find(|(id, _)| id == design)
+            .and_then(|(_, held)| held.said().map(str::to_string))
+    }
+
     /// Stage 12, on one design: `ask` is handed what is held for the design and answers the field with what is
     /// held from now on. The connection's lock is held from the reading of the entry to the keeping of the next
     /// one, so two writes of one connection are counted one after the other. `ask` only reads, through a view, so
