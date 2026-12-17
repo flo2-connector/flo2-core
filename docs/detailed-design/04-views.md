@@ -33,7 +33,7 @@ One crate, `views`, with one optional part, built for tests only: the stand-in f
 | `neighbours.rs` | a record's neighbours, read from the view (choice V2) |
 | `counts.rs` | records per type and links per type |
 | `discontinued.rs` | the set of records a rule says are withdrawn, from the definition `kinds` hands in (choice V1): built, and moved forward, from any reader (since 2026-12-16) |
-| `network.rs` | the design network, from the definition `kinds` hands in (choice V3); and a network of any other definition, built on the ask and not kept (`Network::build`, public since build 5 step 7, for `checks`' network of a design's parts; from any reader since 2026-12-16) |
+| `network.rs` | the design network, from the definition `kinds` hands in (choice V3); and a network of any other definition, built on the ask and not kept (`Network::build`, public since build 5 step 7, for `checks`' network of a design's parts; from any reader since 2026-12-16). Since 2026-12-17 also whether a commit's list leaves the kept network as it was, and the count of links between two neighbours that tells it (`KeptNetwork`, private) |
 | `centrality.rs` | reflow2's betweenness centrality over the design network: its numbers to the last bit (choice V5), worked out without its lists made anew for every source (build 5, step 11) |
 | `chains.rs` | the ids chained to a record, by the table of chains `kinds` hands in: built whole on the first ask for a record, and changed in place by each list of changes (section 3, "The ids chained to a record"; added 2026-12-17) |
 | `stand_in.rs` | with the `stand-in` feature only: a stand-in that answers the kept results over any reader, for the tests of a module that reads them (section 3; added 2026-12-16) |
@@ -115,7 +115,7 @@ slot that holds a result:
 |---|---|---|
 | Records per type, links per type | each created entry adds one, each deleted entry takes one away | one step per entry |
 | The withdrawn set | for each entry that names a record of the withdrawing type, or a link of the withdrawing link type, the records it names are looked at again through the view after | a few reads per such entry |
-| The design network | kept if no entry creates or deletes a record of a member type or a link of a coupling type; otherwise dropped | one look per entry |
+| The design network | kept when the list leaves the network as it was: no record of the network is made or deleted, and no two records become neighbours or stop being neighbours ("When the network is kept", below; since 2026-12-17). Otherwise dropped | one look per entry, and no read |
 | Centrality | kept or dropped with the design network | none |
 | The ids chained to a record (added 2026-12-17) | changed in place, for each record a result is held for: a link created or deleted, of a type the table names, into an id the result holds, adds or takes away what that link chains; a record of the table's record type that is deleted, or made or changed so that it no longer holds the value, lets its result go | one look per entry; no read for a link deleted; for a link created, the asks a build makes for each id that is new to the result, through the view after |
 
@@ -125,6 +125,49 @@ moving forward fails empties every slot, and the failure is reported naming the 
 state or a failure, not both (interface 5, section 5), so one slot cannot be emptied while the others are kept.
 (Changed on the owner's word of 2026-12-07; it said that only the failing slot is emptied.) `views` reads
 through the views it is handed and writes nothing (interface 14, rule 5).
+
+**When the network is kept** (2026-12-17). The network is its records and, for each, its neighbours. A commit's
+list leaves it as it was unless it makes or deletes a record of the network, or makes two records neighbours, or
+parts two that were. Until that day the test was by type alone: any record made or deleted of a member type and
+any link made or deleted of a coupling type dropped the network and the measure, though most such writes leave
+both as they were. The test is now exact, worked out from the list and from what is kept, with no read
+(`KeptNetwork::forward` in `network.rs`):
+
+| An entry of the list | What it does to the network | Kept |
+|---|---|---|
+| A link of a coupling type, made or deleted, with an end that is no record of the network: a record of a type left out, a review record, or an id no record holds | nothing | yes |
+| A link of a coupling type from a record to itself | nothing: the network holds no such link | yes |
+| A link of a coupling type made between two neighbours: a second type, or the other way | nothing: they are neighbours once | yes, and their count goes up by one |
+| A link of a coupling type deleted between two neighbours that another still joins | nothing | yes, and their count goes down by one |
+| A link of a coupling type made between two records of the network that were not neighbours | they are neighbours now | no |
+| The last link of a coupling type between two neighbours deleted | they are neighbours no longer | no |
+| A record made or deleted of a type left out, or a review record, whatever its type | nothing | yes |
+| A record made or deleted of a member type that is no review record | the network gains or loses a record; or the id is held by records of two member types, and which the network names cannot be told from the list | no |
+| A record or a link whose properties changed; a link of a type that does not couple | nothing | yes |
+
+A list is taken whole: each pair's links made and deleted are added up first, so one link taken away and another
+put between the same two records in one commit keeps the network.
+
+To tell a deleted link that parts two neighbours from one that does not, the network is held beside a count
+(`KeptNetwork`, private to `views`): for each two neighbours that more than one link joins, how many do, in
+either direction and of any coupling type. It is counted as the network is built, from the same links and with
+no read more, and changed with each list that changes it; the network itself is never copied. Which ids are
+records of the network is asked of the kept network: a list that passes the test on records leaves them the
+same, so the network kept before answers for the design after.
+
+When the list cannot tell, the network is dropped and never kept: a slower answer is allowed, a stale one is
+not. That is the case of an id under two member types, in the table; and of a count that would fall below
+nothing, which no commit's list does to a count that is right. Dropped, the network and the measure are built
+again on the next ask, as before.
+
+A link that does make or part two neighbours, and a record of the network made or deleted, still drop both, and
+the next `propagate_from` works the measure out again. That is the subject of the next change of the same
+increment.
+
+What it is in time, on the test machine on 2026-12-17: the walk after a write that schedules items for an
+increment, a link that ends at a record the network leaves out, took 2.13 to 2.79 s before, the measure worked
+out again, and takes 0.009 to 0.022 s since, which is what any walk after the first takes
+([detailed design 7](07-checks.md), "The walk after a write that leaves the network as it was").
 
 ### The asks
 
@@ -292,8 +335,9 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
   the commit (interface 5, section 4).
 - **Waiting:** a caller waits only for another caller's build of the same result on the same view (V4).
 - **Memory:** a filled slot is held as long as some view holding it is held. Counts are a few numbers per type;
-  the withdrawn set is a set of ids; the network is the member records and coupling links of one design; the
-  centrality is one number per member record. The ids chained to a record are, for each record asked about, one
+  the withdrawn set is a set of ids; the network is the member records and coupling links of one design, and
+  beside it one number for each two neighbours that more than one link joins (added 2026-12-17); the centrality
+  is one number per member record. The ids chained to a record are, for each record asked about, one
   entry for each id chained to it and each id on the way: its support at each stage and the answers held for it,
   which between them hold each link of the record's chains once (added 2026-12-17). Nothing is held for a design
   that never asks.
@@ -355,6 +399,28 @@ The planned checks of interfaces 5 and 14 run against `views` on `graph` with th
   to one built fresh, with the network kept or dropped as the list says; a read that fails failing the build, or
   the moving forward, by name with the storage failure's words, and filling no slot; and a stopped reader building
   nothing, the centrality measure ended before its first source with no read made;
+- when the network is kept (added 2026-12-17). On `graph`'s stand-in reader and made-up names (unit tests in
+  `network.rs`): the links that join two records are counted as the network is built, a coupling type named
+  twice read once; a list of each kind that leaves the network as it was keeps the same network and the same
+  counts, nothing copied and nothing read; a link made or deleted between two neighbours changes their count and
+  keeps the network until the last goes; and a list that changes the network, or may have, drops it. In
+  `state.rs`, after any sequence of lists: a network kept is the one held, equals the one built fresh from the
+  design after with its counts, its counts are the test's own, and the measure kept with it equals one worked
+  out fresh bit for bit; it is kept exactly when the list makes or deletes no record of it and leaves the fresh
+  network the same; and no list reads anything. On 40 generated sequences of 119 lists each, as run on
+  2026-12-17: 4,760 lists, the network kept over 3,581 and dropped by 1,179, of them 147 dropped in doubt with
+  the network the same; 581 kept with a count changed; 2,563 kept over a list that made or deleted a coupling
+  link, 527 with one made the other way, 502 of a second type, 204 from a record to itself, 407 with one link
+  taken away and another put; 3,390 lists on a design with one id under two member types; 16,425 scores
+  compared bit for bit. Through real commits on both stores (`tests/list_of_changes.rs`): the test of the
+  counts, the network and the measure now holds the network built again exactly when its list made or deleted
+  a record of the network or left the fresh network different (284 commits kept it, 40 of them over a coupling
+  link made or deleted, and 344 built it again), and with the `stand-in` feature the measure bit for bit; and a
+  second test, with every record there from the start, writes only links between four requirements and three
+  functions, of the type that says a function satisfies a requirement, of another type, the other way, between
+  requirements, and from a review record and a record of a type left out (627 commits on each store: the
+  network kept at 376, each over a coupling link made or deleted, and built again after 251; 602 commits left
+  two records joined by several links and 600 by one each way);
 - the ids chained to a record (added 2026-12-17). On `graph`'s stand-in reader and a table of made-up names (unit
   tests in `chains.rs`): a result is built in 1 + 3s + 2c asks, every one for the links into an id, and says the
   rule's name, its version and the commit; an id on the way is chained only where a row starts; a link made or

@@ -36,7 +36,11 @@
 //! to a record"). So the run times three things beside the walks: the first ask about a plan, alone, in this
 //! process, on the design the program left; the walks with every plan kept; and a write that schedules many items
 //! at once for an increment, once before any plan is kept and once after, the same write but for the ids its
-//! commit changes. It is run the same way:
+//! commit changes. And since later that day, when `views` began to keep the design network and the centrality
+//! measure through a write that leaves the network as it was (detailed design 4, section 3, "When the network is
+//! kept"): the walk after each scheduling write, held to the tool's limit; one item scheduled alone and the walk
+//! after it, held the same; and a record made that the network holds, with the walk after it, which works the
+//! measure out again and is printed. It is run the same way:
 //!
 //! ```text
 //! cargo test -p host --release --test tool_timing -- --ignored --nocapture propagate_from_reads
@@ -728,7 +732,7 @@ enum Large {
 /// reading makes on it the first time, when the walk holds no open increment's record and each plan is read whole.
 /// The open increments the made-up design holds of its own, which nothing is scheduled for, are read as arrived
 /// here, so that the open increments are these and no other. It also holds the items the timed writes schedule:
-/// one to warm the program up, and two sets of [`MANY`].
+/// one to warm the program up, two sets of [`MANY`], and one more.
 fn with_plans_of_real_size(folder: &Path, large: Large) -> (PathBuf, usize, usize) {
     let (stamp, mut doc, _, _) = scaled_design::document_linked_as_the_everyday(EVERYDAY_SIZE);
     for node in doc["nodes"].as_array_mut().expect("records") {
@@ -751,6 +755,7 @@ fn with_plans_of_real_size(folder: &Path, large: Large) -> (PathBuf, usize, usiz
     spare_items(&mut doc, "warm", 1);
     spare_items(&mut doc, "first", MANY);
     spare_items(&mut doc, "kept", MANY);
+    spare_items(&mut doc, "single", 1);
     // A record that touches no increment and is tied to nothing: the walk from it reaches nothing.
     doc["nodes"].as_array_mut().expect("records").push(
         json!({"node_type": "Requirement", "node_id": "req:plan-tied-to-nothing",
@@ -885,9 +890,9 @@ fn propagate_from_reads_the_plans_of_open_increments_of_real_size() {
             5 * MANY
         );
         // What that commit left is what the next walk is set against: an item it scheduled, and a file two links
-        // behind one, each name the increment. A link written drops the kept network whole (choice V3), so the
-        // first of these works the measure out again, as the first call of the session did: it is printed, and
-        // not held to the limit here, as that one is not.
+        // behind one, each name the increment. A link that schedules an item for an increment ends at a record
+        // the design network does not hold, so the network and the measure stand through that write (since
+        // 2026-12-17; detailed design 4, section 3), and each of these walks is held to the limit.
         for (at, seed) in [
             format!("req:spare-kept-{:04}", MANY - 1),
             "art:spare-kept-0000".to_string(),
@@ -906,21 +911,59 @@ fn propagate_from_reads_the_plans_of_open_increments_of_real_size() {
                 "{seed}: the increment it was scheduled for is named"
             );
             println!(
-                "TIME plans:   the walk after that write, call {}: {seconds:>8.4} s{}",
-                at + 1,
-                if at == 0 {
-                    "   (with the measure worked out again)"
-                } else {
-                    ""
-                }
+                "TIME plans:   the walk after that write, call {}: {seconds:>8.4} s",
+                at + 1
             );
+            if seconds > limit {
+                over.push(format!(
+                    "the walk after a write that schedules {MANY} items, call {}, {said}: {seconds:.3} s",
+                    at + 1
+                ));
+            }
         }
+        // One item scheduled, and the walk after it: the same, with one link.
+        let (one_link, refused, _, _) = session.call("draw_edges", &scheduling("single", 1, one));
+        assert!(
+            !refused,
+            "the write of one item with the ids kept was refused"
+        );
+        let (seconds, refused, _, data) = session.call(
+            "propagate_from",
+            &json!({"seed_ids": ["req:spare-single-0000"], "max_depth": 0}),
+        );
+        assert!(!refused, "the walk after one item was scheduled: refused");
+        assert_eq!(data["increments_reached"]["count"], json!(1));
+        println!(
+            "TIME plans:   a write that schedules 1 item, the ids kept: {one_link:>8.4} s; the walk after it:              {seconds:>8.4} s"
+        );
+        if seconds > limit {
+            over.push(format!(
+                "the walk after a write that schedules 1 item, {said}: {seconds:.3} s"
+            ));
+        }
+        // A record made that the network holds, tied to nothing: the network gains a record, so it and the
+        // measure are worked out again at the next walk, as at the first call of the session. That walk is
+        // printed, and not held to the limit here, as the first call is not.
+        let (made, refused, _, _) = session.call(
+            "add_requirement",
+            &json!({"id": "req:made-for-the-timing", "name": "The gauge is read from the gate",
+                    "statement": "The pressure gauge of the east line is legible from the gate at dusk."}),
+        );
+        assert!(!refused, "the requirement was refused");
+        let (seconds, refused, _, _) = session.call(
+            "propagate_from",
+            &json!({"seed_ids": ["req:made-for-the-timing"], "max_depth": 0}),
+        );
+        assert!(!refused, "the walk after a record was made: refused");
+        println!(
+            "TIME plans:   a record made that the network holds: {made:>8.4} s; the walk after it:              {seconds:>8.4} s   (with the measure worked out again)"
+        );
         session.stop();
         // The first ask about one plan, alone: the design opened again in this process for each, as the program
-        // opens it. The plan of 40 items and the 401 the writes scheduled, and the large one.
+        // opens it. The plan of 40 items and the 402 the writes scheduled, and the large one.
         let mut plans = vec![
             ("epoch:plan-1", ITEMS),
-            ("epoch:plan-4", ITEMS + 1 + 2 * MANY),
+            ("epoch:plan-4", ITEMS + 2 + 2 * MANY),
         ];
         if large != Large::None {
             plans.push(("epoch:plan-large", LARGE));

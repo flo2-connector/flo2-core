@@ -12,8 +12,10 @@
 //! on stand-ins in `crates/checks/tests/the_increments_a_radius_reaches.rs`.
 //!
 //! Since 2026-12-17 the ids that touch an open increment are kept by `views` and changed in place at each commit.
-//! The last test here holds that through the handler: after each write of a sequence, every reply of a design
+//! A test here holds that through the handler: after each write of a sequence, every reply of a design
 //! that was asked after every write before is the reply of a design that was given the same writes and never asked.
+//! The last test holds the same for the design network and the centrality measure, which rank the rows of every
+//! reply and which `views` keeps through a write that leaves the network as it was (2026-12-17).
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -917,4 +919,222 @@ fn after_each_write_the_replies_of_a_design_asked_all_along_are_those_of_one_nev
     assert!(changed > 10, "{changed}");
     assert!(fields.len() > 8, "{}", fields.len());
     assert_eq!(builds, 3);
+}
+
+/// How many rows of a reply hold a centrality above nothing.
+fn scored(reply: &Value) -> usize {
+    match reply {
+        Value::Object(map) => map
+            .iter()
+            .map(|(key, value)| match value.as_f64() {
+                Some(score) if key == "centrality" => usize::from(score > 0.0),
+                _ => scored(value),
+            })
+            .sum(),
+        Value::Array(rows) => rows.iter().map(scored).sum(),
+        _ => 0,
+    }
+}
+
+/// The design network and the centrality measure are kept through a write that leaves the network as it was, and
+/// built again after one that changes it (detailed design 4, section 3). One design is asked every call after
+/// every write, so it holds both from its first call on. After each write a second design is given the same writes
+/// with no call between them, so it works both out fresh for its one round of calls. Every reply of the first is
+/// the reply of the second, whole, the centrality of every row with it. And the first design built the network and
+/// the measure again after exactly the writes that changed the network: two records made neighbours or no longer
+/// neighbours, and a record of the network made or deleted. It kept both through an item scheduled for an
+/// increment, a second link between two neighbours and its deletion, a link to a review record, a record the
+/// network leaves out, a link that does not couple, and a record changed.
+#[test]
+fn after_each_write_the_network_and_the_measure_kept_answer_as_those_worked_out_fresh() {
+    fn tool(name: &'static str, args: Value) -> Write {
+        Box::new(move |open| write(open, name, &args))
+    }
+    fn record(
+        record_type: &'static str,
+        id: &'static str,
+        rest: &'static [(&'static str, &'static str)],
+    ) -> Write {
+        Box::new(move |open| {
+            let mut pairs = vec![("name", id)];
+            pairs.extend_from_slice(rest);
+            put(open, record_type, id, &pairs)
+        })
+    }
+    fn linked(
+        link_type: &'static str,
+        from: (&'static str, &'static str),
+        to: (&'static str, &'static str),
+    ) -> Write {
+        Box::new(move |open| link(open, link_type, from, to))
+    }
+    fn unlinked(link_type: &'static str, from: &'static str, to: &'static str) -> Write {
+        Box::new(move |open| take_out(open, &[(link_type, from, to)], None))
+    }
+    const REQ: &str = "Requirement";
+    const CAP: &str = "Capability";
+    const DEC: &str = "Decision";
+    const DECIDED: [(&str, &str); 3] = [
+        ("name", "A rule"),
+        ("decision", "It is so."),
+        ("status", "proposed"),
+    ];
+    // Two functions that satisfy three requirements between them, a fourth requirement that depends on one of
+    // them, a decision, the decision an acknowledgement writes, and an open increment.
+    let begin = |open: &Assembled| {
+        for id in ["req:a", "req:b", "req:c", "req:d"] {
+            put(open, REQ, id, &[("name", id), ("statement", id)]);
+        }
+        for id in ["cap:x", "cap:y"] {
+            put(open, CAP, id, &[("name", id), ("description", id)]);
+        }
+        for id in ["dec:rule", "decision:ack:one"] {
+            put(open, DEC, id, &DECIDED);
+        }
+        put(
+            open,
+            "DesignEpoch",
+            "epoch:one",
+            &[("name", "The first increment"), ("status", "planned")],
+        );
+        link(open, "SATISFIES", (CAP, "cap:x"), (REQ, "req:a"));
+        link(open, "SATISFIES", (CAP, "cap:x"), (REQ, "req:b"));
+        link(open, "SATISFIES", (CAP, "cap:y"), (REQ, "req:b"));
+        link(open, "DEPENDS_ON", (REQ, "req:c"), (REQ, "req:b"));
+    };
+    // Each write, and whether it changes the network.
+    let writes: Vec<(Write, bool)> = vec![
+        // An item scheduled for an increment, directly and by the tool: the link ends at a record the network
+        // leaves out.
+        (
+            linked(
+                "SCHEDULED_FOR",
+                (REQ, "req:a"),
+                ("DesignEpoch", "epoch:one"),
+            ),
+            false,
+        ),
+        (
+            tool(
+                "draw_edges",
+                json!({"edges": [{"tool": "schedule_for",
+                                  "arguments": {"item_id": "req:b", "target_id": "epoch:one"}}]}),
+            ),
+            false,
+        ),
+        // A second link between two neighbours, of another type, and a third the other way; then each deleted.
+        // The two stay neighbours until the last goes, and are joined again after.
+        (linked("DEPENDS_ON", (CAP, "cap:x"), (REQ, "req:a")), false),
+        (linked("DEPENDS_ON", (REQ, "req:a"), (CAP, "cap:x")), false),
+        (unlinked("SATISFIES", "cap:x", "req:a"), false),
+        (unlinked("DEPENDS_ON", "cap:x", "req:a"), false),
+        (unlinked("DEPENDS_ON", "req:a", "cap:x"), true),
+        (linked("SATISFIES", (CAP, "cap:x"), (REQ, "req:a")), true),
+        // A link to a review record, a review record made, a record of a type the network leaves out made, a
+        // link that does not couple, and a record changed.
+        (
+            linked("GOVERNED_BY", (REQ, "req:a"), (DEC, "decision:ack:one")),
+            false,
+        ),
+        (record(DEC, "decision:ack:two", &DECIDED[1..]), false),
+        (
+            record("DesignEpoch", "epoch:two", &[("status", "arrived")]),
+            false,
+        ),
+        (
+            linked("OBSOLETES", (DEC, "dec:rule"), (REQ, "req:d")),
+            false,
+        ),
+        (
+            record(REQ, "req:d", &[("statement", "It reads otherwise.")]),
+            false,
+        ),
+        // Two records made neighbours, a record of the network made, a link to a decision that is one, a link
+        // deleted that was the only one, and a record of the network deleted.
+        (linked("DEPENDS_ON", (REQ, "req:c"), (REQ, "req:d")), true),
+        (
+            record(REQ, "req:e", &[("statement", "A fifth need.")]),
+            true,
+        ),
+        (
+            linked("GOVERNED_BY", (REQ, "req:d"), (DEC, "dec:rule")),
+            true,
+        ),
+        (unlinked("DEPENDS_ON", "req:c", "req:d"), true),
+        (
+            Box::new(|open| take_out(open, &[], Some(("Requirement", "req:e")))),
+            true,
+        ),
+        // The increment closes: a record the network leaves out, changed.
+        (
+            Box::new(|open| set_status(open, "epoch:one", "arrived")),
+            false,
+        ),
+    ];
+    let calls = [
+        json!({"seed_ids": ["req:a"]}),
+        json!({"seed_ids": ["cap:y"], "max_depth": 2, "full": true}),
+        json!({"seed_ids": ["req:c", "req:d"], "max_depth": 1, "full": true}),
+        json!({"seed_ids": ["dec:rule"], "full": true}),
+    ];
+    let asked_all_along = fresh();
+    begin(&asked_all_along);
+    for call in &calls {
+        reply(&asked_all_along, call.clone());
+    }
+    let built = |open: &Assembled| {
+        (
+            open.views().builds(views::Derived::Network),
+            open.views().builds(views::Derived::Centrality),
+        )
+    };
+    assert_eq!(built(&asked_all_along), (1, 1));
+    let (mut compared, mut rows_scored, mut kept, mut again) = (0, 0, 0, 0);
+    let mut different: Vec<Value> = Vec::new();
+    for upto in 0..writes.len() {
+        let before = built(&asked_all_along);
+        (writes[upto].0)(&asked_all_along);
+        let never_asked = fresh();
+        begin(&never_asked);
+        for (write, _) in &writes[..=upto] {
+            write(&never_asked);
+        }
+        let held: Vec<Value> = calls
+            .iter()
+            .map(|call| reply(&asked_all_along, call.clone()))
+            .collect();
+        let anew: Vec<Value> = calls
+            .iter()
+            .map(|call| reply(&never_asked, call.clone()))
+            .collect();
+        assert_eq!(held, anew, "after write {upto}");
+        assert_eq!(built(&never_asked), (1, 1));
+        let changes = u64::from(writes[upto].1);
+        assert_eq!(
+            built(&asked_all_along),
+            (before.0 + changes, before.1 + changes),
+            "after write {upto}: the network and the measure are built again exactly when the write changed the \
+             network"
+        );
+        again += changes;
+        kept += 1 - changes;
+        compared += held.len();
+        rows_scored += held.iter().map(scored).sum::<usize>();
+        for reply in held {
+            if !different.contains(&reply) {
+                different.push(reply);
+            }
+        }
+    }
+    // The sequence is of the kind that tells: the measure ranks rows in the replies compared, the replies differ
+    // from one write to another, and both paths ran.
+    println!(
+        "  replies compared, whole: {compared}; rows in them with a centrality above nothing: {rows_scored}; \
+         different replies: {}; writes that kept the network and the measure: {kept}; writes after which both \
+         were built again: {again}",
+        different.len()
+    );
+    assert_eq!((kept, again), (12, 7));
+    assert!(rows_scored > 40, "{rows_scored}");
+    assert!(different.len() > 20, "{}", different.len());
 }

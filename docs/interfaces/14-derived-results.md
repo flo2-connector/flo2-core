@@ -122,6 +122,15 @@ and four rows over SCHEDULED_FOR, SATISFIES, REALIZES and VERIFIES, which `check
 `increments_reached` (interface 6, section 3). How it is held and changed is in
 [detailed design 4](../detailed-design/04-views.md), "The ids chained to a record".
 
+**The design network and the measure across a commit (2026-12-17).** Neither ask changed in what it is given or
+what it answers. What changed is when the two are built again. They are kept through every commit whose list
+leaves the network as it was: no record of the network made or deleted, and no two records made neighbours or
+parted. Until that day any record made or deleted of a member type and any coupling link made or deleted dropped
+both. A coupling link to a record the network leaves out, a second link between two neighbours and the deletion of
+one of several now keep both, and the next ask reads nothing. A commit that does change the network drops both, to
+be built again on the next ask; that is the subject of the next change of the same increment. How the list is
+read is in [detailed design 4](../detailed-design/04-views.md), section 3, "When the network is kept".
+
 **`views` builds and moves forward through the read asks (added 2026-12-16).** Inside `views`, every function that
 builds a result or moves one forward reads through the read asks of interface 3 and names no view: the withdrawn
 set, a count, the design network, the centrality measure (which asks only whether its reader is stopped), the ids
@@ -241,6 +250,12 @@ For step 4. That each result equals the same result built fresh is a point of in
   commit of the view (added 2026-12-17; unit tests of `views`, and `crates/views/tests/list_of_changes.rs`).
 - The sources of `views` hold no record type, link type or status word of a design: the table of chains reaches
   it as data, and its unit tests run on made-up names (added 2026-12-17; read from the crate).
+- The design network and the centrality measure are kept through a commit exactly when its list leaves the
+  network as it was, and what is kept equals what is built fresh, the measure bit for bit: after any sequence of
+  lists written at random on the stand-in reader, where one id may be held by records of two member types and
+  two records may be joined by several links, of two types and both ways; and after any sequence of batches
+  through real commits, on both stores. No list is read for it (added 2026-12-17; unit tests of `views`, and
+  `crates/views/tests/list_of_changes.rs`).
 
 ## 9. The names in the code
 
