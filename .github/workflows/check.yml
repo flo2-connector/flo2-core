@@ -2,7 +2,8 @@
 # checks as the design writes them: the formatter and the linter with no warnings, every test on both store
 # backends (the module rule and the restart over stdio among them) and again in the build without RocksDB,
 # the module rule's deliberate trial, and the two promises
-# the interface documents make by structure. Actions are pinned by commit, with their release beside.
+# the interface documents make by structure; and, since build 6, the plugin's two validators, one per format.
+# Actions are pinned by commit, with their release beside.
 
 name: check
 
@@ -33,6 +34,41 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # The plugin, checked by each format's own validator (docs/checks.md, section 2, row 10), first, since it
+      # needs no build. Claude Code's is `claude plugin validate`, from Claude Code's npm package at a fixed
+      # version. It warns that the repository's own CLAUDE.md, at the plugin's root, is not loaded by a plugin, so
+      # the step does not pass --strict; it holds instead that the validator found no error, that this is its only
+      # warning, and that the plugin provides one server, flo2-core over stdio with no arguments. The Agent Plugins
+      # specification ships schemas and no program: tools/check-agent-plugin.py validates plugin.json and mcp.json
+      # against the specification's 1.0.0 schemas, copied into tools/agent-plugins, with jsonschema at a fixed
+      # version. That an install gives a working server is a test, crates/host/tests/the_plugin.rs.
+      - name: The plugin validates in both formats
+        env:
+          DISABLE_AUTOUPDATER: 1
+          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: 1
+        run: |
+          report="$RUNNER_TEMP/claude-plugin-validate.json"
+          if ! npx --yes @anthropic-ai/claude-code@2.1.349 plugin validate --json . > "$report"; then
+            cat "$report"
+            echo "::error::claude plugin validate found an error in the plugin"
+            exit 1
+          fi
+          if ! jq -e '
+            .success == true
+            and .manifest.errors == [] and .manifest.warnings == []
+            and ([.contents[] | .errors[]] == [])
+            and ([.contents[] | .warnings[] | select(.message | startswith("CLAUDE.md at the plugin root") | not)] == [])
+            and ((.provides.mcpServers | map({name, type, target, args}))
+                 == [{"name": "flo2-core", "type": "stdio", "target": "flo2-core", "args": []}])
+          ' "$report"; then
+            cat "$report"
+            echo "::error::claude plugin validate warned of more than the repository's CLAUDE.md, or the plugin's server is not flo2-core alone"
+            exit 1
+          fi
+          python3 -m venv "$RUNNER_TEMP/agent-plugins"
+          "$RUNNER_TEMP/agent-plugins/bin/pip" install --disable-pip-version-check --quiet jsonschema==4.26.0
+          "$RUNNER_TEMP/agent-plugins/bin/python" tools/check-agent-plugin.py
 
       - name: The Rust the repository names
         run: |
