@@ -1151,8 +1151,8 @@ On 2026-12-10 the check and finding tools were served (`on_kinds::verification`,
 reflow2 offered that flo2-core does not take is left out of the tool's arguments as they are listed and checked
 (`list::NOT_TAKEN`: `add_verification`'s `hypothesis_block`), so the argument check refuses it as one not offered.
 `record_finding`'s handler checks a finding's `steps` before it asks the finding unit (detailed design 10, choice
-S4), against the fourteen kept skills (`skills::NAMES`) and the 74 kept tools, served yet or not, as the owner
-decided that day; the refusal is reflow2's, naming the nearest of those names, without its pointer to `list_skills`
+S4), against the kept skills (`skills::NAMES`, sixteen since step 2 of build 6) and the 74 kept tools, served yet or
+not, as the owner decided that day; the refusal is reflow2's, naming the nearest of those names, without its pointer to `list_skills`
 (rule 7).
 
 On 2026-12-11 the question tools were served (`on_kinds::question`). `answer_question`'s handler refuses a call that
