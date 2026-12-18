@@ -1,0 +1,421 @@
+//! The plugin (detailed design 13, "The plugin files (R9)", and section 8; [the checks](../../../docs/checks.md),
+//! section 2, row 10): it is installed in both formats and gives a working server.
+//!
+//! Held here: Claude Code's plugin (`.claude-plugin/plugin.json`) and the Agent Plugins plugin (`plugin.json` and
+//! `mcp.json`) each name one server, `flo2-core`, started as `flo2-core` with no arguments and found on the PATH,
+//! and carry no skills, hooks or commands; the plugin's version is the program's; and the program the check builds,
+//! installed by `tools/install.sh` into an empty folder, from the program itself and from a release's files whose
+//! sum is checked, is started by the plugin's own command line, lists its tools over its input and output, makes
+//! nothing in an empty project folder on a read, and makes `./.flo2/graph` at the first write.
+//!
+//! Each format's own validator runs in the check on GitHub (`.github/workflows/check.yml`): Claude Code's
+//! `claude plugin validate`, and `tools/check-agent-plugin.py`, which validates the Agent Plugins files against the
+//! specification's schemas.
+
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use serde_json::{Value, json};
+
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(2)
+        .expect("crates/host sits two folders below the workspace root")
+        .to_path_buf()
+}
+
+fn read(path: &str) -> Value {
+    let path = root().join(path);
+    let text = std::fs::read_to_string(&path)
+        .unwrap_or_else(|e| panic!("{} cannot be read: {e}", path.display()));
+    serde_json::from_str(&text).unwrap_or_else(|e| panic!("{} is not JSON: {e}", path.display()))
+}
+
+/// The one server, as each format names it.
+const SERVER: &str = "flo2-core";
+const AGENT_PLUGINS_MANIFEST: &str = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json";
+const AGENT_PLUGINS_SERVERS: &str = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json";
+
+#[test]
+fn both_formats_name_one_server_started_as_flo2_core_with_no_arguments_and_nothing_else() {
+    let claude = read(".claude-plugin/plugin.json");
+    assert_eq!(claude["name"], SERVER);
+    assert_eq!(
+        claude["mcpServers"],
+        json!({SERVER: {"command": SERVER}}),
+        "Claude Code's plugin names one server, the program on the PATH, with no arguments"
+    );
+    for part in [
+        "skills",
+        "hooks",
+        "commands",
+        "agents",
+        "outputStyles",
+        "lspServers",
+    ] {
+        assert!(
+            claude.get(part).is_none(),
+            "the plugin carries no {part}: the program serves the skills"
+        );
+    }
+
+    let manifest = read("plugin.json");
+    let servers = read("mcp.json");
+    assert_eq!(manifest["$schema"], AGENT_PLUGINS_MANIFEST);
+    assert_eq!(servers["$schema"], AGENT_PLUGINS_SERVERS);
+    assert_eq!(
+        servers["mcpServers"],
+        json!({SERVER: {"type": "stdio", "command": SERVER}}),
+        "the Agent Plugins file names the same command"
+    );
+
+    // The two manifests say the same of the plugin; only Claude Code's holds the server, which the Agent Plugins
+    // format keeps in mcp.json.
+    let mut said = manifest.as_object().unwrap().clone();
+    said.remove("$schema");
+    let mut claude_said = claude.as_object().unwrap().clone();
+    claude_said.remove("mcpServers");
+    assert_eq!(said, claude_said, "both manifests say the same");
+    assert_eq!(said["license"], "Apache-2.0");
+
+    // Both formats find skills, hooks and commands by fixed places at the plugin's root as well: none is there.
+    // Nor is a `.mcp.json`, which Claude Code would also read as this repository's own servers.
+    for place in ["skills", "hooks", "commands", "agents", ".mcp.json"] {
+        assert!(
+            !root().join(place).exists(),
+            "{place} at the repository's root would be read as part of the plugin"
+        );
+    }
+}
+
+#[test]
+fn the_plugins_version_is_the_programs() {
+    let version = env!("CARGO_PKG_VERSION");
+    assert_eq!(read(".claude-plugin/plugin.json")["version"], version);
+    assert_eq!(read("plugin.json")["version"], version);
+    let said = Command::new(env!("CARGO_BIN_EXE_flo2-core"))
+        .arg("--version")
+        .output()
+        .expect("the program starts");
+    assert!(said.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&said.stdout).trim(),
+        format!("flo2-core {version}")
+    );
+}
+
+#[cfg(feature = "rocksdb")]
+mod installed {
+    use std::io::{BufRead as _, BufReader, Write as _};
+    use std::path::{Path, PathBuf};
+    use std::process::{Child, ChildStdin, ChildStdout, Command, Output, Stdio};
+
+    use serde_json::{Value, json};
+
+    use super::{SERVER, read, root};
+
+    /// The folders of the test, removed when it ends. Short names: the holder's socket path is at most 103 bytes.
+    struct Folders(PathBuf);
+
+    impl Folders {
+        fn new() -> Self {
+            let folder = std::env::temp_dir().join(format!("fpl-{}", std::process::id()));
+            let _ = std::fs::remove_dir_all(&folder);
+            std::fs::create_dir_all(&folder).unwrap();
+            Folders(folder)
+        }
+
+        fn empty(&self, name: &str) -> PathBuf {
+            let folder = self.0.join(name);
+            std::fs::create_dir_all(&folder).unwrap();
+            assert_eq!(entries(&folder), 0);
+            folder
+        }
+    }
+
+    impl Drop for Folders {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn entries(folder: &Path) -> usize {
+        std::fs::read_dir(folder).unwrap().count()
+    }
+
+    /// `tools/install.sh`, run by `sh`, with the program put in `bin`.
+    fn install(from: &Path, bin: &Path) -> Output {
+        Command::new("sh")
+            .arg(root().join("tools").join("install.sh"))
+            .arg("--from")
+            .arg(from)
+            .env("FLO2_CORE_BIN_DIR", bin)
+            .output()
+            .expect("sh runs the install script")
+    }
+
+    fn said(output: &Output) -> String {
+        format!(
+            "{}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        )
+    }
+
+    /// The release's name for this machine's program, as the install script names it.
+    fn machine() -> &'static str {
+        match (std::env::consts::OS, std::env::consts::ARCH) {
+            ("linux", "x86_64") => "linux-x86_64",
+            ("linux", "aarch64") => "linux-arm64",
+            ("macos", "x86_64") => "macos-x86_64",
+            ("macos", "aarch64") => "macos-arm64",
+            other => panic!("no release is named for {other:?}"),
+        }
+    }
+
+    fn sha256(file: &Path) -> String {
+        let output = Command::new("sha256sum")
+            .arg(file)
+            .output()
+            .or_else(|_| {
+                Command::new("shasum")
+                    .args(["-a", "256"])
+                    .arg(file)
+                    .output()
+            })
+            .expect("sha256sum or shasum is installed");
+        assert!(output.status.success(), "{}", said(&output));
+        String::from_utf8_lossy(&output.stdout)
+            .split_whitespace()
+            .next()
+            .unwrap()
+            .to_string()
+    }
+
+    /// A release's files for this machine, made from the program the check built: its archive and checksums.txt,
+    /// which names the archive's true sum. The archive is packed at gzip's fastest level: the program built for the
+    /// tests is over 500 MB.
+    fn release(folder: &Path) {
+        let program = Path::new(env!("CARGO_BIN_EXE_flo2-core"));
+        let archive = folder.join(asset());
+        let made = Command::new("sh")
+            .arg("-c")
+            .arg(r#"tar -C "$1" -cf - flo2-core | gzip -1 > "$2""#)
+            .arg("sh")
+            .arg(program.parent().unwrap())
+            .arg(&archive)
+            .output()
+            .expect("sh runs tar and gzip");
+        assert!(made.status.success(), "{}", said(&made));
+        let sum = sha256(&archive);
+        std::fs::write(
+            folder.join("checksums.txt"),
+            format!("{sum}  {}\n", asset()),
+        )
+        .unwrap();
+    }
+
+    /// A release's files whose archive does not have the sum checksums.txt names for it.
+    fn damaged_release(folder: &Path) {
+        std::fs::write(folder.join(asset()), "not the archive the sum was taken of").unwrap();
+        let sum = "0".repeat(64);
+        std::fs::write(
+            folder.join("checksums.txt"),
+            format!("{sum}  {}\n", asset()),
+        )
+        .unwrap();
+    }
+
+    fn asset() -> String {
+        format!("flo2-core-{}.tar.gz", machine())
+    }
+
+    struct Session {
+        child: Child,
+        input: ChildStdin,
+        output: BufReader<ChildStdout>,
+        next: u64,
+    }
+
+    impl Session {
+        fn ask(&mut self, method: &str, params: Value) -> Value {
+            let id = self.next;
+            self.next += 1;
+            let line = json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params});
+            writeln!(self.input, "{line}").unwrap();
+            self.input.flush().unwrap();
+            loop {
+                let mut reply = String::new();
+                assert!(
+                    self.output.read_line(&mut reply).unwrap() > 0,
+                    "the program ended before it answered"
+                );
+                let reply: Value = serde_json::from_str(&reply).expect("one JSON message per line");
+                if reply["id"] == json!(id) {
+                    return reply;
+                }
+            }
+        }
+
+        fn call(&mut self, tool: &str, args: Value) -> Value {
+            self.ask("tools/call", json!({"name": tool, "arguments": args}))
+        }
+
+        fn stop(self) {
+            let Session {
+                mut child, input, ..
+            } = self;
+            drop(input);
+            let status = child.wait().unwrap();
+            assert!(status.success(), "the program ended with {status}");
+        }
+    }
+
+    #[test]
+    fn an_install_gives_a_working_server_that_makes_nothing_until_the_first_write() {
+        let folders = Folders::new();
+
+        // From the program the check built, into an empty folder.
+        let bin = folders.empty("b");
+        let installed = install(Path::new(env!("CARGO_BIN_EXE_flo2-core")), &bin);
+        assert!(installed.status.success(), "{}", said(&installed));
+        assert!(
+            said(&installed).contains("installed: "),
+            "{}",
+            said(&installed)
+        );
+        assert_eq!(entries(&bin), 1, "the one program, and nothing beside it");
+
+        // From a release's files, as a download is installed: the sum is checked.
+        let files = folders.empty("r");
+        release(&files);
+        let from_files = folders.empty("b2");
+        let installed = install(&files, &from_files);
+        assert!(installed.status.success(), "{}", said(&installed));
+        assert!(
+            said(&installed).contains("their sum checked"),
+            "{}",
+            said(&installed)
+        );
+        assert_eq!(
+            std::fs::read(from_files.join("flo2-core")).unwrap(),
+            std::fs::read(env!("CARGO_BIN_EXE_flo2-core")).unwrap(),
+            "the program installed is the one the archive holds"
+        );
+
+        // A sum that differs installs nothing.
+        let damaged = folders.empty("d");
+        damaged_release(&damaged);
+        let refused_into = folders.0.join("b3");
+        let refused = install(&damaged, &refused_into);
+        assert!(!refused.status.success(), "{}", said(&refused));
+        assert!(
+            said(&refused).contains("nothing was installed"),
+            "{}",
+            said(&refused)
+        );
+        assert!(!refused_into.exists(), "nothing was installed");
+
+        // Started by the plugin's own command line, found on the PATH, in an empty project folder.
+        let servers = read("mcp.json");
+        let server = &servers["mcpServers"][SERVER];
+        let command = server["command"].as_str().unwrap();
+        let args: Vec<&str> = server["args"]
+            .as_array()
+            .map(|a| a.iter().map(|v| v.as_str().unwrap()).collect())
+            .unwrap_or_default();
+        assert_eq!(
+            read(".claude-plugin/plugin.json")["mcpServers"][SERVER]["command"],
+            command
+        );
+        let path = std::env::join_paths(std::iter::once(bin.clone()).chain(std::env::split_paths(
+            &std::env::var_os("PATH").unwrap_or_default(),
+        )))
+        .unwrap();
+        let project = folders.empty("p");
+        let run = folders.empty("x");
+        let mut child = Command::new(command)
+            .args(&args)
+            .current_dir(&project)
+            .env("PATH", path)
+            .env("XDG_RUNTIME_DIR", &run)
+            .env("FLO2_CORE_HOLDER_IDLE", "1")
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::inherit())
+            .spawn()
+            .expect("the installed program is found on the PATH and starts");
+        let mut session = Session {
+            input: child.stdin.take().unwrap(),
+            output: BufReader::new(child.stdout.take().unwrap()),
+            child,
+            next: 1,
+        };
+        let opened = session.ask(
+            "initialize",
+            json!({
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": {"name": "the-plugin-test", "version": "1"}
+            }),
+        );
+        assert_eq!(opened["result"]["serverInfo"]["name"], SERVER, "{opened}");
+        assert_eq!(
+            opened["result"]["serverInfo"]["version"],
+            env!("CARGO_PKG_VERSION")
+        );
+        let line = json!({"jsonrpc": "2.0", "method": "notifications/initialized", "params": {}});
+        writeln!(session.input, "{line}").unwrap();
+        session.input.flush().unwrap();
+
+        let listed = session.ask("tools/list", json!({}));
+        let names: Vec<&str> = listed["result"]["tools"]
+            .as_array()
+            .expect("the tools are listed")
+            .iter()
+            .map(|t| t["name"].as_str().unwrap())
+            .collect();
+        for tool in ["add_requirement", "get_node", "scan_nodes", "search_design"] {
+            assert!(names.contains(&tool), "{tool} is listed: {names:?}");
+        }
+
+        // Reads in the empty project folder make no store, and nothing else there.
+        for (tool, args) in [
+            ("get_node", json!({"id": "req:read-before-any-write"})),
+            ("scan_nodes", json!({})),
+            ("search_design", json!({"query": "anything"})),
+        ] {
+            let read = session.call(tool, args);
+            assert!(
+                read.get("result").is_some() || read.get("error").is_some(),
+                "{tool} answered: {read}"
+            );
+            assert_eq!(
+                entries(&project),
+                0,
+                "{tool} made nothing in the project folder"
+            );
+        }
+
+        // The first write makes the design at ./.flo2/graph.
+        let added = session.call(
+            "add_requirement",
+            json!({
+                "id": "req:the-plugin-makes-its-design-at-the-first-write",
+                "name": "The plugin makes its design at the first write",
+                "statement": "A design is made in the project folder at the first write, and not before."
+            }),
+        );
+        assert_eq!(
+            added["result"]["structuredContent"]["node_id"],
+            "req:the-plugin-makes-its-design-at-the-first-write",
+            "{added}"
+        );
+        assert!(
+            project.join(".flo2").join("graph").exists(),
+            "the first write made ./.flo2/graph"
+        );
+        session.stop();
+    }
+}

@@ -430,6 +430,36 @@ choice.
 - **The program is found on the PATH.** An install script fetches the release for the machine and checks its
   checksum, as reflow2's does, for four targets: Linux and macOS, on x86-64 and ARM. The plugin carries no
   program.
+
+**As built** (build 6 of 8, step 8, on 2026-12-18):
+
+- **Claude Code's files.** `.claude-plugin/plugin.json` holds the server in its `mcpServers`: the command
+  `flo2-core` and nothing else. There is no `.mcp.json` at the root, since Claude Code would also read that file as
+  the servers of anyone working on this repository. Claude Code 2.1.349 was seen to start the server on the PATH,
+  with no arguments, in the folder its session works in, so the design is `./.flo2/graph` there.
+- **The Agent Plugins files.** `plugin.json` and `mcp.json`, at the root of the repository, follow version 1.0.0
+  of the specification, its newest published version on 2026-12-18. The specification's repository also holds
+  1.1.0, marked as a working draft, whose schemas differ from 1.0.0's only in the version they name. `mcp.json`
+  names the server `flo2-core`, of type `stdio`, with the command `flo2-core`. `plugin.json` says what
+  `.claude-plugin/plugin.json` says, apart from the server, which this format keeps in `mcp.json`.
+- **The validators.** The check on GitHub runs `claude plugin validate` from Claude Code's npm package, version
+  2.1.349. It warns that the repository's own `CLAUDE.md` is not loaded by a plugin, which is so and is meant: that
+  file is for people working on the repository. So the step does not pass `--strict`; it holds that the validator
+  found no error, that its one warning is that one, and that the plugin provides one server, `flo2-core` over
+  stdio with no arguments. The specification ships schemas and no program, so `tools/check-agent-plugin.py`
+  validates both files against the 1.0.0 schemas, copied unchanged into `tools/agent-plugins/`, and checks the
+  rules of the text that a schema cannot hold: both files name the same version, and the command is one token.
+- **The install script**, `tools/install.sh`. It fetches `flo2-core-<machine>.tar.gz` and `checksums.txt` from
+  the release (the latest, or the tag `FLO2_CORE_VERSION` names), where the machine is `linux-x86_64`,
+  `linux-arm64`, `macos-x86_64` or `macos-arm64`, and each archive holds the one program, `flo2-core`. The
+  archive is installed only when its sum is the one `checksums.txt` names: where reflow2's script installs
+  without checking when a release has no `checksums.txt`, this one installs nothing. The program goes to
+  `~/.local/bin` (or `FLO2_CORE_BIN_DIR`) and must answer `--version` before it replaces anything; the program it
+  replaces is kept beside it under its version, as reflow2's script keeps its own. `--from` installs from a copy
+  on the machine: a program built there, or a folder holding a release's files, whose sum is checked as a
+  download's is. So the check installs without a release.
+- **The release files the script fetches** are made when a release is tagged, and tagging is the owner's. No
+  workflow that publishes is written yet; the names above are the ones it is to give the files.
 - **The place on a person's own machine is `./.flo2/graph`**, not reflow2's `./.reflow2/graph`. So a project that
   has a reflow2 design keeps it untouched beside the new one during a trial. Hosted keeps reflow2's layout, for
   the gateway (R1).
@@ -564,12 +594,21 @@ Not carried, each a way of running or a flag that the three ways do not need:
     started after each joins the same holder and the same design;
   - what a session says with `working_on`, and its count, are its own (interface 9, section 8);
   - a start and a call through the holder are timed (section 3).
-- **The plugin in a folder with no design:** a read makes no store; the first write makes it.
+- **The plugin in a folder with no design:** a read makes no store; the first write makes it (built on
+  2026-12-18, `crates/host/tests/the_plugin.rs`: `get_node`, `scan_nodes` and `search_design` leave the project
+  folder empty, and `add_requirement` makes `./.flo2/graph`).
 - **The shell:**
   - it ends with 0, 1 and 2 as section 3 says;
   - `--import` refuses what `import_graph` refuses, such as an id with a hidden character.
 - **The plugin:** both validators pass, and an install gives a working server ([the checks](../checks.md),
-  section 2, row 10).
+  section 2, row 10). Built on 2026-12-18:
+  - the two validators run in the check on GitHub, as section 3 says (`.github/workflows/check.yml`);
+  - both formats name one server, started as `flo2-core` with no arguments, and nothing else, and the plugin's
+    version is the program's (`crates/host/tests/the_plugin.rs`);
+  - the program the check builds is installed by `tools/install.sh` into an empty folder, from the program and
+    from a release's files whose sum is checked; a sum that differs installs nothing; the installed program,
+    started by the plugin's own command line and found on the PATH, lists its tools over its input and output
+    (the same test).
 - **100 callers at once,** across designs, within the limits; the run sets R5's numbers.
 
 ## 9. Changes this asks of interface documents

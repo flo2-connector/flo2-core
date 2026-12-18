@@ -303,8 +303,8 @@ list is in each entry below.
 - **Answers:** the requirement that flo2-core ships as a plugin in both formats.
 - **What the files name** (decided on 2026-12-05, detailed design 13, choice R9): one server, the program
   `flo2-core` found on the PATH, started with no arguments, so its design is at `./.flo2/graph`. The program is
-  installed beside the plugin by a script that checks its checksum; the plugin carries no program, skills or
-  hooks.
+  installed on the PATH (by default `~/.local/bin`) by `tools/install.sh`, which checks its checksum; the plugin
+  carries no program, skills or hooks.
 
 ## 3. What lies outside flo2-core, and where it meets it
 
