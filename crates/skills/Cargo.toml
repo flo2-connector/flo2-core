@@ -5,9 +5,14 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish = false
-description = "flo2-core: The fourteen kept skill texts and the opening instructions, as data"
+description = "flo2-core: The sixteen kept skill texts and the opening instructions, as data"
 
 [dependencies]
+
+# For build.rs only: it reads the kept tools, the names `draw_edges` takes as items and reflow2's tool names from
+# three JSON files to check the texts against them (detailed design 10, choice S2). No module is used.
+[build-dependencies]
+serde_json = "1"
 
 [lints]
 workspace = true

@@ -13,6 +13,11 @@
 //!
 //! Where reflow2's words name a kept tool that is left out until it is served, `PENDING` says where, and fails once
 //! the tool is served, so that reflow2's words are put back.
+//!
+//! A third thing is read since step 2 of build 6: the sixteen skill texts, the opening instructions and the pointer
+//! `skills` holds (interface 16, rule 3). Every backquoted name among the 200 in them is a tool served, a name
+//! `draw_edges` takes as an item, or one listed by name in `IN_THE_TEXTS`: a kept tool still to be served, with the
+//! step that serves it, or an argument's name. Each is listed with how many times each text names it.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -484,6 +489,57 @@ const WORDS_IN_DESCRIPTIONS: &[(&str, &str, Counted)] = &[
     ),
 ];
 
+/// The names among the 200 the skill texts name in backquotes that are neither served nor a `draw_edges` item: the
+/// name; why, which for a kept tool is the step that serves it; and each text that names it, with how many times.
+/// A kept tool comes out once it is served. Of the kept tools still to come, `mint_seat` (build 6, step 5),
+/// `claim_region` and `release_claim` (build 7) are named by no text.
+const IN_THE_TEXTS: &[(&str, &str, Counted)] = &[
+    (
+        "get_skill",
+        "kept, served from build 6, step 3",
+        &[
+            ("AGENTS.md", 2),
+            ("POINTER.md", 1),
+            ("adopt", 1),
+            ("capture-session", 1),
+            ("jot", 1),
+            ("link-artifacts", 1),
+        ],
+    ),
+    (
+        "get_instructions",
+        "kept, served from build 6, step 3",
+        &[("POINTER.md", 1), ("adopt", 1), ("genesis", 1)],
+    ),
+    (
+        "find_tools",
+        "kept, served from build 6, step 5",
+        &[("AGENTS.md", 1), ("capture-session", 1)],
+    ),
+    (
+        "external_dependency",
+        "kept, served from build 8",
+        &[("adopt", 1), ("hub", 3)],
+    ),
+    (
+        "upstream_status",
+        "kept, served from build 8",
+        &[("hub", 5), ("root-cause", 2)],
+    ),
+    (
+        "verifies",
+        "`add_verification`'s argument, which names what a check verifies, not a tool (the skill text changes, \
+         section 1)",
+        &[
+            ("AGENTS.md", 1),
+            ("adopt", 1),
+            ("detect-and-ask", 2),
+            ("optimize", 1),
+            ("where-does-it-go", 1),
+        ],
+    ),
+];
+
 fn reflow2s_names() -> BTreeSet<String> {
     let file: Value = serde_json::from_str(REFLOW2_TOOL_NAMES).unwrap();
     file["names"]
@@ -890,4 +946,104 @@ fn no_item_description_names_a_tool_draw_edges_cannot_reach() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Each text `skills` holds, by its name: the sixteen skills, the opening instructions and the pointer.
+fn skill_texts() -> Vec<(String, &'static str)> {
+    skills::NAMES
+        .iter()
+        .map(|n| {
+            let skill = skills::find(n).unwrap_or_else(|| panic!("skills holds no text for {n}"));
+            ((*n).to_string(), skill.body)
+        })
+        .chain([
+            ("AGENTS.md".to_string(), skills::INSTRUCTIONS),
+            ("POINTER.md".to_string(), skills::POINTER),
+        ])
+        .collect()
+}
+
+/// Each word in a backquoted span of `text`, a span read within its line, as `skills`' build check reads them.
+fn backquoted_words(text: &str) -> Vec<&str> {
+    text.lines()
+        .flat_map(|line| line.split('`').skip(1).step_by(2))
+        .flat_map(|span| span.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')))
+        .filter(|w| !w.is_empty())
+        .collect()
+}
+
+#[test]
+fn no_skill_text_names_a_tool_that_is_not_served_unless_listed_by_name() {
+    let names = reflow2s_names();
+    let kept = kept();
+    let runs = kinds::typed_links::draw::RUNS;
+    let mut found: BTreeMap<(String, String), usize> = BTreeMap::new();
+    for (text_name, text) in skill_texts() {
+        for word in backquoted_words(text) {
+            if names.contains(word) && !served(word) && !runs.contains(&word) {
+                *found
+                    .entry((word.to_string(), text_name.clone()))
+                    .or_default() += 1;
+            }
+        }
+    }
+    let listed: BTreeMap<(String, String), usize> = IN_THE_TEXTS
+        .iter()
+        .flat_map(|(name, _, texts)| {
+            texts
+                .iter()
+                .map(move |(text, n)| ((name.to_string(), text.to_string()), *n))
+        })
+        .collect();
+    let mut wrong = Vec::new();
+    for ((name, text), n) in &found {
+        match listed.get(&(name.clone(), text.clone())) {
+            None => wrong.push(format!(
+                "the text {text} names `{name}` {n} time(s), a tool that is not served and not a `draw_edges` item: \
+                 change the text through docs/skill-text-changes.md, or, if it is a kept tool still to come or an \
+                 argument, list it in IN_THE_TEXTS with why"
+            )),
+            Some(m) if m != n => wrong.push(format!(
+                "the text {text} names `{name}` {n} time(s), and IN_THE_TEXTS says {m}: judge the change"
+            )),
+            Some(_) => {}
+        }
+    }
+    for ((name, text), m) in &listed {
+        if !found.contains_key(&(name.clone(), text.clone())) {
+            wrong.push(format!(
+                "IN_THE_TEXTS lists `{name}` {m} time(s) in the text {text}, which names it no more, or it is served \
+                 now: take the entry out"
+            ));
+        }
+    }
+    for (name, why, _) in IN_THE_TEXTS {
+        assert!(
+            names.contains(*name),
+            "`{name}` is not one of reflow2's tool names"
+        );
+        if kept.contains(*name) {
+            assert!(
+                why.starts_with("kept, served from build "),
+                "`{name}` is a kept tool: say the step that serves it"
+            );
+        } else {
+            assert!(
+                why.contains("argument"),
+                "`{name}` is not kept: it may stand only as an argument's name"
+            );
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn the_texts_are_read_for_backquoted_words() {
+    assert_eq!(
+        backquoted_words(
+            "Call `get_node` then `get_skill root-cause`; add_flow is bare.\n```text\nx\n```\n"
+        ),
+        ["get_node", "get_skill", "root", "cause", "text"]
+    );
+    assert_eq!(skill_texts().len(), 18);
 }

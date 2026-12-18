@@ -5,8 +5,10 @@ written, before the `skills` crate is built. It is
 the document that choice S1 of [detailed design 10](detailed-design/10-skills.md) calls for: every sentence of the
 kept skill texts and the opening instructions that changes, before and after. Interface
 [16 (the skill texts)](interfaces/16-the-skill-texts.md), rule 3, says why: no served text may name a tool that
-is not one of the kept tools, the 74 since 2026-12-14 (the 66 when this was written). The texts are not in the code
-yet: `skills` holds the skills' names, and the texts come in build 6 of 8.
+is not one of the kept tools, the 74 since 2026-12-14 (the 66 when this was written). The texts are in the code
+since step 2 of build 6, in `crates/skills/texts`, and a test makes each from reflow2's by the changes below and
+compares it with the file (`crates/skills/tests/the_documented_changes.rs`; how it reads this document is in
+[detailed design 10](detailed-design/10-skills.md), section 2).
 
 **To be looked at again, since 2026-12-14.** That day the owner added eight tools to the kept ones, which are now
 74: `reconcile_verification`, `coverage_report`, `choices_in_doubt`, `repair_report`, `add_component`,
@@ -2835,9 +2837,11 @@ served from build 6. The sentence that names `coverage_report` (line 99) and the
 +
 + Then `detect_gaps` with `scope` set to the new function: what it reports is what the walk left
 + open, and each item is put to the person as detect-and-ask does.
++
+  ## Honest limits
 ```
 
-> The owner's word of 2026-12-18: the walk of a new function through requirement, function, module, interface and check is added as new sentences. reflow2's onboarding stops at the hand-off; the walk is flo2-core's, written for this step. It names only tools served from build 6, and each step uses the arguments reflow2 0.105.0 publishes for its tool (`add_requirement`'s `status` and `approver`; `add_capability`'s `satisfies` and `allocated_to`; `add_interface`'s `provided_by` and `consumed_by`; `add_verification`'s `verifies`), with `scheduled_for` added by flo2-core (interface 10, section 11). Step 2 is where the reply's `with_no_module` is read, as the paragraph of interface 10, section 9 asks of the skill that walks requirement, function, module, interface and check. "Delivered" is as where-am-i's delivery line reads it. "Honest limits" and "Before moving on" follow it unchanged, but for the sentence at line 149.
+> The owner's word of 2026-12-18: the walk of a new function through requirement, function, module, interface and check is added as new sentences. reflow2's onboarding stops at the hand-off; the walk is flo2-core's, written for this step. It names only tools served from build 6, and each step uses the arguments reflow2 0.105.0 publishes for its tool (`add_requirement`'s `status` and `approver`; `add_capability`'s `satisfies` and `allocated_to`; `add_interface`'s `provided_by` and `consumed_by`; `add_verification`'s `verifies`), with `scheduled_for` added by flo2-core (interface 10, section 11). Step 2 is where the reply's `with_no_module` is read, as the paragraph of interface 10, section 9 asks of the skill that walks requirement, function, module, interface and check. "Delivered" is as where-am-i's delivery line reads it. "Honest limits" and "Before moving on" follow it unchanged, but for the sentence at line 149. The block ends with reflow2's heading of "Honest limits" as a line of both sides, added in step 2 of build 6, so that the walk is applied where it goes; the change is otherwise as agreed.
 
 **Line 149** · `loop_status` · reworded for the walk's writes
 

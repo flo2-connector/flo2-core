@@ -6,8 +6,9 @@ one of the four interface documents added to section 4 of the [module list](../m
 that sixteen allowed uses between modules had no document. It says what `skills` offers `tools`, the one module
 that may use it.
 
-**Built:** `skills` holds code, since build 4 of 8. More of this document comes in build 6 of 8: the texts and the
-opening instructions; so far `skills` holds the skills' names.
+**Built:** `skills` holds code, since build 4 of 8. More of this document comes in build 6 of 8: `get_skill` and
+`get_instructions` serving the texts (step 3), and build-gate's script (step 9). Since step 2 `skills` holds the
+sixteen texts, the opening instructions, the pointer and the build's check of them.
 
 It is built on interfaces [7 (a tool)](07-a-tool.md), [9 (a session)](09-a-session.md) and
 [10 (the tools as a client sees them)](10-the-tools-as-a-client-sees-them.md), on the `skills` and `tools`
@@ -38,7 +39,7 @@ flowchart LR
 
 | Ask | Given | Answer |
 |---|---|---|
-| One skill's text | its name | the text, or "no such skill" |
+| One skill's text | its name | the text, or "no such skill"; for a slash command that is no skill, the sentence that names the tool to call |
 | The opening instructions | nothing | the text |
 | The names of the skills | nothing | the sixteen names, in a fixed order |
 
@@ -47,6 +48,12 @@ answered as `onboarding`, reflow2's name for it, and build-gate as `ci-gate` (th
 [the skill text changes](../skill-text-changes.md), section 6). The sixteen are the fourteen of 2026-12-05 and those
 two; the owner read and agreed the text of both on 2026-12-18 (rule 7). where-does-it-go is served from step 3 of
 build 6, and build-gate from step 9, which builds its text and script.
+
+The sixteen are held from step 2 of build 6, each made from reflow2 0.105.0's text by the changes
+[the skill text changes](../skill-text-changes.md) sets out, and a test holds them to that document
+([detailed design 10](../detailed-design/10-skills.md), section 2). The other names are reflow2's for the skills
+kept: `req`, `gaps`, `where`, `note` and `log-issue`, with `onboarding` and `ci-gate`; `debt`, `decisions` and
+`next` answer no skill.
 
 `skills` is handed no view and no batch. The lessons a design holds about a skill are read by the handler in
 `tools`, through `graph`, and put beside the fixed text (the `tools` entry of the module list; interface 10,
@@ -183,6 +190,15 @@ Decided on 2026-12-18, on the owner's word for build 6 of 8:
   means the build check of rule 3 reads the tools served, and a text served in build 6 names none of the four still
   to come: where-does-it-go's text names no `claim_region` for that reason.
 
+Found in step 2 of build 6, when the texts were built:
+
+- **Three texts name two of the four tools still to come**, as reflow2 has them: hub and root-cause name
+  `upstream_status`, and hub and adopt `external_dependency`, both served in build 8. The build check reads the 74
+  kept tools, since `skills` cannot see which are served; that a text names only what is served, or a kept tool by
+  name with the step that serves it, is held by `crates/tools/tests/names_only_served.rs`. Whether those sentences
+  stay as reflow2 has them until build 8 is put to the owner, with that recommendation
+  ([detailed design 10](../detailed-design/10-skills.md), section 10).
+
 ## 7. Not decided
 
 Nothing. The last open point, where a finding's `steps` are checked against the fixed list of names, was
@@ -194,7 +210,8 @@ For step 4.
 
 - The skills served are exactly the sixteen names once the owner has read the two texts of section 6 of
   [the skill text changes](../skill-text-changes.md), and the fourteen before, each under its other name too where it
-  has one; and each text equals reflow2 0.105.0's apart from the edits named for it there (compared by program).
+  has one; and each text equals reflow2 0.105.0's apart from the edits named for it there (compared by program,
+  `crates/skills/tests/the_documented_changes.rs`, from step 2 of build 6).
 - No skill text, and not the opening instructions, names a tool outside the 74, apart from the 30 names `draw_edges` takes
   as items (by program).
 - `get_skill` on a design that holds a lesson for that skill returns the text and the lesson; on one that holds
@@ -213,13 +230,21 @@ same pull request.
 | What it belongs to | Names in `skills` |
 |---|---|
 | The names of the skills, in the order they are listed (section 2) | `skills::NAMES` |
+| One skill's text, by its name, slash command or other name, as it reads where the program runs (section 2) | `skills::find`, `skills::Skill`, `skills::Skill::served_body`, `skills::Served` |
+| The sentence for a slash command that is no skill, for the refusal (sections 2 and 4) | `skills::alias_hint` |
+| The opening instructions, whole and by section, and the pointer beside them (section 2) | `skills::INSTRUCTIONS`, `skills::sections`, `skills::Section`, `skills::POINTER`, `skills::pointer_section` |
 
 ## 10. How each function is called
 
 Every public function the section above lists, and every function of a trait it lists, written as it is called: what
 it is given, in order, and what it answers. A test reads this section and fails when it and the code differ, either
 way (`crates/host/tests/public_names.rs`; added 2026-12-16). Changing how a function is called means changing its
-line here in the same pull request. The section above lists no function and no trait today, so the block is empty.
+line here in the same pull request.
 
 ```text
+skills::Skill::served_body(&self, served: Served) -> Cow<'static, str>
+skills::alias_hint(name: &str) -> Option<String>
+skills::find(name: &str) -> Option<&'static Skill>
+skills::pointer_section() -> Section
+skills::sections() -> Vec<Section>
 ```
