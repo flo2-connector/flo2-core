@@ -46,7 +46,7 @@ pub const ALLOWANCE: usize = 96;
 const NAMED: usize = 5;
 
 /// What the field says to do, on every reply that holds a source's row or a count of sources not read.
-const HOW: &str = "Each item is a file or a check behind a source whose words changed, and it has not answered \
+pub(crate) const HOW: &str = "Each item is a file or a check behind a source whose words changed, and it has not answered \
 since. A file has answered once a checksum is accepted for it (`set_artifact_checksums`), a check once a run's \
 outcome, `passing` or `failing`, is recorded for it (`set_verification_status`). To answer in words, hand \
 `acknowledge_gaps` an item's `gap_id`, with `affected_ids` naming the source and the item, to record that it was \
@@ -150,7 +150,7 @@ fn read(view: &dyn Reader, list: &ChangeList) -> Result<(Option<Value>, u64), Ch
 }
 
 /// One source's row.
-fn row(found: &Unanswered) -> Value {
+pub(crate) fn row(found: &Unanswered) -> Value {
     json!({
         "source": found.source,
         "type": found.source_type,

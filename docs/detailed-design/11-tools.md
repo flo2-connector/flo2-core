@@ -53,6 +53,7 @@ handler file uses one module below it.
 | `assemble.rs` | putting a design together, and taking it apart | `registry_http.rs` `open_design`; reflow2-core `graph.rs` |
 | `increment.rs` | what a write's reply says about the increment: the one function `callpath`'s stage 12 asks, the shape of the field `increment` and every sentence in it, and what a session holds for one design (section 3, "An addition on every write"). It is not a handler. Designed on 2026-12-16, built with the third step of the increment "increments have teeth" | nothing: reflow2 0.105.0 has none of it |
 | `left_unanswered.rs` | what a write left unanswered: the one function `callpath`'s stage 12 asks for the field `left_unanswered`, the field's shape and every sentence in it, and the allowance its reading holds to, `ALLOWANCE` (section 3, "An addition on every write", "A second field on every write"). It is not a handler. Built on 2026-12-17 with step 3 of the increment "a change leaves something owed" | nothing: reflow2 0.105.0 has none of it |
+| `unanswered.rs` | what stands unanswered in the whole design, as three replies say it: the field `unanswered` of `detect_gaps` and `loop_status`, the field `unanswered_left_out` of `export_graph`, their shapes, their cut and every sentence in them, each once | none: reflow2 0.105.0 has no such reading |
 | `functions.rs` | what a write's reply says of a function: the member `built_with_no_requirement` of the field `increment`, its one line, and the one function `increment.rs` asks for it after a write (section 3, "An addition on every write"). It is not a handler. Designed on 2026-12-17 and built with the eighth step of the increment "increments have teeth" | nothing: reflow2 0.105.0 has none of it |
 
 Ten, thirty-seven, thirteen, three, four, two, four and one: the 74. Until 2026-12-14 they were ten, thirty-three,
@@ -740,6 +741,46 @@ the argument does nothing, as `overwrite` and `accept_divergence` do nothing wit
 added, so `added.json` holds no row for it, and the tests that set a reply of `export_graph` beside reflow2's
 send no such argument and compare as before.
 
+**Since step 4 (2026-12-18), the reply holds one field when the times are not carried.** An export that does not
+carry the two times says how many items stand unanswered that its file cannot say, in `unanswered_left_out`
+([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11). It is a row of `added.json`, so
+the comparisons take it off by name; reflow2's replies they hold are of designs with nothing unanswered, where it is
+absent anyway. The handler asks `unanswered::left_out_of_an_export` before it answers, inside the handler, and puts
+the field on the document when the reply is the document and on the receipt when a file is written; the file itself
+never holds it.
+
+### What stands unanswered, in three replies
+
+Designed and built on 2026-12-18, with step 4 of the increment "a change leaves something owed"
+([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`detect_gaps` and `loop_status`:
+the reply field `unanswered`" and "`export_graph`: the reply field `unanswered_left_out`"). Three reply fields, each
+a row of `added.json` and named in the table "The additions" (a tool has one row there), made in one file of
+`tools`, `unanswered.rs`, from `checks`' one reading of the whole design, `unanswered_in_design`, which `views`
+keeps for one commit. Each is read inside the handler of the tool that answers it, so nothing of the call path
+changed and every read is counted with the handler's.
+
+**`detect_gaps` and `loop_status`.** Each handler makes reflow2's reply and holds it to its size as before, then
+asks `unanswered::on_a_report` and puts the field on: `detect_gaps` with the region of its scope when one is given,
+`loop_status` last, with what is left of the call's time. A source's row is made by the function that makes a
+write's row in `left_unanswered.rs`, so a row carries the ids of the two answers in words and reads the same in all
+three replies. Five sources are listed at most, each with its first five items, and the field takes at most a
+quarter of `budget_chars`, its sources cut last first until it fits; the counts are whole. On `loop_status` it also
+says that the design does not read clean, while reflow2's `clean` is left as reflow2 gives it until flo2-core is
+through build 8. When nothing stands unanswered the field is absent, so the reply is reflow2's.
+
+**What reads the field next.** No skill text and no session-end reminder is served yet: the skill texts come in
+build 6, and the reminder is not carried (detailed design 7, choice C4). The skill texts that will read it are named
+in interface 10.
+
+Its tests: `crates/tools/tests/what_stands_unanswered.rs`, nine tests through the served tools, on a design in a
+store on disk when built with the `rocksdb` feature: the worked example of interface 10 read out of the document,
+field for field; each field there while something stands unanswered and gone when nothing does; an answer in words
+given with a row's ids clearing it; `clean` as reflow2's reading gives it while the field says the design does not
+read clean; the export's count without the times, on the document and on the receipt of a file written, and none
+with them; a link drawn behind a source whose words did not change, absent from the write's own field and listed by
+the gap list; the cut to a quarter of `budget_chars`; a scoped list; and a loop reading out of time. The unit test
+of `unanswered.rs` holds its four sentences to interface 10's words.
+
 ### Checking a call's arguments
 
 reflow2's check, kept: a walker over the arguments as sent, against the tool's arguments in the form they are
@@ -926,6 +967,9 @@ store. Its own tests:
 - the field `left_unanswered` on every write's reply, against interface 10's worked example, with its count, its
   "or more", its ids, its allowance and `not_read` (2026-12-17;
   `crates/tools/tests/what_a_write_left_unanswered.rs`; section 3);
+- the fields `unanswered` of `detect_gaps` and `loop_status` and `unanswered_left_out` of `export_graph`, against
+  interface 10's worked example, with their cut, their scope and their answers in words (2026-12-18;
+  `crates/tools/tests/what_stands_unanswered.rs`; section 3);
 - each settling tool's declaration (refused, or recorded with a note) is what its unit of `kinds` does;
 - a write whose end-of-batch hint was already offered to the seat words its `loop_hint` as reflow2 does (L3);
 - on a design exported from reflow2, `get_skill` and `describe_schema` give reflow2's lessons in reflow2's order,

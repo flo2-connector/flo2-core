@@ -14,6 +14,11 @@
 //! for any finding, and the id it is handed is the answer. Its reply says so in one added field,
 //! `recorded_answers`, and only then.
 //!
+//! `detect_gaps` adds one field to reflow2's reply, `unanswered`: what stands unanswered behind the design's sources,
+//! or behind those in scope, each row with the ids of the two answers in words (interface 10, section 11;
+//! `crate::unanswered`). It is put on after the reply is held to its size, and is absent when nothing stands
+//! unanswered, so the reply is then reflow2's.
+//!
 //! A finding a `parks` ruling can clear is marked `parks: true` in `detect_gaps`' reply, which carries the parking
 //! sentence once; the finding `gap_to_prompt` phrases from carries it in its description, on both passes, so the
 //! prompt ids still match.
@@ -32,8 +37,9 @@ use kinds::question::{PutForFinding, record_put_for_finding};
 use serde::Serialize;
 use serde_json::{Map, Value, json};
 
-use crate::answer::Answer;
+use crate::answer::{Answer, Reply};
 use crate::served::Given;
+use crate::unanswered::{self, Report};
 
 /// What `detect_gaps` says when nothing is open.
 const NOTHING_OPEN: &str = "no open gap: every anchored gap has been put to the user or accepted — or the design \
@@ -147,6 +153,18 @@ pub(crate) fn detect_gaps(given: &Given<'_>, view: &View) -> Answer {
         Ok(found) => found,
         Err(e) => return failed(e),
     };
+    // What stands unanswered (interface 10, section 11): flo2-core's own field, put on after reflow2's reply is
+    // made and held to its size. When nothing stands unanswered it is absent and the reply is reflow2's.
+    let unanswered = |region: Option<&BTreeSet<String>>| {
+        unanswered::on_a_report(
+            view,
+            &given.views.of(view),
+            Report::Gaps,
+            region,
+            budget,
+            checks::Until::none(),
+        )
+    };
     match scope {
         None => {
             let list = cut_to_size(open, budget, NARROW_WITH_SCOPE);
@@ -159,22 +177,45 @@ pub(crate) fn detect_gaps(given: &Given<'_>, view: &View) -> Answer {
             } else {
                 not_every_check_ran(not_computed.len())
             };
-            Answer::data_or_why(
+            let field = match unanswered(None) {
+                Ok(field) => field,
+                Err(e) => return failed(e),
+            };
+            let answer = Answer::data_or_why(
                 with_not_computed(lift_parks_route(v), not_computed),
                 &because,
-            )
+            );
+            with_field(answer, field)
         }
         Some(seed) => {
             let region = match region(view, &seed, depth) {
                 Ok(r) => r,
                 Err(e) => return failed(e),
             };
+            let field = match unanswered(Some(&region)) {
+                Ok(field) => field,
+                Err(e) => return failed(e),
+            };
             let scoped = in_scope(open, &seed, depth, &region, budget);
             match serde_json::to_value(&scoped) {
-                Ok(v) => Answer::data(with_not_computed(lift_parks_route(v), not_computed)),
+                Ok(v) => with_field(
+                    Answer::data(with_not_computed(lift_parks_route(v), not_computed)),
+                    field,
+                ),
                 Err(e) => failed(e),
             }
         }
+    }
+}
+
+/// `detect_gaps`' answer with the field `unanswered` put on, when there is one.
+fn with_field(answer: Answer, field: Option<Value>) -> Answer {
+    match (answer, field) {
+        (Answer::Reply(Reply::Data(mut reply)), Some(field)) => {
+            reply.insert(unanswered::FIELD.into(), field);
+            Answer::Reply(Reply::Data(reply))
+        }
+        (answer, _) => answer,
     }
 }
 

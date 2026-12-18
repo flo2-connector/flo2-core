@@ -7,6 +7,10 @@
 //! `reflow2-core/src/sync.rs` (`assess_overwrite`). Not carried (X3): the item layout of one file per record, the
 //! reading of git for the file's lineage and the moment, and the record beside the store of the last export, so
 //! `chained_from` is `disk` or `nothing` and the divergence check reads only the file there.
+//!
+//! `export_graph`'s reply holds one field flo2-core adds, `unanswered_left_out`, when the export does not carry the
+//! two times and something stands unanswered: how many items, behind how many sources, the file cannot say stand
+//! unanswered (interface 10, section 11; `crate::unanswered`).
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -17,6 +21,7 @@ use serde_json::{Map, Value, json};
 
 use crate::answer::Answer;
 use crate::served::{Files, Given};
+use crate::unanswered;
 
 /// `kinds`' table of which stored values settle intent, as `exchange` is handed it for each import: one copy, in
 /// `kinds` (owner's word of 2026-12-08; detailed designs 6 and 8).
@@ -99,7 +104,8 @@ pub(crate) fn export_graph(given: &Given<'_>, view: &graph::View) -> Answer {
     // flo2-core's own argument (interface 10, section 11): with `stamps`, the two times reflow2 0.105.0 does not
     // know ride too. It is read only with `stamps`, as `overwrite` and `accept_divergence` are read only with
     // `path`: given alone it does nothing, and the export is the one reflow2 gives.
-    let exported = if stamps && flag(given, WORDS_AND_ANSWER_STAMPS) {
+    let with_times = stamps && flag(given, WORDS_AND_ANSWER_STAMPS);
+    let exported = if with_times {
         exchange::export_with_words_and_answers(view, &given.design.id)
     } else {
         exchange::export(view, &given.design.id, stamps)
@@ -108,9 +114,23 @@ pub(crate) fn export_graph(given: &Given<'_>, view: &graph::View) -> Answer {
         Ok(export) => export,
         Err(e) => return Answer::Failure(e.to_string()),
     };
+    // flo2-core's own field (interface 10, section 11): an export that does not carry the two times says how many
+    // items it leaves out that stand unanswered, read here, inside the handler. One that carries them, or of a
+    // design with nothing unanswered, is answered as it was.
+    let left_out = if with_times {
+        None
+    } else {
+        match unanswered::left_out_of_an_export(view, &given.views.of(view)) {
+            Ok(field) => field,
+            Err(e) => return Answer::Failure(e.to_string()),
+        }
+    };
     let Some(path) = path else {
         return match export.to_value() {
-            Ok(value) => Answer::data(value),
+            Ok(mut value) => {
+                unanswered::put_on(&mut value, unanswered::LEFT_OUT, left_out);
+                Answer::data(value)
+            }
             Err(e) => Answer::Failure(format!("failed to serialize result: {e}")),
         };
     };
@@ -164,6 +184,7 @@ pub(crate) fn export_graph(given: &Given<'_>, view: &graph::View) -> Answer {
     if let Some(note) = written.sync_note {
         receipt["sync_note"] = json!(note);
     }
+    unanswered::put_on(&mut receipt, unanswered::LEFT_OUT, left_out);
     Answer::data(receipt)
 }
 

@@ -5,6 +5,10 @@ For each export file given: reflow2 0.105.0 imports it into a design held in mem
 room for everything; flo2-core's `findings` example imports it and runs the gap checks brought over so far. The two are
 compared on the finding names flo2-core's checks can raise.
 
+flo2-core's side is the example's own reading, not the tool's reply, so the fields flo2-core adds to the reply of
+`detect_gaps` (the list `fields` of crates/tools/tests/shared/added.json) are not compared here. The script reads
+that list and holds that reflow2's reply has none of them, as the tests do.
+
 It prints COUNTS ONLY, never a record's id or words, so it can be run on real designs: for each file, the first 12
 hex digits of its SHA-256, how many findings each side has, how many rows are equal field for field (by id, and whether all are in place), how many ids only
 one side has, and the names of the findings that differ (names of checks, not of anything in the design). It exits 1
@@ -35,6 +39,15 @@ def said_otherwise(*lists):
     with open(kept, encoding="utf-8") as f:
         held = json.load(f)["lists"]
     return [(pair["theirs"], pair["ours"]) for name in lists for pair in held[name]["pairs"]]
+
+
+def added_to(tool):
+    """The top fields flo2-core adds to the reply of `tool`, from the one place they are kept: the list `fields` of
+    crates/tools/tests/shared/added.json, which the tests read too."""
+    kept = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "crates", "tools", "tests", "shared",
+                        "added.json")
+    with open(kept, encoding="utf-8") as f:
+        return [row["field"] for row in json.load(f)["fields"] if row["tool"] == tool]
 
 
 # reflow2's words that flo2-core says otherwise in a finding, each a named difference (interface 10, section 8).
@@ -102,6 +115,7 @@ def reflow2_findings(binary, path):
         p.stdin.close()
         p.wait(timeout=60)
     assert reply["budget"]["detail"] == "full" and reply["budget"]["listed"] == reply["count"]
+    assert not [k for k in added_to("detect_gaps") if k in reply], "reflow2's reply holds a field flo2-core adds"
     return reply["items"]
 
 

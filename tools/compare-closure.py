@@ -13,7 +13,10 @@ names `create_node` with the field, and the reason a path budget cannot be judge
 With `--criterion`, reflow2 first declares a closure criterion on the design it imported (all five legs at 60 per
 cent, with `set_closure_criterion`, on the design's first project or on one made for it) and exports it again, and
 both programs answer on that export: a design that
-declares none gets no verdict, so without this the verdicts and the first hole are compared on few designs.
+declares none gets no verdict, so without this the verdicts and the first hole are compared on few designs. That
+export is reflow2's, so it holds none of the fields flo2-core adds to `export_graph`'s reply (the list `fields` of
+crates/tools/tests/shared/added.json): the script stops if it ever holds one, since the file would then carry a field
+of flo2-core's.
 
 On a design that holds steps of reasoning, reflow2 also reads what only the evaluator can (choice C1: a requirement a
 step concludes is delivered when the step holds): an answer that differs there is counted as `reasoning`, apart.
@@ -141,8 +144,13 @@ def main():
                     differs = True
                     continue
                 asked = os.path.join(work.name, "export.json")
+                exported = ask(r2, "export_graph", {"stamps": True})
+                held = [k for k in GRAPH.added_to("export_graph") if k in exported]
+                if held:
+                    r2.close()
+                    raise SystemExit("reflow2's export holds a field flo2-core adds: " + ", ".join(held))
                 with open(asked, "w") as f:
-                    json.dump(ask(r2, "export_graph", {"stamps": True}), f)
+                    json.dump(exported, f)
             out = subprocess.run([example, asked], capture_output=True, text=True)
             if out.returncode != 0:
                 r2.close()

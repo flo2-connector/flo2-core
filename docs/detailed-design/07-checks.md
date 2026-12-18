@@ -1400,8 +1400,10 @@ record calls this what is owed; `checks` already has a reading under that word, 
 in `loop_status`, so this one is named for what it reads, here and in the code.
 
 It is no report and no check: it runs no check and writes nothing. No tool asked for it in this step, so no reply
-changed. Step 3 of the increment asks it after a write, for the write's reply (set out after this part under "What
-a write left unanswered"), and step 4 asks it over the whole design, for the gap list and the loop's reading.
+changed. Step 3 of the increment asks it after a write, for the write's reply (set out after this part under "What a
+write left unanswered"), and step 4 (2026-12-18) asks it over the whole design for the gap list, the loop's reading
+and an export that does not carry the two times, each in a field of its own ([detailed design 11](11-tools.md),
+"What stands unanswered, in three replies").
 Step 2 added the two answers a person gives in words, set out under "Two answers given in words".
 
 **The rule.** An item is unanswered behind a source while its answer time is absent, or is not later than the
@@ -1657,7 +1659,7 @@ tells a source by. The changed first and then the created, each in the order of 
 acknowledging decision never. It reads nothing: which properties are full text is the schema's, handed on by the
 view. Whether such a record stands as a source is left to the reading, which reads the record anyway. A link the
 write drew behind a source whose words it did not change is not looked for: the whole-design reading names it,
-and step 4 serves that in the gap list and the loop's reading.
+and step 4 serves that in the gap list and the loop's reading (the field `unanswered`).
 
 **One allowance for the write** (`Allowance`). The owner's number is 96 stored items. `tools` keeps two of them back
 for a read view's first looks (the first ask of a view into a key space reads one key to learn whether it holds
