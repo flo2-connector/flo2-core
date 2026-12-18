@@ -5,7 +5,10 @@
 //! it is with the stage left out. One script of calls, which calls every served tool that writes, is run twice on
 //! two designs alike, through the call path and through the call path with stage 12 left out. On a design with no
 //! open increment the two replies are the same bytes; on a design with one, the first is the second and the one
-//! field more. A tool served later that writes fails this test until the script calls it.
+//! field more. A tool served later that writes fails this test until the script calls it. Since step 3 of the
+//! increment "a change leaves something owed" the stage puts a second field on a write's reply, `left_unanswered`,
+//! only when the write left something unanswered or what it left could not be read: such a reply is the reply with
+//! the stage left out and that field more, and the script's writes that hold it are named.
 //!
 //! The rest holds what the stage is handed: that a read and a refusal never hold the field and move no count, that
 //! `echo` leaves it whole, that `working_on` reaches no handler, and that the memory is the connection's, so two
@@ -51,12 +54,23 @@ fn added_on_every_write() -> Vec<String> {
         .collect()
 }
 
-/// The one field this step adds, by the name the list keeps it under.
+/// The field this test is about, by the name the list keeps it under.
 fn field() -> String {
     let kept = added_on_every_write();
-    assert_eq!(kept, ["increment"], "one field is on every write's reply");
+    assert_eq!(
+        kept,
+        ["increment", LEFT_UNANSWERED],
+        "two fields are on every write's reply"
+    );
     kept[0].clone()
 }
+
+/// The other field stage 12 puts on a write's reply, since step 3 of the increment "a change leaves something
+/// owed": what the write left unanswered (interface 10, section 11). A reply holds it only when the write changed a
+/// source's words and left something behind it unanswered, or when what it left could not be read, so it is taken
+/// off with the field this test is about and where it stood is listed (`Ran::left_unanswered`). It is held in
+/// `crates/tools/tests/what_a_write_left_unanswered.rs`.
+const LEFT_UNANSWERED: &str = "left_unanswered";
 
 fn connection() -> Connection {
     Connection {
@@ -620,6 +634,8 @@ struct Ran {
     with_one_open: BTreeSet<&'static str>,
     /// Every `increment` a reply held, in order.
     fields: Vec<(&'static str, Value)>,
+    /// Every `left_unanswered` a reply held, in order.
+    left_unanswered: Vec<(&'static str, Value)>,
 }
 
 /// Run the script on two designs alike, one through the call path and one through the call path with stage 12
@@ -640,6 +656,7 @@ fn run_the_script(open: bool) -> Ran {
         with_none_open: BTreeSet::new(),
         with_one_open: BTreeSet::new(),
         fields: Vec::new(),
+        left_unanswered: Vec::new(),
     };
     for (at, (tool, a)) in the_writes(&gap).into_iter().enumerate() {
         assert_eq!(
@@ -677,9 +694,16 @@ fn run_the_script(open: bool) -> Ran {
             holds_an_open_increment(&whole, &with_stage),
             "call {at}, {tool}: the stage writes nothing"
         );
+        // What the write left unanswered, taken off first and listed: the stage's other field.
+        let mut replied = data(&with);
+        let left = replied.as_object_mut().unwrap().remove(LEFT_UNANSWERED);
+        let held_left = left.is_some();
+        if let Some(left) = left {
+            assert!(left.is_object(), "call {at}, {tool}: {left}");
+            ran.left_unanswered.push((tool, left));
+        }
         if is_open {
             // The reply is the reply with the stage left out and the one field more.
-            let mut replied = data(&with);
             let said = replied
                 .as_object_mut()
                 .unwrap()
@@ -698,6 +722,19 @@ fn run_the_script(open: bool) -> Ran {
             );
             ran.fields.push((tool, said));
             ran.with_one_open.insert(tool);
+        } else if held_left {
+            // A write that left something unanswered: the reply with the stage left out and that field more.
+            assert_eq!(replied, data(&left_out), "call {at}, {tool}");
+            let mut as_sent = serde_json::to_value(with.as_ref().unwrap()).unwrap();
+            as_sent["structuredContent"] = replied;
+            assert_eq!(
+                as_sent.to_string(),
+                serde_json::to_value(left_out.as_ref().unwrap())
+                    .unwrap()
+                    .to_string(),
+                "call {at}, {tool}: nothing but the field differs"
+            );
+            ran.with_none_open.insert(tool);
         } else {
             // The owner's rule: byte for byte the reply it was before the stage.
             assert_eq!(bytes(&with), bytes(&left_out), "call {at}, {tool}");
@@ -705,6 +742,30 @@ fn run_the_script(open: bool) -> Ran {
         }
     }
     ran
+}
+
+/// The writes of the script whose replies held `left_unanswered`, the same with an open increment and with none:
+/// the import, whose changes are not listed, and the writes that change a source's words with something behind it
+/// that has not answered since.
+fn left_unanswered_by(ran: &Ran) -> Vec<(&'static str, Value)> {
+    ran.left_unanswered
+        .iter()
+        .map(|(tool, left)| {
+            let said = if left.get("not_read").is_some() {
+                json!("not_read")
+            } else {
+                json!(
+                    left["sources"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(|row| row["source"].clone())
+                        .collect::<Vec<_>>()
+                )
+            };
+            (*tool, said)
+        })
+        .collect()
 }
 
 /// The served tools that write, by the mark each is listed with.
@@ -733,6 +794,13 @@ fn a_design_with_no_open_increment_answers_every_write_byte_for_byte_as_with_the
         ran.fields.iter().map(|(tool, _)| *tool).collect::<Vec<_>>(),
         ["plan_epoch", "draw_edges", "add_requirement"]
     );
+    assert_eq!(left_unanswered_by(&ran), the_writes_that_left_something());
+}
+
+/// The writes of the script whose replies say what they left unanswered, and what each says: `not_read`, or the
+/// sources it names.
+fn the_writes_that_left_something() -> Vec<(&'static str, Value)> {
+    vec![("import_graph", json!("not_read"))]
 }
 
 #[test]
@@ -743,6 +811,7 @@ fn on_a_design_with_an_open_increment_every_writes_reply_is_the_reply_before_and
     let covered: BTreeSet<String> = ran.with_one_open.iter().map(|t| t.to_string()).collect();
     assert_eq!(covered, writing);
     assert!(ran.with_none_open.is_empty(), "{:?}", ran.with_none_open);
+    assert_eq!(left_unanswered_by(&ran), the_writes_that_left_something());
     for (tool, said) in &ran.fields {
         // No call of the script touches the open increment's one step, so the increment worked out is the same on
         // every reply; an import's changes are not read.

@@ -18,7 +18,7 @@ use crate::changes::{ConsumerId, DerivedState};
 use crate::layout::{CODE_LEN, Kind, Layout, Space};
 use crate::rules::{Fields, RuleSet};
 use crate::stamps::{self, Stamps};
-use crate::{CommitNumber, GraphError, Link, Properties, Record, Value};
+use crate::{CommitNumber, Ends, GraphError, Link, Properties, Record, Value};
 
 /// A stream of records or links, read as it is pulled: it holds one at a time, plus a small chunk of keys, however
 /// many it covers (interface 3, rule 11). It ends with `Err(GraphError::Stopped)` once its view's stop signal is
@@ -182,6 +182,28 @@ pub trait Reader: fmt::Debug {
 
     /// The links into a record, narrowed to one link type by the key when one is given.
     fn links_in(&self, id: &str, link_type: Option<&str>) -> Result<Stream<'_, Link>, GraphError>;
+
+    /// The far ends of the links of one type into a record: the id each link leaves, in order of id, at most
+    /// `most` of them, and whether there are more. For a reader that wants the records behind one and not what the
+    /// links say, and that must not read more than a number it was given.
+    ///
+    /// A view answers from the keys of the links into the record alone, where the far end is written: it passes
+    /// over at most `most + 1` stored keys, the one more being how it knows there are more, and copies no value
+    /// out, however many links the record has. A reader that does not say otherwise answers through
+    /// [`Reader::links_in`], with the same answer and without that bound; a batch does, since it reads its own
+    /// writes. It is counted as an ask for the links into a record.
+    fn ends_in(&self, id: &str, link_type: &str, most: usize) -> Result<Ends, GraphError> {
+        let mut ends = Ends::default();
+        for link in self.links_in(id, Some(link_type))? {
+            let link = link?;
+            if ends.ids.len() == most {
+                ends.more = true;
+                break;
+            }
+            ends.ids.push(link.from);
+        }
+        Ok(ends)
+    }
 
     /// One link by its type and both ends, or `None`.
     fn link(&self, link_type: &str, from: &str, to: &str) -> Result<Option<Link>, GraphError>;
@@ -744,6 +766,38 @@ impl<'a> Ctx<'a> {
         }
     }
 
+    /// The far ends of the links of one type into `id`, from the keys alone: at most `most + 1` keys are passed
+    /// over and no value is copied out ([`Reader::ends_in`]). Only a view of the store asks this way: a batch's
+    /// keys can still hold a link the batch has deleted, which only the link's value tells.
+    pub(crate) fn ends_in(
+        &self,
+        id: &str,
+        link_type: &str,
+        most: usize,
+    ) -> Result<Ends, GraphError> {
+        self.count(ReadKind::LinksIn);
+        check_id(id)?;
+        let code = self.layout.link_code(link_type)?;
+        let mut ends = Ends::default();
+        for item in self.src.scan_under(
+            Space::LinksIn,
+            self.layout.end_prefix(id, Some(code)),
+            false,
+        )? {
+            if self.stop.is_some_and(StopSignal::is_raised) {
+                return Err(GraphError::Stopped);
+            }
+            let (key, _) = item?;
+            if ends.ids.len() == most {
+                ends.more = true;
+                break;
+            }
+            let (_, other) = self.layout.parse_end_key(&key, id)?;
+            ends.ids.push(other.to_string());
+        }
+        Ok(ends)
+    }
+
     pub(crate) fn links_at(
         &self,
         id: &str,
@@ -1259,6 +1313,10 @@ impl Reader for View {
 
     fn links_in(&self, id: &str, link_type: Option<&str>) -> Result<Stream<'_, Link>, GraphError> {
         self.ctx().links_at(id, link_type, false)
+    }
+
+    fn ends_in(&self, id: &str, link_type: &str, most: usize) -> Result<Ends, GraphError> {
+        self.ctx().ends_in(id, link_type, most)
     }
 
     fn link(&self, link_type: &str, from: &str, to: &str) -> Result<Option<Link>, GraphError> {

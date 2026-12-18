@@ -343,6 +343,15 @@ fn made_up(folder: &Path) -> (PathBuf, Vec<Value>, usize) {
                               "description": "Shuts the timing probe's valve when its tank reads full.",
                               "status": "realized"},
                      "expect": "increment"}));
+    // A source made new (2026-12-17), last for the same reason: stage 12 reads what the write left unanswered,
+    // within its allowance, and finds nothing behind it. The `replace_text` above changes a source's words, so its
+    // reply is timed with that reading doing its work behind a requirement a function delivers.
+    plan.push(
+        json!({"tool": "add_requirement", "label": "add_requirement, a source made new",
+                     "args": {"id": "req:a-timing-probe-is-new", "name": "A timing probe is new",
+                              "statement": "The timing probe's tank is read before each write."},
+                     "expect": "increment"}),
+    );
     (file, plan, count)
 }
 
@@ -503,6 +512,17 @@ fn the_six_tools_and_opening_are_within_their_limits() {
             println!(
                 "TIME   records at the last depth: {at_the_last_depth} of {} reached; open increments named: {}",
                 data["total_impacted"], data["increments_reached"]["count"]
+            );
+        }
+        // What a write left unanswered, in counts (2026-12-17): the sources its reply names, and behind the first
+        // the count and whether it reads "or more", so a time is read beside the work the reading did.
+        if !refused && (tool == "replace_text" || tool == "add_requirement") {
+            let left = &data["left_unanswered"];
+            println!(
+                "TIME   left unanswered: sources {}, the first's count {}, or more {}",
+                left["sources"].as_array().map_or(0, Vec::len),
+                left["sources"][0]["count"],
+                left["sources"][0]["or_more"]
             );
         }
         // What the reading of the current increment made, in counts (2026-12-16): the increment's scheduled items,

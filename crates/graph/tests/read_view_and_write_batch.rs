@@ -14,8 +14,9 @@ use std::time::{Duration, Instant};
 
 use common::{Backend, all, batch, batch_for, cap, design, ids, on_both_backends, req, shown};
 use graph::{
-    ById, Change, Changes, Design, Expect, GraphError, Identity, ImportWrite, ImportedTimes,
-    InStepConsumer, Reader, Rule, Scope, StampOrigin, View, WriterFacts, props,
+    ById, Change, Changes, Design, Ends, Expect, GraphError, Identity, ImportWrite, ImportedTimes,
+    InStepConsumer, ReadCounter, ReadKind, Reader, Rule, Scope, StampOrigin, View, WriterFacts,
+    props,
 };
 
 // ---- the path build 1 needs first ---------------------------------------------------------------------------
@@ -670,6 +671,112 @@ fn narrowing_links_by_type_reads_only_links_of_that_type(backend: Backend) {
     assert_eq!(design.store_stats().values_copied_out - before, 0);
 }
 
+/// The far ends of the links of one type into a record are read from the links' keys alone, within the number asked
+/// for: on a record with a thousand such links a view passes over at most one key more than was asked for and
+/// copies no value out. A batch, and any reader that answers through the links themselves, answers the same.
+fn the_far_ends_of_a_records_links_are_read_from_keys_alone_within_the_number_asked_for(
+    backend: Backend,
+) {
+    let design = backend.design();
+    let mut b = batch(&design);
+    b.put_record("Requirement", "req:hub", req("Hub"), Expect::New)
+        .unwrap();
+    b.put_record("Requirement", "req:alone", req("Alone"), Expect::New)
+        .unwrap();
+    for i in 0..1_000 {
+        let id = format!("cap:{i:04}");
+        b.put_record("Capability", &id, cap("Sat"), Expect::New)
+            .unwrap();
+        b.put_link(
+            "SATISFIES",
+            "Capability",
+            &id,
+            "Requirement",
+            "req:hub",
+            props! {},
+        )
+        .unwrap();
+    }
+    for i in 0..3 {
+        let id = format!("req:dep{i}");
+        b.put_record("Requirement", &id, req("Dep"), Expect::New)
+            .unwrap();
+        b.put_link(
+            "DEPENDS_ON",
+            "Requirement",
+            &id,
+            "Requirement",
+            "req:hub",
+            props! {},
+        )
+        .unwrap();
+    }
+    b.commit().unwrap();
+    let counter = ReadCounter::new();
+    let view = design.view().with_counter(counter.clone());
+    let in_order: Vec<String> = (0..1_000).map(|i| format!("cap:{i:04}")).collect();
+    // A view's first ask into the links reads one key more, once, to learn whether it holds any link at all; every
+    // view of the commit shares what it learned. That ask is made before the counts.
+    view.ends_in("req:alone", "SATISFIES", 0).unwrap();
+
+    for most in [0, 1, 5, 95, 999, 1_000, 5_000] {
+        let before = design.store_stats();
+        let asks = counter.get(ReadKind::LinksIn);
+        let ends = view.ends_in("req:hub", "SATISFIES", most).unwrap();
+        let after = design.store_stats();
+        // The first `most` in order of id, and whether there are more.
+        let taken = most.min(1_000);
+        assert_eq!(ends.ids, in_order[..taken], "{most}");
+        assert_eq!(ends.more, most < 1_000, "{most}");
+        // At the store: no value, and one key for each end and for the one that says there are more.
+        assert_eq!(
+            after.values_copied_out - before.values_copied_out,
+            0,
+            "{most}"
+        );
+        assert_eq!(
+            after.keys_passed_over - before.keys_passed_over,
+            (taken + usize::from(ends.more)) as u64,
+            "{most}"
+        );
+        // One ask for the links into a record.
+        assert_eq!(counter.get(ReadKind::LinksIn) - asks, 1);
+        assert_eq!(counter.total() - asks, 1);
+    }
+    // Narrowed by the key to the one type, and nothing read where there is no such link.
+    let other = view.ends_in("req:hub", "DEPENDS_ON", 10).unwrap();
+    assert_eq!(other.ids, ["req:dep0", "req:dep1", "req:dep2"]);
+    assert!(!other.more);
+    let before = common::read_at_the_store(design.store_stats());
+    assert_eq!(
+        view.ends_in("req:alone", "SATISFIES", 10).unwrap(),
+        Ends::default()
+    );
+    assert_eq!(
+        view.ends_in("req:nobody", "SATISFIES", 10).unwrap(),
+        Ends::default()
+    );
+    assert_eq!(common::read_at_the_store(design.store_stats()) - before, 0);
+    // A link type the schema does not know is refused as it is for the links themselves.
+    assert!(view.ends_in("req:hub", "NO_SUCH_LINK", 10).is_err());
+    assert!(view.links_in("req:hub", Some("NO_SUCH_LINK")).is_err());
+
+    // A batch answers through the links themselves, its own writes included, and says the same.
+    let mut b = batch(&design);
+    for most in [0, 5, 1_000, 5_000] {
+        assert_eq!(
+            Reader::ends_in(&b, "req:hub", "SATISFIES", most).unwrap(),
+            view.ends_in("req:hub", "SATISFIES", most).unwrap(),
+            "{most}"
+        );
+    }
+    b.delete_link("SATISFIES", "cap:0000", "req:hub").unwrap();
+    let ends = Reader::ends_in(&b, "req:hub", "SATISFIES", 2).unwrap();
+    assert_eq!(ends.ids, ["cap:0001", "cap:0002"]);
+    assert!(ends.more);
+    b.discard();
+}
+
 /// Three rules: two any ordinary write runs and an import does not, and one an import runs too, refusing a
 /// signature in someone else's name.
 fn register_three_rules(design: &Design) {
@@ -1148,6 +1255,7 @@ on_both_backends!(
     a_waiting_batch_opens_when_the_one_before_it_is_let_go,
     opening_a_design_of_10000_records_reads_a_fixed_small_number_of_keys,
     narrowing_links_by_type_reads_only_links_of_that_type,
+    the_far_ends_of_a_records_links_are_read_from_keys_alone_within_the_number_asked_for,
     an_import_batch_runs_only_the_rules_registered_to_run_on_an_import_and_keeps_the_stamps_it_came_with,
     an_import_batch_lists_a_record_the_schema_faults_and_discarded_writes_nothing,
     writing_a_record_with_a_paired_property_writes_its_link_and_a_direct_put_of_it_is_refused_unless_it_agrees,

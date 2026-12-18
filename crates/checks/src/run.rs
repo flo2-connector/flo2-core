@@ -171,12 +171,37 @@ pub fn acknowledgement(
     view: &dyn Reader,
     id: &str,
 ) -> Result<Option<Acknowledgement>, ChecksError> {
+    Ok(acknowledgement_and_whether_held(view, id)?.0)
+}
+
+/// The accepted acknowledgement of the finding `id`, if one exists, and whether the design holds a record under
+/// the acknowledging id at all, accepted or not: a reading that counts the stored items it reads counts one for a
+/// record that is there and none for one that is not.
+pub(crate) fn acknowledgement_and_whether_held(
+    view: &dyn Reader,
+    id: &str,
+) -> Result<(Option<Acknowledgement>, bool), ChecksError> {
+    Ok(match accepted_acknowledgement(view, id)? {
+        Held::Nothing => (None, false),
+        Held::NotAccepted => (None, true),
+        Held::Accepted(acknowledgement) => (Some(acknowledgement), true),
+    })
+}
+
+/// What the design holds under the id that acknowledges a finding.
+enum Held {
+    Nothing,
+    NotAccepted,
+    Accepted(Acknowledgement),
+}
+
+fn accepted_acknowledgement(view: &dyn Reader, id: &str) -> Result<Held, ChecksError> {
     let decision_id = acknowledgement_id(id);
     let Some(decision) = view.record(names::record::DECISION, &decision_id)? else {
-        return Ok(None);
+        return Ok(Held::Nothing);
     };
     if decision.properties.get("status").and_then(|v| v.as_str()) != Some("accepted") {
-        return Ok(None);
+        return Ok(Held::NotAccepted);
     }
     let reason = decision
         .properties
@@ -184,7 +209,7 @@ pub fn acknowledgement(
         .and_then(|v| v.as_str())
         .unwrap_or("(no reason recorded)")
         .to_string();
-    Ok(Some(Acknowledgement {
+    Ok(Held::Accepted(Acknowledgement {
         decision_id,
         reason,
     }))

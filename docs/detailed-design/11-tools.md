@@ -52,6 +52,7 @@ handler file uses one module below it.
 | `lessons.rs` | a design's lessons for one tool or skill (choice L4) | `lessons.rs` |
 | `assemble.rs` | putting a design together, and taking it apart | `registry_http.rs` `open_design`; reflow2-core `graph.rs` |
 | `increment.rs` | what a write's reply says about the increment: the one function `callpath`'s stage 12 asks, the shape of the field `increment` and every sentence in it, and what a session holds for one design (section 3, "An addition on every write"). It is not a handler. Designed on 2026-12-16, built with the third step of the increment "increments have teeth" | nothing: reflow2 0.105.0 has none of it |
+| `left_unanswered.rs` | what a write left unanswered: the one function `callpath`'s stage 12 asks for the field `left_unanswered`, the field's shape and every sentence in it, and the allowance its reading holds to, `ALLOWANCE` (section 3, "An addition on every write", "A second field on every write"). It is not a handler. Built on 2026-12-17 with step 3 of the increment "a change leaves something owed" | nothing: reflow2 0.105.0 has none of it |
 | `functions.rs` | what a write's reply says of a function: the member `built_with_no_requirement` of the field `increment`, its one line, and the one function `increment.rs` asks for it after a write (section 3, "An addition on every write"). It is not a handler. Designed on 2026-12-17 and built with the eighth step of the increment "increments have teeth" | nothing: reflow2 0.105.0 has none of it |
 
 Ten, thirty-seven, thirteen, three, four, two, four and one: the 74. Until 2026-12-14 they were ten, thirty-three,
@@ -363,6 +364,33 @@ is byte for byte the reply with the stage left out; either way the two designs e
 So the next addition on every write is: a row in that table of interface 10; for an argument, a row of
 `ADDED_ON_EVERY_WRITE` and `callpath`'s taking it out; for a reply field, a row of `on_every_write` and the
 stage that puts it on.
+
+**A second field on every write: `left_unanswered`** (built on 2026-12-17, with step 3 of the increment "a change
+leaves something owed"; [interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "Every
+write: the reply field `left_unanswered`"). It is the next addition the paragraph above foresaw, a reply field and
+no argument: one row of `on_every_write` in `added.json`, and stage 12 puts it on beside `increment`. What it says
+is worked out by one function of `tools`, `left_unanswered::after_a_write`, which `callpath` asks after the commit
+with a view and what the write changed, since `callpath` may not use `checks`. It asks `checks` which records of
+the list of changes are sources to read (`sources_changed`, which reads nothing) and what stands unanswered behind
+each (`unanswered_behind`), handing one allowance (`Allowance`) from source to source, and makes the field. The
+allowance is `left_unanswered::ALLOWANCE`, 96 stored items, the owner's number, written once. When it runs out the
+sources left are counted and the first five named from the list, with no read. An import (`Wrote::NotRead`) and a
+list of more than 10,000 changes are not read, and a reading that fails does not fail the write, which has
+committed: the field then holds `not_read` alone, with the reason. The field's shape, its paragraph `how` and its
+three reasons are in that file and nowhere else. A write that left nothing unanswered holds no field, so its reply
+is the handler's.
+
+Its tests: `crates/tools/tests/what_a_write_left_unanswered.rs`, ten tests, each write made as the call path makes
+it and the field asked of the one function: the worked example of interface 10 read out of the document, field for
+field; an exact count with the first five, and a count that reads `or_more`; that the ids are taken by
+`acknowledge_gaps` and clear; an allowance spent before the first item; many sources in one write, with those not
+read counted; the writes that get no field, their replies the handler's; `not_read` for an import, a long list and a
+failed read; what the reading reads behind one function with one, five and twenty-five files, counted at the store;
+and that the stand-in answers `graph`'s limited ask as a view does. In `host`'s tests: `the_current_increment.rs`
+holds, through the program, that a reply holding the field is the reply with the stage left out and the field more,
+and names the writes of its script that hold it; `reads_do_not_grow.rs` holds the reading to the allowance, apart
+from the bound on what a call reads outside its handler ([detailed design 12](12-callpath.md), section 3, "Stage 12:
+what a write left unanswered").
 
 ### An added field on the reply of a tool that reads
 
@@ -895,6 +923,9 @@ store. Its own tests:
 - the argument `words_and_answer_stamps` of `export_graph`: the export with neither argument, with `stamps`
   alone, with both, and with the new one alone, and the import of the files made with both and with `stamps`
   alone (2026-12-17; `crates/tools/tests/exchange_handlers.rs`; section 3);
+- the field `left_unanswered` on every write's reply, against interface 10's worked example, with its count, its
+  "or more", its ids, its allowance and `not_read` (2026-12-17;
+  `crates/tools/tests/what_a_write_left_unanswered.rs`; section 3);
 - each settling tool's declaration (refused, or recorded with a note) is what its unit of `kinds` does;
 - a write whose end-of-batch hint was already offered to the seat words its `loop_hint` as reflow2 does (L3);
 - on a design exported from reflow2, `get_skill` and `describe_schema` give reflow2's lessons in reflow2's order,

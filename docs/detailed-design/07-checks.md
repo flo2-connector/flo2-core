@@ -1399,10 +1399,10 @@ not answered that change until each answers again, and the reading says which ha
 record calls this what is owed; `checks` already has a reading under that word, the kept outputs owed a re-run
 in `loop_status`, so this one is named for what it reads, here and in the code.
 
-It is no report and no check: it runs no check and writes nothing. No tool asks for it in this step, so no reply
-changes. Step 3 of the increment asks it after a write, for the write's reply, and step 4 asks it over the whole
-design, for the gap list and the loop's reading; until then its tests and its timing run call it. Step 2 added
-the two answers a person gives in words, set out after this part under "Two answers given in words".
+It is no report and no check: it runs no check and writes nothing. No tool asked for it in this step, so no reply
+changed. Step 3 of the increment asks it after a write, for the write's reply (set out after this part under "What
+a write left unanswered"), and step 4 asks it over the whole design, for the gap list and the loop's reading.
+Step 2 added the two answers a person gives in words, set out under "Two answers given in words".
 
 **The rule.** An item is unanswered behind a source while its answer time is absent, or is not later than the
 source's words time. A tie reads unanswered. The times are text in one form, UTC to the microsecond, so comparing
@@ -1435,29 +1435,35 @@ The links into one id for one link type are asked once in a reading, and a recor
 and sources cross it; the rows of one source share their last steps, and many requirements share one function.
 An item reached by two rows is listed once. The items come in order of id.
 
-**One source, with a cap** (`unanswered_behind`). For a write's reply, where the reading must not grow with what
-stands behind the source. It is handed the source's type and id, what withdraws a record (`kinds`' definition,
-read from each record's own links, since after a write the kept set may not be built), and a cap. It lists at
-most the cap's number of items, crosses at most that many records at each step of a row, and takes at most one
-link more than that from the answer to any one ask. When any of the three stopped it, it says so (`more`), and a
-walk stopped before its first item answers the source with no item and `more` set.
+**One source, within an allowance** (`unanswered_behind`; changed with step 3 of the increment). For a write's
+reply, where the reading must not grow with what stands behind the source. It is handed the source's type and id,
+what withdraws a record (`kinds`' definition, read from each record's own links, since after a write the kept set
+may not be built), and an allowance of stored items (`Allowance`), counted as the store counts what it reads: the
+values it copies out and the keys it passes over. Before each ask the walk reserves the most the ask can read,
+and an ask it cannot afford is not made; afterwards it takes off what the ask read: a record's times 1, a record
+1 when it is there, each far end of a link 1, and nothing for a record or a link that is not there. The links into
+a record are asked through `graph`'s limited ask (`Reader::ends_in`): the far ends only, read from the links' keys,
+at most the number asked for and one key more to tell whether there are more, and no value copied, so the walk
+asks for one end fewer than it has left. When the allowance ends the walk, the answer holds what was found by
+then, in order of id, and says so (`more`); a walk ended before its first item answers the source with no item and
+`more` set. What is left of the allowance is handed back, so one allowance is handed on from source to source and
+holds the readings of one write. Handed an allowance with nothing left it reads nothing and answers nothing, and
+the caller says the source was not read. So the store reads no more for one write's reading than the allowance
+held, whatever stands behind its sources: 1b's cap bounded what the walk took and not what the store read (one ask
+read links in chunks of 256, and the cap at each step let the asks grow with its square), and the allowance
+replaces it.
 
-The cap bounds what the walk takes, which is the number of asks it makes, and not what the store reads for an
-ask. `graph` reads the links at a record in chunks of 256, so one ask can read up to 256 links, 512 stored
-items, whatever the walk takes of them. And the cap is applied at each step of a row: with a cap of c the walk
-can cross c records at a step and ask for the links into each, so the most it can ask grows with the square of
-c. Both numbers are fixed by the cap and the table and neither grows with the design, but neither is small.
-Bounding the stored items a write's reading may read is step 3's, with an ask of `graph` for the links at a
-record that reads no more than a number it is handed. What the cap is, and what the reply says past it, is step
-3's too.
+The whole-design reading asks the links through the same limited ask, with no number to stop at, since it never
+needed what a link says: what it reads of the store is the links' keys, where it read their values before.
+
 A record that holds no words time costs the one ask for its times, and a type the table names no source of, or
 an acknowledging decision's id, costs nothing.
 
 **The whole design** (`unanswered_in_design`). Every source with at least one item, in the order of the table's
-kinds of source and then of id, with no cap. A kind of source told apart by a value it must read is found through
-the index, one ask for each value, so the decisions that are not accepted are never read; any other kind by one
-pass over its type. Whether a record is withdrawn is asked of the set `views` keeps. The call's time is looked at
-before each source, and a reading out of time fails as stopped, as one whose view is stopped does.
+kinds of source and then of id, with no allowance. A kind of source told apart by a value it must read is found
+through the index, one ask for each value, so the decisions that are not accepted are never read; any other kind
+by one pass over its type. Whether a record is withdrawn is asked of the set `views` keeps. The call's time is
+looked at before each source, and a reading out of time fails as stopped, as one whose view is stopped does.
 
 **Kept for one commit.** The whole-design result is kept with its view under a name of its own, through the trait
 the kept results are asked by (interface 14, section 2), so the stand-in holds it as `views` does. A second ask
@@ -1526,7 +1532,8 @@ each end, a file that documents it, one that specifies it, one that specifies a 
 part. The tests hold: that the whole design is read as the table says, only files and checks
 listed; the rule at one microsecond either side of a tie; that a source with no words time costs one ask; that
 one source at a time and the whole design answer alike; a source by its standing; an item behind two sources;
-the cap, with the same asks made behind ten functions and behind a hundred, counted kind by kind; that each record's
+the allowance, with the same asks made behind ten functions and behind a hundred, counted kind by kind, and one
+allowance handed on from source to source; that each record's
 links and times are asked once in a whole reading, counted; that the result is kept through the trait and a
 second ask reads nothing; that a made-up table of made-up types is followed; and each failure. Three more tests
 beside the table in `kinds` hold the table itself.
@@ -1562,12 +1569,13 @@ has not answered since the words changed, it is not withdrawn, and its standing 
 | Step | What is asked | What follows |
 |---|---|---|
 | 1 | once for a source, when its first such item is found: the acknowledgement under the source's "wording only" id | accepted: nothing stands unanswered behind the source, and the walk ends there |
-| 2 | for the item: the acknowledgement under the item's id for this source | accepted: the item is not listed and does not count towards the cap |
+| 2 | for the item: the acknowledgement under the item's id for this source | accepted: the item is not listed |
 | 3 | nothing | the item is listed, with its id |
 
 So a source with nothing unanswered behind it costs no ask more, a source answered "wording only" costs one,
-and any other source costs one and one more for each item that would be listed. A walk with a cap asks for the
-item past the cap too, since it says `more` only when an item is left.
+and any other source costs one and one more for each item that would be listed. Within an allowance a lookup
+is an ask like any other: it is made only when one stored item is left to pay for it, and a decision that is not
+there costs nothing.
 
 **"Wording only" covers every item behind the source until its words next change, a file drawn behind it
 afterwards included.** The id is of the source and its words, not of the items that stood behind it that day.
@@ -1625,12 +1633,60 @@ inside its handler, so the most any call reads outside its handler is unchanged.
 the id its answer is recorded under; "looked at" clears one item behind one source and no other, and marks no
 time; "wording only" clears every item and a file drawn later; an answer lapses when the words time moves, with
 the decision still held, and clears again under the new id; a decision at each status that is not `accepted`
-does not clear; the lookups are made only for what would be listed, counted; an answered item does not count
-towards the cap; the kept result leaves out what is answered; and which acknowledgements are told as answers.
+does not clear; the lookups are made only for what would be listed, counted; an answered item is not listed and
+its answer costs one stored item; the kept result leaves out what is answered; and which acknowledgements are told
+as answers.
 Six tests through the served tool on a real design in `crates/tools/tests/answers_in_words.rs`: each answer
 recorded and cleared, with the reply's field; the lapse after `replace_text`, the stale id and the renewed one;
 a decision no longer accepted; that an answer is written as any acknowledgement is and every other reply is as
 it was; and an answer with and without an approver.
+
+### What a write left unanswered
+
+Built on 2026-12-17, as step 3 of the increment "a change leaves something owed" (`reports/behind.rs`, asked by
+`tools`' `left_unanswered.rs` from `callpath`'s stage 12;
+[interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "Every write: the reply field
+`left_unanswered`", sets out the field). A write that changed a source's words names, in its reply, what it left
+unanswered behind that source. `checks` gives the two parts of
+the reading: which records of the write's list of changes are sources to read, and what stands unanswered behind
+each within one allowance of stored items.
+
+**Which sources** (`sources_changed`). From the commit's list of changes: a record of a kind of source in the
+table that the write created, or changed in one of its type's full-text properties or in the property the table
+tells a source by. The changed first and then the created, each in the order of the list, each named once, and an
+acknowledging decision never. It reads nothing: which properties are full text is the schema's, handed on by the
+view. Whether such a record stands as a source is left to the reading, which reads the record anyway. A link the
+write drew behind a source whose words it did not change is not looked for: the whole-design reading names it,
+and step 4 serves that in the gap list and the loop's reading.
+
+**One allowance for the write** (`Allowance`). The owner's number is 96 stored items. `tools` keeps two of them back
+for a read view's first looks (the first ask of a view into a key space reads one key to learn whether it holds
+anything there, and the reading asks into two, the records and the links into a record), makes the allowance of the
+other 94, and hands it from source to source; what one source's reading leaves is what the next may read. A source
+come to with nothing left is not read: `tools` counts it among the sources not read. The walk's costs are the
+store's own counts, so what the store reads for the field, first looks and all, is never more than 96; a test holds
+that at the store on every write it makes (`crates/tools/tests/what_a_write_left_unanswered.rs`). An ask is made
+only with one stored item left to pay for it, even an ask that finds nothing.
+
+**What 96 buys.** By the costs above, one source reads its times and its record, 2, and then: a function 1; a file
+behind it 2, its link's key and its times; a check 3, with its record for its standing; an item answered in words 1
+more, its decision; nothing for an ask that finds nothing. So the 94 read, in full, a requirement with 45 files
+behind one function, or with 30 functions of one file each, or eighteen requirements of one function and one file
+each in one write. A source past that reads `or_more`. Measured on 2026-12-17
+(`crates/tools/tests/what_a_write_left_unanswered.rs`, release build, two runs, the same in each): a requirement
+with one function and one, five and twenty-five files behind it takes 7, 15 and 55 of the allowance, and the store
+reads 6, 14 and 54 for it, the one fewer being a first look another reader of the commit had made; five requirements
+of one function and one file each, in one write, take 27 and read 26. Across the calls of
+`crates/host/tests/reads_do_not_grow.rs` the most taken is 12, by a write that makes five requirements, the same at
+1,000 and at 10,000 records.
+
+**The whole-design reading, with the limited ask.** The whole-design reading asks the links into each source and
+each function through `ends_in` too since this step, so it passes over keys and copies no value out where it copied
+out each link's before. On the made-up design of the everyday size, release build, store on disk, two runs each:
+where no file or check ever answered, 0.068 and 0.064 s, 8,383 stored items read (0.072 and 0.074 s and 9,444 before
+the step); where every file and check answered later, 0.064 and 0.064 s, 8,304 (0.078 and 0.070 s and 9,365 before);
+as imported, 0.010 and 0.009 s and 6,970, as before. The asks are the same, 18,229, 17,254 and 2,261, and so is what
+is listed. `detect_gaps` took 1.25 to 1.29 s beside it, of the 5 s it is allowed.
 
 ### As built, build 5 of 8
 

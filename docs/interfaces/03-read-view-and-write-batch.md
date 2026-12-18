@@ -91,6 +91,7 @@ it.
 | How many records | a type, or none for all types | a number; no record is read |
 | The links out of a record | its id; optionally a link type | a stream of links; a link type is narrowed by the key, not after the read |
 | The links into a record | its id; optionally a link type | the same |
+| The far ends of one type's links into a record, at most a number of them | its id, the link type, and the most to answer | the id each link leaves, in order of id, at most that many, and whether there are more. A view reads them from the links' keys alone: it passes over at most one key more than the most asked for, however many such links the record has, and copies no value. A batch answers through the links themselves, which it must, since it reads its own writes. Counted as an ask for the links into a record (added 2026-12-17, for the reading a write's reply makes within its allowance; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11) |
 | One link | its type and both ends | the link, or "absent" |
 | Every link of one type | the type | a stream of links |
 | Records by an indexed property | a type, a property, a value | a stream of records |
@@ -387,6 +388,7 @@ with.
 | A commit number | `graph::CommitNumber`, `graph::CommitNumber::ZERO`, `graph::CommitNumber::new`, `graph::CommitNumber::get` |
 | A read view, and every read ask of section 3, answered alike by a view and a batch | `graph::View`, `graph::Reader` |
 | A stream of records or links, one record by its id alone, and a record read in full with what its read rules added | `graph::Stream`, `graph::ById`, `graph::ById::one`, `graph::Reading` |
+| The far ends of one type's links into a record, at most a number of them, and whether there are more (section 3; added 2026-12-17) | `graph::Ends` |
 | A record's stamps: the reserved names, the times, and whether they were written here or came with an import. The two names reflow2 0.105.0 does not know, for when a record's words last changed and when it last answered, are `STAMP_WORDS` and `STAMP_ANSWERED` (added 2026-12-17, rule 9) | `graph::Stamps`, `graph::StampOrigin`, `graph::STAMP_CREATED`, `graph::STAMP_CHANGED`, `graph::STAMP_NAMES`, `graph::STAMP_WORDS`, `graph::STAMP_ANSWERED` |
 | A record's content hash | `graph::content_hash` |
 | A read counter, put around a view or a batch (section 3) | `graph::ReadCounter`, `graph::ReadCounter::new`, `graph::ReadCounter::get`, `graph::ReadCounter::total`, `graph::ReadKind`, `graph::View::with_counter`, `graph::Batch::set_counter` |
@@ -455,6 +457,7 @@ graph::Reader::commit_number(&self) -> CommitNumber
 graph::Reader::content_hash(&self, record_type: &str, id: &str) -> Result<Option<String>, GraphError>
 graph::Reader::count_records(&self, record_type: Option<&str>) -> Result<u64, GraphError>
 graph::Reader::derived(&self, consumer: ConsumerId) -> Option<DerivedState>
+graph::Reader::ends_in(&self, id: &str, link_type: &str, most: usize) -> Result<Ends, GraphError>
 graph::Reader::fulltext_mark(&self) -> &'static str
 graph::Reader::fulltext_properties(&self, record_type: &str) -> Result<&'static [String], GraphError>
 graph::Reader::is_stopped(&self) -> bool

@@ -142,6 +142,16 @@ pub struct Link {
     pub properties: Properties,
 }
 
+/// The far ends of the links of one type into a record, as [`Reader::ends_in`] answers them: the ids the links
+/// leave, in order of id, and whether there are more than were asked for.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Ends {
+    /// The id of the record each link leaves, at most as many as were asked for.
+    pub ids: Vec<String>,
+    /// Whether the record has more such links than `ids` holds.
+    pub more: bool,
+}
+
 /// What a put of a record says about the record already stored under its type and id.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Expect {

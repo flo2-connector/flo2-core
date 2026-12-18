@@ -267,18 +267,24 @@ Not decided: nothing on this interface's own list.
 
 For step 4.
 
-- Every entry in the tool list says read or write, and a tool that reads is never handed a batch (read from the
-  crates' sources and held by the types).
-- A call with an argument the tool does not declare is refused before the handler runs.
-- A handler's refusal leaves the design unchanged; a reply commits exactly once.
-- A check-only call changes nothing (the commit number is the same before and after).
-- With any one "step 4" stage left out, every other stage's checks still pass.
-- A call on a design of 10,000 records reads a fixed, small number of records outside its handler (read counter).
-  With stage 12, built on 2026-12-16, a write on a design with open increments reads, outside its handler, the
-  same number on a design of 1,000 records as on one of 10,000 that holds the same increments (at most 40 stored
-  items over the calls measured, held to 48; [detailed design 12](../detailed-design/12-callpath.md), section 8).
-- No stage walks a call's arguments more than once (a counter of the passes, read after the call).
-- Only the handler of `import_graph` is handed an open design (read from the crates' sources).
+  - Every entry in the tool list says read or write, and a tool that reads is never handed a batch (read from the
+  crates' sources and held by the types). - A call with an argument the tool does not declare is refused before the
+  handler runs. - A handler's refusal leaves the design unchanged; a reply commits exactly once. - A check-only call
+  changes nothing (the commit number is the same before and after). - With any one "step 4" stage left out, every
+  other stage's checks still pass. - A call on a design of 10,000 records reads a fixed, small number of records
+  outside its handler (read counter). With stage 12, built on 2026-12-16, a write on a design with open increments
+  reads, outside its handler, the same number on a design of 1,000 records as on one of 10,000 that holds the same
+  increments (at most 40 stored items over the calls measured, held to 48;
+  [detailed design 12](../detailed-design/12-callpath.md), section 8). What stage 12 reads for a write's
+  `left_unanswered`, since 2026-12-17, is counted apart and held to its own allowance of 96 stored items, the same
+  at both sizes; the 48 holds what a call reads outside its handler less that reading
+  ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11). Since the same day the 48 is for the first
+  record a call's commit makes, changes or deletes, and 8 more are allowed for each further one, the records counted
+  from its list of changes: reads still never grow with the design, only with how many records the caller asked to
+  write; lowering the cost of each further record belongs to the planned limit fix on large writes
+  (`EACH_FURTHER_RECORD` in `crates/host/tests/reads_do_not_grow.rs`). - No stage walks a call's arguments more than
+  once (a counter of the passes, read after the call). - Only the handler of `import_graph` is handed an open design
+  (read from the crates' sources).
 
 ## 10. The names in the code
 
@@ -326,6 +332,7 @@ each find it by the tool's name. Each name has one path.
 | For the comparisons with reflow2: what the gap checks find and the names they can raise, read without a call | `tools::on_checks::findings`, `tools::on_checks::Findings`, `tools::on_checks::names_raised` |
 | For the same comparisons: words a reply carries that a check reads the reply for | `tools::on_checks::loop_status::STALE_NEXT`, `tools::on_checks::loop_status::STALE_NOTE`, `tools::on_checks::loop_status::UNKNOWN_NEXT`, `tools::on_graph::text::MOVED_FOR_AN_OWNER` |
 | What a write's reply says about the increment (section 3, "What a write's reply says about the increment"; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11): the one function `callpath`'s stage 12 asks, handed the tool's name with the rest since 2026-12-16; what a call sent for `working_on`, and reading it from the call's arguments; what the write changed; what a session holds for one design, which `callpath` keeps and does not look inside, and the one thing it offers of it, the increment the session said, which `callpath` hands every handler since 2026-12-16; and the names of the argument and of the field | `tools::increment::after_a_write`, `tools::increment::Said`, `tools::increment::Said::of`, `tools::increment::Wrote`, `tools::increment::Held`, `tools::increment::Held::said`, `tools::increment::ARGUMENT`, `tools::increment::FIELD` |
+| What a write's reply says it left unanswered (section 9; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "Every write: the reply field `left_unanswered`"): the one function `callpath`'s stage 12 asks after the field `increment`, handed a view of the commit and what the write changed, which answers the field or nothing and what the reading took of its allowance; the allowance of 96 stored items, the owner's number; and the name of the field | `tools::left_unanswered::after_a_write`, `tools::left_unanswered::ALLOWANCE`, `tools::left_unanswered::FIELD` |
 | `kinds`' table of which stored values settle intent, as an import is handed it | `tools::on_exchange::settling` |
 
 ## 11. How each function is called
@@ -370,6 +377,7 @@ tools::assemble::put_together(place: &store::Place, store: store::Store, new: Op
 tools::increment::Held::said(&self) -> Option<&str>
 tools::increment::Said::of(sent: Option<&Value>) -> Self
 tools::increment::after_a_write(view: &dyn Reader, tool: &str, wrote: &Wrote, said: &Said, held: &Held) -> (Option<Map<String, Value>>, Held)
+tools::left_unanswered::after_a_write(view: &dyn Reader, wrote: &Wrote) -> (Option<Value>, u64)
 tools::link_tools::link_tools() -> &'static [LinkTool]
 tools::links::node_edges(view: &View, read: &Record, q: &EdgeQuery, budget_chars: usize, spent_chars: usize) -> Result<NodeEdges, EdgesError>
 tools::list::Entry::access(&self) -> Access

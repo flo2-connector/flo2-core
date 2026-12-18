@@ -2,9 +2,9 @@
 //! something owed" (interface 6, section 3; detailed design 7, "What stands unanswered behind a source").
 //!
 //! One made-up design holds a record for each line of the reading's table. It is read two ways here, as the tools
-//! will read it: over the whole design, and one source at a time with a cap. One test holds the two together. The
-//! stand-in counts each ask, so what a reading costs is held ask by ask, and it holds whatever times it is given, so
-//! no clock runs.
+//! read it: over the whole design, and one source at a time within an allowance. One test holds the two together.
+//! The stand-in counts each ask, so what a reading costs is held ask by ask, and it holds whatever times it is
+//! given, so no clock runs.
 //!
 //! The last part of the file holds step 2 of the increment: the two answers a person gives in words, each an
 //! accepted acknowledgement under an id the reading makes, which the reading looks up and nothing marks.
@@ -14,12 +14,12 @@ use std::sync::Arc;
 use std::time::Instant;
 
 use checks::reports::behind::{
-    RecordedAnswer, Unanswered, item_answer_id, recorded_answer, unanswered_behind,
-    unanswered_in_design, wording_only_answer_id,
+    Allowance, RecordedAnswer, Unanswered, item_answer_id, recorded_answer, sources_changed,
+    unanswered_behind, unanswered_in_design, wording_only_answer_id,
 };
 use checks::{ChecksError, Until};
 use graph::stand_in::StandInReader;
-use graph::{Properties, ReadKind, StampOrigin, Stamps, props};
+use graph::{Change, ChangeList, Properties, ReadKind, StampOrigin, Stamps, props};
 use kinds::common::definitions::{DIRECT_THREAD, ThreadItem, ThreadRow, ThreadSource};
 use schema::names::{link, record};
 use views::stand_in::StandInKept;
@@ -410,7 +410,7 @@ fn whole(design: &StandInReader) -> Arc<Vec<Unanswered>> {
     unanswered_in_design(design, &kept, &DIRECT_THREAD, Until::none()).unwrap()
 }
 
-/// One source read by `kinds`' table, with no cap.
+/// One source read by `kinds`' table, within an allowance nothing here comes near.
 fn one(design: &StandInReader, source_type: &str, id: &str) -> Option<Unanswered> {
     unanswered_behind(
         design,
@@ -418,9 +418,25 @@ fn one(design: &StandInReader, source_type: &str, id: &str) -> Option<Unanswered
         &DIRECT_THREAD,
         source_type,
         id,
-        usize::MAX,
+        &mut Allowance::of(usize::MAX),
     )
     .unwrap()
+}
+
+/// The source `id`, a requirement, read within an allowance of this many stored items: what was found, and what
+/// is left of the allowance afterwards.
+fn within(design: &StandInReader, id: &str, stored_items: usize) -> (Option<Unanswered>, usize) {
+    let mut allowance = Allowance::of(stored_items);
+    let found = unanswered_behind(
+        design,
+        &withdrawn_by(),
+        &DIRECT_THREAD,
+        record::REQUIREMENT,
+        id,
+        &mut allowance,
+    )
+    .unwrap();
+    (found, allowance.left())
 }
 
 /// The whole design is read as the table says, source by source and item by item. The sources come in the order
@@ -519,7 +535,7 @@ fn a_source_with_no_words_time_has_nothing_behind_it_and_costs_one_ask() {
     assert_eq!(design.counter().total(), 0);
 }
 
-/// Read one source at a time, with no cap, the design answers what the whole reading answers: the same sources, each
+/// Read one source at a time, the design answers what the whole reading answers: the same sources, each
 /// with the same items. Here what withdraws is read from each record's own links, and there from the kept set.
 #[test]
 fn the_whole_design_and_one_source_at_a_time_answer_alike() {
@@ -608,47 +624,51 @@ fn wide(functions: usize) -> StandInReader {
     d
 }
 
-/// The walk for one source lists no more items than its cap and crosses no more records than its cap, says so,
-/// and makes the same asks whether ten functions stand behind the source or a hundred. What the store reads for
-/// one ask is `graph`'s, a chunk of links at a time, and is bounded with step 3 of the increment.
+/// The walk for one source reads no more stored items than its allowance holds, counted as the store counts them:
+/// one for a record or its times that is there, none for one that is not, and one for each far end of a link. It
+/// makes no ask whose most it could not pay for, says `more` where that ended it, hands back what is left, and
+/// makes the same asks whether ten functions stand behind the source or a hundred.
 #[test]
-fn the_walk_for_one_source_stops_at_its_cap_and_says_more() {
-    let capped = |design: &StandInReader, cap: usize| {
-        unanswered_behind(
-            design,
-            &withdrawn_by(),
-            &DIRECT_THREAD,
-            record::REQUIREMENT,
-            "req:wide",
-            cap,
-        )
-        .unwrap()
+fn the_walk_for_one_source_ends_where_its_allowance_does_and_says_more() {
+    let read = |design: &StandInReader, stored_items: usize| {
+        let (found, left) = within(design, "req:wide", stored_items);
+        let found = found.unwrap();
+        (found.items.len(), found.more, left)
     };
-    // Five functions, five files: a cap of five reads them all, and a cap past them too.
-    for cap in [5, 6, usize::MAX] {
-        let found = capped(&wide(5), cap).unwrap();
-        assert_eq!((found.items.len(), found.more), (5, false), "{cap}");
-    }
-    // A cap of three crosses three functions, lists their three files, and leaves the fourth function unread.
-    let found = capped(&wide(5), 3).unwrap();
-    assert_eq!((found.items.len(), found.more), (3, true));
+    // Five functions with a file each cost the source's times and its record, the five functions' ends, each
+    // function's one file's end and each file's times: 2 + 3 * 5. One item more is what it takes to learn that
+    // nothing else is there, since an ask that finds nothing could have found one.
+    assert_eq!(read(&wide(5), 18), (5, false, 1));
+    // With one fewer the fifth file's times are read, and then whether it is withdrawn cannot be asked: an ask is
+    // made only with one stored item left to pay for it, even one that finds nothing. So it is not listed.
+    assert_eq!(read(&wide(5), 17), (4, true, 0));
+    assert_eq!(read(&wide(5), 1_000), (5, false, 1_000 - 17));
+    // With 16, the fifth function's file is passed over as the one key that says there is more, and its
+    // times are not read.
+    let (found, left) = within(&wide(5), "req:wide", 16);
+    let found = found.unwrap();
+    assert_eq!((found.items.len(), found.more, left), (4, true, 0));
     assert_eq!(
         found
             .items
             .iter()
             .map(|i| i.id.as_str())
             .collect::<Vec<_>>(),
-        ["art:000", "art:001", "art:002"]
+        ["art:000", "art:001", "art:002", "art:003"]
     );
-    // A cap of nothing lists nothing and still says there is more.
-    let found = capped(&wide(5), 0).unwrap();
-    assert_eq!((found.items.len(), found.more), (0, true));
+    // Ended before the first item, the source is answered with no item and more to read: after its times alone,
+    // and after the first three of its functions' ends.
+    assert_eq!(read(&wide(5), 1), (0, true, 0));
+    assert_eq!(read(&wide(5), 3), (0, true, 0));
+    // With nothing left it reads nothing and answers nothing: the caller says the source was not read.
+    let design = wide(5);
+    assert_eq!(within(&design, "req:wide", 0), (None, 0));
+    assert_eq!(design.counter().total(), 0);
 
-    // The asks it makes are held by the cap: the same behind ten functions and behind a hundred.
-    let reads = |functions: usize| {
+    // The asks are held by the allowance: the same behind ten functions and behind a hundred.
+    let asks = |functions: usize| {
         let design = wide(functions);
-        let found = capped(&design, 3).unwrap();
-        assert_eq!((found.items.len(), found.more), (3, true));
+        assert_eq!(read(&design, 12), (0, true, 0));
         let counter = design.counter();
         (
             counter.get(ReadKind::Stamps),
@@ -657,16 +677,37 @@ fn the_walk_for_one_source_stops_at_its_cap_and_says_more() {
             counter.total(),
         )
     };
-    assert_eq!(reads(10), reads(100));
-    // The source's times and its record, and whether it is withdrawn. The links into the source, three times: the
-    // checks drawn to it, the files that document it, and the functions that deliver it, of which four are taken.
-    // For each of three functions: whether it is withdrawn, its files, its checks. For each of three files: its
-    // times, whether it is withdrawn, its checks. And the answers in words: one record asked for the source, and
-    // one for each of the three files.
-    assert_eq!(
-        reads(10),
-        (1 + 3, 1 + 1 + 3, 1 + 3 + 3 * 3 + 3 * 2, 4 + 5 + 19)
-    );
+    assert_eq!(asks(10), asks(100));
+    // The source's times and its record. Then the ends into the source, four times: what withdraws it, the checks
+    // drawn to it, the files that document it, and the functions that deliver it, of which nine are taken and one
+    // more passed over. Nothing is left to ask a function with.
+    assert_eq!(asks(10), (1, 1, 4, 6));
+}
+
+/// One allowance handed on from source to source holds the readings of one write together: what the first leaves
+/// is what the second may read.
+#[test]
+fn one_allowance_is_handed_on_from_source_to_source() {
+    let design = two_sources(10);
+    let mut allowance = Allowance::of(40);
+    let mut read = |id: &str| {
+        let found = unanswered_behind(
+            &design,
+            &withdrawn_by(),
+            &DIRECT_THREAD,
+            record::REQUIREMENT,
+            id,
+            &mut allowance,
+        )
+        .unwrap()
+        .unwrap();
+        (found.items.len(), found.more, allowance.left())
+    };
+    // The first source: its times and record, the check drawn straight to it with its times and standing, the
+    // function, its two files with their times, and its check with its times and standing: 2 + 3 + 1 + 4 + 3.
+    assert_eq!(read("req:r"), (4, false, 40 - 13));
+    // The second: its times and record, the function, its two files and its check, as before: 2 + 1 + 4 + 3.
+    assert_eq!(read("req:other"), (3, false, 40 - 13 - 10));
 }
 
 /// In one reading of the whole design the links into a record are asked once for each link type, however many
@@ -847,7 +888,7 @@ fn a_read_that_fails_or_is_stopped_fails_the_reading_and_nothing_is_kept() {
             &DIRECT_THREAD,
             record::REQUIREMENT,
             "req:r",
-            25,
+            &mut Allowance::of(25),
         );
         assert!(
             told.as_ref()
@@ -872,6 +913,79 @@ fn a_read_that_fails_or_is_stopped_fails_the_reading_and_nothing_is_kept() {
     let kept = StandInKept::over(&design);
     let stopped = unanswered_in_design(&design, &kept, &DIRECT_THREAD, Until::none());
     assert_eq!(stopped, Err(ChecksError::Stopped));
+}
+
+// =================================================================================================================
+// Step 3: which records of a write's list of changes are sources to read
+// =================================================================================================================
+
+/// From a commit's list of changes, the sources to read are the records of a kind of source that the write
+/// created, or changed in its words or in the standing a source is told by: the changed first, then the created,
+/// each in the order of the list and once. A property that is neither, a record of no kind of source, a record
+/// deleted, a link and an acknowledging decision name none, and nothing of the design is read for it.
+#[test]
+fn a_writes_sources_are_named_from_its_list_of_changes() {
+    let design = StandInReader::new()
+        .with_fulltext(record::REQUIREMENT, &["name", "statement"])
+        .with_fulltext(record::DECISION, &["name", "decision", "rationale"])
+        .with_fulltext(record::ARTIFACT, &["name"]);
+    let created = |record_type: &str, id: &str| Change::RecordCreated {
+        record_type: record_type.into(),
+        id: id.into(),
+    };
+    let changed = |record_type: &str, id: &str, properties: &[&str]| Change::RecordChanged {
+        record_type: record_type.into(),
+        id: id.into(),
+        properties: properties.iter().map(|p| p.to_string()).collect(),
+    };
+    let list = ChangeList {
+        entries: vec![
+            created(record::REQUIREMENT, "req:new"),
+            changed(record::REQUIREMENT, "req:words", &["statement"]),
+            // A property that is neither its words nor its standing.
+            changed(record::REQUIREMENT, "req:priority", &["priority"]),
+            // The standing a source is told by: a decision made accepted.
+            changed(record::DECISION, "dec:accepted", &["status"]),
+            created(record::DECISION, "decision:ack:0123456789abcdef"),
+            created(record::ARTIFACT, "art:new"),
+            changed(record::ARTIFACT, "art:renamed", &["name"]),
+            Change::RecordDeleted {
+                record_type: record::REQUIREMENT.into(),
+                id: "req:gone".into(),
+            },
+            Change::LinkCreated {
+                link_type: link::REALIZES.into(),
+                from: "art:new".into(),
+                to: "cap:f".into(),
+            },
+            // Changed twice over in one list: named once, among the changed.
+            changed(record::REQUIREMENT, "req:new", &["name", "status"]),
+            created(record::INTERFACE, "ifc:new"),
+        ],
+        ..ChangeList::default()
+    };
+    let named = sources_changed(&design, &DIRECT_THREAD, &list).unwrap();
+    let named: Vec<(&str, &str)> = named
+        .iter()
+        .map(|(t, id)| (t.as_str(), id.as_str()))
+        .collect();
+    assert_eq!(
+        named,
+        [
+            (record::REQUIREMENT, "req:words"),
+            (record::DECISION, "dec:accepted"),
+            (record::REQUIREMENT, "req:new"),
+            (record::INTERFACE, "ifc:new"),
+        ]
+    );
+    // Only the types' full-text property names were asked for, which are the schema's and read nothing.
+    let counter = design.counter();
+    assert_eq!(counter.total(), counter.get(ReadKind::FulltextProperties));
+    assert!(
+        sources_changed(&design, &DIRECT_THREAD, &ChangeList::default())
+            .unwrap()
+            .is_empty()
+    );
 }
 
 // =================================================================================================================
@@ -1039,19 +1153,13 @@ fn wording_only_clears_every_item_behind_the_source_and_a_file_drawn_later() {
         listed(&later, "req:other"),
         ["art:a", "art:b", "art:new", "ver:on-function"]
     );
-    // Capped, it answers nothing too, whatever the cap left unread.
-    assert_eq!(
-        unanswered_behind(
-            &later,
-            &withdrawn_by(),
-            &DIRECT_THREAD,
-            record::REQUIREMENT,
-            "req:r",
-            1
-        )
-        .unwrap(),
-        None
-    );
+    // Within an allowance that reaches the answer it answers nothing too, whatever it left unread: the source's
+    // times and record, the two checks drawn to it, the first one's times and standing, and the answer.
+    assert_eq!(within(&later, "req:r", 7), (None, 0));
+    // One that ends before the answer is read says only that there may be more.
+    let (found, _) = within(&later, "req:r", 6);
+    let found = found.unwrap();
+    assert_eq!((found.items.len(), found.more), (0, true));
 }
 
 /// An answer holds for the words it was given on. With the source's words changed again the same decisions stand
@@ -1153,10 +1261,10 @@ fn the_answers_are_looked_up_only_for_what_would_be_listed() {
     assert_eq!(records(&all), (0, 1 + 1 + 1));
 }
 
-/// An item answered in words does not count towards the cap: four checks drawn straight to one requirement, read
-/// with a cap of three, and then with one of them answered.
+/// An item answered in words is not listed, and its answer, a record that is there, costs the allowance one stored
+/// item: four checks drawn straight to one requirement, and then with one of them answered.
 #[test]
-fn an_item_answered_in_words_does_not_count_towards_the_cap() {
+fn an_item_answered_in_words_is_not_listed_and_its_answer_costs_one_stored_item() {
     let four = || {
         let mut d = StandInReader::new();
         d = requirement(d, "req:r", "accepted", Some(10));
@@ -1167,27 +1275,27 @@ fn an_item_answered_in_words_does_not_count_towards_the_cap() {
         }
         d
     };
-    let capped = |design: &StandInReader| {
-        let found = unanswered_behind(
-            design,
-            &withdrawn_by(),
-            &DIRECT_THREAD,
-            record::REQUIREMENT,
-            "req:r",
-            3,
-        )
-        .unwrap()
-        .unwrap();
+    let read = |design: &StandInReader| {
+        let (found, left) = within(design, "req:r", 16);
+        let found = found.unwrap();
         (
             found.items.iter().map(|i| i.id.clone()).collect::<Vec<_>>(),
             found.more,
+            left,
         )
     };
+    // The source's times and record, the four checks' ends, and each check's times and standing: 2 + 4 + 4 * 2.
     assert_eq!(
-        capped(&four()),
+        read(&four()),
         (
-            vec!["ver:0".to_string(), "ver:1".into(), "ver:2".into()],
-            true
+            vec![
+                "ver:0".to_string(),
+                "ver:1".into(),
+                "ver:2".into(),
+                "ver:3".into()
+            ],
+            false,
+            2
         )
     );
     let one_answered = answered_in_words(
@@ -1196,10 +1304,11 @@ fn an_item_answered_in_words_does_not_count_towards_the_cap() {
         "accepted",
     );
     assert_eq!(
-        capped(&one_answered),
+        read(&one_answered),
         (
             vec!["ver:1".to_string(), "ver:2".into(), "ver:3".into()],
-            false
+            false,
+            1
         )
     );
 }
