@@ -242,7 +242,8 @@ An item of `draw_edges` is checked against the arguments of its link, which hold
 is not passed through. The field is in a reply only where the call
 goes through the call path: in `host`'s tests, over the program's input and output, and in the one comparison
 script that starts the program and calls tools that write (`tools/compare-served.py`), which reads the second
-list and takes the field off every reply before it compares.
+list and takes the fields off the reply of each tool it calls that writes before it compares, and off no read's
+reply (since 2026-12-18, step 5 of the increment "a change leaves something owed").
 
 `added_one_place.rs` holds the second list:
 
@@ -337,8 +338,8 @@ of it: whichever tool wrote, the member is made from the commit's list of change
   for the note on findings with a shared cause.
 
 What it means for the tests that set flo2-core beside reflow2: nothing. The replays call a handler and not the call
-path, so the member is never in what they compare, and `compare-served.py` takes the whole field off every reply by
-the row of `on_every_write` it already reads. No comparison script and no list of additions changes with this
+path, so the member is never in what they compare, and `compare-served.py` takes the whole field off every write's
+reply by the row of `on_every_write` it already reads. No comparison script and no list of additions changes with this
 step. That a write reflow2 accepts is accepted is what those replays already hold, tool by tool: no handler and no
 unit of `kinds` is changed.
 

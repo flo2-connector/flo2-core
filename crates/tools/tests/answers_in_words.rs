@@ -458,6 +458,11 @@ fn an_answer_is_written_as_any_acknowledgement_is_and_any_other_reply_is_as_it_w
             "unattributed": {"gap_ids": [answer], "note": said_other["unattributed"]["note"]},
         })
     );
+    // Beside the field, no top field that is neither reflow2's nor named in the one place (step 5).
+    assert_eq!(
+        added::unnamed("acknowledge_gaps", &said),
+        Vec::<String>::new()
+    );
 
     // What each wrote.
     let decision = |open: &Assembled, gap_id: &str| -> String {

@@ -199,6 +199,8 @@ fn a_carrier_that_never_ran_is_overdue_once_more_than_ten_change_records_are_hel
         ]
     );
     assert_eq!(reply[FIELD]["limit"], 10);
+    // Beside the field, no top field that is neither reflow2's nor named in the one place (step 5).
+    assert_eq!(added::unnamed("loop_status", &reply), Vec::<String>::new());
 }
 
 #[test]

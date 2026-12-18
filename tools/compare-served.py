@@ -12,12 +12,15 @@ paths nothing claims. Each reply is compared whole after the design's id is mask
 sentence is said as flo2-core's (the two things the tests of these tools also set aside). A refusal is compared by
 its words.
 
-Two of the five are tools that write, and flo2-core's call path puts a field of its own on every write's reply on a
-design that holds an open increment (interface 10, section 11). Those fields are read from the one place they are
-kept, the list `on_every_write` of crates/tools/tests/shared/added.json, and taken off the top of each reply
-flo2-core gives before it is compared; reflow2 gives none of them. The fields flo2-core adds to one tool's reply are
-in the same file's list `fields`, and those of the tool called are taken off the same way: none of the five holds one
-today, and the list is read all the same, so the comparison stands when a compared tool comes to hold one.
+Two of the five are tools that write, and flo2-core's call path may put a field of its own on a write's reply
+(interface 10, section 11): `increment` on a design that holds an open increment, and the fields that say what a
+write left unanswered or left with no module. Those fields are read from the one place they are kept, the list
+`on_every_write` of crates/tools/tests/shared/added.json, and taken off the top of each reply of the two that write,
+`WRITES` below, before it is compared; reflow2 gives none of them. They are not taken off a read's reply, so one
+that came to hold such a field would differ. The fields flo2-core adds to one tool's reply are in the same file's
+list `fields`, and those of the tool called are taken off the same way: none of the five holds one today, and the
+list is read all the same, so the comparison stands when a compared tool comes to hold one. Nothing else is taken
+off, so a field nobody named still differs.
 
 It prints COUNTS ONLY, never a record's id or words, so it can be run on real designs: for each file, the first 12
 hex digits of its SHA-256, how many files and checks it holds, and for each call whether it matched or differed,
@@ -38,6 +41,9 @@ import sys
 import tempfile
 
 ROOM = 100_000_000
+
+# The two of the five that write, whose replies alone the call path may add a field of `on_every_write` to.
+WRITES = ("reconcile_artifacts", "reconcile_verification")
 
 
 def added_on_every_write():
@@ -193,7 +199,7 @@ def main():
             for label, args in calls:
                 tool = label.split(":")[0]
                 a_refused, a = ours.call(tool, args)
-                a = without_added(a, added + added_to(tool))
+                a = without_added(a, (added if tool in WRITES else []) + added_to(tool))
                 b_refused, b = theirs.call(tool, args)
                 a, b = settle(a, version), settle(b, version)
                 if a_refused != b_refused:
