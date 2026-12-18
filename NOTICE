@@ -16,3 +16,8 @@ limitations under the License.
 flo2-core is built from reflow2 (https://github.com/flo2-connector/reflow2),
 Copyright 2026 Anthony Sligar, licensed under the Apache License,
 Version 2.0. A file drawn from reflow2 says so at its head.
+
+tools/agent-plugins/ holds two schemas of the Agent Plugins specification
+(https://github.com/agentplugins/agent-plugins-spec), unchanged, licensed
+under the Apache License, Version 2.0. tools/agent-plugins/SOURCE.txt says
+from where.

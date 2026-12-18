@@ -1,0 +1,21 @@
+The two files in 1.0.0/ are unchanged copies of the Agent Plugins 1.0.0 schemas,
+schemas/1.0.0/ in the specification's repository:
+
+  repository  https://github.com/agentplugins/agent-plugins-spec
+  tag         v1.0.0 (bd383552095128f6effe895b9257cfd580a6d179), published
+  copied      2026-12-18, from main at ff8ab5e392cc87bd88d87c060815a87490e51003,
+              where the two files are byte for byte the tag's
+  licence     the Apache License, Version 2.0, as the specification's repository
+              licenses its schemas (its LICENSE.md)
+
+  plugin.schema.json  sha256 0a4aad95ce337878ad38802ebf0daa3fde76abe3f65400c86bcbb1ec0b3ab883
+  mcp.schema.json     sha256 6539175bfcdf43085855183e86da40ea94b166547a72b47ae9a0a390516d3acb
+
+1.0.0 is the newest published version. The same repository also holds 1.1.0, marked
+"Working Draft"; its two schemas differ from 1.0.0's only in the version they name.
+
+tools/check-agent-plugin.py validates plugin.json and mcp.json at the repository root
+against these copies, and checks the copies against the two sums above, so the check
+needs no network. When the manifests move to a newer version of the specification,
+copy that version's two files into a folder of its own, change the $schema of both
+manifests and the sums in the script, and write the new version here.
