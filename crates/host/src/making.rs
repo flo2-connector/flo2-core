@@ -91,6 +91,14 @@ pub fn mint(graph_path: &Path) -> String {
     format!("{:016x}", fnv1a(seed.as_bytes()))
 }
 
+/// The key a design's holder is met by (detailed design 13, choice R7): the same hash of the store's real path, as 16
+/// hexadecimal characters. The place names it and not the design's id: a design not yet made has no id, and a folder
+/// copied whole holds the same id as the one it was copied from.
+pub fn place_key(real_place: &Path) -> String {
+    use std::os::unix::ffi::OsStrExt as _;
+    format!("{:016x}", fnv1a(real_place.as_os_str().as_bytes()))
+}
+
 fn fnv1a(bytes: &[u8]) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for byte in bytes {

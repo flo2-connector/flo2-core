@@ -116,6 +116,7 @@ fn connection() -> Connection {
         program_version: callpath::VERSION,
         program_stale: Some(false),
         through_shell: false,
+        working_folder: None,
     }
 }
 

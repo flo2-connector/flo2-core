@@ -18,7 +18,7 @@ serde_json = { version = "1", features = ["float_roundtrip"] }
 callpath = { path = "../callpath" }
 store = { path = "../store" }
 rmcp = { version = "3.12.1", default-features = false, features = ["server", "transport-io"] }
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std", "signal"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std", "io-util", "net", "signal", "sync", "time"] }
 
 [features]
 # The store on disk. On by default: the program always keeps a design on disk. Off only to check that the code

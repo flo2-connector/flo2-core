@@ -1,0 +1,793 @@
+//! The holder (detailed design 13, choice R7, and section 8, "The holder"): two sessions on one machine share one
+//! design through the holder the program starts itself.
+//!
+//! Each test runs the program as a coding agent's client runs it, over its input and output, with a runtime folder
+//! of its own (`XDG_RUNTIME_DIR`), so the holders it starts, their sockets and their logs are its own, and with the
+//! holder's idle time shortened (`FLO2_CORE_HOLDER_IDLE`), so no holder outlives its test by a minute.
+//!
+//! Held here: two sessions both read and write one design, and the store is free once the last has gone; the
+//! holder's folder and socket are this account's alone, and a folder that is not is refused (a second account to
+//! knock with is not at hand where the tests run, so what keeps one out is held: the rights, and the holder's check
+//! of who connects, which is read in its source); the holder stops after its idle time, and not while a session is
+//! on it; programs started at once make one holder; a call from the shell on a held design goes through it; a
+//! relative path names a file in the folder of the program the caller started; what a session says with
+//! `working_on`, and its count, are its own. The last test times a start and a call through the holder.
+
+#![cfg(feature = "rocksdb")]
+
+use std::io::{BufRead as _, BufReader, Write as _};
+use std::os::unix::fs::{
+    DirBuilderExt as _, FileTypeExt as _, MetadataExt as _, PermissionsExt as _,
+};
+use std::path::{Path, PathBuf};
+use std::process::{Child, ChildStdin, ChildStdout, Command, Output, Stdio};
+use std::time::{Duration, Instant};
+
+use serde_json::{Value, json};
+
+/// The folders of one test: where its designs and working folders are, and its runtime folder.
+struct Folders {
+    root: PathBuf,
+    run: PathBuf,
+}
+
+impl Folders {
+    /// Short names: a socket's path may be at most 103 bytes long.
+    fn new(n: u32) -> Self {
+        let root = std::env::temp_dir().join(format!("fch-{}-{n}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let run = root.join("r");
+        std::fs::create_dir_all(&run).unwrap();
+        Folders { root, run }
+    }
+
+    /// A design's place, named on the command line, as flo2.io and a plugin with `--graph-path` name one.
+    fn place(&self, name: &str) -> PathBuf {
+        self.root.join(name).join(".flo2").join("graph")
+    }
+
+    /// This account's folder in the runtime folder, as the holder makes it.
+    fn ours(&self) -> PathBuf {
+        self.run
+            .join(format!("flo2-core-{}", this_account(&self.root)))
+    }
+
+    /// The program, in `folder`, with this test's runtime folder and the holder's idle time `idle`, in seconds.
+    fn program(&self, folder: &Path, idle: &str) -> Command {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_flo2-core"));
+        command
+            .current_dir(folder)
+            .env("XDG_RUNTIME_DIR", &self.run)
+            .env("FLO2_CORE_HOLDER_IDLE", idle);
+        command
+    }
+
+    /// The one socket and the one log in this account's folder.
+    fn socket_and_log(&self) -> (PathBuf, PathBuf) {
+        let found = |extension: &str| -> Vec<PathBuf> {
+            std::fs::read_dir(self.ours())
+                .map(|entries| {
+                    entries
+                        .filter_map(|e| e.ok().map(|e| e.path()))
+                        .filter(|p| p.extension().is_some_and(|x| x == extension))
+                        .collect()
+                })
+                .unwrap_or_default()
+        };
+        let (sockets, logs) = (found("sock"), found("log"));
+        assert_eq!(logs.len(), 1, "one log: {logs:?}");
+        let socket = logs[0].with_extension("sock");
+        assert!(
+            sockets.iter().all(|s| *s == socket),
+            "one socket: {sockets:?}"
+        );
+        (socket, logs[0].clone())
+    }
+}
+
+impl Drop for Folders {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.root);
+    }
+}
+
+/// This account's number: the owner of a file it has just made.
+fn this_account(folder: &Path) -> u32 {
+    std::fs::metadata(folder).unwrap().uid()
+}
+
+/// A session over the program's input and output.
+struct Session {
+    child: Child,
+    input: ChildStdin,
+    output: BufReader<ChildStdout>,
+    next: u64,
+}
+
+impl Session {
+    fn start(mut command: Command) -> Self {
+        let mut child = command
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::inherit())
+            .spawn()
+            .expect("the program starts");
+        let input = child.stdin.take().unwrap();
+        let output = BufReader::new(child.stdout.take().unwrap());
+        let mut session = Session {
+            child,
+            input,
+            output,
+            next: 1,
+        };
+        let opened = session.ask(
+            "initialize",
+            json!({"protocolVersion": "2025-06-18", "capabilities": {},
+                   "clientInfo": {"name": "the-holder-test", "version": "1"}}),
+        );
+        assert_eq!(opened["result"]["serverInfo"]["name"], "flo2-core");
+        let line = json!({"jsonrpc": "2.0", "method": "notifications/initialized"});
+        writeln!(session.input, "{line}").unwrap();
+        session
+    }
+
+    fn ask(&mut self, method: &str, params: Value) -> Value {
+        let id = self.next;
+        self.next += 1;
+        let line = json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params});
+        writeln!(self.input, "{line}").unwrap();
+        self.input.flush().unwrap();
+        loop {
+            let mut reply = String::new();
+            assert!(
+                self.output.read_line(&mut reply).unwrap() > 0,
+                "the program ended before it answered"
+            );
+            let reply: Value = serde_json::from_str(&reply).expect("one JSON message per line");
+            if reply["id"] == json!(id) {
+                return reply;
+            }
+        }
+    }
+
+    /// A call's data; the reply must not be refused.
+    fn call(&mut self, tool: &str, args: Value) -> Value {
+        let reply = self.ask("tools/call", json!({"name": tool, "arguments": args}));
+        assert!(
+            reply["error"].is_null() && reply["result"]["isError"] != json!(true),
+            "{tool} was refused: {reply}"
+        );
+        reply["result"]["structuredContent"].clone()
+    }
+
+    /// Close the input, as a client does when it ends, and wait for the program to end.
+    fn stop(self) {
+        let Session {
+            mut child, input, ..
+        } = self;
+        drop(input);
+        let status = child.wait().unwrap();
+        assert!(status.success(), "the program ended with {status}");
+    }
+}
+
+/// Requirements with words of their own, so that none is refused as a near duplicate of another.
+const APART: [(&str, &str, &str); 8] = [
+    (
+        "req:a-door-locks",
+        "A door locks",
+        "The front door locks when it is pulled shut.",
+    ),
+    (
+        "req:rain-is-measured",
+        "Rain is measured",
+        "The gauge reports rainfall in millimetres each hour.",
+    ),
+    (
+        "req:bread-rises",
+        "Bread rises",
+        "The dough doubles in volume within ninety minutes.",
+    ),
+    (
+        "req:a-bell-rings",
+        "A bell rings",
+        "The bell sounds at noon on every weekday.",
+    ),
+    (
+        "req:the-lamp-dims",
+        "The lamp dims",
+        "The lamp lowers its light after sunset.",
+    ),
+    (
+        "req:seeds-sprout",
+        "Seeds sprout",
+        "Planted seeds show green shoots within a week.",
+    ),
+    (
+        "req:the-kettle-whistles",
+        "The kettle whistles",
+        "The kettle whistles once the water boils.",
+    ),
+    (
+        "req:tyres-hold-air",
+        "Tyres hold air",
+        "A tyre keeps its pressure for a month.",
+    ),
+];
+
+/// The arguments that add requirement `n` of `APART`.
+fn requirement(n: usize) -> Value {
+    let (id, name, statement) = APART[n];
+    json!({"id": id, "name": name, "statement": statement})
+}
+
+/// Requirement `n`'s id and statement.
+fn said(n: usize) -> (&'static str, &'static str) {
+    (APART[n].0, APART[n].2)
+}
+
+fn statement(session: &mut Session, id: &str) -> Value {
+    session.call("get_node", json!({"id": id}))["node"]["properties"]["statement"].clone()
+}
+
+/// Wait up to `seconds` for `done`.
+fn within(seconds: u64, mut done: impl FnMut() -> bool) -> bool {
+    let until = Instant::now() + Duration::from_secs(seconds);
+    while Instant::now() < until {
+        if done() {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    done()
+}
+
+/// The store at `place` can be opened by another process: no one holds it.
+fn free(place: &Path) -> bool {
+    match store::Store::open(
+        &store::Place::Folder(place.to_path_buf()),
+        &callpath::key_spaces(),
+        store::OpenMode::OpenExisting,
+    ) {
+        Ok(store) => {
+            store.close().unwrap();
+            true
+        }
+        Err(_) => false,
+    }
+}
+
+/// The holders running for `place`, read from each process's command line (Linux).
+fn holders_of(place: &Path) -> usize {
+    let real = std::fs::canonicalize(place).unwrap_or_else(|_| place.to_path_buf());
+    let wanted = real.to_string_lossy().into_owned();
+    std::fs::read_dir("/proc")
+        .unwrap()
+        .filter_map(|e| e.ok())
+        .filter_map(|e| std::fs::read(e.path().join("cmdline")).ok())
+        .map(|raw| {
+            raw.split(|b| *b == 0)
+                .map(|a| String::from_utf8_lossy(a).into_owned())
+                .collect::<Vec<_>>()
+        })
+        .filter(|args| args.iter().any(|a| a == "--hold") && args.contains(&wanted))
+        .count()
+}
+
+fn shell(command: &mut Command) -> Output {
+    command
+        .stdin(Stdio::null())
+        .output()
+        .expect("the program ran")
+}
+
+#[test]
+fn two_sessions_on_one_design_both_read_and_write_and_the_store_is_free_when_both_have_gone() {
+    let folders = Folders::new(1);
+    let place = folders.place("design");
+    let start = || {
+        let mut command = folders.program(&folders.root, "5");
+        command.arg("--graph-path").arg(&place);
+        Session::start(command)
+    };
+    let mut first = start();
+    let mut second = start();
+    first.call("add_requirement", requirement(0));
+    assert_eq!(statement(&mut second, said(0).0), said(0).1);
+    second.call("add_requirement", requirement(1));
+    assert_eq!(statement(&mut first, said(1).0), said(1).1);
+    assert!(
+        !free(&place),
+        "the holder holds the store while a session is on it"
+    );
+    first.stop();
+    assert_eq!(statement(&mut second, said(0).0), said(0).1);
+    second.stop();
+    let gone = Instant::now();
+    // The program ended only once the holder had let the store go: another process may open it at once, while the
+    // holder stays for its idle time.
+    assert!(
+        free(&place),
+        "the store is free once the last session has gone"
+    );
+    let (socket, log) = folders.socket_and_log();
+    assert!(
+        socket.exists(),
+        "the holder stays for its idle time; {:.2} s after the last session, its log says:\n{}",
+        gone.elapsed().as_secs_f64(),
+        std::fs::read_to_string(&log).unwrap_or_default()
+    );
+    // A session started in that time joins the same holder, which opens the store again.
+    let mut third = start();
+    assert_eq!(statement(&mut third, said(1).0), said(1).1);
+    third.stop();
+    assert_eq!(holders_of(&place), 1, "one holder served all three");
+}
+
+#[test]
+fn the_holders_folder_and_socket_are_this_accounts_alone_and_a_folder_that_is_not_is_refused() {
+    let folders = Folders::new(2);
+    let place = folders.place("design");
+    let mut command = folders.program(&folders.root, "1");
+    command.arg("--graph-path").arg(&place);
+    let session = Session::start(command);
+    let ours = std::fs::symlink_metadata(folders.ours()).unwrap();
+    assert!(ours.is_dir());
+    assert_eq!(ours.uid(), this_account(&folders.root));
+    assert_eq!(
+        ours.mode() & 0o777,
+        0o700,
+        "only this account may open the folder"
+    );
+    let (socket, log) = folders.socket_and_log();
+    let socket_found = std::fs::symlink_metadata(&socket).unwrap();
+    assert!(socket_found.file_type().is_socket());
+    assert_eq!(
+        socket_found.mode() & 0o777,
+        0o600,
+        "only this account may open the socket"
+    );
+    assert_eq!(std::fs::metadata(&log).unwrap().mode() & 0o777, 0o600);
+    session.stop();
+
+    // A folder another account could open is never used: the program ends, saying why, and nothing is made.
+    let open_to_others = Folders::new(3);
+    std::fs::DirBuilder::new()
+        .mode(0o755)
+        .create(open_to_others.ours())
+        .unwrap();
+    std::fs::set_permissions(
+        open_to_others.ours(),
+        std::fs::Permissions::from_mode(0o755),
+    )
+    .unwrap();
+    let elsewhere = open_to_others.place("design");
+    let mut command = open_to_others.program(&open_to_others.root, "1");
+    let ended = command
+        .arg("--graph-path")
+        .arg(&elsewhere)
+        .stdin(Stdio::piped())
+        .output()
+        .unwrap();
+    assert_eq!(ended.status.code(), Some(1));
+    let words = String::from_utf8_lossy(&ended.stderr);
+    assert!(
+        words.contains("cannot be used: other accounts may open it (its rights are 755)"),
+        "{words}"
+    );
+    assert!(!elsewhere.exists(), "nothing was made");
+    assert_eq!(std::fs::read_dir(open_to_others.ours()).unwrap().count(), 0);
+}
+
+#[test]
+fn the_holder_stops_after_its_idle_time_and_not_while_a_session_is_on_it() {
+    let folders = Folders::new(4);
+    let place = folders.place("design");
+    let mut command = folders.program(&folders.root, "1");
+    command.arg("--graph-path").arg(&place);
+    let mut session = Session::start(command);
+    session.call("add_requirement", requirement(0));
+    // Longer than the idle time, with a session on it: still served.
+    std::thread::sleep(Duration::from_millis(2500));
+    assert_eq!(statement(&mut session, said(0).0), said(0).1);
+    let (socket, log) = folders.socket_and_log();
+    session.stop();
+    let left = Instant::now();
+    assert!(socket.exists());
+    assert!(
+        within(10, || !socket.exists() && holders_of(&place) == 0),
+        "the holder stopped after its idle time"
+    );
+    let stopped_after = left.elapsed().as_secs_f64();
+    assert!(
+        stopped_after >= 0.9,
+        "not before its idle time: {stopped_after:.2} s"
+    );
+    let logged = std::fs::read_to_string(&log).unwrap();
+    assert!(logged.contains("no session for 1 seconds"), "{logged}");
+    assert!(
+        logged.trim_end().ends_with("the holder stopped"),
+        "{logged}"
+    );
+}
+
+#[test]
+fn programs_started_at_once_make_one_holder_and_share_one_design() {
+    let folders = Folders::new(5);
+    let place = folders.place("design");
+    const AT_ONCE: usize = 4;
+    let sessions: Vec<Session> = std::thread::scope(|scope| {
+        let started: Vec<_> = (0..AT_ONCE)
+            .map(|_| {
+                scope.spawn(|| {
+                    let mut command = folders.program(&folders.root, "1");
+                    command.arg("--graph-path").arg(&place);
+                    Session::start(command)
+                })
+            })
+            .collect();
+        started.into_iter().map(|s| s.join().unwrap()).collect()
+    });
+    let mut sessions = sessions;
+    // A holder that lost the lock ends at once; the one that took it stays.
+    assert!(
+        within(5, || holders_of(&place) == 1),
+        "one holder for {AT_ONCE} programs: {}",
+        holders_of(&place)
+    );
+    for (n, session) in sessions.iter_mut().enumerate() {
+        session.call("add_requirement", requirement(n));
+    }
+    for session in &mut sessions {
+        for n in 0..AT_ONCE {
+            assert_eq!(statement(session, said(n).0), said(n).1);
+        }
+    }
+    for session in sessions {
+        session.stop();
+    }
+}
+
+#[test]
+fn a_call_from_the_shell_on_a_held_design_goes_through_the_holder_and_paths_are_the_callers() {
+    let folders = Folders::new(6);
+    let place = folders.place("design");
+    let (here, there) = (folders.root.join("here"), folders.root.join("there"));
+    std::fs::create_dir_all(&here).unwrap();
+    std::fs::create_dir_all(&there).unwrap();
+    let mut command = folders.program(&here, "1");
+    command.arg("--graph-path").arg(&place);
+    let mut session = Session::start(command);
+    session.call("add_requirement", requirement(0));
+
+    // The holder holds the store, so a shell that opened it itself would be refused: these go through the holder.
+    let read = shell(
+        folders
+            .program(&there, "1")
+            .arg("--graph-path")
+            .arg(&place)
+            .arg("--call")
+            .arg("get_node")
+            .arg("--args")
+            .arg(json!({"id": said(0).0}).to_string()),
+    );
+    assert_eq!(read.status.code(), Some(0), "{read:?}");
+    let printed: Value = serde_json::from_slice(&read.stdout).unwrap();
+    assert_eq!(printed["node"]["properties"]["statement"], said(0).1);
+    let wrote = shell(
+        folders
+            .program(&there, "1")
+            .arg("--graph-path")
+            .arg(&place)
+            .arg("--call")
+            .arg("add_requirement")
+            .arg("--args")
+            .arg(requirement(1).to_string()),
+    );
+    assert_eq!(wrote.status.code(), Some(0), "{wrote:?}");
+    assert_eq!(statement(&mut session, said(1).0), said(1).1);
+    // Served for reading only, as the shell was started, though the holder writes for others.
+    let refused = shell(
+        folders
+            .program(&there, "1")
+            .arg("--graph-path")
+            .arg(&place)
+            .arg("--read-only")
+            .arg("--call")
+            .arg("add_requirement")
+            .arg("--args")
+            .arg(requirement(2).to_string()),
+    );
+    assert_eq!(refused.status.code(), Some(1), "{refused:?}");
+    let missing = session.ask(
+        "tools/call",
+        json!({"name": "get_node", "arguments": {"id": said(2).0}}),
+    );
+    assert!(
+        missing["result"]["structuredContent"]["node"]["properties"]["statement"].is_null(),
+        "nothing was written: {missing}"
+    );
+
+    // A relative path names a file in the folder of the program the caller started, not the holder's.
+    let exported = shell(
+        folders
+            .program(&there, "1")
+            .arg("--graph-path")
+            .arg(&place)
+            .arg("--call")
+            .arg("export_graph")
+            .arg("--args")
+            .arg(r#"{"path": "from-the-shell.json"}"#),
+    );
+    assert_eq!(exported.status.code(), Some(0), "{exported:?}");
+    assert!(there.join("from-the-shell.json").is_file());
+    let receipt = session.call("export_graph", json!({"path": "from-the-session.json"}));
+    assert!(here.join("from-the-session.json").is_file());
+    assert_eq!(
+        Path::new(receipt["path"].as_str().unwrap()),
+        std::fs::canonicalize(here.join("from-the-session.json")).unwrap()
+    );
+    let imported = session.call(
+        "import_graph",
+        json!({"path": "from-the-session.json", "merge": true}),
+    );
+    assert!(imported.get("nodes_written").is_some(), "{imported}");
+    session.stop();
+
+    // With no holder running, the shell opens the design itself, as before.
+    assert!(within(10, || holders_of(&place) == 0));
+    let alone = shell(
+        folders
+            .program(&there, "1")
+            .arg("--graph-path")
+            .arg(&place)
+            .arg("--call")
+            .arg("get_node")
+            .arg("--args")
+            .arg(json!({"id": said(1).0}).to_string()),
+    );
+    assert_eq!(alone.status.code(), Some(0), "{alone:?}");
+    assert_eq!(
+        holders_of(&place),
+        0,
+        "a call from the shell starts no holder"
+    );
+}
+
+/// A requirement tied to nothing: a write that touches no increment.
+fn outside(n: usize) -> Value {
+    requirement(n + 1)
+}
+
+#[test]
+fn what_a_session_says_with_working_on_and_its_count_are_its_own() {
+    let folders = Folders::new(7);
+    let place = folders.place("design");
+    let start = || {
+        let mut command = folders.program(&folders.root, "1");
+        command.arg("--graph-path").arg(&place);
+        Session::start(command)
+    };
+    let mut first = start();
+    first.call(
+        "plan_epoch",
+        json!({"id": "epoch:open", "name": "The open increment", "epoch_type": "milestone", "sequence": 5}),
+    );
+    first.call("add_requirement", requirement(0));
+    first.call(
+        "create_edge",
+        json!({"edge_type": "SCHEDULED_FOR", "from_id": said(0).0, "to_id": "epoch:open"}),
+    );
+    first.call(
+        "plan_epoch",
+        json!({"id": "epoch:other", "name": "The other", "epoch_type": "milestone", "sequence": 50}),
+    );
+    let mut second = start();
+    let write = |session: &mut Session, n: usize, working_on: Option<&str>| {
+        let mut args = outside(n);
+        if let Some(id) = working_on {
+            args["working_on"] = json!(id);
+        }
+        session.call("add_requirement", args)["increment"].clone()
+    };
+    let its = write(&mut first, 0, Some("epoch:other"));
+    assert_eq!(
+        (its["epoch_id"].as_str(), its["by"].as_str()),
+        (Some("epoch:other"), Some("session")),
+        "{its}"
+    );
+    // The second session never said it: its writes are counted against the increment the design works out.
+    let theirs = write(&mut second, 1, None);
+    assert_eq!(
+        (theirs["epoch_id"].as_str(), theirs["by"].as_str()),
+        (Some("epoch:open"), Some("worked_out")),
+        "{theirs}"
+    );
+    // The first keeps what it said.
+    let kept = write(&mut first, 2, None);
+    assert_eq!(
+        (kept["epoch_id"].as_str(), kept["by"].as_str()),
+        (Some("epoch:other"), Some("session")),
+        "{kept}"
+    );
+    // The count is each session's: the first's third write outside the increments is asked, the second's second
+    // is not.
+    assert!(
+        write(&mut first, 3, None).get("ask").is_some(),
+        "the first is asked"
+    );
+    assert!(
+        write(&mut second, 4, None).get("ask").is_none(),
+        "the second is not"
+    );
+    first.stop();
+    second.stop();
+    // A session started again starts from the increment the design works out.
+    let mut again = start();
+    let fresh = write(&mut again, 5, None);
+    assert_eq!(fresh["by"], "worked_out", "{fresh}");
+    again.stop();
+}
+
+#[test]
+fn files_the_holder_keeps_that_are_removed_while_it_runs_are_made_again_and_new_sessions_join_the_same_design()
+ {
+    let folders = Folders::new(9);
+    let place = folders.place("design");
+    let start = || {
+        let mut command = folders.program(&folders.root, "5");
+        command.arg("--graph-path").arg(&place);
+        Session::start(command)
+    };
+    let mut first = start();
+    first.call("add_requirement", requirement(0));
+    let (socket, log) = folders.socket_and_log();
+
+    // The socket removed while a session is on the holder: a program started next joins it within its wait.
+    std::fs::remove_file(&socket).unwrap();
+    let removed = Instant::now();
+    let mut second = start();
+    let joined_after = removed.elapsed();
+    assert!(
+        joined_after < Duration::from_secs(30),
+        "joined after {joined_after:?}"
+    );
+    assert_eq!(statement(&mut second, said(0).0), said(0).1);
+    second.call("add_requirement", requirement(1));
+    assert_eq!(statement(&mut first, said(1).0), said(1).1);
+    assert!(
+        within(5, || holders_of(&place) == 1),
+        "one holder serves both"
+    );
+    let logged = std::fs::read_to_string(&log).unwrap();
+    assert!(
+        logged.contains("this holder's socket at") && logged.contains("it was made again"),
+        "{logged}"
+    );
+
+    // The whole folder removed, socket and log, as a cleaner of the temporary folder removes it.
+    std::fs::remove_dir_all(folders.ours()).unwrap();
+    let mut third = start();
+    assert_eq!(statement(&mut third, said(1).0), said(1).1);
+    assert_eq!(statement(&mut first, said(0).0), said(0).1);
+    assert!(
+        within(5, || holders_of(&place) == 1),
+        "one holder serves all three"
+    );
+    let rights = std::fs::metadata(folders.ours())
+        .unwrap()
+        .permissions()
+        .mode()
+        & 0o777;
+    assert_eq!(
+        rights, 0o700,
+        "the folder is made again for this account alone"
+    );
+    for made in [&socket, &log] {
+        let rights = std::fs::metadata(made).unwrap().permissions().mode() & 0o777;
+        assert_eq!(rights, 0o600, "{} is this account's alone", made.display());
+    }
+    assert!(
+        within(5, || std::fs::read_to_string(&log)
+            .is_ok_and(|text| text.contains("this holder's log at"))),
+        "the holder says in its log made again that it made it again"
+    );
+    first.stop();
+    second.stop();
+    third.stop();
+    assert!(
+        free(&place),
+        "the store is free once the last session has gone"
+    );
+}
+
+#[test]
+fn a_start_and_a_call_through_the_holder_are_timed() {
+    let folders = Folders::new(8);
+    let place = folders.place("design");
+    let start = || {
+        let started = Instant::now();
+        let mut command = folders.program(&folders.root, "5");
+        command.arg("--graph-path").arg(&place);
+        let session = Session::start(command);
+        (started.elapsed().as_secs_f64(), session)
+    };
+    let (first_start, mut first) = start();
+    println!("TIME start, no holder running, design made at start: {first_start:.3} s");
+    let nodes: Vec<Value> = (0..1000)
+        .map(|n| {
+            json!({"node_type": "Requirement", "node_id": format!("req:r{n:04}"),
+                   "properties": {"name": format!("Record {n}"), "statement": format!("Record {n} holds.")}})
+        })
+        .collect();
+    first.call(
+        "import_graph",
+        json!({"document": {"graph_id": "0123456789abcdef", "nodes": nodes, "edges": []}}),
+    );
+    let (joining, second) = start();
+    println!("TIME start, joining a holder with the design open: {joining:.3} s");
+    second.stop();
+    first.stop();
+    let (opening, mut third) = start();
+    println!("TIME start, joining a holder that let the design go: {opening:.3} s");
+    let mut through = Vec::new();
+    for n in 0..200 {
+        let sent = Instant::now();
+        statement(&mut third, &format!("req:r{:04}", (n * 7) % 1000));
+        through.push(sent.elapsed().as_secs_f64() * 1000.0);
+    }
+    third.stop();
+    let median = |times: &mut Vec<f64>| {
+        times.sort_by(f64::total_cmp);
+        (times[times.len() / 2], times[times.len() * 95 / 100])
+    };
+    let (m, p95) = median(&mut through);
+    println!("TIME get_node through the holder: median {m:.3} ms, 95th {p95:.3} ms");
+
+    // The same call with the design opened in this process, as a program serving it itself does: what the holder
+    // adds is the difference.
+    assert!(within(10, || free(&place)));
+    let program = callpath::Program::new(callpath::VERSION).unwrap();
+    let opened = store::Store::open(
+        &store::Place::Folder(place.clone()),
+        &callpath::key_spaces(),
+        store::OpenMode::OpenExisting,
+    )
+    .unwrap();
+    let design =
+        callpath::put_together(&store::Place::Folder(place.clone()), opened, None).unwrap();
+    let connection = callpath::session::Connection {
+        way: callpath::session::WayOfRunning::OwnMachine,
+        allows: callpath::session::Allows {
+            open_files: true,
+            reach_out: true,
+            read_only: false,
+        },
+        protocol_version: None,
+        client: None,
+        program_version: callpath::VERSION,
+        program_stale: Some(false),
+        through_shell: false,
+        working_folder: None,
+    };
+    let counts = callpath::session::Counts::default();
+    let facts = callpath::session::CallFacts::nobody_named();
+    let mut direct = Vec::new();
+    for n in 0..200 {
+        let sent = Instant::now();
+        let args = json!({"id": format!("req:r{:04}", (n * 7) % 1000)});
+        let ready =
+            match program.prepare("get_node", args.as_object().cloned(), &connection, &counts) {
+                callpath::Stage::Ready(ready) => ready,
+                callpath::Stage::Answered(_) => panic!("get_node was answered before it ran"),
+            };
+        let answered = program.run(&design, ready, &facts).unwrap();
+        assert_ne!(answered.is_error, Some(true));
+        direct.push(sent.elapsed().as_secs_f64() * 1000.0);
+    }
+    let (m, p95) = median(&mut direct);
+    println!(
+        "TIME get_node in the process that opened the design: median {m:.3} ms, 95th {p95:.3} ms"
+    );
+    design.take_apart().unwrap().close().unwrap();
+}

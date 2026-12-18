@@ -1,9 +1,10 @@
 //! One tool from the shell (detailed design 13, choice R8): `--call TOOL --args JSON|-|@PATH`; and `--import
 //! FILE|-`, which runs the `import_graph` tool, so the shell's import checks and refuses what the tool does.
 //!
-//! The call goes through `callpath`, as on a person's own machine. The reply's structured content is
-//! printed as one line of JSON. The exit codes are reflow2 0.105.0's, measured from its shell on
-//! 2026-12-05 on a scratch store:
+//! The call goes through `callpath`, as on a person's own machine: in the holder when one holds the design
+//! (choice R7), and on the design this program opens itself otherwise; a call from the shell never starts a holder.
+//! The reply's structured content is printed as one line of JSON. The exit codes are reflow2 0.105.0's, measured
+//! from its shell on 2026-12-05 on a scratch store:
 //!
 //! - 0: a reply;
 //! - 2: a reply marked as an error (arguments that do not fit are one: reflow2 prints the refusal as
@@ -16,9 +17,12 @@ use std::path::Path;
 
 use callpath::Program;
 use callpath::session::Counts;
+use rmcp::ErrorData;
+use rmcp::model::CallToolResult;
 use serde_json::{Map, Value};
 
-use crate::local::{OwnDesign, call};
+use crate::holder::OneCall;
+use crate::local::{Asking, Making, OwnDesign, call};
 
 /// How a shell call ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -86,21 +90,54 @@ pub fn printed(result: &Value) -> String {
     Value::String(text.join("\n")).to_string()
 }
 
+/// Where the shell's call goes: the design at `place`, as `making` and `read_only` allow.
+#[derive(Debug, Clone, Copy)]
+pub struct Design<'a> {
+    /// The place as the command line gave it, or the default.
+    pub place: &'a Path,
+    /// When a design may be made there.
+    pub making: Making,
+    /// `--read-only`.
+    pub read_only: bool,
+}
+
+/// One call from the shell, through the holder when one holds the design, and on the design opened here otherwise,
+/// which is closed again before the answer is handed back: `Err` is refused before the tool ran.
+fn one_call(
+    program: &Program,
+    design: Design<'_>,
+    tool: &str,
+    args: Map<String, Value>,
+) -> Result<Result<CallToolResult, ErrorData>, String> {
+    match crate::holder::one_call(design.place, tool, &args, design.read_only) {
+        OneCall::Answered(answer) => Ok(answer),
+        OneCall::Refused(words) => Err(words),
+        OneCall::NoHolder => {
+            let own =
+                OwnDesign::at_start(design.place.to_path_buf(), design.making, design.read_only)?;
+            let connection = crate::session::own_machine(design.read_only, true);
+            let facts = crate::session::facts_on_own_machine(None);
+            let counts = Counts::default();
+            let asking = Asking {
+                place: design.place,
+                connection: &connection,
+                facts: &facts,
+                counts: &counts,
+            };
+            let answer = call(program, &own, tool, Some(args), &asking);
+            own.close()?;
+            Ok(answer)
+        }
+    }
+}
+
 /// One call from the shell: printed, and how it ended. The design is made by a write, never by a read
 /// (detailed design 13, choice R2).
-pub fn run(
-    program: &Program,
-    own: &OwnDesign,
-    tool: &str,
-    args: Option<&str>,
-    read_only: bool,
-) -> Ending {
+pub fn run(program: &Program, design: Design<'_>, tool: &str, args: Option<&str>) -> Ending {
     let args = match read_arguments(args) {
         Ok(args) => args,
         Err(words) => return refused(&words),
     };
-    let connection = crate::session::own_machine(read_only, true);
-    let facts = crate::session::facts_on_own_machine(None);
     if program.writes(tool).is_none() {
         // reflow2's shell words for a tool it does not serve, with the served tools named.
         return refused(&format!(
@@ -108,16 +145,9 @@ pub fn run(
             callpath::reply::where_to_look().trim_start_matches('.')
         ));
     }
-    let ending = match call(
-        program,
-        own,
-        tool,
-        Some(args),
-        &connection,
-        &facts,
-        &Counts::default(),
-    ) {
-        Ok(result) => {
+    match one_call(program, design, tool, args) {
+        Err(words) => refused(&words),
+        Ok(Ok(result)) => {
             let ending = if result.is_error == Some(true) {
                 Ending::ErrorReply
             } else {
@@ -129,25 +159,14 @@ pub fn run(
             }
             ending
         }
-        Err(e) => refused(&e.message),
-    };
-    if let Err(why) = own.close() {
-        eprintln!("Error: {why}");
-        return Ending::Refused;
+        Ok(Err(e)) => refused(&e.message),
     }
-    ending
 }
 
 /// `--import FILE` (or `-`, the input): the `import_graph` tool through `callpath`, with the path, or with the
 /// document read from the input; what it did said on the error stream in reflow2's lines, with this program's
 /// name. Nothing is printed on the output.
-pub fn import(
-    program: &Program,
-    own: &OwnDesign,
-    place: &Path,
-    source: &str,
-    accept_newer: bool,
-) -> Ending {
+pub fn import(program: &Program, design: Design<'_>, source: &str, accept_newer: bool) -> Ending {
     let mut args = Map::new();
     if source == "-" {
         let mut raw = String::new();
@@ -177,38 +196,26 @@ pub fn import(
     if accept_newer {
         args.insert("accept_newer".into(), Value::Bool(true));
     }
-    let connection = crate::session::own_machine(false, true);
-    let facts = crate::session::facts_on_own_machine(None);
-    let ending = match call(
-        program,
-        own,
-        "import_graph",
-        Some(args),
-        &connection,
-        &facts,
-        &Counts::default(),
-    ) {
-        Ok(result) => match serde_json::to_value(&result) {
+    match one_call(program, design, "import_graph", args) {
+        Err(words) => refused(&words),
+        Ok(Ok(result)) => match serde_json::to_value(&result) {
             Ok(value) if result.is_error != Some(true) => {
                 let report = value.get("structuredContent").cloned().unwrap_or_default();
-                say_what_landed(&report, place);
+                say_what_landed(&report, design.place);
                 Ending::Reply
             }
             Ok(value) => refused(printed(&value).trim_matches('"')),
             Err(e) => refused(&format!("the reply could not be printed: {e}")),
         },
         // An import the document's faults refuse reads as reflow2's did: the import failed, caused by them.
-        Err(e) if e.message.starts_with("Validation error on GraphExport") => refused(&format!(
-            "failed to import the design\n\nCaused by:\n    {}",
-            e.message.replace('\n', "\n    ")
-        )),
-        Err(e) => refused(&e.message),
-    };
-    if let Err(why) = own.close() {
-        eprintln!("Error: {why}");
-        return Ending::Refused;
+        Ok(Err(e)) if e.message.starts_with("Validation error on GraphExport") => {
+            refused(&format!(
+                "failed to import the design\n\nCaused by:\n    {}",
+                e.message.replace('\n', "\n    ")
+            ))
+        }
+        Ok(Err(e)) => refused(&e.message),
     }
-    ending
 }
 
 fn strings(report: &Value, key: &str) -> Vec<String> {
