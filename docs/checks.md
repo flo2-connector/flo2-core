@@ -41,7 +41,7 @@ two disagree, the design is right and this document is out of date.
 
 | # | Requirement | Check | Method, level | What it shows |
 |---|---|---|---|---|
-| 1 | It is a new codebase built around the kept tools of reflow2 | The served tool list is exactly the 74 names (66 until 2026-12-14, when the owner added eight) | inspection, system | the list a client is given holds the 74 agreed names and no other; the size of the listing is measured at the same time |
+| 1 | It is a new codebase built around the kept tools of reflow2 | The served tool list is exactly the tools built, each one of the 74 names (66 until 2026-12-14, when the owner added eight): 70 from build 6, and all 74 by build 8, no tool listed before it works (the owner's word of 2026-12-18) | inspection, system | the list a client is given holds the tools built, each an agreed name, and no other; the size of the listing is measured at the same time |
 | | | The reach of all 66 kept tools is measured again in reflow2 0.105.0, and its files are listed | analysis, system | which of reflow2's files the kept tools rest on, and how much of each. Run on 2026-12-02 (section 11) |
 | 2 | Each kept tool keeps its name, arguments and behaviour | Each tool's published arguments equal reflow2 0.105.0's | test, acceptance | for each of the 74, the arguments a client is told about are the same as reflow2 0.105.0 publishes, apart from the additions [interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11, names: each an optional argument that reflow2 does not take and that takes nothing of reflow2's away (since 2026-12-16, one: `steps` of `plan_epoch`) |
 | | | The acceptance suite | test, acceptance | each kept tool, called as a client calls it, replies as reflow2 0.105.0 does (section 6) |
@@ -373,7 +373,7 @@ the calls read and 20% write. Counted from real use, 43% of the calls to the 66 
 taken from the counts give the measured split, so the two could not both hold, and the owner took the measured
 one. It mirrors real use, and it is the harder load, because writes to one design go one at a time and reads do
 not wait. Also decided: a tool whose share comes to less than one call in the run is called once, so that all 66
-are exercised.
+are exercised. Since the owner's word of 2026-12-18 that is every tool listed: 70 from build 6, the 74 by build 8.
 
 ## 6. The acceptance suite, and what reflow2's tests offer it
 
@@ -677,7 +677,7 @@ to an earlier row.
 |---|---|---|---|
 | 72 | 1. Are the four whole-design reports brought over as they are, or one check at a time? | One check at a time (the `checks` entry). Interface 6 says how, and is not agreed in any part | Answered |
 | 73 | 2. Where do rules that belong to one kind of record live? | Rule 3, the `kinds` entry and interface 4 | Answered |
-| 74 | 3. Which skills are kept? | Fourteen, on the owner's word | Answered |
+| 74 | 3. Which skills are kept? | Fourteen, on the owner's word; sixteen since 2026-12-18, with where-does-it-go and build-gate, whose texts he read and agreed that day | Answered |
 | 75 | 4. Is creating the other 19 record types in scope? | Yes: a general constructor, the added constructors and a delete tool, on the owner's word | Answered |
 | 76 | 5. Which tests become the acceptance checks? | Section 6 of this document, on the owner's word | Answered |
 | 77 | 6. Which of the steps around a call are part of "each kept tool keeps its behaviour"? | Decided: the receipt, the reply-size limit, the cleaned-text note, one reply shape, hub routing, no guessing of the acting agent, hints kept, lessons on descriptions left out to start, and the notice of removal left until there is something to remove. Decided on 2026-12-03: the usage file is left out, to start (section 7) | Answered |

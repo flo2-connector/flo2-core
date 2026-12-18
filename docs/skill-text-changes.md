@@ -5,8 +5,8 @@ written, before the `skills` crate is built. It is
 the document that choice S1 of [detailed design 10](detailed-design/10-skills.md) calls for: every sentence of the
 kept skill texts and the opening instructions that changes, before and after. Interface
 [16 (the skill texts)](interfaces/16-the-skill-texts.md), rule 3, says why: no served text may name a tool that
-is not one of the 66. The texts are not in the code yet: `skills` holds the skills' names, and the texts come in
-build 6 of 8.
+is not one of the kept tools, the 74 since 2026-12-14 (the 66 when this was written). The texts are not in the code
+yet: `skills` holds the skills' names, and the texts come in build 6 of 8.
 
 **To be looked at again, since 2026-12-14.** That day the owner added eight tools to the kept ones, which are now
 74: `reconcile_verification`, `coverage_report`, `choices_in_doubt`, `repair_report`, `add_component`,
@@ -49,6 +49,18 @@ out in section 5 under AGENTS.md, adopt, capture-intent, detect-and-ask and revi
 Like step 6's they are not among the changes agreed on 2026-12-05: they were written with the step, their wording is
 open to the owner's objection, and they are served with the texts, from build 6 of 8.
 
+**Added on 2026-12-18, with step 1 of build 6.** Two things are written here. First, the sentences the closing audit
+of the increment "a change leaves something owed" left owed: interface 10, section 9, names each argument and reply
+field flo2-core added that no sentence of the texts reads yet, and the skill that is to read it. They are thirteen
+changes, set out in section 5 under adopt, capture-intent, capture-session, detect-and-ask, genesis,
+plan-increments, revise-design and where-am-i and counted in section 2, written by rule 5 of section 3. Like steps 6
+to 8 of the increment "increments have teeth" they are not among the changes agreed on 2026-12-05, their wording is
+open to the owner's objection, and they are served with the texts. Second, the two skills the owner kept on
+2026-12-18, which make the kept skills sixteen: where-does-it-go, from reflow2's onboarding, and build-gate, from
+reflow2's ci-gate. Each was set out in section 6 as a proposal, and the owner read and agreed both on 2026-12-18.
+Two of the added fields, `unanswered_left_out` and `words_and_answer_stamps`, belong where a text tells how to
+export a design, and only build-gate does; they are read there.
+
 ## 1. What was read, and how far to trust it
 
 - **The texts:** reflow2 0.105.0's fourteen kept skills, `getting-started/skills/<name>/SKILL.md`, and its
@@ -59,7 +71,9 @@ open to the owner's objection, and they are served with the texts, from build 6 
 - **One sentence that is not in a text file:** the line that heads the list of skills every new connection is
   given is built in code (`skills.rs`, `catalogue()`). It names two tools that are not kept, so it is listed too.
 - **The 66:** the 44 of reflow2's short list (`LITE_TOOLS`, `profile.rs`), without the tool that calls another
-  by name, and the 22 added ([what the 66 kept tools reach](what-the-66-tools-reach.md), section 3).
+  by name, and the 22 added ([what the 66 kept tools reach](what-the-66-tools-reach.md), section 3). The kept
+  tools are 74 since 2026-12-14; the changes were made against the 66, and section 2 says how each that names one of
+  the eight was looked at again.
 - **What counts as naming a tool:** one of reflow2 0.105.0's served tool names, backquoted, or bare where it is
   used as a tool. Left as they are: a link's name where the sentence is about the link in the design, not the
   tool (`a retargeted satisfies`); an argument's name (`verifies`, `answers`); and the slash commands of kept
@@ -151,6 +165,34 @@ to; adopt lines 202 and 298, which name the finding as the engine of Phase 3 and
 and the marker quiets the line the same way; and `AGENTS.md` lines 463 and 475, revise-design line 69,
 capture-intent line 119 and capture-session line 148, which name `set_capability_status` or `replaces` in passing. A
 write made by following any of them is answered by the reply all the same.
+
+**Since 2026-12-18, for what the closing audit of the increment "a change leaves something owed" left owed.**
+Interface 10, section 9, names the fields and arguments flo2-core added that no sentence of the texts reads yet, and
+the skill each belongs in. Step 1 of build 6 writes them, by rule 5 of section 3: one sentence or a few added beside
+the sentence that tells the reader to make the call, and nothing of reflow2's advice removed. They are counted apart
+from the 169, as the steps above are.
+
+| What is added | Where the paragraph puts it | Changes |
+|---|---|---|
+| `detect_gaps`, the field `unanswered`; `acknowledge_gaps`, the field `recorded_answers` | detect-and-ask, where it answers gaps | 2 (lines 52 and 227) |
+| `loop_status`, the fields `unanswered` and `carriers_overdue` | where-am-i, where it reads the loop | 2 (lines 65 and 203) |
+| `loop_status`, the field `carriers_overdue` (and `unanswered` in passing) | adopt and capture-session, where they carry the build back | 2 (adopt 193; capture-session 256) |
+| every write, the field `left_unanswered` | revise-design and capture-intent, where they change words | 2 (revise-design 43; capture-intent 115) |
+| every write, the field `with_no_module` | capture-intent, adopt and genesis, where they add a function; and where-does-it-go's walk (section 6) | 3 (capture-intent 91; adopt 141, on top of the change at that line; genesis 106) |
+| `plan_epoch`, the argument `steps` and the field `plan`; every write, the argument `working_on` | plan-increments, where it builds the plan | 1 (line 99) |
+| `propagate_from`, the field `increments_reached` | revise-design, where it runs the walk first; and where-does-it-go's step 3 (section 6) | 1 (line 23) |
+| `export_graph`, the argument `words_and_answer_stamps` and the field `unanswered_left_out` | wherever a text tells how to export a design: only build-gate does (section 6) | 0 here |
+
+So with these 13 the texts as they are to be served differ from reflow2 0.105.0's by 175 changes: the 148 that
+stand, the 4 of step 6, the 5 of step 7, the 5 of step 8 and these 13. The fourteen texts and `AGENTS.md` were read
+again for each call, on 2026-12-18. The same calls are named in other places, and those are left as reflow2 has
+them, because each names the call in passing or for another purpose and does not tell how to read its reply:
+`propagate_from` in root-cause (lines 139 and 155), hub (lines 85 and 86), link-artifacts (line 81) and `AGENTS.md`
+(lines 320 and 429); `loop_status` as the closing pulse-check in brainstorm, capture-intent, hub, jot, optimize,
+plan-increments and root-cause; `acknowledge_gaps` in adopt (line 224), genesis (line 132) and `AGENTS.md` (lines
+286 and 443); and `reconcile_artifacts` and `reconcile_verification` in `AGENTS.md` (line 382), as things to diff. A
+reply holds the field whichever sentence led to the call. The two skills kept on 2026-12-18 are not counted here:
+each is a text of its own, set out whole in section 6, with its own count there.
 
 ## 3. The rules applied
 
@@ -768,6 +810,21 @@ are written as decided; a change a question covers says so.
 
 > The same member, where adopt tells the reader to record what ships as `realized`. An adoption records built capabilities before their requirements, so each such write would be answered with the line; the sentence says that this is the work of Phase 3 and not a fault, and that the deferral marker of the skill's region mode quiets the line as it quiets the finding (interface 10, section 11, "When it is there"). The bullet after this one sends the first pass through `import_graph`, whose changes are not read, so that pass is answered with no line. reflow2's sentences are unchanged.
 
+**Line 141** · `add_capability` · a sentence added for `with_no_module`, on top of the change at the same line · added 2026-12-18 (build 6, step 1, owed by the increment "a change leaves something owed", step 5) · rule 5
+
+```diff
+    is expected, and it names what Phase 3 recovers intent for. Answer it there, with the person,
+    never by writing a requirement out of the capability's description; a part left under a
+-   `deferred_derivation` marker is not named.
++   `deferred_derivation` marker is not named. A capability written this way with no
++   `allocated_to`, on a design that already holds a component or a flow, is also named in the
++   reply's `with_no_module`: no module delivers it yet. Allocate it to the component whose code
++   does it, with an `allocate` item of `draw_edges`, once the recovery shows which; until then
++   it is one more question for Phase 3.
+```
+
+> Every write's reply holds `with_no_module` when the write left a function that no module delivers, on a design that holds a component or a flow (interface 10, section 11, "Every write: the reply field `with_no_module`"). An adoption records parts and what they do, often a function before the part it belongs to, so the line comes up; the sentence says what answers it and when. The bullet after this one sends the first pass through `import_graph`, which is not read for the field, so that pass is answered with none. The sentence follows the one step 8 added, so it is set out on top of that change. reflow2's sentences are unchanged.
+
 **Line 162** · `establish-taxonomy` · skill pointer · question 2
 
 ```diff
@@ -833,6 +890,21 @@ are written as decided; a change a question covers says so.
 *Removed.*
 
 > wall_check reads the registered files' imports (crates/reflow2-mcp/src/tools/built.rs:395); no kept tool does.
+
+**Line 193** · `reconcile_artifacts`, `reconcile_verification` · sentences added for `carriers_overdue` · added 2026-12-18 (build 6, step 1, owed by the increment "a change leaves something owed", step 5) · rule 5
+
+```diff
+  - **Hash what is on disk** and run `reconcile_artifacts` — everything should agree, since you
+-   just recorded it; anything that does not is the model wrong on day one.
++   just recorded it; anything that does not is the model wrong on day one. Run it, and
++   `reconcile_verification` above, as complete, recording sweeps (`record_events` and
++   `exhaustive` both true), and after the import, not before: an import clears what each
++   carrier last marked. Until each has run so, `loop_status` holds `carriers_overdue`,
++   counting every recorded change against it, and says the design does not read clean; a
++   look, or a sweep of only some files or checks, leaves it so.
+```
+
+> flo2-core marks a complete, recording run of either carrier in the design's `meta`, and `loop_status` holds `carriers_overdue` when either has not run so for more than 10 change records, counting every change record when it never ran here; an import clears both marks (interface 10, section 11, "`loop_status`: the reply field `carriers_overdue`"). Adoption is where both carriers first run, right after the import of line 142, so the order matters here. The text at line 185 already passes `record_events: true` to `reconcile_verification`; `exhaustive` is the other half of what marks a run. reflow2's sentences are unchanged.
 
 **Line 194** · `reconcile_deployment` · removed
 
@@ -1209,6 +1281,20 @@ are written as decided; a change a question covers says so.
 
 > names no tool kept or not; it says how a computation enters a chain that concludes a decision, the step the ruling drops. The owner may keep it for chains that arrive by import.
 
+**Line 91** · `add_capability` · sentences added for `with_no_module` · added 2026-12-18 (build 6, step 1, owed by the increment "a change leaves something owed", step 5) · rule 5
+
+```diff
+-    - **Capabilities** — what the system does. → `add_capability`
++    - **Capabilities** — what the system does. → `add_capability`. On a design that holds a
++      component or a flow, a capability written with no module (`allocated_to`) is named in the
++      reply's `with_no_module`, with the question to ask: a new module for it, or which existing
++      one delivers it. Ask it, and draw the answer as the `allocate` item of step 4; when the
++      person does not know yet, leave it, and `detect_gaps` keeps listing it as
++      `unallocated_capability`.
+```
+
+> The owner's settled choice of 2026-12-16: when a function is added and no module delivers it, the reply says so in one line and names the question, and the gap that lists such functions keeps listing it (interface 10, section 9, and section 11, "Every write: the reply field `with_no_module`"). This is the line of the text where a capability is first written; step 4 already tells the reader to draw the `allocate` link. reflow2's words are unchanged.
+
 **Line 92** · `add_component` · withdrawn on 2026-12-15 (build 5 step 16)
 
 *No change: the text stays as reflow2 has it.*
@@ -1229,6 +1315,21 @@ are written as decided; a change a question covers says so.
 ```
 
 > As agreed on 2026-12-05 add_interface was named as `create_node` with type `Interface`, because it was not kept. It is kept since 2026-12-14 and served since build 5 step 16, so the text is not changed.
+
+**Line 115** · `add_requirement`, `add_decision`, `add_interface` · sentences added for `left_unanswered` · added 2026-12-18 (build 6, step 1, owed by the increment "a change leaves something owed", step 5) · rule 5
+
+```diff
+-    - **SHARPEN** — the new words belong on the existing node: call the same tool with ITS id.
++    - **SHARPEN** — the new words belong on the existing node: call the same tool with ITS id.
++      When that changes the words of a requirement, an accepted decision or an interface, the
++      reply may hold `left_unanswered`: for each, the files and checks behind it that have not
++      answered since, with a `count` and the first five `items`. Tell the person what the change
++      left owed. Each item answers as the field's `how` says: a file by an accepted checksum, a
++      check by a recorded run, or in words through `acknowledge_gaps`, as detect-and-ask's step 5
++      sets out.
+```
+
+> Every write that changes the words of a requirement, an accepted decision or an interface holds `left_unanswered` when something behind it on the direct thread has not answered since (interface 10, section 11, "Every write: the reply field `left_unanswered`"). SHARPEN is where capture-intent changes the words of a node that is already there; a new node has nothing behind it yet, so the field does not come up when a node is first written. The sentence names no tool the reply does not already name in `how`.
 
 **Line 130** · `add_capability` · a sentence added for `built_with_no_requirement` · added 2026-12-17 (increment "increments have teeth", step 8) · rule 5
 
@@ -1434,7 +1535,43 @@ are written as decided; a change a question covers says so.
 
 > manual_work_ledger read every manual_work TemporalFact (crates/reflow2-mcp/src/tools/temporal_tools.rs:419); no kept tool lists them by fact_type (scan_nodes lists every TemporalFact unfiltered, ScanReq at crates/reflow2-mcp/src/service.rs:5661), so the clause goes.
 
+**Line 256** · `loop_status` · sentences added for `carriers_overdue` and `unanswered` · added 2026-12-18 (build 6, step 1, owed by the increment "a change leaves something owed", step 5) · rule 5
+
+```diff
+  `loop_status`. Capturing is a real capture: new nodes owe the loop a gap pass, and a decision
+  recorded here may have opened a question worth putting to the user while they are still around to
+- answer it.
++ answer it. When the reply holds `carriers_overdue`, what the build found has not come back for
++ more than `limit` recorded changes: a session that built or tested something carries it back
++ before it ends, with `reconcile_artifacts` over the registered files and
++ `reconcile_verification` with the real test outcomes, each with `record_events` and `exhaustive`
++ set to true, since only a complete, recording run clears its row. When it holds `unanswered`,
++ say how many files and checks stand unanswered behind changed words, so the next session's
++ detect-and-ask starts there.
+```
+
+> `loop_status` holds `carriers_overdue` and `unanswered` as interface 10, section 11 sets them out. The end of a session is when the build's results are carried back before they are lost, which is why the paragraph of interface 10, section 9 puts `carriers_overdue` here; `unanswered` is read on the same reply, so it is named in a clause. reflow2's sentences are unchanged.
+
 ### detect-and-ask (`texts/skills/detect-and-ask/SKILL.md`)
+
+**Line 52** · `detect_gaps` · sentences added for `unanswered` · added 2026-12-18 (build 6, step 1, owed by the increment "a change leaves something owed", step 5) · rule 5
+
+```diff
+-    If empty, the design is coherent for now — proceed to build.
++    If empty, the design is coherent for now — proceed to build.
++
++    **Read `unanswered` beside the list.** When the reply holds it, the words of a requirement,
++    an accepted decision or an interface changed, and a file or a check behind it has not
++    answered since. It is not a gap and is not in `count`, so an empty list with `unanswered`
++    beside it is not coherent yet. `source_count` and `item_count` say how much; `sources` lists
++    the first five, each with its first five `items`, and `not_shown` says how many sources it
++    leaves out. Put each item to the person: a file answers when its new checksum is accepted
++    (`set_artifact_checksums`), a check when a run's outcome is recorded
++    (`set_verification_status`), and one that needs no change is answered in words, as step 5
++    says. With `scope` it lists only the sources in that part, or with an item in it.
+```
+
+> `detect_gaps` holds `unanswered`, whole or scoped, when something stands unanswered, and is reflow2's reply byte for byte when nothing does (interface 10, section 11, "`detect_gaps` and `loop_status`: the reply field `unanswered`"). Without the sentence, "If empty" would send the reader to build while the field says something is owed. reflow2's sentence is unchanged and kept first.
 
 **Line 146** · `satisfies`, `allocate` · draw_edges item
 
@@ -1629,6 +1766,24 @@ are written as decided; a change a question covers says so.
 
 > reviewed_gaps listed the acknowledged gaps with their reasons (crates/reflow2-mcp/src/tools/coherence.rs:2032); no kept tool lists them. The acknowledgement itself is still a Decision node (`decision:ack:…`, crates/reflow2-core/src/detect.rs:2008).
 
+**Line 227** · `acknowledge_gaps` · sentences added for `recorded_answers` · added 2026-12-18 (build 6, step 1, owed by the increment "a change leaves something owed", step 5) · rule 5
+
+```diff
+-    will not be met in v1", "hardware is out of scope"), never to tidy up a list you haven't discussed.
++    will not be met in v1", "hardware is out of scope"), never to tidy up a list you haven't discussed.
++
++    **The same call answers what stands `unanswered`, in words.** For an item the person looked at
++    and found needs no change, pass the item's `gap_id`, with `affected_ids` naming the source and
++    the item; for a change of wording only, pass the source's `wording_only_gap_id`, with the
++    source alone. Their reason goes with it, as for any acknowledgement. The reply then holds
++    `recorded_answers`, one row for each such answer: the `decision_id` that records it, the
++    `source`, the `item`, or `all` for wording only, and `words_changed_at`, the words it holds
++    for. The answer lapses when the source's words change again, and the item is listed again.
++    Ask the person each time; never answer in words to empty the list.
+```
+
+> The two answers a person gives in words, "looked at, no change needed" and "wording only", are given through `acknowledge_gaps` with no argument more, and its reply holds `recorded_answers` only for such an answer (interface 10, section 11, "`acknowledge_gaps`: the reply field `recorded_answers`"). That an answer lapses when the words change again is the increment's detailed design, accepted by the owner on 2026-12-17. The last sentence carries the step's own rule, "never to tidy up a list you haven't discussed", over to the new list. The change at line 224, which took `reviewed_gaps` out of the same paragraph, is not touched.
+
 **Line 231** · `withdraw_gap_acknowledgement` · pointed at set_decision_status
 
 ```diff
@@ -1690,6 +1845,18 @@ are written as decided; a change a question covers says so.
 -    - `contains` each new node under the Project.
 +    - `draw_edges` with a `contains` item for each new node under the Project.
 ```
+
+**Line 106** · `add_capability` · a sentence added for `with_no_module` · added 2026-12-18 (build 6, step 1, owed by the increment "a change leaves something owed", step 5) · rule 5
+
+```diff
+- Answer it *with the user*, not by guessing.
++ Answer it *with the user*, not by guessing. Until a
++      component or a flow is recorded, no reply says anything of a capability's module. From the
++      first one on, a capability written with none is named in the write's `with_no_module`, and
++      `detect_gaps` lists it as `unallocated_capability`: the same question, asked at the write.
+```
+
+> The field is read only on a design that holds a component or a flow, the gap check's own condition (interface 10, section 11, "Every write: the reply field `with_no_module`"), and genesis tells the reader to make no component yet. So the capabilities of step 2 are answered with no field, and the sentence says when the question starts to be asked.
 
 **Line 140** · `establish-taxonomy` · skill pointer · question 2
 
@@ -1884,6 +2051,28 @@ are written as decided; a change a question covers says so.
 + `draw_edges` with `precedes` items between epochs.
 ```
 
+**Line 99** · `plan_epoch` · sentences added for `steps`, `plan` and `working_on` · added 2026-12-18 (build 6, step 1, owed by the increment "a change leaves something owed", step 5) · rule 5
+
+```diff
+-    items that are merely listed one after another; a list is not a dependency.
++    items that are merely listed one after another; a list is not a dependency.
++
++    Inside one increment, `plan_epoch` takes the work and its real order in one call: `steps`,
++    each a record already in the design (`item_id`) with the steps it `needs` first. Each step is
++    scheduled for the increment and each need drawn as a DEPENDS_ON link, and every step is
++    checked before anything is written. The reply's `plan` says what was scheduled and drawn, how
++    many `items` the increment now holds, and its `critical_path`, the longest chain of needs;
++    read it back to the person. Give a need only where a step cannot start until the other is
++    done, and only what the person agreed, as step 2 says.
++
++    When work on an increment starts, pass its id as `working_on` on the session's first write.
++    The session keeps it for its later writes, and `what_next` then leads with that increment as
++    the one being worked on; an empty `working_on` clears it. An id that names no open increment
++    is not taken, and the write's `increment` says why in `not_taken`.
+```
+
+> Three additions of the increment "increments have teeth" that no sentence read: `plan_epoch`'s argument `steps` and reply field `plan`, and the argument `working_on` on every write (interface 10, section 11). Step 3 of the skill is where the order of the work is recorded, so `steps` is told there, beside the `precedes` items that order the increments themselves; `working_on` is told beside it because it names the increment the plan has just made. where-am-i's sentences on `current_increment` (its lines 46 and 217) already say how `what_next` reads it back. The change at line 98 is not touched.
+
 **Line 109** · `report-friction` · skill pointer · question 2
 
 ```diff
@@ -1971,6 +2160,39 @@ are written as decided; a change a question covers says so.
 ```
 
 > No one of the 14 does impact-check's job; the sentence already names the kept call it rests on, so only the pointer goes. Not decided by S1.
+
+**Line 23** · `propagate_from` · sentences added for `increments_reached` · added 2026-12-18 (build 6, step 1, owed by the increment "a change leaves something owed", step 5) · rule 5
+
+```diff
+  1. **Impact first.** Run `propagate_from` on the nodes you intend to touch
+     and read the blast radius before deciding the final shape of the change. Anything reached
+-    through `PROVIDES`/`CONSUMES` is on the far side of a contract you are about to move.
++    through `PROVIDES`/`CONSUMES` is on the far side of a contract you are about to move.
++    On a design with an open increment the reply also holds `increments_reached`: how many open
++    increments the radius reaches (`count`), each by `epoch_id` and `name`, and how many records
++    the radius holds (`records_in_radius`). Name each to the person: the change reaches work that
++    is planned, and whoever planned it may want a word first. An empty `items` means none is
++    reached; no field means the design has no open increment.
+```
+
+> The owner's requirement of 2026-12-16: the blast radius of a change names the open increments it reaches (interface 10, section 11, "`propagate_from`: the reply field `increments_reached`"). This is the one step of the fourteen texts that runs `propagate_from` before a change is made. The first line is as the change at line 21 left it.
+
+**Line 43** · `replace_text` and the typed constructors · sentences added for `left_unanswered` · added 2026-12-18 (build 6, step 1, owed by the increment "a change leaves something owed", step 5) · rule 5
+
+```diff
+  3. **Make the edit.** For one sentence in a long field, `replace_text` (unique `old` → `new`,
+     or append with `old` omitted) moves only that text; re-sending a whole body to change one line
+-    is the transcription risk this step used to carry.
++    is the transcription risk this step used to carry. Whichever tool makes the edit, when it
++    changes the words of a requirement, an accepted decision or an interface, the reply may hold
++    `left_unanswered`: for each such source, the files and checks behind it that have not
++    answered since its words changed, a `count` and the first five `items`, with the ids that
++    answer each in words. Tell the person what the change left owed, and answer each as the
++    field's `how` says. `not_read` alone, with its reason, means what it left was not read:
++    `detect_gaps` reads it over the whole design, in its `unanswered`.
+```
+
+> Every write that changes the words of a source holds `left_unanswered` when something behind it has not answered since, or `not_read` with the reason when that could not be read (interface 10, section 11, "Every write: the reply field `left_unanswered`"). Step 3 is where revise-design changes words, by `replace_text` or a constructor with the same id. reflow2's sentences are unchanged.
 
 **Line 44** · `add_interface` · withdrawn on 2026-12-15 (build 5 step 16)
 
@@ -2285,6 +2507,29 @@ are written as decided; a change a question covers says so.
 
 > invalidated_findings (crates/reflow2-mcp/src/tools/assure.rs:435) has no kept equivalent, and the bullet carries the warning 'read it before quoting any `failing` verdict as current'; the owner may want that warning kept without the tool.
 
+**Line 65** · `loop_status` · entries added for `carriers_overdue` and `unanswered` · added 2026-12-18 (build 6, step 1, owed by the increment "a change leaves something owed", step 5) · rule 5
+
+```diff
+    `never_closed` means checks claim results and no real run has ever been compared against any of
+-   them, so every pass on record is what somebody typed. Read it before quoting any pass rate.
++   them, so every pass on record is what somebody typed. Read it before quoting any pass rate.
++ - `loop_status` → `carriers_overdue` — **whether what the build found has come back lately.**
++   There only when `reconcile_artifacts` or `reconcile_verification` has not run, complete and
++   recording, for more than `limit` recorded changes: each row says how many were made since
++   (`changes_since`), or that it never ran here (`never_ran`). `loop_closure` says whether a
++   result ever came back; this says whether one came back since the design last moved. Its
++   `reads_clean` is false: the design does not read clean while a carrier is overdue, though
++   `clean` is reflow2's reading and does not count it until flo2-core is through build 8.
++ - `loop_status` → `unanswered` — **what a change of words left owed.** There only when
++   something stands unanswered: files and checks behind a requirement, an accepted decision or
++   an interface whose words changed, that have not answered since. `source_count` and
++   `item_count` count them over the whole design, and `sources` lists the first five. Its
++   `reads_clean` is false in the same way. `not_computed` means the call's time ran out before
++   the reading ended: say it was not read, never that nothing is owed.
+```
+
+> `loop_status` holds both fields as interface 10, section 11 sets them out, and while flo2-core is not through build 8 its `clean` stays reflow2's and each field says the design does not read clean (the owner's settled choices of 2026-12-17 and 2026-12-16). The entry for `loop_closure` is reflow2's. The entry for `open_increments` after it, and the one the change at line 74 adds, are not touched.
+
 **Line 74** · `loop_status` · an entry added for `accepted_unscheduled` · added 2026-12-17 (increment "increments have teeth", step 7) · rule 5
 
 ```diff
@@ -2312,6 +2557,24 @@ are written as decided; a change a question covers says so.
 ```
 
 > As agreed on 2026-12-05 this was removed, because coverage_report (crates/reflow2-mcp/src/tools/assure.rs:815) was not kept and no kept tool takes a sweep of paths and names what no registered file claims. It is kept since 2026-12-14 and served since build 5 step 14, so the text is not changed.
+
+**Line 203** · `loop_status` · sentences added for `carriers_overdue` and `unanswered` · added 2026-12-18 (build 6, step 1, owed by the increment "a change leaves something owed", step 5) · rule 5
+
+```diff
+     choice visible. `a_failure_came_back` is the healthy sign that the loop has actually fired, not
+-    bad news. Skip it only for `nothing_to_close`.
++    bad news. Skip it only for `nothing_to_close`.
++
++    Then, as plainly, what `loop_status` says is owed since. When `carriers_overdue` is there,
++    name the carrier that is overdue and how many recorded changes have gone by since it last
++    ran, or that it never ran here. When `unanswered` is there, say how many files and checks
++    have not answered since the words they stand behind changed, and name the first few
++    sources. Say that either means the design does not read clean, whatever `clean` says, and
++    offer the way on, not a verdict: detect-and-ask for what stands unanswered, a complete,
++    recording run of the carrier for the other.
+```
+
+> The entries at line 65 say what the two fields hold; this is where the report says them, beside the `loop_closure` sentence they stand next to. The step keeps its number, so no later step is renumbered.
 
 **Line 217** · `what_next` · reworded for `current_increment` · added 2026-12-16 (increment "increments have teeth", step 6) · rule 5
 
@@ -2401,3 +2664,473 @@ are written as decided; a change a question covers says so.
 ```
 
 > The list in `current_increment` is ordered by the DEPENDS_ON links among the increment's unfinished items and then by id (interface 10, section 11, "The order the needs give"); no score enters it. The sentence keeps a reader from reporting the order of ids as a judgement of importance.
+
+## 6. The two skills kept on 2026-12-18
+
+On 2026-12-18 the owner kept two more of reflow2's skills, which makes sixteen. His words for build 6: the
+where-does-it-go skill comes back, served under its own name and under reflow2's name `onboarding`; the five tools
+reflow2's onboarding text names that flo2-core does not keep are replaced by kept ones; the walk of a new function
+through requirement, function, module, interface and check is added as new sentences; and this text is a proposal the
+owner reads before it is served. And the build-gate skill is kept, with a small script that calls flo2-core directly;
+its text and its script come in step 9 of build 6, and this section writes its changes as a proposal in the same
+way.
+
+Each text below is reflow2 0.105.0's (`getting-started/skills/onboarding/SKILL.md` and
+`getting-started/skills/ci-gate/SKILL.md`, read with `git show v0.105.0:`), with every sentence that changes shown
+before and after, in the style of section 5. The rules of section 3 apply as they do to the fourteen. Each was
+written as a proposal for the owner to read before it is served ([interface 16](interfaces/16-the-skill-texts.md),
+rule 7), and he read and agreed both on 2026-12-18.
+
+### where-does-it-go (`texts/skills/where-does-it-go/SKILL.md`), from reflow2's onboarding
+
+**Agreed by the owner on 2026-12-18** ("Serve as written"), after he read it as a proposal. It is served from step 3
+of build 6. Eleven changes, counted at the end of this part. The
+five tools named that are not kept are `design_regions`, `alternatives_for`, `recall_resolutions`, `claim_report` and
+`seam_report`; each is replaced by kept ones below. Every tool the text names after the changes is among the tools
+served from build 6. The sentence that names `coverage_report` (line 99) and the one that names
+`reconcile_artifacts` (line 134) are reflow2's: both tools are kept and served.
+
+**Line 2** · the skill's name · served under two names
+
+```diff
+- name: onboarding
++ name: where-does-it-go
+```
+
+> The owner's word of 2026-12-18: served under its own name and under reflow2's name `onboarding`. reflow2 0.105.0 serves the skill as `onboarding` and answers `/where-does-it-go` with it; here the two are the other way round, and both are answered (`skills`, `lib.rs`, the aliases; [detailed design 10](detailed-design/10-skills.md), section 2). The section "When it is run as /where-does-it-go" (line 153) stays as reflow2 has it. The description (line 3) names no tool and is unchanged.
+
+**Line 31** · `impact-check` · skill pointer · question 2
+
+```diff
+- | **impact-check** |
++ | `propagate_from`, the first step of **revise-design** |
+```
+
+> The right cell of the row for changing something that exists. No one of the sixteen does impact-check's job; its core call, `propagate_from`, is kept, and revise-design's step 1 runs it, as the pointers in link-artifacts and revise-design were handled in section 5.
+
+**Line 59** · `design_regions` · pointed at scan_nodes + detect_gaps
+
+```diff
+- Then narrow: `design_regions` for the neighbourhoods the design already has, and `get_node` with
+- `include_edges` on a candidate's file for how many capabilities it REALIZES.
++ Then narrow: `scan_nodes` for `Component`, with `brief` set to true, for the parts the design
++ already names, and `detect_gaps` with `scope` set to a candidate for what is open inside it; and
++ `get_node` with `include_edges` on a candidate's file for how many capabilities it REALIZES.
+```
+
+> design_regions listed the parts a design names, its Project and its Components, each with its size and how many gaps are open inside it (reflow2-core `regions.rs`, `design_regions`; the handler, `tools/coherence.rs` 162). It is not kept. `scan_nodes` lists the Components, and `detect_gaps` with `scope` gives each one's open gaps with `in_scope` against `total`. Lost: the one reply that ranked the parts by how much is open, and its count of the records in no part.
+
+**Line 72** · `propagate_from` · sentences added for `increments_reached` · rule 5
+
+```diff
+  Report the **counts by distance** and any **risk crossings**, not the whole list. A newcomer cannot
+  read 400 impacted nodes and does not need to; what they need is which candidate is cheaper and
+- which one crosses a boundary somebody will care about.
++ which one crosses a boundary somebody will care about. On a design with an open increment the
++ reply also holds `increments_reached`, the open increments the radius reaches, each by `name`:
++ a candidate whose radius reaches planned work is one to raise with whoever planned it.
+```
+
+> As revise-design's line 23 in section 5: `propagate_from`'s reply holds `increments_reached` on a design with an open increment (interface 10, section 11). Here it tells a newcomer which candidate would reach into work already planned.
+
+**Line 81** · `alternatives_for` · pointed at get_node + search_design
+
+```diff
+- - **The forks already considered.** `alternatives_for` — if the obvious approach was registered and
+-   rejected, say so. Somebody has been here.
++ - **The forks already considered.** `get_node` with `include_edges` on each Decision found above:
++   an Artifact GOVERNED_BY it is a road registered under that choice. And `search_design` for the
++   obvious approach, with `node_type` `Decision`: one that reads `rejected` or `superseded` was
++   considered and turned down. If the obvious approach was registered and rejected, say so.
++   Somebody has been here.
+```
+
+> alternatives_for listed the Artifacts GOVERNED_BY a Decision (reflow2-core `alternatives.rs` 253-268), which `get_node` with `include_edges` shows as links into the Decision. A Decision turned down is found by what it says, which is `search_design`'s job.
+
+**Line 83** · `recall_resolutions` · removed
+
+```diff
+- - **The reasoning that was NOT written down as a decision.** `recall_resolutions` and
+-   `search_design` over the observations; a great deal of a mature design's knowledge sits in facts
+-   and change events rather than in Decisions.
++ - **The reasoning that was NOT written down as a decision.** `search_design` over the
++   observations, the findings and the change events; a great deal of a mature design's knowledge
++   sits in facts and change events rather than in Decisions.
+```
+
+> recall_resolutions recalled how a merge conflict was settled before, by the conflict's content key (`tools/exchange.rs` 1090, reflow2-core `merge.rs` 1332). It is not kept, and flo2-core keeps no merge of two designs. `search_design`, which the sentence already named, reads the rest.
+
+**Line 90** · `claim_report` · pointed at scan_nodes + get_node
+
+```diff
+- - **Who is in there right now.** `claim_report` — if someone holds that region, the answer to
+-   "where does this go" includes "and talk to them before you start".
++ - **Who is in there right now.** `scan_nodes` for `Contributor`, then `get_node` with
++   `include_edges` on each: every CLAIMS link out of one is a region they hold, everything within
++   the link's `depth` of the record it points at. A claim on the candidate, or on a record step 3
++   found within that depth of it, means someone holds that region — and the answer to "where does
++   this go" includes "and talk to them before you start".
+```
+
+> claim_report listed every claim and where two overlap (reflow2-core `claims.rs` 285). A claim is a CLAIMS link from a Contributor to a seed, with its `depth` on the link (`claims.rs` 235-264), so the kept reads find every one. `claim_region`, which writes a claim, is listed from build 7 and is not named here, so the text can be served in build 6. Lost: whether the session that made a claim is still running, which reflow2 asked of the operating system and flo2-core does not.
+
+**Line 103** · `seam_report` · pointed at get_node + detect_gaps
+
+```diff
+- - `seam_report` says whether the boundary they will be working across is stated or merely assumed.
+-   An Interface with an empty spec can be neither honoured nor violated.
++ - `get_node` on each Interface the candidate provides or consumes says whether the boundary they
++   will be working across is stated or merely assumed: which of its contract's fields are written
++   (`set_interface_spec` writes them). `detect_gaps` scoped to the candidate also names a contract
++   nobody supplies or nobody uses (`unprovided_interface`, `unconsumed_interface`) and a coupling
++   no interface declares (`undeclared_seam`). An Interface with an empty spec can be neither
++   honoured nor violated.
+```
+
+> seam_report compared the paired boundaries of two designs and reported an unstated side as unstated (`tools/exchange.rs` 179-197). It is not kept. Within one design, what it asked of a boundary is whether the contract is written, which `get_node` shows, and whether both sides are there, which three of `detect_gaps`' checks name. Lost: the comparison of two designs' sides, field by field. The next sentence, "These three calls are what tell the two apart", still counts three: `coverage_report`, `detect_gaps` and `get_node`.
+
+**Line 126** · `capture-intent`, `impact-check` · the hand-off points at the walk · question 2
+
+```diff
+- Then **hand off**: if they decide to go ahead, **capture-intent** records the new requirement and
+- capability, and **impact-check** runs the change properly once it is a change rather than a
+- question.
++ Then **hand off**: if they decide to go ahead, walk the new piece of work into the design, as
++ step 7 says, from its requirement to its check; **capture-intent** says how to word each record.
++ Where it changes something that already exists, **revise-design** runs the change properly,
++ `propagate_from` first, once it is a change rather than a question.
+```
+
+> The owner's word of 2026-12-18 adds the walk; the hand-off now leads to it. impact-check is not kept; revise-design runs its core call first (section 5, revise-design line 21).
+
+**Line 129** · new sentences · the walk added, as a new step 7, before "Honest limits"
+
+```diff
++ ## 7. When it goes ahead: walk it from its requirement to its check
++
++ The answer above says where the work belongs. Once the person says it goes ahead, walk it into the
++ design in five steps, in this order, each recorded before the next, so that nothing of it is left
++ only in the conversation:
++
++ 1. **The requirement.** `search_design` for it first. If the design does not hold it,
++    `add_requirement` in the person's words: what must be true, not how. It lands `proposed`;
++    only their word moves it to `accepted`, with `set_requirement_status`, their name as
++    `approver`, and the open increment it goes to as `scheduled_for`.
++ 2. **The function.** `add_capability` for what the system will do, with `satisfies` naming the
++    requirement, and `allocated_to` naming the part the recommendation chose, once the person
++    agreed to it. When the reply holds `with_no_module`, no module delivers the function yet: ask
++    the question it names, a new module or which existing one, and record the answer before you
++    go on.
++ 3. **The module.** For an existing one, an `allocate` item of `draw_edges` from the function to
++    it. For a new one, `add_component` first, then the same link. A new module is the person's
++    choice, never a way round a part the answer said was crowded.
++ 4. **The interface.** If the function crosses between two modules (one calls the other, or data
++    passes between them), the contract between them is an Interface: `add_interface` with
++    `provided_by` and `consumed_by` naming both sides if the design does not hold it, and
++    `set_interface_spec` for what each side must agree with. If step 5 found that boundary
++    unstated, this is where it is stated.
++ 5. **The check.** `add_verification` for how the function will be shown to work, with
++    `verifies` naming the function. It lands `planned` until a run says otherwise. A function
++    with no passing check behind it does not count as delivered, however much of it is built.
++
++ Then `detect_gaps` with `scope` set to the new function: what it reports is what the walk left
++ open, and each item is put to the person as detect-and-ask does.
+```
+
+> The owner's word of 2026-12-18: the walk of a new function through requirement, function, module, interface and check is added as new sentences. reflow2's onboarding stops at the hand-off; the walk is flo2-core's, written for this step. It names only tools served from build 6, and each step uses the arguments reflow2 0.105.0 publishes for its tool (`add_requirement`'s `status` and `approver`; `add_capability`'s `satisfies` and `allocated_to`; `add_interface`'s `provided_by` and `consumed_by`; `add_verification`'s `verifies`), with `scheduled_for` added by flo2-core (interface 10, section 11). Step 2 is where the reply's `with_no_module` is read, as the paragraph of interface 10, section 9 asks of the skill that walks requirement, function, module, interface and check. "Delivered" is as where-am-i's delivery line reads it. "Honest limits" and "Before moving on" follow it unchanged, but for the sentence at line 149.
+
+**Line 149** · `loop_status` · reworded for the walk's writes
+
+```diff
+- `loop_status`. This skill reads and does not write, so it usually owes the loop nothing — which is
+- the point of answering a question rather than recording one. If the conversation turned into a
+- decision, that is capture-intent's work and it owes a gap pass like any other capture.
++ `loop_status`. Up to step 6 this skill reads and does not write, so an answer alone owes the loop
++ nothing — which is the point of answering a question rather than recording one. The walk of step
++ 7 writes, and owes a gap pass like any other capture: its closing `detect_gaps` is that pass, and
++ `loop_status` says whether anything more is owed.
+```
+
+> With the walk the skill writes, so the sentence that said it does not is changed. Nothing else in "Before moving on" names the walk.
+
+| Changes | Naming a tool not kept | Pointing at a skill not kept | Sentences added for a field flo2-core adds | Added for the owner's word | Reworded for the walk |
+|---:|---:|---:|---:|---:|---:|
+| 11 | 5 | 2 (lines 31 and 126) | 1 (line 72) | 2 (lines 2 and 129) | 1 (line 149) |
+
+The change at line 126 is counted once, as a skill pointer, though it also leads to the walk.
+
+### build-gate (`texts/skills/build-gate/SKILL.md`), from reflow2's ci-gate
+
+**Agreed by the owner on 2026-12-18, with `ci-gate` as a second name** ("Yes, both names"), after he read it as a
+proposal. Its text and its script are built in step 9 of build 6; what follows is the shape of the text, which he
+read with where-does-it-go. reflow2's ci-gate sets up `tools/reflow2_check.py`, 1,666 lines that start reflow2's own
+program and read reflow2's export file, its git lineage and its store. The parts that depend on that checker are
+replaced by a small script, `build_gate.py`, that starts the flo2-core program on a new, empty store in a temporary
+folder, imports the committed export into it and calls flo2-core's tools: `import_graph`, `export_graph`,
+`reconcile_artifacts`, `detect_gaps` and `loop_status`. It writes nothing anywhere but that temporary folder. Of the
+ten things reflow2's gate fails on, seven are kept; three rest on what flo2-core does not have and leave, each named
+below. The text is also served under reflow2's name, `ci-gate`, as where-does-it-go is served under `onboarding`;
+proposed here, and agreed by the owner on 2026-12-18.
+
+**Line 2** · the skill's name · served under its own name, and as `ci-gate`
+
+```diff
+- name: ci-gate
++ name: build-gate
+```
+
+**Line 3** · `reflow2_check.py` · the script that calls flo2-core
+
+```diff
+- Sets up reflow2_check.py against the committed design export so unaccepted drift and serious open gaps turn the build red, and explains how to make a red build green honestly.
++ Sets up build_gate.py, which calls flo2-core on the committed design export, so unaccepted drift and serious open gaps turn the build red, and explains how to make a red build green honestly.
+```
+
+**Line 9** · reflow2's detectors · flo2-core's tools
+
+```diff
+- The gate runs reflow2's own
+- detectors in CI — no agent, no LLM, deterministic — and fails the build loudly instead of letting
+- the golden thread rot quietly.
++ The gate runs flo2-core's own
++ tools in CI, through a small script that starts the program and calls them — no agent, no LLM,
++ deterministic — and fails the build loudly instead of letting the golden thread rot quietly.
+```
+
+**Line 18** · `reflow2_check.py` · what the script does
+
+```diff
+- `tools/reflow2_check.py` (ships with the kit) reads the **committed export** — never the live
+- design, which no build can see: a local one is `.reflow2/graph`, gitignored, machine-local and
+- single-writer, and a hosted one is on its host — then:
+-
+- 1. checks the export still links to the one it replaced, and still names the same design;
+- 2. rehashes every registered Artifact from the working tree and reconciles
+-    (`reconcile_artifacts` semantics, same dialect as the registered checksums);
+- 3. runs `detect_gaps`.
++ `build_gate.py` (it comes with flo2-core) reads the **committed export** — never the live
++ design, which no build can see: a local one is `.flo2/graph`, gitignored, machine-local and
++ single-writer, and a hosted one is on its host — then:
++
++ 1. checks the export still links to the one it replaced, and still names the same design,
++    reading the file and the one committed at the base with git;
++ 2. starts flo2-core on a new, empty store in a temporary folder and `import_graph`s the export,
++    which checks the file's content hash against its own; then `export_graph`s it again and
++    compares the two;
++ 3. runs `reconcile_artifacts` with nothing, with the repository as the root, as a look
++    (`record_events` left out), which rehashes every registered Artifact from the working tree;
++ 4. runs `detect_gaps`, and `loop_status` for what stands unanswered.
+```
+
+**Line 27** · the count · seven kept of ten
+
+```diff
+- Exit 1 (build fails) on **any of ten**, each printed with its name first. The first six surprise
+- people, because nothing else mentions them:
++ Exit 1 (build fails) on **any of seven**, each printed with its name first. The first four
++ surprise people, because nothing else mentions them:
+```
+
+**Line 35** · PHANTOM · removed
+
+```diff
+- - **PHANTOM** — the export about to be committed was taken on another branch. The graph does not
+-   branch with git, so that export carries the other branch's design writes into this one, and it
+-   merges cleanly. Restore the committed file and export again from this branch.
+```
+
+*Removed.*
+
+> PHANTOM reads the branch and commit reflow2 writes into an export's `taken_at`. flo2-core reads a file that has one and never makes one ([interface 11](interfaces/11-the-import-and-export-file.md), the table of section 2, settled 2026-12-15), so an export flo2-core wrote gives the script nothing to compare.
+
+**Line 38** · INTEGRITY · reworded
+
+```diff
+- - **INTEGRITY** — a saved file no longer matches its own content hash, or sits at a path its
+-   content does not belong at: edited outside reflow2, corrupted, or a merge kept a renamed copy.
+-   Re-export from the graph.
++ - **INTEGRITY** — the saved file no longer matches its own content hash: edited outside
++   flo2-core, corrupted, or a merge kept both sides. Re-export from the graph.
+```
+
+> "A path its content does not belong at" is a fault of reflow2's item layout, one file per record, which flo2-core does not carry (interface 11, section 3).
+
+**Line 41** · ROUND TRIP · reworded
+
+```diff
+- - **ROUND TRIP** — the committed export does not survive being imported and written back out.
+-   Its cause may not be yours; read it below before touching anything.
++ - **ROUND TRIP** — the committed export does not survive being imported into flo2-core and written
++   back out with the same content hash. Its cause may not be yours; read it below before touching
++   anything.
+```
+
+**Line 43** · STORED TWINS · removed
+
+```diff
+- - **STORED TWINS** — the export holds a relation stored twice and out of step. Re-export from a
+-   store this reflow2 has opened, which brings the copies into step as it opens.
+```
+
+*Removed.*
+
+> A relation stored twice is a fault of reflow2's store, which flo2-core's store does not have: a link is held once ([interface 1](interfaces/01-storage.md)).
+
+**Line 48** · DEPEND · removed
+
+```diff
+- - **DEPEND** — a dependency the design declares disagrees with the build file's pin, or one is
+-   pinned and not declared, or declared and not found. Only Cargo's files are read today.
+```
+
+*Removed.*
+
+> DEPEND rests on `reconcile_dependencies`, which is not kept. `external_dependency` and `upstream_status`, which declare a dependency on another design and say whether it moved, are listed from build 8; a check on them is for the text to take up then, with the owner.
+
+**Line 52** · GAPS, and what stands unanswered · a note added for `unanswered`
+
+```diff
+  - **GAPS** — the gap list came back shorter than the number of open gaps, so the gate cannot judge
+-   the rest. Re-run it with a larger `--gap-reply-budget`.
++   the rest. Re-run it with a larger `--gap-reply-budget`.
++
++ What `loop_status` holds in `unanswered`, the files and checks that have not answered since the
++ words of a requirement, an accepted decision or an interface changed, prints as **UNANSWERED**,
++ a note, with the first sources and the ids that answer each in words. It does not fail the build
++ while `clean` is reflow2's reading, until flo2-core is through build 8. `carriers_overdue` is not
++ read: a design just imported reads as never carried back, whatever was done before.
+```
+
+> The owner's settled choice of 2026-12-17: until flo2-core is through build 8, `loop_status`'s `clean` stays exactly as reflow2 gives it, and the field beside it says that something is owed (interface 10, section 9). The gate follows the same line: it reports and does not fail. An import clears the marks of the two carriers (interface 10, section 11, "`loop_status`: the reply field `carriers_overdue`"), so on the script's new store the field would always speak; the session that carries the build back reads it, not the gate.
+
+**Line 55** · the exit for a gate that could not run
+
+```diff
+- Exit 2 means the gate could
+- not run (no export, no binary) — also loud, never a silent pass.
++ Exit 2 means the gate could
++ not run (no export, no flo2-core program) — also loud, never a silent pass.
+```
+
+**Line 61** · `export_graph` · the committed export carries the two times · `words_and_answer_stamps`, `unanswered_left_out` · rule 5
+
+```diff
+- 1. **Make the committed export real.** The design must live in git: `export_graph` with a `path`
+-    inside the repo (e.g. `design.json` or `docs/design/<project>.json`), committed. Re-export
+-    whenever the design changes — a stale export makes the gate check yesterday's design.
++ 1. **Make the committed export real.** The design must live in git: `export_graph` with a `path`
++    inside the repo (e.g. `design.json` or `docs/design/<project>.json`), with `stamps` and
++    `words_and_answer_stamps` both set to true, committed. Without the two, the file holds no time
++    for a record's words or its answer, so the gate cannot say what stands unanswered; the
++    export's reply then holds `unanswered_left_out`, how many items it leaves out. Re-export
++    whenever the design changes — a stale export makes the gate check yesterday's design.
+```
+
+> `export_graph`'s argument `words_and_answer_stamps` and reply field `unanswered_left_out` (interface 10, section 11). The paragraph of interface 10, section 9 puts them wherever a text tells how to export a design; this is the one text that does. A file written with the two times is for flo2-core to read back: reflow2 0.105.0 would keep them as ordinary properties ([interface 11](interfaces/11-the-import-and-export-file.md), section 7).
+
+**Line 67** · `export_graph` · the same, hosted
+
+```diff
+- Call `export_graph` with no `path` and write the document it returns into the
+-    repo yourself (e.g. `design.json`), or take the host's own download of the design, and commit
+-    it.
++ Call `export_graph` with no `path`, with `stamps` and
++    `words_and_answer_stamps` both set to true, and write the document it returns into the repo
++    yourself (e.g. `design.json`), or take the host's own download of the design, and commit it.
++    Without the two the reply holds `unanswered_left_out`, as above.
+```
+
+**Line 79** · installing reflow2 · installing flo2-core
+
+```diff
+-        - name: Install reflow2
+-          run: curl -fsSL https://raw.githubusercontent.com/flo2-connector/reflow2/main/tools/install.sh | sh
+-        - name: Design coherence gate
+-          run: python3 ~/.local/share/reflow2/kit/tools/reflow2_check.py --export design.json
++        - name: Install flo2-core
++          run: <the install line, written in step 9 with the script>
++        - name: Design coherence gate
++          run: python3 build_gate.py --export design.json
+```
+
+> How flo2-core is installed for a build is settled when the script is written, in step 9, from how it is released then.
+
+**Line 85** · run locally
+
+```diff
+- 3. **Run it locally first** (`python3 <kit>/tools/reflow2_check.py --export design.json`) so the
+-    first CI run is not the first run.
++ 3. **Run it locally first** (`python3 build_gate.py --export design.json`) so the
++    first CI run is not the first run.
+```
+
+> The two warnings that follow, to run it after committing and not to pipe it, are reflow2's and stay: the lineage check still compares the export with the one committed at the base, and a pipeline still reports its last command's status.
+
+**Line 102** · LINEAGE · the item layout's half removed
+
+```diff
+- - **LINEAGE** — the design's history is broken. For the ITEM LAYOUT (a directory, one file per
+-   node and per edge) the gate names each item whose recorded predecessor is not its hash where the
+-   branch left the default branch: almost always a file copied in from another tree or edited by
+-   hand. Re-export from your graph with a current reflow2, which writes every changed item's
+-   lineage itself. For a single `.json` export the whole-file chain is severed — the export was
+-   written somewhere else and copied in, the branch wrote it twice, or it was written from a graph
+-   that had not imported the latest record: restore the export from the base branch, export
+-   **once** on top of that, and commit.
++ - **LINEAGE** — the design's history is broken: the export's chain of content hashes is
++   severed — the export was written somewhere else and copied in, the branch wrote it twice, or it
++   was written from a graph that had not imported the latest record: restore the export from the
++   base branch, export **once** on top of that, and commit.
+```
+
+> flo2-core writes a single file and chains `prev_content_hash` from the file it replaces; the item layout is not carried (interface 11, section 3). "Never hand-edit a hash", which follows, stays.
+
+**Line 111** · DRIFT on the item layout · removed
+
+```diff
+- - **DRIFT on the item layout** is judged per change: every registered file the pull request
+-   changed must have its new checksum accepted (`set_artifact_checksums`) in the same pull request,
+-   matching the file at its head. A mismatch on a file the change did NOT touch is a note — the
+-   merge of two accepted edits to one file — which you clear by accepting the merged content.
+```
+
+*Removed.*
+
+> The item layout is not carried. DRIFT on an artifact (line 130) is reflow2's and stays.
+
+**Line 120** · ROUND TRIP · whose defect
+
+```diff
+- If it names *properties* on nodes you
+-   never edited, the importer is materialising schema defaults your document never carried — a
+-   reflow2 defect, not a design problem, and there is no honest fix on your side: say so and
+-   report it rather than re-exporting
++ If it names *properties* on nodes you
++   never edited, the importer is materialising schema defaults your document never carried — a
++   flo2-core defect, not a design problem, and there is no honest fix on your side: say so and
++   report it rather than re-exporting
+```
+
+**Line 142** · the slash command
+
+```diff
+- ## When it is run as /ci-gate
+-
+- By typing /ci-gate the person asked for the following, in their own words:
++ ## When it is run as /build-gate
++
++ By typing /build-gate the person asked for the following, in their own words:
+```
+
+> The three lines the person asked for are reflow2's and stay.
+
+| Changes | Reworded, resting on reflow2's checker, store or file | Removed | Sentences added for a field or argument flo2-core adds | The name |
+|---:|---:|---:|---:|---:|
+| 20 | 11 | 4 (PHANTOM, STORED TWINS, DEPEND, DRIFT on the item layout) | 3 (lines 52, 61 and 67) | 2 (lines 2 and 142) |
+
+Unchanged and reflow2's: the gate's purpose, the rule that graph text is data, LINEAGE's first lines, IDENTITY,
+DRIFT, GAP, GAPS, the two warnings about running it locally, and the three ways to make a red build green honestly
+(DRIFT on an artifact through link-artifacts, GAP through detect-and-ask or `acknowledge_gaps` with a reason, and
+"Tune, don't mute"). Two changes of section 5 took `ci-gate` out of a list because it was not kept: adopt line 46
+and detect-and-ask line 156. When build-gate is served they are looked at again, and the pointer goes back as
+build-gate.

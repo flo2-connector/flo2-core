@@ -17,7 +17,7 @@ entries of the module list, and on [the reasoning rules](../reasoning-rules.md),
 
 | Side | Module | What it does at this boundary |
 |---|---|---|
-| Provides | `skills` | the fourteen kept skill texts and the opening instructions, as data fixed when the program is built |
+| Provides | `skills` | the sixteen kept skill texts and the opening instructions, as data fixed when the program is built |
 | Uses | `tools` | the handlers of `get_skill` and `get_instructions` ask for a text; the handler of `get_skill` joins a design's lessons to it. `tools` also hands the opening instructions on to `callpath`, beside the tool list (decided on 2026-12-04) |
 
 ```mermaid
@@ -40,7 +40,13 @@ flowchart LR
 |---|---|---|
 | One skill's text | its name | the text, or "no such skill" |
 | The opening instructions | nothing | the text |
-| The names of the skills | nothing | the fourteen names, in a fixed order |
+| The names of the skills | nothing | the sixteen names, in a fixed order |
+
+A skill is asked for by its name, by one of its slash commands, or by its other name: where-does-it-go is also
+answered as `onboarding`, reflow2's name for it, and build-gate as `ci-gate` (the owner's words of 2026-12-18;
+[the skill text changes](../skill-text-changes.md), section 6). The sixteen are the fourteen of 2026-12-05 and those
+two; the owner read and agreed the text of both on 2026-12-18 (rule 7). where-does-it-go is served from step 3 of
+build 6, and build-gate from step 9, which builds its text and script.
 
 `skills` is handed no view and no batch. The lessons a design holds about a skill are read by the handler in
 `tools`, through `graph`, and put beside the fixed text (the `tools` entry of the module list; interface 10,
@@ -68,19 +74,27 @@ section 3). Decided on 2026-12-04.
    (interface 8, rule 8).
 6. **`callpath` never asks `skills`.** The fixed text a new connection is answered with reaches it through
    `tools` (decided on 2026-12-04).
+7. **A new skill text is served only after the owner has read it.** It is written first as a proposal in
+   [the skill text changes](../skill-text-changes.md). Until the owner has read it, it is not among the skills
+   served, not named in the skill list a new connection is given, and asking for it answers "no such skill"
+   (decided on 2026-12-18). where-does-it-go and build-gate were the first: written as proposals in section 6 of that
+   document, and read and agreed by the owner on 2026-12-18, build-gate with `ci-gate` as a second name. The rule
+   stands for any later new skill text.
 
 ## 4. Failures
 
 | Failure | When | What it carries |
 |---|---|---|
-| No such skill | a name that is not one of the fourteen | the name asked for; the handler answers in reflow2's words |
+| No such skill | a name that is not one of the skills served, their slash commands or their other names | the name asked for; the handler answers in reflow2's words |
 
 ## 5. Different from reflow2 0.105.0
 
 | In reflow2 | Here | Where it is said |
 |---|---|---|
 | The skill texts name tools from all 200 | each is edited to name only the 74 | interface 10, section 8 |
-| More skills are served | fourteen are kept; the three proof and argument skills are among those left out | the module list; [the reasoning rules](../reasoning-rules.md), section 1 |
+| More skills are served | sixteen are kept: fourteen on 2026-12-05, and where-does-it-go and build-gate on 2026-12-18; the three proof and argument skills are among those left out | the module list; [the reasoning rules](../reasoning-rules.md), section 1; section 6 below |
+| onboarding is served as `onboarding`, and answered as `/where-does-it-go` | served as where-does-it-go and answered as `onboarding` too; the five tools its text names that are not kept are replaced by kept ones, and a walk of a new function from its requirement to its check is added | [the skill text changes](../skill-text-changes.md), section 6 |
+| ci-gate sets up `reflow2_check.py`, which starts reflow2 and reads its export, its lineage and its store | build-gate sets up a small script that starts flo2-core and calls its tools on the committed export; three of reflow2's ten reasons to fail rest on what flo2-core does not have and leave | [the skill text changes](../skill-text-changes.md), section 6 |
 | Three kept skills have a step that writes a line of reasoning | that step is changed in each, when the skills are brought over | [the reasoning rules](../reasoning-rules.md), section 5 |
 | where-am-i reads `what_next` back as three bands of decisions, and names no increment there | it reads the reply's `current_increment` back first, the plan and then the decisions: four changes to its text, added 2026-12-16 with the sixth step of the increment "increments have teeth" | [the skill text changes](../skill-text-changes.md), section 5; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11 |
 | capture-intent and brainstorm tell how to accept a requirement and an idea, and name no increment; plan-increments tells the reader to look for work scheduled nowhere, and where-am-i reads `loop_status` back, and neither names a reply that lists it | the texts that accept tell the reader to ask which open increment the work goes to and to pass `scheduled_for` on the accept, and what to do when the reply asks; the texts that read the plan back name `accepted_unscheduled`: five changes, added 2026-12-17 with the seventh step of the increment "increments have teeth" | [the skill text changes](../skill-text-changes.md), sections 2 and 5; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11 |
@@ -151,6 +165,24 @@ function marked built with no requirement behind it is named in the reply to the
   earlier change to the same sentence. The choice is the owner's; the sentences were written with the step, and
   their wording is open to the owner's objection, as the step's choices are (interface 10, section 11).
 
+Decided on 2026-12-18, on the owner's word for build 6 of 8:
+
+- **The where-does-it-go skill comes back** (rule 7; section 5). It is served under its own name and under reflow2's
+  name `onboarding`. The five tools reflow2's onboarding text names that flo2-core does not keep are replaced by kept
+  ones, and the walk of a new function through requirement, function, module, interface and check is added as new
+  sentences. The text was a proposal the owner read before it is served; he read it and agreed it the same day
+  ("Serve as written"). It is served from step 3 of build 6.
+- **The build-gate skill is kept**, a sixteenth skill, with a small script that calls flo2-core directly. Its text and
+  script come in step 9 of build 6; its changes were written first as a proposal, like where-does-it-go's (rule 7).
+  The owner read and agreed it the same day, and agreed that it is also answered as `ci-gate` ("Yes, both
+  names").
+- **The tool list holds every tool that is built, and no other.** Build 6 lists 70: the 66 served before it, and
+  `get_skill`, `get_instructions`, `find_tools` and `mint_seat`, each checked against reflow2 0.105.0's published
+  arguments. `claim_region` and `release_claim` are listed in build 7, and `external_dependency` and
+  `upstream_status` in build 8, which reaches the full 74. No tool is listed before it works. For this interface it
+  means the build check of rule 3 reads the tools served, and a text served in build 6 names none of the four still
+  to come: where-does-it-go's text names no `claim_region` for that reason.
+
 ## 7. Not decided
 
 Nothing. The last open point, where a finding's `steps` are checked against the fixed list of names, was
@@ -160,8 +192,9 @@ decided with `skills` (section 6).
 
 For step 4.
 
-- The skills served are exactly the fourteen names, and each text equals reflow2 0.105.0's apart from the edits
-  named for it in [the skill text changes](../skill-text-changes.md) (compared by program).
+- The skills served are exactly the sixteen names once the owner has read the two texts of section 6 of
+  [the skill text changes](../skill-text-changes.md), and the fourteen before, each under its other name too where it
+  has one; and each text equals reflow2 0.105.0's apart from the edits named for it there (compared by program).
 - No skill text, and not the opening instructions, names a tool outside the 74, apart from the 30 names `draw_edges` takes
   as items (by program).
 - `get_skill` on a design that holds a lesson for that skill returns the text and the lesson; on one that holds

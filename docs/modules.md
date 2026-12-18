@@ -238,7 +238,8 @@ list is in each entry below.
 
 ### skills
 
-- **Job:** the fourteen kept skill texts and the opening instructions, as data.
+- **Job:** the sixteen kept skill texts (the fourteen, and where-does-it-go and build-gate, kept and their texts
+  agreed by the owner on 2026-12-18) and the opening instructions, as data.
 - **May use:** nothing.
 - **Does the work for:** `get_skill`, `get_instructions`.
 
@@ -259,7 +260,8 @@ list is in each entry below.
 - **Does the work for:** `find_tools`.
 - **Tool count:** 74 (the 44 starting tools, the seventeen, the delete tool, the four hub tools, and the eight
   added on 2026-12-14: `reconcile_verification`, `coverage_report`, `choices_in_doubt`, `repair_report`,
-  `add_component`, `add_interface`, `set_interface_spec` and `close_increment`).
+  `add_component`, `add_interface`, `set_interface_spec` and `close_increment`). Listed as they are built: 70 from
+  build 6, 72 in build 7, 74 in build 8 (the owner's word of 2026-12-18).
 
 ### callpath
 
@@ -393,7 +395,7 @@ Settled by the owner on 2026-12-03, later the same day:
 | Point | Decided | Where it shows |
 |---|---|---|
 | The split of reads and writes in the 100-at-once load | the measured split, 43% reads and 57% writes, in place of 80% and 20% | [the checks](checks.md), section 5 |
-| A tool whose share comes to less than one call in the run of the load | it is called once, so that all 66 are exercised | [the checks](checks.md), section 5 |
+| A tool whose share comes to less than one call in the run of the load | it is called once, so that every tool listed is exercised | [the checks](checks.md), section 5 |
 | The limits the run of the load starts from | flo2.io's present ones: 64 open designs, and 15 minutes unused. The lasting limits are still set from the run | [the checks](checks.md), sections 5 and 7; interface 8, section 8 |
 | The table of hints already offered | `callpath` holds it; an entry is dropped when its batch ends (25 calls or 15 minutes, as in reflow2); the table has a fixed largest size, set on 2026-12-05 at 4,096 entries, the one used longest ago going first when it is full | the `callpath` entry; interface 7, section 8; [detailed design 12](detailed-design/12-callpath.md) |
 | How a call across a hub's members stands to the limit on open designs | left open until `hub` is designed in detail | interface 8, section 8; [the checks](checks.md), section 12 |
@@ -430,6 +432,7 @@ Settled by the owner on 2026-12-14:
 | Where the hash an id is made with is kept | once, in `schema`, handed on by `graph` | the `schema` entry; interface 2 |
 | Three behaviours of reflow2's two `reconcile_` tools | kept: a test run answers earlier drift events even on a look; both are writing tools even for a look; a check named twice in one call is compared twice, to be decided with reflow2's reply in front of the owner | interface 17, sections 6 and 10 |
 | Whether a seam between two modules becomes a trait | decided seam by seam on the trial of 2026-12-16: `checks` reads `graph` through its read asks and `views` through the kept results of one view; each of the two ships a stand-in for tests; `views` and `search` do their own reading the same way; `kinds` and `tools` stay as they are | interface 3, section 3; interface 14, section 2; interface 17, section 10 |
+| Two more kept skills, sixteen in all | where-does-it-go, from reflow2's onboarding, also answered as `onboarding`; and build-gate, from reflow2's ci-gate, also answered as `ci-gate`, with a small script that calls flo2-core. Both texts read and agreed by the owner on 2026-12-18 | the `skills` entry; interface 16; [detailed design 10](detailed-design/10-skills.md), S5 and S6; [the skill text changes](skill-text-changes.md), section 6 |
 
 Not decided here:
 

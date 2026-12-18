@@ -482,6 +482,12 @@ the increment "increments have teeth" have no sentence there either, `steps`, `p
 `working_on`, and the same texts name them. `added_one_place.rs` holds that every added argument and reply field is
 named in the skill text changes or here.
 
+**Written on 2026-12-18, with step 1 of build 6.** The sentences the paragraph above asks for are written, before
+and after, in [the skill text changes](../skill-text-changes.md): thirteen changes in section 5, each in the skill the
+paragraph names, and in section 6 the two skills the owner kept that day, where-does-it-go, whose walk reads
+`with_no_module` and whose step 3 reads `increments_reached`, and build-gate, whose export carries
+`words_and_answer_stamps` and reads `unanswered_left_out`. The owner read and agreed both texts on 2026-12-18.
+
 ## 10. What a check of this interface would show
 
 For step 4.
@@ -3429,10 +3435,10 @@ A test holds each of the three to the words given here.
   `time_budget_ms`, and looks at the time before each source; out of time it says so in `not_computed`, counts
   nothing, and the rest of the reply stands. `detect_gaps` takes no time of its own, so its field never holds
   `not_computed`.
-- **What reads it.** No skill text and no session-end reminder is served by flo2-core yet: the fourteen kept skill
-  texts come in build 6 ([interface 16](16-the-skill-texts.md)), and reflow2's reminder at a session's end is not
-  carried ([detailed design 7](../detailed-design/07-checks.md), choice C4). When the skill texts come,
-  `detect-and-ask` reads the field on `detect_gaps`, and `where-am-i` and `capture-session` read it on
+- **What reads it.** No skill text and no session-end reminder is served by flo2-core yet: the kept skill texts,
+  sixteen since 2026-12-18, come in build 6 ([interface 16](16-the-skill-texts.md)), and reflow2's reminder at a
+  session's end is not carried ([detailed design 7](../detailed-design/07-checks.md), choice C4). When the skill
+  texts come, `detect-and-ask` reads the field on `detect_gaps`, and `where-am-i` and `capture-session` read it on
   `loop_status`.
 
 **A worked example.** The design of the worked example of "Every write: the reply field `left_unanswered`" above,
