@@ -96,7 +96,8 @@ fn the_additions_on_every_write() -> (BTreeSet<String>, BTreeSet<String>) {
 /// Every call reflow2 answered that a file under `captured/` holds: the tool, and the reply. A call names its tool
 /// beside its reply, in every file but one that is named for the tool all its calls are of
 /// (`captured/propagate_from.json`): there a `reply` with no `tool` beside it is a reply of the tool the file is
-/// named for.
+/// named for. A design a file holds under `export` is the document reflow2's `export_graph` answered with, the
+/// design the file's calls were then asked of, so it is a reply of `export_graph`.
 fn captured_replies() -> Vec<(String, Value, String)> {
     fn walk(v: &Value, file: &str, of: Option<&str>, out: &mut Vec<(String, Value, String)>) {
         match v {
@@ -104,6 +105,11 @@ fn captured_replies() -> Vec<(String, Value, String)> {
                 let tool = o.get("tool").and_then(Value::as_str).or(of);
                 if let (Some(tool), Some(reply)) = (tool, o.get("reply")) {
                     out.push((tool.to_string(), reply.clone(), file.to_string()));
+                }
+                if let Some(export) = o.get("export").filter(|e| {
+                    e.get("graph_id").is_some() && e.get("nodes").is_some_and(Value::is_array)
+                }) {
+                    out.push(("export_graph".to_string(), export.clone(), file.to_string()));
                 }
                 for inner in o.values() {
                     walk(inner, file, of, out);
@@ -219,6 +225,16 @@ fn no_reply_reflow2_gave_holds_an_added_field() {
             "{tool}"
         );
     }
+    // And for `export_graph`, whose reply holds `unanswered_left_out` since 2026-12-18 (increment "a change leaves
+    // something owed", step 4), the 192 designs the files hold under `export`, each the document reflow2 answered
+    // an export with.
+    assert_eq!(
+        replies
+            .iter()
+            .filter(|(of, _, _)| of == "export_graph")
+            .count(),
+        192
+    );
 }
 
 #[test]

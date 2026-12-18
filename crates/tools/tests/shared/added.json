@@ -30,6 +30,21 @@
       "tool": "acknowledge_gaps",
       "field": "recorded_answers",
       "why": "Which acknowledgements of the call are one of the two answers a person gives in words to what stands unanswered behind a source: \"looked at, no change needed\" for one item, or \"wording only\" for every item behind the source. One row for each such acknowledgement: the decision that records it, the source, the item or `all`, and the time the source's words last changed, which the answer holds for. The tool takes no argument more and writes what it writes for any acknowledgement; the id it is handed is the answer. Added on 2026-12-17 (increment \"a change leaves something owed\", step 2). It is on the reply only when the call wrote at least one such acknowledgement; every other reply of the tool, a check-only call and a refusal do not hold it."
+    },
+    {
+      "tool": "detect_gaps",
+      "field": "unanswered",
+      "why": "What stands unanswered behind the design's sources: the files and checks behind a requirement, an accepted decision or an interface whose words changed that have not answered since. How many sources and how many items, and the first five sources in the reading's order, each with the first five items, the ids of the two answers a person gives in words, and a paragraph on how to answer. With `scope` only the sources in scope, or with an item in it, are counted and listed. It is put on after the reply is held to its size, takes at most a quarter of `budget_chars`, and is absent when nothing stands unanswered. Added on 2026-12-18 (increment \"a change leaves something owed\", step 4)."
+    },
+    {
+      "tool": "loop_status",
+      "field": "unanswered",
+      "why": "The same field as on `detect_gaps`' reply, made from the same reading of the whole design, with two members more: `reads_clean`, false, and a sentence saying that the design does not read clean while something stands unanswered, and that reflow2's `clean` does not count it until flo2-core is through build 8. It is put on last, with what is left of the call's time, adds no line to `next`, and is absent when nothing stands unanswered. Added on 2026-12-18 (increment \"a change leaves something owed\", step 4)."
+    },
+    {
+      "tool": "export_graph",
+      "field": "unanswered_left_out",
+      "why": "How many items stand unanswered, behind how many sources, that the export cannot say stand unanswered because it does not carry the two times, with a sentence on how to carry them. On the reply whether or not a file is written; absent when the export carries the times (`stamps` and `words_and_answer_stamps`) and when nothing stands unanswered. Added on 2026-12-18 (increment \"a change leaves something owed\", step 4)."
     }
   ],
   "on_every_write": [

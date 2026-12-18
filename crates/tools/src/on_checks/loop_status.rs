@@ -16,6 +16,10 @@
 //! `crate::unscheduled`). It is put on after the reply is held to its size, so the reply without it is the reply
 //! as it was.
 //!
+//! A second field is flo2-core's own, `unanswered`: what stands unanswered behind the design's sources, and that the
+//! design does not read clean while anything does (interface 10, section 11; `crate::unanswered`). It is put on
+//! last, so the reply without it is the reply as it was, and `clean` is reflow2's.
+//!
 //! `open_questions` lists the questions put and not settled; an empty list always says whether the loop is owed
 //! anything else, as reflow2's does.
 
@@ -36,6 +40,7 @@ use crate::answer::budget::{
     DEFAULT_REPLY_BUDGET_CHARS, bound_reply_list_first, bound_reply_sampling,
 };
 use crate::served::{Given, Session};
+use crate::unanswered::{self, Report};
 
 /// How long `loop_status` may take when the call names no time (reflow2's `DEFAULT_MS`).
 pub(crate) const DEFAULT_MS: u64 = 20_000;
@@ -262,6 +267,20 @@ pub(crate) fn loop_status(given: &Given<'_>, view: &graph::View) -> Answer {
             Ok(None) => {}
             Err(e) => return Answer::Failure(e.to_string()),
         }
+    }
+    // What stands unanswered (interface 10, section 11): flo2-core's own field, put on last, with what is left of
+    // the call's time. It says the design does not read clean; reflow2's `clean` is left as reflow2 gives it until
+    // flo2-core is through build 8, the owner's word. When nothing stands unanswered the field is absent.
+    match unanswered::on_a_report(
+        view,
+        &given.views.of(view),
+        Report::Loop,
+        None,
+        budget,
+        time.until(),
+    ) {
+        Ok(field) => unanswered::put_on(&mut reply, unanswered::FIELD, field),
+        Err(e) => return Answer::Failure(e.to_string()),
     }
     Answer::data(reply)
 }

@@ -266,6 +266,7 @@ Section 9 says which the owner has settled so far.
 | `draw_edges` runs 30 typed link tools as items, checks an item's arguments against that tool's own and refuses them in the tool's words, points to `create_edges` for a link no helper draws, and answers the two retired ones with a notice | it runs all 30 (detailed design 6). For the 27 not served on their own, a refusal of an item's arguments says they do not fit the arguments `draw_edges` takes for that tool, without the advice about a client's tool list; an item is to be sent again, not called; the pointer to `create_edges` waits for it to be served; the retired two are names it does not run; a move's note on the levels says what the mismatch is, where reflow2 points to `hierarchy_issues` (decided 2026-12-09); its pointer to `add_component` for setting the levels was left out until that tool was served and is back since 2026-12-15 (build 5 step 16) | no list publishes those arguments, so "its published input schema" would point to nothing; a pointer to a tool that is not there sends an agent to a call that fails (rule 7) |
 | `export_graph` with `stamps` writes two times into each record, `server_created_at` and `server_changed_at`, with its seal. It keeps no time of when a record's words last changed or of when it last answered, and takes no argument that asks for one | it takes one optional argument more, `words_and_answer_stamps`: with it and `stamps`, a record that holds either of those two times carries it too, as `server_words_changed_at` and `server_answered_at`, beside the two reflow2 writes and inside the content hash; `import_graph` stores them as the record's times again and never as properties. Without the argument an export is reflow2's, with `stamps` and without, whatever times the records hold; the argument given without `stamps` carries nothing more (section 11; [interface 11](11-the-import-and-export-file.md), section 3, rule 4, and section 4, rule 9; added 2026-12-17) | the times are what the increment "a change leaves something owed" reads to say what a change left owed, and a copy of a design that lost them would read everything as owed or nothing. They are off unless asked for by name because the file made with `stamps` is the one handed to reflow2 0.105.0, which reads a file that carries the two names with no fault and keeps them as properties the schema does not declare ([interface 11](11-the-import-and-export-file.md), section 7, measured 2026-12-17) |
 | A write that sets a property named `server_words_changed_at` or `server_answered_at` is an ordinary write of a property the schema does not declare, and it is stored (measured 2026-12-17 with `create_nodes`) | refused, as a write of `server_created_at` is, in words of its own: the name is a time flo2-core keeps itself and a write cannot set or move it ([interface 3](03-read-view-and-write-batch.md), rule 9; added 2026-12-17) | a caller that could write the time could mark its own work as answered. No design reflow2 wrote holds a property under either name unless it imported a flo2-core export made with `stamps`; from such a file the two arrive here as times |
+| `detect_gaps`, `loop_status` and `export_graph` say nothing of what stands unanswered behind a source whose words changed: reflow2 keeps no time to tell it by | `detect_gaps` and `loop_status` each hold `unanswered` when something stands unanswered: how many sources and items, and the first five sources with the ids that answer them in words; on `loop_status` it also says the design does not read clean, while reflow2's `clean` is left as it is until build 8. `export_graph` without the two times holds `unanswered_left_out`, the count its file cannot say. When nothing stands unanswered none is there, and the reply is reflow2's byte for byte: additions, set out whole in section 11 (2026-12-18, with step 4 of the increment "a change leaves something owed") | the owner's settled choices for the increment's step 4 (section 9) |
 
 ## 9. Decided by the owner, and not decided
 
@@ -424,6 +425,15 @@ choices made in designing it are numbered from 78 there, the seventh step's bein
 owner's objection in the same way. The sentences of the skill texts that tell how to mark a function built are
 written in [the skill text changes](../skill-text-changes.md) with the same step.
 
+**Settled by the owner on 2026-12-17, for the fourth step of the increment "a change leaves something owed".**
+`detect_gaps` and `loop_status` read what stands unanswered over the whole design and say it, each in one added
+field, and an export that does not carry the two times says how many items it leaves out. Until flo2-core is through
+build 8, `loop_status`'s `clean` stays exactly as reflow2 gives it, and the added field beside it says that
+something is owed and the design does not read clean; after build 8 `clean` itself reads false while anything stands
+unanswered, the owner's settled next step, not built yet. Each row carries the ids of the two answers in words, so a
+caller answers from the list. It is named in section 8 and set out in section 11, "`detect_gaps` and `loop_status`:
+the reply field `unanswered`", built on 2026-12-18.
+
 ## 10. What a check of this interface would show
 
 For step 4.
@@ -561,6 +571,17 @@ bound of 48 on what a call reads outside its handler and apart from it. The fiel
 nothing unanswered, so every such reply is as it was. It is a row of the table "The additions on every write",
 and it is set out at the end of this section, under "Every write: the reply field `left_unanswered`".
 
+With its fourth step (2026-12-18) the gap list, the loop's reading and an export say what stands unanswered over the
+whole design, a link drawn behind a source whose words did not change included: `detect_gaps` and `loop_status` in
+one field each, `unanswered`, whose rows carry the ids of the two answers in words, and `export_graph`, when it does
+not carry the two times, in `unanswered_left_out`, how many items its file cannot say stand unanswered.
+`loop_status`'s `clean` stays reflow2's until flo2-core is through build 8, and the field beside it says the design
+does not read clean. Each field is read inside the handler and is absent when nothing stands unanswered, so the
+reply is then reflow2's. They are a row of the table "The additions" for `detect_gaps` and one more field in the
+rows of `loop_status` and `export_graph`, a tool having one row, and they are set out at the end of this section,
+under "`detect_gaps` and `loop_status`: the reply field `unanswered`" and "`export_graph`: the reply field
+`unanswered_left_out`".
+
 ### How an addition is held
 
 | What is added | Where it is kept | What holds it |
@@ -598,10 +619,11 @@ over its input and output, and the one comparison script that starts the program
 | `add_requirement` | `scheduled_for` | none | the same, on the call that makes a requirement at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
 | `set_decision_status` | `scheduled_for` | none | the same, for a decision the call leaves at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
 | `add_decision` | `scheduled_for` | none | the same, on the call that makes a decision at `accepted` | 2026-12-17, increment "increments have teeth", step 7 |
-| `loop_status` | none | `accepted_unscheduled` | on a design with an open increment the reply says how many requirements and ideas are accepted and scheduled for nothing, and lists the first ten | 2026-12-17, increment "increments have teeth", step 7 |
+| `loop_status` | none | `accepted_unscheduled`, `unanswered` | on a design with an open increment the reply says how many requirements and ideas are accepted and scheduled for nothing, and lists the first ten (`accepted_unscheduled`); and, in the field `detect_gaps` holds, what stands unanswered, which also says that the design does not read clean while anything stands unanswered; reflow2's `clean` is left as it is until build 8 (`unanswered`) | 2026-12-17, increment "increments have teeth", step 7; `unanswered` on 2026-12-18, increment "a change leaves something owed", step 4 |
 | `graph_report` | none | `accepted_unscheduled` | the same field; with the argument that lists every open increment set to true it lists every one | 2026-12-17, increment "increments have teeth", step 7 |
-| `export_graph` | `words_and_answer_stamps` | none | with `stamps`, the file also carries when each record's words last changed and when it last answered, on each record that holds the time; without it, or without `stamps`, the export is reflow2's | 2026-12-17, increment "a change leaves something owed", step 1 |
+| `export_graph` | `words_and_answer_stamps` | `unanswered_left_out` | with `stamps`, the file also carries when each record's words last changed and when it last answered, on each record that holds the time; without it, or without `stamps`, the export is reflow2's (`words_and_answer_stamps`); and an export that does not carry the two times says how many items, behind how many sources, stand unanswered that the file cannot say (`unanswered_left_out`) | 2026-12-17, increment "a change leaves something owed", step 1; `unanswered_left_out` on 2026-12-18, step 4 |
 | `acknowledge_gaps` | none | `recorded_answers` | an acknowledgement given under the id of an item that stands unanswered behind a source, or under the source's id for all of them, is one of the two answers a person gives in words; the reply names each such acknowledgement of the call, and holds the field only then | 2026-12-17, increment "a change leaves something owed", step 2 |
+| `detect_gaps` | none | `unanswered` | the reply says what stands unanswered behind the design's sources, or behind those in scope: how many sources and items, and the first five sources, each with its first five items and the ids that answer them in words | 2026-12-18, increment "a change leaves something owed", step 4 |
 
 ### The additions on every write
 
@@ -2890,8 +2912,9 @@ each answers: a file by a checksum accepted, a check by a run recorded
 
 Both are given through `acknowledge_gaps`, which takes no argument more. The id is the answer: the reading of
 what stands unanswered carries both ids on its rows, each `gap:` and 16 hex digits as a finding's id is, and
-the caller hands one back as `gap_id` with a reason. Step 3 of the increment puts the rows in a write's reply
-and step 4 in the gap list; until then the ids are made by `checks`' two functions (interface 6, section 10).
+the caller hands one back as `gap_id` with a reason. Step 3 of the increment puts the rows in a write's reply,
+and step 4 in the gap list and the loop's reading (the field `unanswered`, below); `checks`' two functions make
+the ids (interface 6, section 10).
 
 **What a caller sends.** For one item, both records are named, so that the acknowledgement is reached from
 each; for a whole change, the source:
@@ -3007,7 +3030,7 @@ decision is never one. The sources changed are read first and then those created
 and a record is read once. Which properties are full text is `schema`'s, handed on by the view, and costs no read.
 A link the write drew behind a source whose words it did not change is not in this field: it is read over the
 whole design by `checks`' `unanswered_in_design`, which step 4 of the increment serves in the gap list and the
-loop's reading.
+loop's reading (below, "`detect_gaps` and `loop_status`: the reply field `unanswered`").
 
 **What it may read: one allowance of 96 stored items for the whole write.** Stored items are the values the store
 copies out and the keys it passes over, the two counts the bound of 48 on what a call reads outside its handler is
@@ -3152,3 +3175,236 @@ counted at the store. `crates/host/tests/the_current_increment.rs` holds, throug
 that writes, that a reply holding the field is the reply with stage 12 left out and the field more, and names the
 writes of its script that hold it. `crates/host/tests/reads_do_not_grow.rs` holds the reading to the allowance and
 the rest of every call to 48 for its first record and 8 for each further one, at 1,000 and at 10,000 records.
+
+### `detect_gaps` and `loop_status`: the reply field `unanswered`
+
+Designed and built on 2026-12-18, with the fourth step of the increment "a change leaves something owed". The gap
+list and the loop's reading say what stands unanswered in the whole design: the files and checks behind a
+requirement, an accepted decision or an interface whose words changed that have not answered since. It is one
+field at the top level of each reply, made from `checks`' one reading of the whole design (`unanswered_in_design`,
+[interface 6](06-a-check.md), section 3), which is kept with the view for one commit, so `detect_gaps`,
+`loop_status` and `export_graph` asked of one commit read it once. It is read inside each tool's handler. A link
+drawn behind a source whose words did not change shows here, and not in a write's `left_unanswered`, which reads
+only the sources the write changed.
+
+**When it is there.** On a reply of `detect_gaps`, whole or scoped, and of `loop_status`, whoever the call is scoped
+to with `contributor_id`, when something stands unanswered. When nothing does, it is absent and the reply is
+reflow2's byte for byte. With `scope`, `detect_gaps` counts and lists only the sources that lie in the scope, or
+that have an item in it. A refusal never holds it.
+
+| In `unanswered` | What it holds |
+|---|---|
+| `source_count` | how many sources have something unanswered behind them: whole, whatever the list shows |
+| `item_count` | how many items stand unanswered, over every source: an item behind two sources is counted for each |
+| `reads_clean` | on `loop_status`'s reply only: false, since the design does not read clean while anything stands unanswered |
+| `clean_note` | on `loop_status`'s reply only: the first sentence below |
+| `sources` | the first five sources, in the reading's order (the direct thread's kinds of source, then id), each the row a write's `left_unanswered` gives: `source`, `type`, `words_changed_at`, `count`, `or_more` (false here: the whole-design reading has no allowance), `wording_only_gap_id` and the first five `items` by id, each with `id`, `type`, `answered_at` and `gap_id` |
+| `not_shown` | present only when above zero: how many sources `sources` leaves out |
+| `full_list` | present only beside `not_shown`: the second sentence below |
+| `how` | the paragraph a write's `left_unanswered` holds, word for word: what answers an item, and how to answer in words |
+| `not_computed` | present only on `loop_status`'s reply, when the call's time was used up before the reading ended: the third sentence below. The field then holds nothing else |
+
+Each row carries the ids of the two answers a person gives in words: an item's `gap_id` for "looked at, no change
+needed" and the source's `wording_only_gap_id` for "wording only". A caller answers from the list by handing one to
+`acknowledge_gaps` as `gap_id`, as under "`acknowledge_gaps`: the reply field `recorded_answers`" above.
+
+In `clean_note`, word for word:
+
+```text
+Something stands unanswered behind a source whose words changed, so the design does not read clean. `clean` is reflow2's reading and does not count it until flo2-core is through build 8.
+```
+
+In `full_list`, word for word:
+
+```text
+Pass a larger `budget_chars` to list up to five sources, or call `detect_gaps` with `scope` set to a record's id to list the sources near it.
+```
+
+In `not_computed`, word for word:
+
+```text
+What stands unanswered behind the design's sources was not read: this call's time was used up. Ask again with a larger `time_budget_ms`.
+```
+
+A test holds each of the three to the words given here.
+
+- **It is reflow2's reply and one field more.** Each handler makes reflow2's reply and holds it to its size first,
+  then puts the field on, so the reply with the field taken off is the reply as it was, field for field, at every
+  `budget_chars`.
+- **How it is cut.** The field takes at most a quarter of the call's `budget_chars` (30,000 when none is given):
+  the sources listed are cut, last first, until it fits, down to none. The counts, `how` and, when a source is not
+  listed, `not_shown` and `full_list` are always given, so a cut list never reads as a shorter one. `detect_gaps`'
+  own cuts of its findings, by prose, by rows and by its sections, are reflow2's and touch nothing of the field.
+- **`clean` is reflow2's until build 8.** `loop_status`'s `clean` stays exactly as reflow2 gives it, and the field
+  beside it says that something is owed and the design does not read clean. The field adds no line to `next`.
+  After flo2-core is through build 8, `clean` itself reads false while anything stands unanswered: that is the
+  owner's settled next step (2026-12-17), and it is not built now.
+- **It honours the call's time.** On `loop_status` the reading is made last, with what is left of
+  `time_budget_ms`, and looks at the time before each source; out of time it says so in `not_computed`, counts
+  nothing, and the rest of the reply stands. `detect_gaps` takes no time of its own, so its field never holds
+  `not_computed`.
+- **What reads it.** No skill text and no session-end reminder is served by flo2-core yet: the fourteen kept skill
+  texts come in build 6 ([interface 16](16-the-skill-texts.md)), and reflow2's reminder at a session's end is not
+  carried ([detailed design 7](../detailed-design/07-checks.md), choice C4). When the skill texts come,
+  `detect-and-ask` reads the field on `detect_gaps`, and `where-am-i` and `capture-session` read it on
+  `loop_status`.
+
+**A worked example.** The design of the worked example of "Every write: the reply field `left_unanswered`" above,
+written at 09:00:00 on 2026-12-18 and the checksum of `art:frame` accepted at 09:00:05. Five calls follow, at
+09:00:10, 09:00:20 and on, through the served tools. Each entry is a call and the added fields its reply holds, by
+name, null for one it does not hold; the rest of each reply is the tool's as it was:
+
+```json
+[
+  {
+    "tool": "replace_text",
+    "arguments": {"node_id": "req:hive", "field": "statement", "old": "ten", "new": "twelve"},
+    "fields": {}
+  },
+  {
+    "tool": "detect_gaps",
+    "arguments": {},
+    "fields": {
+      "unanswered": {
+        "source_count": 2,
+        "item_count": 4,
+        "sources": [
+          {"source": "req:hive", "type": "Requirement", "words_changed_at": "2026-12-18T09:00:10.000000Z",
+           "count": 3, "or_more": false, "wording_only_gap_id": "gap:89a0d2509575ec60",
+           "items": [
+             {"id": "art:frame", "type": "Artifact", "answered_at": "2026-12-18T09:00:05.000000Z",
+              "gap_id": "gap:076f1cc582b44a07"},
+             {"id": "art:smoker", "type": "Artifact", "answered_at": null, "gap_id": "gap:8f6b1f47fb56b917"},
+             {"id": "ver:hive-inspected", "type": "Verification", "answered_at": null,
+              "gap_id": "gap:0757d737aee5ba36"}
+           ]},
+          {"source": "req:honey", "type": "Requirement", "words_changed_at": "2026-12-18T09:00:00.000001Z",
+           "count": 1, "or_more": false, "wording_only_gap_id": "gap:c2286ea88a2147d1",
+           "items": [
+             {"id": "art:smoker", "type": "Artifact", "answered_at": null, "gap_id": "gap:d21244e54336b6a0"}
+           ]}
+        ],
+        "how": "Each item is a file or a check behind a source whose words changed, and it has not answered since. A file has answered once a checksum is accepted for it (`set_artifact_checksums`), a check once a run's outcome, `passing` or `failing`, is recorded for it (`set_verification_status`). To answer in words, hand `acknowledge_gaps` an item's `gap_id`, with `affected_ids` naming the source and the item, to record that it was looked at and needs no change; or a source's `wording_only_gap_id`, with `affected_ids` naming the source, to record that the change was of wording only. A count with `or_more` true is as far as one write's reading went, and more may stand behind the source."
+      }
+    }
+  },
+  {
+    "tool": "loop_status",
+    "arguments": {},
+    "fields": {
+      "unanswered": {
+        "source_count": 2,
+        "item_count": 4,
+        "reads_clean": false,
+        "clean_note": "Something stands unanswered behind a source whose words changed, so the design does not read clean. `clean` is reflow2's reading and does not count it until flo2-core is through build 8.",
+        "sources": [
+          {"source": "req:hive", "type": "Requirement", "words_changed_at": "2026-12-18T09:00:10.000000Z",
+           "count": 3, "or_more": false, "wording_only_gap_id": "gap:89a0d2509575ec60",
+           "items": [
+             {"id": "art:frame", "type": "Artifact", "answered_at": "2026-12-18T09:00:05.000000Z",
+              "gap_id": "gap:076f1cc582b44a07"},
+             {"id": "art:smoker", "type": "Artifact", "answered_at": null, "gap_id": "gap:8f6b1f47fb56b917"},
+             {"id": "ver:hive-inspected", "type": "Verification", "answered_at": null,
+              "gap_id": "gap:0757d737aee5ba36"}
+           ]},
+          {"source": "req:honey", "type": "Requirement", "words_changed_at": "2026-12-18T09:00:00.000001Z",
+           "count": 1, "or_more": false, "wording_only_gap_id": "gap:c2286ea88a2147d1",
+           "items": [
+             {"id": "art:smoker", "type": "Artifact", "answered_at": null, "gap_id": "gap:d21244e54336b6a0"}
+           ]}
+        ],
+        "how": "Each item is a file or a check behind a source whose words changed, and it has not answered since. A file has answered once a checksum is accepted for it (`set_artifact_checksums`), a check once a run's outcome, `passing` or `failing`, is recorded for it (`set_verification_status`). To answer in words, hand `acknowledge_gaps` an item's `gap_id`, with `affected_ids` naming the source and the item, to record that it was looked at and needs no change; or a source's `wording_only_gap_id`, with `affected_ids` naming the source, to record that the change was of wording only. A count with `or_more` true is as far as one write's reading went, and more may stand behind the source."
+      }
+    }
+  },
+  {
+    "tool": "export_graph",
+    "arguments": {},
+    "fields": {
+      "unanswered_left_out": {
+        "source_count": 2,
+        "item_count": 4,
+        "how": "The export does not carry when each record's words last changed and when it last answered, so it cannot say that these items stand unanswered behind these sources. Export with `stamps` and `words_and_answer_stamps` set to true to carry the two times, or read the items with `detect_gaps`."
+      }
+    }
+  },
+  {
+    "tool": "export_graph",
+    "arguments": {"stamps": true, "words_and_answer_stamps": true},
+    "fields": {"unanswered_left_out": null}
+  }
+]
+```
+
+The first call changes the words of `req:hive`. Behind it stand the check drawn to it and the two files that build
+the function that delivers it, and none has answered since the words changed. Behind `req:honey`, whose words did
+not change, the smoker has never answered; the frame answered after those words were written, so it is not listed
+there. `loop_status` gives the same rows, and says beside reflow2's `clean` that the design does not read clean.
+The export without the times counts the same four items, and the export that carries them says nothing more.
+Handing `acknowledge_gaps` the `wording_only_gap_id` of `req:honey`, with `affected_ids` naming it, takes its row
+off; handing it the smoker's `gap_id` behind `req:hive`, with `affected_ids` naming `art:smoker` and `req:hive`,
+leaves two items in the first row.
+
+### `export_graph`: the reply field `unanswered_left_out`
+
+Designed and built on 2026-12-18, with the same step. An export that does not carry the two times cannot say what
+stands unanswered: its file holds no time for a record's words or its answer. Its reply says how many items that
+leaves out, in one field at the top level, made from the same reading of the whole design and read inside the
+handler.
+
+**When it is there.** When the export does not carry the two times, that is, unless both `stamps` and
+`words_and_answer_stamps` are true, and something stands unanswered. It is on the reply whether or not a file is
+written: beside the document when the reply is the document, and on the receipt when `path` is given. A file
+written never holds it, and an import reads no such field, so the document is what it was. An export that carries
+the times, and one of a design with nothing unanswered, is answered as it was.
+
+| In `unanswered_left_out` | What it holds |
+|---|---|
+| `source_count` | how many sources have something unanswered behind them |
+| `item_count` | how many items stand unanswered, over every source |
+| `how` | the sentence below |
+
+In `how`, word for word:
+
+```text
+The export does not carry when each record's words last changed and when it last answered, so it cannot say that these items stand unanswered behind these sources. Export with `stamps` and `words_and_answer_stamps` set to true to carry the two times, or read the items with `detect_gaps`.
+```
+
+### What stands unanswered over the whole design reads, and what it costs
+
+Measured on 2026-12-18 on the test machine, release build, store on disk, each call twice as a first ask at a
+commit of its own, through the tool's handler as the call path calls it (`crates/tools/tests/unanswered_timing.rs`,
+the second test, run by hand as its note says), on the made-up design of the everyday size, 9,636 records and
+84,261 links, in three states: every requirement, decision and interface holds a words time and no file or check
+ever answered (195 sources, 345 items stand unanswered); the same with 221 answers given in words through
+`acknowledge_gaps`, "wording only" for a quarter of the sources and "looked at" for each item behind half of them
+(49 sources, 87 items still stand); and every file and check answered later (nothing stands, so no field).
+
+| The state | `detect_gaps` (limit 5 s) | `loop_status` (no limit of its own) | `export_graph` without the times | with them |
+|---|---|---|---|---|
+| nothing answered | 1.389 and 1.756 s | 2.230 and 2.061 s | 0.509 and 0.500 s, the count given | 0.464 and 0.445 s |
+| many answers in words | 1.484 and 1.467 s | 2.176 and 2.335 s | 0.533 and 0.512 s, the count given | 0.479 and 0.476 s |
+| everything answered | 1.345 and 1.375 s | 2.504 and 2.910 s | 0.552 and 0.511 s, no field | 0.593 and 0.504 s |
+
+The reading itself took 0.07 s when step 1 timed it alone ([detailed design 7](../detailed-design/07-checks.md)).
+`detect_gaps` stays well inside its limit in every state, and the field adds about 3 KB to a reply of 31 to 36
+KB. `loop_status` has no limit of its own in docs/checks.md, section 5; asked there after `detect_gaps`, with what
+that call kept, it measured 1.80 to 2.06 s, and here each ask is a first one with nothing kept. `replace_text` on
+a requirement with two items unanswered behind it, in the first state: 0.005 and 0.008 s for the write and its
+commit, and 0.0001 and 0.0002 s, 10 stored items, for stage 12's reading of what it left, within its limit of 1 s;
+step 3's run through the program measured the whole call, on a requirement with nothing unanswered behind it, at
+0.003 s.
+
+**How it is held.** Three rows of `fields` in `crates/tools/tests/shared/added.json` and the rows of the table "The
+additions" above (`crates/tools/tests/added_one_place.rs`), so each comparison with reflow2 takes the fields off by
+name. `crates/tools/tests/what_stands_unanswered.rs`, through the served tools on a design in a store on disk when
+built with the `rocksdb` feature, calls the worked example above and fails when a reply differs from it in any
+field; and holds that each field is there while something stands unanswered and gone when nothing does, that an
+answer in words given with a row's ids clears it, that `clean` is reflow2's while the field says the design does
+not read clean, the export's count without the times and not with them, a link drawn behind a source whose words
+did not change, the cut to a quarter of `budget_chars`, a scoped list, and a loop reading out of time. The
+sentences above are held by the tests of `tools`' `unanswered.rs`. The three comparison scripts that ask reflow2
+for `detect_gaps` or `export_graph` and set an example's reading beside it, not the tool's reply
+(`tools/compare-findings.py`, `tools/compare-regions.py` and `tools/compare-closure.py`), read the same list and
+stop if reflow2's reply holds one of its fields, and the designs the captured files hold under `export` are read
+as reflow2's replies of `export_graph`, none of which holds `unanswered_left_out`.
