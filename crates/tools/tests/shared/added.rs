@@ -14,6 +14,7 @@
 //! beside this file, says reflow2's refusal as flo2-core says it, from the code's own list of what is added, and
 //! every test that sets such a refusal beside reflow2's passes reflow2's words through it.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::LazyLock;
 
 use serde_json::Value;
@@ -78,4 +79,123 @@ pub fn without_added(tool: &str, mut reply: Value) -> Value {
         }
     }
     reply
+}
+
+/// Every call reflow2 answered that a file under `captured/` holds: the tool, and the reply. A call names its tool
+/// beside its reply, in every file but one that is named for the tool all its calls are of
+/// (`captured/propagate_from.json`): there a `reply` with no `tool` beside it is a reply of the tool the file is
+/// named for. A design a file holds under `export` is the document reflow2's `export_graph` answered with, the
+/// design the file's calls were then asked of, so it is a reply of `export_graph`.
+// Read by `added_one_place.rs` and, through [`unnamed`], by the tests of a field flo2-core adds.
+#[allow(dead_code)]
+pub fn reflow2_replies() -> Vec<(String, Value, String)> {
+    fn walk(v: &Value, file: &str, of: Option<&str>, out: &mut Vec<(String, Value, String)>) {
+        match v {
+            Value::Object(o) => {
+                let tool = o.get("tool").and_then(Value::as_str).or(of);
+                if let (Some(tool), Some(reply)) = (tool, o.get("reply")) {
+                    out.push((tool.to_string(), reply.clone(), file.to_string()));
+                }
+                if let Some(export) = o.get("export").filter(|e| {
+                    e.get("graph_id").is_some() && e.get("nodes").is_some_and(Value::is_array)
+                }) {
+                    out.push(("export_graph".to_string(), export.clone(), file.to_string()));
+                }
+                for inner in o.values() {
+                    walk(inner, file, of, out);
+                }
+            }
+            Value::Array(items) => {
+                for inner in items {
+                    walk(inner, file, of, out);
+                }
+            }
+            _ => {}
+        }
+    }
+    let kept: BTreeSet<&str> = tools::list::captured()
+        .iter()
+        .map(|e| e.name.as_str())
+        .collect();
+    let folder = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/captured");
+    let mut out = Vec::new();
+    for entry in std::fs::read_dir(&folder).expect("the crate holds tests/captured/") {
+        let path = entry.unwrap().path();
+        if path.extension().is_some_and(|e| e == "json") {
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            let text = std::fs::read_to_string(&path).unwrap();
+            let doc: Value =
+                serde_json::from_str(&text).unwrap_or_else(|e| panic!("{name} is not JSON: {e}"));
+            // The tool a file is named for, when it is named for one.
+            let of = name
+                .strip_suffix(".json")
+                .filter(|stem| kept.contains(stem));
+            walk(&doc, &name, of, &mut out);
+        }
+    }
+    out
+}
+
+/// The top fields reflow2 0.105.0's replies of each tool hold, over every reply of it the files under `captured/`
+/// keep.
+static REFLOW2_FIELDS: LazyLock<BTreeMap<String, BTreeSet<String>>> = LazyLock::new(|| {
+    let mut fields: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for (tool, reply, _) in reflow2_replies() {
+        if let Some(top) = reply.as_object() {
+            fields.entry(tool).or_default().extend(top.keys().cloned());
+        }
+    }
+    fields
+});
+
+/// The top fields of flo2-core's `reply` of `tool` that nobody named: no reply reflow2 gave for the tool holds one
+/// of that name, and no row of `fields` names it for the tool. Empty when every field is reflow2's or named. A field
+/// of `on_every_write` is not passed: `callpath` puts it on, and no handler's reply holds it. A tool with no reply
+/// of reflow2's captured has no fields to read as reflow2's, so asking of it fails the test. The designs captured
+/// as `export_graph`'s replies keep four of the top fields of reflow2's document, so an export is set beside one
+/// held to be reflow2's with [`unnamed_beside`].
+///
+/// A test of a field flo2-core adds asks this of each reply that holds the field, so a field added beside it that
+/// is not a row here fails there, in the state that shows it, as a comparison with reflow2 cannot: reflow2 has no
+/// answer to set beside a design where something stands unanswered (increment "a change leaves something owed",
+/// step 5).
+// Read by `added_one_place.rs` and the tests of a field flo2-core adds.
+#[allow(dead_code)]
+pub fn unnamed(tool: &str, reply: &Value) -> Vec<String> {
+    let theirs = REFLOW2_FIELDS.get(tool).unwrap_or_else(|| {
+        panic!("no captured reply of {tool}: nothing says which of its fields are reflow2's")
+    });
+    let Some(top) = reply.as_object() else {
+        return Vec::new();
+    };
+    top.keys()
+        .filter(|field| {
+            !theirs.contains(*field)
+                && !added_fields()
+                    .iter()
+                    .any(|(of, named, _)| of == tool && named == *field)
+        })
+        .cloned()
+        .collect()
+}
+
+/// The top fields of flo2-core's `reply` of `tool` that nobody named, set beside `as_reflow2_gives`, a reply of the
+/// same tool that a test holds is reflow2's, in place of the replies captured: no field of that reply holds the
+/// name, and no row of `fields` names it for the tool. It is for `export_graph`, whose captured designs keep four of
+/// the top fields of reflow2's document.
+// Read by the tests of a field flo2-core adds.
+#[allow(dead_code)]
+pub fn unnamed_beside(tool: &str, reply: &Value, as_reflow2_gives: &Value) -> Vec<String> {
+    let (Some(top), Some(theirs)) = (reply.as_object(), as_reflow2_gives.as_object()) else {
+        return Vec::new();
+    };
+    top.keys()
+        .filter(|field| {
+            !theirs.contains_key(*field)
+                && !added_fields()
+                    .iter()
+                    .any(|(of, named, _)| of == tool && named == *field)
+        })
+        .cloned()
+        .collect()
 }

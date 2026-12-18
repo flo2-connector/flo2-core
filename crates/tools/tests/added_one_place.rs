@@ -20,7 +20,7 @@ use tools::list::{ADDED, ADDED_MARK, ADDED_ON_EVERY_WRITE, Access, captured, cap
 
 #[path = "shared/added.rs"]
 mod added;
-use added::{added_fields, added_on_every_write, without_added};
+use added::{added_fields, added_on_every_write, reflow2_replies, unnamed, without_added};
 
 fn repository() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -93,56 +93,6 @@ fn the_additions_on_every_write() -> (BTreeSet<String>, BTreeSet<String>) {
     (arguments, fields)
 }
 
-/// Every call reflow2 answered that a file under `captured/` holds: the tool, and the reply. A call names its tool
-/// beside its reply, in every file but one that is named for the tool all its calls are of
-/// (`captured/propagate_from.json`): there a `reply` with no `tool` beside it is a reply of the tool the file is
-/// named for. A design a file holds under `export` is the document reflow2's `export_graph` answered with, the
-/// design the file's calls were then asked of, so it is a reply of `export_graph`.
-fn captured_replies() -> Vec<(String, Value, String)> {
-    fn walk(v: &Value, file: &str, of: Option<&str>, out: &mut Vec<(String, Value, String)>) {
-        match v {
-            Value::Object(o) => {
-                let tool = o.get("tool").and_then(Value::as_str).or(of);
-                if let (Some(tool), Some(reply)) = (tool, o.get("reply")) {
-                    out.push((tool.to_string(), reply.clone(), file.to_string()));
-                }
-                if let Some(export) = o.get("export").filter(|e| {
-                    e.get("graph_id").is_some() && e.get("nodes").is_some_and(Value::is_array)
-                }) {
-                    out.push(("export_graph".to_string(), export.clone(), file.to_string()));
-                }
-                for inner in o.values() {
-                    walk(inner, file, of, out);
-                }
-            }
-            Value::Array(items) => {
-                for inner in items {
-                    walk(inner, file, of, out);
-                }
-            }
-            _ => {}
-        }
-    }
-    let kept: BTreeSet<&str> = captured().iter().map(|e| e.name.as_str()).collect();
-    let folder = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/captured");
-    let mut out = Vec::new();
-    for entry in std::fs::read_dir(&folder).expect("the crate holds tests/captured/") {
-        let path = entry.unwrap().path();
-        if path.extension().is_some_and(|e| e == "json") {
-            let name = path.file_name().unwrap().to_string_lossy().into_owned();
-            let text = std::fs::read_to_string(&path).unwrap();
-            let doc: Value =
-                serde_json::from_str(&text).unwrap_or_else(|e| panic!("{name} is not JSON: {e}"));
-            // The tool a file is named for, when it is named for one.
-            let of = name
-                .strip_suffix(".json")
-                .filter(|stem| kept.contains(stem));
-            walk(&doc, &name, of, &mut out);
-        }
-    }
-    out
-}
-
 #[test]
 fn each_added_reply_field_names_a_kept_tool_once_and_says_why() {
     let kept: BTreeSet<&str> = captured().iter().map(|e| e.name.as_str()).collect();
@@ -160,7 +110,7 @@ fn each_added_reply_field_names_a_kept_tool_once_and_says_why() {
 
 #[test]
 fn no_reply_reflow2_gave_holds_an_added_field() {
-    let replies = captured_replies();
+    let replies = reflow2_replies();
     assert!(
         replies.len() > 500,
         "tests/captured/ holds {} replies of reflow2's: the reader no longer finds them",
@@ -235,6 +185,88 @@ fn no_reply_reflow2_gave_holds_an_added_field() {
             .count(),
         192
     );
+}
+
+/// A reply field nobody named is found (increment "a change leaves something owed", step 5). [`unnamed`] passes
+/// every reply reflow2 gave, and each field of `fields` on its own tool's reply; it names a field of
+/// `on_every_write` on any tool's reply, since no handler's reply holds one, and a field that is neither reflow2's
+/// nor a row here. The tests of each field flo2-core adds to a reply ask it of the replies that hold the field, in
+/// the state that shows it: `what_stands_unanswered.rs` of `detect_gaps` and `loop_status`, and of `export_graph`
+/// beside its own reply once nothing stands unanswered (`unnamed_beside`), `carriers_overdue.rs` of `loop_status`,
+/// and `answers_in_words.rs` of `acknowledge_gaps`. What `callpath` puts on a write's reply is held by `host`'s
+/// `the_current_increment.rs`: a reply made through the call path, with the three fields of `on_every_write` taken
+/// off by name, is byte for byte the reply made with that stage left out.
+#[test]
+fn a_reply_field_nobody_named_is_found() {
+    let replies = reflow2_replies();
+    for (tool, reply, file) in &replies {
+        assert_eq!(unnamed(tool, reply), Vec::<String>::new(), "{file}: {tool}");
+    }
+    for (tool, field, _) in added_fields() {
+        let mut reply = json!({});
+        reply[field.as_str()] = json!({"count": 1});
+        assert_eq!(
+            unnamed(tool, &reply),
+            Vec::<String>::new(),
+            "{tool}: `{field}`"
+        );
+    }
+    let tools: BTreeSet<&str> = replies.iter().map(|(tool, _, _)| tool.as_str()).collect();
+    assert!(tools.len() > 20, "{} tools", tools.len());
+    let made_up = "a_field_nobody_named";
+    for tool in tools {
+        for (field, _) in added_on_every_write() {
+            let mut reply = json!({});
+            reply[field.as_str()] = json!({"count": 1});
+            assert_eq!(
+                unnamed(tool, &reply),
+                std::slice::from_ref(&field),
+                "{tool}: `{field}`"
+            );
+        }
+        assert_eq!(unnamed(tool, &json!({made_up: 1})), [made_up], "{tool}");
+    }
+}
+
+/// The paragraph of interface 10, section 9, that says what the skill texts written in build 6 must name.
+const FOR_THE_SKILL_TEXTS: &str =
+    "**The fifth step of the increment \"a change leaves something owed\", the closing audit";
+
+/// Every argument and reply field flo2-core adds is named where the skill texts written in build 6 are first
+/// written, the skill text changes, or in the paragraph of interface 10, section 9, that says those texts must name
+/// it (increment "a change leaves something owed", step 5). So an addition made later is not served with no
+/// sentence of the texts to say it, unless one of the two names it.
+#[test]
+fn every_addition_is_named_for_the_skill_texts() {
+    let path = repository().join("docs/skill-text-changes.md");
+    let changes =
+        std::fs::read_to_string(&path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
+    let document = interface_10();
+    let from = document
+        .find(FOR_THE_SKILL_TEXTS)
+        .expect("interface 10, section 9, says what the skill texts must name");
+    let paragraph = &document[from..];
+    let paragraph = &paragraph[..paragraph.find("\n\n").unwrap_or(paragraph.len())];
+    let mut names: BTreeSet<String> = added_fields()
+        .iter()
+        .map(|(_, field, _)| field.clone())
+        .collect();
+    names.extend(added_on_every_write().into_iter().map(|(field, _)| field));
+    names.extend(ADDED.iter().map(|(_, argument, _)| argument.to_string()));
+    names.extend(
+        ADDED_ON_EVERY_WRITE
+            .iter()
+            .map(|(argument, _)| argument.to_string()),
+    );
+    assert!(names.len() >= 15, "{names:?}");
+    for name in names {
+        let quoted = format!("`{name}`");
+        assert!(
+            changes.contains(&quoted) || paragraph.contains(&quoted),
+            "`{name}` is added and named neither in docs/skill-text-changes.md nor in interface 10's paragraph on \
+             what the skill texts written in build 6 must name"
+        );
+    }
 }
 
 #[test]
@@ -400,7 +432,7 @@ fn the_interface_shows_each_argument_added_on_every_write_as_every_writing_tool_
 
 #[test]
 fn no_reply_reflow2_gave_for_any_tool_holds_a_field_added_on_every_write() {
-    let replies = captured_replies();
+    let replies = reflow2_replies();
     assert!(
         replies.len() > 500,
         "tests/captured/ holds {} replies",

@@ -337,12 +337,12 @@ fn each_field_is_there_while_something_stands_unanswered_and_gone_when_nothing_d
     let status = design.call("loop_status", &json!({}));
     assert_eq!(rows(&status[FIELD]), rows(&gaps[FIELD]));
     assert_eq!(status[FIELD]["reads_clean"], false);
-    assert!(
-        design
-            .call("export_graph", &json!({}))
-            .get(LEFT_OUT)
-            .is_some()
-    );
+    let export = design.call("export_graph", &json!({}));
+    assert!(export.get(LEFT_OUT).is_some());
+    // Beside the field, no top field that is neither reflow2's nor named in the one place (step 5).
+    for (tool, reply) in [("detect_gaps", &gaps), ("loop_status", &status)] {
+        assert_eq!(added::unnamed(tool, reply), Vec::<String>::new(), "{tool}");
+    }
 
     design.at("2026-12-18T09:00:20.000000Z");
     answer_everything(&design);
@@ -354,6 +354,14 @@ fn each_field_is_there_while_something_stands_unanswered_and_gone_when_nothing_d
         let reply = design.call(tool, &json!({}));
         assert!(reply.get(field).is_none(), "{tool}");
         assert_eq!(added::without_added(tool, reply.clone()), reply, "{tool}");
+        // The export, set beside this one, which is reflow2's (section 8): the designs the files under `captured/`
+        // hold keep four of the top fields of reflow2's document, so they cannot say which are reflow2's.
+        if tool == "export_graph" {
+            assert_eq!(
+                added::unnamed_beside(tool, &export, &reply),
+                Vec::<String>::new()
+            );
+        }
     }
 }
 
