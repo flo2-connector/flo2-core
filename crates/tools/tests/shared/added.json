@@ -45,6 +45,11 @@
       "tool": "export_graph",
       "field": "unanswered_left_out",
       "why": "How many items stand unanswered, behind how many sources, that the export cannot say stand unanswered because it does not carry the two times, with a sentence on how to carry them. On the reply whether or not a file is written; absent when the export carries the times (`stamps` and `words_and_answer_stamps`) and when nothing stands unanswered. Added on 2026-12-18 (increment \"a change leaves something owed\", step 4)."
+    },
+    {
+      "tool": "loop_status",
+      "field": "carriers_overdue",
+      "why": "Whether a carrier back from the build is overdue: for `reconcile_artifacts` and `reconcile_verification`, how many change records were made since each last ran on this design (every change record the design holds when it never ran here), and overdue when more than ten; with `reads_clean` false and a sentence saying the design does not read clean while `clean` stays reflow2's until build 8. Absent when neither is overdue. Added on 2026-12-18 (increment \"a change leaves something owed\", step 6)."
     }
   ],
   "on_every_write": [

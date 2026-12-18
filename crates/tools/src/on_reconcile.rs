@@ -164,6 +164,7 @@ pub(crate) fn reconcile_artifacts(given: &Given<'_>, batch: &mut graph::Batch) -
             realizes: o.realizes,
         })
         .collect();
+    let carried = args.record_events && args.exhaustive;
     let asked = FilesAsked {
         record: args.record_events,
         complete: args.exhaustive,
@@ -183,6 +184,12 @@ pub(crate) fn reconcile_artifacts(given: &Given<'_>, batch: &mut graph::Batch) -
     };
     if let Err(r) = record(batch, &compared.to_record) {
         return refused(r);
+    }
+    // A complete, recording sweep is marked, an empty one included, for the loop's reading (interface 10, section
+    // 11, "`loop_status`: the reply field `carriers_overdue`"). A look writes nothing of the design and a partial
+    // sweep covers only what it was handed, so neither is; nor is a refused run, whose batch is discarded.
+    if carried {
+        batch.mark_ran(crate::carriers::FILES_RECONCILED);
     }
     let mut out = match serde_json::to_value(&compared) {
         Ok(Value::Object(map)) => map,
@@ -252,6 +259,7 @@ pub(crate) fn reconcile_verification(given: &Given<'_>, batch: &mut graph::Batch
             outcome: f.outcome,
         })
         .collect();
+    let carried = args.record_events && args.exhaustive;
     let asked = RunAsked {
         record: args.record_events,
         complete: args.exhaustive,
@@ -264,6 +272,10 @@ pub(crate) fn reconcile_verification(given: &Given<'_>, batch: &mut graph::Batch
     };
     if let Err(r) = record(batch, &compared.to_record) {
         return refused(r);
+    }
+    // A complete, recording run is marked, a run of nothing included, as `reconcile_artifacts`' is.
+    if carried {
+        batch.mark_ran(crate::carriers::CHECKS_RECONCILED);
     }
     match serde_json::to_value(&compared) {
         Ok(reply @ Value::Object(_)) => Answer::data(reply),

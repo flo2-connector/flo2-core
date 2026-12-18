@@ -102,6 +102,11 @@ it.
 | A derived result | which one | what `views` attached to this view (interface 5) |
 | Whether it is stopped | nothing | whether a stop signal put around it has been raised; "no" from anything that has none, which is what a write batch answers today. It reads nothing (one of the read asks since 2026-12-16; a view was asked it before, as said below) |
 
+Asked of a read view only, and none of the read asks the trait holds: **the runs marked** (rule 14). Given nothing,
+it answers the commit at which each run named last ran, and how many records of each type the design's commits have
+made since then; a run never marked answers none. It reads one stored item, the design's `meta` as the view's commit
+holds it, and the read counter does not count it (added 2026-12-18).
+
 Two things can be put around a view by whoever holds it:
 
 - **A read counter**: it counts each kind of ask. Step 4 uses it to hold a tool to a number of reads, which does
@@ -158,6 +163,7 @@ name, where a view orders the types by their stored codes. It writes nothing and
 | The view the batch writes over | nothing | a read view of the commit the batch was opened on, without any of the batch's writes, so a write tool that first runs a report reads the design as it stood (added 2026-12-13, for `acknowledge_gaps` and `gap_to_prompt`, which run the checks before they write) |
 | The records this batch named | nothing | every record a put, change or delete named so far, changed or not, for the writer's credit (added 2026-12-05, detailed design 3, choice G3) |
 | Set the design's name | the name | done; written into `meta` with the commit, beside the design's id (added 2026-12-05, [detailed design 11](../detailed-design/11-tools.md), choice L6, for `design_identity` with `label`) |
+| Say that a run ran | the run's name | done: the commit marks it in `meta` (rule 14), and commits even when the batch writes nothing else. Going back to a mark of the batch does not take it back; a discarded batch marks nothing (added 2026-12-18) |
 
 A batch that is let go of without a commit is discarded.
 
@@ -230,6 +236,15 @@ A batch that is let go of without a commit is discarded.
     where the schema allows it.** Both are checked on every ordinary write, as reflow2 does; a record put earlier
     in the same batch counts. An import batch keeps what it is given and names it in the report. Added on the
     owner's word of 2026-12-05 (detailed design 3, section 9).
+14. **A run is marked in `meta`, with what the design's commits have made.** Each commit counts, by type, the
+    records its list of changes says it made, and adds them to a count `meta` keeps. A batch told that a run of some
+    name ran commits even when it writes nothing else, its list of changes then empty, and its commit writes in
+    `meta` the commit's number beside that name, with the count as it stands after the commit, in place of the run's
+    last mark. An import batch's commit clears every mark, since what was run on the design was not run on what the
+    import brought; an import that writes nothing changes nothing. A view answers the marks and the count from the
+    `meta` of its own commit. `graph` names no run and no type: the caller names both. A design written before holds
+    no mark, and counts from its next commit. Added on 2026-12-18, for the loop's reading of whether a carrier back
+    from the build is overdue ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11).
 
 ## 5. Failures
 
@@ -399,6 +414,7 @@ with.
 | Put and delete a link, and whether a link would be refused as a paired copy | `graph::Batch::put_link`, `graph::Batch::delete_link`, `graph::Batch::paired_link_refusal` |
 | Mark a point and go back to it | `graph::Batch::mark`, `graph::Mark`, `graph::Batch::go_back` |
 | Mark a record as having answered (section 3 and rule 9; added 2026-12-17) | `graph::Batch::mark_answered` |
+| A run marked, and what the design's commits made since (section 3 and rule 14; added 2026-12-18) | `graph::Batch::mark_ran`, `graph::View::runs`, `graph::Runs`, `graph::Runs::ran_at`, `graph::Runs::made_since` |
 | Commit and discard | `graph::Batch::commit`, `graph::Receipt`, `graph::Batch::discard` |
 | The view the batch writes over, the records it named, and setting the design's name | `graph::Batch::view_before_writes`, `graph::Batch::records_named`, `graph::Batch::set_name` |
 | An import batch only (section 4, rules 6, 7 and 13): an imported record and link with the times they bring, the design's id taken from the file, and what the import met | `graph::Batch::put_imported_record`, `graph::Batch::put_imported_link`, `graph::ImportedTimes`, `graph::ImportWrite`, `graph::Batch::set_id`, `graph::Batch::import_report`, `graph::ImportReport`, `graph::ImportFault` |
@@ -422,6 +438,7 @@ graph::Batch::go_back(&mut self, mark: &Mark)
 graph::Batch::import_report(&self) -> &ImportReport
 graph::Batch::mark(&self) -> Mark
 graph::Batch::mark_answered(&mut self, record_type: &str, id: &str) -> Result<(), GraphError>
+graph::Batch::mark_ran(&mut self, name: &str)
 graph::Batch::paired_link_refusal(&self, link_type: &str, from: &str, to: &str) -> Result<Option<GraphError>, GraphError>
 graph::Batch::put_imported_link(&mut self, link_type: &str, from_type: &str, from: &str, to_type: &str, to: &str, properties: Properties) -> Result<ImportWrite, GraphError>
 graph::Batch::put_imported_record(&mut self, record_type: &str, id: &str, properties: Properties, times: Option<ImportedTimes>) -> Result<ImportWrite, GraphError>
@@ -471,6 +488,8 @@ graph::Reader::record_by_id(&self, id: &str) -> Result<ById, GraphError>
 graph::Reader::records_by_property(&self, record_type: &str, property: &str, value: &Value) -> Result<Stream<'_, Record>, GraphError>
 graph::Reader::records_of_type(&self, record_type: &str) -> Result<Stream<'_, Record>, GraphError>
 graph::Reader::stamps(&self, record_type: &str, id: &str) -> Result<Option<Stamps>, GraphError>
+graph::Runs::made_since(&self, name: &str, record_type: &str) -> Option<u64>
+graph::Runs::ran_at(&self, name: &str) -> Option<CommitNumber>
 graph::SanitizeReport::describe(&self) -> String
 graph::SanitizeReport::is_clean(&self) -> bool
 graph::SanitizeReport::merge(&mut self, other: &SanitizeReport)
@@ -479,6 +498,7 @@ graph::StopSignal::is_raised(&self) -> bool
 graph::StopSignal::new() -> Self
 graph::StopSignal::raise(&self)
 graph::View::is_stopped(&self) -> bool
+graph::View::runs(&self) -> Result<Runs, GraphError>
 graph::View::with_counter(&self, counter: ReadCounter) -> View
 graph::View::with_stop(&self, stop: StopSignal) -> View
 graph::WriterFacts::nobody(why: impl Into<String>) -> Self

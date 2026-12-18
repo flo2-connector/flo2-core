@@ -15,8 +15,9 @@ use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use store::{Direction, KeyRange, StoreView};
 
 use crate::changes::{ConsumerId, DerivedState};
-use crate::layout::{CODE_LEN, Kind, Layout, Space};
+use crate::layout::{CODE_LEN, Kind, Layout, META_KEY, Space};
 use crate::rules::{Fields, RuleSet};
+use crate::runs::Runs;
 use crate::stamps::{self, Stamps};
 use crate::{CommitNumber, Ends, GraphError, Link, Properties, Record, Value};
 
@@ -1273,6 +1274,27 @@ impl View {
             return Ok(crate::ListsAfter::EverythingMayHaveChanged);
         }
         Ok(crate::ListsAfter::Lists(lists))
+    }
+
+    /// The last run of each thing that marks its runs, and how many records of each type the design's commits have
+    /// made, as this view's commit holds them (2026-12-18; interface 3, section 3 and rule 14). It reads one stored
+    /// item, the design's `meta`, and no record; the read counter does not count it, as it is none of the read
+    /// asks. A design written before holds no run and counts from its next commit.
+    pub fn runs(&self) -> Result<Runs, GraphError> {
+        let Some(bytes) = self
+            .inner
+            .store
+            .store()
+            .get(Space::Meta.name(), META_KEY)
+            .map_err(GraphError::storage)?
+        else {
+            return Ok(Runs::default());
+        };
+        let meta = crate::open::Meta::decode(&bytes)?;
+        Ok(Runs {
+            made: meta.made,
+            last: meta.runs,
+        })
     }
 
     pub(crate) fn ctx(&self) -> Ctx<'_> {

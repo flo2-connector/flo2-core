@@ -20,6 +20,10 @@
 //! design does not read clean while anything does (interface 10, section 11; `crate::unanswered`). It is put on
 //! last, so the reply without it is the reply as it was, and `clean` is reflow2's.
 //!
+//! A third is flo2-core's own, `carriers_overdue`: whether the comparison of the registered files with the design or
+//! the feeding back of test results has not run for more than ten change records (`crate::carriers`). It too says
+//! the design does not read clean, and is absent when neither is overdue.
+//!
 //! `open_questions` lists the questions put and not settled; an empty list always says whether the loop is owed
 //! anything else, as reflow2's does.
 
@@ -280,6 +284,13 @@ pub(crate) fn loop_status(given: &Given<'_>, view: &graph::View) -> Answer {
         time.until(),
     ) {
         Ok(field) => unanswered::put_on(&mut reply, unanswered::FIELD, field),
+        Err(e) => return Answer::Failure(e.to_string()),
+    }
+    // Whether a carrier back from the build is overdue (interface 10, section 11): flo2-core's own field, put on
+    // last, outside `budget_chars`. It reads the view's marks, one stored item, and does not stop for the call's
+    // time. When neither carrier is overdue the field is absent.
+    match crate::carriers::on_the_loop(view) {
+        Ok(field) => unanswered::put_on(&mut reply, crate::carriers::FIELD, field),
         Err(e) => return Answer::Failure(e.to_string()),
     }
     Answer::data(reply)

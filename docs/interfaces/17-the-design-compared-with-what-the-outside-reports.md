@@ -401,7 +401,11 @@ Joined:
   is empty (interface 3, section 7). Since 2026-12-17 the second pass of `reconcile_verification` still commits,
   one time for each check the run passed or failed, kept beside the record and outside its properties
   ([interface 13](13-what-a-kind-offers.md), section 2, "Marked as having answered"); the second pass of
-  `reconcile_artifacts` commits nothing, as before.
+  `reconcile_artifacts` commits nothing of the design, as before. Since 2026-12-18 a complete, recording run of
+  either (`record_events` and `exhaustive` both true), an empty one included, also commits its mark in the design's
+  `meta`, for the loop's reading ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "`loop_status`:
+  the reply field `carriers_overdue`"); such a pass that finds nothing commits a list of changes with no entry, and
+  the reply is as it was. A look and a partial sweep mark nothing and commit nothing they did not commit before.
 - A drift event and a stamp made by reflow2 and imported are not written again, and the event is
   resolved by a later run that agrees.
 - A drift event recorded here is raised by the check for a divergence nobody has answered, and is

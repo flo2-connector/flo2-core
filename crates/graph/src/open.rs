@@ -19,6 +19,7 @@ use crate::batch::Batch;
 use crate::changes::{Bell, ConsumerId, FollowerId, InStepConsumer, ListsAfter};
 use crate::layout::{self, Layout, META_KEY, Space};
 use crate::rules::{Rule, RuleSet};
+use crate::runs::RunMark;
 use crate::stamps::{Clock, system_clock};
 use crate::view::{Based, View, ViewInner};
 use crate::{CommitNumber, GraphError, WriterFacts};
@@ -43,8 +44,9 @@ impl Identity {
 }
 
 /// What `meta`'s one key holds: the design's id and name, the schema version that last wrote it, each follow-behind
-/// consumer's confirmed commit number, the commit number through which lists of changes have been deleted, and the
-/// newest words or answer time a record holds.
+/// consumer's confirmed commit number, the commit number through which lists of changes have been deleted, the
+/// newest words or answer time a record holds, how many records of each type its commits made, and the last run of
+/// each thing that marks its runs.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub(crate) struct Meta {
     pub(crate) id: String,
@@ -60,6 +62,15 @@ pub(crate) struct Meta {
     /// written before has none, and reads as it did.
     #[serde(default)]
     pub(crate) newest_time: Option<String>,
+    /// How many records of each type the design's commits have made, counted from the list of changes of each
+    /// commit (2026-12-18; increment "a change leaves something owed", step 6). A design written before counts
+    /// from its next commit.
+    #[serde(default)]
+    pub(crate) made: BTreeMap<String, u64>,
+    /// The last run of each thing that marks its runs ([`crate::Batch::mark_ran`]), with `made` as it stood after
+    /// the commit it ran at. An import's commit clears them. A design written before holds none.
+    #[serde(default)]
+    pub(crate) runs: BTreeMap<String, RunMark>,
 }
 
 impl Meta {
@@ -68,7 +79,7 @@ impl Meta {
             .map_err(|e| GraphError::Storage(format!("the design's meta does not write: {e}")))
     }
 
-    fn decode(bytes: &[u8]) -> Result<Meta, GraphError> {
+    pub(crate) fn decode(bytes: &[u8]) -> Result<Meta, GraphError> {
         rmp_serde::from_slice(bytes)
             .map_err(|e| GraphError::Storage(format!("the design's meta does not read: {e}")))
     }
@@ -282,6 +293,8 @@ impl Design {
                     followers: BTreeMap::new(),
                     lists_kept_after: 0,
                     newest_time: None,
+                    made: BTreeMap::new(),
+                    runs: BTreeMap::new(),
                 };
                 let mut first = store::Batch::new();
                 first.put(Space::Meta.name(), META_KEY, meta.encode()?);
@@ -614,6 +627,8 @@ mod tests {
             followers: BTreeMap::new(),
             lists_kept_after: 0,
             newest_time: None,
+            made: BTreeMap::new(),
+            runs: BTreeMap::new(),
         };
         let mut first = store::Batch::new();
         first.put(Space::Meta.name(), META_KEY, meta.encode().unwrap());
