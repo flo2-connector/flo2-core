@@ -1,10 +1,10 @@
 //! The finding unit's tool: `record_finding` (detailed design 6 and 11).
 //!
 //! A finding's `steps` are checked here, before the unit is asked (detailed design 10, choice S4), against every name
-//! flo2-core serves once all its builds are in: the fourteen kept skills and the 74 kept tools (the owner's word of
-//! 2026-12-10). A lesson filed for one not served yet is kept, and delivered once it is. Any other name is refused in
-//! reflow2's words (`lessons.rs`, `validate_steps`, `nearest`), without its pointer to `list_skills`, which flo2-core
-//! does not keep (interface 10, rule 7).
+//! flo2-core serves once all its builds are in: the kept skills, sixteen since step 2 of build 6, and the 74 kept
+//! tools (the owner's word of 2026-12-10). A lesson filed for one not served yet is kept, and delivered once it is.
+//! Any other name is refused in reflow2's words (`lessons.rs`, `validate_steps`, `nearest`), without its pointer to
+//! `list_skills`, which flo2-core does not keep (interface 10, rule 7).
 //!
 //! The reply is reflow2's: the finding, with `unset` when a null unset a field; its subject and its cause; and the
 //! links drawn and found (`temporal_tools.rs`, `record_finding`).
@@ -146,8 +146,8 @@ mod tests {
         let names = step_names();
         assert_eq!(
             names.len(),
-            87,
-            "14 skills and 74 tools, `genesis` being both"
+            89,
+            "16 skills and 74 tools, `genesis` being both"
         );
         let steps: Vec<String> = [
             " root-cause",

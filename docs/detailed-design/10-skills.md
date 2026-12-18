@@ -5,8 +5,9 @@ changes", to every recommendation of section 4 and the changes of section 9). It
 ([the order](README.md)). It says how `skills` keeps [interface 16 (the skill texts)](../interfaces/16-the-skill-texts.md).
 It uses no other module.
 
-**Built:** `skills` holds code, since build 4 of 8. More of this document comes in build 6 of 8: the texts and the
-opening instructions; so far `skills` holds the skills' names.
+**Built:** `skills` holds code, since build 4 of 8. More of this document comes in build 6 of 8: `get_skill` and
+`get_instructions` serving the texts (step 3), and build-gate's script (step 9). Since step 2 `skills` holds the
+sixteen texts, the opening instructions, the pointer and the build's check of them.
 
 It is built on interface 16; on the `skills` entry of the [module list](../modules.md); on the decisions that keep
 fourteen skills (the owner's thirteen of 2026-12-02 and the hub skill, with the three proof and argument skills
@@ -35,6 +36,49 @@ One crate, `skills`, and the texts beside it in the repository:
 | `texts/POINTER.md` | the short file a project with no instruction file is given, served as its own section | reflow2's, edited (S1) |
 | `build.rs` | embeds every text when the program is built; refuses to build if a skill folder has no text, or a text names a tool that is not listed, apart from the names `draw_edges` takes as items (S2) | reflow2's `build.rs`, with the check added |
 | `lib.rs` | a skill by its name or its slash command (reflow2's aliases: `gaps` is detect-and-ask, `req` is capture-intent, and so on; `onboarding` is where-does-it-go, S5, and `ci-gate` is build-gate, S6); the hosted or local version of a line that differs (reflow2's marking, kept); the opening instructions whole or by section; the names in a fixed order | `skills.rs`, `skill_variants.rs` |
+| `src/variants.rs`, `src/check.rs` | the marking of hosted and local lines; the build's checks, of the marking and of S2. `build.rs` reads both files too, so the build and the program read them alike | `skill_variants.rs`; the check of S2 is new |
+| `tests/reflow2-0.105.0/` | reflow2 0.105.0's sixteen texts, its `AGENTS.md` and its `POINTER.md`, as `git show v0.105.0:getting-started/...` gives them, so that the test of section 8 needs no copy of reflow2 | reflow2's `getting-started/` |
+
+### Settled when the texts were built (step 2 of build 6)
+
+- **Where they are.** Every path in the table above is in `crates/skills`. The texts are files, read by a person as
+  they are served, and embedded when the program is built.
+- **How a text is made, and held to the document.** Each text is reflow2 0.105.0's with the changes of
+  [the skill text changes](../skill-text-changes.md), sections 5 and 6, and nothing more. A test,
+  `crates/skills/tests/the_documented_changes.rs`, makes every text from reflow2's by those changes and compares it
+  with the file, so the document and the texts cannot drift apart. It reads the document as written: a heading
+  names the text, "from reflow2's onboarding" names the skill it is made from, and in each change's block a line
+  `- ` is reflow2's, a line `+ ` flo2-core's and a line of two spaces both. reflow2's lines must be found once,
+  exactly, in the text as the changes before have left it, in the document's order. A withdrawn change, whose
+  lines are all both, changes nothing and must still be found.
+- **What a removal leaves.** Where flo2-core's side is empty, lines removed whole go with their line ends, and
+  with one of the empty lines around them when they stood between two; a numbered item removed so renumbers the
+  items after it, as section 2 of that document says; words removed at a line's end take the spaces before them, at
+  its start the spaces after them, and in the middle of a line the two spaces around them become one.
+- **One row of the document was changed to be applied as written.** where-does-it-go's change at line 129 adds the
+  walk and had no line of reflow2's beside it, so it could stand anywhere. Its block now ends with reflow2's
+  heading `## Honest limits` as a line of both sides, which says where the walk goes, as its heading says: before
+  "Honest limits".
+- **What the build check reads.** `build.rs` reads three files and uses no module: the 74 kept tools
+  (`crates/tools/list.json`), the 30 names `draw_edges` takes as items (`crates/tools/link_tools.json`) and
+  reflow2's 200 tool names (`crates/tools/tests/captured/reflow2_tool_names.json`). A word in backquotes, read
+  within its line, that is one of the 200 and is not listed fails the build, with the text, the line and the name.
+  Also listed: `verifies`, `add_verification`'s argument, which the document leaves as reflow2 has it (its section
+  1). The check is held by its own tests on a text that names a tool not kept.
+- **The served tools.** The build check reads the 74 kept tools, not the tools served: which tools are served is
+  held by `tools`, which `skills` may not use, and the texts name tools served later in build 6 (`get_skill` and
+  `get_instructions` from step 3, `find_tools` from step 5). What S7 asks, that a text names only the tools served,
+  is held by `crates/tools/tests/names_only_served.rs`, which reads both: a backquoted tool name in a text is
+  served, a `draw_edges` item, or listed there by name, a kept tool with the step that serves it or an argument's
+  name, each with how many times each text names it.
+- **The order of the names.** The fourteen of 2026-12-05 in the order of their names, then where-does-it-go and
+  build-gate. Every text is embedded from step 2, build-gate's too; which are served, and from when, is the step
+  that serves them (section 3).
+- **The other names.** reflow2's for the skills kept: `req`, `gaps`, `where`, `note` and `log-issue`; `onboarding`
+  and `ci-gate` (S5, S6). `debt`, `decisions` and `next` answer no skill, and the sentence for their refusal names
+  the kept tool to call, in reflow2's words. reflow2's other names for skills not kept are not carried.
+- **The line that heads the skill list a new connection is given** is built in code, not held in a text (the skill
+  text changes, section 5). It comes with step 3, which serves that list.
 
 ## 3. How each ask is carried out
 
@@ -80,7 +124,8 @@ Decided by the owner on 2026-12-18, for build 6 of 8. These are his words, not r
 
 No threads, no state, no disk at run time: the texts are in the program, about 305 KB in all (the fourteen skills
 about 245 KB, the two kept on 2026-12-18 about 20 KB, the opening instructions about 37 KB, the pointer 3 KB, before
-editing). build-gate's script is not in the program: it is a file the skill tells a project to run.
+editing). As built in step 2, after editing: about 312 KB, the sixteen skills 275 KB, the opening instructions 34 KB,
+the pointer 3 KB. build-gate's script is not in the program: it is a file the skill tells a project to run.
 
 ## 7. What comes from reflow2 0.105.0
 
@@ -102,6 +147,21 @@ editing). build-gate's script is not in the program: it is a file the skill tell
 - `get_instructions` returns the whole text and each section, and its list of sections;
 - `record_finding` with a step that is neither a skill nor a tool is refused in reflow2's words, and writes
   nothing (S4).
+
+Built in step 2 of build 6 (the serving tests come with step 3):
+
+- each text is reflow2's with the documented changes, and the embedded texts are the files
+  (`crates/skills/tests/the_documented_changes.rs`, which also tests its reading of the document on a change whose
+  lines are not found once, and what a removal leaves);
+- every name, slash command and other name finds its skill, an unknown name finds none, and a command that is no
+  skill has the sentence that names its tool (`crates/skills/src/lib.rs`);
+- the build check fails on a text naming a tool that is not listed, and passes on a `draw_edges` item and on
+  `verifies`, and a malformed marking is named by its line (`crates/skills/src/check.rs`); a marked line reads its
+  own side (`crates/skills/src/variants.rs`);
+- the sections of the opening instructions joined are the instructions, each with its own slug, and the pointer
+  stands beside them;
+- every backquoted tool name in the texts is served, a `draw_edges` item, or listed by name in
+  `crates/tools/tests/names_only_served.rs` with the step that serves it or as an argument.
 
 ## 9. Changes this asks of interface documents
 
@@ -133,6 +193,14 @@ Nothing to decide. The owner ruled on 2026-12-05 and took each recommendation:
 6. **S5, S6 and S7** (2026-12-18): the owner's words for build 6, recorded in section 4, with the changes of section
    9, item 4. With S5 and S6 the kept skills are sixteen, so the names a finding's `steps` are checked against grow by
    two when `skills::NAMES` does.
+
+One point for the owner, found in step 2 of build 6. S7 says a text served in build 6 names none of the four tools
+still to come. Three texts do, as reflow2 has them: hub names `upstream_status` five times and `external_dependency`
+three times, root-cause `upstream_status` twice, and adopt `external_dependency` once, all kept tools served in
+build 8. The recommendation is to leave reflow2's words, as the served descriptions do for a kept tool not served
+yet (interface 10, rule 7), held by name in `crates/tools/tests/names_only_served.rs` until build 8 serves the two;
+the other way is a change for each sentence in [the skill text changes](../skill-text-changes.md), put back in build
+8.
 
 On 2026-12-18 the owner read the texts of where-does-it-go and build-gate as
 [the skill text changes](../skill-text-changes.md), section 6, proposed them, and agreed both: where-does-it-go
