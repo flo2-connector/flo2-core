@@ -13,7 +13,7 @@
 //! unanswered (interface 10, section 11; `crate::unanswered`).
 
 use std::collections::BTreeSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use exchange::{ExportDocument, ImportOptions, ImportReport, SettleRule, SettleWhen};
 use kinds::common::owners_word;
@@ -71,9 +71,20 @@ const IMPORT_ROUTE: &str = "send the export itself as `document`; another design
 // something an export can do.
 const EXPORT_ROUTE: &str = "call `export_graph` without `path` and the document is the reply.";
 
-/// A path that names the item layout: a folder, or a path ending in a separator (reflow2's `is_item_layout`).
-fn is_item_layout(path: &str) -> bool {
-    Path::new(path).is_dir() || path.ends_with('/') || path.ends_with(std::path::MAIN_SEPARATOR)
+/// A path that names the item layout: a folder, or a path ending in a separator (reflow2's `is_item_layout`). `at` is
+/// where the path names on disk (`on_disk`).
+fn is_item_layout(path: &str, at: &Path) -> bool {
+    at.is_dir() || path.ends_with('/') || path.ends_with(std::path::MAIN_SEPARATOR)
+}
+
+/// Where a path a tool is sent names on disk: read against the session's working folder when the holder serves the
+/// call, and against this program's own otherwise, so it names what it names to the program the caller started
+/// (interface 9, section 2). Every sentence names the path as it was sent, as reflow2's do.
+fn on_disk(given: &Given<'_>, path: &str) -> PathBuf {
+    match &given.session.working_folder {
+        Some(folder) => folder.join(path),
+        None => PathBuf::from(path),
+    }
 }
 
 fn item_layout_refused(path: &str) -> String {
@@ -97,7 +108,7 @@ pub(crate) fn export_graph(given: &Given<'_>, view: &graph::View) -> Answer {
         if given.files == Files::NotServed && !path.trim().is_empty() {
             return Answer::BadArguments(path_not_served("path", path, EXPORT_ROUTE));
         }
-        if is_item_layout(path) {
+        if is_item_layout(path, &on_disk(given, path)) {
             return Answer::BadArguments(item_layout_refused(path));
         }
     }
@@ -142,18 +153,23 @@ pub(crate) fn export_graph(given: &Given<'_>, view: &graph::View) -> Answer {
              started without --read-only."
         ));
     }
-    let target = Path::new(&path);
+    let target = on_disk(given, &path);
     if target.exists() && !flag(given, "overwrite") {
         return Answer::BadArguments(format!(
             "{path} already exists — refusing to overwrite it. Pass overwrite=true \
              to replace it, or choose a path that does not exist."
         ));
     }
-    let written = match chain_and_write(&mut export, &path, flag(given, "accept_divergence")) {
+    let written = match chain_and_write(
+        &mut export,
+        &path,
+        &target,
+        flag(given, "accept_divergence"),
+    ) {
         Ok(written) => written,
         Err(words) => return Answer::BadArguments(words),
     };
-    let resolved = std::fs::canonicalize(target)
+    let resolved = std::fs::canonicalize(&target)
         .map(|p| p.display().to_string())
         .unwrap_or(path);
     let mut receipt = json!({
@@ -276,13 +292,14 @@ fn assess_overwrite(
 }
 
 /// Chain the export to the file it replaces, refuse a write that would drop what the file holds unless
-/// `accept_divergence`, and write it (reflow2's `chain_and_write`, for one file).
+/// `accept_divergence`, and write it (reflow2's `chain_and_write`, for one file). `target` is where `path` names on
+/// disk (`on_disk`).
 fn chain_and_write(
     export: &mut ExportDocument,
     path: &str,
+    target: &Path,
     accept_divergence: bool,
 ) -> Result<Written, String> {
-    let target = Path::new(path);
     let mut chained_from = "disk";
     let mut chain_note = None;
     let mut sync_note = None;
@@ -400,12 +417,13 @@ fn report_unsigned(reply: &mut Map<String, Value>, unsigned: &[String]) {
     );
 }
 
-/// Read a document from a file a path names (reflow2's `read_design`, for one file).
-pub(crate) fn read_document(path: &str) -> Result<ExportDocument, String> {
-    if is_item_layout(path) {
+/// Read a document from a file a path names (reflow2's `read_design`, for one file). `at` is where the path names on
+/// disk (`on_disk`).
+pub(crate) fn read_document(path: &str, at: &Path) -> Result<ExportDocument, String> {
+    if is_item_layout(path, at) {
         return Err(item_layout_refused(path));
     }
-    let raw = std::fs::read_to_string(path)
+    let raw = std::fs::read_to_string(at)
         .map_err(|e| format!("failed to read the design from {path}: {e}"))?;
     ExportDocument::from_text(&raw)
         .map_err(|e| format!("{path} is not a reflow2 export document: {e}"))
@@ -438,7 +456,7 @@ pub(crate) fn import_graph(
             Ok(doc) => doc,
             Err(e) => return Ok(Answer::BadArguments(format!("invalid reflow2 export: {e}"))),
         },
-        (None, Some(path)) => match read_document(path) {
+        (None, Some(path)) => match read_document(path, &on_disk(given, path)) {
             Ok(doc) => doc,
             Err(words) => return Ok(Answer::BadArguments(words)),
         },

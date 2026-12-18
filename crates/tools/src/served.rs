@@ -69,6 +69,9 @@ pub struct Session {
     pub program_version: &'static str,
     /// Whether the running program's file was replaced since it started; `None` when `host` could not look.
     pub program_stale: Option<bool>,
+    /// The folder a relative path the tool is sent is read against, when it is not this program's own: the working
+    /// folder of the program the session was started as, when the holder serves it (interface 9, section 2).
+    pub working_folder: Option<std::path::PathBuf>,
 }
 
 impl Default for Session {
@@ -83,6 +86,7 @@ impl Default for Session {
             working_on: None,
             program_version: env!("CARGO_PKG_VERSION"),
             program_stale: Some(false),
+            working_folder: None,
         }
     }
 }

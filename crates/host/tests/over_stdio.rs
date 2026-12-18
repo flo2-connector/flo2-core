@@ -20,8 +20,11 @@ struct Session {
 
 impl Session {
     fn start(folder: &Path) -> Self {
+        // The session goes through the holder the program starts (detailed design 13, choice R7); a short idle time
+        // keeps that holder from outliving the test by a minute.
         let mut child = Command::new(env!("CARGO_BIN_EXE_flo2-core"))
             .current_dir(folder)
+            .env("FLO2_CORE_HOLDER_IDLE", "1")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::inherit())

@@ -252,6 +252,7 @@ impl Program {
             working_on: None,
             program_version: connection.program_version,
             program_stale: connection.program_stale,
+            working_folder: connection.working_folder.clone(),
         };
         let transport = if connection.through_shell {
             Transport::CallDoor

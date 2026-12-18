@@ -289,9 +289,10 @@ list is in each entry below.
   operator names another. That is what flo2.io does today, and it is what answers the requirement that only
   the gateway can reach flo2-core's port.
 - **Ways to start** (decided on 2026-12-05, [detailed design 13](detailed-design/13-host.md)): serve one design
-  over stdio; serve many designs over HTTP behind flo2.io; run one tool, an import or an export from the shell. A
-  second session on the same design on one machine goes through a holder that the program starts itself and that
-  only the person's account can reach (choice R7). reflow2 has more than a dozen.
+  over stdio; serve many designs over HTTP behind flo2.io; run one tool, an import or an export from the shell.
+  Every session on one machine goes through a holder that the program starts itself and that only the person's
+  account can reach, so a second session on the same design shares it (choice R7, built with build 6 of 8). reflow2
+  has more than a dozen.
 
 ### plugin packaging (not a crate)
 

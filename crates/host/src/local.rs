@@ -5,10 +5,13 @@
 //! nothing there until the person writes a design (choice R9). A read before that is answered with a reply marked
 //! as an error. The shell uses the same design, and never makes one for a read.
 //!
-//! Build 1 of 8 serves one session over the input and output. A second session on the same design, through the
-//! holder (choice R7), comes with build 2.
+//! Since build 6 of 8 every session goes through the holder (choice R7, `holder.rs`), so two sessions on one
+//! machine share one design: the program passes its input and output through, and the holder serves each
+//! connection as a session of its own, with the facts the program would have had serving it itself (interface 9,
+//! section 2). A call from the shell goes through the holder when one is running, and opens the design itself
+//! otherwise.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use callpath::session::{CallFacts, Connection, Counts, Increments};
@@ -44,22 +47,73 @@ pub struct OwnDesign {
     open: Mutex<Option<Arc<OpenDesign>>>,
 }
 
+/// Why a design was not opened.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NotOpened {
+    /// Another process holds the store: it may let it go.
+    Held(String),
+    /// Anything else, with why.
+    Failed(String),
+}
+
+impl NotOpened {
+    /// What the caller is told.
+    pub fn words(self) -> String {
+        match self {
+            NotOpened::Held(words) | NotOpened::Failed(words) => words,
+        }
+    }
+}
+
+/// What asking to close found.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Closing {
+    /// Closed: everything committed is on disk.
+    Closed,
+    /// Nothing was open.
+    NothingOpen,
+    /// A call still holds the design: ask again when it is done.
+    Busy,
+    /// Closing failed, with why.
+    Failed(String),
+}
+
 impl OwnDesign {
     /// Find the design at `place`, or make it now when `making` says so.
     pub fn at_start(place: PathBuf, making: Making, read_only: bool) -> Result<Self, String> {
-        let own = Self {
+        let own = Self::waiting(place, making, read_only);
+        own.open_now(making == Making::AtStart)
+            .map_err(NotOpened::words)?;
+        Ok(own)
+    }
+
+    /// The design at `place`, not opened yet: the holder opens it when a session joins (`open_now`).
+    pub fn waiting(place: PathBuf, making: Making, read_only: bool) -> Self {
+        Self {
             place,
             making,
             read_only,
             open: Mutex::new(None),
-        };
-        if let Some(found) = own.open_existing()? {
-            *own.lock() = Some(Arc::new(found));
-        } else if making == Making::AtStart {
-            let made = own.make()?;
-            *own.lock() = Some(Arc::new(made));
         }
-        Ok(own)
+    }
+
+    /// Open the design at the place if it is not open, or make it when `make` says so and there is none.
+    pub fn open_now(&self, make: bool) -> Result<(), NotOpened> {
+        let mut open = self.lock();
+        if open.is_some() {
+            return Ok(());
+        }
+        if let Some(found) = self.open_existing()? {
+            *open = Some(Arc::new(found));
+        } else if make {
+            *open = Some(Arc::new(self.make().map_err(NotOpened::Failed)?));
+        }
+        Ok(())
+    }
+
+    /// Whether the design is open now.
+    pub fn is_open(&self) -> bool {
+        self.lock().is_some()
     }
 
     /// The open design, made now for a write when there is none yet and making is allowed. `None` when there is
@@ -88,12 +142,40 @@ impl OwnDesign {
         store.close().map_err(|e| e.to_string())
     }
 
+    /// Close the design when no call holds it; a call that holds it keeps it open, and nothing is changed.
+    pub fn try_close(&self) -> Closing {
+        let mut open = self.lock();
+        match open.as_ref() {
+            None => return Closing::NothingOpen,
+            // Only `for_call` hands the design to a call, and it does so under this lock: one holder here is this.
+            Some(design) if Arc::strong_count(design) > 1 => return Closing::Busy,
+            Some(_) => {}
+        }
+        let Some(design) = open.take() else {
+            return Closing::NothingOpen;
+        };
+        let design = match Arc::try_unwrap(design) {
+            Ok(design) => design,
+            Err(design) => {
+                *open = Some(design);
+                return Closing::Busy;
+            }
+        };
+        match design.take_apart() {
+            Ok(store) => match store.close() {
+                Ok(()) => Closing::Closed,
+                Err(e) => Closing::Failed(e.to_string()),
+            },
+            Err(why) => Closing::Failed(why),
+        }
+    }
+
     fn lock(&self) -> std::sync::MutexGuard<'_, Option<Arc<OpenDesign>>> {
         self.open.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     /// The store at the place, put together, with its identity file checked; `None` when there is no store.
-    fn open_existing(&self) -> Result<Option<OpenDesign>, String> {
+    fn open_existing(&self) -> Result<Option<OpenDesign>, NotOpened> {
         let mode = if self.read_only {
             OpenMode::ReadOnly
         } else {
@@ -106,25 +188,31 @@ impl OwnDesign {
                 found: Found::NoStore,
                 ..
             }) => return Ok(None),
-            Err(e) => {
-                return Err(format!(
+            Err(e @ StoreError::HeldByAnotherProcess { .. }) => {
+                return Err(NotOpened::Held(format!(
                     "the design at {} could not be opened: {e}",
                     self.place.display()
-                ));
+                )));
+            }
+            Err(e) => {
+                return Err(NotOpened::Failed(format!(
+                    "the design at {} could not be opened: {e}",
+                    self.place.display()
+                )));
             }
         };
-        let design = callpath::put_together(&place, store, None)?;
+        let design = callpath::put_together(&place, store, None).map_err(NotOpened::Failed)?;
         // The store's own record is the truth (choice R1): a file naming another id is refused, naming both;
         // a store with no file, left by a stop between the first commit and the file, has it written from it.
-        match making::read(&self.place).map_err(|e| e.to_string())? {
+        match making::read(&self.place).map_err(|e| NotOpened::Failed(e.to_string()))? {
             Some(file) if file.graph_id != design.id() => {
-                return Err(format!(
+                return Err(NotOpened::Failed(format!(
                     "the identity file beside the design at {} names the id {}, and the design's own record \
                      names {}. Nothing was served; the file is never rewritten.",
                     self.place.display(),
                     file.graph_id,
                     design.id()
-                ));
+                )));
             }
             Some(_) => {}
             None if self.read_only => {}
@@ -133,10 +221,10 @@ impl OwnDesign {
                 &making::from_record(&design.id(), &design.name()),
             )
             .map_err(|e| {
-                format!(
+                NotOpened::Failed(format!(
                     "the identity file beside {} could not be written: {e}",
                     self.place.display()
-                )
+                ))
             })?,
         }
         Ok(Some(design))
@@ -169,6 +257,19 @@ impl OwnDesign {
     }
 }
 
+/// Who asks a call, and of what: the place as the program was given it, which a reply names, and the session's facts.
+#[derive(Debug, Clone, Copy)]
+pub struct Asking<'a> {
+    /// The design's place as the program the caller started was given it.
+    pub place: &'a Path,
+    /// The connection's facts.
+    pub connection: &'a Connection,
+    /// The call's facts.
+    pub facts: &'a CallFacts,
+    /// The connection's counts.
+    pub counts: &'a Counts,
+}
+
 /// One call, from a session or the shell: the stages that need no design, then the design (made at the first
 /// write when allowed), then the rest.
 pub fn call(
@@ -176,10 +277,14 @@ pub fn call(
     own: &OwnDesign,
     name: &str,
     args: Option<Map<String, Value>>,
-    connection: &Connection,
-    facts: &CallFacts,
-    counts: &Counts,
+    asking: &Asking<'_>,
 ) -> Result<CallToolResult, ErrorData> {
+    let Asking {
+        place,
+        connection,
+        facts,
+        counts,
+    } = *asking;
     let ready = match program.prepare(name, args, connection, counts) {
         Stage::Ready(ready) => ready,
         Stage::Answered(answer) => return answer,
@@ -205,45 +310,65 @@ pub fn call(
             }
             answer
         }
-        Ok(None) => Ok(callpath::reply::refused_before_running(no_design_yet(own))),
+        Ok(None) => Ok(callpath::reply::refused_before_running(no_design_yet(
+            place,
+            own.read_only || connection.allows.read_only,
+        ))),
         Err(why) => Err(ErrorData::internal_error(why, None)),
     }
 }
 
 /// The answer to a read before the first write (detailed design 13, section 5).
-fn no_design_yet(own: &OwnDesign) -> String {
-    let made_by = if own.read_only {
+fn no_design_yet(place: &Path, read_only: bool) -> String {
+    let made_by = if read_only {
         "and this program serves for reading only, so nothing will make one"
     } else {
         "and the first write makes one at that place"
     };
     format!(
         "There is no design at {} yet, {made_by}. Nothing was read.",
-        own.place.display()
+        place.display()
     )
 }
 
-/// The session over the program's input and output.
+/// One session on the design: a connection to the holder.
 #[derive(Debug, Clone)]
 pub struct Local {
     program: Arc<Program>,
     own: Arc<OwnDesign>,
+    /// The design's place as the program the session started was given it.
+    place: Arc<PathBuf>,
     connection: Arc<Mutex<Connection>>,
     counts: Arc<Counts>,
     /// The connection's memory of the increment: made empty here, handed with every call, dropped with the session
     /// (interface 9, section 2). `host` does not look inside it.
     increments: Increments,
+    /// The program the session started is another than the holder's: the session is told the program serving it
+    /// is not the one installed.
+    another_program: bool,
 }
 
 impl Local {
-    /// A session on `own`.
-    pub fn new(program: Arc<Program>, own: Arc<OwnDesign>, read_only: bool) -> Self {
+    /// A session on `own`, for a program started on `place`, for reading only or not, in `working_folder`; with
+    /// `another_program`, a program other than the holder's.
+    pub fn through_the_holder(
+        program: Arc<Program>,
+        own: Arc<OwnDesign>,
+        place: PathBuf,
+        read_only: bool,
+        working_folder: PathBuf,
+        another_program: bool,
+    ) -> Self {
+        let mut connection = crate::session::own_machine(read_only, false);
+        connection.working_folder = Some(working_folder);
         Self {
             program,
             own,
-            connection: Arc::new(Mutex::new(crate::session::own_machine(read_only, false))),
+            place: Arc::new(place),
+            connection: Arc::new(Mutex::new(connection)),
             counts: Arc::new(Counts::default()),
             increments: Increments::default(),
+            another_program,
         }
     }
 
@@ -255,7 +380,11 @@ impl Local {
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .clone();
-        connection.program_stale = crate::session::program_replaced();
+        connection.program_stale = if self.another_program {
+            Some(true)
+        } else {
+            crate::session::program_replaced()
+        };
         connection
     }
 }
@@ -309,15 +438,13 @@ impl rmcp::ServerHandler for Local {
         let args = request.arguments;
         // `graph` is synchronous: a call runs on the blocking pool, so the session goes on reading.
         let answer = tokio::task::spawn_blocking(move || {
-            call(
-                &this.program,
-                &this.own,
-                &name,
-                args,
-                &connection,
-                &facts,
-                &this.counts,
-            )
+            let asking = Asking {
+                place: &this.place,
+                connection: &connection,
+                facts: &facts,
+                counts: &this.counts,
+            };
+            call(&this.program, &this.own, &name, args, &asking)
         })
         .await
         .map_err(|e| {
@@ -327,36 +454,49 @@ impl rmcp::ServerHandler for Local {
     }
 }
 
-/// Serve `own` over the program's input and output until the input closes or a stop signal comes, then close the
-/// design (choice R6).
-pub async fn serve(
-    program: Arc<Program>,
-    own: Arc<OwnDesign>,
+/// A session over the program's input and output, through the holder of the design at `place` (choice R7): the
+/// input passed to the holder until it ends or a stop signal comes, and what the holder sends passed to the output
+/// until the holder closes the connection, which it does once the session has left, and, when it was the last, the
+/// store has been let go. A holder that ends the session first is said, with its log.
+pub async fn through_the_holder(
+    place: &Path,
     read_only: bool,
+    make_at_start: bool,
 ) -> Result<(), String> {
-    use rmcp::ServiceExt as _;
-    let transport = rmcp::transport::async_rw::AsyncRwTransport::new_server(
-        tokio::io::stdin(),
-        tokio::io::stdout(),
-    )
-    .with_max_line_length(usize::MAX);
-    let running = Local::new(program, Arc::clone(&own), read_only)
-        .serve(transport)
-        .await
-        .map_err(|e| format!("the session did not open: {e}"))?;
-    let stop = running.cancellation_token();
-    tokio::spawn(async move {
-        crate::stopping::signal().await;
-        stop.cancel();
+    use tokio::io::AsyncWriteExt as _;
+    let hello =
+        crate::holder::Hello::new(crate::holder::Way::Session, place, read_only, make_at_start);
+    let crate::holder::Joined {
+        mut from,
+        mut to,
+        meeting,
+    } = crate::holder::join(place, &hello).await?;
+    let input_ended = Arc::new(std::sync::atomic::AtomicBool::new(false));
+    let ended = Arc::clone(&input_ended);
+    let input = tokio::spawn(async move {
+        let mut stdin = tokio::io::stdin();
+        tokio::select! {
+            _ = tokio::io::copy(&mut stdin, &mut to) => {}
+            () = crate::stopping::signal() => {}
+        }
+        ended.store(true, std::sync::atomic::Ordering::SeqCst);
+        // The session ends: the holder lets its calls finish and replies to them first.
+        let _ = to.shutdown().await;
     });
-    let _ = running.waiting().await;
-    // A call still running holds the design; it finishes on its own, and its commit is whole or not at all.
-    let closing = tokio::task::spawn_blocking(move || own.close());
-    match closing.await {
-        Ok(Ok(())) => Ok(()),
-        Ok(Err(why)) => Err(format!("the design was not closed cleanly: {why}")),
-        Err(e) => Err(format!("closing the design stopped: {e}")),
+    let mut stdout = tokio::io::stdout();
+    let passed = tokio::io::copy(&mut from, &mut stdout).await;
+    let _ = stdout.flush().await;
+    if input_ended.load(std::sync::atomic::Ordering::SeqCst) {
+        return passed
+            .map(|_| ())
+            .map_err(|e| format!("what the holder said could not be passed on: {e}"));
     }
+    input.abort();
+    Err(format!(
+        "the holder of the design at {} ended this session before its input did; its log is {}",
+        place.display(),
+        meeting.log.display()
+    ))
 }
 
 #[cfg(all(test, feature = "rocksdb"))]
@@ -391,9 +531,12 @@ mod tests {
             &own,
             "get_node",
             args(json!({"id": "req:a"})),
-            &connection,
-            &facts,
-            &counts,
+            &Asking {
+                place: &place,
+                connection: &connection,
+                facts: &facts,
+                counts: &counts,
+            },
         )
         .unwrap();
         assert_eq!(read.is_error, Some(true));
@@ -404,9 +547,7 @@ mod tests {
             &own,
             "add_requirement",
             args(json!({"id": "req:a", "name": "Read back", "statement": "It is found again after a restart."})),
-            &connection,
-            &facts,
-            &counts,
+            &Asking { place: &place, connection: &connection, facts: &facts, counts: &counts },
         )
         .unwrap();
         assert_ne!(added.is_error, Some(true), "{added:?}");
@@ -421,9 +562,12 @@ mod tests {
             &own,
             "get_node",
             args(json!({"id": "req:a"})),
-            &connection,
-            &facts,
-            &counts,
+            &Asking {
+                place: &place,
+                connection: &connection,
+                facts: &facts,
+                counts: &counts,
+            },
         )
         .unwrap();
         let node = &read.structured_content.unwrap()["node"];
@@ -447,9 +591,12 @@ mod tests {
             &own,
             "add_requirement",
             args(json!({"id": "req:a", "nmae": "a typo"})),
-            &crate::session::own_machine(false, false),
-            &crate::session::facts_on_own_machine(None),
-            &Counts::default(),
+            &Asking {
+                place: &place,
+                connection: &crate::session::own_machine(false, false),
+                facts: &crate::session::facts_on_own_machine(None),
+                counts: &Counts::default(),
+            },
         )
         .unwrap();
         assert_eq!(answer.is_error, Some(true));

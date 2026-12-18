@@ -1,6 +1,7 @@
 //! A session filled in from the connection and from each call's metadata (detailed design 13, file `session.rs`;
-//! interface 9). Build 1 of 8 fills in a session on a person's own machine; hosted, the gateway names the caller,
-//! which comes with build 7.
+//! interface 9). Build 1 of 8 fills in a session on a person's own machine, and build 6 the same session through the
+//! holder, with the working folder of the program the session started (`holder.rs`); hosted, the gateway names the
+//! caller, which comes with build 7.
 
 use callpath::session::{
     Allows, CallFacts, Connection, Established, Increments, Named, WayOfRunning,
@@ -28,6 +29,7 @@ pub fn own_machine(read_only: bool, through_shell: bool) -> Connection {
         program_version: callpath::VERSION,
         program_stale: program_replaced(),
         through_shell,
+        working_folder: None,
     }
 }
 
