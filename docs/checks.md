@@ -114,8 +114,9 @@ Interfaces 1, 6 and 7 are proposals the owner has not agreed in any part. Interf
 
 ## 5. The speed limits
 
-Decided by the owner on 2026-12-02, but for `loop_status`'s, below. Each is on a design the size of reflow2's own
-(about 9,500 records), on flo2.io's present box, with the design already open, except the last.
+Decided by the owner on 2026-12-02, but for `loop_status`'s and `add_capability`'s, below. Each is on a design the
+size of reflow2's own (about 9,500 records), on flo2.io's present box, with the design already open, except the
+last.
 
 | What | Limit |
 |---|---|
@@ -126,13 +127,17 @@ Decided by the owner on 2026-12-02, but for `loop_status`'s, below. Each is on a
 | `detect_gaps` | 5 seconds |
 | `propagate_from` | 5 seconds |
 | `loop_status` | 5 seconds |
+| `add_capability` | 1 second |
 | Opening the design | 1 second |
 
-flo2's nightly timing run is the judge. The seventeen tools that joined the starting set have no limit of their own
-yet. `loop_status` was given its limit on 2026-12-18, as `detect_gaps` has, with step 6 of the increment "a change
-leaves something owed", when its reading came to say whether a carrier back from the build is overdue
-([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11); it is held in
-`crates/host/tests/tool_timing.rs` beside the six.
+flo2's nightly timing run is the judge. The seventeen tools that joined the starting set had no limit of their own;
+two tools have been given one since. `loop_status` was given its limit on 2026-12-18, as `detect_gaps` has, with
+step 6 of the increment "a change leaves something owed", when its reading came to say whether a carrier back from
+the build is overdue ([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11); it is held in
+`crates/host/tests/tool_timing.rs` beside the six. `add_capability` was given its limit of 1 second on 2026-12-18,
+as the other writes have, by the owner's ruling on step 7 of the same increment, when its reply came to say whether
+a module delivers the function it made (interface 10, section 11, "Every write: the reply field `with_no_module`");
+it is held in the same test. Measured that day, release build, on the made-up design of the timing run: 0.068 s.
 
 ### Measured on flo2.io's box on 2026-12-15
 

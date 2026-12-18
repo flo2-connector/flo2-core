@@ -66,10 +66,11 @@ const EVERYDAY_SIZE: usize = 9_500;
 /// The limit on opening the design, in seconds.
 const OPENING: f64 = 1.0;
 
-/// The tool limits, in seconds (docs/checks.md, section 5): the owner's six of 2026-12-02, and `loop_status`'s of
-/// 2026-12-18, as `detect_gaps` has (increment "a change leaves something owed", step 6). Each call of a limited
-/// tool in the plan is held to it, `loop_status` asked first and asked again alike.
-const LIMITS: [(&str, f64); 7] = [
+/// The tool limits, in seconds (docs/checks.md, section 5): the owner's six of 2026-12-02, `loop_status`'s of
+/// 2026-12-18, as `detect_gaps` has (increment "a change leaves something owed", step 6), and `add_capability`'s of
+/// the same day, as the other writes have (the owner's ruling on step 7, whose field its reply holds). Each call of
+/// a limited tool in the plan is held to it, `loop_status` asked first and asked again alike.
+const LIMITS: [(&str, f64); 8] = [
     ("get_node", 1.0),
     ("search_design", 1.0),
     ("add_change_event", 1.0),
@@ -77,6 +78,7 @@ const LIMITS: [(&str, f64); 7] = [
     ("detect_gaps", 5.0),
     ("propagate_from", 5.0),
     ("loop_status", 5.0),
+    ("add_capability", 1.0),
 ];
 
 /// The other reports that read a whole design and take no argument, timed so that a limit can be set for each:
@@ -548,6 +550,9 @@ fn the_six_tools_and_opening_are_within_their_limits() {
                 "TIME   built with no requirement behind it: {}",
                 data["increment"]["built_with_no_requirement"]["count"]
             );
+            // And whether it named the function as one no module delivers (2026-12-18, step 7 of the increment "a
+            // change leaves something owed"), as a count, for the same reason.
+            println!("TIME   with no module: {}", data["with_no_module"]["count"]);
         }
         // What is accepted and scheduled for nothing, as a count (2026-12-17): how many records that reading
         // found, so a time taken where it found none is not taken for its time.

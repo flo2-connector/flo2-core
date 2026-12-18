@@ -282,9 +282,10 @@ For step 4.
   record a call's commit makes, changes or deletes, and 8 more are allowed for each further one, the records counted
   from its list of changes: reads still never grow with the design, only with how many records the caller asked to
   write; lowering the cost of each further record belongs to the planned limit fix on large writes
-  (`EACH_FURTHER_RECORD` in `crates/host/tests/reads_do_not_grow.rs`). - No stage walks a call's arguments more than
-  once (a counter of the passes, read after the call). - Only the handler of `import_graph` is handed an open design
-  (read from the crates' sources).
+  (`EACH_FURTHER_RECORD` in `crates/host/tests/reads_do_not_grow.rs`). What stage 12 reads for a write's
+  `with_no_module`, since 2026-12-18, is held within that bound, and not apart. - No stage walks a call's arguments
+  more than once (a counter of the passes, read after the call). - Only the handler of `import_graph` is handed an
+  open design (read from the crates' sources).
 
 ## 10. The names in the code
 
@@ -333,6 +334,7 @@ each find it by the tool's name. Each name has one path.
 | For the same comparisons: words a reply carries that a check reads the reply for | `tools::on_checks::loop_status::STALE_NEXT`, `tools::on_checks::loop_status::STALE_NOTE`, `tools::on_checks::loop_status::UNKNOWN_NEXT`, `tools::on_graph::text::MOVED_FOR_AN_OWNER` |
 | What a write's reply says about the increment (section 3, "What a write's reply says about the increment"; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11): the one function `callpath`'s stage 12 asks, handed the tool's name with the rest since 2026-12-16; what a call sent for `working_on`, and reading it from the call's arguments; what the write changed; what a session holds for one design, which `callpath` keeps and does not look inside, and the one thing it offers of it, the increment the session said, which `callpath` hands every handler since 2026-12-16; and the names of the argument and of the field | `tools::increment::after_a_write`, `tools::increment::Said`, `tools::increment::Said::of`, `tools::increment::Wrote`, `tools::increment::Held`, `tools::increment::Held::said`, `tools::increment::ARGUMENT`, `tools::increment::FIELD` |
 | What a write's reply says it left unanswered (section 9; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "Every write: the reply field `left_unanswered`"): the one function `callpath`'s stage 12 asks after the field `increment`, handed a view of the commit and what the write changed, which answers the field or nothing and what the reading took of its allowance; the allowance of 96 stored items, the owner's number; and the name of the field | `tools::left_unanswered::after_a_write`, `tools::left_unanswered::ALLOWANCE`, `tools::left_unanswered::FIELD` |
+| What a write's reply says of a function no module delivers ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "Every write: the reply field `with_no_module`"): the one function `callpath`'s stage 12 asks after the field `left_unanswered`, handed a view of the commit and what the write changed, which answers the field or nothing; and the name of the field. Built on 2026-12-18 with step 7 of the increment "a change leaves something owed" | `tools::with_no_module::after_a_write`, `tools::with_no_module::FIELD` |
 | `kinds`' table of which stored values settle intent, as an import is handed it | `tools::on_exchange::settling` |
 
 ## 11. How each function is called
@@ -391,5 +393,6 @@ tools::on_links::invalid_pair_detail(from_type: &str, to_type: &str) -> String
 tools::served::Tool::access(&self) -> Access
 tools::served::find(name: &str) -> Option<&'static Tool>
 tools::served::served() -> &'static [Tool]
+tools::with_no_module::after_a_write(view: &dyn Reader, wrote: &Wrote) -> Option<Value>
 tools::writers::names(text: &str, tool: &str) -> bool
 ```

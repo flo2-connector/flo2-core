@@ -592,9 +592,10 @@ fn records_in(wrote: &Wrote) -> u64 {
 /// so the receipt never sees either field. `tools` is asked, since `callpath` may not use `checks`: handed a view
 /// taken after the commit, the name of the tool that ran, what the write changed, what the call sent for
 /// `working_on` and what the session holds for this design, it answers the field `increment` and what the session
-/// holds from now on; and handed a view and what the write changed, it answers the field `left_unanswered`, read
-/// within an allowance of stored items of its own, which the trace counts apart. No write fails here: a reading
-/// that fails is said in its field.
+/// holds from now on; handed a view and what the write changed, it answers the field `left_unanswered`, read
+/// within an allowance of stored items of its own, which the trace counts apart; and handed the same, the field
+/// `with_no_module`, read within the bound on what a call reads outside its handler (2026-12-18). No write fails
+/// here: a reading that fails is said in its field.
 fn the_increment(
     design: &OpenDesign,
     tool: &Tool,
@@ -625,6 +626,15 @@ fn the_increment(
     trace.left_unanswered_reads += took;
     if let Some(left) = left {
         reply.insert(tools::left_unanswered::FIELD.into(), left);
+    }
+    // A function the write left with no module delivering it, read within the bound on what a call reads outside
+    // its handler, and not apart.
+    let with_no_module = {
+        let view = design.design().view();
+        tools::with_no_module::after_a_write(&view, wrote)
+    };
+    if let Some(with_no_module) = with_no_module {
+        reply.insert(tools::with_no_module::FIELD.into(), with_no_module);
     }
     Answer::Reply(Reply::Data(reply))
 }

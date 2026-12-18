@@ -25,4 +25,5 @@ pub mod record;
 pub mod served;
 mod unanswered;
 mod unscheduled;
+pub mod with_no_module;
 pub mod writers;

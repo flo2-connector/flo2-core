@@ -1230,6 +1230,73 @@ kind; that a read that fails fails the reading; and the two agreements on design
 and with `arrival_delta`. The order itself is also tested in `kinds`, on a design the tools' units wrote
 (`epoch/plan.rs`).
 
+### A function no module delivers
+
+Built on 2026-12-18, with step 7 of the increment "a change leaves something owed", for the owner's choice of
+2026-12-16 on new functionality. One reading, asked two ways: by the gap check `unallocated_capabilities` in a run,
+of every function of the design, and by `tools` after a write's commit, of the few functions the write made or took
+a module from, for the field `with_no_module` of a write's reply
+([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "Every write: the reply field
+`with_no_module`"). reflow2 0.105.0 has the check and not the second ask. Nothing the check answers changes with
+this step.
+
+**What the inputs hold**, read from the code on 2026-12-18 before this was built.
+
+- **The check** is the unit `gaps/unallocated_capabilities.rs`, drawn from reflow2's
+  `detect_unallocated_capabilities`. It answers nothing on a design that holds no Component record and no Flow
+  record, by the counts of the shared population, which count every record of each type. Otherwise it reads every
+  Capability that is not withdrawn and raises `unallocated_capability` for each that has no ALLOCATED_TO link and no
+  PART_OF_FLOW link out of it, whatever each would end at. It reads no deferral and no status. Its finding is about
+  the one function, so the finding's id is made from that function's id alone.
+- **Withdrawn** and **an acknowledgement** are read as for a function built with no requirement (above).
+- **A function is made with no module** by `add_capability` with no `allocated_to`, `create_node`, `create_nodes`
+  and `import_graph`; `add_capability` with `allocated_to`, and a link drawn in the same write, give it one.
+- **A function loses its module** when its last ALLOCATED_TO or PART_OF_FLOW link is deleted: by `delete_edge`, and
+  by `delete_node` of the component or the flow, whose links are deleted with it and are entries of the list before
+  the record's. `add_capability` with `replaces` moves SATISFIES links only, so it takes no module from the function
+  it replaces; `add_component` with `replaces` moves each ALLOCATED_TO link into the replaced component to the new
+  one (`inherited_links` in `kinds`' `common/near_match.rs`), so the functions it moves are read and found with a
+  module.
+- **A record's links.** A link is drawn only between records that are there, and a record deleted takes its links
+  with it ([interface 3](../interfaces/03-read-view-and-write-batch.md)). So a function the write created holds only
+  the links the list shows the write drew.
+
+**What is built.** The check's reading is said once, in the check's unit, and both ask it:
+`provided_by_no_part`, at most two narrow asks of a function's own links, each stopped at the first;
+`asks_on`, the check's condition for asking at all, from the counts; `holds_a_part`, the same condition read
+without a count, the first record of each of the two types; and `finding_for`, the finding's id for one function.
+The check asks the first two, as it did before in its own lines. The second ask is
+`reports::functions::with_no_module`, beside `built_with_no_requirement` (interface 10, choice 90, which planned
+it there). Handed the view after the commit and the entries of the write's list of changes, it answers the ids of
+the functions to name, in order of id, or none.
+
+- **Which functions** come from the entries alone: a Capability created, and the `from` end of an ALLOCATED_TO or
+  PART_OF_FLOW link deleted. The entries also say whether the write drew such a link from a function, drew an
+  OBSOLETES link to one, or made a component or a flow.
+- **A function the write made** is answered from the entries: provided by a part when the write drew such a link
+  from it, and withdrawn only if the write drew an OBSOLETES link to it, when the withdrawal is read as `views`
+  defines it. Its acknowledgement is read: one record by its id.
+- **A function that lost a link** is read: whether a Capability record is there under its id, `provided_by_no_part`,
+  what withdraws it, and its acknowledgement.
+- **Whether the design holds a module** is asked once, after the first function that would be named, with
+  `holds_a_part`, and not at all when the write made a component or a flow. When it holds neither, none is named.
+
+So the field names a function exactly when the check, run on the same commit, raises its finding open: the same
+functions say it, the check's condition included. An open deferral does not set a function aside, as it does not
+in the check. A write that takes back what set a function aside, a withdrawal or an acknowledgement, does not name
+it (interface 10, choice 99).
+
+**What it reads.** Nothing is scanned (interface 7, rule 10): for each function the write made, one record by its
+id, and nothing more unless the write drew an OBSOLETES link to it; for each that lost a link, one record, at most
+two narrow asks of its links, the links that withdraw it and one record; and at most two records once, for whether
+the design holds a module. Measured on 2026-12-18 at the store, on a design in a store on disk: 2 stored items for a
+write that made one function with no module, and 2 for one that made seven, since an acknowledgement that is not
+there costs nothing.
+
+Its tests: the unit tests of `tools::with_no_module` and `crates/tools/tests/a_function_with_no_module.rs`
+([detailed design 11](11-tools.md), "An addition on every write"), which set the field beside what `detect_gaps`
+lists after every write; the check's own tests are as they were.
+
 ### What is accepted and scheduled for nothing
 
 Built on 2026-12-17, with the seventh step of the increment "increments have teeth". A fifth reading beside the four

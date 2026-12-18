@@ -395,6 +395,12 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("find_tools", 3)],
     ),
     (
+        "tools/src/with_no_module.rs",
+        "the sentence a write's reply holds for a function no module delivers names `allocate` as a `draw_edges` \
+         item: an item to send, not a tool to call",
+        &[("allocate", 1)],
+    ),
+    (
         "tools/src/writers.rs",
         "reflow2's map of which kept tool writes which record type: a tool is named from it only while it is \
          served",

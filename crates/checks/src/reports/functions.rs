@@ -1,9 +1,9 @@
-//! A function a write left built with no requirement behind it: the reading behind the member
-//! `built_with_no_requirement` of a write's `increment`, which `tools` asks after a write's commit (interface 6,
-//! section 3; interface 10, section 11; detailed design 7, "A function built with no requirement behind it"). It is
-//! the eighth step of the increment "increments have teeth" (2026-12-17): a function marked built with no
-//! requirement behind it is named in the reply to the write, the gap that lists it keeps listing it, and the write
-//! is never refused.
+//! Two readings of the functions a write changed something of. The first is a function a write left built with no
+//! requirement behind it: the reading behind the member `built_with_no_requirement` of a write's `increment`, which
+//! `tools` asks after a write's commit (interface 6, section 3; interface 10, section 11; detailed design 7, "A
+//! function built with no requirement behind it"). It is the eighth step of the increment "increments have teeth"
+//! (2026-12-17): a function marked built with no requirement behind it is named in the reply to the write, the gap
+//! that lists it keeps listing it, and the write is never refused.
 //!
 //! It is no report and no check: it runs no check and writes nothing. reflow2 0.105.0 has the gap check and not
 //! this reading.
@@ -24,6 +24,11 @@
 //!
 //! Nothing is scanned (interface 7, rule 10): each read is of one record by its id, of the links at one record, or
 //! one ask of the index, so what is read grows with what the write named and never with the size of the design.
+//!
+//! The second is a function a write made, or took the last part from, that no module delivers: the reading behind
+//! the field `with_no_module` of a write's reply, step 7 of the increment "a change leaves something owed"
+//! (2026-12-18), [`with_no_module`]. It reads as the gap check `unallocated_capabilities` reads, with that check's
+//! own functions, so the field names a function exactly when `detect_gaps` lists it open.
 
 use std::collections::BTreeSet;
 
@@ -34,6 +39,9 @@ use views::Withdrawn;
 use crate::ChecksError;
 use crate::finding::{acknowledgement_id, is_an_acknowledgement};
 use crate::gaps::common::{into, out_of, subject_of, text, under_open_deferral};
+use crate::gaps::unallocated_capabilities::{
+    PARTS, PROVIDED_BY, finding_for as unallocated_finding_for, holds_a_part, provided_by_no_part,
+};
 use crate::gaps::unmotivated_capabilities::{finding_for, satisfies_nothing};
 use crate::reports::increment::name_as_shown;
 use crate::run::acknowledgement;
@@ -175,6 +183,98 @@ fn looked_at(view: &dyn Reader, changes: &[Change]) -> Result<BTreeSet<String>, 
         }
     }
     Ok(ids)
+}
+
+/// The functions a write made, or took the last part from, that no part provides, in order of id; none when there
+/// are none. `changes` is the entries of the write's list of changes, and `view` reads the design after the commit.
+/// It is the reading behind the field `with_no_module` of a write's reply (interface 6, section 3; interface 10,
+/// section 11, "Every write: the reply field `with_no_module`"; detailed design 7, "A function no module
+/// delivers").
+///
+/// A function is answered when the gap check `unallocated_capabilities` would list it on the design after the
+/// commit, read with the check's own functions: no part provides it ([`provided_by_no_part`]), no accepted decision
+/// has withdrawn it, its finding is not acknowledged, and the design holds a component or a flow
+/// ([`holds_a_part`], the check's own condition for asking at all). An open deferral does not set it aside, as it
+/// does not in the check.
+///
+/// Which functions are looked at comes from the entries alone: a Capability made, and the `from` end of an
+/// ALLOCATED_TO or PART_OF_FLOW link deleted. A function the write made is read from the entries too: it holds only
+/// the links this write drew, since a link is drawn only between records that are there and a record's links go
+/// with it, so a part provides it only when an entry draws such a link from it, and it can be withdrawn only when an
+/// entry draws an OBSOLETES link to it. Nothing is read for it but its acknowledgement, one record by its id. A
+/// function that lost a link is read: whether it is still a function, at most two narrow asks of its links, and
+/// what withdraws it. Whether the design holds a part is asked once, after the first function found, and not at
+/// all when the write made a component or a flow. So what is read grows with what the write named and never with
+/// the size of the design (interface 7, rule 10).
+pub fn with_no_module(view: &dyn Reader, changes: &[Change]) -> Result<Vec<String>, ChecksError> {
+    let mut made = BTreeSet::new();
+    let mut lost = BTreeSet::new();
+    let mut provided = BTreeSet::new();
+    let mut withdrawing = BTreeSet::new();
+    let mut part_made = false;
+    for change in changes {
+        match change {
+            Change::RecordCreated { record_type, id } => {
+                if record_type == names::record::CAPABILITY {
+                    made.insert(id.as_str());
+                } else if PARTS.contains(&record_type.as_str()) {
+                    part_made = true;
+                }
+            }
+            Change::LinkCreated {
+                link_type, from, ..
+            } if PROVIDED_BY.contains(&link_type.as_str()) => {
+                provided.insert(from.as_str());
+            }
+            Change::LinkCreated { link_type, to, .. } if link_type == names::link::OBSOLETES => {
+                withdrawing.insert(to.as_str());
+            }
+            Change::LinkDeleted {
+                link_type, from, ..
+            } if PROVIDED_BY.contains(&link_type.as_str()) => {
+                lost.insert(from.as_str());
+            }
+            _ => {}
+        }
+    }
+    let mut withdrawn: Option<Withdrawn> = None;
+    let mut asks = part_made.then_some(true);
+    let mut functions = Vec::new();
+    for id in made.union(&lost).copied().collect::<BTreeSet<&str>>() {
+        let read_whole = if made.contains(id) {
+            if provided.contains(id) {
+                continue;
+            }
+            withdrawing.contains(id)
+        } else {
+            if view.record(names::record::CAPABILITY, id)?.is_none()
+                || !provided_by_no_part(view, id)?
+            {
+                continue;
+            }
+            true
+        };
+        if read_whole {
+            // What withdraws a record is `kinds`' definition, asked for once, and only by a write that needs it.
+            let definition = withdrawn
+                .get_or_insert_with(|| kinds::common::definitions::view_definitions().withdrawn);
+            if definition.is_withdrawn_in(view, id)? {
+                continue;
+            }
+        }
+        if acknowledgement(view, &unallocated_finding_for(id))?.is_some() {
+            continue;
+        }
+        let asked = match asks {
+            Some(asked) => asked,
+            None => *asks.insert(holds_a_part(view)?),
+        };
+        if !asked {
+            return Ok(Vec::new());
+        }
+        functions.push(id.to_string());
+    }
+    Ok(functions)
 }
 
 /// Whether the decision `decision_id` is the one that acknowledges the finding of the function `function_id`. It
