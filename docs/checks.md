@@ -114,8 +114,8 @@ Interfaces 1, 6 and 7 are proposals the owner has not agreed in any part. Interf
 
 ## 5. The speed limits
 
-Decided by the owner on 2026-12-02. Each is on a design the size of reflow2's own (about 9,500 records), on
-flo2.io's present box, with the design already open, except the last.
+Decided by the owner on 2026-12-02, but for `loop_status`'s, below. Each is on a design the size of reflow2's own
+(about 9,500 records), on flo2.io's present box, with the design already open, except the last.
 
 | What | Limit |
 |---|---|
@@ -125,10 +125,14 @@ flo2.io's present box, with the design already open, except the last.
 | `replace_text` | 1 second |
 | `detect_gaps` | 5 seconds |
 | `propagate_from` | 5 seconds |
+| `loop_status` | 5 seconds |
 | Opening the design | 1 second |
 
 flo2's nightly timing run is the judge. The seventeen tools that joined the starting set have no limit of their own
-yet.
+yet. `loop_status` was given its limit on 2026-12-18, as `detect_gaps` has, with step 6 of the increment "a change
+leaves something owed", when its reading came to say whether a carrier back from the build is overdue
+([interface 10](interfaces/10-the-tools-as-a-client-sees-them.md), section 11); it is held in
+`crates/host/tests/tool_timing.rs` beside the six.
 
 ### Measured on flo2.io's box on 2026-12-15
 

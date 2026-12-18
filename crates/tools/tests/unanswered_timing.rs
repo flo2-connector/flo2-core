@@ -36,6 +36,11 @@
 //! ```text
 //! cargo test -p tools --release --features rocksdb --test unanswered_timing -- --ignored --nocapture three_replies
 //! ```
+//!
+//! The third test times `loop_status` against its limit of 5 seconds (2026-12-18, with step 6 of the increment),
+//! as imported, twice as a first ask with neither carrier back from the build ever run, so its reading counts every
+//! change record the design holds; then once each carrier has run a complete, recording sweep, twice more. It is run
+//! alone the same way, with `carriers`.
 
 use std::time::{Duration, Instant};
 
@@ -521,4 +526,88 @@ fn the_three_replies_and_a_write_are_timed_with_what_stands_unanswered() {
         worst_write <= REPLACE_TEXT_LIMIT,
         "replace_text took {worst_write:.3} s"
     );
+}
+
+/// `loop_status`' limit, in seconds (docs/checks.md, section 5; 2026-12-18).
+const LOOP_STATUS_LIMIT: f64 = 5.0;
+
+#[test]
+#[ignore = "a timing, run by hand on a release build: see this file's note"]
+fn loop_status_is_timed_with_the_carriers_never_run_and_after_both_ran() {
+    let on = if cfg!(feature = "rocksdb") {
+        "on disk"
+    } else {
+        "in memory"
+    };
+    let root = std::env::temp_dir().join(format!("flo2-core-carriers-{}", std::process::id()));
+    let (doc, count, links) = document(State::AsImported);
+    let file = doc
+        .nodes
+        .iter()
+        .find(|n| n.node_type == "Artifact")
+        .map(|n| n.node_id.clone())
+        .expect("a registered file");
+    let folder = root.join("as-imported");
+    std::fs::create_dir_all(&folder).expect("a folder");
+    let open = imported(&doc, &folder);
+    let changes = open
+        .design()
+        .view()
+        .count_records(Some("ChangeEvent"))
+        .expect("the count");
+    println!("TIME as imported: {count} records, {links} links, {changes} change records, {on}");
+    let view = open.design().view();
+    views::Kept::is_withdrawn(&open.views().of(&view), "no such record").expect("the set");
+    let mut worst: f64 = 0.0;
+    let mut time = |label: &str, n: usize| {
+        for run in 0..2 {
+            next_commit(&open, n + run);
+            let started = Instant::now();
+            let called = replay::call(&open, "loop_status", &json!({}));
+            let seconds = started.elapsed().as_secs_f64();
+            worst = worst.max(seconds);
+            let reply = called.answer.unwrap_or_else(|refusal| {
+                panic!("loop_status refused ({} characters)", refusal.len())
+            });
+            println!(
+                "TIME   loop_status, {label}, run {}   {seconds:>9.3} s   limit {LOOP_STATUS_LIMIT} s   ({} bytes; \
+                 carriers_overdue {})",
+                run + 1,
+                reply.to_string().len(),
+                if reply.get("carriers_overdue").is_some() {
+                    "present"
+                } else {
+                    "absent"
+                }
+            );
+        }
+    };
+    time("neither carrier ran", 0);
+    for (tool, args) in [
+        (
+            "reconcile_verification",
+            json!({"record_events": true, "exhaustive": true}),
+        ),
+        (
+            "reconcile_artifacts",
+            json!({"observed": [{"artifact_id": file, "present": true}],
+                   "record_events": true, "exhaustive": true}),
+        ),
+    ] {
+        let called = replay::call(&open, tool, &args);
+        assert!(called.answer.is_ok(), "{tool} answered");
+        println!(
+            "TIME   {tool} as a complete, recording sweep: committed {}, {} changes",
+            called.committed, called.changes
+        );
+    }
+    time("both ran", 10);
+    open.take_apart()
+        .expect("taken apart")
+        .close()
+        .expect("closed");
+    if root.exists() {
+        std::fs::remove_dir_all(&root).expect("the folders removed");
+    }
+    assert!(worst <= LOOP_STATUS_LIMIT, "loop_status took {worst:.3} s");
 }

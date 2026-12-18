@@ -18,6 +18,7 @@ use crate::checks::{self, text_of};
 use crate::layout::{CODE_LEN, Kind, META_KEY, Space};
 use crate::open::{Shared, WriterGuard, lock};
 use crate::rules::{Fields, LinkPut, Point, PointKind, RecordPut, Written, passed_up};
+use crate::runs::RunMark;
 use crate::stamps::{self, ImportedTimes, Stamps};
 use crate::view::{
     ById, Ctx, Overlaid, Overlay, ReadCounter, Reader, Reading, Source, StopSignal, Stream, View,
@@ -175,6 +176,8 @@ pub struct Batch {
     /// The newest words or answer time this batch wrote or an import brought, when it wrote or brought one. With
     /// the commit it becomes the design's, in `meta`, when it is later than the one held there.
     newest_time: Option<String>,
+    /// The names of the runs this batch was told ran ([`Batch::mark_ran`]), in the order told, each once.
+    ran: Vec<String>,
     counter: Option<ReadCounter>,
     stop: Option<StopSignal>,
     _guard: WriterGuard,
@@ -226,6 +229,7 @@ impl Batch {
             report: ImportReport::default(),
             after_depth: 0,
             newest_time: None,
+            ran: Vec::new(),
             counter: None,
             stop: None,
             _guard: guard,
@@ -1338,6 +1342,19 @@ impl Batch {
         Ok(())
     }
 
+    // ---- a run marked ---------------------------------------------------------------------------------------
+
+    /// Say that the run of this name ran in this batch (2026-12-18; interface 3, section 3 and rule 14). The commit
+    /// writes, in `meta`, the commit's number beside the name and the count of records of each type made as it
+    /// stands after the commit, in place of the run's last mark. A batch told this commits even when it writes
+    /// nothing else, so a run that found nothing to record is marked too: its commit's list of changes is empty.
+    /// Going back to a mark of the batch does not take it back; a batch discarded writes nothing.
+    pub fn mark_ran(&mut self, name: &str) {
+        if !self.ran.iter().any(|n| n == name) {
+            self.ran.push(name.to_string());
+        }
+    }
+
     // ---- commit and discard ---------------------------------------------------------------------------------
 
     /// Nothing is written; the writer lock is let go. Letting the batch go does the same.
@@ -1356,6 +1373,8 @@ impl Batch {
             name,
             id,
             newest_time,
+            import,
+            ran,
             _guard: guard,
             ..
         } = self;
@@ -1388,7 +1407,7 @@ impl Batch {
         let mut meta = lock(&shared.meta).clone();
         let renamed = name.filter(|n| *n != meta.name);
         let re_id = id.filter(|i| *i != meta.id);
-        if sent.is_empty() && renamed.is_none() && re_id.is_none() {
+        if sent.is_empty() && renamed.is_none() && re_id.is_none() && ran.is_empty() {
             return Ok(Receipt {
                 commit: before,
                 committed: false,
@@ -1438,6 +1457,27 @@ impl Batch {
                 .is_none_or(|held| held < newest.as_str())
         {
             meta.newest_time = Some(newest);
+            meta_changed = true;
+        }
+        // The records each type's commits made, from this commit's list, and the runs: an import's commit clears
+        // every mark, since what was run on the design was not run on what it brought; then each run this batch
+        // was told of is marked at this commit, with the count as it stands after it.
+        for change in &list.entries {
+            if let Change::RecordCreated { record_type, .. } = change {
+                *meta.made.entry(record_type.clone()).or_insert(0) += 1;
+                meta_changed = true;
+            }
+        }
+        if import.is_some() && !meta.runs.is_empty() {
+            meta.runs.clear();
+            meta_changed = true;
+        }
+        for name in ran {
+            let mark = RunMark {
+                commit: after.get(),
+                made: meta.made.clone(),
+            };
+            meta.runs.insert(name, mark);
             meta_changed = true;
         }
         for (follower, through) in lock(&shared.confirmed).iter() {

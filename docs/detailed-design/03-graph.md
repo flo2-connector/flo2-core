@@ -37,6 +37,7 @@ One crate, `graph`, with one optional part, built for tests only: the stand-in r
 | `batch.rs` | a write batch: the writes made so far, marks, reading through the batch, commit and discard |
 | `rules.rs` | where a kind's rules are registered, and the points at which they run (interface 4) |
 | `checks.rs` | the checks every ordinary write passes that belong to no kind: the schema check, a record-naming property, a link's ends, a link to itself, a paired link (section 3) |
+| `runs.rs` | the runs marked in `meta` and the count of records each type's commits made, as a view reads them (added 2026-12-18; interface 3, rule 14) |
 | `stamps.rs` | the times written on a record, and which kind of batch wrote them (choice G2); since 2026-12-17 the two newer times too, and the one function that gives a time later than every one before it |
 | `changes.rs` | building the list of changes, keeping it, and telling the consumers (interface 5) |
 | `clean.rs` | the cleaning of hidden instructions out of incoming text, offered with the batch |
@@ -99,7 +100,7 @@ for the whole program until 2026-12-15.
 
 | Key space | Key | Value | Read |
 |---|---|---|---|
-| `meta` | a fixed name | the design's id and name; the schema version that last wrote it; each follow-behind consumer's confirmed commit number; the newest words or answer time any record was given (since 2026-12-17; absent in a design stored before, and read as none) | by whole key |
+| `meta` | a fixed name | the design's id and name; the schema version that last wrote it; each follow-behind consumer's confirmed commit number; the newest words or answer time any record was given (since 2026-12-17; absent in a design stored before, and read as none); how many records of each type the commits made, and the last run of each name marked (since 2026-12-18, interface 3, rule 14; absent in a design stored before, and read as none) | by whole key |
 | `records` | type code, id | the record's stamps and its properties (choice G2) | by fixed-length prefix (one type), and by whole key |
 | `id_types` | id hash, id, type code | nothing | by fixed-length prefix |
 | `links` | link type code, from id, a zero byte, to id | the link's properties | by fixed-length prefix (one link type), and by whole key |
@@ -353,7 +354,8 @@ nothing unanswered behind it ([detailed design 7](07-checks.md)); `graph` only s
 
 ### Commit
 
-1. If the batch wrote nothing, nothing is committed; the receipt carries the current commit number.
+1. If the batch wrote nothing, nothing is committed; the receipt carries the current commit number. A batch told
+   that a run ran is not one that wrote nothing: it commits, with an empty list (added 2026-12-18).
 2. The list of changes is built from the batch's writes (interface 5, section 2): one entry per record or link,
    unchanged writes left out, a record created and deleted in the batch left out, a deleted record's links listed
    before it.
@@ -362,7 +364,10 @@ nothing unanswered behind it ([detailed design 7](07-checks.md)); `graph` only s
    new design its identity in `meta`. `store` commits it and answers the commit number. (Added on 2026-12-05,
    with [detailed design 11](11-tools.md), choice L6: a batch may also set the design's name, which this step
    writes into `meta` beside the id. Added on 2026-12-17: the newest words or answer time the batch gave, when it
-   is later than the one `meta` holds.)
+   is later than the one `meta` holds. Added on 2026-12-18: the records the list says were made, added to `meta`'s
+   count for their type; for an import batch, every run's mark cleared; and for each run the batch was told ran,
+   this commit's number and the count after it, in place of its last mark. The count is read from the list built
+   in step 2, so it reads nothing at the store, and `meta` is written once.)
 4. Each in-step consumer (`views`) that has a state is called with the list, the view before, the view after and
    its state; it answers its new state (interface 5, section 4). A consumer that fails has its state dropped and
    the failure is reported; the commit stands (interface 5, rule 2).
@@ -490,6 +495,10 @@ store, and the ones that count reads at the store run against RocksDB as well. I
   design's `meta` and one record as a program before that day wrote them, opens it, and reads the record with
   neither time and its properties whole; a status-only write then leaves it without a words time and `meta`
   without a newest time, and a change of its words gives both;
+- the runs marked (2026-12-18, the tests of `runs.rs`): a batch told a run ran and writing nothing else commits
+  with an empty list and is marked at its commit, and a discarded one marks nothing; what was made since a run is
+  counted from each commit's list, a record made and deleted in one batch not counted, and a view held from the
+  run's commit reads none made since; an import's commit clears every mark;
 - an imported link reads at the store one key for each end's type and no end record when no rule asks for them,
   and a batch on a new design reads at most one key of each key space at the store; a view learns once which key
   spaces hold nothing (the cause of the import found slower than reflow2's on 2026-12-06);

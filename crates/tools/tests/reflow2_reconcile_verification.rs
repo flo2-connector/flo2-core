@@ -91,6 +91,7 @@ fn a_look_that_answers_nothing_commits_nothing_and_a_recording_pass_made_twice_w
         ),
     );
     assert!(looked.answer.is_ok());
+    // A look marks nothing either (2026-12-18).
     assert!(
         !looked.committed,
         "no earlier drift event to answer: looking wrote nothing"
@@ -274,6 +275,7 @@ fn a_run_of_nothing_is_answered_without_a_read_of_the_design() {
         let called = call(&open, TOOL, &args);
         assert_eq!(called.answer.unwrap()["agreements"], 0);
         assert_eq!(called.reads, 0);
+        // Not asked to record a complete run, it marks nothing either (2026-12-18).
         assert!(!called.committed);
     }
     let one = call(

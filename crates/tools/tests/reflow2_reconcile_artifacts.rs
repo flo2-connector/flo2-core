@@ -90,6 +90,7 @@ fn looking_commits_nothing_and_a_recording_pass_made_twice_writes_nothing_the_se
         ),
     );
     assert!(looked.answer.is_ok());
+    // A look is not a run that carries the build back, so it marks nothing either (2026-12-18).
     assert!(!looked.committed, "looking is not writing");
 
     let recording = args_of(
@@ -101,9 +102,11 @@ fn looking_commits_nothing_and_a_recording_pass_made_twice_writes_nothing_the_se
     assert!(first.committed, "13 drift events and 10 marks are written");
     let second = call(&open, "reconcile_artifacts", &recording);
     assert_eq!(first.answer, second.answer, "the same reply");
-    assert!(
-        !second.committed,
-        "the second pass finds every event there and every file marked with that time: its commit is empty"
+    assert_eq!(
+        (second.committed, second.changes),
+        (true, 0),
+        "the second pass finds every event there and every file marked with that time: its list is empty, and, as a \
+         complete recording sweep, it commits only its mark (2026-12-18)"
     );
 }
 
@@ -123,6 +126,7 @@ fn what_reflow2_recorded_before_an_export_is_not_written_again() {
     let reply = again.answer.unwrap();
     assert_eq!(reply["recorded_events"].as_array().unwrap().len(), 13);
     assert_eq!(reply["confirmed"].as_array().unwrap().len(), 10);
+    // A recording sweep that is not complete marks nothing (2026-12-18).
     assert!(!again.committed, "nothing reflow2 wrote is written again");
 }
 

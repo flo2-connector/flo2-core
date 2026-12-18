@@ -128,11 +128,12 @@ Build 5 step 10 (2026-12-15) builds the comparison of the registered files and s
   for what the kinds say.
 - **`kinds`**, the artifact unit's `drift.rs`: `record_drift_event` writes an event once and draws its link;
   `mark_confirmed` changes a file's `last_confirmed_at` and nothing else. A drift event already there is left as it
-  is, resolved or not, and a file already marked with that time is not written again, so a recording pass made
-  twice commits nothing the second time. (A file marked confirmed is not marked as having answered, and a check
-  stamped as compared with a run that passed or failed it is: interface 13, section 2, "Marked as having
-  answered", added 2026-12-17.) The two checksum functions and reflow2's words for a server that holds
-  no folder are made public for the handler.
+  is, resolved or not, and a file already marked with that time is not written again, so a recording pass made twice
+  writes nothing of the design the second time (since 2026-12-18 a complete second pass commits only the run's mark,
+  with an empty list, and one that is not complete commits nothing: detailed design 11, "Whether a carrier is
+  overdue"). (A file marked confirmed is not marked as having answered, and a check stamped as compared with a run
+  that passed or failed it is: interface 13, section 2, "Marked as having answered", added 2026-12-17.) The two
+  checksum functions and reflow2's words for a server that holds no folder are made public for the handler.
 - **`tools`**, `on_reconcile.rs`: the handler refuses no observation before any read, makes "what the kinds say"
   from the decision kind and the artifact unit, hands in the two type names, and has `kinds` write each item. The
   comparison reads through the batch the call path opened, which holds no write yet: it reads the commit the batch

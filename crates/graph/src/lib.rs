@@ -44,6 +44,7 @@ mod hash;
 mod layout;
 mod open;
 mod rules;
+mod runs;
 mod stamps;
 /// A stand-in for a read view, for the tests of a module that reads through [`Reader`]. Built only with the
 /// `stand-in` feature.
@@ -66,6 +67,7 @@ pub use hash::content_hash;
 pub use layout::key_spaces;
 pub use open::{Design, Identity};
 pub use rules::{Fields, LinkPut, RecordPut, Rule, RuleSet, Scope, Written};
+pub use runs::Runs;
 pub use stamps::{
     Clock, ImportedTimes, STAMP_ANSWERED, STAMP_CHANGED, STAMP_CREATED, STAMP_NAMES, STAMP_WORDS,
     StampOrigin, Stamps, format_stamp_time,

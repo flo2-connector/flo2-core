@@ -44,7 +44,7 @@ handler file uses one module below it.
 | `on_graph.rs` | the 10 handlers whose work is `graph`'s | `tools/query.rs`, `capture.rs`, `skills_tools.rs` |
 | `on_kinds/` | the 37 handlers whose work is `kinds`' (33 until 2026-12-14), one file per unit of `kinds` (13, and two more with a part and an interface) | `tools/capture.rs`, `built.rs`, `assure.rs`, `ask.rs`, `temporal_tools.rs`, `operate_tools.rs`, `claims_tools.rs`, `exchange.rs` |
 | `on_checks.rs` | the 13 handlers of `checks` (since 2026-12-14: `reconcile_artifacts` left, `choices_in_doubt` and `repair_report` joined) | `tools/coherence.rs`, `ask.rs`, `assure.rs`, `built.rs` |
-| `on_reconcile.rs` | the 3 handlers of `reconcile` (added 2026-12-14, [detailed design 14](14-reconcile.md)): each makes "what the kinds say", asks for the comparison, and has `kinds` write what is to be recorded | `tools/built.rs`, `assure.rs` |
+| `on_reconcile.rs` | the 3 handlers of `reconcile` (added 2026-12-14, [detailed design 14](14-reconcile.md)): each makes "what the kinds say", asks for the comparison, and has `kinds` write what is to be recorded; since 2026-12-18 the two that write mark each run they answer, for the loop's reading (`carriers.rs`) | `tools/built.rs`, `assure.rs` |
 | `on_hub.rs` | the 4 handlers of `hub` | `tools/built.rs`, `capture.rs` |
 | `on_exchange.rs` | `import_graph` and `export_graph`, with the file side of both on a person's own machine (choice X3). The only file in `tools` that touches a file | `tools/exchange.rs` |
 | `on_the_rest.rs` | `search_design`, `describe_schema`, `get_skill`, `get_instructions` | `tools/query.rs`, `skills_tools.rs`; `describe_tool.rs` |
@@ -53,6 +53,7 @@ handler file uses one module below it.
 | `assemble.rs` | putting a design together, and taking it apart | `registry_http.rs` `open_design`; reflow2-core `graph.rs` |
 | `increment.rs` | what a write's reply says about the increment: the one function `callpath`'s stage 12 asks, the shape of the field `increment` and every sentence in it, and what a session holds for one design (section 3, "An addition on every write"). It is not a handler. Designed on 2026-12-16, built with the third step of the increment "increments have teeth" | nothing: reflow2 0.105.0 has none of it |
 | `left_unanswered.rs` | what a write left unanswered: the one function `callpath`'s stage 12 asks for the field `left_unanswered`, the field's shape and every sentence in it, and the allowance its reading holds to, `ALLOWANCE` (section 3, "An addition on every write", "A second field on every write"). It is not a handler. Built on 2026-12-17 with step 3 of the increment "a change leaves something owed" | nothing: reflow2 0.105.0 has none of it |
+| `carriers.rs` | whether a carrier back from the build is overdue: the names the two that write mark their runs under, the limit of 10 change records (`CHANGES_BEFORE_OVERDUE`), the field `carriers_overdue` of `loop_status`, its shape and its two sentences, each once. Built on 2026-12-18 with step 6 of the increment "a change leaves something owed" | none: reflow2 0.105.0 keeps no mark of a run |
 | `unanswered.rs` | what stands unanswered in the whole design, as three replies say it: the field `unanswered` of `detect_gaps` and `loop_status`, the field `unanswered_left_out` of `export_graph`, their shapes, their cut and every sentence in them, each once | none: reflow2 0.105.0 has no such reading |
 | `functions.rs` | what a write's reply says of a function: the member `built_with_no_requirement` of the field `increment`, its one line, and the one function `increment.rs` asks for it after a write (section 3, "An addition on every write"). It is not a handler. Designed on 2026-12-17 and built with the eighth step of the increment "increments have teeth" | nothing: reflow2 0.105.0 has none of it |
 
@@ -781,6 +782,47 @@ with them; a link drawn behind a source whose words did not change, absent from 
 the gap list; the cut to a quarter of `budget_chars`; a scoped list; and a loop reading out of time. The unit test
 of `unanswered.rs` holds its four sentences to interface 10's words.
 
+### Whether a carrier is overdue
+
+Designed and built on 2026-12-18, with step 6 of the increment "a change leaves something owed"
+([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11, "`loop_status`: the reply field
+`carriers_overdue`"). One reply field, a row of `added.json` and named in the row of `loop_status` in the table "The
+additions", made in one file of `tools`, `carriers.rs`.
+
+**The mark is `graph`'s, the names are `tools`'.** `reconcile_artifacts` and `reconcile_verification` each tell
+their batch, once the comparison's records are written and before the reply is made, that the run of the tool's
+own name ran (`graph::Batch::mark_ran`; [interface 3](../interfaces/03-read-view-and-write-batch.md), rule 14),
+but only for a complete, recording run, `record_events` and `exhaustive` both true (settled in the step's review on
+2026-12-18): a look writes nothing of the design and a partial sweep covers only what it was handed, so neither
+carried the build's state back, and neither marks. The commit writes the mark in `meta`, with the count of records
+each type's commits have made, which `graph` keeps from every commit's list of changes; a complete recording run
+that wrote nothing else commits for its mark, with an empty list. A refused run returns before it, and its batch
+is let go of. `graph` names neither the runs nor the type counted: the names
+are the tools', and the type counted, `ChangeEvent`, is named by `carriers.rs`.
+
+**The reading.** `loop_status` reads `graph::View::runs` from its view, one stored item, and for each of the two
+the change records made since the commit it ran at; for one that never ran here, one count of the change records
+the design holds (`count_records`), made once for both. Past 10 a carrier is overdue. The field is put on last,
+after `unanswered`, outside `budget_chars`, and is absent when neither is overdue. Its two sentences are constants
+of `carriers.rs`, held to interface 10's words by its unit test.
+
+**Choices.** (1) A field of its own, not a member of step 4's `unanswered`: what it says is not about a source, and
+a member there would make `unanswered` present on a design where nothing stands unanswered. (2) A carrier that
+never ran is overdue only once more than 10 change records are held in all, so a new design is not told to run a
+comparison before anything has changed. (3) The count is of change records made, from the commits' lists, and not
+of those held: one deleted since still counts, and none is read to count it. (4) An import clears the marks, since
+the files and checks of what it brought were not compared here; the marks are not in the export file, so an export
+neither carries nor brings them. (5) The mark is written by the commit, after the run's own records, so the change
+records a run records itself are not counted against it.
+
+Its tests: `crates/tools/tests/carriers_overdue.rs`, six tests through the served tools, on a design in a store on
+disk when built with the `rocksdb` feature: the worked example of interface 10 read out of the document, field for
+field; a carrier that never ran, overdue at 11 change records held and not at 10; each carrier marking a complete,
+recording run, an empty one included, and a look, a partial sweep and a refused run not; overdue past 10 change
+records made since a run and not at 10, a run clearing only its own row; `clean` as reflow2's reading gives it while
+the field says the design does not read clean; and an import clearing the marks. The unit test of `carriers.rs`
+holds its two sentences and its limit to interface 10's words, and the tests of `graph`'s `runs.rs` the marks.
+
 ### Checking a call's arguments
 
 reflow2's check, kept: a walker over the arguments as sent, against the tool's arguments in the form they are
@@ -970,6 +1012,9 @@ store. Its own tests:
 - the fields `unanswered` of `detect_gaps` and `loop_status` and `unanswered_left_out` of `export_graph`, against
   interface 10's worked example, with their cut, their scope and their answers in words (2026-12-18;
   `crates/tools/tests/what_stands_unanswered.rs`; section 3);
+- the field `carriers_overdue` of `loop_status`, against interface 10's worked example, with the marks of the two
+  carriers by a complete recording run, an empty one included, and by no other, the limit, a carrier never run and
+  an import (2026-12-18; `crates/tools/tests/carriers_overdue.rs`; section 3);
 - each settling tool's declaration (refused, or recorded with a note) is what its unit of `kinds` does;
 - a write whose end-of-batch hint was already offered to the seat words its `loop_hint` as reflow2 does (L3);
 - on a design exported from reflow2, `get_skill` and `describe_schema` give reflow2's lessons in reflow2's order,

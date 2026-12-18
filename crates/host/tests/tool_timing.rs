@@ -66,18 +66,21 @@ const EVERYDAY_SIZE: usize = 9_500;
 /// The limit on opening the design, in seconds.
 const OPENING: f64 = 1.0;
 
-/// The six tool limits, in seconds (docs/checks.md, section 5).
-const LIMITS: [(&str, f64); 6] = [
+/// The tool limits, in seconds (docs/checks.md, section 5): the owner's six of 2026-12-02, and `loop_status`'s of
+/// 2026-12-18, as `detect_gaps` has (increment "a change leaves something owed", step 6). Each call of a limited
+/// tool in the plan is held to it, `loop_status` asked first and asked again alike.
+const LIMITS: [(&str, f64); 7] = [
     ("get_node", 1.0),
     ("search_design", 1.0),
     ("add_change_event", 1.0),
     ("replace_text", 1.0),
     ("detect_gaps", 5.0),
     ("propagate_from", 5.0),
+    ("loop_status", 5.0),
 ];
 
 /// The other reports that read a whole design and take no argument, timed so that a limit can be set for each:
-/// they have none yet.
+/// they have none yet, but `loop_status`, which has one since 2026-12-18 and is timed here in the same place.
 const REPORTS: [&str; 8] = [
     "loop_status",
     "what_next",
