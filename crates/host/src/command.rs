@@ -2,7 +2,8 @@
 //!
 //! Flags keep reflow2 0.105.0's names. Each build adds the flags its way of running reads, and no
 //! flag is accepted before the way that reads it exists: build 1 serves one design on a person's own
-//! machine, and runs one tool from the shell; build 2 imports a design from the shell.
+//! machine, and runs one tool from the shell; build 2 imports a design from the shell; build 6 adds `--hold`, which
+//! only the program itself passes, when it starts the holder (choice R7).
 
 use std::path::PathBuf;
 
@@ -41,12 +42,24 @@ pub struct Command {
     /// was written that the document did not state.
     #[arg(long = "accept-newer", requires = "import")]
     pub accept_newer: bool,
+
+    /// Hold the design at `--graph-path` for every session of this account on this machine. The program starts
+    /// it itself; a person never needs to.
+    #[arg(long, hide = true, requires = "graph_path")]
+    pub hold: bool,
 }
 
 impl Command {
     /// reflow2's refusal of flags that ask one run for two things, or for opposite things; `None` when the
     /// command line asks for one.
     pub fn refused(&self) -> Option<String> {
+        if self.hold && (self.call.is_some() || self.import.is_some() || self.read_only) {
+            return Some(
+                "--hold is how the program starts the holder of a design, which serves each session as it was \
+                 started, and takes no --call, --import or --read-only. Nothing was opened and nothing was written."
+                    .to_string(),
+            );
+        }
         self.import.as_ref()?;
         if self.call.is_some() {
             return Some(
@@ -109,6 +122,30 @@ mod tests {
                 .is_none()
         );
         assert!(Command::try_parse_from(["flo2-core", "--accept-newer"]).is_err());
+    }
+
+    #[test]
+    fn the_holder_is_started_on_a_named_place_and_alone() {
+        assert!(Command::try_parse_from(["flo2-core", "--hold"]).is_err());
+        assert!(
+            Command::parse_from(["flo2-core", "--graph-path", "g", "--hold"])
+                .refused()
+                .is_none()
+        );
+        for other in [
+            &["--call", "get_node"][..],
+            &["--import", "a.json"],
+            &["--read-only"],
+        ] {
+            let mut line = vec!["flo2-core", "--graph-path", "g", "--hold"];
+            line.extend_from_slice(other);
+            assert!(
+                Command::parse_from(line)
+                    .refused()
+                    .unwrap()
+                    .starts_with("--hold is how the program starts the holder")
+            );
+        }
     }
 
     #[test]

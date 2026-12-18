@@ -5,8 +5,8 @@ is not agreed yet.** It is one of the interface documents that section 4 of the 
 for. It says what `host` tells `callpath` about the caller and the connection, once per connection and once per
 call.
 
-**Built:** `callpath` holds code, since build 1 of 8. More of this document comes in builds 6 and 7 of 8: the hints,
-and two sessions sharing one design on one machine (build 6); a session whose caller the gateway names (build 7).
+**Built:** `callpath` holds code, since build 1 of 8. More of this document comes in builds 6 and 7 of 8: the hints
+(build 6); a session whose caller the gateway names (build 7).
 
 It is built on [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for
 this document, and on interfaces [4 (a kind's rules)](04-a-kinds-rules.md), [7 (a tool)](07-a-tool.md),
@@ -52,7 +52,8 @@ flowchart TB
 | What that way allows | whether a tool may open a file by a path; whether a tool may reach out to another server; whether the design is served for reading only |
 | The protocol version agreed | as the client and the server settled it |
 | The client's name and version | as the client stated them; a statement, not a proof |
-| The running program's version | and whether a newer one has been installed since it started; for `loop_status` and `graph_report` (detailed design 7, choice C4). Added on 2026-12-05, with [detailed design 11](../detailed-design/11-tools.md) |
+| The running program's version | and whether a newer one has been installed since it started; for `loop_status` and `graph_report` (detailed design 7, choice C4). Added on 2026-12-05, with [detailed design 11](../detailed-design/11-tools.md). Through the holder, a session started by another program than the holder's is told what it is told when the program's file has been replaced: the program serving it is not the one installed (since 2026-12-18, [detailed design 13](../detailed-design/13-host.md), choice R7) |
+| The working folder | the folder a relative path a tool is sent is read against: the working folder of the program the caller started, when the holder serves the session; otherwise the serving program's own, as in reflow2. So a path names the same file either way. Every sentence still names the path as it was sent. Added on 2026-12-18, with the holder ([detailed design 13](../detailed-design/13-host.md), choice R7) |
 
 ### Said with every call
 
@@ -165,7 +166,11 @@ Decided on 2026-12-05, with [detailed design 13](../detailed-design/13-host.md):
 
 - **Two sessions on one design on a person's own machine share it through a holder** (choice R7). The holder
   listens on a local socket that only the person's account can open, and each connection to it is a session of
-  its own (rule 8).
+  its own (rule 8). Built on 2026-12-18, with build 6: every session goes through the holder, and a connection to
+  it has the facts the program would have had serving the design itself, the working folder among them
+  (section 2). A socket, log or folder of the holder's removed while it runs is made again, and the sessions on it
+  go on; a session started meanwhile joins the same holder ([detailed design 13](../detailed-design/13-host.md),
+  choice R7).
 - **A call's time** (choice R5): hosted, 300 seconds to start; on a person's own machine, none.
 
 Settled by the owner on 2026-12-16, for the third step of the increment "increments have teeth": a session may
@@ -211,10 +216,14 @@ For step 4.
   `current_increment` is a third thing apart: it names the increment the connection said, when it said one.
 - What one connection says with `working_on` is not seen by another connection on the same design; three writes
   outside the increments on one connection are asked there and not on the other; and a connection that closes
-  and opens again starts from the increment the design works out (section 7). Built on 2026-12-16 as far as the
-  program reaches today: it has no holder and no hub path yet, so two connections on one design are two memories
-  on one open design, and one connection on two designs is one memory on two open designs
-  (`crates/host/tests/the_current_increment.rs`).
+  and opens again starts from the increment the design works out (section 7). Built on 2026-12-16 with two
+  memories on one open design, and one memory on two open designs, for the program has no hub path yet
+  (`crates/host/tests/the_current_increment.rs`). Since 2026-12-18, with the holder of build 6, two sessions on one
+  design are two connections to it, and that is held too, over the program's input and output
+  (`crates/host/tests/the_holder.rs`). The hints, which come with build 6 with the skills, are to be held the same
+  way when they come.
+- A relative path a tool is sent names the same file through the holder as when the program the caller started
+  serves the design itself (section 2, the working folder; `crates/host/tests/the_holder.rs`).
 - A claim made on one connection is honoured on another that passes the same seat to the claim tools.
 - A cancelled call stops reading (read counter stops rising) and writes nothing.
 - No handler's source names the session (read from the crates' sources and held by the types).

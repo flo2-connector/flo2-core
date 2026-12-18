@@ -41,6 +41,10 @@ pub struct Connection {
     /// The call came through the shell's `--call` door, not a session: a refusal of an unknown argument
     /// then says the tool list cannot be stale (reflow2's two transports).
     pub through_shell: bool,
+    /// The folder a relative path a tool is sent is read against: the working folder of the program the session was
+    /// started as, when the holder serves it (detailed design 13, choice R7); `None` reads it against this program's
+    /// own, as reflow2 does. Either way a path names on disk what it names to the program the caller started.
+    pub working_folder: Option<std::path::PathBuf>,
 }
 
 /// How a fact about the caller was established (interface 9, rule 2).

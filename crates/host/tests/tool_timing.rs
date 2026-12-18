@@ -105,9 +105,12 @@ impl Session {
     /// Start the program on the design at `store`: the moment it is started, and the session.
     fn start(store: &Path) -> (Instant, Self) {
         let started = Instant::now();
+        // The session goes through the holder the program starts (detailed design 13, choice R7), so opening is
+        // timed through it; a short idle time keeps that holder from outliving the test by a minute.
         let mut child = Command::new(env!("CARGO_BIN_EXE_flo2-core"))
             .arg("--graph-path")
             .arg(store)
+            .env("FLO2_CORE_HOLDER_IDLE", "1")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())

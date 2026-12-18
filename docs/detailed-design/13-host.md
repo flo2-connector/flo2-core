@@ -9,9 +9,8 @@ fills in [interface 9 (a session)](../interfaces/09-a-session.md) for `callpath`
 whose detailed designs were agreed ([1](01-store.md) to [12](12-callpath.md)). Plugin packaging, which is not a
 crate, is written here too (section 3, the last part).
 
-**Built:** `host` holds code, since build 1 of 8. More of this document comes in builds 6, 7 and 8 of 8: the holder
-that lets two sessions share one design (build 6); running hosted, behind the gateway (build 7); the numbers set from
-the 100-at-once run (build 8).
+**Built:** `host` holds code, since build 1 of 8. More of this document comes in builds 7 and 8 of 8: running
+hosted, behind the gateway (build 7); the numbers set from the 100-at-once run (build 8).
 
 It is built on those documents; on the `host` and plugin packaging entries of the [module list](../modules.md); and
 on reflow2 0.105.0's source, read for this document:
@@ -54,8 +53,8 @@ One crate, `host`, which builds the one program, `flo2-core`.
 |---|---|---|
 | `main.rs` | reads the command line, picks the way of running, sets the memory limit once, starts the runtime | `main.rs` `run`; `runtime.rs` |
 | `command.rs` | the flags and settings (choice R8); a flag the chosen way does not read is refused before anything opens | `main.rs` `Cli`; `one_shot.rs`, the checks of a command line |
-| `local.rs` | a person's own machine: one design over the program's input and output, directly or through the holder (R7) | `main.rs`, the input-and-output way; `proxy.rs` |
-| `holder.rs` | the background holder of one design for every session on one machine (R7) | `shared.rs` |
+| `local.rs` | a person's own machine: the design held by one process, made or opened, each call run on it; a session served; and a session's input and output passed through the holder (R7) | `main.rs`, the input-and-output way; `proxy.rs` |
+| `holder.rs` | the background holder of one design for every session of one account on one machine: where it is met, who holds it, each connection a session, a call from the shell (R7) | `shared.rs` |
 | `shell.rs` | one tool, an import or an export from the shell, through `callpath` (R8); the exit codes | `main.rs` `--call`, `--import`, `--export` |
 | `making.rs` | a new store made: the id minted, the identity file written (R1, R2) | `identity.rs` (library), the minting and the file |
 | `folder.rs` | a design found in the folder by its identity file (R1) | `registry.rs` `discover` |
@@ -99,7 +98,7 @@ flowchart TB
 
 | Way | Started as | What it serves |
 |---|---|---|
-| A person's own machine | `flo2-core`; the place is `--graph-path`, by default `./.flo2/graph` (choice R9) | one design over the program's input and output. A second session on the same design goes through the holder (R7) |
+| A person's own machine | `flo2-core`; the place is `--graph-path`, by default `./.flo2/graph` (choice R9) | one design over the program's input and output, passed through the holder, so a second session on the same design shares it (R7) |
 | Hosted | `flo2-core --registry-root DIR --http ADDR`, with the gateway named | every design in one folder over HTTP, each at `/g/<id>/` |
 | The shell | `flo2-core --call TOOL --args …`, `--import FILE`, or `--export` | one call through `callpath`, printed; then the program ends |
 
@@ -202,8 +201,8 @@ A request that is being answered when the program is told to stop is finished be
 - **Closing a design ends no session**, since a session belongs to the connection. reflow2 ends every session on a
   design it closes, and flo2.io's gateway then makes a new one. Here its next call on the same session reopens the
   design.
-- **On a person's own machine**, there is one session for the program's input and output, and one for each
-  connection to the holder.
+- **On a person's own machine**, there is one session for each connection to the holder; a program passes its
+  input and output through one.
 
 ### What a session is filled in with (interface 9)
 
@@ -265,25 +264,115 @@ A view lasts no longer than its call, so the call's time bounds how long a view 
 
 ### Two sessions on one design, on a person's own machine (R7)
 
+Built on 2026-12-18, with build 6 of 8 (`crates/host/src/holder.rs`, `crates/host/src/local.rs`; held in
+`crates/host/tests/the_holder.rs`).
+
 - **The store lets one process open it** (RocksDB's lock).
-  - The first program to start on a design that has no holder starts one: `flo2-core --graph-path P --hold`,
-    detached.
-  - The holder opens the store, and listens on a local socket that only the person's account can open:
-    `<runtime folder>/flo2-core-<user>/<id>.sock`. The runtime folder is `XDG_RUNTIME_DIR`, or the temporary
-    folder. The `flo2-core-<user>` folder is made with owner-only rights. The socket is kept out of the design's
-    own folder because a socket's path is limited to about 104 characters.
+  - Every session goes through a holder. The first program to start on a design that has no holder starts one:
+    `flo2-core --graph-path P --hold`, detached: in a process group of its own, with no input or output, and the
+    root folder as its working folder, so it keeps no folder of the person's in use. P is the store's place,
+    absolute, with every link resolved.
+  - The holder listens on a local socket that only the person's account can open:
+    `<runtime folder>/flo2-core-<account number>/<place key>.sock`. The runtime folder is `XDG_RUNTIME_DIR`, or the
+    temporary folder. The `flo2-core-<account number>` folder is made with owner-only rights. The socket is kept out
+    of the design's own folder because a socket's path is limited to about 104 characters; one longer than 103
+    bytes is refused, naming the two settings that shorten it.
   - Every session's program connects and passes its input and output through. The holder serves each connection
-    as its own session.
-- **Two programs starting at once.** One gets the store's lock; the other waits up to 30 seconds for the socket,
-  as reflow2 waits for its shared server.
+    as its own session (interface 9, rule 8), with the facts the program would have had serving the design itself:
+    for reading only when the program was started so, and the program's working folder, against which a relative
+    path a tool is sent is read (interface 9, section 2).
+- **Two programs starting at once.** Each may start a holder. A holder takes a lock on its log for as long as it
+  runs: the one that gets it is the holder, and any other ends at once, with 0. Every program waits up to 30 seconds
+  for the socket, as reflow2 waits for its shared server.
 - **The holder stops 60 seconds after its last session leaves.** Opening scans nothing, so starting again is
   cheap. reflow2's shared server stays up for 2 hours.
 - **A shell call on a held design goes through the holder.** reflow2 copies the whole store into a temporary
   folder to read it, and refuses a write.
-- **The holder's log** goes beside its socket, as `<id>.log`.
+- **The holder's log** goes beside its socket, as `<place key>.log`.
 - **Why a socket and not a port.** reflow2's shared server listens on a loopback port, and treats whoever connects
   as the person (`caller.rs` 88-117, `main.rs` 3066). So any account on the machine that finds the port can write
   as them. Only the person's account can open the socket.
+
+**Decided while building it, on 2026-12-18.** Where this section was silent, or had to be read again, the holder
+was built as follows. None of it changes a tool's answer.
+
+- **Named by the place, not by the design's id.** The socket and the log are named by the place key: a hash of the
+  store's real path, as 16 hexadecimal characters (reflow2's hash, as `host` mints an id). This section first said
+  `<id>.sock`. A design on the default place has no id until its first write, and a folder copied whole holds the
+  same id as the one it was copied from: named by the id, a session in the copy would join the original's holder
+  and write into the original. reflow2 met the same with its record of a shared server, and checks the store's path
+  it records for the same reason (`shared.rs`, `is_for_this_graph`).
+- **The account by its number.** `<user>` is the account's number, as the system states it for a socket, not the
+  name in `USER`, which the account can set to anything.
+- **A folder that is not the account's alone is never used.** The folder must be a folder, not a link, belong to
+  the account, and give other accounts no rights. Otherwise the program ends saying why, and nothing is opened or
+  made. The socket and the log are given owner-only rights when they are made.
+- **Each side checks the other.** The holder refuses a connection whose account, as the system states it for the
+  socket, is another, and says so in its log. A program refuses a socket served by another account, and sends it
+  nothing.
+- **The lock on the log settles who holds the design**, not a check followed by a start, which two programs could
+  both pass. The system lets the lock go when the holder ends, however it ends, so a holder that died leaves
+  nothing that stops the next: the next removes the socket it left. reflow2 lets the store's lock settle it; here
+  the store is not held while no session is on it (the next point), so the log is locked instead.
+- **The holder keeps its files where they are met.** A cleaner of the temporary folder, or a person, may remove the
+  socket, the log or the whole folder while the holder runs. The holder holds a shared lock on its folder, which a
+  cleaner that honours such locks (systemd's) passes by. And every second, and before it waits for a connection,
+  it looks that its socket and its log are still the files it made, by their device and number on it. One removed
+  or replaced is made again at the same path, with owner-only rights; a folder removed is made again with the same
+  checks as at the start. Its log says what it made again. A program started meanwhile finds no socket and starts
+  a holder, as it does when none runs, and goes on knocking: that holder finds the log locked and ends, or, where
+  the log was removed too and it locks the new one first, finds the running holder of the same design among the
+  system's processes and ends, leaving the log to it. So the running holder serves the new session, on the same
+  design, within the 30 seconds a program waits, and the sessions on it go on as they were. A holder that finds
+  the new log locked on three looks in a row, by another holder that stays, leaves the design to that one: it takes
+  no new session, does not touch that one's socket, and ends when its own sessions have left.
+- **The store is held only while a session is on it.** The holder opens the store when a session joins, and lets
+  it go when the last one leaves, once no call holds it, and only then closes that session's connection. So a
+  program ends only once the store is free, as a program that opened the store itself did. flo2.io makes and copies
+  a design this way: it starts the program on a new folder's place, closes its input, and expects the engine that
+  serves designs to open the store next (read from flo2's `minter.ts` and `copies.ts`). With the store held for the
+  60 seconds after, that engine could not open it. The holder itself stays the 60 seconds, so a session started in
+  that time does not start a program again. `FLO2_CORE_HOLDER_IDLE`, in seconds, sets another time; the tests
+  shorten it, so a holder they start does not outlive them.
+- **A session that joins while another process holds the store** waits for it up to 30 seconds, as a program waits
+  for the socket; a call from the shell that opened the store a moment before is such a process. Any other failure
+  to open is answered at once, and the program ends with the store's words, as it did when it opened the store
+  itself.
+- **A program whose file differs from the holder's**, by its size or its time of change (reflow2 found that a
+  version alone does not tell two builds apart, `shared.rs`, `Rendezvous`), finds a holder with no session ending:
+  that holder lets the store go and ends, and one of the new program's takes its place. A holder with sessions goes
+  on serving them, and the new session too, which `loop_status` tells that the program serving it is not the one
+  installed (interface 9, section 2).
+- **The shell never starts a holder.** A call from the shell goes through the holder when one answers, as a session
+  of one call, and opens the design itself otherwise, as it did before. So flo2.io's timing script, which runs
+  `--read-only --call` beside the engine that holds the store, works as it did. A program started with
+  `--read-only` goes through the holder like any other, and its session is served for reading only.
+- **The log holds the latest holder's lines**: a holder empties it when it takes the lock. Each line starts with the
+  time, in seconds since 1970. It says when the holder started, on which socket and for which place; a connection
+  refused, and why; a file it made again; and when and why it stopped.
+- **What a program and its holder say.** A program says first, on one line, how it was started: a session or one
+  call from the shell, the place as it was given it (which a reply naming the place names), whether for reading
+  only, whether the design is to be made now, its working folder, its program, and for a call the tool and its
+  arguments. The holder answers on one line: joined; refused, with why; replaced; stopping, for a program to knock
+  again; or the call's reply. A session's messages then pass as they are.
+
+**What it costs, measured on 2026-12-18** on the test machine (8 cores; the tests' build; `the_holder.rs`, the last
+test):
+
+| What | Time |
+|---|---|
+| A program started on a new design, with no holder running: the holder started, the design made, the session joined | 1.72 s |
+| A program started on a design whose holder has it open | 0.018 s |
+| A program started on a design whose holder runs but has let it go: the design opened again | 0.092 s |
+| `get_node` through the holder, over the program's input and output, 1,000 records | median 1.0 ms, 95th 1.6 ms |
+| `get_node` in the process that opened the design, the same design | median 0.28 ms, 95th 0.39 ms |
+
+A call through the holder costs about 0.7 ms more than one in the process that holds the design: two more hops
+over a local socket, and the program's own reading and writing. The limit on opening the design (1 second,
+`docs/checks.md`, section 5) is now met through the holder: on a release build, on the test machine the same day,
+`crates/host/tests/tool_timing.rs` timed opening the everyday-size design at 0.068 s, a holder started and the
+design opened, and every tool limit it holds was met. No other limit is stated for a start or a call through the
+holder, so the times above are measured, not held to a number.
 
 ### Stopping (R6)
 
@@ -380,7 +469,14 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | A session not known, or none sent | rmcp's check | 404, or 400 |
 | A store written by a later version | on open | the design is not served; both versions named (detailed design 3, choice G4) |
 | No design yet, on a person's own machine | a read on the default place before the first write | a reply marked as an error: no design here yet, and the first write makes one at that place |
-| The holder cannot be reached | no socket after 30 seconds | the program ends, naming the socket and the log |
+| The holder cannot be reached | no answer on its socket after 30 seconds | the program ends, naming the socket and the log |
+| The holder could not start | the holder a program started ended with a failure | the program ends at once, with the last lines of the holder's log, naming the socket and the log |
+| The holder's folder is not the account's alone | it is not a folder, belongs to another account, or other accounts may open it | the program ends saying which, and that nothing was opened; nothing is made |
+| The socket's path is too long | over 103 bytes | the program ends, naming the path and the two settings that shorten it |
+| A connection from another account | at the holder | refused, and said in the holder's log; the account's program is sent nothing |
+| The store is held by another process | when a session joins the holder | waited for up to 30 seconds; then the program ends with the store's words |
+| The holder ends a session first | the holder stopped on a signal, or ended | the program ends, naming the holder's log |
+| The holder's socket, log or folder is removed while it runs | a look, every second and before each wait for a connection | made again at the same path, for this account alone, and said in the log; the sessions on the holder go on, and a program started meanwhile joins it |
 | Too few open files allowed | at start | a warning with the numbers, never a refusal, as in reflow2 |
 
 ## 6. Threads, memory and disk
@@ -403,7 +499,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 
 | reflow2 | Here |
 |---|---|
-| `main.rs`: 55 flags and 23 settings read from the environment, more than a dozen ways of running | three ways and the holder (R8). Kept under reflow2's names: `--graph-path`, `--read-only`, `--call`, `--args`, `--import`, `--accept-newer`, `--export`, `--registry-root`, `--http`, `--http-allow-host`, `--http-trusted-gateway`, `--http-max-request-bytes`, `--registry-max-open`, `--registry-idle`, `--checkpoint-dir`, `--shutdown-grace`, `--store-memory`, `--version`; and the settings `REFLOW2_TRUSTED_GATEWAY`, `REFLOW2_HTTP_MAX_REQUEST_BYTES`, `REFLOW2_CHECKPOINT_DIR` and `RUST_LOG`. Added: `--calls-at-once`, `--call-time`, and `--hold`, which only the program uses |
+| `main.rs`: 55 flags and 23 settings read from the environment, more than a dozen ways of running | three ways and the holder (R8). Kept under reflow2's names: `--graph-path`, `--read-only`, `--call`, `--args`, `--import`, `--accept-newer`, `--export`, `--registry-root`, `--http`, `--http-allow-host`, `--http-trusted-gateway`, `--http-max-request-bytes`, `--registry-max-open`, `--registry-idle`, `--checkpoint-dir`, `--shutdown-grace`, `--store-memory`, `--version`; and the settings `REFLOW2_TRUSTED_GATEWAY`, `REFLOW2_HTTP_MAX_REQUEST_BYTES`, `REFLOW2_CHECKPOINT_DIR` and `RUST_LOG`. Added: `--calls-at-once`, `--call-time`, and `--hold`, which only the program uses; and the setting `FLO2_CORE_HOLDER_IDLE`, the holder's time after its last session (R7) |
 | `registry.rs`, `registry_http.rs`: the folder, the slots, the busy answers | kept (R1, R5), with the hold until each reply is handed back (R4), the size checked before an open, no list of designs in a 404, and no session ended when a design closes (R3) |
 | `host_gate.rs`, `request_size.rs`, `readiness.rs` | kept, with their words; `/readyz` gains a line on the views held |
 | `drain.rs` | kept, for every way of running (R6) |
@@ -454,11 +550,20 @@ Not carried, each a way of running or a flag that the three ways do not need:
     before the program ends.
 - **A dropped connection:** whether the call's stop signal is raised (the read counter stops rising). This
   settles the open point of section 3.
-- **The holder:**
-  - two sessions on one design both read and write;
-  - another account on the machine cannot connect;
-  - the holder ends 60 seconds after the last session leaves;
-  - a shell call on a held design goes through it.
+- **The holder** (built on 2026-12-18, `crates/host/tests/the_holder.rs`):
+  - two sessions on one design both read and write, and the store is free once the last has gone;
+  - another account on the machine cannot connect. No second account is at hand where the tests run, so the test
+    holds what keeps one out: the folder's and the socket's rights, and that a folder other accounts may open is
+    refused. The holder's check of who connects is read in its source;
+  - the holder ends its idle time after the last session leaves, and not while a session is on it;
+  - programs started at once make one holder, and share one design;
+  - a shell call on a held design goes through it, served for reading only when the shell was started so, and a
+    shell call with no holder running starts none;
+  - a relative path a tool is sent names a file in the folder of the program the caller started;
+  - a socket removed while a session is on the holder, and then its whole folder, are made again, and a session
+    started after each joins the same holder and the same design;
+  - what a session says with `working_on`, and its count, are its own (interface 9, section 8);
+  - a start and a call through the holder are timed (section 3).
 - **The plugin in a folder with no design:** a read makes no store; the first write makes it.
 - **The shell:**
   - it ends with 0, 1 and 2 as section 3 says;

@@ -612,10 +612,11 @@ in `host`'s tests, which go through the call path:
 - three writes in a row outside the increments are asked on the third and not on the fourth; a write that
   touches an open increment, or plans or closes one, brings the count back, and three more are asked again;
 - two connections on one design count and are asked apart, and what one says with `working_on` the other does
-  not see; one connection on two designs keeps a count and what it said for each. The program has no holder and
-  no hub path yet (builds 6 and 8 of 8), so both are held where they exist today: two memories on one open
-  design, and one memory on two open designs, through `Program` (`the_current_increment.rs`). Over the program's
-  input and output one session is told the increment on every write and asked once (`over_stdio.rs`);
+  not see; one connection on two designs keeps a count and what it said for each. Both are held through `Program`:
+  two memories on one open design, and one memory on two open designs, for the program has no hub path yet (build 8
+  of 8) (`the_current_increment.rs`). Since the holder of build 6 (2026-12-18), two sessions on one design are two
+  connections to it, and that is held over the program's input and output too (`the_holder.rs`). Over the
+  program's input and output one session is told the increment on every write and asked once (`over_stdio.rs`);
 - a write that changed nothing, a check-only call and a refused call move no count; `import_graph` answers with
   `touched` null;
 - what the stage reads is counted in the trace beside what the handler read. On a design with no open increment it
