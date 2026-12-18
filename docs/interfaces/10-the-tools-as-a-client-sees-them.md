@@ -545,15 +545,21 @@ know. Without the argument every export is reflow2's, so the file handed to refl
 a row of the table "The additions", an argument and no reply field, and it is set out at the end of this section,
 under "`export_graph`: the argument `words_and_answer_stamps`". The refusal of a write that sets a property under
 either name is a row of section 8. What reads the times is `checks`' reading of what stands unanswered behind a
-source ([interface 6](06-a-check.md), section 3), built with the second part of that step. No tool asks for it
-yet and no reply holds it: a write's reply says it with step 3 of the increment, and the gap list and the loop's
-reading with step 4.
+source ([interface 6](06-a-check.md), section 3), built with the second part of that step. A write's reply
+says it since step 3 of the increment, and the gap list and the loop's reading say it with step 4.
 
 With its second step (2026-12-17) a person answers what stands unanswered in words, through `acknowledge_gaps`
 as it is: "looked at, no change needed" for one item, and "wording only" for every item behind one source. The
 tool takes no argument more and writes what it writes for any acknowledgement. Its reply holds one field more,
 `recorded_answers`, and only for such an answer. It is a row of the table "The additions", and it is set out at
 the end of this section, under "`acknowledge_gaps`: the reply field `recorded_answers`".
+
+With its third step (2026-12-17) a write that changed a source's words says, in its reply, what it left
+unanswered behind that source: the second field on every write's reply, `left_unanswered`, beside `increment`.
+It is read within an allowance of 96 stored items for the whole write, the owner's number, which stands beside the
+bound of 48 on what a call reads outside its handler and apart from it. The field is absent when the write left
+nothing unanswered, so every such reply is as it was. It is a row of the table "The additions on every write",
+and it is set out at the end of this section, under "Every write: the reply field `left_unanswered`".
 
 ### How an addition is held
 
@@ -605,11 +611,13 @@ field. The program serves 66 of the 74 today, and 49 of those write. The test th
 this one too, against the second table in `tools` and the second list beside the tests, either way. The fourth
 step of the increment adds no row: what it adds is inside the field `increment`, so the field's row names it, and
 neither list holds a row for it. The seventh step adds no row either, for the same reason: what it adds to a write's
-reply is one member more of the same field.
+reply is one member more of the same field. Step 3 of the increment "a change leaves something owed" adds the
+second row: a field and no argument.
 
 | Added argument | Added reply field | What it does | Since |
 |---|---|---|---|
 | `working_on` | `increment` | a session says which open increment it is working on, or leaves it to be worked out; every write's reply says which increment is current and whether the write touched it, and after three writes in a row that touched no open increment it asks once what to do. On the reply of `add_change_event` the field holds two members more, `change_touches` and `change_in_none`: every open increment the recorded change touches, or one line saying it is in none. On the reply of a write that leaves a requirement or an idea newly accepted and scheduled for nothing it holds one member more, `accepted_unscheduled`: the record, the open increments, and one ask | designed 2026-12-16, increment "increments have teeth", step 3; built with that step. The two members on `add_change_event`'s reply: 2026-12-16, increment "increments have teeth", step 4. The member `accepted_unscheduled`: 2026-12-17, increment "increments have teeth", step 7 |
+| none | `left_unanswered` | a write that changed the words of a requirement, an accepted decision or an interface says which files and checks behind it have not answered since: for each such source the count, whether the reading went as far as it could (`or_more`), the first five by id, and the ids that answer them in words through `acknowledge_gaps`. Read within an allowance of 96 stored items for the whole write, beside the bound of 48 on what a call reads outside its handler and apart from it. Absent when the write left nothing unanswered; `not_read` alone, with the reason, for an import and a write of more than 10,000 changes, and when the reading failed. A link drawn behind a source whose words the write did not change is not in it: `unanswered_in_design` reads that, served by step 4 | 2026-12-17, increment "a change leaves something owed", step 3 |
 
 The eighth step of the increment adds no row either, for the reason the fourth adds none: what it adds is one member
 more of the field `increment`, `built_with_no_requirement`, on the reply of a write that left a function built with
@@ -2976,3 +2984,171 @@ source with something to list and one for each item that would be listed
 additions" above; the comparison of the tool beside reflow2's replies takes the field off by name
 (`crates/tools/tests/reflow2_gaps.rs`). `crates/tools/tests/answers_in_words.rs` holds the rules on a real
 design, through the served tool.
+
+### Every write: the reply field `left_unanswered`
+
+Built on 2026-12-17, with step 3 of the increment "a change leaves something owed". When a write changes the
+words of a requirement, an accepted decision or an interface, the files and checks behind it on the direct thread
+stand unanswered until each answers ([interface 6](06-a-check.md), section 3). The write's reply says which, in one
+field, so the caller learns what the change left owed in the call that made the change. It is the second field on
+every write's reply, beside `increment`, and its row is in the table "The additions on every write".
+
+**When it is there.** On the reply of a tool that writes, when the call is answered with a reply and the write
+left something unanswered behind a source it changed, or when what it left could not be read. Every other reply
+is as it was: a write that changed no source, or changed one with nothing behind it or with everything behind it
+answered since, a check-only call, a refusal, and every read. Whether the design holds an open increment makes no
+difference to this field.
+
+**Which writes are read.** Stage 12 is handed the commit's list of changes
+([interface 5](05-list-of-changes.md)). A record on the list is a source to read when its type is a kind of source
+of the direct thread and the write created it, changed one of its type's full-text properties (its words), or
+changed the property its kind of source is told by: a decision made accepted becomes a source. An acknowledging
+decision is never one. The sources changed are read first and then those created, each in the order of the list,
+and a record is read once. Which properties are full text is `schema`'s, handed on by the view, and costs no read.
+A link the write drew behind a source whose words it did not change is not in this field: it is read over the
+whole design by `checks`' `unanswered_in_design`, which step 4 of the increment serves in the gap list and the
+loop's reading.
+
+**What it may read: one allowance of 96 stored items for the whole write.** Stored items are the values the store
+copies out and the keys it passes over, the two counts the bound of 48 on what a call reads outside its handler is
+held in (`crates/host/tests/reads_do_not_grow.rs`), 48 for a call's first record and 8 for each further one. The
+allowance stands beside that bound and apart from it: what a call reads outside its handler is counted less this
+reading, and this reading is held to 96. It is the owner's number (2026-12-17), one constant in `tools`
+(`tools::left_unanswered::ALLOWANCE`), the same for every write and every size of design. Two of the 96 are kept
+back for a read view's first looks: the first time a view is asked into a key space of the store it reads one key to
+learn whether it holds anything there, and the reading asks into two, the records and the links into a record. The
+walk is handed the other 94. Before each ask it reserves the most the ask can read, and afterwards takes off what it
+did read: a record's times 1, a record 1 when it is there, each far end of a link 1, and nothing for a record or a
+link that is not there. An ask it cannot afford is not made, even one that would find nothing. The links into a
+record are asked through `graph`'s limited ask ([interface 3](03-read-view-and-write-batch.md), `Reader::ends_in`),
+which passes over at most one key more than the number of ends asked for and copies no value. So the store reads no
+more for the field than 96, however much stands behind the sources and however many the write changed. Where the
+allowance ends the field says so, and never as an error: a source's count reads `or_more`, and the sources not come
+to are counted and the first five named, from the list of changes and with no read.
+
+**The field.** At the top of the reply, one object:
+
+```json
+"left_unanswered": {
+  "sources": [
+    {"source": "req:hive", "type": "Requirement", "words_changed_at": "2026-12-17T09:00:10.000000Z",
+     "count": 3, "or_more": false, "wording_only_gap_id": "gap:b5e507ffbdfe1a27",
+     "items": [{"id": "art:frame", "type": "Artifact", "answered_at": "2026-12-17T09:00:05.000000Z",
+                "gap_id": "gap:3367d28cf17e4d40"}]}
+  ],
+  "sources_not_read": {"count": 2, "first": ["req:a", "req:b"]},
+  "how": "Each item is a file or a check behind a source whose words changed, and it has not answered since. ..."
+}
+```
+
+| Member | What it holds |
+|---|---|
+| `sources` | one row for each source read with something unanswered behind it, in the order the sources were read |
+| `source`, `type` | the source's id and its record type: `Requirement`, `Decision` or `Interface` |
+| `words_changed_at` | when the source's words last changed: the time no item has answered since |
+| `count` | how many items the reading found unanswered behind the source |
+| `or_more` | `true` when the allowance ended the reading of this source before it had read everything behind it, so there may be more than `count`. A source whose allowance was spent before any item stands with `count` 0, `or_more` true and no item |
+| `wording_only_gap_id` | the id that records "wording only" for this source as its words now stand: handed to `acknowledge_gaps` with the source, it answers for every item behind it |
+| `items` | the first five items by id, each with its `id`, its `type` (`Artifact` or `Verification`), `answered_at`, when it last answered or null for never, and `gap_id`, the id that records "looked at, no change needed" for it behind this source |
+| `sources_not_read` | only when the allowance ended before every source was read: `count`, how many were not, and `first`, the first five of them, in the order they would have been read |
+| `how` | one fixed paragraph: what answers an item, and how to answer in words through `acknowledge_gaps` |
+| `not_read` | alone, in place of all the above, when nothing could be read; the write was carried out all the same. Its sentence says why: an import, whose changes are not listed; a write of more than 10,000 changes; or a reading that failed, with the failure's words |
+
+The paragraph `how` holds, word for word:
+
+> Each item is a file or a check behind a source whose words changed, and it has not answered since. A file has
+> answered once a checksum is accepted for it (`set_artifact_checksums`), a check once a run's outcome, `passing` or
+> `failing`, is recorded for it (`set_verification_status`). To answer in words, hand `acknowledge_gaps` an item's
+> `gap_id`, with `affected_ids` naming the source and the item, to record that it was looked at and needs no change;
+> or a source's `wording_only_gap_id`, with `affected_ids` naming the source, to record that the change was of
+> wording only. A count with `or_more` true is as far as one write's reading went, and more may stand behind the
+> source.
+
+**The rules.**
+
+1. *Nothing is refused, and no write fails for the field.* The commit is made before the field is read. A read
+   that fails is said in `not_read`, with its words, and the reply is the write's.
+2. *The ids are the answers.* Each `gap_id` and `wording_only_gap_id` is the id `acknowledge_gaps` takes for one
+   of the two answers in words, made for the source's words as they now stand (the section "`acknowledge_gaps`:
+   the reply field `recorded_answers`"). An item answered in words is not listed.
+3. *An item is listed once behind a source*, however many rows of the thread reach it, and behind each source it
+   has not answered.
+4. *Stage 12 puts it on*, after the commit and after the receipt, beside `increment`, so no handler writes it, a
+   receipt never holds it and `echo` leaves it whole. With the stage left out neither field is put on.
+5. *Nothing is stored for it*: it is worked out from the two times `graph` keeps, on each write.
+
+**A worked example.** The design holds the requirements `req:hive` and `req:honey`, each with the statement "The
+hive holds ten frames.", delivered by the function `cap:keeps-bees`, which the files `art:frame` and `art:smoker`
+build, and the check `ver:hive-inspected`, planned, drawn straight to `req:hive`. Every record was written at
+09:00:00 on 2026-12-17, and a checksum was accepted for `art:frame` five seconds later. Two writes follow, at
+09:00:10 and 09:00:20. Each entry is a call and the field its reply holds, null for none; the rest of each reply
+is the tool's as it was:
+
+```json
+[
+  {
+    "tool": "replace_text",
+    "arguments": {"node_id": "req:hive", "field": "statement", "old": "ten frames", "new": "twelve frames"},
+    "left_unanswered": {
+      "sources": [
+        {"source": "req:hive", "type": "Requirement", "words_changed_at": "2026-12-17T09:00:10.000000Z",
+         "count": 3, "or_more": false, "wording_only_gap_id": "gap:b5e507ffbdfe1a27",
+         "items": [
+           {"id": "art:frame", "type": "Artifact", "answered_at": "2026-12-17T09:00:05.000000Z",
+            "gap_id": "gap:3367d28cf17e4d40"},
+           {"id": "art:smoker", "type": "Artifact", "answered_at": null, "gap_id": "gap:05d967ec1e5d9410"},
+           {"id": "ver:hive-inspected", "type": "Verification", "answered_at": null,
+            "gap_id": "gap:ed642778ba2c7b19"}
+         ]}
+      ],
+      "how": "Each item is a file or a check behind a source whose words changed, and it has not answered since. A file has answered once a checksum is accepted for it (`set_artifact_checksums`), a check once a run's outcome, `passing` or `failing`, is recorded for it (`set_verification_status`). To answer in words, hand `acknowledge_gaps` an item's `gap_id`, with `affected_ids` naming the source and the item, to record that it was looked at and needs no change; or a source's `wording_only_gap_id`, with `affected_ids` naming the source, to record that the change was of wording only. A count with `or_more` true is as far as one write's reading went, and more may stand behind the source."
+    }
+  },
+  {
+    "tool": "replace_text",
+    "arguments": {"node_id": "cap:keeps-bees", "field": "description", "old": "Keeps bees.",
+                  "new": "Keeps bees in a hive."},
+    "left_unanswered": null
+  }
+]
+```
+
+The first changes the words of `req:hive`. Behind it stand the check drawn to it and the two files that build the
+function that delivers it, and none has answered since: the frame's checksum was accepted before the words
+changed, so its time is said and it is still listed. The second changes the words of a function, which is no
+source, so its reply holds no field. `req:honey`'s words did not change, so nothing behind it is in either reply.
+Handing `acknowledge_gaps` the smoker's `gap_id`, with `affected_ids` naming `art:smoker` and `req:hive`, answers
+it, and the same reading then names the other two; handing it the `wording_only_gap_id` with `req:hive` answers
+all three.
+
+**What it reads, measured.** Measured on 2026-12-17, the same at 1,000 and at 10,000 records
+(`crates/host/tests/reads_do_not_grow.rs`): what the reading took of its allowance is at most 12, by `create_nodes`
+making five requirements, then 11 by `replace_text` on a requirement with one function and three files behind it;
+`replace_text` on a requirement with nothing behind it takes 4, `add_requirement` 4, and each other write that
+changed a source's words or standing 3 to 5. Less the reading, `replace_text` on a requirement with nothing behind
+it reads 33 outside its handler and with three files behind it 35. In time, release build, two runs, on the made-up
+design of the timing run: `replace_text` on a requirement 0.003 and 0.003 s, within its limit of 1 s, and
+`add_requirement` making a requirement 0.024 and 0.021 s.
+
+**The bound on what a call reads outside its handler, by the records it writes.** A call may read outside its
+handler, less stage 12's reading, at most 48 stored items for the first record its commit makes, changes or deletes
+and 8 more for each further one, the records counted from its list of changes. Reads still never grow with the
+design, only with how many records the caller asked to write; lowering the cost of each further record belongs to
+the planned limit fix on large writes. Measured on 2026-12-17, the same at 1,000 and at 10,000 records
+(`crates/host/tests/reads_do_not_grow.rs`): `create_nodes` making 1, 2, 5 and 10 requirements reads 31, 36, 51 and
+76 outside its handler, 5 for each further record; making a mix of a requirement, a function and files, 31, 36, 48
+and 68, 4 to 5 for each; and `set_artifact_checksums` accepting 1, 2, 5 and 10 files, whose list of changes names
+two records for each file, reads 43, 58, 103 and 178 for 2, 4, 10 and 20 records, 7.5 for each. So 8, the smallest
+whole number that holds a write of any size at 7.5 for each further record: 7 holds every call measured, but not an
+accept of 14 files or more.
+
+**How it is held.** One row of `on_every_write` in `crates/tools/tests/shared/added.json` and the row of the
+table "The additions on every write" above (`crates/tools/tests/added_one_place.rs`).
+`crates/tools/tests/what_a_write_left_unanswered.rs` calls the worked example above and fails when a reply
+differs from it in any field, and holds an exact count, a count that reads `or_more` with the first five, the ids
+taken by `acknowledge_gaps` and clearing what they name, an allowance spent before the first item, many sources
+in one write with those not read counted, the writes that get no field, `not_read`, and what the reading reads
+counted at the store. `crates/host/tests/the_current_increment.rs` holds, through the program and on every tool
+that writes, that a reply holding the field is the reply with stage 12 left out and the field more, and names the
+writes of its script that hold it. `crates/host/tests/reads_do_not_grow.rs` holds the reading to the allowance and
+the rest of every call to 48 for its first record and 8 for each further one, at 1,000 and at 10,000 records.

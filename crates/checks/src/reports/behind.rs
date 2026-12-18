@@ -6,8 +6,9 @@
 //!
 //! It is no report and no check: it runs no check and writes nothing, and it is worked out on each ask from two
 //! times `graph` keeps beside every record (interface 3, rule 9), never stored as a mark. reflow2 0.105.0 keeps
-//! neither time and has no such reading. No tool asks for it yet: what a write left unanswered is said in the write's
-//! reply by step 3 of the increment, and the gap list and the loop's reading by step 4.
+//! neither time and has no such reading. What a write left unanswered is said in the write's reply (step 3 of the
+//! increment: `tools` asks [`unanswered_behind`] for the call path's stage 12), and the gap list and the loop's
+//! reading say it over the whole design with step 4.
 //!
 //! **The rule.** An item is unanswered behind a source while the time it last answered is absent, or is not later
 //! than the time the source's words last changed. A tie reads unanswered. A source with no words time has nothing
@@ -24,10 +25,17 @@
 //! type, when it is withdrawn, or when its standing is one the table says ends it. A record that was deleted took
 //! its links with it, so it is nowhere on a thread.
 //!
-//! **What is read.** One ask for the source's times; then, only for a source that holds a words time, the links
-//! into each id on a row, each asked once in a reading however many rows and sources cross it, and one ask for the
-//! times of each record a row ends at. Whether a record is withdrawn is asked only of a record that would be
-//! crossed or listed, and an item's standing only of one that would be listed.
+//! **What is read.** One ask for the source's times; then, only for a source that holds a words time, the far
+//! ends of the links into each id on a row (`Reader::ends_in`: the ids the links leave, read from the links' keys
+//! alone, since the reading never needs what a link says), each asked once in a reading however many rows and
+//! sources cross it, and one ask for the times of each record a row ends at. Whether a record is withdrawn is asked
+//! only of a record that would be crossed or listed, and an item's standing only of one that would be listed.
+//!
+//! **Two ways it is asked.** Over the whole design ([`unanswered_in_design`]), with no bound, kept with the view
+//! for one commit. And for one source after a write ([`unanswered_behind`]), within an [`Allowance`] of stored
+//! items: the walk makes no ask whose most it cannot pay for, so what the store reads for it is held by the
+//! allowance whatever stands behind the source, and it says when the allowance ended it (step 3 of the increment,
+//! which puts the reading in a write's reply).
 //!
 //! **Two answers a person gives in words** (step 2 of the increment). "Looked at, no change needed" answers for one
 //! item behind one source, and "wording only" for every item behind one source. Each is an acknowledgement, written
@@ -42,14 +50,14 @@
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 
-use graph::{Reader, Value, fnv1a};
+use graph::{Change, ChangeList, Reader, Value, fnv1a};
 use kinds::common::definitions::{ThreadItem, ThreadSource};
 use views::{Kept, Withdrawn};
 
 use crate::ChecksError;
 use crate::finding::{acknowledgement_id, is_an_acknowledgement};
 use crate::gaps::common::text;
-use crate::run::{Until, acknowledgement};
+use crate::run::{Until, acknowledgement_and_whether_held};
 
 /// One item that has not answered since the words of the source it stands behind last changed.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -77,11 +85,11 @@ pub struct Unanswered {
     /// The id under which "wording only" is recorded for this source, as its words now stand
     /// ([`wording_only_answer_id`]): one acknowledgement under it answers for every item behind the source.
     pub wording_only_gap_id: String,
-    /// The items, in order of id and then of record type. Empty only when `more` says the walk stopped before it
+    /// The items, in order of id and then of record type. Empty only when `more` says the walk ended before it
     /// came to one.
     pub items: Vec<UnansweredItem>,
-    /// Whether the walk stopped at its cap before it had read everything behind the source: there is at least one
-    /// item more, or there are records or links behind the source it did not read.
+    /// Whether the walk ended before it had read everything behind the source, its allowance spent: there may be
+    /// items it did not come to. Never set by the reading of the whole design, which has no allowance.
     pub more: bool,
 }
 
@@ -185,6 +193,27 @@ struct KeptReading {
     found: Arc<Vec<Unanswered>>,
 }
 
+/// The stored items a reading for a write's reply may still read: the values the store copies out and the keys it
+/// passes over, the two counts `store` keeps and the bound on a call's reads is held in. The reading makes no ask
+/// whose most it cannot pay for, and takes off what each ask read, so what it reads is held by this number
+/// whatever stands behind a source.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Allowance {
+    left: usize,
+}
+
+impl Allowance {
+    /// An allowance of this many stored items.
+    pub fn of(stored_items: usize) -> Self {
+        Self { left: stored_items }
+    }
+
+    /// How many stored items may still be read.
+    pub fn left(&self) -> usize {
+        self.left
+    }
+}
+
 /// How it is asked whether an accepted decision has withdrawn a record.
 enum Withdrawal<'a> {
     /// From the set the design keeps: for the whole design.
@@ -193,32 +222,40 @@ enum Withdrawal<'a> {
     Read(&'a Withdrawn),
 }
 
-/// One reading: the view, how withdrawn is asked, and what has been asked so far.
+/// When a record last answered, as the walk is told it: the outer `None` for no such record.
+type Answered = Option<Option<String>>;
+
+/// One reading: the view, how withdrawn is asked, what it may still read, and what has been asked so far.
+///
+/// Every ask is one of four: the far ends of one type's links into a record, a record's times, a record, and an
+/// acknowledgement. Each says what it can cost the store at most before it is made: a record or its times one
+/// stored item, and the far ends as many keys as are asked for and one more. With an allowance, an ask whose most
+/// is more than what is left is not made, the walk ends there and says so; and what an ask did read is taken off:
+/// one for a record that is there and none for one that is not, and one for each far end.
 struct Walk<'a> {
     view: &'a dyn Reader,
     withdrawal: Withdrawal<'a>,
-    /// The most links the walk takes from the answer to one ask: one past the cap, so that a longer list is known
-    /// to be longer. The view may have read more of them by then, a chunk at a time.
-    limit: usize,
-    /// Whether an ask left links unread.
-    cut: bool,
+    /// The stored items the walk may still read; `None` for a reading with no allowance.
+    left: Option<usize>,
+    /// Whether the walk left something unread because its allowance would not pay for it.
+    out: bool,
     /// The records the links of one type into an id leave, by the id and the link type.
-    into: HashMap<(String, &'static str), Arc<[String]>>,
+    into: HashMap<(String, String), Arc<[String]>>,
     /// Whether a record is withdrawn, where that was read from its own links.
     withdrawn: HashMap<String, bool>,
     /// When a record of a type last answered; `None` for no such record.
-    answered: HashMap<(&'static str, String), Option<Option<String>>>,
+    answered: HashMap<(&'static str, String), Answered>,
     /// Whether an item's standing ends it.
     ended: HashMap<(&'static str, String), bool>,
 }
 
 impl<'a> Walk<'a> {
-    fn new(view: &'a dyn Reader, withdrawal: Withdrawal<'a>, cap: usize) -> Self {
+    fn new(view: &'a dyn Reader, withdrawal: Withdrawal<'a>, allowance: Option<Allowance>) -> Self {
         Self {
             view,
             withdrawal,
-            limit: cap.saturating_add(1),
-            cut: false,
+            left: allowance.map(|a| a.left),
+            out: false,
             into: HashMap::new(),
             withdrawn: HashMap::new(),
             answered: HashMap::new(),
@@ -226,99 +263,149 @@ impl<'a> Walk<'a> {
         }
     }
 
-    /// The records the links of one type into `id` leave, asked of the view the first time only, and no more of
-    /// them taken than the limit.
-    fn into(&mut self, id: &str, link_type: &'static str) -> Result<Arc<[String]>, ChecksError> {
-        let key = (id.to_string(), link_type);
-        if let Some(known) = self.into.get(&key) {
-            return Ok(Arc::clone(known));
+    /// Whether an ask that can read `most` stored items may be made. When it may not, the walk is out.
+    fn affords(&mut self, most: usize) -> bool {
+        let affords = self.left.is_none_or(|left| left >= most);
+        if !affords {
+            self.out = true;
         }
-        let mut ends = Vec::new();
-        for link in self.view.links_in(id, Some(link_type))? {
-            let link = link?;
-            if ends.len() == self.limit {
-                self.cut = true;
+        affords
+    }
+
+    /// Take off what an ask read.
+    fn spent(&mut self, stored_items: usize) {
+        if let Some(left) = &mut self.left {
+            *left = left.saturating_sub(stored_items);
+        }
+    }
+
+    /// The records the links of one type into `id` leave, asked of the view the first time only; `None` when the
+    /// allowance has nothing left to ask with. With an allowance it asks for one end fewer than it may read, the
+    /// one more being the key that says there are more; when there are more, the walk is out.
+    fn into(&mut self, id: &str, link_type: &str) -> Result<Option<Arc<[String]>>, ChecksError> {
+        let key = (id.to_string(), link_type.to_string());
+        if let Some(known) = self.into.get(&key) {
+            return Ok(Some(Arc::clone(known)));
+        }
+        if !self.affords(1) {
+            return Ok(None);
+        }
+        let most = self.left.map_or(usize::MAX, |left| left - 1);
+        let ends = self.view.ends_in(id, link_type, most)?;
+        self.spent(ends.ids.len() + usize::from(ends.more));
+        if ends.more {
+            self.out = true;
+        }
+        let ends: Arc<[String]> = ends.ids.into();
+        self.into.insert(key, Arc::clone(&ends));
+        Ok(Some(ends))
+    }
+
+    /// Whether the record `id` is withdrawn; `None` when the allowance would not pay for asking.
+    fn is_withdrawn(&mut self, id: &str) -> Result<Option<bool>, ChecksError> {
+        let definition = match &self.withdrawal {
+            Withdrawal::Kept(kept) => return Ok(Some(kept.is_withdrawn(id)?)),
+            Withdrawal::Read(definition) => *definition,
+        };
+        if let Some(known) = self.withdrawn.get(id) {
+            return Ok(Some(*known));
+        }
+        // What `views` reads of one record's own links (`Withdrawn::is_withdrawn_in`), an ask at a time: the links
+        // of the withdrawing type into it, and the record each leaves, which withdraws it when it reads accepted.
+        let Some(by) = self.into(id, &definition.link_type)? else {
+            return Ok(None);
+        };
+        let mut withdrawn = false;
+        for from in by.iter() {
+            if !self.affords(1) {
+                return Ok(None);
+            }
+            let record = self.view.record(&definition.by_type, from)?;
+            self.spent(usize::from(record.is_some()));
+            if record.is_some_and(|r| {
+                text(&r.properties, &definition.property) == Some(definition.value.as_str())
+            }) {
+                withdrawn = true;
                 break;
             }
-            ends.push(link.from);
         }
-        let ends: Arc<[String]> = ends.into();
-        self.into.insert(key, Arc::clone(&ends));
-        Ok(ends)
+        self.withdrawn.insert(id.to_string(), withdrawn);
+        Ok(Some(withdrawn))
     }
 
-    fn is_withdrawn(&mut self, id: &str) -> Result<bool, ChecksError> {
-        match &self.withdrawal {
-            Withdrawal::Kept(kept) => Ok(kept.is_withdrawn(id)?),
-            Withdrawal::Read(definition) => {
-                if let Some(known) = self.withdrawn.get(id) {
-                    return Ok(*known);
-                }
-                let withdrawn = definition.is_withdrawn_in(self.view, id)?;
-                self.withdrawn.insert(id.to_string(), withdrawn);
-                Ok(withdrawn)
-            }
-        }
-    }
-
-    /// When the record `id` of `record_type` last answered; the outer `None` for no such record.
+    /// When the record `id` of `record_type` last answered, the inner `None` for no such record; the outer `None`
+    /// when the allowance would not pay for asking.
     fn answered(
         &mut self,
         record_type: &'static str,
         id: &str,
-    ) -> Result<Option<Option<String>>, ChecksError> {
+    ) -> Result<Option<Answered>, ChecksError> {
         let key = (record_type, id.to_string());
         if let Some(known) = self.answered.get(&key) {
-            return Ok(known.clone());
+            return Ok(Some(known.clone()));
+        }
+        if !self.affords(1) {
+            return Ok(None);
         }
         let answered = self.view.stamps(record_type, id)?.map(|s| s.answered);
+        self.spent(usize::from(answered.is_some()));
         self.answered.insert(key, answered.clone());
-        Ok(answered)
+        Ok(Some(answered))
     }
 
     /// Whether the standing of the item `id` ends it: its `property` reads one of the values the table names. An
-    /// item the table names no value for is not read.
-    fn ended(&mut self, property: &str, item: &ThreadItem, id: &str) -> Result<bool, ChecksError> {
+    /// item the table names no value for is not read. `None` when the allowance would not pay for asking.
+    fn ended(
+        &mut self,
+        property: &str,
+        item: &ThreadItem,
+        id: &str,
+    ) -> Result<Option<bool>, ChecksError> {
         if item.never_while.is_empty() {
-            return Ok(false);
+            return Ok(Some(false));
         }
         let key = (item.record_type, id.to_string());
         if let Some(known) = self.ended.get(&key) {
-            return Ok(*known);
+            return Ok(Some(*known));
         }
-        let ended = self
-            .view
-            .record(item.record_type, id)?
-            .is_some_and(|record| {
-                text(&record.properties, property).is_some_and(|v| item.never_while.contains(&v))
-            });
+        if !self.affords(1) {
+            return Ok(None);
+        }
+        let record = self.view.record(item.record_type, id)?;
+        self.spent(usize::from(record.is_some()));
+        let ended = record.is_some_and(|record| {
+            text(&record.properties, property).is_some_and(|v| item.never_while.contains(&v))
+        });
         self.ended.insert(key, ended);
-        Ok(ended)
+        Ok(Some(ended))
     }
 
-    /// Whether an accepted acknowledgement is recorded under `gap_id`: one record read.
-    fn is_answered_in_words(&self, gap_id: &str) -> Result<bool, ChecksError> {
-        Ok(acknowledgement(self.view, gap_id)?.is_some())
+    /// Whether an accepted acknowledgement is recorded under `gap_id`: one record read. `None` when the allowance
+    /// would not pay for asking.
+    fn is_answered_in_words(&mut self, gap_id: &str) -> Result<Option<bool>, ChecksError> {
+        if !self.affords(1) {
+            return Ok(None);
+        }
+        let (accepted, held) = acknowledgement_and_whether_held(self.view, gap_id)?;
+        self.spent(usize::from(held));
+        Ok(Some(accepted.is_some()))
     }
 
     /// What stands unanswered behind the source `id`, whose words last changed at `words`, and whether the walk
-    /// stopped at `cap`: at the first item past `cap` items, at the first record past `cap` records crossed at one
-    /// step of a row, or at a record with more links into it than the walk takes. The items come in order of id.
+    /// ended before it had read everything behind the source, its allowance spent. The items come in order of id.
     ///
     /// An item that would be listed is first looked up among the answers given in words: "wording only" for the
     /// source, asked once and only when the first such item is found, and then the item's own. So a source with
-    /// nothing unanswered behind it costs no ask more, and an answered item does not count towards `cap`. With
-    /// "wording only" recorded nothing stands unanswered, whatever the walk left unread.
+    /// nothing unanswered behind it costs no ask more. With "wording only" recorded nothing stands unanswered,
+    /// whatever the walk left unread.
     fn behind(
         &mut self,
         source: &ThreadSource,
         id: &str,
         words: &str,
-        cap: usize,
     ) -> Result<(Vec<UnansweredItem>, bool), ChecksError> {
         let mut items: Vec<UnansweredItem> = Vec::new();
         let mut listed: BTreeSet<(String, &'static str)> = BTreeSet::new();
-        let mut stopped = false;
         let mut asked_of_the_source = false;
         let mut answered_in_words: HashSet<String> = HashSet::new();
         'rows: for row in source.rows {
@@ -330,19 +417,19 @@ impl<'a> Walk<'a> {
             for step in path.iter().rev() {
                 let mut next: Vec<String> = Vec::new();
                 let mut reached: HashSet<String> = HashSet::new();
-                'step: for from in &at {
+                for from in &at {
                     for &link_type in *step {
-                        for end in self.into(from, link_type)?.iter() {
-                            if reached.contains(end) {
+                        let Some(ends) = self.into(from, link_type)? else {
+                            break 'rows;
+                        };
+                        for end in ends.iter() {
+                            if !reached.insert(end.clone()) {
                                 continue;
                             }
-                            if next.len() == cap {
-                                stopped = true;
-                                break 'step;
-                            }
-                            reached.insert(end.clone());
-                            if !self.is_withdrawn(end)? {
-                                next.push(end.clone());
+                            match self.is_withdrawn(end)? {
+                                None => break 'rows,
+                                Some(true) => {}
+                                Some(false) => next.push(end.clone()),
                             }
                         }
                     }
@@ -353,36 +440,47 @@ impl<'a> Walk<'a> {
             let of = row.item.record_type;
             for from in &at {
                 for &link_type in *first {
-                    for end in self.into(from, link_type)?.iter() {
-                        if listed.contains(&(end.clone(), of)) {
+                    let Some(ends) = self.into(from, link_type)? else {
+                        break 'rows;
+                    };
+                    for end in ends.iter() {
+                        if listed.contains(&(end.clone(), of)) || answered_in_words.contains(end) {
                             continue;
                         }
                         let Some(answered) = self.answered(of, end)? else {
+                            break 'rows;
+                        };
+                        let Some(answered) = answered else {
                             continue;
                         };
                         if answered.as_deref().is_some_and(|at| at > words) {
                             continue;
                         }
-                        if self.is_withdrawn(end)? || self.ended(source.property, &row.item, end)? {
-                            continue;
+                        match self.is_withdrawn(end)? {
+                            None => break 'rows,
+                            Some(true) => continue,
+                            Some(false) => {}
                         }
-                        if answered_in_words.contains(end) {
-                            continue;
+                        match self.ended(source.property, &row.item, end)? {
+                            None => break 'rows,
+                            Some(true) => continue,
+                            Some(false) => {}
                         }
                         if !asked_of_the_source {
-                            asked_of_the_source = true;
-                            if self.is_answered_in_words(&wording_only_answer_id(id, words))? {
-                                return Ok((Vec::new(), false));
+                            match self.is_answered_in_words(&wording_only_answer_id(id, words))? {
+                                None => break 'rows,
+                                Some(true) => return Ok((Vec::new(), false)),
+                                Some(false) => asked_of_the_source = true,
                             }
                         }
                         let gap_id = item_answer_id(id, end, words);
-                        if self.is_answered_in_words(&gap_id)? {
-                            answered_in_words.insert(end.clone());
-                            continue;
-                        }
-                        if items.len() == cap {
-                            stopped = true;
-                            break 'rows;
+                        match self.is_answered_in_words(&gap_id)? {
+                            None => break 'rows,
+                            Some(true) => {
+                                answered_in_words.insert(end.clone());
+                                continue;
+                            }
+                            Some(false) => {}
                         }
                         listed.insert((end.clone(), of));
                         items.push(UnansweredItem {
@@ -396,7 +494,7 @@ impl<'a> Walk<'a> {
             }
         }
         items.sort_by(|a, b| (&a.id, &a.record_type).cmp(&(&b.id, &b.record_type)));
-        Ok((items, stopped || self.cut))
+        Ok((items, self.out))
     }
 }
 
@@ -408,55 +506,127 @@ fn stands(source: &ThreadSource, properties: &graph::Properties) -> bool {
         && !value.is_some_and(|v| source.never_while.contains(&v))
 }
 
-/// What stands unanswered behind one source, or nothing. `thread` is the table of the direct thread, `withdrawn`
-/// what withdraws a record (both `kinds`' definitions), and `view` reads the design, after a write's commit when a
-/// write asks.
+/// The records a write made sources to read, from the list of changes of its commit, as `(record type, id)`: a
+/// record of a kind of source in the table that the write created, or changed in one of its type's full-text
+/// properties (its words) or in the property the table tells a source by (a decision made accepted). The changed
+/// come first and the created after them, each in the order of the list, and a record is named once. An
+/// acknowledging decision is no source and is left out. It reads nothing: a type's full-text properties are
+/// `schema`'s, handed on by the view.
+///
+/// Whether such a record stands as a source, and what stands unanswered behind it, is [`unanswered_behind`]'s to
+/// read. A link drawn behind a source the write did not change is not looked for here.
+pub fn sources_changed(
+    view: &dyn Reader,
+    thread: &[ThreadSource],
+    changes: &ChangeList,
+) -> Result<Vec<(String, String)>, ChecksError> {
+    let mut changed: Vec<(String, String)> = Vec::new();
+    let mut created: Vec<(String, String)> = Vec::new();
+    for change in &changes.entries {
+        let (record_type, id, into) = match change {
+            Change::RecordCreated { record_type, id } => (record_type, id, &mut created),
+            Change::RecordChanged {
+                record_type,
+                id,
+                properties,
+            } => {
+                let Some(of) = thread.iter().find(|s| s.record_type == record_type) else {
+                    continue;
+                };
+                let words = view.fulltext_properties(record_type)?;
+                if !properties
+                    .iter()
+                    .any(|p| p == of.property || words.contains(p))
+                {
+                    continue;
+                }
+                (record_type, id, &mut changed)
+            }
+            _ => continue,
+        };
+        if is_an_acknowledgement(id) || !thread.iter().any(|s| s.record_type == record_type) {
+            continue;
+        }
+        into.push((record_type.clone(), id.clone()));
+    }
+    let mut seen: HashSet<(String, String)> = HashSet::new();
+    changed.extend(created);
+    changed.retain(|source| seen.insert(source.clone()));
+    Ok(changed)
+}
+
+/// What stands unanswered behind one source, or nothing, read within an allowance of stored items: the reading a
+/// write's reply is made from. `thread` is the table of the direct thread, `withdrawn` what withdraws a record
+/// (both `kinds`' definitions), and `view` reads the design after the write's commit.
 ///
 /// It answers nothing when `source_type` is no kind of source in the table, when the record is an acknowledging
 /// decision, holds no words time, does not stand as a source (a decision not accepted, a requirement dropped), or
 /// is withdrawn, and when every item behind it answered after its words last changed or is answered in words
 /// (step 2 of the increment: an accepted acknowledgement under the item's id or under the source's "wording only"
-/// id). A record that holds no words time costs one ask.
+/// id). A record that holds no words time costs one stored item.
 ///
-/// The walk lists at most `cap` items, crosses at most `cap` records at each step of a row, and takes at most one
-/// link past `cap` from the answer to any one ask, and says in `more` that it stopped there. A walk that stopped
-/// before it came to an item answers the source with no item and `more` set.
-///
-/// `cap` bounds what the walk takes, and so the asks it makes, and not what the store reads for an ask: `graph`
-/// reads the links at a record in chunks of 256, so one ask can read up to that many links whatever the walk
-/// takes of them. And `cap` is applied at each step of a row, so the most the walk can ask grows with the square
-/// of `cap`. Neither grows with the design. Bounding the stored items a write's reading may read is step 3 of the
-/// increment's, with an ask of `graph` for a record's links that reads no more than a number it is handed.
+/// `allowance` is what the reading may read, and what is left of it afterwards: handed on from one source to the
+/// next, it holds the readings of one write together. No ask is made that the allowance could not pay for, so
+/// the store reads no more for the reading than the allowance held. When the allowance ends the walk, the answer
+/// holds what was found by then, in order of id, and `more` is set: there may be items it did not come to. A walk
+/// ended before its first item answers the source with no item and `more` set. Handed an allowance with nothing
+/// left, it reads nothing and answers nothing: the caller says such a source was not read.
 pub fn unanswered_behind(
     view: &dyn Reader,
     withdrawn: &Withdrawn,
     thread: &[ThreadSource],
     source_type: &str,
     source: &str,
-    cap: usize,
+    allowance: &mut Allowance,
 ) -> Result<Option<Unanswered>, ChecksError> {
     let Some(of) = thread.iter().find(|s| s.record_type == source_type) else {
         return Ok(None);
     };
-    if is_an_acknowledgement(source) {
+    if is_an_acknowledgement(source) || allowance.left == 0 {
         return Ok(None);
     }
-    let Some(words) = view.stamps(of.record_type, source)?.and_then(|s| s.words) else {
+    let mut walk = Walk::new(view, Withdrawal::Read(withdrawn), Some(*allowance));
+    let found = one_source(&mut walk, of, source);
+    allowance.left = walk.left.unwrap_or(0);
+    found
+}
+
+/// One source read by a walk that holds an allowance of at least one stored item.
+fn one_source(
+    walk: &mut Walk<'_>,
+    of: &ThreadSource,
+    source: &str,
+) -> Result<Option<Unanswered>, ChecksError> {
+    let stamps = walk.view.stamps(of.record_type, source)?;
+    walk.spent(usize::from(stamps.is_some()));
+    let Some(words) = stamps.and_then(|s| s.words) else {
         return Ok(None);
     };
+    // The source as far as it was read when the allowance ended: no item, and more to read.
+    let unread = |words: String| Unanswered {
+        source_type: of.record_type.to_string(),
+        source: source.to_string(),
+        wording_only_gap_id: wording_only_answer_id(source, &words),
+        words,
+        items: Vec::new(),
+        more: true,
+    };
     if !(of.only_while.is_empty() && of.never_while.is_empty()) {
-        let Some(record) = view.record(of.record_type, source)? else {
-            return Ok(None);
-        };
-        if !stands(of, &record.properties) {
+        if !walk.affords(1) {
+            return Ok(Some(unread(words)));
+        }
+        let record = walk.view.record(of.record_type, source)?;
+        walk.spent(usize::from(record.is_some()));
+        if !record.is_some_and(|record| stands(of, &record.properties)) {
             return Ok(None);
         }
     }
-    let mut walk = Walk::new(view, Withdrawal::Read(withdrawn), cap);
-    if walk.is_withdrawn(source)? {
-        return Ok(None);
+    match walk.is_withdrawn(source)? {
+        None => return Ok(Some(unread(words))),
+        Some(true) => return Ok(None),
+        Some(false) => {}
     }
-    let (items, more) = walk.behind(of, source, &words, cap)?;
+    let (items, more) = walk.behind(of, source, &words)?;
     Ok((more || !items.is_empty()).then(|| Unanswered {
         source_type: of.record_type.to_string(),
         source: source.to_string(),
@@ -489,7 +659,7 @@ pub fn unanswered_in_design(
     {
         return Ok(Arc::clone(&kept.found));
     }
-    let mut walk = Walk::new(view, Withdrawal::Kept(views), usize::MAX);
+    let mut walk = Walk::new(view, Withdrawal::Kept(views), None);
     let mut found = Vec::new();
     for source in thread {
         let mut ids: BTreeSet<String> = BTreeSet::new();
@@ -523,10 +693,11 @@ pub fn unanswered_in_design(
             let Some(words) = view.stamps(source.record_type, &id)?.and_then(|s| s.words) else {
                 continue;
             };
-            if walk.is_withdrawn(&id)? {
+            // With no allowance every ask is made, so each is answered.
+            if walk.is_withdrawn(&id)? != Some(false) {
                 continue;
             }
-            let (items, more) = walk.behind(source, &id, &words, usize::MAX)?;
+            let (items, more) = walk.behind(source, &id, &words)?;
             if !items.is_empty() {
                 found.push(Unanswered {
                     source_type: source.record_type.to_string(),

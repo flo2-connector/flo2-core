@@ -17,6 +17,7 @@
 
 use std::time::Duration;
 
+use graph::Change;
 use rmcp::ErrorData;
 use rmcp::model::{CallToolResult, InitializeResult, ListToolsResult};
 use serde_json::{Map, Value};
@@ -84,6 +85,16 @@ pub struct Trace {
     /// What the store read while stage 12 worked out what the reply says about the increment, counted the same way
     /// (detailed design 12, "Stage 12: the increment a write was for").
     pub increment_reads: u64,
+    /// What stage 12's reading of what the write left unanswered took of its allowance of stored items
+    /// (`tools::left_unanswered::ALLOWANCE`): what it counted for each ask, as the store counts what it reads, and
+    /// the two kept back for a view's first looks when it read at all. It is the reading's own count, so it does not
+    /// take in what the text index's follower reads on its own thread at the same moment. What a call reads outside
+    /// its handler is held less this (detailed design 12, "Stage 12: what a write left unanswered").
+    pub left_unanswered_reads: u64,
+    /// How many records the call's commit made, changed or deleted, counted from its list of changes, not from its
+    /// arguments; none for a call that wrote nothing, and none for an import, whose changes are not listed. What a
+    /// call may read outside its handler is held to a bound that grows with this, and not with the design.
+    pub records_written: u64,
 }
 
 impl Trace {
@@ -328,6 +339,7 @@ impl Program {
                 Ok(answered) => answered,
                 Err(answer) => return answer,
             };
+        trace.records_written += records_in(&wrote);
         let answer = if writes && self.keeps(StepFour::Receipt) {
             trace.ran(8);
             as_a_receipt(answer, general.echo)
@@ -556,12 +568,33 @@ fn measured<T>(design: &OpenDesign, trace: &mut Trace, handler: impl FnOnce() ->
     answer
 }
 
-/// Stage 12: what a write's reply says about the increment (interface 10, section 11). It runs for a write whose
-/// handler answered with a reply, after the commit and after the receipt, so the receipt never sees the field.
-/// `tools` is asked, since `callpath` may not use `checks`: handed a view taken after the commit, the name of the
-/// tool that ran, what the write changed, what the call sent for `working_on` and what the session holds for this
-/// design, it answers the field and what the session holds from now on. No write fails here: a reading that fails
-/// is said in the field.
+/// How many records a write's list of changes says its commit made, changed or deleted; none when it wrote nothing
+/// or its changes are not listed.
+fn records_in(wrote: &Wrote) -> u64 {
+    let Wrote::Changes(list) = wrote else {
+        return 0;
+    };
+    list.entries
+        .iter()
+        .filter(|change| {
+            matches!(
+                change,
+                Change::RecordCreated { .. }
+                    | Change::RecordChanged { .. }
+                    | Change::RecordDeleted { .. }
+            )
+        })
+        .count() as u64
+}
+
+/// Stage 12: what a write's reply says about the increment, and what the write left unanswered (interface 10,
+/// section 11). It runs for a write whose handler answered with a reply, after the commit and after the receipt,
+/// so the receipt never sees either field. `tools` is asked, since `callpath` may not use `checks`: handed a view
+/// taken after the commit, the name of the tool that ran, what the write changed, what the call sent for
+/// `working_on` and what the session holds for this design, it answers the field `increment` and what the session
+/// holds from now on; and handed a view and what the write changed, it answers the field `left_unanswered`, read
+/// within an allowance of stored items of its own, which the trace counts apart. No write fails here: a reading
+/// that fails is said in its field.
 fn the_increment(
     design: &OpenDesign,
     tool: &Tool,
@@ -583,6 +616,15 @@ fn the_increment(
     trace.increment_reads += store_reads(design).saturating_sub(before);
     if let Some(field) = field {
         reply.insert(tools::increment::FIELD.into(), Value::Object(field));
+    }
+    // What the write left unanswered, read within an allowance of its own and counted apart, by what it took.
+    let (left, took) = {
+        let view = design.design().view();
+        tools::left_unanswered::after_a_write(&view, wrote)
+    };
+    trace.left_unanswered_reads += took;
+    if let Some(left) = left {
+        reply.insert(tools::left_unanswered::FIELD.into(), left);
     }
     Answer::Reply(Reply::Data(reply))
 }

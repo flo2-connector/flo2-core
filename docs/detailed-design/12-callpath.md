@@ -371,6 +371,48 @@ running program's and not a thread's: a program serving many connections keeps o
 9, and `working_on` names an increment of the design aimed at. A write aimed at one member is counted on that
 member's entry.
 
+### Stage 12: what a write left unanswered
+
+Built on 2026-12-17, with step 3 of the increment "a change leaves something owed". What a client sees of it, the
+reply field `left_unanswered`, is [interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11.
+It is not a stage of its own: it is the second thing stage 12 does, for the same writes and from the same list of
+changes, so leaving stage 12 out leaves out both fields, and nothing more is handed to the stage for it.
+
+**What it does.** After the field `increment` is put on, the stage takes a read view of the design and asks
+`tools` (`left_unanswered::after_a_write`) with the view and what the write changed: the list of changes, or
+"nothing", or "not read" for an import and a list of more than 10,000 entries. It is answered the field or
+nothing, and puts the field on the reply under `left_unanswered`. No write fails here: the commit is made, and a
+reading that fails is said in the field's `not_read`.
+
+**What it reads, counted apart.** The reading holds to an allowance of its own, 96 stored items for the whole write
+(`tools::left_unanswered::ALLOWANCE`), two of them kept back for the view's first looks, and makes no ask it cannot
+afford. The call's trace counts it apart (`Trace::left_unanswered_reads`), beside what the handler read and what the
+reading of the increment read, as what the reading took of its allowance: its own count, and not what the store read
+while it ran, since the text index's follower reads the same commit on its own thread at the same moment and what it
+reads would fall to one or the other as the threads ran. What a call reads less its handler and less this reading is
+held to the bound, and this reading to the allowance (`crates/host/tests/reads_do_not_grow.rs`). A write that
+changed no source's words reads nothing for it: the list of changes is in hand, and which properties are full text
+is the schema's. Measured on 2026-12-17, the same at 1,000 and at 10,000 records: what the reading took of its
+allowance is at most 12, by `create_nodes` making five requirements, then 11 by `replace_text` on a requirement with
+one function and three files behind it; `replace_text` on a requirement with nothing behind it takes 4,
+`add_requirement` 4, and each other write that changed a source's words or standing 3 to 5. Less the reading,
+`replace_text` on a requirement with nothing behind it reads 33 outside its handler and with three files behind it
+35. In time, release build, two runs, on the made-up design of the timing run: `replace_text` on a requirement 0.003
+and 0.003 s, within its limit of 1 s, and `add_requirement` making a requirement 0.024 and 0.021 s.
+
+**The bound, by the records a call writes** (2026-12-17). The trace counts the records the commit made, changed or
+deleted, from its list of changes (`Trace::records_written`). A call may read outside its handler, less stage 12's
+reading, at most 48 stored items for the first record its commit makes, changes or deletes and 8 more for each
+further one, the records counted from its list of changes. Reads still never grow with the design, only with how
+many records the caller asked to write; lowering the cost of each further record belongs to the planned limit fix on
+large writes. Measured on 2026-12-17, the same at 1,000 and at 10,000 records
+(`crates/host/tests/reads_do_not_grow.rs`): `create_nodes` making 1, 2, 5 and 10 requirements reads 31, 36, 51 and
+76 outside its handler, 5 for each further record; making a mix of a requirement, a function and files, 31, 36, 48
+and 68, 4 to 5 for each; and `set_artifact_checksums` accepting 1, 2, 5 and 10 files, whose list of changes names
+two records for each file, reads 43, 58, 103 and 178 for 2, 4, 10 and 20 records, 7.5 for each. So 8, the smallest
+whole number that holds a write of any size at 7.5 for each further record: 7 holds every call measured, but not an
+accept of 14 files or more.
+
 ### What a handler is handed of the session's increment
 
 Built on 2026-12-16, with the sixth step of the increment "increments have teeth". `what_next`'s reply names the
@@ -605,6 +647,19 @@ For what the eighth step of the same increment added, a function built with no r
   the item was scheduled: it reads 169 stored items again and none outside its handler, at both sizes, because the
   link that schedules an item leaves the design network as it was and `views` keeps the network and the measure
   through it ([detailed design 4](04-views.md), section 3, "When the network is kept").
+
+- the bound by the records a call writes, 2026-12-17: a call may read outside its handler, less stage 12's
+  reading, at most 48 stored items for the first record its commit makes, changes or deletes and 8 more for each
+  further one, the records counted from its list of changes. Reads still never grow with the design, only with how
+  many records the caller asked to write; lowering the cost of each further record belongs to the planned limit fix
+  on large writes. Over the 121 calls then measured, at both sizes, no call is held apart; the call nearest its
+  bound is `set_capability_status`, 39 of 48 for one record. Measured on 2026-12-17, the same at 1,000 and at 10,000
+  records (`crates/host/tests/reads_do_not_grow.rs`): `create_nodes` making 1, 2, 5 and 10 requirements reads 31,
+  36, 51 and 76 outside its handler, 5 for each further record; making a mix of a requirement, a function and files,
+  31, 36, 48 and 68, 4 to 5 for each; and `set_artifact_checksums` accepting 1, 2, 5 and 10 files, whose list of
+  changes names two records for each file, reads 43, 58, 103 and 178 for 2, 4, 10 and 20 records, 7.5 for each. So
+  8, the smallest whole number that holds a write of any size at 7.5 for each further record: 7 holds every call
+  measured, but not an accept of 14 files or more.
 
 As built on 2026-12-16: stage 12 is a function of `stages.rs` and can be left out as stages 3 and 8 can
 (`StepFour::Increment`); the memory is `session::Increments`, which `host` makes once for a connection and hands

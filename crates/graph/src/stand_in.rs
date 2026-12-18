@@ -40,7 +40,7 @@ use crate::changes::{ConsumerId, DerivedState};
 use crate::rules::Fields;
 use crate::stamps::{StampOrigin, Stamps};
 use crate::view::{ById, ReadCounter, ReadKind, Reader, Reading, StopSignal, Stream};
-use crate::{CommitNumber, GraphError, Link, Properties, Record, Value};
+use crate::{CommitNumber, Ends, GraphError, Link, Properties, Record, Value};
 
 /// A read that is made to fail: its kind, the type it names when one was chosen, and the failure's words.
 #[derive(Debug, Clone)]
@@ -293,6 +293,28 @@ impl Reader for StandInReader {
         ))
     }
 
+    /// The far ends of one type's links into a record, from the links held, in order of id: counted and failed as
+    /// an ask for the links into a record, as a view counts it.
+    fn ends_in(&self, id: &str, link_type: &str, most: usize) -> Result<Ends, GraphError> {
+        self.ask(ReadKind::LinksIn, Some(link_type))?;
+        if self.stop.is_raised() {
+            return Err(GraphError::Stopped);
+        }
+        let mut ends = Ends::default();
+        let into = self
+            .links
+            .keys()
+            .filter(|(t, _, to)| t == link_type && to == id);
+        for (_, from, _) in into {
+            if ends.ids.len() == most {
+                ends.more = true;
+                break;
+            }
+            ends.ids.push(from.clone());
+        }
+        Ok(ends)
+    }
+
     fn link(&self, link_type: &str, from: &str, to: &str) -> Result<Option<Link>, GraphError> {
         self.ask(ReadKind::Link, Some(link_type))?;
         Ok(self
@@ -407,6 +429,37 @@ mod tests {
 
     fn end(link_type: &str, from: &str, to: &str) -> (String, String, String) {
         (link_type.to_string(), from.to_string(), to.to_string())
+    }
+
+    /// The far ends of one type's links into a record, which the stand-in answers through the links themselves:
+    /// in order of id, no more than asked for, with whether there are more, counted and failed as an ask for the
+    /// links into a record. `graph`'s own check holds a view and a batch to the same answers.
+    #[test]
+    fn the_far_ends_of_the_links_into_a_record_are_answered_as_a_view_answers_them() {
+        let design = StandInReader::new()
+            .with_link("SATISFIES", "cap:c", "req:a", props! {})
+            .with_link("SATISFIES", "cap:a", "req:a", props! {})
+            .with_link("SATISFIES", "cap:b", "req:a", props! {})
+            .with_link("DEPENDS_ON", "req:z", "req:a", props! {})
+            .with_link("SATISFIES", "cap:a", "req:b", props! {});
+        let ends = |most| design.ends_in("req:a", "SATISFIES", most).unwrap();
+        assert_eq!((ends(0).ids.len(), ends(0).more), (0, true));
+        assert_eq!(
+            (ends(2).ids, ends(2).more),
+            (vec!["cap:a".to_string(), "cap:b".into()], true)
+        );
+        assert_eq!(ends(3).ids, ["cap:a", "cap:b", "cap:c"]);
+        assert!(!ends(3).more && !ends(usize::MAX).more);
+        assert_eq!(
+            design.ends_in("req:none", "SATISFIES", 5).unwrap(),
+            crate::Ends::default()
+        );
+        assert_eq!(design.counter().get(ReadKind::LinksIn), 8);
+        assert_eq!(design.counter().total(), 8);
+
+        let failing = design.failing(ReadKind::LinksIn, Some("SATISFIES"), "the disk is gone");
+        assert!(failing.ends_in("req:a", "SATISFIES", 5).is_err());
+        assert!(failing.ends_in("req:a", "DEPENDS_ON", 5).is_ok());
     }
 
     #[test]

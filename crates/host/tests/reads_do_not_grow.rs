@@ -141,11 +141,49 @@ fn args(v: Value) -> Option<Map<String, Value>> {
 /// `tool_timing.rs`.
 /// Measured again the same day with the walk made once more after the item was scheduled, over 103 calls: the
 /// largest is still 40, by `replace_text`, and that walk reads none outside its handler, at both sizes.
+/// Measured again the same day with stage 12's reading of what a write left unanswered, which is counted apart and
+/// held to its own allowance, [`THE_READING`], over 121 calls: the call nearest its bound is
+/// `set_capability_status`, 39 for one record. From that day the bound is for a call's first record, and
+/// [`EACH_FURTHER_RECORD`] is added for each further one; no call is held apart.
 const OUTSIDE_THE_HANDLER: u64 = 48;
 
+/// The stored items a call may read outside its handler for each record past the first that its commit makes,
+/// changes or deletes, counted from its list of changes (`Trace::records_written`), not from its arguments. A
+/// call may read outside its handler, less stage 12's reading, at most 48 stored items for the first record its
+/// commit makes, changes or deletes and 8 more for each further one, the records counted from its list of
+/// changes. Reads still never grow with the design, only with how many records the caller asked to write;
+/// lowering the cost of each further record belongs to the planned limit fix on large writes. Measured on
+/// 2026-12-17, the same at 1,000 and at 10,000 records (`crates/host/tests/reads_do_not_grow.rs`):
+/// `create_nodes` making 1, 2, 5 and 10 requirements reads 31, 36, 51 and 76 outside its handler, 5 for each
+/// further record; making a mix of a requirement, a function and files, 31, 36, 48 and 68, 4 to 5 for each; and
+/// `set_artifact_checksums` accepting 1, 2, 5 and 10 files, whose list of changes names two records for each
+/// file, reads 43, 58, 103 and 178 for 2, 4, 10 and 20 records, 7.5 for each. So 8, the smallest whole number
+/// that holds a write of any size at 7.5 for each further record: 7 holds every call measured, but not an
+/// accept of 14 files or more.
+const EACH_FURTHER_RECORD: u64 = 8;
+
+/// What a call that wrote `records` records may read outside its handler.
+fn allowed(records: u64) -> u64 {
+    OUTSIDE_THE_HANDLER + EACH_FURTHER_RECORD * records.saturating_sub(1)
+}
+
+/// The stored items stage 12 may read for what a write left unanswered: the owner's allowance of 2026-12-17,
+/// `tools::left_unanswered::ALLOWANCE`, which this test cannot name, since `host` uses `callpath` alone. It is held
+/// apart from [`OUTSIDE_THE_HANDLER`]: what a call reads outside its handler is counted here less that reading, and
+/// the reading is held to this number (interface 10, section 11, "Every write: the reply field `left_unanswered`").
+/// What the reading takes of the allowance is counted, which is what `callpath` counts for it: what it counted for
+/// each ask, and two kept back for a view's first looks. Measured on 2026-12-17, the same at 1,000 and at 10,000
+/// records: the most is 12, by `create_nodes` making five requirements, then 11 by `replace_text` on a requirement
+/// with one function and three files behind it; each other write that changed a source's words or standing takes
+/// 3 to 5 (a record, its times, the two first looks, and an ask that found nothing), and the rest none.
+const THE_READING: u64 = 96;
+
 thread_local! {
-    /// Each call measured, in order, with what it read outside its handler.
-    static OUTSIDE: RefCell<Vec<(String, u64)>> = const { RefCell::new(Vec::new()) };
+    /// Each call measured, in order, with what it read outside its handler, less what stage 12 read for what the
+    /// write left unanswered.
+    static OUTSIDE: RefCell<Vec<(String, u64, u64)>> = const { RefCell::new(Vec::new()) };
+    /// Each call measured, in order, with what stage 12 read for what the write left unanswered.
+    static LEFT_UNANSWERED: RefCell<Vec<(String, u64)>> = const { RefCell::new(Vec::new()) };
 }
 
 /// What the store has read so far: values copied out and keys passed over.
@@ -168,6 +206,9 @@ struct Measured {
     /// What each call made once the ids that touch an open increment were kept read outside its handler, by the
     /// same names as in `held`.
     ids_kept: BTreeMap<&'static str, u64>,
+    /// The writes made to measure what each further record costs outside the handler: each with the records its
+    /// list of changes names and what it read outside its handler, less stage 12's reading.
+    per_record: Vec<(String, u64, u64)>,
 }
 
 /// The reports that run every gap check, every defect check or both, and so read far less when asked again of a
@@ -231,9 +272,16 @@ fn run(
     );
     assert_eq!(trace.credits_asked, trace.commits, "{name}");
     OUTSIDE.with(|outside| {
-        outside
+        outside.borrow_mut().push((
+            name.to_string(),
+            read - trace.handler_reads - trace.left_unanswered_reads,
+            trace.records_written,
+        ));
+    });
+    LEFT_UNANSWERED.with(|reading| {
+        reading
             .borrow_mut()
-            .push((name.to_string(), read - trace.handler_reads));
+            .push((name.to_string(), trace.left_unanswered_reads));
     });
     let was_refused = match &result {
         Err(_) => true,
@@ -1086,6 +1134,154 @@ fn measure(size: usize) -> Measured {
     );
     ids_kept.insert(name, last_outside());
 
+    // What a write left unanswered (2026-12-17, step 3 of the increment "a change leaves something owed"): the
+    // statement of a requirement with nothing behind it changed; a requirement with one function and three files
+    // behind it, written here so that each holds a words time, and its statement changed, which leaves the three
+    // unanswered; then five requirements made in one write. Stage 12
+    // reads for its field within an allowance of its own, held apart below. Nothing here is named "pump", and none
+    // of it is linked to a record a call above reads.
+    held.insert(
+        "replace_text, a requirement with nothing behind it",
+        call(
+            &program,
+            &design,
+            "replace_text",
+            json!({"node_id": "req:the-pump", "field": "statement", "old": "two", "new": "three"}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "create_nodes, a requirement, a function and three files",
+        call(
+            &program,
+            &design,
+            "create_nodes",
+            json!({"nodes": [
+            {"node_type": "Requirement", "id": "req:hive", "props": {"name": "The hive holds ten frames",
+             "statement": "The hive holds ten frames."}},
+            {"node_type": "Capability", "id": "cap:keeps-bees", "props": {"name": "Keeps bees",
+             "description": "Keeps bees in the hive."}},
+            {"node_type": "Artifact", "id": "art:frame", "props": {"name": "Frame", "path": "hive/frame.txt"}},
+            {"node_type": "Artifact", "id": "art:smoker", "props": {"name": "Smoker", "path": "hive/smoker.txt"}},
+            {"node_type": "Artifact", "id": "art:lid", "props": {"name": "Lid", "path": "hive/lid.txt"}}]}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "create_edges, the three files behind the requirement",
+        call(
+            &program,
+            &design,
+            "create_edges",
+            json!({"edges": [
+            {"edge_type": "SATISFIES", "from_id": "cap:keeps-bees", "to_id": "req:hive"},
+            {"edge_type": "REALIZES", "from_id": "art:frame", "to_id": "cap:keeps-bees"},
+            {"edge_type": "REALIZES", "from_id": "art:smoker", "to_id": "cap:keeps-bees"},
+            {"edge_type": "REALIZES", "from_id": "art:lid", "to_id": "cap:keeps-bees"}]}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "replace_text, a requirement with files behind it",
+        call(
+            &program,
+            &design,
+            "replace_text",
+            json!({"node_id": "req:hive", "field": "statement", "old": "ten", "new": "twelve"}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "create_nodes, five requirements",
+        call(
+            &program,
+            &design,
+            "create_nodes",
+            json!({"nodes": (0..5).map(|n| json!({"node_type": "Requirement", "id": format!("req:new-{n}"),
+                "props": {"name": format!("New requirement {n}"), "statement": format!("New {n} holds.")}}))
+                .collect::<Vec<_>>()}),
+            &tester,
+        ),
+    );
+
+    // What each further record a write makes or changes costs outside its handler: writes that make 1, 2, 5 and 10
+    // records in one call, requirements alone and a mix (a requirement, a function, then files); and writes that
+    // change 1, 2, 5 and 10 files' checksums in one call, each round a new checksum, on ten files made first.
+    let mut per_record = Vec::new();
+    let last = || {
+        OUTSIDE.with(|outside| {
+            let last = outside.borrow();
+            let (_, read, records) = last.last().expect("a call");
+            (*records, *read)
+        })
+    };
+    for n in [1_usize, 2, 5, 10] {
+        let nodes: Vec<Value> = (0..n)
+            .map(|i| {
+                json!({"node_type": "Requirement", "id": format!("req:only-{n}-{i}"),
+                    "props": {"name": format!("Only {n} {i}"), "statement": format!("Only {n} {i} holds.")}})
+            })
+            .collect();
+        call(
+            &program,
+            &design,
+            "create_nodes",
+            json!({ "nodes": nodes }),
+            &tester,
+        );
+        let (records, read) = last();
+        per_record.push((format!("create_nodes, {n} requirements"), records, read));
+        let nodes: Vec<Value> = (0..n)
+            .map(|i| match i {
+                0 => json!({"node_type": "Requirement", "id": format!("req:mix-{n}"),
+                    "props": {"name": format!("Mix {n}"), "statement": format!("Mix {n} holds.")}}),
+                1 => json!({"node_type": "Capability", "id": format!("cap:mix-{n}"),
+                    "props": {"name": format!("Mix {n}"), "description": format!("Does mix {n}.")}}),
+                _ => json!({"node_type": "Artifact", "id": format!("art:mix-{n}-{i}"),
+                    "props": {"name": format!("Mix {n} {i}"), "path": format!("mix/{n}/{i}.txt")}}),
+            })
+            .collect();
+        call(
+            &program,
+            &design,
+            "create_nodes",
+            json!({ "nodes": nodes }),
+            &tester,
+        );
+        let (records, read) = last();
+        per_record.push((format!("create_nodes, a mix of {n}"), records, read));
+    }
+    let files: Vec<Value> = (0..10)
+        .map(|i| {
+            json!({"node_type": "Artifact", "id": format!("art:sum-{i}"),
+                "props": {"name": format!("Sum {i}"), "path": format!("sum/{i}.txt")}})
+        })
+        .collect();
+    call(
+        &program,
+        &design,
+        "create_nodes",
+        json!({ "nodes": files }),
+        &tester,
+    );
+    for (n, checksum) in [(1_usize, "a1"), (2, "b2"), (5, "c3"), (10, "d4")] {
+        let accepts: Vec<Value> = (0..n)
+            .map(|i| {
+                json!({"artifact_id": format!("art:sum-{i}"), "checksum": checksum,
+                    "disposition": "design_holds", "change_type": "refactor"})
+            })
+            .collect();
+        call(
+            &program,
+            &design,
+            "set_artifact_checksums",
+            json!({ "accepts": accepts }),
+            &tester,
+        );
+        let (records, read) = last();
+        per_record.push((format!("set_artifact_checksums, {n} files"), records, read));
+    }
+
     Measured {
         held,
         first,
@@ -1093,6 +1289,7 @@ fn measure(size: usize) -> Measured {
         whole_design,
         again,
         ids_kept,
+        per_record,
     }
 }
 
@@ -1157,8 +1354,10 @@ fn opening_on_disk(size: usize) -> u64 {
 fn the_same_calls_read_the_same_number_of_stored_items_on_a_design_ten_times_larger() {
     let small = measure(1_000);
     let small_outside = OUTSIDE.with(|o| std::mem::take(&mut *o.borrow_mut()));
+    let small_reading = LEFT_UNANSWERED.with(|o| std::mem::take(&mut *o.borrow_mut()));
     let large = measure(10_000);
     let large_outside = OUTSIDE.with(|o| std::mem::take(&mut *o.borrow_mut()));
+    let large_reading = LEFT_UNANSWERED.with(|o| std::mem::take(&mut *o.borrow_mut()));
     println!("{:<36} {:>10} {:>10}", "call", "1,000", "10,000");
     for (name, n) in &small.held {
         println!("{name:<36} {n:>10} {:>10}", large.held[name]);
@@ -1275,40 +1474,80 @@ fn the_same_calls_read_the_same_number_of_stored_items_on_a_design_ten_times_lar
     // Interface 7, section 9: a call on a design of 10,000 records reads a fixed, small number of stored items
     // outside its handler. The same calls are made in the same order at both sizes.
     assert_eq!(
-        small_outside.iter().map(|(n, _)| n).collect::<Vec<_>>(),
-        large_outside.iter().map(|(n, _)| n).collect::<Vec<_>>(),
+        small_outside.iter().map(|(n, _, _)| n).collect::<Vec<_>>(),
+        large_outside.iter().map(|(n, _, _)| n).collect::<Vec<_>>(),
         "the same calls at both sizes"
     );
     let outside_grew: Vec<String> = small_outside
         .iter()
         .zip(&large_outside)
-        .filter(|((_, a), (_, b))| a != b)
-        .map(|((name, a), (_, b))| format!("{name}: {a} at 1,000 records, {b} at 10,000"))
+        .filter(|((_, a, m), (_, b, n))| a != b || m != n)
+        .map(|((name, a, m), (_, b, n))| {
+            format!("{name}: {a} for {m} records at 1,000 records, {b} for {n} at 10,000")
+        })
         .collect();
     assert!(
         outside_grew.is_empty(),
         "reads outside the handler grew with the design:\n{}",
         outside_grew.join("\n")
     );
-    // Each call in the order made, with what it read outside its handler at both sizes: the figures the documents
-    // quote for a call are read off these lines.
-    for (at, ((name, a), (_, b))) in small_outside.iter().zip(&large_outside).enumerate() {
-        println!("outside its handler, call {at:>3}: {name:<28} {a:>6} {b:>6}");
+    // Each call in the order made, with the records its list of changes names and what it read outside its handler
+    // at both sizes: the figures the documents quote for a call are read off these lines.
+    for (at, ((name, a, records), (_, b, _))) in
+        small_outside.iter().zip(&large_outside).enumerate()
+    {
+        println!(
+            "outside its handler, call {at:>3}: {name:<28} {records:>4} records {a:>6} {b:>6}"
+        );
     }
+    // The writes made to measure what each further record costs, at both sizes.
+    assert_eq!(small.per_record, large.per_record);
+    for (name, records, read) in &large.per_record {
+        println!(
+            "for each further record: {name:<36} {records:>4} records {read:>6} outside its handler"
+        );
+    }
+    // Interface 7, section 9: every call is held to 48 for the first record it makes, changes or deletes and to
+    // EACH_FURTHER_RECORD for each further one, counted from its list of changes. No call is held apart.
+    let over: Vec<String> = large_outside
+        .iter()
+        .filter(|(_, read, records)| *read > allowed(*records))
+        .map(|(name, read, records)| {
+            format!("{name}: {read} stored items outside its handler, for {records} records, of {} allowed", allowed(*records))
+        })
+        .collect();
     let most = large_outside
         .iter()
-        .max_by_key(|(_, n)| *n)
+        .max_by_key(|(_, read, records)| (*read as i64) - (allowed(*records) as i64))
         .expect("calls were measured");
     println!(
-        "most read outside a handler: {} ({}), of {OUTSIDE_THE_HANDLER} allowed, over {} calls",
+        "nearest its bound: {} ({}), {} records, of {} allowed, over {} calls",
         most.1,
         most.0,
+        most.2,
+        allowed(most.2),
         large_outside.len()
     );
+    assert!(over.is_empty(), "{}", over.join("\n"));
+
+    // What stage 12 read for what a write left unanswered: within its allowance, and the same at both sizes.
+    assert_eq!(small_reading.len(), large_reading.len());
+    for ((name, a), (_, b)) in small_reading.iter().zip(&large_reading) {
+        if *a > 0 || *b > 0 {
+            println!(
+                "what the write left unanswered: {name:<28} {a:>6} {b:>6}, of {THE_READING} allowed"
+            );
+        }
+        assert_eq!(a, b, "{name}: the reading grew with the design");
+        assert!(
+            *b <= THE_READING,
+            "{name}: the reading read {b} stored items, of {THE_READING} allowed"
+        );
+    }
     assert!(
-        most.1 <= OUTSIDE_THE_HANDLER,
-        "{} read {} stored items outside its handler",
-        most.0,
-        most.1
+        large_reading
+            .iter()
+            .any(|(name, n)| name == "replace_text" && *n > 0),
+        "a write left something unanswered and the reading read it"
     );
 }
