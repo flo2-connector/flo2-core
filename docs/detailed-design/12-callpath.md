@@ -413,6 +413,35 @@ two records for each file, reads 43, 58, 103 and 178 for 2, 4, 10 and 20 records
 whole number that holds a write of any size at 7.5 for each further record: 7 holds every call measured, but not an
 accept of 14 files or more.
 
+### Stage 12: a function no module delivers
+
+Built on 2026-12-18, with step 7 of the increment "a change leaves something owed". What a client sees of it, the
+reply field `with_no_module`, is [interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 11.
+It is the third thing stage 12 does, for the same writes and from the same list of changes, so leaving stage 12 out
+leaves out all three fields, and nothing more is handed to the stage for it.
+
+**What it does.** After `left_unanswered`, the stage takes a read view of the design and asks `tools`
+(`with_no_module::after_a_write`) with the view and what the write changed. It is answered the field or nothing,
+and puts the field on the reply under `with_no_module`. An import and a list of more than 10,000 entries are
+answered nothing. No write fails here: a reading that fails is said in the field's `not_read`.
+
+**What it reads, within the bound.** Unlike `left_unanswered`, its reading is not counted apart: what it reads is
+part of what a call reads outside its handler, held to 48 stored items for the first record a commit makes, changes
+or deletes and 8 for each further one (`crates/host/tests/reads_do_not_grow.rs`). It reads a fixed number for each
+function the write made or took a module from, and two at most once (detailed design 7, "A function no module
+delivers"). Measured on 2026-12-18. The reading itself reads 2 stored items for a write that made one function with
+no module and 2 for one that made seven, counted at the store on the small designs of
+`a_function_with_no_module.rs`: an acknowledgement that is not there costs nothing, and whether the design holds a
+module costs two. Outside the handler, the same at 1,000 and at 10,000 records (`reads_do_not_grow.rs`),
+`add_capability` making a function with no module reads 35, and with its module 35; `delete_edge` taking a
+function's one module reads 35; `create_nodes` making 1, 2, 5 and 10 functions with none reads 35, 40, 55 and 80, 5
+for each further record, within 8; and a mix of a requirement, a function and files reads 31, 38, 50 and 70 where it
+read 31, 36, 48 and 68 before the field, two more wherever a function is made with no module. Over the 128 calls
+measured, the call nearest its bound is still `set_capability_status`, 39 of 48. In time, release build, one run on
+the made-up design of the timing run (9,636 records, `tool_timing.rs`): `add_capability` making a function with no
+module, its reply naming it, 0.068 s, within the limit of 1 second the owner gave the tool that day, as the other
+writes have (docs/checks.md, section 5).
+
 ### What a handler is handed of the session's increment
 
 Built on 2026-12-16, with the sixth step of the increment "increments have teeth". `what_next`'s reply names the

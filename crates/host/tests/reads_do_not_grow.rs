@@ -145,6 +145,12 @@ fn args(v: Value) -> Option<Map<String, Value>> {
 /// held to its own allowance, [`THE_READING`], over 121 calls: the call nearest its bound is
 /// `set_capability_status`, 39 for one record. From that day the bound is for a call's first record, and
 /// [`EACH_FURTHER_RECORD`] is added for each further one; no call is held apart.
+/// Measured again on 2026-12-18 with stage 12's reading of a function no module delivers, which is held within this
+/// bound, over 128 calls: the call nearest its bound is still `set_capability_status`, 39 for one record. A function
+/// made with no module reads 35 outside its handler, one made with its module 35, and its one module taken from it
+/// 35; `create_nodes` making 1, 2, 5 and 10 functions with none reads 35, 40, 55 and 80, 5 for each further record,
+/// and the mix below now reads 31, 38, 50 and 70: two stored items more wherever a write makes a function with no
+/// module, for whether the design holds a module. The same at both sizes.
 const OUTSIDE_THE_HANDLER: u64 = 48;
 
 /// The stored items a call may read outside its handler for each record past the first that its commit makes,
@@ -1204,6 +1210,41 @@ fn measure(size: usize) -> Measured {
         ),
     );
 
+    // A function no module delivers (2026-12-18, step 7 of the increment "a change leaves something owed"): one
+    // made with no module, which the reply names; one made with its module, which it does not; and that module
+    // taken from it, which leaves it with none. Stage 12 reads for the field within the bound held here.
+    held.insert(
+        "add_capability, a function no module delivers",
+        call(
+            &program,
+            &design,
+            "add_capability",
+            json!({"id": "cap:the-churn", "name": "The churn turns", "description": "Turns the cream to butter."}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "add_capability, a function with its module",
+        call(
+            &program,
+            &design,
+            "add_capability",
+            json!({"id": "cap:the-press", "name": "The press closes", "description": "Presses the curd.",
+            "allocated_to": "comp:frame"}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "delete_edge, a function's one module taken from it",
+        call(
+            &program,
+            &design,
+            "delete_edge",
+            json!({"edge_type": "ALLOCATED_TO", "from_id": "cap:the-press", "to_id": "comp:frame"}),
+            &tester,
+        ),
+    );
+
     // What each further record a write makes or changes costs outside its handler: writes that make 1, 2, 5 and 10
     // records in one call, requirements alone and a mix (a requirement, a function, then files); and writes that
     // change 1, 2, 5 and 10 files' checksums in one call, each round a new checksum, on ten files made first.
@@ -1250,6 +1291,22 @@ fn measure(size: usize) -> Measured {
         );
         let (records, read) = last();
         per_record.push((format!("create_nodes, a mix of {n}"), records, read));
+        // Functions alone, none with a module: each is named in the reply's `with_no_module`.
+        let nodes: Vec<Value> = (0..n)
+            .map(|i| {
+                json!({"node_type": "Capability", "id": format!("cap:only-{n}-{i}"),
+                    "props": {"name": format!("Only {n} {i}"), "description": format!("Does only {n} {i}.")}})
+            })
+            .collect();
+        call(
+            &program,
+            &design,
+            "create_nodes",
+            json!({ "nodes": nodes }),
+            &tester,
+        );
+        let (records, read) = last();
+        per_record.push((format!("create_nodes, {n} functions"), records, read));
     }
     let files: Vec<Value> = (0..10)
         .map(|i| {

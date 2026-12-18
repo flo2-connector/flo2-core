@@ -60,6 +60,10 @@
     {
       "field": "left_unanswered",
       "why": "What a write that changed the words of a requirement, an accepted decision or an interface left unanswered behind it: for each such source, its id and type, when its words last changed, how many files and checks behind it have not answered since and whether the reading went as far as it could (`or_more`), the id that answers for all of them in words, and the first five by id, each with when it last answered and the id that answers for it in words; the sources the allowance did not come to, counted with the first five named; and one fixed paragraph. Read within an allowance of 96 stored items for the whole write, apart from the bound on what a call reads outside its handler. Added on 2026-12-17 (increment \"a change leaves something owed\", step 3). It is on the reply of a tool that writes only when the write left something unanswered behind a source it changed, or, as `not_read` alone with the reason, when what it left could not be read: an import, a write of more than 10,000 changes, a reading that failed. Every other write's reply, a read's reply and a refusal never hold it."
+    },
+    {
+      "field": "with_no_module",
+      "why": "A function this write made, or took the last module from, that no module delivers: no ALLOCATED_TO link to a component and no PART_OF_FLOW link to a flow runs from it. How many, the first five by id, and one sentence that asks the person whether a new module should deliver each or which existing one does, and names the calls that answer it. It is read as the gap check `unallocated_capabilities` reads, with that check's own functions, so a function it names is one `detect_gaps` lists open. Read within the bound on what a call reads outside its handler. Added on 2026-12-18 (increment \"a change leaves something owed\", step 7). It is on the reply of a tool that writes only when the write left such a function on a design that holds a component or a flow, or, as `not_read` alone with the failure, when the reading failed. An import, a write of more than 10,000 changes, every other write's reply, a read's reply and a refusal never hold it."
     }
   ]
 }

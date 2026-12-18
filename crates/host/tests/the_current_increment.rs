@@ -59,8 +59,8 @@ fn field() -> String {
     let kept = added_on_every_write();
     assert_eq!(
         kept,
-        ["increment", LEFT_UNANSWERED],
-        "two fields are on every write's reply"
+        ["increment", LEFT_UNANSWERED, WITH_NO_MODULE],
+        "three fields are on every write's reply"
     );
     kept[0].clone()
 }
@@ -71,6 +71,37 @@ fn field() -> String {
 /// off with the field this test is about and where it stood is listed (`Ran::left_unanswered`). It is held in
 /// `crates/tools/tests/what_a_write_left_unanswered.rs`.
 const LEFT_UNANSWERED: &str = "left_unanswered";
+
+/// The third field stage 12 puts on a write's reply, since step 7 of the increment "a change leaves something
+/// owed": a function the write left with no module delivering it (interface 10, section 11). A reply holds it only
+/// when the write made a function with no module, or took the last one from it, on a design that holds a component
+/// or a flow, so it is taken off before a reply is set beside the one made with the stage left out, and where it
+/// stood is listed. It is held in `crates/tools/tests/a_function_with_no_module.rs`.
+const WITH_NO_MODULE: &str = "with_no_module";
+
+/// A reply as the client is sent it, as JSON, with `with_no_module` taken off its data; and the field, when the
+/// reply held it.
+fn with_no_module_taken_off(result: &Result<CallToolResult, ErrorData>) -> (Value, Option<Value>) {
+    let mut sent = match result {
+        Ok(r) => serde_json::to_value(r).unwrap(),
+        Err(e) => serde_json::to_value(e).unwrap(),
+    };
+    let taken = sent
+        .get_mut("structuredContent")
+        .and_then(Value::as_object_mut)
+        .and_then(|data| data.remove(WITH_NO_MODULE));
+    (sent, taken)
+}
+
+/// The ids a `with_no_module` names.
+fn ids_without_a_module(field: &Value) -> Vec<String> {
+    field["ids"]
+        .as_array()
+        .unwrap_or_else(|| panic!("{field}"))
+        .iter()
+        .map(|id| id.as_str().unwrap().to_string())
+        .collect()
+}
 
 fn connection() -> Connection {
     Connection {
@@ -636,6 +667,8 @@ struct Ran {
     fields: Vec<(&'static str, Value)>,
     /// Every `left_unanswered` a reply held, in order.
     left_unanswered: Vec<(&'static str, Value)>,
+    /// Every `with_no_module` a reply held, in order.
+    with_no_module: Vec<(&'static str, Value)>,
 }
 
 /// Run the script on two designs alike, one through the call path and one through the call path with stage 12
@@ -657,6 +690,7 @@ fn run_the_script(open: bool) -> Ran {
         with_one_open: BTreeSet::new(),
         fields: Vec::new(),
         left_unanswered: Vec::new(),
+        with_no_module: Vec::new(),
     };
     for (at, (tool, a)) in the_writes(&gap).into_iter().enumerate() {
         assert_eq!(
@@ -697,10 +731,15 @@ fn run_the_script(open: bool) -> Ran {
         // What the write left unanswered, taken off first and listed: the stage's other field.
         let mut replied = data(&with);
         let left = replied.as_object_mut().unwrap().remove(LEFT_UNANSWERED);
-        let held_left = left.is_some();
+        // And a function the write left with no module, the stage's third field.
+        let without_a_module = replied.as_object_mut().unwrap().remove(WITH_NO_MODULE);
+        let held_left = left.is_some() || without_a_module.is_some();
         if let Some(left) = left {
             assert!(left.is_object(), "call {at}, {tool}: {left}");
             ran.left_unanswered.push((tool, left));
+        }
+        if let Some(field) = without_a_module {
+            ran.with_no_module.push((tool, field));
         }
         if is_open {
             // The reply is the reply with the stage left out and the one field more.
@@ -795,6 +834,25 @@ fn a_design_with_no_open_increment_answers_every_write_byte_for_byte_as_with_the
         ["plan_epoch", "draw_edges", "add_requirement"]
     );
     assert_eq!(left_unanswered_by(&ran), the_writes_that_left_something());
+    assert_eq!(
+        with_no_module_by(&ran),
+        the_writes_that_left_a_function_with_no_module()
+    );
+}
+
+/// The writes of the script whose replies held `with_no_module`, each with the functions it named.
+fn with_no_module_by(ran: &Ran) -> Vec<(&'static str, Vec<String>)> {
+    ran.with_no_module
+        .iter()
+        .map(|(tool, field)| (*tool, ids_without_a_module(field)))
+        .collect()
+}
+
+/// The writes of the script whose replies say a function was left with no module, and the functions: none, since
+/// the script's one function is made with its module (`allocated_to`), and the script's other writes make no
+/// function and take no module from one. The writes that do are in [`the_writes_about_functions`].
+fn the_writes_that_left_a_function_with_no_module() -> Vec<(&'static str, Vec<String>)> {
+    Vec::new()
 }
 
 /// The writes of the script whose replies say what they left unanswered, and what each says: `not_read`, or the
@@ -812,6 +870,10 @@ fn on_a_design_with_an_open_increment_every_writes_reply_is_the_reply_before_and
     assert_eq!(covered, writing);
     assert!(ran.with_none_open.is_empty(), "{:?}", ran.with_none_open);
     assert_eq!(left_unanswered_by(&ran), the_writes_that_left_something());
+    assert_eq!(
+        with_no_module_by(&ran),
+        the_writes_that_left_a_function_with_no_module()
+    );
     for (tool, said) in &ran.fields {
         // No call of the script touches the open increment's one step, so the increment worked out is the same on
         // every reply; an import's changes are not read.
@@ -1187,6 +1249,7 @@ fn run_the_writes_about_functions(open: bool) -> BTreeSet<&'static str> {
     let field = field();
     let mut named = BTreeSet::new();
     let mut left_so = BTreeSet::new();
+    let mut moduleless = BTreeSet::new();
     for (at, (tool, a, names)) in the_writes_about_functions().into_iter().enumerate() {
         let with = call(&whole, &with_stage, tool, a.clone(), &facts(&ours));
         let left_out = call(&without, &bare, tool, a, &facts(&theirs));
@@ -1198,9 +1261,23 @@ fn run_the_writes_about_functions(open: bool) -> BTreeSet<&'static str> {
         );
         assert!(!refused(&with), "call {at}, {tool}: {}", bytes(&with));
         left_so.extend(names.iter().copied());
+        // A function the write made with no module, the stage's third field, taken off first and listed.
+        let (sent, without_a_module) = with_no_module_taken_off(&with);
+        if let Some(field) = &without_a_module {
+            moduleless.extend(ids_without_a_module(field));
+        }
         if !open {
-            // The owner's rule: byte for byte the reply it was before the stage.
-            assert_eq!(bytes(&with), bytes(&left_out), "call {at}, {tool}");
+            // The owner's rule: byte for byte the reply it was before the stage, that field aside.
+            if without_a_module.is_none() {
+                assert_eq!(bytes(&with), bytes(&left_out), "call {at}, {tool}");
+            }
+            assert_eq!(
+                sent.to_string(),
+                serde_json::to_value(left_out.as_ref().unwrap())
+                    .unwrap()
+                    .to_string(),
+                "call {at}, {tool}"
+            );
             assert!(data(&with).get(&field).is_none(), "call {at}, {tool}");
             continue;
         }
@@ -1239,6 +1316,7 @@ fn run_the_writes_about_functions(open: bool) -> BTreeSet<&'static str> {
         let mut replied = data(&with);
         let removed = replied.as_object_mut().unwrap().remove(&field);
         assert!(removed.is_some(), "call {at}, {tool}");
+        replied.as_object_mut().unwrap().remove(WITH_NO_MODULE);
         assert_eq!(replied, data(&left_out), "call {at}, {tool}");
         let mut as_sent = serde_json::to_value(with.as_ref().unwrap()).unwrap();
         as_sent["structuredContent"] = replied;
@@ -1278,6 +1356,38 @@ fn run_the_writes_about_functions(open: bool) -> BTreeSet<&'static str> {
     );
     assert_eq!(ours, theirs);
     assert!(ours.contains("cap:a-kiln-fires") && ours.contains("cap:a-kiln-is-banked"));
+    // The functions made here with no module are said in the stage's third field, whether or not an increment is
+    // open, and each is one `detect_gaps` lists as `unallocated_capability`.
+    assert_eq!(
+        moduleless.iter().map(String::as_str).collect::<Vec<_>>(),
+        [
+            "cap:a-kiln-fires",
+            "cap:a-kiln-is-banked",
+            "cap:ink-is-dried",
+            "cap:tea-is-steeped",
+            "cap:wool-is-spun"
+        ]
+    );
+    let listed = data(&call(
+        &whole,
+        &with_stage,
+        "detect_gaps",
+        json!({"budget_chars": 1_000_000}),
+        &CallFacts::nobody_named(),
+    ));
+    for function in &moduleless {
+        assert!(
+            listed["items"].as_array().unwrap().iter().any(|item| {
+                item["gap_source"] == "unallocated_capability"
+                    && item["affected_ids"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|id| id == function)
+            }),
+            "`detect_gaps` lists {function} as unallocated"
+        );
+    }
     for said in [BUILT_WITH_NONE, "Built, with no requirement behind it"] {
         assert!(!ours.contains(said), "{said}");
     }

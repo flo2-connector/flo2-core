@@ -2,13 +2,78 @@
 //! exist.
 //!
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_unallocated_capabilities`), with its words and severity.
+//!
+//! What "no part provides it" means is [`provided_by_no_part`], and whether the check asks at all is
+//! [`asks_on`], each said here once. The check asks them over the whole design; the reading after a write asks them
+//! of the few functions the write made or took a part from (`reports/functions.rs`), so the finding and the field a
+//! write's reply holds read them the same way. The id of the finding for one function is [`finding_for`], for the
+//! same reason: an acknowledgement is found by it.
 
-use super::common::{name_of, out_of};
+use graph::Reader;
+use schema::names;
+
 use crate::check::{Check, ChecksError, Ran, Reading};
-use crate::finding::{Finding, Scope};
+use crate::finding::{Finding, Scope, finding_id};
 use crate::names::FindingName;
 use crate::shared::{SharedResult, live_records};
-use schema::names;
+
+use super::common::name_of;
+
+/// The record types whose presence makes the check ask: a design that holds a component or a flow.
+pub(crate) const PARTS: [&str; 2] = [names::record::COMPONENT, names::record::FLOW];
+
+/// The link types that say a part provides a function: allocated to a component, or a step of a flow.
+pub(crate) const PROVIDED_BY: [&str; 2] = [names::link::ALLOCATED_TO, names::link::PART_OF_FLOW];
+
+/// Whether no part provides a function: no ALLOCATED_TO link and no PART_OF_FLOW link runs out of it. At most two
+/// narrow asks, each stopped at the first link. It reads the links and nothing of what they end at, as reflow2's
+/// check does.
+pub(crate) fn provided_by_no_part(
+    view: &dyn Reader,
+    capability_id: &str,
+) -> Result<bool, ChecksError> {
+    for link_type in PROVIDED_BY {
+        if view
+            .links_out(capability_id, Some(link_type))?
+            .next()
+            .transpose()?
+            .is_some()
+        {
+            return Ok(false);
+        }
+    }
+    Ok(true)
+}
+
+/// Whether the check asks on a design that holds `components` components and `flows` flows: once either is held.
+pub(crate) fn asks_on(components: u64, flows: u64) -> bool {
+    components > 0 || flows > 0
+}
+
+/// Whether the design holds a component or a flow, which is [`asks_on`] read without a count: at most one record of
+/// each of the two types is read, the first under its type.
+pub(crate) fn holds_a_part(view: &dyn Reader) -> Result<bool, ChecksError> {
+    for record_type in PARTS {
+        if view
+            .records_of_type(record_type)?
+            .next()
+            .transpose()?
+            .is_some()
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// The id of the finding this check raises for one function. The finding is about that function alone, so its id is
+/// made from the one id, by the function that makes every finding's id.
+pub(crate) fn finding_for(capability_id: &str) -> String {
+    finding_id(
+        FindingName::UnallocatedCapability,
+        &[capability_id.to_string()],
+    )
+}
 
 /// The unallocated-capabilities check.
 #[derive(Debug)]
@@ -30,14 +95,12 @@ impl Check for UnallocatedCapabilities {
     fn run(&self, reading: &Reading<'_>) -> Result<Ran, ChecksError> {
         let (view, views) = (reading.view, reading.views);
         let pop = reading.shared.population(view, views)?;
-        if pop.components == 0 && pop.flows == 0 {
+        if !asks_on(pop.components, pop.flows) {
             return Ok(Ran::Findings(Vec::new()));
         }
         let mut found = Vec::new();
         for cap in live_records(view, views, names::record::CAPABILITY)? {
-            if !out_of(view, &cap.id, names::link::ALLOCATED_TO)?.is_empty()
-                || !out_of(view, &cap.id, names::link::PART_OF_FLOW)?.is_empty()
-            {
+            if !provided_by_no_part(view, &cap.id)? {
                 continue;
             }
             let name = name_of(&cap);

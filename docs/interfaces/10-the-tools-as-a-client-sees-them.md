@@ -222,6 +222,7 @@ Section 9 says which the owner has settled so far.
 | No tool takes an argument that says what the caller is working on, and a write's reply says what was written and nothing about the increment it was for. The open increments are listed by `loop_status` and `graph_report`, when they are asked | every tool that writes also takes `working_on`, optional, and every write's reply also holds `increment`: which open increment is current, whether the design worked it out or the session said it, and whether the write touched it. After three writes in a row that touched no open increment, the reply asks once, in one sentence, whether to go back, add the work, start another increment or set this one aside. No write is refused for it, nothing is stored in the design, and on a design with no open increment the field is absent. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (designed 2026-12-16, increment "increments have teeth", step 3; built with that step) | the owner's accepted requirement that the person can name the increment being worked on, and that each write's reply says whether it touched that increment (rule 8) |
 | `add_change_event`'s reply says what was recorded: the event, what it changed, the findings it answers and the checksums it accepted. Nothing in it says which increment the change belongs to | its reply's `increment` (the row above) also holds `change_touches`: every open increment the recorded change touches, each with its id and its name, the list empty when it touches none; and then `change_in_none`, the one line "This change is in no open increment." The change is recorded as sent whatever it touches: it is never a refusal, nothing is stored for it, and `loop_status` does not count it. On a design with no open increment neither is there. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11 (built 2026-12-16, increment "increments have teeth", step 4) | the owner's accepted requirement that when a change is recorded, the reply names each open increment the change touches, and says so in one line when it touches none (rule 8) |
 | `set_capability_status`, `add_capability` and the generic writes mark a function built (`realized` or `verified`) whether or not a requirement is behind it, and the reply says what was written. A function nothing asked for shows only when `detect_gaps` is run, as the finding `unmotivated_capability` | the write is made as reflow2 makes it, and is never refused. On a design with an open increment, the reply's `increment` (two rows above) also holds `built_with_no_requirement` when the write left a function built with no requirement behind it: the function, by its id, its name and its status, and one line saying what to do. It is said by whichever write did it: one that made the function built, one that took the last requirement out from behind a built one, and one that took back what had set a built one aside. `detect_gaps` lists the function as before, in reflow2's words. Nothing is stored for it, and on a design with no open increment it is absent. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11. Designed 2026-12-17 and built with the step: increment "increments have teeth", step 8 | the owner's settled choice of 2026-12-16 that a function marked built with no requirement behind it is named in the reply to the write, in one line, and that the write is never refused (rule 8) |
+| `add_capability` and the generic writes make a function whether or not a module delivers it, and `delete_edge` and `delete_node` take a function's last module from it, and the reply says what was written. A function no part provides shows only when `detect_gaps` is run, as the finding `unallocated_capability` | the write is made as reflow2 makes it, and is never refused. Its reply also holds `with_no_module` when the write left a function that no module delivers, on a design that holds a component or a flow: how many, the first five by id, and one sentence that asks whether a new module should deliver each or which existing one does. It is read with the gap check's own functions, so it names a function exactly where `detect_gaps` lists it. Nothing is stored for it, and whether an increment is open makes no difference. Nothing reflow2 takes or answers is changed: an addition, set out whole in section 11. Built 2026-12-18: increment "a change leaves something owed", step 7 | the owner's settled choice of 2026-12-16 that when a function is added and no module delivers it, the reply says so in one line and names the question, and the gap that lists it keeps listing it (rule 8) |
 | The findings on a part floating in the spine, or at its root below its top level, say to contain it under the Project with `contains` | they say a `draw_edges` item `contains` (built 2026-12-13, build 5) | `contains` is run here only as a `draw_edges` item (rule 7) |
 | The finding on a decision with two or more alternatives says to compare them with `analyze_alternatives`, then settle it with `collapse_decision` | it says to compare them, then settle it: `set_decision_status` to accepted, and OBSOLETES drawn from the chosen alternative to each other one with `review_relations`, as `collapse_decision` records it (the owner's word of 2026-12-13) | neither tool is kept (rule 7) |
 | The finding on intent linked to no other intent says to work it with the link-ideas skill (`relation_candidates`, then `review_relations`) | it says to work it with `review_relations` (the owner's word of 2026-12-13) | neither the skill nor `relation_candidates` is kept (rule 7) |
@@ -425,6 +426,14 @@ and nothing is asked, and nothing reads git. It is named in section 8 and set ou
 choices made in designing it are numbered from 78 there, the seventh step's being 52 to 77, and each is open to the
 owner's objection in the same way. The sentences of the skill texts that tell how to mark a function built are
 written in [the skill text changes](../skill-text-changes.md) with the same step.
+
+**Settled by the owner on 2026-12-16, for the seventh step of the increment "a change leaves something owed".**
+When a function is added and no module delivers it, the reply says so in one line and names the question: a new
+module, or which existing one. The gap that already lists such functions keeps listing it. The skill that walks the
+steps, requirement, function, module, interface and check, comes back in build 6. Not chosen: the line with no
+skill, and a skill only. It is named in section 8 and set out in section 11, "Every write: the reply field
+`with_no_module`", built on 2026-12-18. The choices made in building it are numbered from 96 there, and each is open
+to the owner's objection in the same way.
 
 **Settled by the owner on 2026-12-17, for the fourth step of the increment "a change leaves something owed".**
 `detect_gaps` and `loop_status` read what stands unanswered over the whole design and say it, each in one added
@@ -656,12 +665,14 @@ this one too, against the second table in `tools` and the second list beside the
 step of the increment adds no row: what it adds is inside the field `increment`, so the field's row names it, and
 neither list holds a row for it. The seventh step adds no row either, for the same reason: what it adds to a write's
 reply is one member more of the same field. Step 3 of the increment "a change leaves something owed" adds the
-second row: a field and no argument.
+second row: a field and no argument. Step 7 of that increment adds the third, `with_no_module`, a field and no
+argument too.
 
 | Added argument | Added reply field | What it does | Since |
 |---|---|---|---|
 | `working_on` | `increment` | a session says which open increment it is working on, or leaves it to be worked out; every write's reply says which increment is current and whether the write touched it, and after three writes in a row that touched no open increment it asks once what to do. On the reply of `add_change_event` the field holds two members more, `change_touches` and `change_in_none`: every open increment the recorded change touches, or one line saying it is in none. On the reply of a write that leaves a requirement or an idea newly accepted and scheduled for nothing it holds one member more, `accepted_unscheduled`: the record, the open increments, and one ask | designed 2026-12-16, increment "increments have teeth", step 3; built with that step. The two members on `add_change_event`'s reply: 2026-12-16, increment "increments have teeth", step 4. The member `accepted_unscheduled`: 2026-12-17, increment "increments have teeth", step 7 |
 | none | `left_unanswered` | a write that changed the words of a requirement, an accepted decision or an interface says which files and checks behind it have not answered since: for each such source the count, whether the reading went as far as it could (`or_more`), the first five by id, and the ids that answer them in words through `acknowledge_gaps`. Read within an allowance of 96 stored items for the whole write, beside the bound of 48 on what a call reads outside its handler and apart from it. Absent when the write left nothing unanswered; `not_read` alone, with the reason, for an import and a write of more than 10,000 changes, and when the reading failed. A link drawn behind a source whose words the write did not change is not in it: `unanswered_in_design` reads that, served by step 4 | 2026-12-17, increment "a change leaves something owed", step 3 |
+| none | `with_no_module` | a write that made a function, or took the last module from one, and left no module delivering it says so: how many, the first five by id, and one sentence that asks whether a new module should deliver each or which existing one does, with the calls that answer it. It is read as the gap check `unallocated_capabilities` reads, with that check's own functions, on a design that holds a component or a flow, within the bound on what a call reads outside its handler. The field is absent when the write left no such function | 2026-12-18, increment "a change leaves something owed", step 7 |
 
 The eighth step of the increment adds no row either, for the reason the fourth adds none: what it adds is one member
 more of the field `increment`, `built_with_no_requirement`, on the reply of a write that left a function built with
@@ -3197,6 +3208,134 @@ counted at the store. `crates/host/tests/the_current_increment.rs` holds, throug
 that writes, that a reply holding the field is the reply with stage 12 left out and the field more, and names the
 writes of its script that hold it. `crates/host/tests/reads_do_not_grow.rs` holds the reading to the allowance and
 the rest of every call to 48 for its first record and 8 for each further one, at 1,000 and at 10,000 records.
+
+### Every write: the reply field `with_no_module`
+
+Built on 2026-12-18, with step 7 of the increment "a change leaves something owed", for the owner's choice of
+2026-12-16 on new functionality (section 9). When a write adds a function and no module delivers it, the reply says
+so, names the function and asks the question: a new module, or which existing one. The gap that already lists such
+a function, `unallocated_capability`, keeps listing it, unchanged. The skill that walks the steps from a requirement
+to a function, a module, an interface and a check comes back in build 6, and not here. The field is the third on
+every write's reply, beside `increment` and `left_unanswered`, and its row is in the table "The additions on every
+write".
+
+**When it is there.** On the reply of a tool that writes, when the call is answered with a reply and the write left
+a function that no module delivers: it made the function with none, or it deleted the function's last ALLOCATED_TO
+or PART_OF_FLOW link, its module deleted included. A function is named only where `detect_gaps` lists it open, read
+with the gap check's own functions: no ALLOCATED_TO link and no PART_OF_FLOW link runs out of it, whatever each would
+end at; no accepted decision has withdrawn it; its finding is not acknowledged; and the design holds a component or a
+flow, the check's own condition for asking at all. An open deferral does not set a function aside, as it does not in
+the check. Every other reply is as it was: a write that made a function with its module (`add_capability` with
+`allocated_to`, or the link drawn in the same write), a write on a design that holds no component and no flow, a
+check-only call, a refusal, and every read. Whether the design holds an open increment makes no difference to this
+field. An import and a write of more than 10,000 changes are not read and hold no field.
+
+**What is read.** Stage 12 is handed the commit's list of changes ([interface 5](05-list-of-changes.md)). The
+functions looked at come from it alone: a Capability record created, and the `from` end of an ALLOCATED_TO or
+PART_OF_FLOW link deleted. A function the write made holds only the links the write drew, since a link is drawn only
+between records that are there and a record's links go with it; so a part provides it only when the list draws such a
+link from it, and it is withdrawn only when the list draws an OBSOLETES link to it. Nothing is read for it but its
+acknowledgement, one record by its id. A function that lost a link is read: whether it is still a function, at most
+two narrow asks of its own links, each stopped at the first, and what withdraws it. Whether the design holds a
+component or a flow is asked once, after the first function found, by reading the first record of each type, and not
+at all when the write made a component or a flow. `checks` does the reading
+(`checks::reports::functions::with_no_module`), with the gap check's functions, and `tools` makes the field
+(`tools::with_no_module`).
+
+**What it may read.** What the reading reads is held with the rest of what a call reads outside its handler, 48
+stored items for the first record a commit makes, changes or deletes and 8 for each further one
+(`crates/host/tests/reads_do_not_grow.rs`), and not apart. Measured on 2026-12-18. The reading itself reads 2 stored
+items for a write that made one function with no module and 2 for one that made seven, counted at the store on the
+small designs of `a_function_with_no_module.rs`: an acknowledgement that is not there costs nothing, and whether the
+design holds a module costs two. Outside the handler, the same at 1,000 and at 10,000 records
+(`reads_do_not_grow.rs`), `add_capability` making a function with no module reads 35, and with its module 35;
+`delete_edge` taking a function's one module reads 35; `create_nodes` making 1, 2, 5 and 10 functions with none
+reads 35, 40, 55 and 80, 5 for each further record, within 8; and a mix of a requirement, a function and files reads
+31, 38, 50 and 70 where it read 31, 36, 48 and 68 before the field, two more wherever a function is made with no
+module. Over the 128 calls measured, the call nearest its bound is still `set_capability_status`, 39 of 48. In time,
+release build, one run on the made-up design of the timing run (9,636 records, `tool_timing.rs`): `add_capability`
+making a function with no module, its reply naming it, 0.068 s, within the limit of 1 second the owner gave the tool
+that day, as the other writes have (docs/checks.md, section 5).
+
+**The field.** Absent when no function is named, so the reply is then what it was.
+
+| Member | What it holds |
+|---|---|
+| `count` | how many functions the write left with no module delivering them |
+| `ids` | the first five of them by id, in order of id |
+| `question` | one fixed sentence, the same for one function and for many, whichever tool wrote (below) |
+| `not_read` | alone, in place of the three above, when the reading failed: the failure, and that the write was made as sent |
+
+The sentence of `question`, word for word:
+
+```text
+No module delivers these functions: no ALLOCATED_TO link to a component and no PART_OF_FLOW link to a flow runs from them. Ask the person, for each, whether a new module should deliver it or which existing one does. Draw the link with an `allocate` item of draw_edges, after add_component for a new module. The write was made as sent.
+```
+
+**A worked example.** A design holds the components `comp:frame` and `comp:pump`. `add_capability` is called with
+`{"id": "cap:pressure-is-logged", "name": "Does cap:pressure-is-logged", "description": "It does
+cap:pressure-is-logged."}`, and no `allocated_to`. The reply is reflow2's, with one field more:
+
+```json
+"with_no_module": {
+  "count": 1,
+  "ids": ["cap:pressure-is-logged"],
+  "question": "No module delivers these functions: no ALLOCATED_TO link to a component and no PART_OF_FLOW link to a flow runs from them. Ask the person, for each, whether a new module should deliver it or which existing one does. Draw the link with an `allocate` item of draw_edges, after add_component for a new module. The write was made as sent."
+}
+```
+
+`detect_gaps` then lists the function as `unallocated_capability`, in reflow2's words. Drawing an `allocate` item of
+`draw_edges` from it to `comp:frame` writes a reply with no such field, and the gap no longer lists it.
+
+**How it is held.** One row of `on_every_write` in `crates/tools/tests/shared/added.json` and the row in the table
+"The additions on every write" name the field, so a comparison with reflow2 takes it off and `added_one_place.rs`
+holds that no reply reflow2 gave holds it. `crates/tools/tests/a_function_with_no_module.rs` calls the worked
+example above and fails when a reply differs from it, field for field; after every write it makes, it sets the field
+beside what `detect_gaps` lists and fails when, of the functions the write touched, the two name different ones. It
+holds a function made with its module, a design that holds no module, a function in a flow, a module link deleted
+with another left and with none, a module deleted, an acknowledged finding, many functions in one write, and writes
+that touch no function, which read nothing for the field. The unit tests of `tools::with_no_module` hold the
+sentence to the one above, every tool it names to a served one, and the field's shape.
+`crates/host/tests/the_current_increment.rs` holds the stage on every tool that writes, and
+`crates/host/tests/reads_do_not_grow.rs` what it reads.
+
+### Choices made in designing what a write says of a function no module delivers, each open to the owner's objection
+
+The settled choice of 2026-12-16 (section 9) is the owner's. These are the designer's, made on 2026-12-18 so that
+the step could be built whole, and each can be changed by a word. They are numbered from 96.
+
+96. **The field is a top field of its own, `with_no_module`, on every write's reply.** Choice 90 planned it as a
+    second member of `increment` beside `built_with_no_requirement`. That field is absent on a design with no open
+    increment, and the owner's choice of 2026-12-16 asks the question whenever a function is added; the increment's
+    detailed design, accepted on 2026-12-17, puts what a write left owed in a top field of its own for the same
+    reason. So choice 90 is replaced, and the reading sits beside the first in the same unit of `checks`, as it
+    planned. The owner ruled on 2026-12-18 that the field asks only where the gap asks, on a design that holds a
+    component or a flow, so that the two never disagree (choice 98), and kept choice 99.
+97. **"No module delivers it" is the gap's reading as it stands, and the same functions say it for both.** A module
+    is a component the function is allocated to, or a flow it is a step of, whatever that record's status: the gap
+    check `unallocated_capabilities` reads it so, and both now ask the one function that says it.
+98. **The field is said only where the gap asks: a design that holds a component or a flow.** The check answers
+    nothing on a design that holds neither, so a design that records no module yet is not asked about each
+    function. Choice 85 said the other line whatever the design held; here the reply and the gap never disagree,
+    and on a design with no module the question is the walking skill's, which comes back in build 6.
+99. **It is said by the write that made the function with no module, and by the write that took its last module.**
+    A link deleted, and a module deleted with its links, are read the same way. A write that takes back what set a
+    function aside (a withdrawal or an acknowledgement taken back) does not say it, and `detect_gaps` lists the
+    function again from then on: what the owner asked about is a function added.
+100. **A withdrawn function and an acknowledged one are not named; one under an open deferral is**, as the gap
+    check reads each.
+101. **The field holds ids, the first five, and the count.** No name and no status: the question is about which
+    module, and the id is what the link is drawn from.
+102. **One fixed sentence of 334 characters, that asks the person.** It holds the fact, the question with both
+    answers, the call that draws the link and the call that makes a new module first, and that the write was made
+    as sent. It names no finding and no report.
+103. **A function the write made is read from its list of changes**, so making many functions costs one ask for
+    each, its acknowledgement, which reads nothing when there is none, and two stored items for whether the design
+    holds a module: 2 in all, measured, for one function and for seven.
+104. **An import and a write of more than 10,000 changes say nothing**, as choice 91 has it for the other line. A
+    reading that fails is said in `not_read` alone, and the write stands.
+105. **What it reads is held within the bound on what a call reads outside its handler**, and not apart as
+    `left_unanswered` is: it reads a fixed number for each function a write touched.
 
 ### `detect_gaps` and `loop_status`: the reply field `unanswered`
 
