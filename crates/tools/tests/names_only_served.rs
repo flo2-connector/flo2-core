@@ -127,10 +127,8 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
     ),
     (
         "checks/src/gaps/repo_know_how.rs",
-        "`documents` named as a `draw_edges` item; and `get_skill`, kept and served in a \
-         later build, named as the way a convention's steps reach an agent, flo2-core's way said now (the \
-         owner's word of 2026-12-12)",
-        &[("documents", 1), ("get_skill", 1)],
+        "`documents` named as a `draw_edges` item",
+        &[("documents", 1)],
     ),
     (
         "checks/src/gaps/status_contradictions.rs",
@@ -354,11 +352,6 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("documents", 1)],
     ),
     (
-        "tools/src/answer.rs",
-        "the sentence beside every reply names each only while it is served (`sentence`)",
-        &[("get_instructions", 2), ("get_skill", 2)],
-    ),
-    (
         "tools/src/functions.rs",
         "the line a write's reply holds for a function built with no requirement names `satisfies` as a \
          `draw_edges` item: an item to send, not a tool to call",
@@ -491,26 +484,10 @@ const WORDS_IN_DESCRIPTIONS: &[(&str, &str, Counted)] = &[
 
 /// The names among the 200 the skill texts name in backquotes that are neither served nor a `draw_edges` item: the
 /// name; why, which for a kept tool is the step that serves it; and each text that names it, with how many times.
-/// A kept tool comes out once it is served. Of the kept tools still to come, `mint_seat` (build 6, step 5),
-/// `claim_region` and `release_claim` (build 7) are named by no text.
+/// A kept tool comes out once it is served: `get_skill` and `get_instructions` came out with build 6, step 3, which
+/// serves them. Of the kept tools still to come, `mint_seat` (build 6, step 5), `claim_region` and `release_claim`
+/// (build 7) are named by no text.
 const IN_THE_TEXTS: &[(&str, &str, Counted)] = &[
-    (
-        "get_skill",
-        "kept, served from build 6, step 3",
-        &[
-            ("AGENTS.md", 2),
-            ("POINTER.md", 1),
-            ("adopt", 1),
-            ("capture-session", 1),
-            ("jot", 1),
-            ("link-artifacts", 1),
-        ],
-    ),
-    (
-        "get_instructions",
-        "kept, served from build 6, step 3",
-        &[("POINTER.md", 1), ("adopt", 1), ("genesis", 1)],
-    ),
     (
         "find_tools",
         "kept, served from build 6, step 5",

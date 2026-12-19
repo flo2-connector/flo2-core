@@ -20,7 +20,8 @@
 //! epoch with no sequence, which reads every epoch to suggest one) reads more on a larger design by its nature. Its
 //! cost is printed beside the others, not held, so the time it takes on flo2.io's largest design can be set by
 //! measurement. The refusal of an answer to a question nobody recorded, which names the questions that are, is one
-//! of these (found by `whole_type_reads.rs` with build 5, step 11).
+//! of these (found by `whole_type_reads.rs` with build 5, step 11), and so are `get_skill` and `describe_schema`
+//! asked about one tool, which read a design's lessons (choice L4 of detailed design 11; build 6, step 3).
 //!
 //! A report whose job is to read the whole design (the gap checks, the loop's debt, what to do next, the open
 //! questions, the design's report, what stands between it and closure, the whole export, and what a change
@@ -453,6 +454,11 @@ fn measure(size: usize) -> Measured {
     held.insert(
         "describe_schema",
         call(&program, &design, "describe_schema", json!({}), &nobody),
+    );
+    // The opening instructions are held in the program and read nothing of the design (build 6, step 3).
+    held.insert(
+        "get_instructions",
+        call(&program, &design, "get_instructions", json!({}), &nobody),
     );
 
     // A fixed-size write, by a named writer, with its near-match check.
@@ -936,6 +942,29 @@ fn measure(size: usize) -> Measured {
         ),
     );
     let mut whole_type = BTreeMap::new();
+    // A design's lessons are every recorded fact and design rule whose `steps` name the skill or tool (choice L4 of
+    // detailed design 11): two whole types, and for `get_skill` a third, every contributor, for the reader's lens,
+    // as reflow2 0.105.0 reads them (build 6, step 3).
+    whole_type.insert(
+        "get_skill",
+        call(
+            &program,
+            &design,
+            "get_skill",
+            json!({"name": "root-cause"}),
+            &nobody,
+        ),
+    );
+    whole_type.insert(
+        "describe_schema about one tool",
+        call(
+            &program,
+            &design,
+            "describe_schema",
+            json!({"tool": "get_node"}),
+            &nobody,
+        ),
+    );
     whole_type.insert(
         "answer_question, nobody recorded it",
         run(

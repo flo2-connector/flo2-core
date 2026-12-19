@@ -1,5 +1,6 @@
 //! The handlers whose work is none of one module's alone (detailed design 11, section 2). Build 3 of 8:
-//! `describe_schema`, and `search_design` ([`search_design`]).
+//! `describe_schema`, and `search_design` ([`search_design`]); build 6 of 8, step 3: `get_skill` and
+//! `get_instructions` ([`skill_texts`]).
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/tools/query.rs` (`describe_schema`, `with_writers`,
 //! `with_drawn_by`, `describe_by_term`), `describe_tool.rs` (one tool described, brief or full),
@@ -8,10 +9,11 @@
 //! holds it to its size, and says which served tool writes each type and draws each link
 //! ([`crate::writers`]).
 //!
-//! Two things reflow2 adds are not here. The deprecations a whole-vocabulary answer lists are not built
-//! until there is something to remove (where reflow2's code goes, `deprecation.rs`); reflow2's name tools
-//! flo2-core does not keep. And a design's lessons, which `describe_schema` puts beside one tool's
-//! description, come with build 6 of 8, with the skills (detailed design 11, "A design's lessons").
+//! One thing reflow2 adds is not here: the deprecations a whole-vocabulary answer lists are not built until there
+//! is something to remove (where reflow2's code goes, `deprecation.rs`); reflow2's name tools flo2-core does not
+//! keep. A design's lessons, which `describe_schema` puts beside one tool's description, are read since build 6 of 8,
+//! step 3 (detailed design 11, "A design's lessons"): the tool list carries none, so they are given here in both
+//! forms, as records, and say so (interface 10, section 8).
 
 use serde_json::{Map, Value, json};
 
@@ -21,6 +23,7 @@ use crate::served::Given;
 use crate::writers;
 
 pub mod search_design;
+pub(crate) mod skill_texts;
 
 fn text<'a>(given: &'a Given<'_>, field: &str) -> Option<&'a str> {
     given.args.get(field).and_then(Value::as_str)
@@ -35,7 +38,7 @@ fn flag(given: &Given<'_>, field: &str) -> bool {
 }
 
 /// The handler of `describe_schema`.
-pub(crate) fn describe_schema(given: &Given<'_>, _view: &graph::View) -> Answer {
+pub(crate) fn describe_schema(given: &Given<'_>, view: &graph::View) -> Answer {
     let budget = given
         .budget_chars
         .map(|b| usize::try_from(b).unwrap_or(usize::MAX));
@@ -52,7 +55,12 @@ pub(crate) fn describe_schema(given: &Given<'_>, _view: &graph::View) -> Answer 
                     .into(),
             );
         }
-        return match describe_one(tool, full, budget.unwrap_or(DEFAULT_REPLY_BUDGET_CHARS)) {
+        return match describe_one(
+            view,
+            tool,
+            full,
+            budget.unwrap_or(DEFAULT_REPLY_BUDGET_CHARS),
+        ) {
             Ok(v) => Answer::data(v),
             Err(why) => Answer::Refusal(why),
         };
@@ -257,21 +265,34 @@ fn full_route(tool: &str) -> String {
     )
 }
 
-/// The lessons beside one tool's description.
+/// The lessons beside one tool's description (reflow2's `lessons_block`, for "this design"): how many, and the
+/// lessons themselves or why there are none.
 ///
-/// The lessons come with build 6 of 8. Until then reflow2's shape is kept (`count`, `items`, `none_because`),
-/// and `none_because` says they are not read, so an empty list is never taken for "this design holds none"
-/// (settled on the owner's word of 2026-12-08; interface 10, section 8). reflow2's own sentence would be false
-/// on a design that holds lessons, and points to tools not served yet (interface 10, rule 7).
-fn lessons_block(tool: &str) -> Value {
+/// reflow2 appends a tool's lessons to its description in the tool list, and its full form points there (`where`).
+/// flo2-core's tool list is the same for every design and carries none (interface 10, section 9), so both forms give
+/// the lessons as records, and the note says where they are; with none, `none_because` names `create_node` where
+/// reflow2 names `add_design_rule`, which is not kept (interface 10, section 8).
+fn lessons_block(tool: &str, lessons: &[crate::lessons::Lesson]) -> Value {
+    if lessons.is_empty() {
+        return json!({
+            "count": 0,
+            "items": [],
+            "none_because": format!(
+                "this design holds no lesson for `{tool}`: no DesignRule and no current TemporalFact names it \
+                 in `steps`. So tools/list serves its description unchanged. A lesson is hung on a tool with \
+                 record_finding, or with create_node for a DesignRule (`steps`)."
+            ),
+        });
+    }
     json!({
-        "count": 0,
-        "items": [],
-        "none_because": format!(
-            "this build of flo2-core does not read a design's lessons yet: the recorded facts and \
-             design rules whose `steps` name `{tool}` are given here from build 6 of 8, with the \
-             skills. So none is listed, whether or not this design holds one."
+        "count": lessons.len(),
+        "note": format!(
+            "{} lesson(s) THIS DESIGN holds for `{tool}`, recorded by earlier sessions on it. They are \
+             given here, and not appended to the tool's description: this server's tool list is the same \
+             for every design. Read them before you call it; get_node reads any one in full.",
+            lessons.len()
         ),
+        "items": lessons,
     })
 }
 
@@ -404,18 +425,26 @@ fn brief_schema(schema: &Value) -> Value {
 
 /// One served tool, as tools/list gives it: brief (descriptions cut to their first sentence, held to
 /// `budget`), or with `full` the entry unaltered. The tool list is fixed and carries no lessons
-/// (interface 10, section 9), so the entry is the one listed.
-fn describe_one(name: &str, full: bool, budget: usize) -> Result<Value, String> {
+/// (interface 10, section 9), so the entry is the one listed, and the design's lessons for the tool are beside it.
+/// They are read only for a tool that is served, and a design that cannot be read gives none, as reflow2's listing
+/// does.
+fn describe_one(
+    view: &graph::View,
+    name: &str,
+    full: bool,
+    budget: usize,
+) -> Result<Value, String> {
     let Some(tool) = crate::served::find(name) else {
         return Err(not_served(name));
     };
+    let lessons = crate::lessons::for_step(view, &[name]).unwrap_or_default();
     let served = tool.entry.as_served();
     if full {
         return Ok(json!({
             "tool": name,
             "form": "full",
             "served": served,
-            "lessons": lessons_block(name),
+            "lessons": lessons_block(name, &lessons),
         }));
     }
     let annotations = if tool.entry.annotations.is_empty() {
@@ -429,7 +458,7 @@ fn describe_one(name: &str, full: bool, budget: usize) -> Result<Value, String> 
         "annotations": annotations,
         "description": tool.entry.description,
         "input_schema": brief_schema(&served["inputSchema"]),
-        "lessons": lessons_block(name),
+        "lessons": lessons_block(name, &lessons),
         "full_form": full_route(name),
     });
     Ok(bound_reply(

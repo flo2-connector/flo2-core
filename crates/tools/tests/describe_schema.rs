@@ -480,7 +480,7 @@ fn strip_prose(v: &Value) -> Value {
 #[test]
 fn every_tools_brief_form_keeps_every_structural_fact_and_fits_the_budget() {
     let served = tools::served::served();
-    assert_eq!(served.len(), 66);
+    assert_eq!(served.len(), 68);
     let mut failures = Vec::new();
     for tool in served {
         let name = tool.entry.name.as_str();
@@ -523,12 +523,12 @@ fn a_tools_brief_form_cuts_each_property_to_its_first_sentence_and_says_how_to_r
     assert!(brief_about.len() < served_about.len(), "{brief_about}");
 }
 
-/// A design's lessons come with build 6 of 8. Until then the block keeps reflow2's shape and says they are not
-/// read, so an empty list is never taken for "this design holds none" (settled on the owner's word of 2026-12-08;
-/// interface 10, section 8). reflow2's own words, for a design that holds none, are "this design holds no lesson
-/// for `get_node`".
+/// A design's lessons are read since build 6 of 8, step 3. On a design that holds none the block says so in
+/// reflow2's words, but for the tool that hangs a lesson on a rule: `create_node`, where reflow2 names
+/// `add_design_rule`, which is not kept (interface 10, section 8). The lessons of a design that holds some are
+/// compared with reflow2's in `reflow2_skills_and_instructions.rs`.
 #[test]
-fn the_lessons_block_says_lessons_are_not_read_yet_rather_than_that_there_are_none() {
+fn the_lessons_block_of_a_design_that_holds_none_says_so() {
     for args in [
         json!({"tool": "get_node"}),
         json!({"tool": "get_node", "full": true}),
@@ -538,9 +538,9 @@ fn the_lessons_block_says_lessons_are_not_read_yet_rather_than_that_there_are_no
         assert_eq!(v["lessons"]["items"], json!([]));
         assert_eq!(
             v["lessons"]["none_because"],
-            "this build of flo2-core does not read a design's lessons yet: the recorded facts and design \
-             rules whose `steps` name `get_node` are given here from build 6 of 8, with the skills. So none \
-             is listed, whether or not this design holds one."
+            "this design holds no lesson for `get_node`: no DesignRule and no current TemporalFact names it in \
+             `steps`. So tools/list serves its description unchanged. A lesson is hung on a tool with \
+             record_finding, or with create_node for a DesignRule (`steps`)."
         );
     }
 }
@@ -565,7 +565,7 @@ fn describe_schema_refuses_a_tool_mixed_with_the_vocabulary_full_alone_and_a_too
     assert_eq!(
         describe(json!({"tool": "get_nod"})),
         Err("no tool named `get_nod` is served, so there is nothing to describe. The nearest served names: \
-             get_node."
+             get_node, get_instructions, get_skill."
             .into())
     );
     let e = describe(json!({"tool": "no_such_tool"})).expect_err("refused");
@@ -574,6 +574,9 @@ fn describe_schema_refuses_a_tool_mixed_with_the_vocabulary_full_alone_and_a_too
         "{e}"
     );
     // A tool flo2-core keeps but does not serve yet is not described either.
-    let e = describe(json!({"tool": "get_skill"})).expect_err("refused");
-    assert!(e.starts_with("no tool named `get_skill` is served"), "{e}");
+    let e = describe(json!({"tool": "claim_region"})).expect_err("refused");
+    assert!(
+        e.starts_with("no tool named `claim_region` is served"),
+        "{e}"
+    );
 }

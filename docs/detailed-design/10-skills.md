@@ -5,9 +5,10 @@ changes", to every recommendation of section 4 and the changes of section 9). It
 ([the order](README.md)). It says how `skills` keeps [interface 16 (the skill texts)](../interfaces/16-the-skill-texts.md).
 It uses no other module.
 
-**Built:** `skills` holds code, since build 4 of 8. More of this document comes in build 6 of 8: `get_skill` and
-`get_instructions` serving the texts (step 3), and build-gate's script (step 9). Since step 2 `skills` holds the
-sixteen texts, the opening instructions, the pointer and the build's check of them.
+**Built:** `skills` holds code, since build 4 of 8. More of this document comes in build 6 of 8: build-gate's
+script, and with it build-gate served (step 9). Since step 2 `skills` holds the sixteen texts, the opening
+instructions, the pointer and the build's check of them, and since step 3 `tools` serves them with `get_skill` and
+`get_instructions`, with the line on each served skill in the text a new connection is given.
 
 It is built on interface 16; on the `skills` entry of the [module list](../modules.md); on the decisions that keep
 fourteen skills (the owner's thirteen of 2026-12-02 and the hub skill, with the three proof and argument skills
@@ -162,6 +163,22 @@ Built in step 2 of build 6 (the serving tests come with step 3):
   stands beside them;
 - every backquoted tool name in the texts is served, a `draw_edges` item, or listed by name in
   `crates/tools/tests/names_only_served.rs` with the step that serves it or as an argument.
+
+Built in step 3 of build 6 (`crates/tools/tests/reflow2_skills_and_instructions.rs`, on calls reflow2 0.105.0
+answered on 2026-12-18 on two designs, one with no lessons and one with people and lessons):
+
+- each served skill answers as reflow2 under its name, its slash commands and its other names, in reflow2's fields
+  with flo2-core's texts, its lens and its lessons, and the lessons withheld from the end of their ranking at each
+  size asked; a name refused by reflow2, a skill flo2-core does not keep, and build-gate under both its names until
+  step 9 are refused in reflow2's words listing the fifteen served, before the design is read;
+- each served skill reads its hosted line hosted and its local line otherwise;
+- `get_instructions` answers each captured call as reflow2 did: the whole text, each section, the pointer, a section
+  that is not there, and the whole text held to five sizes, reading nothing of the design, with the differences of
+  interface 10, section 8;
+- `record_finding` takes each of the sixteen as a step, and refuses `onboarding` and a step that is no skill or tool
+  in reflow2's words, writing nothing (S4); a lesson filed under all sixteen is given at each skill served;
+- the fixed part of the text a new connection is given is reflow2's less what is not carried, and lists the skills
+  served (`crates/tools/src/opening.rs`, and `crates/callpath/src/opening.rs` for the lines put in front of it).
 
 ## 9. Changes this asks of interface documents
 

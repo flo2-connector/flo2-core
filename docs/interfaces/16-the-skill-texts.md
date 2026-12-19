@@ -6,9 +6,10 @@ one of the four interface documents added to section 4 of the [module list](../m
 that sixteen allowed uses between modules had no document. It says what `skills` offers `tools`, the one module
 that may use it.
 
-**Built:** `skills` holds code, since build 4 of 8. More of this document comes in build 6 of 8: `get_skill` and
-`get_instructions` serving the texts (step 3), and build-gate's script (step 9). Since step 2 `skills` holds the
-sixteen texts, the opening instructions, the pointer and the build's check of them.
+**Built:** `skills` holds code, since build 4 of 8. More of this document comes in build 6 of 8: build-gate's
+script, and with it build-gate served (step 9). Since step 2 `skills` holds the sixteen texts, the opening
+instructions, the pointer and the build's check of them, and since step 3 `get_skill` and `get_instructions` serve
+fifteen of the sixteen skills, which the text a new connection is given lists.
 
 It is built on interfaces [7 (a tool)](07-a-tool.md), [9 (a session)](09-a-session.md) and
 [10 (the tools as a client sees them)](10-the-tools-as-a-client-sees-them.md), on the `skills` and `tools`

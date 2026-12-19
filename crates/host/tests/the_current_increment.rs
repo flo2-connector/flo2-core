@@ -1729,8 +1729,8 @@ fn every_served_tool_that_writes_lists_the_argument_and_what_it_adds_to_the_list
     }
     assert_eq!(
         (writing, reading),
-        (49, 17),
-        "of the 66 tools served, 49 write"
+        (49, 19),
+        "of the 68 tools served, 49 write"
     );
     // The bytes the argument adds to the list a client is sent.
     assert_eq!(added_to_each, BTreeMap::from([(234, 49)]));

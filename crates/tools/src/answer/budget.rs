@@ -980,8 +980,6 @@ fn path_array<'a>(v: &'a Value, path: &str) -> &'a [Value] {
 /// get_skill root-cause answered 54,054 characters on reflow2's own design,
 /// a 19,230-character body and 26 lessons, because nothing bounded the list.
 #[must_use]
-// Not called yet: carried from reflow2 for a tool of a later build.
-#[allow(dead_code)]
 pub(crate) fn keep_ranked_rows_whole(
     full: Value,
     budget: usize,

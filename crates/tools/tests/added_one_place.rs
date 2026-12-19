@@ -176,14 +176,14 @@ fn no_reply_reflow2_gave_holds_an_added_field() {
         );
     }
     // And for `export_graph`, whose reply holds `unanswered_left_out` since 2026-12-18 (increment "a change leaves
-    // something owed", step 4), the 192 designs the files hold under `export`, each the document reflow2 answered
-    // an export with.
+    // something owed", step 4), the 194 designs the files hold under `export`, each the document reflow2 answered
+    // an export with (192 until build 6, step 3, whose comparison of the skills added two).
     assert_eq!(
         replies
             .iter()
             .filter(|(of, _, _)| of == "export_graph")
             .count(),
-        192
+        194
     );
 }
 
