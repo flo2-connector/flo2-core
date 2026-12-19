@@ -498,7 +498,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | Stopping | after the first signal | 503, wait 5 seconds |
 | A session not known, or none sent | rmcp's check | 404, or 400 |
 | A store written by a later version | on open | the design is not served; both versions named (detailed design 3, choice G4) |
-| No design yet, on a person's own machine | a read on the default place before the first write | a reply marked as an error: no design here yet, and the first write makes one at that place |
+| No design yet, on a person's own machine | a read on the default place before the first write, the tools that need no design included (`get_instructions`, and `get_skill` and `describe_schema`, which read only its lessons) | a reply marked as an error: no design here yet, and the first write makes one at that place. Nothing is made. reflow2 0.105.0 answers none of these tools in a folder with no design (measured 2026-12-18): its surface there lists two tools of its own, neither kept, and answers every other "tool not found"; one call at a time, it refuses a read and creates nothing |
 | The holder cannot be reached | no answer on its socket after 30 seconds | the program ends, naming the socket and the log |
 | The holder could not start | the holder a program started ended with a failure | the program ends at once, with the last lines of the holder's log, naming the socket and the log |
 | The holder's folder is not the account's alone | it is not a folder, belongs to another account, or other accounts may open it | the program ends saying which, and that nothing was opened; nothing is made |
@@ -596,7 +596,9 @@ Not carried, each a way of running or a flag that the three ways do not need:
   - a start and a call through the holder are timed (section 3).
 - **The plugin in a folder with no design:** a read makes no store; the first write makes it (built on
   2026-12-18, `crates/host/tests/the_plugin.rs`: `get_node`, `scan_nodes` and `search_design` leave the project
-  folder empty, and `add_requirement` makes `./.flo2/graph`).
+  folder empty, and `add_requirement` makes `./.flo2/graph`). Since build 6, step 3, `get_instructions`, `get_skill`
+  and `describe_schema` asked about one tool are refused there too, in the words of section 5, and leave the folder
+  empty, as reflow2 0.105.0 answers none of them where there is no design.
 - **The shell:**
   - it ends with 0, 1 and 2 as section 3 says;
   - `--import` refuses what `import_graph` refuses, such as an id with a hidden character.

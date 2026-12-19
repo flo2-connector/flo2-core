@@ -6,7 +6,9 @@
 //! and carry no skills, hooks or commands; the plugin's version is the program's; and the program the check builds,
 //! installed by `tools/install.sh` into an empty folder, from the program itself and from a release's files whose
 //! sum is checked, is started by the plugin's own command line, lists its tools over its input and output, makes
-//! nothing in an empty project folder on a read, and makes `./.flo2/graph` at the first write.
+//! nothing in an empty project folder on a read, refuses there the tools reflow2 0.105.0 does not answer in a folder
+//! with no design (`get_instructions`, `get_skill` and `describe_schema` among them), and makes `./.flo2/graph` at
+//! the first write.
 //!
 //! Each format's own validator runs in the check on GitHub (`.github/workflows/check.yml`): Claude Code's
 //! `claude plugin validate`, and `tools/check-agent-plugin.py`, which validates the Agent Plugins files against the
@@ -390,6 +392,37 @@ mod installed {
             assert!(
                 read.get("result").is_some() || read.get("error").is_some(),
                 "{tool} answered: {read}"
+            );
+            assert_eq!(
+                entries(&project),
+                0,
+                "{tool} made nothing in the project folder"
+            );
+        }
+
+        // The tools that need no design, and those that read only its lessons: reflow2 0.105.0 answers none of them
+        // in a folder with no design (measured on 2026-12-18 over stdio with `--only-if-present`, where its surface
+        // for such a folder lists `describe_designs` and `reflow2_start_design` alone and answers "tool not found",
+        // and with `--call`, which refuses a read where there is no design and creates nothing). So none is answered
+        // here either: each is refused, saying there is no design yet and that the first write makes one, and the
+        // project folder stays empty (detailed design 13, choice R2).
+        for (tool, args) in [
+            ("get_instructions", json!({})),
+            ("get_skill", json!({"name": "genesis"})),
+            ("describe_schema", json!({"tool": "get_node"})),
+        ] {
+            assert!(names.contains(&tool), "{tool} is listed: {names:?}");
+            let read = session.call(tool, args);
+            assert_eq!(read["result"]["isError"], true, "{tool}: {read}");
+            let said = read["result"]["content"][0]["text"]
+                .as_str()
+                .unwrap_or_default();
+            assert!(
+                said.starts_with("There is no design at ")
+                    && said.ends_with(
+                        " yet, and the first write makes one at that place. Nothing was read."
+                    ),
+                "{tool}: {said}"
             );
             assert_eq!(
                 entries(&project),

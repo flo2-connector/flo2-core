@@ -39,7 +39,7 @@ pub(crate) mod owed;
 pub(crate) mod recency;
 pub(crate) mod repair;
 
-pub use lens::{lens_field, reader_lens};
+pub use lens::{lens_field, lens_line, reader_lens};
 pub use open_increments::{OPEN_INCREMENTS_LISTED, open_increments};
 pub use recency::{digest, invalidated_verifications, needing_attention};
 

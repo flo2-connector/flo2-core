@@ -16,8 +16,10 @@ pub(crate) const HELD_IN_MEMORY: &str = "🛑 THIS DESIGN IS EPHEMERAL. It lives
      a `path` before this server stops. This is a scratch or measurement surface, not \
      a design under version control.\n\n";
 
-/// The answer to a new connection. `fixed` is the opening text's fixed part, which `tools` takes
-/// from `skills` (interface 16; not in build 1, so `None` until then).
+/// The answer to a new connection. `fixed` is the opening text's fixed part, which `tools` makes from what `skills`
+/// holds and hands over beside the tool list (interface 16, section 2; since build 6 of 8, step 3). The lines that
+/// depend on how the program runs go in front of it: on a person's own machine, a design held only in memory is
+/// warned of first, and nothing else is added there.
 pub(crate) fn answer(
     program_version: &str,
     fixed: Option<&str>,
@@ -50,6 +52,21 @@ mod tests {
         assert_eq!(v["serverInfo"]["version"], "0.1.0");
         assert!(v["capabilities"]["tools"].is_object());
         assert!(v.get("instructions").is_none());
+    }
+
+    /// The fixed part is what `tools` hands over (interface 16, rule 6: `callpath` never asks `skills`), and on a
+    /// person's own machine the only line put in front of it is the warning for a design held in memory, as reflow2
+    /// 0.105.0 puts it (`crates/tools/tests/reflow2_skills_and_instructions.rs` sets the fixed part beside reflow2's).
+    #[test]
+    fn the_opening_text_is_the_fixed_part_with_the_warning_in_front_when_held_in_memory() {
+        let program = crate::Program::new("0.1.0").unwrap();
+        let v = serde_json::to_value(program.opening(false)).unwrap();
+        assert_eq!(v["instructions"], tools::opening::fixed_text());
+        let v = serde_json::to_value(program.opening(true)).unwrap();
+        assert_eq!(
+            v["instructions"],
+            format!("{HELD_IN_MEMORY}{}", tools::opening::fixed_text())
+        );
     }
 
     #[test]

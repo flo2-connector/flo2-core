@@ -178,9 +178,13 @@ impl Program {
         !self.left_out.contains(&stage)
     }
 
-    /// The answer to a new connection.
+    /// The answer to a new connection, with the fixed part of the opening text `tools` hands over.
     pub fn opening(&self, held_in_memory: bool) -> InitializeResult {
-        crate::opening::answer(self.version, None, held_in_memory)
+        crate::opening::answer(
+            self.version,
+            Some(tools::opening::fixed_text()),
+            held_in_memory,
+        )
     }
 
     /// The tool list.
