@@ -1,0 +1,40 @@
+{
+ "about": "The relation questions of reflow2 0.105.0's `crates/reflow2-mcp/tests/fixtures/find_tools_relation_corpus.json`, each with the relations it accepts, as reflow2's test `a_relation_is_found_by_a_query_in_a_persons_words.rs` reads them: a question passes when one of its relations is among those `find_tools` returns; a known miss must still miss. The questions and relations only.",
+ "queries": [
+  {"query": "link actor to capability performed by operated by uses", "relations": ["INTERACTS_WITH"]},
+  {"query": "actor uses capability interacts performs", "relations": ["INTERACTS_WITH"]},
+  {"query": "interacts_with actor capability uses", "relations": ["INTERACTS_WITH"]},
+  {"query": "edge from actor to node involves participates_in", "relations": ["INTERACTS_WITH"]},
+  {"query": "assign actor responsibility revise capability", "relations": ["INTERACTS_WITH"]},
+  {"query": "actor capability edge interacts_with operates", "relations": ["INTERACTS_WITH"]},
+  {"query": "INTERACTS_WITH edge from an actor", "relations": ["INTERACTS_WITH"]},
+  {"query": "which edge links an actor to a capability", "relations": ["INTERACTS_WITH"]},
+  {"query": "record that the operator triggers this flow", "relations": ["TRIGGERS", "INTERACTS_WITH"]},
+  {"query": "say that this decision reduces that risk", "relations": ["MITIGATES"]},
+  {"query": "this choice puts that requirement at risk", "relations": ["RISKS"]},
+  {"query": "an idea that later grew into a requirement", "relations": ["EVOLVES_INTO"]},
+  {"query": "two requirements that conflict with each other", "relations": ["CONTRADICTS"]},
+  {"query": "a workaround that hides a defect", "relations": ["MASKS"]},
+  {"query": "this event is what brings about that outcome", "relations": ["CAUSES"]},
+  {"query": "relation for a document that explains a component", "relations": ["DOCUMENTS"]},
+  {"query": "the test script a check is run by", "relations": ["IMPLEMENTS"]},
+  {"query": "the decision that shapes this capability", "relations": ["GOVERNED_BY"]},
+  {"query": "a rule that limits what a component may do", "relations": ["CONSTRAINS"]},
+  {"query": "which capability is a step in this process", "relations": ["PART_OF_FLOW"]},
+  {"query": "a component that needs power or memory", "relations": ["REQUIRES_RESOURCE"]},
+  {"query": "one epoch comes before another", "relations": ["PRECEDES"]},
+  {"query": "a fact about a node at a point in time", "relations": ["HAS_TEMPORAL_FACT"]},
+  {"query": "the release that ships this component", "relations": ["INCLUDES"]},
+  {"query": "record who approved this decision", "relations": ["AUTHORED_BY"]},
+  {"query": "which parts does this assembly step put together", "relations": ["PUTS_TOGETHER"]},
+  {"query": "the join this step of the assembly makes", "relations": ["CLOSES"]}
+ ],
+ "known_misses": [
+  {"query": "one thing is stopping another from going ahead", "relations": ["BLOCKS"]},
+  {"query": "these two records say the same thing twice", "relations": ["DUPLICATES"]},
+  {"query": "the part of the system that offers this API", "relations": ["PROVIDES"]},
+  {"query": "draw a link from a person to the interface they operate", "relations": ["INTERACTS_WITH", "CONSUMES"]},
+  {"query": "connect a user role to the feature they use", "relations": ["INTERACTS_WITH"]},
+  {"query": "which capabilities does this user role work with", "relations": ["INTERACTS_WITH"]}
+ ]
+}

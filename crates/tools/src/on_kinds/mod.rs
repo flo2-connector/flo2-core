@@ -14,6 +14,7 @@ use kinds::common::near_match::{JudgedDistinct, SearchFirst, Supersession};
 pub mod artifact;
 pub mod capability;
 pub mod change_event;
+pub(crate) mod claims;
 pub mod component;
 pub mod constraint;
 pub mod decision;

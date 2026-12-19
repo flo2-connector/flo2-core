@@ -1,6 +1,16 @@
 {
   "about": "reflow2 0.105.0's words that flo2-core says otherwise, as reflow2 says them (`theirs`) and as flo2-core does (`ours`), with the reason where one is given (`why`). THE ONE PLACE THEY ARE KEPT: the tests that compare flo2-core with reflow2's captured answers read this file (crates/tools/tests/shared/said_otherwise.rs), and so do the scripts that compare the two on any export (tools/compare-*.py). Within a list the pairs are applied in order. A sentence held back until its tool is served leaves this file in the step that serves the tool.",
   "lists": {
+    "find_tools": {
+      "about": "reflow2's words that flo2-core says otherwise in `find_tools`' reply (detailed design 11, choice L5).",
+      "pairs": [
+        {
+          "why": "flo2-core does not carry reflow2's `--describe` (detailed design 13, section 7), and its shell door is this program's.",
+          "theirs": "To read a tool's whole input schema — nested shapes, allowed values, required fields — and the lessons this design holds for it, call `describe_schema` with `tool` (through the shell door: `reflow2-mcp --call describe_schema --args '{\"tool\":\"<name>\"}'`), or run `reflow2-mcp --describe <name>`. Each is the tools/list entry a session on this design is given, briefly by default; ask for `full` to have it unaltered.",
+          "ours": "To read a tool's whole input schema — nested shapes, allowed values, required fields — and the lessons this design holds for it, call `describe_schema` with `tool` (through the shell door: `flo2-core --call describe_schema --args '{\"tool\":\"<name>\"}'`). It is the tools/list entry a session on this design is given, briefly by default; ask for `full` to have it unaltered."
+        }
+      ]
+    },
     "findings": {
       "about": "reflow2's words that flo2-core says otherwise in a finding, each a named difference (interface 10, section 8), applied to reflow2's rows before they are compared.",
       "pairs": [

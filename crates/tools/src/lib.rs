@@ -8,6 +8,7 @@ pub mod answer;
 pub mod arguments;
 pub mod assemble;
 mod carriers;
+mod find_tools;
 mod functions;
 pub mod increment;
 pub mod left_unanswered;

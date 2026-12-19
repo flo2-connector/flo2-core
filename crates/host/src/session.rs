@@ -30,7 +30,27 @@ pub fn own_machine(read_only: bool, through_shell: bool) -> Connection {
         program_stale: program_replaced(),
         through_shell,
         working_folder: None,
+        serves_many: false,
+        machine: machine().to_string(),
     }
+}
+
+/// This machine's name (reflow2's `machine`): `HOSTNAME`, or else `/etc/hostname`, each trimmed and taken only when
+/// it is not empty; `unknown-machine` when neither says. Read once.
+fn machine() -> &'static str {
+    static MACHINE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+    MACHINE.get_or_init(|| {
+        let non_empty = |s: String| Some(s.trim().to_string()).filter(|m| !m.is_empty());
+        std::env::var("HOSTNAME")
+            .ok()
+            .and_then(non_empty)
+            .or_else(|| {
+                std::fs::read_to_string("/etc/hostname")
+                    .ok()
+                    .and_then(non_empty)
+            })
+            .unwrap_or_else(|| "unknown-machine".to_string())
+    })
 }
 
 /// Whether the running program's file was replaced since it started: on Linux, the kernel marks the link to it
