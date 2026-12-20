@@ -67,8 +67,10 @@ pub fn call(open: &Assembled, tool: &str, args: &Value) -> Called {
         };
     }
     // The call path hands a declared `budget_chars` over beside the arguments, and takes `echo` out.
-    let declared = entry.input_schema["properties"]
-        .as_object()
+    let declared = entry
+        .input_schema
+        .get("properties")
+        .and_then(Value::as_object)
         .is_some_and(|p| p.contains_key("budget_chars"));
     let budget_chars = if declared {
         args.remove("budget_chars").and_then(|v| v.as_u64())

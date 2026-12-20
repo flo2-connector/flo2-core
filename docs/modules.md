@@ -239,7 +239,8 @@ list is in each entry below.
 ### skills
 
 - **Job:** the sixteen kept skill texts (the fourteen, and where-does-it-go and build-gate, kept and their texts
-  agreed by the owner on 2026-12-18) and the opening instructions, as data.
+  agreed by the owner on 2026-12-18) and the opening instructions, as data, and build-gate's script,
+  `build_gate.py`, kept beside its text and not in the program.
 - **May use:** nothing.
 - **Does the work for:** `get_skill`, `get_instructions`.
 
@@ -302,7 +303,9 @@ list is in each entry below.
   module uses it.
 - **Answers:** the requirement that flo2-core ships as a plugin in both formats.
 - **What the files name** (decided on 2026-12-05, detailed design 13, choice R9): one server, the program
-  `flo2-core` found on the PATH, started with no arguments, so its design is at `./.flo2/graph`. The program is
+  `flo2-core` found on the PATH, started with no arguments, so its design is at `./.flo2/graph` in the folder it is
+  started in; started in the plugin's own folder, as an Agent Plugins client starts it, it asks the client for its
+  folders and keeps the design in the first (decided 2026-12-20, detailed design 13, R9). The program is
   installed on the PATH (by default `~/.local/bin`) by `tools/install.sh`, which checks its checksum; the plugin
   carries no program, skills or hooks.
 

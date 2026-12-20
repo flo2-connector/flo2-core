@@ -62,7 +62,7 @@ mod tests {
             .map(|s| s.name)
             .collect();
         assert_eq!(listed, served);
-        assert!(!text.contains("build-gate"));
+        assert!(text.contains("\n- build-gate: checking the design on every commit"));
         assert!(crate::writers::names_only_served(text));
     }
 }

@@ -36,8 +36,11 @@ Build 4 of 8, "writing as reflow2 writes", adds the write tools, each write comp
 the gap and defect checks, the reports, and the comparison of the design with the files and the test runs outside
 it; 65 tools were served at its close, on 2026-12-15.
 
-**The build under way is build 6 of 8.** Its first step is the holder: every session on a person's own machine
-goes through a holder that the program starts itself, so two sessions on one machine share one design. Each
+**The build under way is build 6 of 8.** All nine of its steps are done: the skill texts and the opening
+instructions served, the hints, every built tool listed (70) with reflow2's published arguments, the holder through
+which every session on a person's own machine goes, so two sessions on one machine share one design, the plugin in
+both formats, and the build-gate skill with its script. It is not marked arrived: that is the owner's word, and a
+comparison with reflow2 on real designs is owed before it. Each
 interface document and detailed design says, in the line under its status, whether its module holds code and which
 builds still bring more of what it describes. A test reads those lines against the code and against the sentence
 in bold here (`crates/host/tests/status_lines.rs`): that sentence moves when the owner closes a build, and every

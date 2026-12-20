@@ -46,7 +46,7 @@ Before reading code, list what else exists, because intent lives outside the imp
   file the agent reads first.** How imports resolve, how tests run, what a commit must carry —
   the per-repo procedural know-how reflow2 cannot hold because it does no file I/O — goes in as
   `create_node` with type `DesignRule` and props `category` `convention` and `steps` naming the served skills it bears
-  on (adopt, link-artifacts, root-cause); `get_skill` then hands the convention over
+  on (adopt, link-artifacts, root-cause, build-gate); `get_skill` then hands the convention over
   beside the skill, at the moment it matters, and a convention with no steps comes back as
   `convention_delivered_nowhere`. The instruction file itself (AGENTS.md, CLAUDE.md, a
   project-local skill) is the thin adapter: register it with `add_artifact` (`document`) and

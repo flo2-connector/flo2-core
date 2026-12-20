@@ -1,10 +1,12 @@
 //! `flo2-core`: one design on a person's own machine, over the program's input and output, through the holder that
 //! shares it with every session on the machine; or one tool from the shell (detailed design 13, file `main.rs`).
+//! Started in its own plugin's folder, it keeps the design in the client's first folder instead (`roots.rs`).
 
 mod command;
 mod holder;
 mod local;
 mod making;
+mod roots;
 mod session;
 mod shell;
 mod stopping;
@@ -21,6 +23,13 @@ fn main() -> ExitCode {
         return failed(&why);
     }
     let (place, named) = command.place();
+    // Started on the default place in its own plugin's folder, the program keeps no design there (`roots.rs`).
+    let plugin_folder = if named { None } else { roots::plugin_folder() };
+    if let Some(plugin) = &plugin_folder
+        && (command.call.is_some() || command.import.is_some())
+    {
+        return failed(&roots::shell_refused(plugin));
+    }
     let program = match callpath::Program::new(callpath::VERSION) {
         Ok(program) => Arc::new(program),
         Err(why) => return failed(&format!("the tool list could not be made: {why}")),
@@ -52,6 +61,8 @@ fn main() -> ExitCode {
     };
     let ended = if command.hold {
         runtime.block_on(holder::hold(program, place))
+    } else if let Some(plugin) = plugin_folder {
+        runtime.block_on(roots::session(program, plugin, command.read_only))
     } else {
         runtime.block_on(local::through_the_holder(
             &place,

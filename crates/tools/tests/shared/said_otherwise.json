@@ -90,17 +90,13 @@
           "ours": ""
         },
         {
-          "why": "A rule is delivered by `get_skill` and by `describe_schema` asked about one tool, its steps are set with `create_node`, and `ci-gate` is not kept (the owner's word of 2026-12-12).",
+          "why": "A rule is delivered by `get_skill` and by `describe_schema` asked about one tool, and its steps are set with `create_node`. `ci-gate` was left out of the skills named from the owner's word of 2026-12-12 until build-gate, served also as `ci-gate`, was served (build 6 step 9): it is named again, in reflow2's words.",
           "theirs": "get_skill and the tool list carry a rule ONLY",
           "ours": "get_skill, and describe_schema asked about one tool, carry a rule ONLY"
         },
         {
           "theirs": "(add_design_rule again with the same id)",
           "ours": "(create_node with type `DesignRule` and the same id, which keeps what it does not name)"
-        },
-        {
-          "theirs": "adopt, link-artifacts, root-cause, ci-gate —",
-          "ours": "adopt, link-artifacts, root-cause —"
         },
         {
           "why": "`reconcile_deployment` is not kept.",
