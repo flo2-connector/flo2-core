@@ -843,7 +843,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | the far design's export, read for a link to another design | not carried (K5) |
 | the refutation watch and `now_refuted`; `add_verification`'s `hypothesis_block`; the search-round number | not carried (decided 2026-12-03; K7) |
 | the usage file read for the cue blocks | not here: the hints table is `callpath`'s (decided 2026-12-03) |
-| `mint_seat`'s seat (machine, process and a short hash) and its liveness | kept in the claims unit; the machine name and process are handed in by the handler, and liveness is read from what the caller's facts say this way of running allows, as reflow2 reads a seat minted on a shared server |
+| `mint_seat`'s seat (machine, process and a short hash) and its liveness | kept in the claims unit; the machine name and process are handed in by the handler, and liveness is read from what the caller's facts say this way of running allows, as reflow2 reads a seat minted on a shared server. Built on 2026-12-18 (build 6 of 8, step 5) as `claims.rs`: `mint_seat` is handed the machine's name and the process's number, what to make the eight hexadecimal characters from (reflow2 hashes the time and a place in memory; here the handler hands when the call arrived and a count of the process's mints, so no clock is read below `callpath`), and whether the serving process serves other sessions too ([interface 9](../interfaces/09-a-session.md), section 2); it answers the seat and whether a claim carrying it can be followed |
 
 ## 8. Tests
 

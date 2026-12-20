@@ -361,6 +361,7 @@ impl Local {
     ) -> Self {
         let mut connection = crate::session::own_machine(read_only, false);
         connection.working_folder = Some(working_folder);
+        connection.serves_many = true;
         Self {
             program,
             own,

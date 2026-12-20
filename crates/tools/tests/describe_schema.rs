@@ -480,7 +480,7 @@ fn strip_prose(v: &Value) -> Value {
 #[test]
 fn every_tools_brief_form_keeps_every_structural_fact_and_fits_the_budget() {
     let served = tools::served::served();
-    assert_eq!(served.len(), 68);
+    assert_eq!(served.len(), 70);
     let mut failures = Vec::new();
     for tool in served {
         let name = tool.entry.name.as_str();
@@ -546,8 +546,7 @@ fn the_lessons_block_of_a_design_that_holds_none_says_so() {
 }
 
 /// A half-given or mixed request is a mistake, not a request for everything. reflow2's refusal of a tool not
-/// served ends by pointing to `find_tools`; that sentence is said only once `find_tools` is served, as `callpath`
-/// does for an unknown tool.
+/// served ends by pointing to `find_tools`, served since build 6, as `callpath` does for an unknown tool.
 #[test]
 fn describe_schema_refuses_a_tool_mixed_with_the_vocabulary_full_alone_and_a_tool_not_served() {
     assert_eq!(
@@ -565,7 +564,7 @@ fn describe_schema_refuses_a_tool_mixed_with_the_vocabulary_full_alone_and_a_too
     assert_eq!(
         describe(json!({"tool": "get_nod"})),
         Err("no tool named `get_nod` is served, so there is nothing to describe. The nearest served names: \
-             get_node, get_instructions, get_skill."
+             get_node, get_instructions, get_skill. find_tools finds a tool from a sentence in your own words."
             .into())
     );
     let e = describe(json!({"tool": "no_such_tool"})).expect_err("refused");

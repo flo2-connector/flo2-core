@@ -8,6 +8,7 @@ use graph::GraphError;
 pub mod artifact;
 pub mod capability;
 pub mod change_event;
+pub mod claims;
 pub mod common;
 pub mod component;
 pub mod constraint;

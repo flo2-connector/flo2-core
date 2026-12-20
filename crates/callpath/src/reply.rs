@@ -39,8 +39,8 @@ pub fn refused_before_running(words: String) -> CallToolResult {
 }
 
 /// A tool name the list does not hold, in reflow2's words, as a protocol error. reflow2 points to
-/// `find_tools`; while that tool is not served (it comes with build 2 of 8), the served tools are named
-/// instead, so the refusal never points to a tool that is not there.
+/// `find_tools`; while that tool was not served (it came with build 6 of 8), the served tools were named
+/// instead, so the refusal never pointed to a tool that is not there.
 pub(crate) fn unknown_tool(name: &str) -> ErrorData {
     ErrorData::invalid_params(
         format!(
@@ -89,12 +89,13 @@ mod tests {
     #[test]
     fn an_unknown_tool_is_refused_in_reflow2s_words() {
         // reflow2 0.105.0, captured over stdio on 2026-12-05: code -32602 and these words, which end
-        // "find_tools finds a tool from a sentence in your own words." while that tool is served.
+        // "find_tools finds a tool from a sentence in your own words.", said since build 6 serves that tool.
         let e = unknown_tool("no_such_tool");
         assert_eq!(e.code.0, -32602);
         assert_eq!(
             e.message,
-            "tool not found: no tool named `no_such_tool` is served. The tools served here: `acknowledge_gaps`, `add_artifact`, `add_capability`, `add_change_event`, `add_component`, `add_constraint`, `add_decision`, `add_epoch`, `add_interface`, `add_release`, `add_requirement`, `add_verification`, `answer_question`, `arrival_delta`, `ask_question`, `authored_by`, `choices_in_doubt`, `close_increment`, `closure_report`, `coverage_report`, `create_edge`, `create_edges`, `create_node`, `create_nodes`, `delete_edge`, `delete_node`, `describe_schema`, `design_identity`, `detect_gaps`, `draw_edges`, `export_graph`, `gap_to_prompt`, `genesis`, `get_instructions`, `get_node`, `get_skill`, `governed_by`, `graph_report`, `import_graph`, `link_artifact`, `loop_status`, `open_questions`, `plan_epoch`, `propagate_from`, `realizes`, `receive_from_design`, `reconcile_artifacts`, `reconcile_verification`, `record_finding`, `release_includes_all`, `repair_report`, `replace_text`, `review_relations`, `scan_nodes`, `search_design`, `send_to_design`, `set_artifact_checksums`, `set_capability_status`, `set_closure_criterion`, `set_decision_status`, `set_interface_spec`, `set_quality_target`, `set_requirement_lineage`, `set_requirement_status`, `set_verification_status`, `snapshot_before_change`, `unclaimed_findings`, `what_next`."
+            "tool not found: no tool named `no_such_tool` is served. find_tools finds a tool from a sentence in \
+             your own words."
         );
     }
 

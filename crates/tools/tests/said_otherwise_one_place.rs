@@ -83,6 +83,7 @@ fn every_list_is_whole() {
     let names = lists();
     for expected in [
         "closure_report",
+        "find_tools",
         "findings",
         "graph_report",
         "loop_status",
