@@ -1,0 +1,177 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Fill in what a consumer of this contract must AGREE with — the paradigm (sync/async), the payload format, the field-level schema, the endpoint and permitted operations, authentication, transport security, and the error model. Structured rather than prose because prose cannot be compared: two designs can be linked and still not be checkable for disagreement unless the seam is described in comparable terms. Every field is optional and omitting one LEAVES IT ALONE, so a spec can be filled in over time by different people. Unset reads as `unspecified`, never a flattering default — silence about authentication must not read as `none`. Rate limits, timeouts and concurrency do NOT belong here: they are numeric limits with a unit and a direction, so record them as a `Constraint` and point it at this interface with `constrains`.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "auth": {
+        "default": null,
+        "description": "AUTHENTICATION mechanism — how a caller PROVES WHO IT IS: `none` /\n`api_key` / `oauth2` / `jwt` / `mtls` / `basic` / `signature` /\n`kerberos` / `physical`. Read by seam pairing (a consumer requiring\n`oauth2` must not pair with a provider offering `none`). NOT\nAUTHORIZATION: which role or actor MAY use this interface has no field\nyet (req:vocabulary-covers-personnel, deferred) — record that as an\nActor with INTERACTS_WITH to this Interface, and the role in\n`description`. A role name here is refused as an unknown mechanism.",
+        "enum": [
+          "none",
+          "api_key",
+          "oauth2",
+          "jwt",
+          "mtls",
+          "basic",
+          "signature",
+          "kerberos",
+          "physical",
+          "unspecified",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "echo": {
+        "default": "receipt",
+        "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+        "enum": [
+          "receipt",
+          "node"
+        ],
+        "type": "string"
+      },
+      "endpoint": {
+        "default": null,
+        "description": "Where a request goes — URL, path, port, queue/topic, address, symbol.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "error_model": {
+        "default": null,
+        "description": "Status vocabulary and the shape of a failure response.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "interface_id": {
+        "description": "The Interface (`ifc:…`) whose contract axes are being stated — medium, paradigm, payload format, auth, transport security, operations, error model, schema.",
+        "type": "string"
+      },
+      "medium": {
+        "default": null,
+        "description": "How the contract is CARRIED: `REST` / `gRPC` / `json_rpc` / `event` /\n`graphql` / `cli` / `library` / `data` / `mechanical` / `electrical` /\n`human` / `procedural` (a rule-governed exchange between institutions or\nroles — a legal, contractual or constitutional procedure rather than a\nprotocol or a human-factors touchpoint).\nUnset reads as `unspecified`, which is deliberately not a claim that a\nboundary is REST. Worth setting even when the rest of the spec is\nunknown: two boundaries can only be wired together if their media match,\nand a `library` or `data` foundation is linked into its callers rather\nthan called across, so it cannot fail on its own and the structural\ndetectors need to know that to avoid reporting it as a single point of\nfailure.",
+        "enum": [
+          "REST",
+          "gRPC",
+          "json_rpc",
+          "event",
+          "graphql",
+          "cli",
+          "library",
+          "data",
+          "mechanical",
+          "electrical",
+          "human",
+          "procedural",
+          "unspecified",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "operations": {
+        "default": null,
+        "description": "Permitted actions — HTTP verbs, RPC methods, read/write commands.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "paradigm": {
+        "default": null,
+        "description": "`synchronous` / `asynchronous` / `streaming` / `batch`.",
+        "enum": [
+          "synchronous",
+          "asynchronous",
+          "streaming",
+          "batch",
+          "unspecified",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "payload_format": {
+        "default": null,
+        "description": "`json` / `xml` / `protobuf` / `avro` / `msgpack` / `binary` / `text` /\n`csv` / `form` / `none`.",
+        "enum": [
+          "json",
+          "xml",
+          "protobuf",
+          "avro",
+          "msgpack",
+          "binary",
+          "text",
+          "csv",
+          "form",
+          "none",
+          "unspecified",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "payload_schema": {
+        "default": null,
+        "description": "Where the field-level contract lives, or the contract itself.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "transport_security": {
+        "default": null,
+        "description": "`none` / `tls` / `mtls` / `ipsec` / `vpn` / `air_gapped` / `physical`.",
+        "enum": [
+          "none",
+          "tls",
+          "mtls",
+          "ipsec",
+          "vpn",
+          "air_gapped",
+          "physical",
+          "unspecified",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "units": {
+        "default": null,
+        "description": "THE TENTH AXIS: the unit of each quantity this boundary carries, one entry per quantity\nas `quantity=unit` (`impulse=N·s`, `mass=kg`); the single entry `none` for a boundary\nthat carries no quantity. The seam check compares the two sides quantity by quantity —\nthe Mars Climate Orbiter check — and a published boundary that has not said is reported.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "interface_id"
+    ],
+    "type": "object"
+  },
+  "name": "set_interface_spec",
+  "title": "Set Interface Spec"
+}

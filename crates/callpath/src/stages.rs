@@ -201,6 +201,12 @@ impl Program {
         self.listing.result()
     }
 
+    /// The tool list in a hub's form, with `member` on every tool (detailed design 11, choice L2): what a hub whose
+    /// members the caller may read is given, once build 8 of 8 serves a hub.
+    pub fn list_tools_on_a_hub(&self) -> ListToolsResult {
+        self.listing.result_on_a_hub()
+    }
+
     /// Whether the tool of this name writes, when it is served.
     pub fn writes(&self, name: &str) -> Option<bool> {
         find(name).map(|t| t.access() == Access::Writes)

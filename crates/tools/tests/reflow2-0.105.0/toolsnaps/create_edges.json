@@ -1,0 +1,90 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Create MANY edges in one call — the bulk form of the GENERIC `create_edge`: each item names its edge type, both endpoints and free `props`, and runs only the schema's checks. It runs NO typed helper's own checks (a `constrains` contribution and unit, a `governed_by` ruling, an `authored_by` role set), so for many edges a typed helper draws use `draw_edges`, which runs each helper's own body per item. ALL OF IT OR NONE OF IT: every item is attempted so you learn every failure at once, and if anything failed nothing is written. Ask for this to link many pairs of items in one call with an edge type no typed helper draws.",
+  "inputSchema": {
+    "$defs": {
+      "EdgeSpecReq": {
+        "additionalProperties": false,
+        "description": "One edge for `create_edges`.",
+        "properties": {
+          "edge_type": {
+            "description": "The edge type as declared, e.g. `SATISFIES`, `DEPENDS_ON` — the same value\n`create_edge` takes. `describe_schema` with `from` and `to` names which types\nmay join two node types.",
+            "type": "string"
+          },
+          "from_id": {
+            "description": "The source node's id; its type is `from_type`, resolved from the id when\nomitted.",
+            "type": "string"
+          },
+          "from_type": {
+            "default": null,
+            "description": "Optional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "props": {
+            "additionalProperties": true,
+            "default": null,
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "to_id": {
+            "description": "The target node's id; its type is `to_type`, resolved from the id when\nomitted.",
+            "type": "string"
+          },
+          "to_type": {
+            "default": null,
+            "description": "Optional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "edge_type",
+          "from_id",
+          "to_id"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "check_only": {
+        "default": false,
+        "description": "Validate every item and WRITE NOTHING. The reply says whether the batch\nwould have applied and lists every failure, so a large batch is fixed\nonce and sent once instead of resent whole after each rejection.",
+        "type": "boolean"
+      },
+      "echo": {
+        "default": "receipt",
+        "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+        "enum": [
+          "receipt",
+          "node"
+        ],
+        "type": "string"
+      },
+      "edges": {
+        "description": "The edges to create in one write — each `{from_type, from_id, edge_type, to_type, to_id, properties?}`, the same shape `create_edge` takes one at a time. Applied together so a dependent pair cannot land half-done.",
+        "items": {
+          "$ref": "#/$defs/EdgeSpecReq"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "edges"
+    ],
+    "type": "object"
+  },
+  "name": "create_edges",
+  "title": "Create Many Edges"
+}

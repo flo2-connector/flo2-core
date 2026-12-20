@@ -1,0 +1,416 @@
+{
+  "_meta": {
+    "reflow2/settles": {
+      "approver": "approver",
+      "argument": "status",
+      "unsigned": "refused",
+      "version": 1,
+      "when": {
+        "in": [
+          "accepted",
+          "deferred",
+          "contested"
+        ]
+      }
+    }
+  },
+  "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Create or revise a Decision and why it was made (an ADR). Use this whenever the user chooses between real alternatives — the rationale is what stops the choice being silently reversed later. Link it with `governed_by`. It lands `proposed` unless `status` and `approver` are passed: recording a choice is not the same as settling it. Later, `set_decision_status` settles it (`collapse_decision` when a fork is chosen). An EXISTING id REVISES it: send only what changes; omitted fields keep their stored value. Content fields are required to create, optional to revise. Ask for this when you want to write down a decision that was made and the reasoning behind it — an architecture decision record.",
+  "inputSchema": {
+    "$defs": {
+      "DocumentedByReq": {
+        "additionalProperties": false,
+        "description": "One artifact `add_decision` names in `documented_by`.",
+        "properties": {
+          "artifact_id": {
+            "description": "The Artifact (`art:…`) that documents the decision.",
+            "type": "string"
+          },
+          "doc_kind": {
+            "default": null,
+            "description": "What kind of document, as `documents` takes it.",
+            "enum": [
+              "design_doc",
+              "adr",
+              "readme",
+              "runbook",
+              "agent_instructions",
+              "dataflow",
+              "sequence_diagram",
+              "arch_diagram",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "artifact_id"
+        ],
+        "type": "object"
+      },
+      "NamedAuthorReq": {
+        "additionalProperties": false,
+        "description": "One contributor `add_decision` names in `authored_by`.",
+        "properties": {
+          "acted_at": {
+            "default": null,
+            "description": "When they acted, as a plain date.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "contributor_id": {
+            "description": "The `Contributor` whose word the decision is.",
+            "type": "string"
+          },
+          "role": {
+            "default": null,
+            "description": "`author` (default) / `reviewer` / `approver`.",
+            "enum": [
+              "author",
+              "reviewer",
+              "approver",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "contributor_id"
+        ],
+        "type": "object"
+      },
+      "RelationLinkReq": {
+        "additionalProperties": false,
+        "description": "One relation for `review_relations`.",
+        "properties": {
+          "alignment": {
+            "default": null,
+            "description": "CONTRADICTS only. `opposing` (stored when unsaid; `detect_defects`\nreports it as a contradiction): they conflict. `supporting`: they\ncorroborate. `conceding`: a reply grants an objection against what it\nattacks (name the reading it moves to with create_edge, `moves_to`).\nOnly this field sets it, never words in `evidence`.",
+            "enum": [
+              "opposing",
+              "supporting",
+              "conceding",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "basis": {
+            "default": null,
+            "description": "CAUSES: `observed` / `correlational` (stored when unsaid: co-variation,\nnot cause) / `causal` (only with a mechanism) / `spurious`. DUPLICATES:\n`asserted` (a person says so) / `suspected` (stored when unsaid; never\nmerged).",
+            "enum": [
+              "observed",
+              "correlational",
+              "causal",
+              "spurious",
+              "asserted",
+              "suspected",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence": {
+            "description": "WHY this relation is true, in a sentence. Required.",
+            "type": "string"
+          },
+          "incoming": {
+            "default": null,
+            "description": "Draw the edge FROM the other node instead. Each relation reads *from\nRELATION to*: pass `true` when the true direction is inbound.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "optional": {
+            "default": null,
+            "description": "DEPENDS_ON only: `true` when the source works without the target.\nUnsaid, the dependency is stored as required (`false`).",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "other_design": {
+            "default": null,
+            "description": "When the other node is in ANOTHER DESIGN: that design's id. `other_id`\nis then its id there, and a reference `xref:<design>:<node>` stands in\nfor it. `upstream_status` reports a link into an undeclared design, or\nwhose far design changed since; linking again acknowledges it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "other_id": {
+            "description": "The node at the other end of the relation (`req:…`, `dec:…`, any node\nid). The edge runs TO it unless `incoming` turns it round.",
+            "type": "string"
+          },
+          "other_name": {
+            "default": null,
+            "description": "With `other_design`: the far node's name as you read it there, so the\nreference reads as more than an id.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "other_type": {
+            "default": null,
+            "description": "The other node's type. Resolved from the id prefix when omitted; an id\nheld by more than one type is REFUSED, never guessed, so pass it then.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "relation": {
+            "description": "`CONTRADICTS` (both cannot hold) / `EVOLVES_INTO` (the older thought,\ngrown up) / `DEPENDS_ON` (worth something only if the other lands first)\n/ `CAUSES` / `TRIGGERS` (taking one forces the other) / `BLOCKS` /\n`DUPLICATES` (the same thing said twice, for different reasons: link, do\nnot merge) / `ANTICIPATES` (the earlier one saw this coming) /\n`OBSOLETES` / `RISKS` / `MITIGATES` (one is a hazard, the other answers\nit) / `MASKS` / `VIOLATES`.",
+            "enum": [
+              "CONTRADICTS",
+              "EVOLVES_INTO",
+              "DEPENDS_ON",
+              "CAUSES",
+              "TRIGGERS",
+              "BLOCKS",
+              "DUPLICATES",
+              "ANTICIPATES",
+              "OBSOLETES",
+              "RISKS",
+              "MITIGATES",
+              "MASKS",
+              "VIOLATES"
+            ],
+            "type": "string"
+          },
+          "validation_status": {
+            "default": null,
+            "description": "CAUSES only: how far the claim has been tested — `unvalidated` (stored\nwhen unsaid), `hypothesis`, `validated` or `refuted`.",
+            "enum": [
+              "unvalidated",
+              "hypothesis",
+              "validated",
+              "refuted",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "weight_basis": {
+            "default": null,
+            "description": "DEPENDS_ON only: how the coupling weight was set — `estimated` (stored\nwhen unsaid), `evidence` or `measured`.",
+            "enum": [
+              "estimated",
+              "evidence",
+              "measured",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "relation",
+          "other_id",
+          "evidence"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "acted_at": {
+        "default": null,
+        "description": "When the approver acted, as a plain date. Stored on the approver edge.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "approver": {
+        "default": null,
+        "description": "The Contributor whose word this is. Draws `AUTHORED_BY role=approver`.\nREQUIRED when `status` is past `proposed`; otherwise not drawn (the\nreply says so under `approver_not_drawn`). An id naming no Contributor\nis REFUSED, nothing written.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "authored_by": {
+        "description": "Whose word this is beyond the caller's own credit: each entry draws\nAUTHORED_BY, as the `authored_by` tool does. Where reflow2 is served for\nothers, a signature must be the caller's own.",
+        "items": {
+          "$ref": "#/$defs/NamedAuthorReq"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "closing_it": {
+        "default": null,
+        "description": "Proof hole's decision point: what closing the hole does to the claim it\n`serves`. `closes`: a premise that finishes a route to it. `narrows`: a\nspecial case or a class ruled out (such as a counterexample pruning); it\ncannot close the claim. `restates`: an equivalent form; closing it\ncloses the claim, and it is no smaller a step. REFUSED without `serves`,\nhere or stored. No default: omitted reads unsaid, never `closes`.",
+        "enum": [
+          "closes",
+          "narrows",
+          "restates",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "decision": {
+        "default": null,
+        "description": "What was decided.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "distinct_from": {
+        "default": null,
+        "description": "Ids of near matches you read and judged a DIFFERENT thing; stored on the\nnode. Omit it on a first attempt: a refusal lists what to put here.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "documented_by": {
+        "description": "THE ARTIFACTS THAT DOCUMENT IT: each draws DOCUMENTS from the artifact\nin this call, exactly as `documents` draws it.",
+        "items": {
+          "$ref": "#/$defs/DocumentedByReq"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "echo": {
+        "default": "receipt",
+        "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+        "enum": [
+          "receipt",
+          "node"
+        ],
+        "type": "string"
+      },
+      "hole": {
+        "default": null,
+        "description": "Proof hole's decision point: id of the statement that must be shown (the\nlemma, conjecture or theorem). Must name a node of this design, never\nthis decision. reasoning_report's search map (`map: true`) places its\nroutes and failed routes under it.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "id": {
+        "description": "`dec:<slug>` by convention; an exploratory idea is `dec:idea-…`. An\nEXISTING id REVISES it: passed fields overwrite, omitted fields keep\ntheir stored value.",
+        "type": "string"
+      },
+      "kind": {
+        "default": null,
+        "description": "`exploratory` (an idea being turned over, NOT claimed as intent) or\n`choice` (a decision somebody actually faced). Omitted means nobody\nsaid; it is not `choice` and there is no default. `exploratory` turns on\nthe near-match check (`related_to`). Set it in this call, not a\nfollow-up.",
+        "enum": [
+          "exploratory",
+          "choice",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "name": {
+        "default": null,
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "no_relation_note": {
+        "default": null,
+        "description": "Instead of `related_to`, a full answer: what you looked at and why\nnothing is honestly related. Never invent a relation to get past the\ncheck.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "rationale": {
+        "default": null,
+        "description": "Why — the part worth recording.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "related_to": {
+        "description": "The relations you judged real among the near-matches this call surfaced,\nin `review_relations`' shape. For an `exploratory` decision with\nnear-matches, this or `no_relation_note` is REQUIRED. Drawn for every\nkind and listed in the reply's `edges_drawn`.",
+        "items": {
+          "$ref": "#/$defs/RelationLinkReq"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "replaces": {
+        "default": null,
+        "description": "Ids of OLDER Decisions this one succeeds (not a rewording, not a\ndifferent thing). Each gets a `deprecation` ChangeEvent with a snapshot,\nthen this node OBSOLETES it; the old node keeps its status and no edges\nmove. REFUSED, nothing written: an id of another type, one naming\nnothing, or one also in `distinct_from`.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "serves": {
+        "default": null,
+        "description": "Proof hole's decision point: id of the claim this hole serves (the claim\nwhose route needs it, or another hole's decision point). Omit it on the\ntarget's own hole. Must name a node of this design, never this decision\nor its `hole`. A property, not an edge: serving a claim is not\nsupporting it.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "status": {
+        "default": null,
+        "description": "The status to land in when the owner's word is in hand: `proposed`\n(default) / `accepted` / `deferred` (set aside, not debt) / `contested`\n(kept open on purpose, both sides on the record, not debt) /\n`superseded` / `rejected`. Stored as given, on create and revise.\n`accepted`, `deferred` and `contested` are REFUSED without `approver`;\n`rejected` and `superseded` retire an option and need none.",
+        "enum": [
+          "proposed",
+          "accepted",
+          "deferred",
+          "contested",
+          "superseded",
+          "rejected",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "id"
+    ],
+    "type": "object"
+  },
+  "name": "add_decision",
+  "title": "Add a Decision"
+}

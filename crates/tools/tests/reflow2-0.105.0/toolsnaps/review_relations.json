@@ -1,0 +1,199 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Record what a node relates to — or that nothing does. Use it right after capturing an idea, decision or requirement, while the search you ran to check for duplicates is still in hand: those near-matches are the candidates, and today they are read once and thrown away. Draw the relations that are genuinely true (`CONTRADICTS`, `EVOLVES_INTO`, `DEPENDS_ON`, `CAUSES`, `TRIGGERS`, `BLOCKS`, `DUPLICATES`, `ANTICIPATES`, `OBSOLETES`, `RISKS`, `MITIGATES`, `MASKS`, `VIOLATES`), each with the reason in `evidence`. ⚠️ A CONTRADICTS is stored `alignment: opposing` — a conflict, which `detect_defects` reports — unless the link says `\"alignment\": \"supporting\"`: that field, not the evidence, is how a link records corroboration. A link overrides the other defaults the same way: CAUSES `basis` (stored `correlational` when unsaid) and `validation_status` (`unvalidated`), DUPLICATES `basis` (`suspected`), DEPENDS_ON `optional` (`false`) and `weight_basis` (`estimated`); one its relation does not declare is refused. Two or three is a good outcome; ten is a smell, because relatedness is not similarity. If nothing is honestly related, pass `note` instead — that is a real answer, not a weaker one, and it is what tells a later reader this node was considered rather than never opened. NEVER invent a relation to have something to pass: a false neighbour is worse than a missing one, since anything that searches by neighbourhood repeats it forever. Refuses when you give neither.",
+  "inputSchema": {
+    "$defs": {
+      "RelationLinkReq": {
+        "additionalProperties": false,
+        "description": "One relation for `review_relations`.",
+        "properties": {
+          "alignment": {
+            "default": null,
+            "description": "CONTRADICTS only. `opposing` (stored when unsaid; `detect_defects`\nreports it as a contradiction): they conflict. `supporting`: they\ncorroborate. `conceding`: a reply grants an objection against what it\nattacks (name the reading it moves to with create_edge, `moves_to`).\nOnly this field sets it, never words in `evidence`.",
+            "enum": [
+              "opposing",
+              "supporting",
+              "conceding",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "basis": {
+            "default": null,
+            "description": "CAUSES: `observed` / `correlational` (stored when unsaid: co-variation,\nnot cause) / `causal` (only with a mechanism) / `spurious`. DUPLICATES:\n`asserted` (a person says so) / `suspected` (stored when unsaid; never\nmerged).",
+            "enum": [
+              "observed",
+              "correlational",
+              "causal",
+              "spurious",
+              "asserted",
+              "suspected",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "evidence": {
+            "description": "WHY this relation is true, in a sentence. Required.",
+            "type": "string"
+          },
+          "incoming": {
+            "default": null,
+            "description": "Draw the edge FROM the other node instead. Each relation reads *from\nRELATION to*: pass `true` when the true direction is inbound.",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "optional": {
+            "default": null,
+            "description": "DEPENDS_ON only: `true` when the source works without the target.\nUnsaid, the dependency is stored as required (`false`).",
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "other_design": {
+            "default": null,
+            "description": "When the other node is in ANOTHER DESIGN: that design's id. `other_id`\nis then its id there, and a reference `xref:<design>:<node>` stands in\nfor it. `upstream_status` reports a link into an undeclared design, or\nwhose far design changed since; linking again acknowledges it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "other_id": {
+            "description": "The node at the other end of the relation (`req:…`, `dec:…`, any node\nid). The edge runs TO it unless `incoming` turns it round.",
+            "type": "string"
+          },
+          "other_name": {
+            "default": null,
+            "description": "With `other_design`: the far node's name as you read it there, so the\nreference reads as more than an id.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "other_type": {
+            "default": null,
+            "description": "The other node's type. Resolved from the id prefix when omitted; an id\nheld by more than one type is REFUSED, never guessed, so pass it then.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "relation": {
+            "description": "`CONTRADICTS` (both cannot hold) / `EVOLVES_INTO` (the older thought,\ngrown up) / `DEPENDS_ON` (worth something only if the other lands first)\n/ `CAUSES` / `TRIGGERS` (taking one forces the other) / `BLOCKS` /\n`DUPLICATES` (the same thing said twice, for different reasons: link, do\nnot merge) / `ANTICIPATES` (the earlier one saw this coming) /\n`OBSOLETES` / `RISKS` / `MITIGATES` (one is a hazard, the other answers\nit) / `MASKS` / `VIOLATES`.",
+            "enum": [
+              "CONTRADICTS",
+              "EVOLVES_INTO",
+              "DEPENDS_ON",
+              "CAUSES",
+              "TRIGGERS",
+              "BLOCKS",
+              "DUPLICATES",
+              "ANTICIPATES",
+              "OBSOLETES",
+              "RISKS",
+              "MITIGATES",
+              "MASKS",
+              "VIOLATES"
+            ],
+            "type": "string"
+          },
+          "validation_status": {
+            "default": null,
+            "description": "CAUSES only: how far the claim has been tested — `unvalidated` (stored\nwhen unsaid), `hypothesis`, `validated` or `refuted`.",
+            "enum": [
+              "unvalidated",
+              "hypothesis",
+              "validated",
+              "refuted",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "weight_basis": {
+            "default": null,
+            "description": "DEPENDS_ON only: how the coupling weight was set — `estimated` (stored\nwhen unsaid), `evidence` or `measured`.",
+            "enum": [
+              "estimated",
+              "evidence",
+              "measured",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "relation",
+          "other_id",
+          "evidence"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "echo": {
+        "default": "receipt",
+        "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+        "enum": [
+          "receipt",
+          "node"
+        ],
+        "type": "string"
+      },
+      "links": {
+        "description": "The relations you judged to be real. Empty is a valid answer — pass\n`note` instead.",
+        "items": {
+          "$ref": "#/$defs/RelationLinkReq"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "node_id": {
+        "description": "The reviewed node; its type is `node_type`.",
+        "type": "string"
+      },
+      "node_type": {
+        "default": null,
+        "description": "The node whose relations were reviewed (e.g. `Decision`).\nOptional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "note": {
+        "default": null,
+        "description": "Required when `links` is empty: what you searched, what was nearest, and\nwhy nothing was honestly related. This is the half people skip, and it\nis what separates a node somebody judged and found genuinely new from\none nobody has opened — without it the two are the same node.",
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "node_id"
+    ],
+    "type": "object"
+  },
+  "name": "review_relations",
+  "title": "Review a Node's Relations"
+}

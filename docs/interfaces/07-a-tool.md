@@ -307,7 +307,7 @@ for `host` to open a design with.
 | The call path with stages marked "step 4" left out, for the check of rule 9 | `callpath::Program::leaving_out`, `callpath::StepFour` |
 | The program's version, as the shell and a connection name it | `callpath::VERSION` |
 | The answer to a new connection | `callpath::Program::opening` |
-| The tool list, in the protocol's reply and plain ([interface 10](10-the-tools-as-a-client-sees-them.md), section 4) | `callpath::Program::list_tools`, `callpath::listing::Listing`, `callpath::listing::Listing::new`, `callpath::listing::Listing::result`, `callpath::listing::Listing::tools` |
+| The tool list, in the protocol's reply and plain ([interface 10](10-the-tools-as-a-client-sees-them.md), section 4); and in a hub's form, with `member` on every tool, which `hub`'s aim gives a call from build 8 of 8 (added with build 6, step 6) | `callpath::Program::list_tools`, `callpath::Program::list_tools_on_a_hub`, `callpath::listing::Listing`, `callpath::listing::Listing::new`, `callpath::listing::Listing::result`, `callpath::listing::Listing::result_on_a_hub`, `callpath::listing::Listing::tools` |
 | Whether a tool writes | `callpath::Program::writes`, `callpath::Ready::writes` |
 | Stages 1 to 4, which need no design, and where a call stands after them | `callpath::Program::prepare`, `callpath::Stage`, `callpath::Ready` |
 | Stages 5 to 8, on the open design | `callpath::Program::run` |
@@ -329,7 +329,7 @@ each find it by the tool's name. Each name has one path.
 | A handler's answer, and a reply's one sentence of text beside its data (section 3; [interface 10](10-the-tools-as-a-client-sees-them.md), section 3) | `tools::answer::Answer`, `tools::answer::Answer::data`, `tools::answer::Answer::commits`, `tools::answer::Reply`, `tools::answer::structured_only` |
 | The default size a reply is held to, for a check that holds a reply to it | `tools::answer::budget::DEFAULT_REPLY_BUDGET_CHARS` |
 | The check of a call's arguments against the tool's declared ones, every place they do not fit, and the refusal that names them (stage 2 of section 4) | `tools::arguments::check`, `tools::arguments::Violation`, `tools::arguments::Problem`, `tools::arguments::refusal`, `tools::arguments::Transport` |
-| A tool's entry as reflow2 0.105.0 served it, whether it reads or writes, the captured entries, flo2-core's edits to their words ([interface 10](10-the-tools-as-a-client-sees-them.md), section 4), and the arguments flo2-core adds, to one tool and to every tool that writes, with the sentence that marks one (interface 10, section 11) | `tools::list::Entry`, `tools::list::Entry::access`, `tools::list::Entry::as_served`, `tools::list::Access`, `tools::list::captured`, `tools::list::captured_entry`, `tools::list::EDITS`, `tools::list::ADDED`, `tools::list::ADDED_MARK`, `tools::list::ADDED_ON_EVERY_WRITE` |
+| A tool's entry as reflow2 0.105.0 served it, and in a hub's form with `member` (since build 6, step 6), whether it reads or writes, the captured entries, flo2-core's edits to their words ([interface 10](10-the-tools-as-a-client-sees-them.md), section 4), and the arguments flo2-core adds, to one tool and to every tool that writes, with the sentence that marks one (interface 10, section 11) | `tools::list::Entry`, `tools::list::Entry::access`, `tools::list::Entry::as_served`, `tools::list::Entry::as_served_on_a_hub`, `tools::list::Access`, `tools::list::captured`, `tools::list::captured_entry`, `tools::list::EDITS`, `tools::list::ADDED`, `tools::list::ADDED_MARK`, `tools::list::ADDED_ON_EVERY_WRITE` |
 | An open design put together with its rules and consumers, the key spaces its store is opened with, and taking it apart to close (section 3; `callpath` hands the first three on to `host`) | `tools::assemble::Assembled`, `tools::assemble::put_together`, `tools::assemble::key_spaces`, `tools::assemble::Assembled::design`, `tools::assemble::Assembled::views`, `tools::assemble::Assembled::search`, `tools::assemble::Assembled::id`, `tools::assemble::Assembled::name`, `tools::assemble::Assembled::take_apart` |
 | For the checks of [interface 10](10-the-tools-as-a-client-sees-them.md): a record's links as `get_node` lists them, read without a call | `tools::links::node_edges`, `tools::links::NodeEdges`, `tools::links::EdgeQuery`, `tools::links::EdgeDirection`, `tools::links::EdgeSide`, `tools::links::EdgeRow`, `tools::links::OtherEnd`, `tools::links::DirectionCounts`, `tools::links::AppliedFilter`, `tools::links::DominantType`, `tools::links::EdgesError`, `tools::links::DEFAULT_EDGE_LIMIT`, `tools::links::EDGE_ORDER` |
 | For the same checks: the typed link tools `draw_edges` runs, with flo2-core's edits to their words; whether a text names a tool; and what does accept a pair of types, as a link's refusal ends | `tools::link_tools::link_tools`, `tools::link_tools::LinkTool`, `tools::link_tools::EDITS`, `tools::writers::names`, `tools::on_links::invalid_pair_detail` |
@@ -352,6 +352,7 @@ line here in the same pull request.
 ```text
 callpath::Program::leaving_out(version: &'static str, left_out: &[StepFour]) -> Result<Self, String>
 callpath::Program::list_tools(&self) -> ListToolsResult
+callpath::Program::list_tools_on_a_hub(&self) -> ListToolsResult
 callpath::Program::new(version: &'static str) -> Result<Self, String>
 callpath::Program::opening(&self, held_in_memory: bool) -> InitializeResult
 callpath::Program::prepare(&self, name: &str, args: Option<Map<String, Value>>, connection: &Connection, counts: &Counts) -> Stage
@@ -364,6 +365,7 @@ callpath::Ready::writes(&self) -> bool
 callpath::key_spaces() -> Vec<store::KeySpace>
 callpath::listing::Listing::new<'a>(entries: impl IntoIterator<Item = &'a Entry>) -> Result<Self, String>
 callpath::listing::Listing::result(&self) -> ListToolsResult
+callpath::listing::Listing::result_on_a_hub(&self) -> ListToolsResult
 callpath::listing::Listing::tools(&self) -> &[Tool]
 callpath::put_together(place: &store::Place, store: store::Store, new: Option<(String, String)>) -> Result<Assembled, String>
 callpath::reply::refused_before_running(words: String) -> CallToolResult
@@ -395,6 +397,7 @@ tools::link_tools::link_tools() -> &'static [LinkTool]
 tools::links::node_edges(view: &View, read: &Record, q: &EdgeQuery, budget_chars: usize, spent_chars: usize) -> Result<NodeEdges, EdgesError>
 tools::list::Entry::access(&self) -> Access
 tools::list::Entry::as_served(&self) -> Value
+tools::list::Entry::as_served_on_a_hub(&self) -> Value
 tools::list::captured() -> &'static [Entry]
 tools::list::captured_entry(name: &str) -> Option<&'static Entry>
 tools::on_checks::findings(view: &View, views: &Views) -> Result<Findings, checks::ChecksError>

@@ -1,0 +1,234 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Create or revise an Artifact node — a real deliverable (file/spec/doc) that lives outside the graph, pointed to by `location`. Lands with no status unless you pass one: absent means nobody said. CONTENT FIELDS ARE REQUIRED TO CREATE AND OPTIONAL TO REVISE: call it again with the same id and only what you are changing — omitted fields keep their stored value, so correcting one never means re-sending a 2 KB field you did not touch. Ask for this when you want to register a file, drawing or document in the design.",
+  "inputSchema": {
+    "$defs": {
+      "ArtifactInputArg": {
+        "additionalProperties": false,
+        "description": "One input a kept output took (add_artifact `inputs`).",
+        "properties": {
+          "checksum": {
+            "default": null,
+            "description": "For a kept output: the checksum of the version the record used. Omitted: the version\nthe design holds now.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "input": {
+            "default": null,
+            "description": "The record's own name for this input (`persons`).",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "node_id": {
+            "description": "The design quantity (a Constraint holding a `limit`) or the kept output (an Artifact) the\nrecord took. Anything else is refused: a number written only in prose is first recorded\nas a quantity.",
+            "type": "string"
+          },
+          "unit": {
+            "default": null,
+            "description": "For a quantity: the unit of `value`, which must be the unit the design holds it in.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "value": {
+            "default": null,
+            "description": "For a quantity: the value the record used. Omitted: the quantity's value now is taken,\nand the edge says so (`used_basis: current`).",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "node_id"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "artifact_type": {
+        "default": null,
+        "description": "`code` (default) / `spec` / `document` / `diagram` / `model` / …",
+        "enum": [
+          "code",
+          "config",
+          "document",
+          "spec",
+          "diagram",
+          "model",
+          "drawing",
+          "test",
+          "test_result",
+          "binary",
+          "data",
+          "asset",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "checksum": {
+        "description": "A content hash of the file (`sha256:<hex>`) — the baseline that makes a later edit detectable.\nSupply it on creation, as `link_artifact` does: without one, `reconcile_artifacts` can say the file\nvanished but never that its contents changed. On a REVISE of an artifact that already carries one it\nis REFUSED — moving a baseline is a drift disposition, which is `set_artifact_checksums`' job.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "description": {
+        "default": null,
+        "description": "WHAT THIS IS, in prose. Added 2026-09-07: `description` is the only\nprose field this type declares, and no tool offered it, so the surface\nlet a caller NAME the thing and never say what it was — six of eleven\ntypes that declare a description were in that state, because the class\nwas fixed one report at a time and never swept\n(`fact:six-constructors-cannot-write-any-prose-because-the-class-was-fixed-one-report-at-a-time-and-never-swept`).",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "echo": {
+        "default": "receipt",
+        "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+        "enum": [
+          "receipt",
+          "node"
+        ],
+        "type": "string"
+      },
+      "id": {
+        "description": "The artifact's id — `art:<slug>` by convention, so the prefix names the type wherever the id appears. Calling again with an EXISTING id REVISES that node: what you pass overwrites, what you omit survives.",
+        "type": "string"
+      },
+      "information_credibility": {
+        "default": null,
+        "description": "HOW CREDIBLE WHAT IT SAYS IS, Admiralty scale: `1` confirmed … `4`\ndoubtful, `5` improbable, `6` cannot be judged. Graded 4 to 6, it\nchecks no citation. Omitted: nothing is written.",
+        "enum": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "inputs": {
+        "description": "A KEPT OUTPUT'S INPUTS: for a calculator's record, a drawing or a render, every design\nquantity (a Constraint with a `limit`) and every other kept output (an Artifact) it took,\nwith what it USED, so a later change names it owed a re-run (loop_status\n`owed_computations`; propagate_from `redo_list`). One DEPENDS_ON edge per input. Passing\nit REPLACES the artifact's whole input set (`[]` clears it); omitted, the inputs stay as\nthey are. Register a re-run's new version with what IT used. reflow2 never reads the file.",
+        "items": {
+          "$ref": "#/$defs/ArtifactInputArg"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "location": {
+        "default": null,
+        "description": "Path / URI / content-hash of the real deliverable (lives outside the graph).",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "name": {
+        "default": null,
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "not_read": {
+        "default": null,
+        "description": "NAMED, NOT READ: a source named somewhere that nobody read. It never\ncounts as citing — what it DOCUMENTS stays uncited — and a checksum on\nit pins nothing. Omitted: nothing is written.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "promise": {
+        "default": null,
+        "description": "ON A ROUTE REGISTERED UNDER A PROOF HOLE: its stated promise, a short\nline. Omitted: nothing is written; `null` unsets it.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "promise_rank": {
+        "default": null,
+        "description": "ON A ROUTE REGISTERED UNDER A PROOF HOLE: its rough rank, 1 the most\npromising. Omitted: nothing is written; `null` unsets it.",
+        "format": "int64",
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "refuter": {
+        "default": null,
+        "description": "ON A ROUTE REGISTERED UNDER A PROOF HOLE: what result would show the\nroute cannot close the hole, written before it is worked. Omitted:\nnothing is written; `null` unsets it.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "source_reliability": {
+        "default": null,
+        "description": "THE SOURCE'S RELIABILITY, on the Admiralty scale evidence uses: `A`\ncompletely reliable … `D` not usually reliable, `E` unreliable, `F`\ncannot be judged. Graded D to F, it checks no citation: what it\ndocuments reads unverified. Omitted: nothing is written.",
+        "enum": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "status": {
+        "default": null,
+        "description": "`planned` / `in_progress` / `realized` / `verified`. NO DEFAULT since 2026-09-16: it used to\nland `realized` with no way to say otherwise, so an artifact registered before the file\nexisted read as produced. Absent means nobody said. `link_artifact` sets `realized` itself,\nbecause it read the file's checksum off disk.",
+        "enum": [
+          "planned",
+          "in_progress",
+          "realized",
+          "verified",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "waiting": {
+        "default": null,
+        "description": "ON A ROUTE REGISTERED UNDER A PROOF HOLE: `true` while it is an\nuntried branch, charted and not worked. Send `null` to open it.\nOmitted: nothing is written.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "id"
+    ],
+    "type": "object"
+  },
+  "name": "add_artifact",
+  "title": "Add an Artifact"
+}

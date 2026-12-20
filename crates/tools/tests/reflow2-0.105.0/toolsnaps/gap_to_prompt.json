@@ -1,0 +1,93 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Phrase a gap as a plain question via the ambient agent. Call with empty `answers` to get {status:needs_llm, prompts}; fill them and call again with `answers` to get {status:ok, prompt}. The first reply also carries `gap: {id, title, why}`, the values the prompt is built from, so a consumer reads them instead of splitting the prompt. THE ANSWERS YOU FILL IN ARE WHERE THE TRANSLATION HAPPENS: the gap arrives in the detector's vocabulary (`unallocated_capability`, `unsatisfied_requirement`) and the question a person reads must be in THEIRS — what is actually missing and why it matters to their design. Read who you are talking to (their `Contributor` description) and match that domain; a `plain` question is not automatically one in their vocabulary, and swapping vocabulary is not simplifying — a systems engineer wants `interface` and `verification` kept. THE REPLAYED GAP IS AN ECHO: only its `id` is read, and the server resolves the gap afresh. Trimming the description or mangling the title CANNOT re-key your answers — it used to, and that is what silently served raw detector jargon to two projects' users before the guard was fixed on 2026-09-02. ⚠ A gap that has CLOSED since you took it is REFUSED, carrying `reason: gap_closed` in its data so you can branch on it without matching prose. Unmatched answers come back in `unused_answers`, and `degrade_reason` says what went wrong. Ask for this when you want to turn a gap into a question you can put to the owner.",
+  "inputSchema": {
+    "$defs": {
+      "AgentAnswerReq": {
+        "additionalProperties": false,
+        "description": "One filled answer from the ambient agent (mirrors core `AgentAnswer` with a\nJsonSchema for the tool boundary).",
+        "properties": {
+          "id": {
+            "description": "The `AgentPrompt.id` this answers.",
+            "type": "string"
+          },
+          "text": {
+            "description": "The answer text (JSON string when the prompt expected JSON).",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "answers": {
+        "description": "Answers to a prior `needs_llm` round. Empty on the first (prepare) call.",
+        "items": {
+          "$ref": "#/$defs/AgentAnswerReq"
+        },
+        "type": "array"
+      },
+      "asked_at": {
+        "default": null,
+        "description": "Timestamp to record against the question, if you have one.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "asked_of": {
+        "default": null,
+        "description": "The `Contributor` this question is PUT TO by name — an owner outside\nthe chat, a delegated owner. Recorded as the Question's `asked_of`, so\n`open_questions(asked_of)` and `loop_status(contributor_id)` can hand it\nto them. Omitted: put to nobody by name, and readers say so. Refused\nunless it names a Contributor. Read on the serve pass.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "batch": {
+        "default": null,
+        "description": "The batch this question travels in (e.g. `round-2`). It is numbered\nnext in that batch, so a relay quoting \"Q4\" resolves to the node.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "echo": {
+        "default": "receipt",
+        "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+        "enum": [
+          "receipt",
+          "node"
+        ],
+        "type": "string"
+      },
+      "evidence": {
+        "default": [],
+        "description": "Node ids of the evidence the question rests on — a finding, a file, a\ncheck — drawn as `ASKS_ABOUT` beside the gap's own nodes and handed to\nthe addressee as links to read, never as a summary to trust. Each must\nresolve.",
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "gap": {
+        "additionalProperties": true,
+        "description": "A `GapCandidate` previously returned by `detect_gaps`.",
+        "type": "object"
+      }
+    },
+    "required": [
+      "gap"
+    ],
+    "type": "object"
+  },
+  "name": "gap_to_prompt",
+  "title": "Phrase a Gap as a Question"
+}

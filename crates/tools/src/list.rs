@@ -18,7 +18,8 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 
 /// Where reflow2's descriptions name a tool flo2-core does not keep, flo2-core's words: each is `(tool, reflow2's
-/// words, flo2-core's)`, applied to the tool's description and to every description among its arguments. Decided on
+/// words, flo2-core's)`, applied to the tool's description, to every description among its arguments and, since
+/// build 6, step 6, to every description in the shape of its reply (`search_design`'s alone). Decided on
 /// 2026-12-02 (interface 10, section 8) and done on the owner's word of 2026-12-09. Each of reflow2's words is found
 /// exactly once in its tool's entry, which this module's tests hold. A tool flo2-core keeps but does not serve yet
 /// stays named here, as reflow2 names it: all 74 are served by build 8 of 8.
@@ -296,6 +297,11 @@ pub const EDITS: &[(&str, &str, &str)] = &[
         "(stored when unsaid)",
     ),
     (
+        "search_design",
+        "the claim it was a route to. reasoning_report on that claim reads the route in full.",
+        "the claim it was a route to.",
+    ),
+    (
         "set_decision_status",
         "\n\nOptional, and absent means nobody said. `collapse_decision` remains the\ntool when the options are \
          REGISTERED alternatives; this is for the\ncommon case where they live in the decision's own prose.",
@@ -518,6 +524,9 @@ fn edited(mut entry: Entry) -> Entry {
     if !edits.is_empty() {
         let mut texts = vec![&mut entry.description];
         descriptions_in(&mut entry.input_schema, &mut texts);
+        if let Some(output) = entry.output_schema.as_mut() {
+            descriptions_in(output, &mut texts);
+        }
         for text in texts {
             for (_, reflow2s, ours) in &edits {
                 if text.contains(reflow2s) {
@@ -555,6 +564,42 @@ fn edited(mut entry: Entry) -> Entry {
     entry
 }
 
+/// The argument a hub's list puts among every tool's arguments: which design of the hub a call is for (choice L2;
+/// interface 10, rule 3).
+const MEMBER: &str = "member";
+
+/// reflow2 0.105.0's words for `member`, as its hub's listing declares the argument on every tool
+/// (`reflow2-mcp/src/service/view.rs`, `MEMBER_DESCRIPTION` and `declare_member`).
+const MEMBER_AS_REFLOW2_SAYS: &str = "THROUGH A HUB'S ADDRESS ONLY: the graph_id of one design of this hub's view (a \
+     member, or the hub itself) to run this tool on, alone. It reaches every tool, the ones that take no node id \
+     included (loop_status, detect_gaps with no scope, describe_schema, get_skill, claim_region, usage_report …), and \
+     a search or scan then covers that design only. Ids in the reply carry the design's graph_id as a prefix \
+     ('<graph_id>:<id>'). Omit it and the call routes by the '<graph_id>:' prefix on the ids it names, or, naming \
+     none, a read runs over every design in the view.";
+
+/// Where reflow2's words for `member` name a tool flo2-core does not keep, flo2-core's words: `usage_report` is left
+/// out of the tools they list, as [`EDITS`] does in a tool's own words (interface 10, rule 7 and section 8). Found
+/// exactly once, which this module's tests hold.
+const MEMBER_EDIT: (&str, &str) = (", usage_report …)", " …)");
+
+/// The description of `member` a hub's list serves: reflow2's type and default, and its words with [`MEMBER_EDIT`].
+fn member_argument() -> Value {
+    let mut argument = Map::new();
+    argument.insert("default".into(), Value::Null);
+    argument.insert(
+        "description".into(),
+        Value::String(MEMBER_AS_REFLOW2_SAYS.replace(MEMBER_EDIT.0, MEMBER_EDIT.1)),
+    );
+    argument.insert(
+        "type".into(),
+        Value::Array(vec![
+            Value::String("string".into()),
+            Value::String("null".into()),
+        ]),
+    );
+    Value::Object(argument)
+}
+
 const LIST_JSON: &str = include_str!("../list.json");
 
 /// Whether a tool reads or writes (interface 7, section 2: always stated).
@@ -566,8 +611,10 @@ pub enum Access {
     Writes,
 }
 
-/// One tool's entry, as reflow2 0.105.0 served it.
+/// One tool's entry, as reflow2 0.105.0 served it. A key of `list.json` it does not hold fails the build's first
+/// read of the list, so nothing reflow2 published is dropped unseen.
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Entry {
     /// The tool's name.
     pub name: String,
@@ -585,6 +632,10 @@ pub struct Entry {
     /// The settling declaration and any other `_meta` reflow2 served.
     #[serde(rename = "_meta", default)]
     pub meta: Option<Map<String, Value>>,
+    /// The shape of its reply, where reflow2 published one: `search_design` alone of the 74. Served as captured;
+    /// until build 6, step 6, it was read and then dropped from the list.
+    #[serde(rename = "outputSchema", default)]
+    pub output_schema: Option<Map<String, Value>>,
 }
 
 impl Entry {
@@ -616,10 +667,30 @@ impl Entry {
             Value::Object(crate::arguments::strip_internal(&self.input_schema)),
         );
         out.insert("name".into(), Value::String(self.name.clone()));
+        if let Some(output) = &self.output_schema {
+            out.insert("outputSchema".into(), Value::Object(output.clone()));
+        }
         if let Some(title) = &self.title {
             out.insert("title".into(), Value::String(title.clone()));
         }
         Value::Object(out)
+    }
+
+    /// The entry as a hub's list serves it: [`Entry::as_served`] with `member` among its arguments, as reflow2
+    /// 0.105.0's hub listing declares it on every tool, a tool that takes no argument included; nothing else differs
+    /// (choice L2; interface 10, rule 3).
+    pub fn as_served_on_a_hub(&self) -> Value {
+        let mut out = self.as_served();
+        if let Some(Value::Object(schema)) = out.get_mut("inputSchema") {
+            // A tool that takes no argument holds no list of them until `member` is put in.
+            let properties = schema
+                .entry("properties")
+                .or_insert_with(|| Value::Object(Map::new()));
+            if let Value::Object(properties) = properties {
+                properties.insert(MEMBER.into(), member_argument());
+            }
+        }
+        out
     }
 }
 
@@ -662,6 +733,9 @@ mod tests {
                 .clone();
             let mut texts = vec![&mut entry.description];
             descriptions_in(&mut entry.input_schema, &mut texts);
+            if let Some(output) = entry.output_schema.as_mut() {
+                descriptions_in(output, &mut texts);
+            }
             let found: usize = texts.iter().map(|t| t.matches(words).count()).sum();
             assert_eq!(found, 1, "{tool}: {words:?} is found {found} times");
             assert_ne!(words, ours, "{tool}: an edit that changes nothing");
@@ -717,6 +791,7 @@ mod tests {
             let names = |m: &Map<String, Value>| -> Vec<String> { m.keys().cloned().collect() };
             assert_eq!(names(&ours), names(&expected), "{tool}");
             if !edited {
+                assert_eq!(before.output_schema, after.output_schema);
                 assert_eq!(before.description, after.description);
                 assert_eq!(ours, expected, "{tool}");
             }
@@ -1036,6 +1111,53 @@ mod tests {
             );
         }
         assert!(faults.is_empty(), "the check does not read: {faults:?}");
+    }
+
+    #[test]
+    fn a_hubs_form_is_the_plain_form_with_member_on_every_tool_and_nothing_else() {
+        // reflow2's words for `member` are edited in one place, found once, and the edit changes them.
+        assert_eq!(MEMBER_AS_REFLOW2_SAYS.matches(MEMBER_EDIT.0).count(), 1);
+        let words = member_argument()["description"]
+            .as_str()
+            .unwrap()
+            .to_string();
+        assert_ne!(words, MEMBER_AS_REFLOW2_SAYS);
+        assert!(!words.contains("usage_report"));
+        assert!(words.contains("claim_region …)"));
+        for entry in captured() {
+            let plain = entry.as_served();
+            let on_a_hub = entry.as_served_on_a_hub();
+            // reflow2 offers no argument of that name on any of the 74, so nothing of a tool's own is covered.
+            assert!(
+                plain["inputSchema"]
+                    .get("properties")
+                    .and_then(|p| p.get(MEMBER))
+                    .is_none(),
+                "{} takes `member` of its own",
+                entry.name
+            );
+            let mut taken = on_a_hub.clone();
+            let schema = taken["inputSchema"].as_object_mut().unwrap();
+            let properties = schema["properties"].as_object_mut().unwrap();
+            assert_eq!(
+                properties.remove(MEMBER),
+                Some(member_argument()),
+                "{}",
+                entry.name
+            );
+            // A tool that takes no argument is given a list of them for `member` alone.
+            if properties.is_empty() && plain["inputSchema"].get("properties").is_none() {
+                schema.remove("properties");
+            }
+            assert_eq!(taken, plain, "{}", entry.name);
+            // Optional: the required arguments are the plain form's.
+            assert_eq!(
+                on_a_hub["inputSchema"].get("required"),
+                plain["inputSchema"].get("required"),
+                "{}",
+                entry.name
+            );
+        }
     }
 
     #[test]

@@ -1,0 +1,267 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Create or revise a ChangeEvent (a seed for propagate_from). Pass `affected` to say in the same call what it changed — a CHANGED edge is drawn to each entry, which is what makes the event propagatable. TWO QUESTIONS, NOT ONE: `change_type` says WHY, and `subject` says WHICH AXIS — `system` (the thing changed) or `record` (the thing did not change and only the design's knowledge of it did, e.g. a first baseline, a re-sync, a question settled). Leaving `subject` out is a true answer, never inferred from `change_type`. Use `defect_fix` when the design was right and the code was wrong, and `test_failure_fix` only when a check actually caught it. Use `documentation` when the thing was right and only its description of itself was wrong; the test is behavioural, not file-shaped, so a normative document that changes what somebody DOES takes a real label instead. TEXT GOES IN `summary` (what changed — indexed and searchable) and `rationale` (why, and the lesson). THERE IS NO `description` FIELD. Pass `checksums` (`{artifact_id, checksum?}`) to accept each artifact's checksum against this event in the same call. CONTENT FIELDS ARE REQUIRED TO CREATE AND OPTIONAL TO REVISE: call it again with the same id and only what you are changing — omitted fields keep their stored value, so correcting one never means re-sending a 2 KB field you did not touch. A PAST change explained today? Set `rationale_basis`. Ask for this to record that something changed and why — log a change and the reason.",
+  "inputSchema": {
+    "$defs": {
+      "AffectedNodeReq": {
+        "additionalProperties": false,
+        "description": "One node an event changed, for `add_change_event`'s `affected` list.",
+        "properties": {
+          "action": {
+            "default": null,
+            "description": "`added` / `modified` (default) / `removed`.",
+            "enum": [
+              "added",
+              "modified",
+              "removed",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "node_id": {
+            "description": "The changed node's id.",
+            "type": "string"
+          },
+          "node_type": {
+            "default": null,
+            "description": "The changed node's type (e.g. `Requirement`, `Artifact`).\nOptional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "node_id"
+        ],
+        "type": "object"
+      },
+      "AnswerReq": {
+        "additionalProperties": false,
+        "description": "One finding a change answered, for `add_change_event`'s `answers` list.",
+        "properties": {
+          "finding_id": {
+            "description": "The finding's id: a Verification or a TemporalFact.",
+            "type": "string"
+          },
+          "finding_type": {
+            "default": null,
+            "description": "Its type, resolved from the id when omitted.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "default": null,
+            "description": "How it answers it, when that needs saying: \"partly: the cold path is\nstill slow\".",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "finding_id"
+        ],
+        "type": "object"
+      },
+      "ChangeFileReq": {
+        "additionalProperties": false,
+        "description": "One artifact a change touched, for `add_change_event`'s `checksums`.",
+        "properties": {
+          "artifact_id": {
+            "description": "The Artifact (`art:...`) the change touched.",
+            "type": "string"
+          },
+          "checksum": {
+            "default": null,
+            "description": "Its new checksum. Left out, it is measured where it can be read (a\nserver holding the tree, or a local client); elsewhere pass it.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "artifact_id"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "affected": {
+        "default": null,
+        "description": "What the change touched: a CHANGED edge is drawn from the event to each\nentry. Every entry must name an existing node — the whole call is\nrefused before anything is written if one does not.",
+        "items": {
+          "$ref": "#/$defs/AffectedNodeReq"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "answers": {
+        "default": null,
+        "description": "THE FINDINGS THIS CHANGE ANSWERED, named in the same call: an\nINVALIDATES edge is drawn from the change to each (a Verification whose\nlast run found it, or a TemporalFact that recorded it), carrying its\n`note` and the change's `detected_at`. Pass `[]` to say it answered\nnone. A defect_fix or test_failure_fix that does neither is counted in\none loop_status line. Every entry must name an existing finding, or\nnothing is written. `invalidates` still answers one after the fact.",
+        "items": {
+          "$ref": "#/$defs/AnswerReq"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "change_type": {
+        "default": null,
+        "description": "Change type key (e.g. `new_feature`, `scope_change`, `defect_fix`).",
+        "enum": [
+          "requirement_creep",
+          "new_feature",
+          "test_failure_fix",
+          "defect_fix",
+          "performance_optimization",
+          "refactor",
+          "documentation",
+          "scope_change",
+          "constraint_change",
+          "environment_change",
+          "deprecation",
+          "resync",
+          "baseline_established",
+          "decision_settled",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "checksums": {
+        "default": null,
+        "description": "THE ARTIFACTS THIS CHANGE TOUCHED, each one's checksum accepted\nagainst this change in the same call (`design_updated`) and drawn\nCHANGED, so it need not be listed in `affected` too. Each item is\n`{artifact_id, checksum?}`; a checksum left out is measured where it\ncan be read. Every artifact must already exist, or nothing is\nwritten; one whose acceptance is refused takes the whole call back.",
+        "items": {
+          "$ref": "#/$defs/ChangeFileReq"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "commits": {
+        "default": null,
+        "description": "The version-control commits the change was made in, comma-separated —\nfull or abbreviated hex ids, at least 7 characters each. Anything else\nis refused. What lets a later reader open the change itself.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "detected_at": {
+        "default": null,
+        "description": "WHEN the change landed, as a plain date. Pass it — it is what lets a\nchange be ORDERED against a check's `last_run_at`, which is the\ndifference between staleness that can be computed and staleness that has\nto be claimed.\n\nIt was declared on the node and unreachable from here until 2026-08-24.\nMeasured at the time: the reconcile paths, which could set it, dated 84%\nof their events; hand-written ones, which could not, dated 8%.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "echo": {
+        "default": "receipt",
+        "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+        "enum": [
+          "receipt",
+          "node"
+        ],
+        "type": "string"
+      },
+      "id": {
+        "description": "The change event's id — `chg:<slug>` by convention, so the prefix names the type wherever the id appears. Calling again with an EXISTING id REVISES that node: what you pass overwrites, what you omit survives.",
+        "type": "string"
+      },
+      "name": {
+        "default": null,
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "rationale": {
+        "default": null,
+        "description": "WHY the change was made: the reasoning, the lesson, what guards against\nit happening again. The field the skills tell you to write.\n\nTHERE IS NO `description` FIELD ON A ChangeEvent, and reaching for one\nis the commonest mistake here — reported independently by two projects\non 2026-08-19, both of which fell back to a second `create_node` call\nthat hung `description` on the event as an undeclared property. Use\n`summary` for what changed and `rationale` for why.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "rationale_basis": {
+        "default": null,
+        "description": "HOW THE REASON IN `rationale` IS KNOWN: `contemporaneous` (written when\nthe change was made), `recalled` (given later, from memory, by someone\nwho was there — the `why` skill's interviews), or `unknown` (asked, and\nnobody who remains knows; recorded once so it is never asked again).\n\nOPTIONAL, and absent means nobody said — never read as contemporaneous.\nSet it whenever you record a change AFTER the fact: a reason recalled\nyears later otherwise reads with the authority of one written at the\ntime. A `recalled`/`unknown` change is not counted as an examination of\na capability by `confirmation_ledger`. Record who recalled it with\n`authored_by` (its `acted_at` is when); date the change itself with\n`detected_at`.",
+        "enum": [
+          "contemporaneous",
+          "recalled",
+          "unknown",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "repair": {
+        "default": null,
+        "description": "FOR A REPAIR: `corrected_cause` (the class should not recur) or\n`contained_symptom` (it can, and something is standing in the way).\nOPTIONAL, and absent means nobody said — never inferred from\n`change_type`. Same field, same rules as on `snapshot_before_change`;\n`repair_report` reads it back.",
+        "enum": [
+          "corrected_cause",
+          "contained_symptom",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "stands_in_for": {
+        "default": null,
+        "description": "What the PROPER fix would be, in a sentence. REQUIRED with\n`repair: contained_symptom` and refused without it.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "subject": {
+        "default": null,
+        "description": "WHICH AXIS this event is on — `system` (the thing changed) or `record`\n(only the design's knowledge of it changed). OPTIONAL, and leaving it\nout is a true answer: absent means nobody said, and it is never inferred\nfrom `change_type`, because the mapping is not total — a `resync` can be\neither.",
+        "enum": [
+          "system",
+          "record",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "summary": {
+        "default": null,
+        "description": "WHAT CHANGED, in a sentence or two — indexed for full text and used as\nthe embedding field, so this is what `search_design` finds the event by.\nKeep `name` short and put the prose here.",
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "id"
+    ],
+    "type": "object"
+  },
+  "name": "add_change_event",
+  "title": "Add a Change Event"
+}
