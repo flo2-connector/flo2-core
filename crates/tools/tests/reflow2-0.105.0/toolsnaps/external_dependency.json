@@ -1,0 +1,156 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Declare which version of ANOTHER DESIGN this one depends on — the pin a seam analysis is taken AS OF. Records the source, the version (a tag or commit), the parts taken, and the build switches forwarded BY NAME. This is what you MEAN to depend on; reconcile_dependencies compares it against what the build actually resolves, and returns the manifest. A declaration without a version is refused. Pass `graph_id` when the dependency is ITSELF a reflow2 design, which makes it composable from this committed file rather than from a per-machine config — omit it otherwise: absent means 'nobody has said'. Re-declaring keeps whatever you leave out, and replies with a receipt.",
+  "inputSchema": {
+    "$defs": {
+      "MemberRelationReq": {
+        "description": "How a member design stands to the design that pins it: `part_of` (the\ndependency is a part of this design — intent flows down to it, status flows\nup from it) or `uses` (a peer this design uses across named interfaces).\n\nThe variants carry no doc comments ON PURPOSE: a documented variant makes\nschemars emit `oneOf`, which the argument check does not read\n(the_argument_check_agrees_with_the_deserialiser.rs), while undocumented\nones publish a plain `enum`.",
+        "enum": [
+          "part_of",
+          "uses"
+        ],
+        "type": "string"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "components": {
+        "default": null,
+        "description": "The parts actually taken — crate names, service names. Omit it on a\nre-declare to keep the stored list; pass `[]` to clear it.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "declared_in": {
+        "default": null,
+        "description": "Which build file the pin actually lives in.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "design_address": {
+        "default": null,
+        "description": "The ADDRESS of the server that holds that design, when you\nmean to WATCH it there — `https://api.flo2.io/g/<graph_id>/mcp`, an\norganisation's own reflow2, or a local one. reflow2 asks that server for\nthe design NOW and records its fingerprint; later `upstream_status`\nreads ask again and report whether it has moved, and a server that\ncannot be reached or refuses is reported as exactly that, never as\nunchanged. The key sent is the one `reflow2-mcp setup` stored for that\nserver; never put a key here. Use this OR `design_export`, not both: a\ndesign is watched in one place, so naming one drops a stored watch of\nthe other kind. Omitted on a re-declare, the stored watch is kept and\nits baseline re-taken; `\"\"` stops watching the address.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "design_address_seen_at": {
+        "default": null,
+        "description": "The date the address baseline was taken, for the record — the\n`design_export_seen_at` of an address watch.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "design_export": {
+        "default": null,
+        "description": "Path to that design's COMMITTED EXPORT, when you mean to WATCH it — so\nthis design is told when the design it depends on moves. reflow2 reads\nthe file NOW and records what it looked like; later reads report whether\nit has changed since. Absent means \"nobody has said\": a dependency that\nnames a design and no export is reported as unwatched rather than\npassing quietly. The path is read, never searched for — reflow2 does no\nfile navigation, and this is a pointer this design supplies itself.\nOmitted on a re-declare, the stored watch is kept and its baseline\nre-taken; `\"\"` stops watching the export.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "design_export_seen_at": {
+        "default": null,
+        "description": "The date the baseline was taken, for the record. reflow2 takes no clock,\nso an undated baseline is reported as undated rather than assumed fresh.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "echo": {
+        "default": "receipt",
+        "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+        "enum": [
+          "receipt",
+          "node"
+        ],
+        "type": "string"
+      },
+      "features": {
+        "default": null,
+        "description": "Build switches forwarded to the dependency BY NAME. A renamed feature is\na build break no API diff would mention, so it belongs in the record.\nOmit it on a re-declare to keep the stored list; pass `[]` to clear it.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "graph_id": {
+        "default": null,
+        "description": "The `graph_id` of the dependency's OWN reflow2 design, if it has one —\nthe link that makes a composition target derivable from this committed,\nversion-pinned file instead of from a per-machine config. OMIT IT unless\nthe dependency really is a reflow2 design: absent means \"nobody has said\",\nnever \"there is no design\", and most dependencies never will have one.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "id": {
+        "description": "Stable id, e.g. `dep:dynograph-foundation`.",
+        "type": "string"
+      },
+      "interfaces": {
+        "default": null,
+        "description": "For `uses`, the Interface ids the use crosses — each one meant to exist\nhere as a mirrored Interface (`mirror_surface`) so a cross-design ripple\ncan follow it; `upstream_status` reports one that does not\n(`no_interface_to_follow`). Refused without `uses` in `relation`. Omit\nit on a re-declare to keep what is stored; pass `[]` to clear it.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "name": {
+        "description": "The dependency as a person names it — the crate, package, service or standard (`rmcp`, `RocksDB`, `MIL-STD-882`). It is the id's stem and what `search_design` finds it by.",
+        "type": "string"
+      },
+      "note": {
+        "default": null,
+        "description": "What a person should know about this dependency — kept as the\nResource's `description`. Omit it on a re-declare to keep what is\nwritten there.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "relation": {
+        "description": "When the dependency is ANOTHER DESIGN in a hub or a tier, how it stands\nto this one: `part_of` (it is a part of this design: intent flows down\nto it, status flows up) and/or `uses` (a peer this design uses across\nnamed interfaces). Both may hold. Ask the person: it is never inferred,\nand a design pin without it is reported by `upstream_status` as\n`relation_not_stated`. Omit it on a re-declare to keep what is stored;\npass `[]` to clear it.",
+        "items": {
+          "$ref": "#/$defs/MemberRelationReq"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "source": {
+        "description": "Where it comes from — a git URL, a registry, a path.",
+        "type": "string"
+      },
+      "version": {
+        "description": "The version this design MEANS to depend on: a tag, a commit, a release.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "id",
+      "name",
+      "source",
+      "version"
+    ],
+    "type": "object"
+  },
+  "name": "external_dependency",
+  "title": "Declare an External Dependency"
+}

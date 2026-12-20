@@ -8,8 +8,9 @@
 //!   that is not served. Each one found must be listed in `ALLOWED` with how many times it is found and why it is
 //!   not a pointer to a missing tool: a word or an argument that shares a tool's name, or a name said only while
 //!   its tool is served. A new one fails until it is judged.
-//! - Every description the tool list carries, for a name among the 200 that flo2-core does not keep. A kept tool
-//!   that is not served yet stays named there, as reflow2 names it: all 74 are served by build 8 of 8.
+//! - Every description the tool list carries, in a hub's form, which adds the words of `member` (since build 6,
+//!   step 6), for a name among the 200 that flo2-core does not keep. A kept tool that is not served yet stays named
+//!   there, as reflow2 names it: all 74 are served by build 8 of 8.
 //!
 //! Where reflow2's words name a kept tool that is left out until it is served, `PENDING` says where, and fails once
 //! the tool is served, so that reflow2's words are put back.
@@ -849,9 +850,11 @@ fn no_description_names_a_tool_flo2_core_does_not_keep() {
         .filter(|n| !kept.contains(n))
         .collect();
     let mut found: BTreeMap<(String, String), usize> = BTreeMap::new();
+    // Each entry in a hub's form, which is the plain form with the words of `member` added (detailed design 11,
+    // choice L2): those words are read too.
     for entry in tools::list::captured() {
         let mut texts = Vec::new();
-        descriptions(&entry.as_served(), &mut texts);
+        descriptions(&entry.as_served_on_a_hub(), &mut texts);
         for text in &texts {
             for name in &not_kept {
                 let n = times(text, name);

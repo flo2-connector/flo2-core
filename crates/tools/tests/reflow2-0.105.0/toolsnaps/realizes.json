@@ -1,0 +1,73 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Link an Artifact to the Capability or Component it REALIZES — the file, drawing or binary that implements it, as opposed to one that merely describes it (`documents`). This is the as-built half of the design: a capability nothing realizes is raised as `unrealized_capability`, and `reconcile_artifacts` compares each realizing file's checksum against its recorded baseline to catch drift. `link_artifact` does this in one call with provenance and a checksum, and is the better door; use this when the Artifact node already exists. Ask for this when you want to record that a real file implements a capability or part. MANY AT ONCE: `draw_edges` with `edges`: [{\"tool\": \"realizes\", \"arguments\": {…}}], same checks, all or nothing.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "artifact_id": {
+        "description": "The registered Artifact (`art:…`) that implements the target in code or hardware. For a document that describes rather than implements, use `documents`.",
+        "type": "string"
+      },
+      "completeness": {
+        "default": null,
+        "description": "`stub` / `partial` / `complete` — how much of the thing EXISTS.",
+        "enum": [
+          "stub",
+          "partial",
+          "complete",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "conformance": {
+        "default": null,
+        "description": "`unchecked` (default) / `reviewed` / `verified` — whether anyone\nconfirmed the artifact still DOES WHAT THE TARGET REQUIRES. A different\nquestion from `completeness`, and from the Artifact's `checksum`, which\nsays only that the file has not MOVED. Leave it off unless somebody\nactually checked: `unchecked` is the honest reading, and the count of\nunchecked links is the point.",
+        "enum": [
+          "unchecked",
+          "reviewed",
+          "verified",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "echo": {
+        "default": "receipt",
+        "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+        "enum": [
+          "receipt",
+          "node"
+        ],
+        "type": "string"
+      },
+      "target_id": {
+        "description": "The realized node; its type is `target_type`.",
+        "type": "string"
+      },
+      "target_type": {
+        "default": null,
+        "description": "Node type the artifact realizes (e.g. `Capability`, `Component`).\nOptional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "artifact_id",
+      "target_id"
+    ],
+    "type": "object"
+  },
+  "name": "realizes",
+  "title": "Link an Artifact to What It Realizes"
+}

@@ -119,6 +119,38 @@ build (interface 7, rule 1). Three need nothing of the design: `get_instructions
 is no design yet, on a person's own machine, the three are refused as every read is, because reflow2 0.105.0
 answers none of them there ([detailed design 13](13-host.md), choice R2).
 
+**The list served is the tools built (build 6, step 6, 2026-12-20).** A tool is listed only once its handler is
+built: 70 of the 74 in build 6, in reflow2's order. The four still to come are `claim_region` and `release_claim`
+(build 7) and `external_dependency` and `upstream_status` (build 8), so the 74 are listed by build 8 (the owner's
+word of 2026-12-18). The hub's form is made by `Entry::as_served_on_a_hub`: the plain entry with `member` among its
+arguments, a tool that takes no argument included, as reflow2's `declare_member` makes it, with reflow2's type,
+default and words, but for one tool its words name that flo2-core does not keep, `usage_report`, which is left out
+(interface 10, section 8). `callpath` makes both forms once at start; which form a call is given is `hub`'s aim,
+which build 8 serves, so until then every client is given the plain form.
+
+Three tests hold it. `crates/tools/tests/the_served_list.rs` compares each of the 74 entries with reflow2 0.105.0's
+own published entry, the file reflow2 keeps for each tool in `tools/toolsnaps/`, copied byte for byte from its tag
+into `crates/tools/tests/reflow2-0.105.0/toolsnaps/`. Every difference is named there with its reason, tool by tool
+and place by place: the one argument not taken, the six added to one tool, `working_on` on every tool that writes,
+and the 54 places (descriptions, arguments, `$defs` and one reply shape) whose words are said otherwise because they name a tool
+flo2-core does not keep, a link it draws only as a `draw_edges` item, or a reading of a line of reasoning. The
+entry made again from reflow2's file with exactly those differences laid over it is the entry served, whole. The
+comparison found one difference no document named: reflow2 publishes the shape of `search_design`'s reply
+(`outputSchema`, about 4,750 bytes), which `list.json` holds and the list had dropped since build 3. It is served
+now, with one sentence of it said otherwise, as a row of `EDITS`: where a hit's `route_to` says `reasoning_report`
+reads the route, which flo2-core does not keep. An entry of `list.json` with a key `list.rs` does not read fails to
+build, so nothing reflow2 published is dropped unseen again.
+`crates/host/tests/the_served_list.rs` holds the list a client is sent to the tools built, the hub's form to the
+plain form with `member` on every tool, and listing to reading no stored record: the read counter stands still
+while both forms are made into the reply on a design of 1,000 records. `names_only_served.rs` reads the hub's form,
+so the words of `member` are read for a tool that is not kept, as the skill texts are.
+
+**Its size, measured.** The list a client is sent, as the bytes of the protocol's reply in JSON, measured on
+2026-12-20 with the 70 tools of build 6: 279,307 bytes in the plain form and 322,510 in a hub's, `member` adding
+43,203. The design states no limit on it: interface 10, section 9, asks that it be measured and brought to the
+owner if it is too large for an agent's context. The test of `host` holds both numbers, so a change to the list
+moves them here too.
+
 ### What flo2-core adds to a reflow2 tool
 
 Built on 2026-12-16, with the second step of the increment "increments have teeth", the first step that adds
@@ -1066,7 +1098,11 @@ store. Its own tests:
 
 - `list.json` and each arguments type agree, every list of allowed values equals `schema`'s, and the served form
   is the checked form with the aliases taken out (L1);
-- the hub's form is the plain form with `member` on every tool, and nothing else differs (L2);
+- the hub's form is the plain form with `member` on every tool, and nothing else differs (L2; built with build 6,
+  step 6, in `list.rs`, `callpath`'s `listing.rs` and `crates/host/tests/the_served_list.rs`);
+- the list served is exactly the tools built, each entry is reflow2 0.105.0's published entry with every difference
+  named and its reason, listing reads no stored record, and its size is held (build 6, step 6, 2026-12-20;
+  `crates/tools/tests/the_served_list.rs` and `crates/host/tests/the_served_list.rs`; section 3, "The tool list");
 - an argument flo2-core adds is one reflow2's entry does not hold, is optional, and moves nothing else in the
   entry; a reply field flo2-core adds is one no captured reply of reflow2's holds, and is taken off before a
   reply is compared; and the additions are the ones interface 10 names (section 3; added 2026-12-16);

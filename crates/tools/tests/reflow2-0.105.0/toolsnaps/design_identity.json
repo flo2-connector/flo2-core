@@ -1,0 +1,33 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Which design this graph holds: its durable id and its human label. The id is assigned once, with no coordination, and never changes — it namespaces every stored key and appears in every export, so two designs can tell each other apart when they compose (mirror_surface). Pass `label` to RENAME the design; the id is untouched. Read this when a session needs to say WHICH design it is in. Ask for this when you want to know which design or project's model this session is connected to right now.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "echo": {
+        "default": "receipt",
+        "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+        "enum": [
+          "receipt",
+          "node"
+        ],
+        "type": "string"
+      },
+      "label": {
+        "default": null,
+        "description": "A new human-facing label for this design. The id never changes — every\nstored key and every export ever written names it. Omit to just read.",
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "type": "object"
+  },
+  "name": "design_identity",
+  "title": "Design Identity"
+}

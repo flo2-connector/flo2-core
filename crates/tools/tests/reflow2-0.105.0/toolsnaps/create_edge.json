@@ -1,0 +1,66 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Create an edge of any schema type between typed endpoints — the generic write for a relationship no typed helper covers. PREFER THE TYPED HELPER when one exists (`satisfies`, `allocate`, `depends_on`, `verifies` …): it supplies the required properties and refuses a wrong endpoint by name. Before reaching for this, call `describe_schema` with `from` and `to`: it names which edge types may join two node types and flags whether each actually models that pair or merely accepts it through a `*` wildcard — several will validate, and the first that does is not necessarily the one that means what you intend. Ask for this when you want to link two items with a relationship the typed tools do not offer.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "echo": {
+        "default": "receipt",
+        "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+        "enum": [
+          "receipt",
+          "node"
+        ],
+        "type": "string"
+      },
+      "edge_type": {
+        "description": "The edge type as declared, e.g. `SATISFIES`, `DEPENDS_ON`. `describe_schema` with `from` and `to` names which types may join two node types; prefer the typed helper (`satisfies`, `allocate`, `depends_on` …) when one exists.",
+        "type": "string"
+      },
+      "from_id": {
+        "description": "The source node; its type is `from_type`.",
+        "type": "string"
+      },
+      "from_type": {
+        "default": null,
+        "description": "Optional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "props": {
+        "additionalProperties": true,
+        "default": null,
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "to_id": {
+        "description": "The target node; its type is `to_type`.",
+        "type": "string"
+      },
+      "to_type": {
+        "default": null,
+        "description": "Optional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "edge_type",
+      "from_id",
+      "to_id"
+    ],
+    "type": "object"
+  },
+  "name": "create_edge",
+  "title": "Create an Edge"
+}

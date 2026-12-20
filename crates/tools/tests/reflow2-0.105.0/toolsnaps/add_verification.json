@@ -1,0 +1,195 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Create or revise a Verification — a check that something meets its intent. `method` says HOW you looked: test, analysis, inspection and demonstration are the four canonical ones, plus measurement, observation (watching it run in the field, unchanged), review and simulation. Answers the `build_without_verification` and `unverified_capability` gaps. Its `verifies` list says what it checks, on a new check or an existing one. ⚠️ KEEP `name` SHORT — it is what a list renders. Put the account of what the check IS in `description`, and what a RUN FOUND in `findings` on set_verification_status. Measured on reflow2's own graph before those were reachable: median Verification name 76 words, longest 654, because `description` was declared and this constructor had no parameter for it, so everyone wrote reports into the name. CONTENT FIELDS ARE REQUIRED TO CREATE AND OPTIONAL TO REVISE: call it again with the same id and only what you are changing — omitted fields keep their stored value, so correcting one never means re-sending a 2 KB field you did not touch.",
+  "inputSchema": {
+    "$defs": {
+      "VerifyTargetReq": {
+        "additionalProperties": false,
+        "description": "One target of a Verification, for `add_verification`'s `verifies` list.",
+        "properties": {
+          "target_id": {
+            "description": "The node this check verifies — a Requirement (`req:…`), Capability\n(`cap:…`), Interface or any node a VERIFIES edge may reach. Its type is\nresolved from the id; `target_type` names it when the id is ambiguous.",
+            "type": "string"
+          },
+          "target_type": {
+            "default": null,
+            "description": "Node type being verified. Optional: resolved from the id when omitted;\nan id held by more than one type is REFUSED, never guessed.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "target_id"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "computed": {
+        "default": null,
+        "description": "MADE BY COMPUTATION: a calculator, a script or a solver produced the\nresult. Then, as a premise of an Inference, a `passing` check holds\nonly through its KEPT RECORD — an Artifact with a checksum that\nDOCUMENTS the check, that it PRODUCES, or that `location` names — and\nwith none it reads `asserted` (unknown). A `location` naming a\n`.calc.json` record makes it computed without this. Omitted: nothing is\nwritten.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "description": {
+        "default": null,
+        "description": "What the check IS, at length — the account a reader needs that does not\nfit in `name`. PUT IT HERE RATHER THAN IN `name`: on reflow2's own graph\nthe median Verification name was 76 words and the longest 654, because\nthis field was declared and had no parameter to reach it. What a RUN\nFOUND is a different thing and goes to `findings` on\nset_verification_status.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "echo": {
+        "default": "receipt",
+        "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+        "enum": [
+          "receipt",
+          "node"
+        ],
+        "type": "string"
+      },
+      "findings": {
+        "default": null,
+        "description": "What that run FOUND. Refused without `status`: a finding belongs to a run.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "fixes": {
+        "default": null,
+        "description": "THE VARIABLES IT BINDS TO ONE VALUE, each `name=value` (`n=40`, `L=all\nthe primes`) or a bare name. A step that generalizes over a variable\ndoes not hold while anything it rests on fixes it. Omitted: nothing is\nwritten.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "hypothesis_block": {
+        "additionalProperties": true,
+        "default": null,
+        "description": "A HYPOTHESIS TEST FROM flo2-calc: the `hypothesis_test` object of the\ntested value in its kept record (record schema 10), passed exactly as\nthe record holds it. Needs `test`, `alpha.value`, `p_value.value`, `n`,\n`decision` and `reject_h0`; a block missing one is refused by its path\nand nothing is written. It marks the check computed, writes each of its\n`assumptions` as a Constraint the check DEPENDS_ON (taken as given, so\nan objection can attack it), draws CONSTRAINS from the α Constraint its\n`alpha.source.design_node` names (with the record's α as the\n`contribution` when that Constraint has a `limit`; one already drawn is\nkept), and on the first call locks its criteria. As a premise it then\nreads \"supported at α (p, test, n)\", never proof, or \"not rejected at\nα\".",
+        "type": [
+          "object",
+          "null"
+        ]
+      },
+      "id": {
+        "description": "The verification's id — `ver:<slug>` by convention, so the prefix names the type wherever the id appears. Calling again with an EXISTING id REVISES that node: what you pass overwrites, what you omit survives.",
+        "type": "string"
+      },
+      "last_run_at": {
+        "default": null,
+        "description": "When that run happened. Refused without `status`, for the same reason.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "level": {
+        "default": null,
+        "description": "`unit` (default) / `integration` / `system` / `acceptance`.",
+        "enum": [
+          "unit",
+          "integration",
+          "system",
+          "acceptance",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "location": {
+        "default": null,
+        "description": "PATH TO THE TEST OR INSPECTION ARTIFACT — the file a reader opens to see\nwhat this check actually does.\n\nOffered since 2026-09-20 (flo2 F19): the property was declared and\ndocumented, and no typed tool accepted it, so the path had to go in\n`description` or through the generic escape hatch.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "method": {
+        "default": null,
+        "description": "HOW the check was made. `test` (default) / `analysis` / `inspection` /\n`demonstration` — the four canonical methods — plus `measurement`,\n`observation` (watching it run in the field, unchanged), `review` and\n`simulation`.",
+        "enum": [
+          "test",
+          "review",
+          "simulation",
+          "inspection",
+          "measurement",
+          "analysis",
+          "demonstration",
+          "observation",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "name": {
+        "default": null,
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "status": {
+        "default": null,
+        "description": "The outcome of a run you have ALREADY TAKEN — `planned` / `passing` /\n`failing` / `skipped` / `blocked` — for the common case \"I just ran it\nand here is what it found\". Omit it and the check lands `planned`.",
+        "enum": [
+          "planned",
+          "passing",
+          "failing",
+          "skipped",
+          "blocked",
+          "superseded",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "variables": {
+        "default": null,
+        "description": "THE VARIABLES IT MENTIONS, by name (`n`, `L`): free in what it checks. Shown on a step that\ngeneralizes over one. Omitted: nothing is written.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "verifies": {
+        "description": "What this check VERIFIES, as a list of objects shaped\n`{\"target_id\": \"cap:x\", \"target_type\": \"Capability\"}` with `target_type`\noptional, drawn in the same call — one VERIFIES edge per entry.\n`target_type` may be omitted (resolved from the id). Recording\none check used to take four to six calls\n(dec:idea-should-a-constructor-accept-the-owners-word-in-one-call).",
+        "items": {
+          "$ref": "#/$defs/VerifyTargetReq"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "id"
+    ],
+    "type": "object"
+  },
+  "name": "add_verification",
+  "title": "Add a Verification"
+}

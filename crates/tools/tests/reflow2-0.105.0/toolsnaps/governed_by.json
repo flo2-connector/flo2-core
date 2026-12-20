@@ -1,0 +1,74 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Link a node to the Decision or DesignRule that shapes it (GOVERNED_BY). PASS `ruling: parks` WHEN THE RULING DECLARES THIS NODE'S UNATTACHED OR UNSATISFIED STATE CORRECT — a registered document that deliberately draws no claim edges, a requirement an accepted Decision forbids satisfying. Detectors then report it as PARKED and count it in detect_defects's `swept.parked`, instead of filing a deliberate state as a defect. Measured cost of not having this: a fleet watched defects go 88 -> 97 across ten CORRECT writes, so the right action degraded the instrument and a later reader had an incentive to stop registering documents at all. The ruling must be an ACCEPTED Decision: a proposed one is recorded but `parks` says it parks nothing yet; a non-Decision is refused. CARRIES `settled_question_prose` WHEN YOU LINK TO AN ALREADY-ACCEPTED DECISION AND THIS NODE'S OWN PROSE STILL SAYS THE QUESTION IS OPEN — the other moment that divergence gets created, and the one a hook on the status setter alone would miss. It quotes the prose and names the phrase that matched; it never says the text is wrong, because a node that QUOTES an old question looks identical from the outside. Ask for this to record that an item is subject to, governed by or falls under a decision or design rule — link it to whatever governs it. MANY AT ONCE: `draw_edges` with `edges`: [{\"tool\": \"governed_by\", \"arguments\": {…}}], same checks, all or nothing.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "echo": {
+        "default": "receipt",
+        "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+        "enum": [
+          "receipt",
+          "node"
+        ],
+        "type": "string"
+      },
+      "from_id": {
+        "description": "The governed node; its type is `from_type`.",
+        "type": "string"
+      },
+      "from_type": {
+        "default": null,
+        "description": "Optional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "note": {
+        "default": null,
+        "description": "WHY this node is governed by that ruling — the reasoning a later reader\nneeds and the one this call could not carry until now.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "ruling": {
+        "default": null,
+        "description": "What KIND of governance this is. Omit — the ordinary case — and the\ntarget simply shapes the source. Pass `parks` to record that the\nruling declares this node's UNATTACHED or UNSATISFIED state CORRECT AND\nDELIBERATE: structural detectors then report it as parked and COUNT it\nin `detect_defects`'s `swept.parked`, instead of filing it as a defect\nor going quiet about it. The ruling must be an ACCEPTED Decision — a\n`proposed` one is somebody thinking out loud, and a musing must not\nsuppress a finding.",
+        "enum": [
+          "parks",
+          "held",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "to_id": {
+        "description": "The governing node; its type is `to_type`.",
+        "type": "string"
+      },
+      "to_type": {
+        "default": null,
+        "description": "Usually `Decision` or `DesignRule`.\nOptional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "from_id",
+      "to_id"
+    ],
+    "type": "object"
+  },
+  "name": "governed_by",
+  "title": "Link a Node to What Governs It"
+}

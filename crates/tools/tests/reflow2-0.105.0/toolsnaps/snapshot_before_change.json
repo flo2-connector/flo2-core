@@ -1,0 +1,120 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Record a change to a node in an epoch (snapshots the prior state). CONVENTION: record the change BEFORE you make it — the snapshot captures the state as it is now, so calling this afterwards preserves what you already replaced. TWO QUESTIONS, NOT ONE: `change_type` says WHY, and `subject` says WHICH AXIS — `system` (the thing changed) or `record` (the thing did not change and only the design's knowledge of it did, e.g. a re-sync or a drift you are accepting). A MEASUREMENT FED BACK BY AN EXTERNAL TOOL IS `record`: the shell did not change, the design's knowledge of it did (bhome 2026-09-16, an IFC take-off revising a floor-area limit) — the most common case a measuring partner will ever produce. Leaving `subject` out is a true answer and is never inferred from `change_type`. ⭐ CHANGING SOMETHING THAT ALREADY EXISTS? LOAD THE `impact-check` SKILL FIRST (`get_skill`) — it propagates from what you are about to touch and shows the blast radius, so you edit what is actually affected and learn what rotted before the edit, not after.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "action": {
+        "description": "`added` | `modified` | `removed`.",
+        "enum": [
+          "added",
+          "modified",
+          "removed"
+        ],
+        "type": "string"
+      },
+      "change_event_id": {
+        "description": "The id for the new ChangeEvent — `chg:…` by convention. It is the record a later fix can INVALIDATE and a checksum acceptance can name.",
+        "type": "string"
+      },
+      "change_type": {
+        "description": "Change type key (e.g. `new_feature`).",
+        "enum": [
+          "requirement_creep",
+          "new_feature",
+          "test_failure_fix",
+          "defect_fix",
+          "performance_optimization",
+          "refactor",
+          "documentation",
+          "scope_change",
+          "constraint_change",
+          "environment_change",
+          "deprecation",
+          "resync",
+          "baseline_established",
+          "decision_settled"
+        ],
+        "type": "string"
+      },
+      "echo": {
+        "default": "receipt",
+        "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+        "enum": [
+          "receipt",
+          "node"
+        ],
+        "type": "string"
+      },
+      "epoch_id": {
+        "description": "The ARRIVED DesignEpoch (`epoch:…`) the change is recorded into. A planned epoch is refused: a snapshot captures the present and cannot belong to a point that has not happened.",
+        "type": "string"
+      },
+      "name": {
+        "description": "What changed, in one sentence a later reader can act on — the ChangeEvent's name. Put the WHY in `change_type` and the axis in `subject`, not here.",
+        "type": "string"
+      },
+      "repair": {
+        "default": null,
+        "description": "FOR A REPAIR: `corrected_cause` (the class should not recur) or\n`contained_symptom` (it can, and something is standing in the way).\n\nOPTIONAL, and leaving it out is a true answer — absent means nobody\nsaid, and it is NEVER inferred from `change_type`, because that is the\nwhole reason this field exists: a `test_failure_fix` is equally the\nrecord of a root-cause rewrite and of a shim that made a red test green.\nMeasured on reflow2's own graph 2026-08-17: 472 ChangeEvents, every one\nnaming what MOVED and not one saying whether it was the RIGHT fix.\n\n⚠️ IT RECORDS, IT DOES NOT JUDGE. A workaround is often the correct call\nunder a deadline; the point is that it be VISIBLE, never that it be\nforbidden. `repair_report` reads this back.",
+        "enum": [
+          "corrected_cause",
+          "contained_symptom",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "stands_in_for": {
+        "default": null,
+        "description": "What the PROPER fix would be, in a sentence. REQUIRED with\n`repair: contained_symptom` and refused without it.\n\nThis is what turns a patch from an invisible cost into a stated debt\nwith somewhere to be read: a workaround nobody wrote down is\nindistinguishable from a design decision six weeks later.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "subject": {
+        "default": null,
+        "description": "WHICH AXIS this change is on — `system` (the thing changed) or `record`\n(only the design's knowledge of it changed). OPTIONAL, and leaving it\nout is a true answer: absent means nobody said, and it is never inferred\nfrom `change_type`, because the mapping is not total — a `resync` can be\neither.",
+        "enum": [
+          "system",
+          "record",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "target_id": {
+        "description": "The node the change is about; its type is `target_type`.",
+        "type": "string"
+      },
+      "target_type": {
+        "default": null,
+        "description": "Optional since 2026-09-06: resolved from the id when omitted (the id\nprefix names the type); an id held by more than one type is REFUSED, never\nguessed — pass it then.",
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "epoch_id",
+      "change_event_id",
+      "name",
+      "target_id",
+      "change_type",
+      "action"
+    ],
+    "type": "object"
+  },
+  "name": "snapshot_before_change",
+  "title": "Snapshot Before a Change"
+}

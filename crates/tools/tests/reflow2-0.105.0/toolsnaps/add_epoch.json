@@ -1,0 +1,92 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Create or revise a `DesignEpoch` that HAS HAPPENED (THE PAST; plan_epoch is the future) — a point on the time axis you are recording, which is what an epoch has always meant here. NOTE THE STORED TYPE NAME is `DesignEpoch`, not `Epoch`: that is the string `get_node` and `scan_nodes` want. Lands `status: arrived` unless you pass `status: planned` — for a point that has NOT happened yet, plan_epoch is the same call with `planned` as its landing status, and either spelling records the tense you meant. CONTENT FIELDS ARE REQUIRED TO CREATE AND OPTIONAL TO REVISE: call it again with the same id and only what you are changing — omitted fields keep their stored value, so correcting one never means re-sending a 2 KB field you did not touch. Ask for this when you want to mark a point in time in the design's history.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "checksum": {
+        "default": null,
+        "description": "Optional hash over the spec set at this epoch — a `baseline` epoch with\na checksum is the frozen design, and until 2026-09-07 nothing on the surface\ncould write the field that makes one. Same class as `description` above:\ndeclared, never offered, and invisible while the reachability instrument\nfused reach with adoption.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "description": {
+        "default": null,
+        "description": "WHAT THIS EPOCH IS, in prose — the ordering, what it must not include,\nwhy it exists. THIS IS THE TYPE'S EMBEDDING FIELD, so it is what\n`search_design` finds an epoch by; keep `name` a short handle and put\nthe prose here.\n\nDeclared 2026-09-07 after the dev_storyflow agent reported it missing:\n*\"add_epoch lost `description` — the ordering and the must-nots had to\ngo into the name, which is now a paragraph.\"* It was never lost; the\nproperty has been declared since the schema had epochs and no tool ever\noffered it, so the field the search finds an epoch BY could not be\nwritten by the tool that makes one.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "echo": {
+        "default": "receipt",
+        "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+        "enum": [
+          "receipt",
+          "node"
+        ],
+        "type": "string"
+      },
+      "epoch_type": {
+        "default": null,
+        "description": "`baseline` | `revision` | `milestone` | `incident_response` | `release_cut`.",
+        "enum": [
+          "baseline",
+          "revision",
+          "milestone",
+          "incident_response",
+          "release_cut",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "id": {
+        "description": "The epoch's id — `epoch:<slug>` by convention, so the prefix names the type wherever the id appears. Calling again with an EXISTING id REVISES that node: what you pass overwrites, what you omit survives. `plan_epoch` on an existing id ALSO resets its status to `planned` — revise prose first, then set_epoch_status.",
+        "type": "string"
+      },
+      "name": {
+        "default": null,
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "sequence": {
+        "default": null,
+        "format": "int64",
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "status": {
+        "default": null,
+        "description": "A close (deferred, dropped, superseded) is close_increment's alone.\n`arrived` (the landing status of add_epoch: a point that HAS happened) or\n`planned` (one that has not). plan_epoch is the same call with `planned`\nas its landing status; both are sayable here so a caller who reached\nfor add_epoch first does not record unstarted work as history (flo2,\n2026-09-19: \"returned `status: arrived`, which is the graph stating that\nv0.2.0 has happened\"). Tense, not intent: no `approver`.",
+        "enum": [
+          "planned",
+          "arrived",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "id"
+    ],
+    "type": "object"
+  },
+  "name": "add_epoch",
+  "title": "Add an Epoch"
+}

@@ -1,0 +1,121 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Accept artifacts' current content as their new drift baselines — one artifact or many in one call, a two-sided decision for each. EACH ITEM CARRIES ITS OWN DISPOSITION: `design_holds` (the change carries no design meaning; recorded as a dated claim) or `design_updated` (behaviour moved and the design moved with it; pass `design_change_event_id` from the snapshot_before_change that updated it, so code and design are one change). Silent accept does not exist: a batch under one shared disposition is how a design erodes into fiction while reporting zero gaps, and until you accept, the same checksum_change is reported on every reconcile. An artifact with NO checksum yet is READ as `baseline_established` — a first baseline, nothing moved. ALL OF IT OR NONE OF IT — every item is attempted so you learn every failure at once, and if anything failed no baseline moves. Ask for this to accept several files' new content at once.",
+  "inputSchema": {
+    "$defs": {
+      "ChecksumAcceptReq": {
+        "additionalProperties": false,
+        "description": "One accepted baseline for `set_artifact_checksums`, carrying **its own**\ndisposition. That is the point of the shape, not an inconvenience: a batch\nunder one shared disposition would be the silent bulk accept\n`dec:two-sided-accept` exists to forbid.",
+        "properties": {
+          "artifact_id": {
+            "description": "The registered Artifact (`art:…`) whose baseline this item accepts — one\n`reconcile_artifacts` or `reflow2_check` reported, or a new one getting its\nfirst baseline.",
+            "type": "string"
+          },
+          "at": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "change_type": {
+            "default": null,
+            "description": "For `design_holds`: why the code moved — REQUIRED on an artifact that\nalready has a baseline; a fix label (`defect_fix` / `test_failure_fix`)\nonly for a repair, `resync` / `refactor` / `documentation` for a\nreconcile pass. No default since 2026-09-14.",
+            "enum": [
+              "requirement_creep",
+              "new_feature",
+              "test_failure_fix",
+              "defect_fix",
+              "performance_optimization",
+              "refactor",
+              "documentation",
+              "scope_change",
+              "constraint_change",
+              "environment_change",
+              "deprecation",
+              "resync",
+              "baseline_established",
+              "decision_settled",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "checksum": {
+            "default": null,
+            "description": "Omitted: measured by the server under the project root (basis\n`measured`); supplied: recorded as `asserted`.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "design_change_event_id": {
+            "default": null,
+            "description": "For `design_updated`: the ChangeEvent recorded when the design moved.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "disposition": {
+            "description": "`design_holds` (the change carries no design meaning), `design_updated`\n(behaviour moved and the design moved with it), or\n`baseline_established` (no checksum yet — a FIRST baseline, so nothing\nmoved). Per item, never per call: the round trip collapses, the\njudgement does not.",
+            "enum": [
+              "design_holds",
+              "design_updated",
+              "baseline_established"
+            ],
+            "type": "string"
+          },
+          "note": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "artifact_id",
+          "disposition"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "accepts": {
+        "description": "One accepted baseline per artifact — each `{artifact_id, checksum, disposition, change_type?, design_change_event_id?, note?, at?}`; one item for one artifact. Each item carries its OWN disposition; all-or-nothing.",
+        "items": {
+          "$ref": "#/$defs/ChecksumAcceptReq"
+        },
+        "type": "array"
+      },
+      "check_only": {
+        "default": false,
+        "description": "Validate every item and WRITE NOTHING. The reply says whether the batch\nwould have applied and lists every failure, so a large batch is fixed\nonce and sent once instead of resent whole after each rejection.",
+        "type": "boolean"
+      },
+      "echo": {
+        "default": "receipt",
+        "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+        "enum": [
+          "receipt",
+          "node"
+        ],
+        "type": "string"
+      }
+    },
+    "required": [
+      "accepts"
+    ],
+    "type": "object"
+  },
+  "name": "set_artifact_checksums",
+  "title": "Accept Artifact Checksums"
+}

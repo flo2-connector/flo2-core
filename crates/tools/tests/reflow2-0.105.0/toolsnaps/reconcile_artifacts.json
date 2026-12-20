@@ -1,0 +1,100 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Check the design against what was actually built. Called with NOTHING, reflow2 MEASURES every registered artifact that has a location under the project root itself — presence and sha256, never content — and reports the divergences: files that vanished, files whose content changed since they were registered, and files it could not reach, each named with why. The reply's `measurement` block says the basis (measured or asserted), the root, and what was unmeasurable. Pass `observed` only for a tree this server does not hold; a server holding no tree refuses an empty call by name rather than reporting zero. The result's `propagation_seeds` are the design nodes the changes land on — feed them to `propagate_from` to see what a code change means upstream. The reply is bounded (`budget_chars`); counts survive the cut.",
+  "inputSchema": {
+    "$defs": {
+      "ObservedArtifactReq": {
+        "additionalProperties": false,
+        "description": "What you observed about one registered artifact.",
+        "properties": {
+          "artifact_id": {
+            "description": "The registered Artifact (`art:…`) this observation is about.",
+            "type": "string"
+          },
+          "checksum": {
+            "default": null,
+            "description": "Its current content hash, if you computed one. Omitted means \"not\nhashed\", which is reported as having no baseline to compare rather than\nsilently passing.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "present": {
+            "description": "Whether the file still exists at the artifact's recorded location.",
+            "type": "boolean"
+          },
+          "realizes": {
+            "default": null,
+            "description": "The design node ids this file ACTUALLY implements today — what it would\ndraw `REALIZES` to if it were being registered now. More than the design\nrecords is understatement, less is overstatement. Omitted means \"not\nassessed\"; an empty list means \"assessed, implements nothing\nrecognisable\", which is a real claim.",
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "artifact_id",
+          "present"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "budget_chars": {
+        "default": null,
+        "description": "Bound the report to this many characters (default the shared reply\nbudget). Measured 2026-09-18: a no-argument sweep of reflow2's own 400\nregistered files answered 124,716 characters. The counts and the\n`measurement` block survive trimming; the report says when it was cut.",
+        "format": "uint",
+        "minimum": 0,
+        "type": [
+          "integer",
+          "null"
+        ]
+      },
+      "detected_at": {
+        "default": null,
+        "description": "Timestamp for recorded events (reflow2 takes no clock). Also dates the\nconfirmations: without it, matched artifacts come back listed under\n`unconfirmed_undated` rather than being confirmed with no date.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "echo": {
+        "default": "receipt",
+        "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+        "enum": [
+          "receipt",
+          "node"
+        ],
+        "type": "string"
+      },
+      "exhaustive": {
+        "default": false,
+        "description": "Assert the observation list is a complete sweep, so registered artifacts\nmissing from it are reported as unobserved (default false).",
+        "type": "boolean"
+      },
+      "observed": {
+        "description": "What you observed, one entry per artifact you checked:\n`{ \"artifact_id\", \"present\": bool, \"checksum\": \"<hash>\"? }`.\nOPTIONAL since 2026-09-18: omitted, the server measures every\nregistered artifact that has a location under the project root itself\n(basis `measured`) and the reply's `measurement` block says what it\ncould and could not reach; supplied, your observations are used as\ngiven (basis `asserted`). A server that does not hold the tree refuses\nan omitted sweep by name.",
+        "items": {
+          "$ref": "#/$defs/ObservedArtifactReq"
+        },
+        "type": "array"
+      },
+      "record_events": {
+        "default": false,
+        "description": "Record what this pass found (default false — looking is not writing): a\n`DriftEvent` per divergence, and a dated confirmation on every artifact\nobserved to still match its baseline, so a clean sweep is\ndistinguishable from no sweep at all.",
+        "type": "boolean"
+      }
+    },
+    "type": "object"
+  },
+  "name": "reconcile_artifacts",
+  "title": "Reconcile Artifacts"
+}

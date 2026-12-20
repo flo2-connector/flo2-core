@@ -1,0 +1,451 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Create or revise a Constraint — a limit or rule the design must respect, vs a Requirement which is a goal to achieve. IT NEED NOT BE NUMERIC: only `name` and `statement` are required, so a prohibition (\"no PII leaves the device\") or a closed set of permitted values (\"status is one of draft/submitted/paid\") belongs here too. Reading this type as budgets-only once cost a design 11 prohibitions left as Requirements that report unsatisfied forever. For a numeric budget set `quantity` (unit-bearing, e.g. mass_kg, latency_ms), `limit`, and `direction` (maximum = stay at or under, the default). Then attach the spenders with `constrains` and read the rollup with `budget_report`; `composition` (sum/path/each) says which rollup its verdict reads. `category: kpp` marks a KEY PERFORMANCE PARAMETER — inviolable intent, a threshold that if missed fails the whole effort — and its violations are computed and ranked above ordinary gaps. On a kpp, `limit` is the threshold and `objective` is what success looks like. Never set kpp on your own reading of the wording: criticality is a claim about consequence, so ask the user first (the kpp-proposal skill). CONTENT FIELDS ARE REQUIRED TO CREATE AND OPTIONAL TO REVISE: call it again with the same id and only what you are changing — omitted fields keep their stored value, so correcting one never means re-sending a 2 KB field you did not touch. Ask for this to record a hard cap, a forbidden value, or a budget figure the design must stay inside.",
+  "inputSchema": {
+    "$defs": {
+      "ConstrainedTargetReq": {
+        "additionalProperties": false,
+        "description": "One target `add_constraint` names in `constrains`: `constrains`' own\nfields, less the constraint, which is the one being written.",
+        "properties": {
+          "basis": {
+            "default": null,
+            "description": "`estimated` (default) / `evidence` / `measured`.",
+            "enum": [
+              "estimated",
+              "evidence",
+              "measured",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "contribution": {
+            "default": null,
+            "description": "This target's spend, in the Constraint's unit (may be negative).",
+            "format": "double",
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "measured_at": {
+            "default": null,
+            "description": "When a measured contribution was observed.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "default": null,
+            "description": "Why this Constraint binds this target.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "default": null,
+            "description": "Who or what the contribution came from, by id where one exists.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "target_id": {
+            "description": "The constrained node.",
+            "type": "string"
+          },
+          "target_type": {
+            "default": null,
+            "description": "Its type; resolved from the id when omitted.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unit": {
+            "default": null,
+            "description": "The unit `contribution` is in.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "target_id"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "category": {
+        "default": null,
+        "description": "`technical` (default) / `business` / `operational` / `physical` /\n`regulatory` / `budget` / `schedule` / `kpp`.",
+        "enum": [
+          "technical",
+          "business",
+          "operational",
+          "physical",
+          "regulatory",
+          "budget",
+          "schedule",
+          "kpp",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "claimed_by": {
+        "default": null,
+        "description": "CLAIMED BY a named party, not yet verified here: \"OpenAI\", \"Kempe\".\nWhile nothing in the design establishes it and nothing refutes it, it\n— and what rests on it — reads \"claimed by OpenAI, unverified\", never\nas unproven or open. Put it on the statement, or\non the premise that is the claimant's argument (\"their proof is\ncorrect\"). Omitted: nothing is written.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "composition": {
+        "default": null,
+        "description": "HOW THE QUANTITY COMPOSES, which is what budget_report's verdict reads: `sum` (every\ncontribution adds — mass, cost) or `path` (the heaviest DEPENDS_ON chain among the\ncontributors — end-to-end latency, where parallel branches overlap) or `each` (every part\nmeets the limit on its own — a setback, a clearance — and the worst part is judged and\nnamed; nothing adds). Declared, never\ninferred from the unit. Leave it unset when nobody has said: the verdict then reads the\nsum and the report names any path total it did not read.",
+        "enum": [
+          "sum",
+          "path",
+          "each",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "concern": {
+        "default": null,
+        "description": "The cross-cutting concern this budget belongs to — safety, logistics,\nsustainment and the rest. All seven constraints carried one and\nadd_constraint could not set it.",
+        "enum": [
+          "core",
+          "logistics",
+          "sustainment",
+          "safety",
+          "security",
+          "cost",
+          "schedule",
+          "manufacturability",
+          "usability",
+          "environmental",
+          "other",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "confidence": {
+        "default": null,
+        "description": "A JUDGEMENT'S CONFIDENCE, ICD 203 style: `low`, `moderate` or `high`.\nRead back; changes no truth. Omitted: nothing is written.",
+        "enum": [
+          "low",
+          "moderate",
+          "high",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "constrains": {
+        "description": "WHAT IT CONSTRAINS: each entry draws CONSTRAINS in this call, exactly\nas `constrains` draws it (on flo2.io 13 of 17 constrains runs came\nright after an add_constraint).",
+        "items": {
+          "$ref": "#/$defs/ConstrainedTargetReq"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "direction": {
+        "default": null,
+        "description": "`maximum` (default: total must stay at or under) / `minimum`.",
+        "enum": [
+          "maximum",
+          "minimum",
+          "setpoint",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "distinct_from": {
+        "default": null,
+        "description": "Ids you read and judged a DIFFERENT thing from this one, when a reply's\n`search_first` named something close. THE JUDGEMENT IS KEPT: the ids are\nwritten onto the node as `distinct_from`, so a later reader can tell a\nnode its writer compared from one nobody did.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "echo": {
+        "default": "receipt",
+        "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+        "enum": [
+          "receipt",
+          "node"
+        ],
+        "type": "string"
+      },
+      "fixes": {
+        "default": null,
+        "description": "THE VARIABLES IT BINDS TO ONE VALUE, each `name=value` (`n=40`, `L=all\nthe primes`) or a bare name. A step that generalizes over a variable\ndoes not hold while anything it rests on fixes it. Omitted: nothing is\nwritten.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "id": {
+        "description": "The constraint's id — `con:<slug>` by convention, so the prefix names the type wherever the id appears. Calling again with an EXISTING id REVISES that node: what you pass overwrites, what you omit survives.",
+        "type": "string"
+      },
+      "information_credibility": {
+        "default": null,
+        "description": "EVIDENCE'S INFORMATION CREDIBILITY, Admiralty scale: `1` confirmed …\n`5` improbable, `6` cannot be judged. Omitted: nothing is written.",
+        "enum": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "limit": {
+        "default": null,
+        "description": "The budget number, in the quantity's unit. On a `kpp` this is the\nTHRESHOLD — the value that, if missed, fails the effort.",
+        "format": "double",
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "limit_basis": {
+        "default": null,
+        "description": "HOW `limit` WAS OBTAINED: `measured` (an instrument, a model, a tool run) / `computed`\n(derived by a check with an executable form) / `asserted` (somebody's word). No default —\na limit with a number and no source is reported as `quantity_without_source`; `asserted`\nnaming the agent is allowed and visible.",
+        "enum": [
+          "measured",
+          "computed",
+          "asserted",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "limit_measured_at": {
+        "default": null,
+        "description": "When a measured limit was taken, where you can say.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "limit_source": {
+        "default": null,
+        "description": "WHO OR WHAT the number came from — an id where one exists: the Artifact or tool that\nmeasured it, the Verification that computed it, the Contributor who asserted it.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "margin": {
+        "default": null,
+        "description": "Headroom the owner wants kept inside the limit, in the limit's unit:\nwith a `maximum` the budget CLOSES only when total <= limit - margin.\nRead by closure_report's budgets leg; budget_report judges the bare\nlimit. Leave unset when no margin was declared — never invent one.",
+        "format": "double",
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "name": {
+        "default": null,
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "objective": {
+        "default": null,
+        "description": "`kpp` only: the OBJECTIVE value — what success looks like, where `limit`\ncarries the minimum acceptable. Optional and never defaulted; ask the\nuser for it, and if they did not state one, leave it unset rather than\ninventing a number the design would then assert on their behalf.",
+        "format": "double",
+        "type": [
+          "number",
+          "null"
+        ]
+      },
+      "priority": {
+        "default": null,
+        "description": "How much this constraint matters: low / medium / high / critical.\nOmitting it leaves the schema default, which is unchanged behaviour.",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "critical",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "quantity": {
+        "default": null,
+        "description": "For a numeric budget: unit-bearing name, e.g. `mass_kg`, `latency_ms`.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "reported_at": {
+        "default": null,
+        "description": "WHEN THE EVIDENCE WAS REPORTED or observed, as a plain date (the\nreport's own date). Omitted: nothing is written.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "same_formula_as": {
+        "default": null,
+        "description": "THE FORMULA THIS STATEMENT IS AN OCCURRENCE OF, by id: one formula\nderived under several suppositions (⊥ in each reductio) is one record\nper occurrence, each naming the first; the read-back groups them. It\nchanges no truth. Omitted: nothing is written.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "silent_on": {
+        "default": null,
+        "description": "THE CASES THIS PRINCIPLE GIVES NO VERDICT ON, by id: silent, neither\nfor nor against. Read back on the claim. Overwrites; omitted: nothing\nis written.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "source": {
+        "default": null,
+        "description": "WHO OR WHAT STATED IT — a test plan, a standard, a person, a report.\nText only: a source counts as CITED only through an Artifact that\nDOCUMENTS the constraint, and the reply says so. Omitted: nothing is\nwritten.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "source_reliability": {
+        "default": null,
+        "description": "EVIDENCE'S SOURCE RELIABILITY, Admiralty scale: `A` completely\nreliable … `E` unreliable, `F` cannot be judged. Read back; changes no\ntruth. Omitted: nothing is written.",
+        "enum": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "statement": {
+        "default": null,
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "statement_kind": {
+        "default": null,
+        "description": "WHAT THIS STATEMENT IS, in mathematics: `theorem`, `lemma`,\n`corollary`, `proposition`, `definition`, `axiom`, `conjecture`,\n`hypothesis` or `falsum` — a field of its own, leaving `kind`'s\nsoftware values alone. A definition or axiom reads taken as given; a\nconjecture reads `open`, then `refuted` once an objection that holds\nrefutes it; a theorem, lemma, corollary or proposition reads `stated`\nuntil a step concludes it; a theorem, lemma or corollary taken as given\nreads `cited` (a pinned source documents it) or `cited_unverified`; a hypothesis (a\nsupposition, an induction hypothesis, a case) reads `assumed` or\n`discharged`; a falsum (a reductio's contradiction) reads false.\n`evidence` (a report, study or measurement: \"the report says X\") reads\n`cited_as_evidence` when a pinned source documents it, and what rests\non it is supported, never proven; `judgement` is an analytic judgement\ndrawn from evidence, with its `confidence`.\nOmitted: nothing is written.",
+        "enum": [
+          "theorem",
+          "lemma",
+          "corollary",
+          "proposition",
+          "definition",
+          "axiom",
+          "conjecture",
+          "hypothesis",
+          "falsum",
+          "objection",
+          "reply",
+          "unstated_premise",
+          "method_rule",
+          "evidence",
+          "judgement",
+          "bridge",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "taken_as_given": {
+        "default": null,
+        "description": "TAKEN AS GIVEN: a definition or axiom the reasoning starts from and\ndoes not argue for. It then reads as a stated foundation, never as an\nuncited premise, in reasoning_report, loop_status and detect_gaps.\nOmitted: nothing is written, and the node reads as it always did.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "unit": {
+        "default": null,
+        "description": "THE UNIT `limit` IS IN — `kg`, `ms`, `N·s`, `USD` — stated explicitly rather than read\noff a suffix of `quantity`. budget_report adds a contribution only when its unit matches\nthis one and reports the rest; the unit sweep reports a limit with none (2026-09-16).",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "variables": {
+        "default": null,
+        "description": "THE VARIABLES IT MENTIONS, by name (`n`, `L`): free in it, as \"every\nn ≥ 2 has a prime divisor\" mentions n. Shown on a step that\ngeneralizes over one. Omitted: nothing is written.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "id"
+    ],
+    "type": "object"
+  },
+  "name": "add_constraint",
+  "title": "Add a Constraint"
+}

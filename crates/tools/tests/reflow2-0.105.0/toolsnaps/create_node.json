@@ -1,0 +1,117 @@
+{
+  "_meta": {
+    "reflow2/settles": {
+      "approver": "approver",
+      "argument": "props",
+      "node_rule": [
+        {
+          "node_type": "Requirement",
+          "property": "status",
+          "when": {
+            "not_in": [
+              "proposed"
+            ]
+          }
+        },
+        {
+          "node_type": "Decision",
+          "property": "status",
+          "when": {
+            "in": [
+              "accepted",
+              "deferred",
+              "contested"
+            ]
+          }
+        },
+        {
+          "node_type": "DesignRule",
+          "property": "enforced",
+          "when": "present"
+        },
+        {
+          "node_type": "DesignEpoch",
+          "property": "status",
+          "when": {
+            "in": [
+              "deferred",
+              "dropped",
+              "superseded"
+            ]
+          }
+        }
+      ],
+      "unsigned": "refused",
+      "version": 2,
+      "when": "node_settles_intent"
+    }
+  },
+  "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Create a node of any schema type with a property object. An existing id MERGES: the props you pass overwrite, every stored property you omit survives — so a partial props object edits, it does not reset the rest to defaults. A `null` UNSETS a property: the key is removed and the reply lists it under `unset`; a REQUIRED property refuses instead (a null used to be stored as a value that readers read two ways, 2026-09-07). READ `undeclared` IN THE REPLY: it names any property you sent that the schema does not declare for this type. The write still SUCCEEDS — the store is a property bag on purpose, so a design can record what reflow2 never anticipated — but a typo and a deliberate extension used to be indistinguishable, and this is how you tell them apart. Absent when there is nothing to say. ⚠️ EDITING SOMETHING YOU READ? PASS `expected_content_hash` — the `revision.prior_content_hash` from when you read it. The write then becomes a COMPARE-AND-SWAP and is REFUSED if the node moved in between, naming both hashes, instead of silently overwriting whoever wrote it meanwhile. Without it a shared graph loses updates by luck: measured from both sides of one real collision, the write returned a normal success and THE WINNER WAS NEVER TOLD. The `revision` block reports an overwrite AFTER the fact; this prevents it. Opt-in, because a caller who never read the node has no honest expectation to state. Ask for this when you want to add an item of a type no specific tool covers.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "acted_at": {
+        "default": null,
+        "description": "When the approver acted, as a plain date. Stored on the approver edge.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "approver": {
+        "default": null,
+        "description": "The Contributor whose word this is — REQUIRED when the write SETTLES\nintent (a Decision accepted or deferred, a Requirement off `proposed`,\na DesignRule's `enforced` stated), exactly as the typed constructors\nrequire it; unsigned, such a write is refused. Drawn as AUTHORED_BY\nrole=approver.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "echo": {
+        "default": "receipt",
+        "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+        "enum": [
+          "receipt",
+          "node"
+        ],
+        "type": "string"
+      },
+      "expected_content_hash": {
+        "default": null,
+        "description": "The node's `prior_content_hash` as you last READ it. Supply it and this\nwrite becomes a COMPARE-AND-SWAP: if the node has moved since, the write\nis REFUSED and names both hashes, instead of silently overwriting\nsomebody else's work.\n\nWhere to get it: any earlier `create_node` on this id returned it in\n`revision.prior_content_hash`. It is the hash of the properties as they\nstood BEFORE that call, so re-read the node first if you have been\nholding it a while.\n\nOPT-IN ON PURPOSE. Omit it and you get the old behaviour, because a\ncaller who never read the node has no honest expectation to state — and\nmaking it mandatory would break every existing writer. Pass it whenever\nyou are EDITING something you read rather than creating something new,\nwhich is exactly when a lost update can happen.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "id": {
+        "description": "The new node's id. Use the prefix convention the typed constructors use (`req:`, `cap:`, `dec:` …) so the type is readable from the id anywhere it appears.",
+        "type": "string"
+      },
+      "node_type": {
+        "description": "The schema type name as declared, e.g. `Requirement`, `DesignEpoch` — `describe_schema` lists them. Prefer the typed `add_*` constructor when one exists: it supplies the required properties and draws the golden-thread edges.",
+        "type": "string"
+      },
+      "props": {
+        "additionalProperties": true,
+        "default": null,
+        "description": "Property object; validated against the schema.",
+        "type": [
+          "object",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "node_type",
+      "id"
+    ],
+    "type": "object"
+  },
+  "name": "create_node",
+  "title": "Create a Node"
+}

@@ -1,0 +1,37 @@
+{
+  "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Give up a region you claimed, so colleagues reading `claim_report` stop seeing it as held. Returns whether a claim was there to release — releasing a claim nobody holds says so rather than pretending it worked. Claims are advisory and never block a write; on a server serving many sessions a claim does NOT expire on its own (its liveness reads `unknown`, never `free`), so this is the only thing that clears one, and a claim left behind makes the next person pause. Ask for this when you finish work on a part you claimed with `claim_region`.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "contributor_id": {
+        "description": "The Contributor (`who:…`) who holds the claim being released — the same id passed to `claim_region`.",
+        "type": "string"
+      },
+      "echo": {
+        "default": "receipt",
+        "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+        "enum": [
+          "receipt",
+          "node"
+        ],
+        "type": "string"
+      },
+      "seed_id": {
+        "description": "The `seed_id` of the claim being released; any node type.",
+        "type": "string"
+      }
+    },
+    "required": [
+      "contributor_id",
+      "seed_id"
+    ],
+    "type": "object"
+  },
+  "name": "release_claim",
+  "title": "Release a Claim"
+}

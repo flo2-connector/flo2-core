@@ -1,0 +1,383 @@
+{
+  "_meta": {
+    "reflow2/settles": {
+      "approver": "approver",
+      "argument": "status",
+      "unsigned": "refused",
+      "version": 1,
+      "when": {
+        "not_in": [
+          "proposed"
+        ]
+      }
+    }
+  },
+  "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Create or revise a Requirement node. It also holds a mathematical or analytic statement (a theorem, lemma, conjecture, definition or evidence): set `statement_kind`. A new one lands `proposed` unless `status` and `approver` are passed; later, set_requirement_status moves it. Calling it again with the same id REVISES it: passed fields overwrite, omitted fields keep their stored value, never a default. Content fields are required to create, optional to revise. Ask for this when you want to write down something the system must do or must never do — a need, a shall-statement, a constraint the customer stated — so it is captured as intent.",
+  "inputSchema": {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "acted_at": {
+        "default": null,
+        "description": "When the approver acted, as a plain date. Stored on the approver edge.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "approver": {
+        "default": null,
+        "description": "The Contributor whose word this is. Draws `AUTHORED_BY role=approver`.\nREQUIRED when `status` is past `proposed`; otherwise not drawn (the\nreply says so under `approver_not_drawn`). An id naming no Contributor\nis REFUSED, nothing written.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "claimed_by": {
+        "default": null,
+        "description": "A named party that claims it, not verified here (\"OpenAI\", \"Kempe\").\nUntil the design establishes or refutes it, it and what rests on it read\n\"claimed by <party>, unverified\", never unproven or open. Put it on the\nstatement, or on the premise that is the claimant's argument.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "concern": {
+        "default": null,
+        "description": "The cross-cutting concern this need belongs to.",
+        "enum": [
+          "core",
+          "logistics",
+          "sustainment",
+          "safety",
+          "security",
+          "cost",
+          "schedule",
+          "manufacturability",
+          "usability",
+          "environmental",
+          "other",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "confidence": {
+        "default": null,
+        "description": "A judgement's confidence, ICD 203 style: `low` / `moderate` / `high`.\nChanges no truth.",
+        "enum": [
+          "low",
+          "moderate",
+          "high",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "distinct_from": {
+        "default": null,
+        "description": "Ids of near matches you read and judged a DIFFERENT thing; stored on the\nnode. Omit it on a first attempt: a refusal lists what to put here.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "echo": {
+        "default": "receipt",
+        "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+        "enum": [
+          "receipt",
+          "node"
+        ],
+        "type": "string"
+      },
+      "fails_at": {
+        "default": null,
+        "description": "Failed route only: the step at which it fails, in words. Searched.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "fails_at_step": {
+        "default": null,
+        "description": "Failed route only: id of the step or statement of this design where it\nfails. A reference, never an edge: that step's reading never moves.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "fails_because": {
+        "default": null,
+        "description": "Failed route only: why it fails there (the obstruction), in words.\nSearched.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "fixes": {
+        "default": null,
+        "description": "The variables it binds to one value: `name=value` (`n=40`) or a bare\nname. A step that generalizes over a variable does not hold while\nanything it rests on fixes it.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "id": {
+        "description": "`req:<slug>` by convention. An EXISTING id REVISES it: passed fields\noverwrite, omitted fields keep their stored value.",
+        "type": "string"
+      },
+      "information_credibility": {
+        "default": null,
+        "description": "Evidence's information credibility, Admiralty scale: `1` confirmed … `5`\nimprobable, `6` cannot be judged.",
+        "enum": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "kind": {
+        "default": null,
+        "description": "What kind of need: `functional` / `nonfunctional` / `quality` /\n`business`. Unset means nobody said; `encoding_undecided` reports a\ndesign where only some say.",
+        "enum": [
+          "functional",
+          "nonfunctional",
+          "quality",
+          "business",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "name": {
+        "default": null,
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "priority": {
+        "default": null,
+        "description": "`low` / `medium` / `high` / `critical`. Omitted: the schema default,\n`medium`.",
+        "enum": [
+          "low",
+          "medium",
+          "high",
+          "critical",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "provenance": {
+        "default": null,
+        "description": "How it got here: `authored` (default) / `imported` (from another design)\n/ `inferred` / `healed` / `planned` / `reconciled`.",
+        "enum": [
+          "authored",
+          "planned",
+          "inferred",
+          "healed",
+          "reconciled",
+          "imported",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "replaces": {
+        "default": null,
+        "description": "Ids of OLDER Requirements this one succeeds (not a rewording, not a\ndifferent thing). Each gets a `deprecation` ChangeEvent with a snapshot,\nthen this node OBSOLETES it; the old node keeps its status and no edges\nmove. REFUSED, nothing written: an id of another type, one naming\nnothing, or one also in `distinct_from`.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "reported_at": {
+        "default": null,
+        "description": "When the evidence was reported or observed, as a plain date.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "route_rests_on": {
+        "default": null,
+        "description": "Failed route only: ids of the records it built on, each a node of this\ndesign. Never premises: nothing rests on a failed route, and a what-if\non one of these never reaches it. Overwrites.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "route_to": {
+        "default": null,
+        "description": "Failed route only (REFUSED on any other `statement_kind`): id of the\nclaim it was a route to, the hole it tried to close. REFUSED unless it\nnames a node of this design. reasoning_report reads the route under that\nclaim; the claim's reading never moves.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "same_formula_as": {
+        "default": null,
+        "description": "Id of the first occurrence of the same formula (one formula derived\nunder several suppositions, as ⊥ in each reductio, is one record per\noccurrence); the read-back groups them. Changes no truth.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "silent_on": {
+        "default": null,
+        "description": "Ids of the cases this principle gives no verdict on, for or against.\nRead back on the claim. Overwrites.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "source": {
+        "default": null,
+        "description": "Who or what stated this need: a person, a regulation, a stakeholder, or\nanother design. For a need another design levied, name it here, pass\n`provenance: imported`, and credit them with the `authored_by` tool\n(role=author).",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "source_reliability": {
+        "default": null,
+        "description": "Evidence's source reliability, Admiralty scale: `A` completely reliable\n… `E` unreliable, `F` cannot be judged. Changes no truth.",
+        "enum": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "statement": {
+        "default": null,
+        "description": "The requirement statement.",
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "statement_kind": {
+        "default": null,
+        "description": "What the statement is in mathematics or analysis (separate from `kind`).\n`definition`, `axiom`: taken as given. `conjecture`: open, then refuted\nonce an objection that holds refutes it. `theorem`, `lemma`,\n`corollary`, `proposition`: stated until a step concludes it; a theorem,\nlemma or corollary taken as given reads cited (a pinned source documents\nit) or cited_unverified. `hypothesis` (a supposition, induction\nhypothesis or case): assumed or discharged. `falsum`: a reductio's\ncontradiction, reads false. `evidence` (a report, study or measurement):\ncited_as_evidence when a pinned source documents it; what rests on it is\nsupported, never proven. `judgement`: an analytic judgement drawn from\nevidence, with `confidence`. `failed_route`: a route tried that fails,\nsaid in `statement` and the `route_to`, `fails_*`, `route_rests_on` and\n`would_hold_if` fields; it supports and refutes nothing and is read back\nunder its claim.",
+        "enum": [
+          "theorem",
+          "lemma",
+          "corollary",
+          "proposition",
+          "definition",
+          "axiom",
+          "conjecture",
+          "hypothesis",
+          "falsum",
+          "objection",
+          "reply",
+          "unstated_premise",
+          "method_rule",
+          "evidence",
+          "judgement",
+          "bridge",
+          "failed_route",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "status": {
+        "default": null,
+        "description": "The status to land in when the owner's word is in hand: `proposed`\n(default) / `accepted` / `deferred` / `dropped` / `met`. Past `proposed`\nis REFUSED without `approver`.",
+        "enum": [
+          "proposed",
+          "accepted",
+          "deferred",
+          "dropped",
+          "met",
+          null
+        ],
+        "type": [
+          "string",
+          "null"
+        ]
+      },
+      "taken_as_given": {
+        "default": null,
+        "description": "An axiom or definition the reasoning starts from without argument. It\nreads as a stated foundation, never an uncited premise, in\nreasoning_report, loop_status and detect_gaps.",
+        "type": [
+          "boolean",
+          "null"
+        ]
+      },
+      "variables": {
+        "default": null,
+        "description": "The variables free in it, by name (`n`, `L`). Shown on a step that\ngeneralizes over one.",
+        "items": {
+          "type": "string"
+        },
+        "type": [
+          "array",
+          "null"
+        ]
+      },
+      "would_hold_if": {
+        "default": null,
+        "description": "Failed route only: the natural (never trivial) condition under which it\nwould go through, with its connective (\"if f is Boolean-valued\"). Read\nback with the route; it moves no reading and is neither a hypothesis of\nthe claim nor a result shown. Searched.",
+        "type": [
+          "string",
+          "null"
+        ]
+      }
+    },
+    "required": [
+      "id"
+    ],
+    "type": "object"
+  },
+  "name": "add_requirement",
+  "title": "Add a Requirement"
+}

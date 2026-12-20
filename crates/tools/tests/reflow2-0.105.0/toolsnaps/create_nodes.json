@@ -1,0 +1,133 @@
+{
+  "_meta": {
+    "reflow2/settles": {
+      "approver": "nodes[].approver",
+      "argument": "nodes",
+      "node_rule": [
+        {
+          "node_type": "Requirement",
+          "property": "status",
+          "when": {
+            "not_in": [
+              "proposed"
+            ]
+          }
+        },
+        {
+          "node_type": "Decision",
+          "property": "status",
+          "when": {
+            "in": [
+              "accepted",
+              "deferred",
+              "contested"
+            ]
+          }
+        },
+        {
+          "node_type": "DesignRule",
+          "property": "enforced",
+          "when": "present"
+        },
+        {
+          "node_type": "DesignEpoch",
+          "property": "status",
+          "when": {
+            "in": [
+              "deferred",
+              "dropped",
+              "superseded"
+            ]
+          }
+        }
+      ],
+      "unsigned": "refused",
+      "version": 2,
+      "when": "node_settles_intent"
+    }
+  },
+  "annotations": {
+    "destructiveHint": false,
+    "readOnlyHint": false
+  },
+  "description": "Create or update MANY nodes in one call — the bulk form of create_node. ALL OF IT OR NONE OF IT: every item is attempted so you learn every failure in one round trip, and if anything failed nothing is written. Upsert, like create_node, so re-running after a fix is safe. No near-match check runs (the typed tools run one). Ask for this when you want to add many items at once — several nodes in one call, a bulk create.",
+  "inputSchema": {
+    "$defs": {
+      "NodeSpecReq": {
+        "additionalProperties": false,
+        "description": "One node for `create_nodes`.",
+        "properties": {
+          "acted_at": {
+            "default": null,
+            "description": "When this node's approver acted, as a plain date.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "approver": {
+            "default": null,
+            "description": "This node's approver — required when THIS node settles intent, as on\n`create_node`. Drawn as AUTHORED_BY role=approver.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "description": "The new node's id, with the prefix convention the typed constructors use\n(`req:`, `cap:`, `dec:` …) so the type is readable from the id anywhere it\nappears.",
+            "type": "string"
+          },
+          "node_type": {
+            "description": "The schema type name as declared, e.g. `Requirement`, `DesignEpoch` —\n`describe_schema` lists them. The same value `create_node` takes.",
+            "type": "string"
+          },
+          "props": {
+            "additionalProperties": true,
+            "default": null,
+            "description": "Property object; validated against the schema exactly as `create_node`\nvalidates it.",
+            "type": [
+              "object",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "node_type",
+          "id"
+        ],
+        "type": "object"
+      }
+    },
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+      "check_only": {
+        "default": false,
+        "description": "Validate every item and WRITE NOTHING. The reply says whether the batch\nwould have applied and lists every failure, so a large batch is fixed\nonce and sent once instead of resent whole after each rejection.",
+        "type": "boolean"
+      },
+      "echo": {
+        "default": "receipt",
+        "description": "What the reply carries. `receipt` (the default) names the node, echoes each stored value of at most 200 characters, gives longer ones by size, and names the snapshot that keeps anything a revise replaced. `node` returns the whole stored node and every prior value.",
+        "enum": [
+          "receipt",
+          "node"
+        ],
+        "type": "string"
+      },
+      "nodes": {
+        "description": "The nodes to create in one write — each `{node_type, id, properties}`, the same shape `create_node` takes. Applied together; an id naming an existing node REVISES it.",
+        "items": {
+          "$ref": "#/$defs/NodeSpecReq"
+        },
+        "type": "array"
+      }
+    },
+    "required": [
+      "nodes"
+    ],
+    "type": "object"
+  },
+  "name": "create_nodes",
+  "title": "Create Many Nodes"
+}
