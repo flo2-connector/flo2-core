@@ -356,9 +356,9 @@ callpath::Program::new(version: &'static str) -> Result<Self, String>
 callpath::Program::opening(&self, held_in_memory: bool) -> InitializeResult
 callpath::Program::prepare(&self, name: &str, args: Option<Map<String, Value>>, connection: &Connection, counts: &Counts) -> Stage
 callpath::Program::prepare_traced(&self, name: &str, args: Option<Map<String, Value>>, connection: &Connection, counts: &Counts, trace: &mut Trace) -> Stage
-callpath::Program::run(&self, design: &OpenDesign, ready: Ready, facts: &CallFacts) -> Result<CallToolResult, ErrorData>
+callpath::Program::run(&self, design: &OpenDesign, ready: Box<Ready>, facts: &CallFacts) -> Result<CallToolResult, ErrorData>
 callpath::Program::run_call(&self, design: &OpenDesign, name: &str, args: Option<Map<String, Value>>, connection: &Connection, facts: &CallFacts, counts: &Counts) -> Result<CallToolResult, ErrorData>
-callpath::Program::run_traced(&self, design: &OpenDesign, ready: Ready, facts: &CallFacts, trace: &mut Trace) -> Result<CallToolResult, ErrorData>
+callpath::Program::run_traced(&self, design: &OpenDesign, ready: Box<Ready>, facts: &CallFacts, trace: &mut Trace) -> Result<CallToolResult, ErrorData>
 callpath::Program::writes(&self, name: &str) -> Option<bool>
 callpath::Ready::writes(&self) -> bool
 callpath::key_spaces() -> Vec<store::KeySpace>

@@ -310,7 +310,7 @@ impl Program {
             Ok(files) => files,
             Err(answer) => return Stage::Answered(answer),
         };
-        Stage::Ready(Ready {
+        Stage::Ready(Box::new(Ready {
             tool,
             args,
             general,
@@ -320,14 +320,14 @@ impl Program {
             transport,
             session,
             refused_before: counts.refused(),
-        })
+        }))
     }
 
     /// Stages 5 to 8, on the open design.
     pub fn run(
         &self,
         design: &OpenDesign,
-        ready: Ready,
+        ready: Box<Ready>,
         facts: &CallFacts,
     ) -> Result<CallToolResult, ErrorData> {
         self.run_traced(design, ready, facts, &mut Trace::default())
@@ -339,10 +339,11 @@ impl Program {
     pub fn run_traced(
         &self,
         design: &OpenDesign,
-        ready: Ready,
+        ready: Box<Ready>,
         facts: &CallFacts,
         trace: &mut Trace,
     ) -> Result<CallToolResult, ErrorData> {
+        let ready = *ready;
         if !self.keeps(StepFour::Hints) {
             return self.run_stages(design, ready, facts, None, trace).0;
         }
@@ -795,8 +796,9 @@ fn with_the_cleaned_note(answer: Answer, sanitized: Option<Value>) -> Answer {
 /// Where a call stands after the stages that need no design.
 #[derive(Debug)]
 pub enum Stage {
-    /// Ready for the design.
-    Ready(Ready),
+    /// Ready for the design. Boxed: it carries the call's arguments, files and session, several times the size of
+    /// an answer.
+    Ready(Box<Ready>),
     /// Answered already: refused, or an unknown tool.
     Answered(Result<CallToolResult, ErrorData>),
 }
