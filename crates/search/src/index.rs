@@ -478,7 +478,6 @@ pub(crate) mod tests {
     //! reflow2 0.105.0's tests of its index (`text.rs`) that are about the index and not its voucher, carried over
     //! (detailed design 5, section 8). Each writes through a writer and commits, as a list taken in does.
     use std::collections::BTreeSet;
-    use std::time::{Duration, Instant};
 
     use super::*;
 
@@ -800,9 +799,10 @@ pub(crate) mod tests {
                 .map(|s| s.uuid_string())
                 .collect()
         };
+        // Bounded by commits, as reflow2's test is (20 rounds of 12), never by the clock: a merge lands after a set
+        // number of segments whatever the machine's speed, so a slow disk takes longer and does not fail it.
         let mut n = 0;
-        let deadline = Instant::now() + Duration::from_secs(60);
-        while Instant::now() < deadline {
+        while n < 240 {
             n += 1;
             let w = index.writer(TEST_DESIGN).unwrap();
             w.put(
