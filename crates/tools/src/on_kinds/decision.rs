@@ -61,7 +61,7 @@ pub(crate) fn add_decision(given: &Given<'_>, batch: &mut graph::Batch) -> Answe
         revision: added.revision,
         rebuilt: &added.rebuilt,
     }
-    .put(&mut reply);
+    .put(&mut reply, &given.session.held_back);
     if let Some(block) = added.name_still_reads_open {
         reply.insert("name_still_reads_open".into(), json!(block));
     }

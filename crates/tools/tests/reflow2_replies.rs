@@ -16,9 +16,13 @@
 //! `set_closure_criterion`, on 2026-12-11, in memory, on fifteen designs, each started fresh and named in its cases'
 //! `design`; and `captured/create_node.json` the same for `create_node` and `create_nodes`, on 2026-12-11, in memory,
 //! on four designs. Each call is made here through the argument check and the handler, as `callpath` makes it, each in a batch of its own committed only on a reply, on
-//! the same records. The design's id is masked on both sides. Two parts of reflow2's replies come later in
-//! flo2-core and are left out: the `cues` block, and a hint held back because the same batch already gave it (both
-//! come with `callpath`'s hints); a hint here is always given whole. A field flo2-core adds to a tool's reply
+//! the same records, and its reply given the hints stage 9 of the call path gives it (`shared/replay.rs`,
+//! `with_the_hints`): the `cues` block is compared as reflow2 gave it, a hint to a skill saying the size of the
+//! skill's text here. The design's id is masked on both sides. reflow2 held back an end-of-batch hint already
+//! offered in the same batch where its design kept a usage file, which of these captures only
+//! `captured/decisions_capabilities_constraints.json` had; its calls are made here as one caller's, whose memory of
+//! what it was offered is kept as `callpath` keeps it (`tools::hints::Memory`), so each hint is worded as reflow2
+//! worded it, and the other captures' calls are each offered every hint, as reflow2 offered them. A field flo2-core adds to a tool's reply
 //! (`plan`, on every reply of `plan_epoch`; interface 10, section 11) is taken off flo2-core's side before the two
 //! are set side by side, through `shared/added.rs`, the one place such fields are listed.
 
@@ -29,8 +33,9 @@ use serde_json::{Map, Value, json};
 use tools::answer::{Answer, Reply};
 use tools::arguments::{Transport, check, refusal};
 use tools::assemble::{Assembled, key_spaces, put_together};
+use tools::hints::Memory;
 use tools::list::captured_entry;
-use tools::served::{Files, Given, Handler, find};
+use tools::served::{Files, Given, Handler, Session, find};
 
 #[path = "shared/added.rs"]
 mod added;
@@ -39,7 +44,7 @@ use added::without_added;
 #[path = "shared/replay.rs"]
 #[allow(dead_code)]
 mod replay;
-use replay::with_what_every_write_takes;
+use replay::{hints_as_given_here, with_the_hints, with_what_every_write_takes};
 
 const CAPTURED: &str = include_str!("captured/decisions_capabilities_constraints.json");
 const EPOCHS_AND_RELEASES: &str = include_str!("captured/epochs_and_releases.json");
@@ -116,35 +121,22 @@ fn kept_tools_only(captured: &str) -> String {
     s
 }
 
-/// Each hint reflow2 gave, with the whole hint it stands for.
-const WHOLE_HINTS: [(&str, &str); 5] = [
-    (
-        "loop: one field moved — if the change is a settlement, set_decision_status carries the owner's word",
-        tools::on_graph::text::MOVED_FOR_AN_OWNER,
-    ),
-    (
-        "loop: the step for when this batch lands was named earlier in the batch and is not repeated on every write",
-        kinds::capability::THREAD_DRAWN_HINT,
-    ),
-    (
-        "loop: wire SATISFIES to the requirement this serves",
-        kinds::capability::WIRE_SATISFIES_HINT,
-    ),
-    (
-        "loop: a Constraint binds what it CONSTRAINS — wire it",
-        kinds::constraint::LOOP_HINT,
-    ),
-    (
-        "loop: a Constraint binds what it CONSTRAINS — wire it, then run detect_gaps",
-        kinds::constraint::LOOP_HINT,
-    ),
-];
-
 struct Fixture {
     open: Assembled,
+    /// The memory of one caller, kept as `callpath` keeps it, when reflow2's design kept a usage file and so held
+    /// back the end-of-batch hints it had offered; none when every call is offered every hint.
+    memory: Option<std::cell::RefCell<Memory>>,
 }
 
 impl Fixture {
+    /// A fixture whose calls are one caller's, offered each end-of-batch hint once in a batch.
+    fn remembering() -> Self {
+        Fixture {
+            memory: Some(Default::default()),
+            ..Self::new()
+        }
+    }
+
     fn new() -> Self {
         let store = store::Store::open(
             &store::Place::Memory,
@@ -159,6 +151,7 @@ impl Fixture {
                 Some(("9999999999999999".into(), "replies".into())),
             )
             .unwrap(),
+            memory: None,
         }
     }
 
@@ -199,12 +192,49 @@ impl Fixture {
 
     /// [`Fixture::call`], through the acting agent the request's metadata names, when it names one.
     fn call_through(&self, tool: &str, args: &Value, agent: Option<&str>) -> Result<Value, String> {
-        let mut args: Map<String, Value> = args.as_object().cloned().unwrap();
-        let entry = captured_entry(tool).unwrap();
-        let violations = check(&entry.input_schema, &args);
+        let now = std::time::Instant::now();
+        let skill = (tool == "get_skill")
+            .then(|| args["name"].as_str())
+            .flatten();
+        // Refused by stage 2, before a design is named: counted, as the call path's table counts it.
+        let violations = check(
+            &captured_entry(tool).unwrap().input_schema,
+            args.as_object().unwrap(),
+        );
         if !violations.is_empty() {
+            if let Some(memory) = &self.memory {
+                memory.borrow_mut().pass(1);
+            }
             return Err(refusal(tool, &violations, Transport::Session));
         }
+        let answered = self.answer(tool, args, agent, now);
+        if let Some(memory) = &self.memory {
+            let offered = match &answered {
+                Ok(Value::Object(reply)) => tools::hints::ids(&tools::hints::offers(reply, tool)),
+                _ => Vec::new(),
+            };
+            memory.borrow_mut().record(tool, skill, &offered, now);
+        }
+        answered.map(|reply| with_the_hints(tool, args, reply))
+    }
+
+    /// The handler's answer, before stage 9.
+    fn answer(
+        &self,
+        tool: &str,
+        args: &Value,
+        agent: Option<&str>,
+        now: std::time::Instant,
+    ) -> Result<Value, String> {
+        let mut args: Map<String, Value> = args.as_object().cloned().unwrap();
+        let entry = captured_entry(tool).unwrap();
+        // What stage 4 reads for a write: the end-of-batch hints held back from this caller.
+        let held_back = match &self.memory {
+            Some(memory) if entry.access() == tools::list::Access::Writes => {
+                memory.borrow().held_back(now)
+            }
+            _ => Default::default(),
+        };
         // The call path hands a declared `budget_chars` over beside the arguments.
         let declared = entry.input_schema["properties"]
             .as_object()
@@ -226,7 +256,10 @@ impl Fixture {
             files: Files::Served,
             today: "2026-12-08".into(),
             transport: tools::arguments::Transport::Session,
-            session: Default::default(),
+            session: Session {
+                held_back,
+                ..Session::default()
+            },
         };
         let answer = match find(tool).unwrap().handler {
             Handler::Writes(handler) => {
@@ -275,16 +308,11 @@ fn masked(mut reply: Value) -> Value {
     reply
 }
 
-/// reflow2's reply as flo2-core gives it here: no `cues`, each hint whole, and a hint that names a kept tool not
-/// served yet left out until it is (interface 10, rule 7).
+/// reflow2's reply as flo2-core gives it here: a hint to a skill saying the size of the skill's text here, and a hint
+/// that names a kept tool not served yet left out until it is (interface 10, rule 7).
 fn as_given_here(mut reply: Value) -> Value {
+    hints_as_given_here(&mut reply);
     if let Some(o) = reply.as_object_mut() {
-        o.remove("cues");
-        if let Some(hint) = o.get("loop_hint").and_then(Value::as_str)
-            && let Some((_, whole)) = WHOLE_HINTS.iter().find(|(given, _)| *given == hint)
-        {
-            o.insert("loop_hint".into(), json!(whole));
-        }
         let names_a_tool_not_served =
             o.get("loop_hint")
                 .and_then(Value::as_str)
@@ -321,7 +349,7 @@ fn differences(path: &str, ours: &Value, theirs: &Value, out: &mut Vec<String>) 
 
 #[test]
 fn each_call_answers_as_reflow2_answered_it() {
-    let f = Fixture::new();
+    let f = Fixture::remembering();
     // reflow2's setup, before the calls captured.
     f.put("Contributor", "who:owner", &[("name", "The Owner")]);
     f.call(

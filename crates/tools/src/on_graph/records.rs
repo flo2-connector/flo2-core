@@ -342,7 +342,7 @@ pub(crate) fn create_node(given: &Given<'_>, batch: &mut Batch) -> Answer {
         revision,
         rebuilt: &[],
     }
-    .put(&mut reply);
+    .put(&mut reply, &given.session.held_back);
     Answer::data(Value::Object(reply))
 }
 

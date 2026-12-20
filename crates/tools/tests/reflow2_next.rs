@@ -20,8 +20,9 @@
 //! only on a reply. `what_next` and `unclaimed_findings` must answer as reflow2 does, but on the design with the
 //! withdrawn decisions: there flo2-core leaves them out of every band (choice C6 and the owner's choice of
 //! 2026-12-13), so it must answer as reflow2 does on the same design with them removed. `open_questions`, served
-//! with `loop_status` in part 2, must answer as reflow2 does, its empty answer's `loop_hint` included, but for the
-//! hints beside a reply, which come with build 6.
+//! with `loop_status` in part 2, must answer as reflow2 does, its empty answer's `loop_hint` included. Each reply
+//! here is given the hints stage 9 of the call path gives it (`shared/replay.rs`, `with_the_hints`), and they are
+//! compared with the rest.
 //!
 //! flo2-core adds one field to `what_next`'s reply, `current_increment`, on a design that holds an open increment
 //! (interface 10, section 11). None of the six designs holds one (the one epoch among them has arrived), so no reply
@@ -43,6 +44,11 @@ use tools::served::{Files, Given, Handler, find};
 #[path = "shared/added.rs"]
 mod added;
 use added::{added_fields, without_added};
+
+#[path = "shared/replay.rs"]
+#[allow(dead_code)]
+mod replay;
+use replay::{hints_as_given_here, with_the_hints};
 
 #[path = "shared/said_otherwise.rs"]
 #[allow(dead_code)]
@@ -221,15 +227,14 @@ fn what_next_unclaimed_findings_and_the_open_questions_answer_as_reflow2_does() 
             let args = renamed(c["args"].clone(), &prompt_ids);
             let at = format!("{name}, call {i} ({label})");
             if tool == "open_questions" {
-                let ours = call(&open, tool, &args);
+                let ours = call(&open, tool, &args).map(|reply| with_the_hints(tool, &args, reply));
                 match c.get("refused") {
                     Some(Value::String(words)) => {
                         assert_eq!(ours, Err(said_as_here(words)), "{at}");
                     }
                     _ => {
-                        // The hints a reply carries come with build 6.
                         let mut theirs = as_flo2_core_says(c["reply"].clone());
-                        theirs.as_object_mut().unwrap().remove("cues");
+                        hints_as_given_here(&mut theirs);
                         assert_eq!(ours, Ok(renamed(theirs, &prompt_ids)), "{at}");
                     }
                 }
@@ -264,7 +269,13 @@ fn what_next_unclaimed_findings_and_the_open_questions_answer_as_reflow2_does() 
             {
                 held_an_added_field += 1;
             }
-            assert_eq!(without_added(tool, ours), theirs["reply"], "{at}");
+            let mut their_reply = theirs["reply"].clone();
+            hints_as_given_here(&mut their_reply);
+            assert_eq!(
+                without_added(tool, with_the_hints(tool, &args, ours)),
+                their_reply,
+                "{at}"
+            );
             compared += 1;
             if tool == "what_next" {
                 next_compared += 1;

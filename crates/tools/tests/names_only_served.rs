@@ -353,6 +353,12 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("satisfies", 1)],
     ),
     (
+        "tools/src/hints.rs",
+        "reflow2's measured ranks of a hint to each kept tool: a hint is offered only when its tool is served, so a row \
+         for a kept tool still to come (build 7, build 8) ranks nothing until then",
+        &[("claim_region", 1), ("external_dependency", 1)],
+    ),
+    (
         "tools/src/on_exchange.rs",
         "the word: \"your design contains everything\"",
         &[("contains", 1)],

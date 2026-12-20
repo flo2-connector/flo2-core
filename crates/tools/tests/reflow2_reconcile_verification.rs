@@ -35,7 +35,10 @@ use tools::served::{Handler, find};
 #[path = "shared/replay.rs"]
 #[allow(dead_code)]
 mod replay;
-use replay::{args_of, call, captured, design_named, difference, imported, masked, said_as_here};
+use replay::{
+    args_of, call, captured, design_named, difference, hints_as_given_here, imported, masked,
+    said_as_here, with_the_hints,
+};
 
 const CAPTURED: &str = include_str!("captured/reconcile_verification.json");
 const TOOL: &str = "reconcile_verification";
@@ -58,12 +61,13 @@ fn reconcile_verification_answers_and_writes_as_reflow2_does() {
                 refusals += 1;
                 continue;
             }
-            let ours = masked(ours.unwrap_or_else(|w| panic!("{at} refused: {w}")));
+            let ours = masked(with_the_hints(
+                tool,
+                &c["args"],
+                ours.unwrap_or_else(|w| panic!("{at} refused: {w}")),
+            ));
             let mut theirs = masked(c["reply"].clone());
-            // reflow2's hints on what to call next come later here, with `callpath`'s.
-            if let Some(o) = theirs.as_object_mut() {
-                o.remove("cues");
-            }
+            hints_as_given_here(&mut theirs);
             assert!(ours == theirs, "{at}: {:?}", difference(&ours, &theirs, ""));
             if tool == TOOL {
                 compared += 1;

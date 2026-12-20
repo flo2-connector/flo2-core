@@ -2,8 +2,8 @@
 //! (`docs/interfaces/13-what-a-kind-offers.md`), section 8, that are about the stages `callpath` puts around a
 //! handler, held through the stages as the program runs them, on designs in memory, with each call's `Trace`.
 //!
-//! The stages marked "step 4" that are built are 3 (cleaning) and 8 (the receipt); stage 9 (hints) comes with
-//! build 6, and stage 10 has nothing to hold until then.
+//! The stages marked "step 4" that are built are 3 (cleaning), 8 (the receipt), 9 (the hints a reply offers, since
+//! build 6, step 4) and 12 (the open increment); stage 10 has nothing to hold until there is something to remove.
 
 use callpath::session::{
     Allows, CallFacts, Connection, Counts, Established, Increments, Named, WayOfRunning,
@@ -17,6 +17,9 @@ use store::{OpenMode, Place, Store};
 const DESIGN_ID: &str = "0123456789abcdef";
 
 /// A long statement: over the 200 characters a receipt gives by their size.
+/// A requirement's hint, in reflow2's words, as a write says it when its end-of-batch hints are due.
+const LOOP_HINT: &str = "loop: when this capture batch lands, run detect_gaps (detect-and-ask) — loop_status says what's owed";
+
 const LONG: &str = "The heater brings the room from ten to twenty degrees within forty minutes, at any supply \
      voltage between 207 and 253 volts, and holds it there within half a degree until the thermostat is set lower or \
      the overheat cut-out trips, whichever comes first.";
@@ -534,13 +537,53 @@ fn every_stage_check(program: &Program, left_out: Option<StepFour>) {
             "{label}: the reply as the handler built it"
         );
     }
+
+    // Stage 9: the hints the reply offers, put on it last, and their names in the notes beside it.
+    let notes = written
+        .result
+        .as_ref()
+        .ok()
+        .and_then(|r| r.meta.as_ref())
+        .and_then(|m| m.0.get("reflow2/cues"))
+        .cloned();
+    if left_out != Some(StepFour::Hints) {
+        assert_eq!(written.trace.stages.last(), Some(&9), "{label}");
+        let items = written.data()["cues"]["items"].clone();
+        assert!(
+            items.as_array().is_some_and(|i| !i.is_empty()),
+            "{label}: {}",
+            written.data()
+        );
+        let notes = notes.expect("the names of the hints offered");
+        assert!(
+            notes
+                .as_array()
+                .unwrap()
+                .contains(&json!("loop_hint/detect_gaps")),
+            "{label}: {notes}"
+        );
+        // A refusal offers no hint.
+        assert!(
+            !refused.result.as_ref().is_ok_and(|r| r.meta.is_some()),
+            "{label}"
+        );
+    } else {
+        assert!(!written.trace.stages.contains(&9), "{label}");
+        assert!(written.data().get("cues").is_none(), "{label}");
+        assert!(notes.is_none(), "{label}");
+    }
 }
 
 /// Interface 7, rule 9: with any one stage marked "step 4" left out, every other stage's checks still pass.
 #[test]
 fn with_any_one_step_four_stage_left_out_every_other_stages_checks_still_pass() {
     every_stage_check(&program(), None);
-    for stage in [StepFour::Clean, StepFour::Receipt, StepFour::Increment] {
+    for stage in [
+        StepFour::Clean,
+        StepFour::Receipt,
+        StepFour::Increment,
+        StepFour::Hints,
+    ] {
         let program = Program::leaving_out(callpath::VERSION, &[stage]).expect("the call path");
         every_stage_check(&program, Some(stage));
     }
@@ -557,6 +600,79 @@ fn with_any_one_step_four_stage_left_out_every_other_stages_checks_still_pass() 
         &tester(),
     );
     assert!(cleaned.data().get("sanitized").is_some());
+}
+
+/// Detailed design 12, choice P3: over one connection that sends no seat, an end-of-batch hint offered on a write is
+/// held back on the next write over it, and offered again once the call it names is made; another connection is
+/// offered it on its own first write.
+#[test]
+fn a_hint_offered_over_a_connection_is_held_back_there_until_it_is_acted_on() {
+    let program = program();
+    let design = design_of(&program, records());
+    let one = tester();
+    let write = |facts: &CallFacts, id: &str| {
+        let called = call(
+            &program,
+            &design,
+            "add_requirement",
+            json!({"id": id, "name": "The valve closes", "statement": "The valve closes within a second."}),
+            facts,
+        );
+        assert!(!called.refused(), "{id}: {}", called.words());
+        called.data()
+    };
+    let first = write(&one, "req:p1");
+    assert_eq!(first["loop_hint"], LOOP_HINT);
+    assert!(first.get("cues").is_some(), "{first}");
+    let second = write(&one, "req:p2");
+    assert_ne!(second["loop_hint"], LOOP_HINT);
+    assert!(
+        second.get("cues").is_none(),
+        "the held-back hint offers nothing: {second}"
+    );
+    // Another connection, the same writer: offered whole.
+    let other = write(&tester(), "req:p3");
+    assert_eq!(other["loop_hint"], LOOP_HINT);
+    // The call the hint names, made over the first connection: the hint is offered there again.
+    let gaps = call(&program, &design, "detect_gaps", json!({}), &one);
+    assert!(!gaps.refused(), "{}", gaps.words());
+    let after = write(&one, "req:p4");
+    assert_eq!(after["loop_hint"], LOOP_HINT);
+}
+
+/// Calls refused before a design is named for them count in the 25 calls an end-of-batch hint is held back for, as
+/// reflow2 counts every call of a session (detailed design 12, "The table of hints held back").
+#[test]
+fn calls_refused_before_a_design_is_named_count_in_the_25() {
+    let program = program();
+    let design = design_of(&program, records());
+    let one = tester();
+    let counts = Counts::default();
+    let through = |name: &str, a: Value| -> Value {
+        let mut trace = Trace::default();
+        let result =
+            match program.prepare_traced(name, args(a), &connection(false), &counts, &mut trace) {
+                Stage::Ready(ready) => program.run_traced(&design, ready, &one, &mut trace),
+                Stage::Answered(answer) => answer,
+            };
+        result.map_or(Value::Null, |r| {
+            serde_json::to_value(r).unwrap()["structuredContent"].clone()
+        })
+    };
+    let write = |id: &str| {
+        through(
+            "add_requirement",
+            json!({"id": id, "name": "The lamp dims", "statement": "The lamp dims at dusk."}),
+        )["loop_hint"]
+            .clone()
+    };
+    assert_eq!(write("req:q1"), LOOP_HINT);
+    assert_ne!(write("req:q2"), LOOP_HINT, "held back on the next write");
+    // Two calls made; 24 refused before a design is named make 26, past the 25.
+    for _ in 0..24 {
+        assert_eq!(through("no_such_tool", json!({})), Value::Null);
+    }
+    assert_eq!(write("req:q3"), LOOP_HINT, "offered again");
 }
 
 /// Interface 7, rule 11: no stage walks a call's arguments more than once. Stage 2 checks them, stage 3 cleans a

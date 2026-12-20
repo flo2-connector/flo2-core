@@ -7,8 +7,8 @@ its side of [interface 7 (a tool)](../interfaces/07-a-tool.md), and its part of
 [interface 10 (the tools as a client sees them)](../interfaces/10-the-tools-as-a-client-sees-them.md), on top of
 the eleven modules whose detailed designs were agreed ([1](01-store.md) to [11](11-tools.md)).
 
-**Built:** `callpath` holds code, since build 1 of 8. More of this document comes in builds 6, 7 and 8 of 8: the hints
-(build 6); the caller the gateway names (build 7); where a call on a hub is aimed (build 8).
+**Built:** `callpath` holds code, since build 1 of 8. More of this document comes in builds 7 and 8 of 8: the caller
+the gateway names (build 7); where a call on a hub is aimed (build 8).
 
 **Added on 2026-12-16.** A stage that is not reflow2's, stage 12: every write's reply says which open increment
 is current and whether the write touched it (the increment "increments have teeth", step 3). It is designed here
@@ -183,6 +183,20 @@ every open design.
 - **Size** (choice P2): at most 4,096 entries. An entry not used for 15 minutes holds nothing back and is dropped.
   When the table is full, the entry used longest ago goes first.
 - **Locking**: one short lock, held only to read or change one entry, never across a handler.
+
+**Built in build 6, step 4.** The table is `crates/callpath/src/offered.rs`; stage 9 runs in `stages.rs`, after
+stages 8 and 12 and the cleaned-text note, and asks `tools` (`tools::hints`) for the hints the reply offers, read
+off the reply as the handler built it and before the receipt cuts it, as reflow2 reads them, and for the block in
+what is left of the reply's size (`budget_chars`, or 30,000 characters). The block is made in `tools` and not
+here, since a hint to a skill says the size of its text and `callpath` may not use `skills`; `size.rs` has no file
+of its own, as the room is worked out with the block. Four of reflow2's six end-of-batch hints are held, as
+flo2-core keeps neither `detect_defects` nor the check-health skill. A connection is named by a number the session
+handle takes when it is made (`session::Increments`), so the calls over one connection share one entry when no
+seat is sent. reflow2 counts every call its session made, refused ones too (its usage file records each). A call
+refused before a design is named for it (an unknown tool, an argument the tool does not take, a write served for
+reading only) has no entry, so the connection counts it (`session::Counts`) and the entry of the caller's next call
+over the same connection adds it to the 25; over another connection a seat's refusals are not counted, as they
+were that connection's.
 
 ### Stage 12: the increment a write was for
 

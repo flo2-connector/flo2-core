@@ -138,13 +138,35 @@ const DESIGNS_REMEMBERED: usize = 64;
 /// connection. A copy shares the one memory. Nothing of it is written anywhere, and only stage 12 changes it; the
 /// one other read of it copies out the increment the connection said, for the facts a handler is handed. What an
 /// entry holds is `tools`' to work out, and this module does not look inside.
-#[derive(Debug, Clone, Default)]
+///
+/// Since build 6, step 4, the handle also names its connection, by a number no other connection of the running
+/// program is given: the table of hints held back remembers a caller that sends no seat by it (detailed design 12,
+/// choice P3). A copy names the same connection.
+#[derive(Debug, Clone)]
 pub struct Increments {
     /// Each design's id with what is held for it, the one written longest ago first.
     held: std::sync::Arc<std::sync::Mutex<Vec<(String, tools::increment::Held)>>>,
+    /// The connection's number.
+    connection: u64,
+}
+
+impl Default for Increments {
+    /// An empty memory, for a new connection.
+    fn default() -> Self {
+        static CONNECTIONS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        Self {
+            held: std::sync::Arc::default(),
+            connection: CONNECTIONS.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+        }
+    }
 }
 
 impl Increments {
+    /// The connection's number, which no other connection of the running program is given.
+    pub(crate) fn connection(&self) -> u64 {
+        self.connection
+    }
+
     /// The open increment the connection said it is working on, for `design`, if its memory holds one: read for the
     /// facts every handler is handed (detailed design 12, "What a handler is handed of the session's increment").
     /// Nothing is changed: the entry stays where it is in the memory's order and no count moves. The lock is held
@@ -190,6 +212,9 @@ impl Increments {
 pub struct Counts {
     reads: std::sync::atomic::AtomicU64,
     writes: std::sync::atomic::AtomicU64,
+    /// The calls refused before a design was named for them, which the table of hints counts (detailed design 12,
+    /// "The table of hints held back").
+    refused: std::sync::atomic::AtomicU64,
 }
 
 impl Counts {
@@ -207,6 +232,17 @@ impl Counts {
     pub fn read(&self) -> (u64, u64) {
         use std::sync::atomic::Ordering::Relaxed;
         (self.reads.load(Relaxed), self.writes.load(Relaxed))
+    }
+
+    /// Count one call refused before a design was named for it.
+    pub(crate) fn count_refused(&self) {
+        self.refused
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    }
+
+    /// The calls refused before a design was named for them, so far.
+    pub(crate) fn refused(&self) -> u64 {
+        self.refused.load(std::sync::atomic::Ordering::Relaxed)
     }
 }
 

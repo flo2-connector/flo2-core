@@ -35,7 +35,7 @@ pub(crate) fn add_capability(given: &Given<'_>, batch: &mut graph::Batch) -> Ans
         revision: added.revision,
         rebuilt: &added.rebuilt,
     }
-    .put(&mut reply);
+    .put(&mut reply, &given.session.held_back);
     Answer::data(Value::Object(reply))
 }
 

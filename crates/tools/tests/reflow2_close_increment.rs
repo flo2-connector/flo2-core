@@ -40,7 +40,10 @@ use tools::served::{Handler, find};
 #[path = "shared/replay.rs"]
 #[allow(dead_code)]
 mod replay;
-use replay::{call, captured, design_named, difference, imported, masked, said_as_here};
+use replay::{
+    call, captured, design_named, difference, hints_as_given_here, imported, masked, said_as_here,
+    with_the_hints,
+};
 
 #[path = "shared/said_otherwise.rs"]
 #[allow(dead_code)]
@@ -78,10 +81,7 @@ fn strings_as_said_here(v: Value) -> Value {
 
 /// reflow2's reply as flo2-core gives it (interface 10, section 8).
 fn as_said_here(mut reply: Value) -> Value {
-    // reflow2's hints on what to call next come later here, with `callpath`'s.
-    if let Some(o) = reply.as_object_mut() {
-        o.remove("cues");
-    }
+    hints_as_given_here(&mut reply);
     strings_as_said_here(reply)
 }
 
@@ -122,11 +122,13 @@ fn close_increment_answers_as_reflow2_does() {
                 refusals += 1;
                 continue;
             }
-            let mut ours = masked(
+            let mut ours = masked(with_the_hints(
+                tool,
+                &c["args"],
                 called
                     .answer
                     .unwrap_or_else(|w| panic!("{at} refused: {w}")),
-            );
+            ));
             // An import leaves the text index to be built by the first answer that needs it, and that answer says
             // so here (interface 10, section 8, decided 2026-12-07). reflow2 builds its index at open and says
             // nothing.

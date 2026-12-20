@@ -36,7 +36,7 @@ pub(crate) fn add_interface(given: &Given<'_>, batch: &mut graph::Batch) -> Answ
         revision: added.revision,
         rebuilt: &added.rebuilt,
     }
-    .put(&mut reply);
+    .put(&mut reply, &given.session.held_back);
     Answer::data(Value::Object(reply))
 }
 
