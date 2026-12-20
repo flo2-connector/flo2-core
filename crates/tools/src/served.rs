@@ -13,6 +13,7 @@
 //! `repair_report`, two more reports of `checks`, then `add_component`, `add_interface` and `set_interface_spec`,
 //! from the part and interface units of `kinds`; after build 5, `close_increment`, from the epoch unit of `kinds`;
 //! build 6 adds `get_skill` and `get_instructions`, the texts `skills` holds.
+//! build 6 adds `find_tools`, whose work is `tools`' own, and `mint_seat`, from the claims and seats unit of `kinds`.
 
 use std::sync::OnceLock;
 
@@ -76,6 +77,11 @@ pub struct Session {
     /// The folder a relative path the tool is sent is read against, when it is not this program's own: the working
     /// folder of the program the session was started as, when the holder serves it (interface 9, section 2).
     pub working_folder: Option<std::path::PathBuf>,
+    /// The process serving the call serves other sessions too (the holder, or a hosted program), so a seat it mints
+    /// is not followed: `mint_seat` says so, as reflow2 does on a shared server (interface 9, section 2).
+    pub serves_many: bool,
+    /// This machine's name, as `host` read it (interface 9, section 2): what a seat `mint_seat` hands out starts with.
+    pub machine: String,
 }
 
 impl Default for Session {
@@ -92,6 +98,8 @@ impl Default for Session {
             program_version: env!("CARGO_PKG_VERSION"),
             program_stale: Some(false),
             working_folder: None,
+            serves_many: false,
+            machine: "this-machine".into(),
         }
     }
 }
@@ -142,7 +150,7 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 68] = [
+        let handlers: [(&str, Handler); 70] = [
             (
                 "add_capability",
                 Handler::Writes(crate::on_kinds::capability::add_capability),
@@ -406,6 +414,11 @@ pub fn served() -> &'static [Tool] {
                 "set_closure_criterion",
                 Handler::Writes(crate::on_kinds::project_start::set_closure_criterion),
             ),
+            ("find_tools", Handler::Reads(crate::find_tools::find_tools)),
+            (
+                "mint_seat",
+                Handler::Reads(crate::on_kinds::claims::mint_seat),
+            ),
         ];
         let mut tools: Vec<Tool> = handlers
             .into_iter()
@@ -501,10 +514,12 @@ mod tests {
             "close_increment",
             "get_skill",
             "get_instructions",
+            "find_tools",
+            "mint_seat",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 68);
+        assert_eq!(names.len(), 70);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) => Access::Reads,

@@ -130,6 +130,18 @@ pub(crate) fn node_type_writers(record_type: &str) -> Vec<&'static str> {
     served_of(WRITES, record_type)
 }
 
+/// Every record type some kept tool writes, sorted (reflow2's `node_types_written`): the types whose name in a
+/// question to `find_tools` puts their constructors first.
+pub(crate) fn node_types_written() -> Vec<&'static str> {
+    let mut types: Vec<&'static str> = WRITES
+        .iter()
+        .flat_map(|(_, names)| names.iter().copied())
+        .collect();
+    types.sort_unstable();
+    types.dedup();
+    types
+}
+
 /// The served tools that draw `link_type`, sorted; empty when only `create_edge` does.
 pub(crate) fn edge_type_writers(link_type: &str) -> Vec<&'static str> {
     served_of(DRAWS, link_type)

@@ -285,6 +285,8 @@ impl Program {
             program_version: connection.program_version,
             program_stale: connection.program_stale,
             working_folder: connection.working_folder.clone(),
+            serves_many: connection.serves_many,
+            machine: connection.machine.clone(),
         };
         let transport = if connection.through_shell {
             Transport::CallDoor

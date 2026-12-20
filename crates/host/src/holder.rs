@@ -1072,6 +1072,7 @@ impl Holder {
         };
         let mut connection = crate::session::own_machine(hello.read_only, true);
         connection.working_folder = Some(hello.working_folder);
+        connection.serves_many = true;
         if stale {
             connection.program_stale = Some(true);
         }

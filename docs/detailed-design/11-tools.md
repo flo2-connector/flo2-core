@@ -903,7 +903,9 @@ discards the batch (interface 7, rule 3).
 **What a handler reads of the call comes from the caller's facts** (interface 7, rule 7): the stop signal for
 `detect_gaps`; the time allowed, the counts of the connection's reads and writes, and the program's version for
 `loop_status` and `graph_report` (choice C4); the way of running for `get_skill` (the hosted or the local text)
-and for `mint_seat` (whether a seat can be followed); the seat for `claim_region`; the design's owners, as the
+and for `mint_seat` (whether a seat can be followed, read since 2026-12-18 from whether the serving process serves
+other sessions too, and the machine's name, [interface 9](../interfaces/09-a-session.md), section 2); the seat for
+`claim_region`; the design's owners, as the
 host names them, for the wording of `add_decision`'s and `replace_text`'s hints. reflow2 reads the owners from
 the call, or else from the project record; here the same, the project record being on `kinds`' short list
 (choice K4). Section 9 asks for the lines interface 7 lacks.
@@ -961,8 +963,37 @@ reflow2's scoring, kept: each word weighed by how rare it is among the tools' de
 in part or by its start weighed more than a description's word, arguments' names counted, longer descriptions
 weighed down; a record type's name finds its constructors; the link types `schema` declares give the relations,
 as reflow2 shows them. The documents are the tools listed, which are the tools built (70 from build 6, the 74 by
-build 8), and the index is built once when the program starts (choice L5).
+build 8), and the index is built once (choice L5).
 The reply keeps reflow2's fields.
+
+**Built on 2026-12-18** (build 6 of 8, step 5; `find_tools.rs`). Decided while building:
+
+- **What the index holds.** Each listed tool's entry as the list serves it: its edited words, and its arguments
+  with those flo2-core adds to one tool (`plan_epoch`'s `steps`, `scheduled_for` on four tools, `export_graph`'s
+  `words_and_answer_stamps`). As reflow2 weighs them, it leaves out the sentence the list adds to three link tools
+  naming their bulk form, and `echo`; it also leaves out `working_on`, the argument flo2-core adds to every write.
+- **When it is made** (settled on 2026-12-18). The first time `find_tools` is asked, not when the program starts as
+  L5 first said: from the list, which is fixed when the program is built, so it is the same index either way, and
+  every design shares it. Made at start, it would cost every start, `--call` from the shell included, for a tool a
+  session may never ask.
+- **What is said otherwise.** `searched` counts the tools listed (70 since step 5; reflow2 says 200). A relation's
+  typed tools are the served ones, as `describe_schema`'s `drawn_by` names them: reflow2 names `constrains` for
+  `CONSTRAINS`, which flo2-core runs only as an item of `draw_edges`. The reply's `describe` names the shell door
+  under this program's name and leaves out reflow2's `--describe`, not carried (section 7 of detailed design 13;
+  `tests/shared/said_otherwise.json`, list `find_tools`).
+- **The named differences of L5, measured** (`crates/tools/tests/find_tools.rs`, against reflow2 0.105.0's answers
+  to the 297 questions its own tests of `find_tools` ask, captured into `tests/captured/find_tools.json`). The tool
+  reflow2 put first among the tools listed is first here for 269; the 28 others are listed in the test, each with
+  both tools (measured with the 70 tools of build 6). Reckoned again outside the build, reflow2's own words for the
+  same 70 tools move the same 28, to the same tool in 26: the change comes from weighing the words over 70
+  descriptions instead of about 200, and in two the edited words move it again. The marks a field's word or a type's
+  name puts on an item are reflow2's for every question. A tool found by its own name shows reflow2's summary and
+  arguments but for eleven differences, each an edit or an argument flo2-core adds or does not take. Of reflow2's
+  relation questions, every one finds an accepted relation; one of its six known misses now finds one. A plain tool
+  search carries relations more often: 126 of the 185 questions reflow2's corpus asks for each tool, where reflow2
+  carried them for 75 and holds a ceiling of 0.430. A relation comes back when it scores close to the top tool, and
+  over 70 descriptions the top tool scores lower against the relations. That share is held here as measured and is
+  brought to the owner.
 
 ### `describe_schema`, `get_skill`, `get_instructions`
 
@@ -1333,3 +1364,16 @@ their ranking. `get_instructions` reads nothing of the design. `describe_schema`
 lessons through the call's view and gives them in both forms. On every captured call they answered as reflow2
 0.105.0 did but for the differences named in interface 10, section 8. `get_skill` reads three whole types, the
 facts, the rules and the contributors, the third for the reader's lens, as reflow2 0.105.0 does (section 8).
+
+On 2026-12-18 step 5 of build 6 served `find_tools` (section 3, "`find_tools`") and `mint_seat`, the 69th and
+70th tools served, both reading, so build 6 lists the 70. `mint_seat` (`on_kinds/claims.rs`) hands the claims unit
+of `kinds` the machine's name and the process's number, and when the call arrived with a count of the process's
+mints for the eight hexadecimal characters, so it reads no clock; its reply is reflow2's three fields
+([detailed design 6](06-kinds.md), section 7). Whether a claim carrying the seat can be followed is read from
+whether the serving process serves other sessions too, a fact of the session since that day ([interface
+9](../interfaces/09-a-session.md), section 2): through the holder, which serves every session on a person's own
+machine, and hosted, it cannot, and the reply says so in reflow2's words; a call from the shell that opened the
+design itself can. Said otherwise: reflow2 names `claim_report`, which is not kept, as the report that reads the
+seat's claim `unknown`; and `claim_region` and `release_claim`, served in build 7, are named only once each is
+served (interface 10, rule 7), in reflow2's words then (`crates/tools/tests/mint_seat.rs`,
+`crates/host/tests/the_holder.rs`).

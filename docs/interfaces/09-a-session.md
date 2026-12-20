@@ -54,6 +54,8 @@ flowchart TB
 | The client's name and version | as the client stated them; a statement, not a proof |
 | The running program's version | and whether a newer one has been installed since it started; for `loop_status` and `graph_report` (detailed design 7, choice C4). Added on 2026-12-05, with [detailed design 11](../detailed-design/11-tools.md). Through the holder, a session started by another program than the holder's is told what it is told when the program's file has been replaced: the program serving it is not the one installed (since 2026-12-18, [detailed design 13](../detailed-design/13-host.md), choice R7) |
 | The working folder | the folder a relative path a tool is sent is read against: the working folder of the program the caller started, when the holder serves the session; otherwise the serving program's own, as in reflow2. So a path names the same file either way. Every sentence still names the path as it was sent. Added on 2026-12-18, with the holder ([detailed design 13](../detailed-design/13-host.md), choice R7) |
+| Whether the serving process serves other sessions too | yes through the holder, which serves every session on a person's own machine, and hosted; no for a call from the shell that opened the design itself. For `mint_seat`, which says from it whether a claim carrying a seat it mints can be followed, as reflow2's `serving_many_sessions` does. Added on 2026-12-18, with build 6 of 8, step 5 |
+| The machine's name | as the system states it (`HOSTNAME`, else `/etc/hostname`, else `unknown-machine`, as reflow2's `machine` reads it), read once by `host`; the start of every seat `mint_seat` hands out. Added on 2026-12-18, with build 6 of 8, step 5 |
 
 ### Said with every call
 

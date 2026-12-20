@@ -33,11 +33,6 @@ type Counted = &'static [(&'static str, usize)];
 /// name and how many times it is found.
 const ALLOWED: &[(&str, &str, Counted)] = &[
     (
-        "callpath/src/reply.rs",
-        "said only while it is served (`where_to_look`)",
-        &[("find_tools", 2)],
-    ),
-    (
         "checks/src/defects/orphan_node.rs",
         "the words: a component \"provides and consumes no interface\"; a provenance record \"documents no part of the \
          design\"",
@@ -374,6 +369,11 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("answers", 1)],
     ),
     (
+        "tools/src/on_kinds/claims.rs",
+        "`mint_seat`'s words name each only while it is served (`carry_it`, `liveness`), from build 7",
+        &[("claim_region", 2), ("release_claim", 2)],
+    ),
+    (
         "tools/src/on_kinds/project_start.rs",
         "`satisfies`, `contains` and `complies_with`, drawn as `draw_edges` items, as the words say",
         &[("complies_with", 1), ("contains", 1), ("satisfies", 1)],
@@ -392,11 +392,6 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         "tools/src/on_checks/gaps.rs",
         "`gap_to_prompt`'s argument `answers`, the agent's answers to its prompts",
         &[("answers", 1)],
-    ),
-    (
-        "tools/src/on_the_rest.rs",
-        "said only while it is served (`not_served`)",
-        &[("find_tools", 3)],
     ),
     (
         "tools/src/with_no_module.rs",
@@ -490,15 +485,10 @@ const WORDS_IN_DESCRIPTIONS: &[(&str, &str, Counted)] = &[
 
 /// The names among the 200 the skill texts name in backquotes that are neither served nor a `draw_edges` item: the
 /// name; why, which for a kept tool is the step that serves it; and each text that names it, with how many times.
-/// A kept tool comes out once it is served: `get_skill` and `get_instructions` came out with build 6, step 3, which
-/// serves them. Of the kept tools still to come, `mint_seat` (build 6, step 5), `claim_region` and `release_claim`
+/// A kept tool comes out once it is served: `get_skill` and `get_instructions` came out with build 6, step 3, and
+/// `find_tools` with step 5, which serve them. Of the kept tools still to come, `claim_region` and `release_claim`
 /// (build 7) are named by no text.
 const IN_THE_TEXTS: &[(&str, &str, Counted)] = &[
-    (
-        "find_tools",
-        "kept, served from build 6, step 5",
-        &[("AGENTS.md", 1), ("capture-session", 1)],
-    ),
     (
         "external_dependency",
         "kept, served from build 8",

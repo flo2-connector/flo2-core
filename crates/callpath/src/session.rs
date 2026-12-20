@@ -45,6 +45,14 @@ pub struct Connection {
     /// started as, when the holder serves it (detailed design 13, choice R7); `None` reads it against this program's
     /// own, as reflow2 does. Either way a path names on disk what it names to the program the caller started.
     pub working_folder: Option<std::path::PathBuf>,
+    /// The process serving the call serves other sessions too: the holder, which every session on a person's own
+    /// machine goes through (detailed design 13, choice R7), and a hosted program. `false` for a call from the shell
+    /// that opened the design itself. A seat that process hands out cannot be followed by its process (reflow2's
+    /// `serving_many_sessions`; `mint_seat`).
+    pub serves_many: bool,
+    /// This machine's name, as the system states it (reflow2's `machine`): what a seat `mint_seat` hands out starts
+    /// with, so a later reader can tell a seat of this machine from one of another.
+    pub machine: String,
 }
 
 /// How a fact about the caller was established (interface 9, rule 2).

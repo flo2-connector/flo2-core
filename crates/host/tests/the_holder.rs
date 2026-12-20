@@ -11,7 +11,8 @@
 //! of who connects, which is read in its source); the holder stops after its idle time, and not while a session is
 //! on it; programs started at once make one holder; a call from the shell on a held design goes through it; a
 //! relative path names a file in the folder of the program the caller started; what a session says with
-//! `working_on`, and its count, are its own. The last test times a start and a call through the holder.
+//! `working_on`, and its count, are its own; `mint_seat` is served beside the holder, and says a seat it mints
+//! cannot be followed. The last test times a start and a call through the holder.
 
 #![cfg(feature = "rocksdb")]
 
@@ -701,6 +702,94 @@ fn files_the_holder_keeps_that_are_removed_while_it_runs_are_made_again_and_new_
     );
 }
 
+/// A seat's parts: the machine, the process, and eight hexadecimal characters.
+fn parts(seat: &Value) -> (String, String, String) {
+    let seat = seat.as_str().expect("a seat");
+    let parts: Vec<&str> = seat.rsplitn(3, ':').collect();
+    assert_eq!(parts.len(), 3, "{seat}");
+    assert!(
+        parts[0].len() == 8 && parts[0].chars().all(|c| c.is_ascii_hexdigit()),
+        "{seat}"
+    );
+    assert!(parts[1].parse::<u32>().is_ok(), "{seat}");
+    (parts[2].into(), parts[1].into(), parts[0].into())
+}
+
+/// `mint_seat` is served beside the holder (detailed design 13, choice R7): each session on one design gets a seat of
+/// its own from the one process that serves them all, and reads that nothing ties it to the connection, so a claim
+/// carrying it cannot be followed. A call from the shell that opened the design itself serves only that call, and
+/// reads that it can (reflow2's `serving_many_sessions`).
+#[test]
+fn mint_seat_is_served_beside_the_holder_and_reads_its_liveness_from_the_shared_session() {
+    let folders = Folders::new(10);
+    let place = folders.place("design");
+    let start = || {
+        let mut command = folders.program(&folders.root, "1");
+        command.arg("--graph-path").arg(&place);
+        Session::start(command)
+    };
+    let (mut first, mut second) = (start(), start());
+    let one = first.call("mint_seat", json!({}));
+    let two = second.call("mint_seat", json!({}));
+    let again = first.call("mint_seat", json!({}));
+    let (machine, process, _) = parts(&one["seat"]);
+    assert_eq!(
+        (machine.clone(), process.clone()),
+        {
+            let (m, p, _) = parts(&two["seat"]);
+            (m, p)
+        },
+        "one process serves both sessions"
+    );
+    assert_ne!(
+        process,
+        first.child.id().to_string(),
+        "the holder, not the session's program, serves the call"
+    );
+    let seats: std::collections::BTreeSet<&str> = [&one, &two, &again]
+        .iter()
+        .map(|reply| reply["seat"].as_str().unwrap())
+        .collect();
+    assert_eq!(seats.len(), 3, "every mint is a seat of its own");
+    for reply in [&one, &two] {
+        let liveness = reply["liveness_of_this_seat"].as_str().unwrap();
+        assert!(
+            liveness.starts_with("UNOBSERVABLE for this seat"),
+            "{liveness}"
+        );
+        assert!(
+            reply["carry_it"]
+                .as_str()
+                .unwrap()
+                .starts_with("Pass this as `seat`")
+        );
+    }
+    first.stop();
+    second.stop();
+
+    // With no holder running, the shell opens the design itself and serves this one call.
+    assert!(within(10, || holders_of(&place) == 0));
+    let alone = shell(
+        folders
+            .program(&folders.root, "1")
+            .arg("--graph-path")
+            .arg(&place)
+            .arg("--call")
+            .arg("mint_seat"),
+    );
+    assert_eq!(alone.status.code(), Some(0), "{alone:?}");
+    let printed: Value = serde_json::from_slice(&alone.stdout).unwrap();
+    let (alone_machine, _, _) = parts(&printed["seat"]);
+    assert_eq!(alone_machine, machine);
+    assert!(
+        printed["liveness_of_this_seat"]
+            .as_str()
+            .unwrap()
+            .starts_with("Tracked. This process serves exactly this session"),
+        "{printed}"
+    );
+}
+
 #[test]
 fn a_start_and_a_call_through_the_holder_are_timed() {
     let folders = Folders::new(8);
@@ -769,6 +858,8 @@ fn a_start_and_a_call_through_the_holder_are_timed() {
         program_stale: Some(false),
         through_shell: false,
         working_folder: None,
+        serves_many: false,
+        machine: "this-machine".into(),
     };
     let counts = callpath::session::Counts::default();
     let facts = callpath::session::CallFacts::nobody_named();

@@ -38,6 +38,8 @@ fn connection(read_only: bool) -> Connection {
         program_stale: Some(false),
         through_shell: false,
         working_folder: None,
+        serves_many: false,
+        machine: "this-machine".into(),
     }
 }
 

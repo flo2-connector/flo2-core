@@ -281,6 +281,11 @@ Built on 2026-12-18, with build 6 of 8 (`crates/host/src/holder.rs`, `crates/hos
     as its own session (interface 9, rule 8), with the facts the program would have had serving the design itself:
     for reading only when the program was started so, and the program's working folder, against which a relative
     path a tool is sent is read (interface 9, section 2).
+  - Since step 5 of build 6 (2026-12-18), each session the holder serves, and each shell call it serves, is also
+    told that the process serves other sessions too, and the machine's name, which `host` reads once (interface 9,
+    section 2). `mint_seat`, served beside the holder from that step, reads from the first that a claim carrying a
+    seat it mints cannot be followed, as reflow2 says of a seat minted on its shared server; a shell call that opened
+    the design itself serves only that call, and is told the process does not.
 - **Two programs starting at once.** Each may start a holder. A holder takes a lock on its log for as long as it
   runs: the one that gets it is the holder, and any other ends at once, with 0. Every program waits up to 30 seconds
   for the socket, as reflow2 waits for its shared server.
