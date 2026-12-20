@@ -340,6 +340,7 @@ each find it by the tool's name. Each name has one path.
 | What a write's reply says of a function no module delivers ([interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "Every write: the reply field `with_no_module`"): the one function `callpath`'s stage 12 asks after the field `left_unanswered`, handed a view of the commit and what the write changed, which answers the field or nothing; and the name of the field. Built on 2026-12-18 with step 7 of the increment "a change leaves something owed" | `tools::with_no_module::after_a_write`, `tools::with_no_module::FIELD` |
 | `kinds`' table of which stored values settle intent, as an import is handed it | `tools::on_exchange::settling` |
 | The fixed part of the text a new connection is given, which `callpath` puts the lines that vary in front of (since build 6, step 3; [interface 16](16-the-skill-texts.md), section 2) | `tools::opening::fixed_text` |
+| The hints a reply offers, which `callpath`'s stage 9 asks for (since build 6, step 4; [detailed design 11](../detailed-design/11-tools.md), "Hints"; [detailed design 12](../detailed-design/12-callpath.md), row 9): the hints read off a handler's reply, and their names; the block of at most three put on a reply in what is left of its size; the name the notes beside the content carry them under; what one caller was offered on one design, which `callpath`'s table keeps for each caller and design and does not look inside, with the end-of-batch hints it holds back from that caller, the record of a call and the count of calls refused before a design was named for them; how long an entry holds a hint back; and the end-of-batch hints held back on one call, handed to a handler in the session (section 3) | `tools::hints::offers`, `tools::hints::Offer`, `tools::hints::ids`, `tools::hints::put_block`, `tools::hints::NOTES_KEY`, `tools::hints::Memory`, `tools::hints::Memory::held_back`, `tools::hints::Memory::record`, `tools::hints::Memory::pass`, `tools::hints::BATCH_TIME`, `tools::hints::HeldBack` |
 
 ## 11. How each function is called
 
@@ -356,9 +357,9 @@ callpath::Program::new(version: &'static str) -> Result<Self, String>
 callpath::Program::opening(&self, held_in_memory: bool) -> InitializeResult
 callpath::Program::prepare(&self, name: &str, args: Option<Map<String, Value>>, connection: &Connection, counts: &Counts) -> Stage
 callpath::Program::prepare_traced(&self, name: &str, args: Option<Map<String, Value>>, connection: &Connection, counts: &Counts, trace: &mut Trace) -> Stage
-callpath::Program::run(&self, design: &OpenDesign, ready: Ready, facts: &CallFacts) -> Result<CallToolResult, ErrorData>
+callpath::Program::run(&self, design: &OpenDesign, ready: Box<Ready>, facts: &CallFacts) -> Result<CallToolResult, ErrorData>
 callpath::Program::run_call(&self, design: &OpenDesign, name: &str, args: Option<Map<String, Value>>, connection: &Connection, facts: &CallFacts, counts: &Counts) -> Result<CallToolResult, ErrorData>
-callpath::Program::run_traced(&self, design: &OpenDesign, ready: Ready, facts: &CallFacts, trace: &mut Trace) -> Result<CallToolResult, ErrorData>
+callpath::Program::run_traced(&self, design: &OpenDesign, ready: Box<Ready>, facts: &CallFacts, trace: &mut Trace) -> Result<CallToolResult, ErrorData>
 callpath::Program::writes(&self, name: &str) -> Option<bool>
 callpath::Ready::writes(&self) -> bool
 callpath::key_spaces() -> Vec<store::KeySpace>
@@ -382,6 +383,12 @@ tools::assemble::Assembled::take_apart(self) -> Result<store::Store, String>
 tools::assemble::Assembled::views(&self) -> &views::Views
 tools::assemble::key_spaces() -> Vec<store::KeySpace>
 tools::assemble::put_together(place: &store::Place, store: store::Store, new: Option<(String, String)>) -> Result<Assembled, String>
+tools::hints::Memory::held_back(&self, now: Instant) -> HeldBack
+tools::hints::Memory::pass(&mut self, calls: u64)
+tools::hints::Memory::record(&mut self, tool: &str, skill: Option<&str>, offered: &[String], now: Instant)
+tools::hints::ids(offers: &[Offer]) -> Vec<String>
+tools::hints::offers(reply: &Map<String, Value>, called: &str) -> Vec<Offer>
+tools::hints::put_block(reply: &mut Map<String, Value>, offers: &[Offer], budget: usize)
 tools::increment::Held::said(&self) -> Option<&str>
 tools::increment::Said::of(sent: Option<&Value>) -> Self
 tools::increment::after_a_write(view: &dyn Reader, tool: &str, wrote: &Wrote, said: &Said, held: &Held) -> (Option<Map<String, Value>>, Held)

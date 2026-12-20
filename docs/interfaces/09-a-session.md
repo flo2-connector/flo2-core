@@ -222,8 +222,9 @@ For step 4.
   memories on one open design, and one memory on two open designs, for the program has no hub path yet
   (`crates/host/tests/the_current_increment.rs`). Since 2026-12-18, with the holder of build 6, two sessions on one
   design are two connections to it, and that is held too, over the program's input and output
-  (`crates/host/tests/the_holder.rs`). The hints, which come with build 6 with the skills, are to be held the same
-  way when they come.
+  (`crates/host/tests/the_holder.rs`). The hints are held the same way since build 6, step 4: an end-of-batch
+  hint offered on one connection that sends no seat is held back on the next write over it and not over another
+  (detailed design 12, choice P3; `crates/host/tests/the_stages.rs`).
 - A relative path a tool is sent names the same file through the holder as when the program the caller started
   serves the design itself (section 2, the working folder; `crates/host/tests/the_holder.rs`).
 - A claim made on one connection is honoured on another that passes the same seat to the claim tools.

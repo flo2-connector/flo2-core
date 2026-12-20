@@ -129,6 +129,45 @@ pub fn call(open: &Assembled, tool: &str, args: &Value) -> Called {
     }
 }
 
+/// A reply as stage 9 of the call path leaves it (detailed design 12, row 9): the hints the handler's reply offers,
+/// read off it as the handler built it, and the block of at most three put on it in what is left of its size, the
+/// call's `budget_chars` or 30,000 characters. The comparisons call each handler as the call path calls it and not
+/// through it, so they put the hints on here, through the functions stage 9 asks of `tools`.
+pub fn with_the_hints(tool: &str, args: &Value, reply: Value) -> Value {
+    let Value::Object(mut map) = reply else {
+        return reply;
+    };
+    let offers = tools::hints::offers(&map, tool);
+    let budget = args
+        .get("budget_chars")
+        .and_then(Value::as_u64)
+        .map_or(tools::answer::budget::DEFAULT_REPLY_BUDGET_CHARS, |n| {
+            usize::try_from(n).unwrap_or(usize::MAX)
+        });
+    tools::hints::put_block(&mut map, &offers, budget);
+    Value::Object(map)
+}
+
+/// reflow2's block of hints as flo2-core gives it: a hint to a skill says the size of the skill's text, and the
+/// sixteen texts here are not reflow2's (interface 16; detailed design 10), so the size is the text's here. It is a
+/// named difference of the text, not of the hint: the hint, its rank and its place are reflow2's.
+pub fn hints_as_given_here(reply: &mut Value) {
+    let Some(items) = reply
+        .get_mut("cues")
+        .and_then(|c| c.get_mut("items"))
+        .and_then(Value::as_array_mut)
+    else {
+        return;
+    };
+    for item in items {
+        let skill = item["args"]["name"].as_str().map(str::to_string);
+        if let (Some(skill), Some(size)) = (skill, item.get_mut("size_chars")) {
+            let here = skills::find(&skill).expect("a skill a hint names is kept");
+            *size = json!(here.body.chars().count());
+        }
+    }
+}
+
 /// The design's id masked wherever a record carries it: reflow2 held each design under its own.
 pub fn masked(mut reply: Value) -> Value {
     match &mut reply {

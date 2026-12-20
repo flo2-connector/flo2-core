@@ -1540,8 +1540,8 @@ fn a_receipt_and_echo_leave_the_field_whole_and_working_on_reaches_no_handler() 
     assert!(data(&receipt)["elided"]["statement"].is_number());
     assert_eq!(increment(&receipt), expected);
     assert_eq!(
-        &trace.stages[trace.stages.len() - 2..],
-        [8, 12],
+        &trace.stages[trace.stages.len() - 3..],
+        [8, 12, 9],
         "{:?}",
         trace.stages
     );

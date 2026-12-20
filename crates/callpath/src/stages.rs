@@ -2,8 +2,8 @@
 //! function, each handing the next what it found.
 //!
 //! A stage does one thing and can be left out without changing another (interface 7, rule 9): of the stages marked
-//! "step 4", the two built so far (3 and 8) can be left out with `Program::leaving_out`, for the check of that rule,
-//! and so can stage 12, flo2-core's own, which says on every write's reply which open increment is current and
+//! "step 4", the three built so far (3, 8 and 9) can be left out with `Program::leaving_out`, for the check of that
+//! rule, and so can stage 12, flo2-core's own, which says on every write's reply which open increment is current and
 //! whether the write touched it (detailed design 12, "Stage 12: the increment a write was for").
 //! A stage walks a call's arguments only through `Arguments::walk`, which counts the pass (rule 11), and each call
 //! can be run with a `Trace` of what it did: the stages run, the passes, the credits asked, the commits and what the
@@ -11,9 +11,11 @@
 //!
 //! Build 1 of 8 runs stages 1 to 8 on one design. Stage 1 asks no hub where a call is aimed (a hub
 //! comes with build 8); stage 4 refuses a write on a design served for reading only, and names nobody
-//! as the writer, as reflow2 does on a person's own machine when nobody is named; stage 9 attaches no
-//! hints (they come with build 6, with the skills); stage 10 has nothing to hold: a handler holds its own
-//! reply to its size (detailed design 12, row 10), and with no hints there is nothing to push it over.
+//! as the writer, as reflow2 does on a person's own machine when nobody is named. Since build 6, step 4,
+//! stage 4 also reads the end-of-batch hints held back from this caller, and stage 9 attaches the hints a
+//! reply offers, as reflow2 does, and records what was offered (`offered.rs`). Stage 10 has nothing of its
+//! own to hold: a handler holds its own reply to its size (detailed design 12, row 10), and stage 9 gives
+//! the hints only the room the reply leaves, so they never push it over.
 
 use std::time::Duration;
 
@@ -21,6 +23,7 @@ use graph::Change;
 use rmcp::ErrorData;
 use rmcp::model::{CallToolResult, InitializeResult, ListToolsResult};
 use serde_json::{Map, Value};
+use tools::answer::budget::DEFAULT_REPLY_BUDGET_CHARS;
 use tools::answer::{Answer, Reply};
 use tools::arguments::{Transport, check, refusal};
 use tools::increment::{Said, Wrote};
@@ -28,6 +31,7 @@ use tools::list::Access;
 use tools::served::{Files, Given, Handler, Session, Tool, find, served};
 
 use crate::listing::Listing;
+use crate::offered::{Caller, Table};
 use crate::receipt::{Echo, echo_of, receipt};
 use crate::reply::{from_answer, refused_before_running, unknown_tool};
 use crate::session::{CallFacts, Connection, Counts, Established};
@@ -51,14 +55,16 @@ pub(crate) const READ_ONLY: &str = "this flo2-core server is READ-ONLY and refus
      use a session against a server started without --read-only.";
 
 /// A stage that can be left out (interface 7, rule 9): one marked "step 4" in interface 7 that is built, or stage
-/// 12, flo2-core's own. Stage 9 (hints) comes with build 6, with the skills; stage 10 has nothing to hold until then
-/// (the module's note).
+/// 12, flo2-core's own. Stage 10 has nothing of its own to hold (the module's note).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum StepFour {
     /// Stage 3: a write's text cleaned of hidden characters, and the note of what was cleaned.
     Clean,
     /// Stage 8: a write's reply cut to a receipt.
     Receipt,
+    /// Stage 9: the hints a reply offers attached, and what was offered kept in the table of hints held back; with
+    /// it the hints stage 4 reads from that table.
+    Hints,
     /// Stage 12: a write's reply says which open increment is current and whether the write touched it. It is not
     /// one of reflow2's stages; it is left out the same way, for the same check.
     Increment,
@@ -149,13 +155,15 @@ mod passes {
     }
 }
 
-/// The call path, made once at start: the tool list in the protocol's types, the program's version, and the
-/// stages marked "step 4" that are left out (none, as the program runs).
+/// The call path, made once at start: the tool list in the protocol's types, the program's version, the stages
+/// marked "step 4" that are left out (none, as the program runs), and the table of hints held back, one for the
+/// program (detailed design 12, choice P2).
 #[derive(Debug)]
 pub struct Program {
     listing: Listing,
     version: &'static str,
     left_out: Vec<StepFour>,
+    offered: Table,
 }
 
 impl Program {
@@ -171,6 +179,7 @@ impl Program {
             listing: Listing::new(served().iter().map(|t| t.entry))?,
             version,
             left_out: left_out.to_vec(),
+            offered: Table::default(),
         })
     }
 
@@ -242,6 +251,24 @@ impl Program {
         counts: &Counts,
         trace: &mut Trace,
     ) -> Stage {
+        let stage = self.stages_one_to_four(name, args, connection, counts, trace);
+        // A call refused here names no design, and the table of hints counts it with the caller's next call that
+        // does, as reflow2 counts every call of a session (stage 9).
+        if matches!(stage, Stage::Answered(_)) {
+            counts.count_refused();
+        }
+        stage
+    }
+
+    /// Stages 1 to 4, for [`Program::prepare_traced`].
+    fn stages_one_to_four(
+        &self,
+        name: &str,
+        args: Option<Map<String, Value>>,
+        connection: &Connection,
+        counts: &Counts,
+        trace: &mut Trace,
+    ) -> Stage {
         // When the call arrived: the day and the instant, read once here, so no handler reads the clock (interface
         // 7, rule 7).
         let today = graph::dates::today_utc();
@@ -260,6 +287,7 @@ impl Program {
             read_only: connection.allows.read_only,
             seat: None,
             working_on: None,
+            held_back: Default::default(),
             program_version: connection.program_version,
             program_stale: connection.program_stale,
             working_folder: connection.working_folder.clone(),
@@ -288,7 +316,7 @@ impl Program {
             Ok(files) => files,
             Err(answer) => return Stage::Answered(answer),
         };
-        Stage::Ready(Ready {
+        Stage::Ready(Box::new(Ready {
             tool,
             args,
             general,
@@ -297,27 +325,62 @@ impl Program {
             today,
             transport,
             session,
-        })
+            refused_before: counts.refused(),
+        }))
     }
 
     /// Stages 5 to 8, on the open design.
     pub fn run(
         &self,
         design: &OpenDesign,
-        ready: Ready,
+        ready: Box<Ready>,
         facts: &CallFacts,
     ) -> Result<CallToolResult, ErrorData> {
         self.run_traced(design, ready, facts, &mut Trace::default())
     }
 
-    /// `run`, with what it did added to `trace`.
+    /// `run`, with what it did added to `trace`. Whatever the call answers, stage 9 then records it in the table of
+    /// hints held back, with the hints its reply offered: every call of a caller on a design counts, as reflow2
+    /// counts every line of a session.
     pub fn run_traced(
+        &self,
+        design: &OpenDesign,
+        ready: Box<Ready>,
+        facts: &CallFacts,
+        trace: &mut Trace,
+    ) -> Result<CallToolResult, ErrorData> {
+        let ready = *ready;
+        if !self.keeps(StepFour::Hints) {
+            return self.run_stages(design, ready, facts, None, trace).0;
+        }
+        let key = Caller::of(design.id(), facts, ready.refused_before);
+        let tool = ready.tool.entry.name.as_str();
+        // The skill `get_skill` asks for, which reading acts on a hint that names it: looked at, not walked.
+        let skill = (tool == "get_skill")
+            .then(|| ready.args.get("name").and_then(Value::as_str))
+            .flatten()
+            .map(str::to_string);
+        let (answer, offered) = self.run_stages(design, ready, facts, Some(&key), trace);
+        self.offered.record(
+            key,
+            tool,
+            skill.as_deref(),
+            &offered,
+            std::time::Instant::now(),
+        );
+        answer
+    }
+
+    /// Stages 4 to 12 on the open design: the answer, and the names of the hints it offered. `key` is the caller,
+    /// when stage 9 is kept.
+    fn run_stages(
         &self,
         design: &OpenDesign,
         ready: Ready,
         facts: &CallFacts,
+        key: Option<&Caller>,
         trace: &mut Trace,
-    ) -> Result<CallToolResult, ErrorData> {
+    ) -> (Result<CallToolResult, ErrorData>, Vec<String>) {
         let Ready {
             tool,
             args,
@@ -327,13 +390,19 @@ impl Program {
             today,
             transport,
             mut session,
+            refused_before: _,
         } = ready;
         session.seat = facts.seat.clone();
         // What the session said it is working on, as it stands when the call arrives: read, and not changed.
         session.working_on = facts.increments.said_for(&design.id());
         let writes = tool.access() == Access::Writes;
+        // The end-of-batch hints held back from this caller, which a write words its hint by (stage 4; reflow2
+        // reads them for a write alone).
+        if writes && let Some(key) = key {
+            session.held_back = self.offered.held_back(key, std::time::Instant::now());
+        }
         if writes && let Err(answer) = check_the_writer(design, facts) {
-            return answer;
+            return (answer, Vec::new());
         }
         let identity = design.design().identity();
         let given = Given {
@@ -350,9 +419,16 @@ impl Program {
         let (answer, wrote) =
             match run_the_handler(design, tool, &given, facts, general.check_only, trace) {
                 Ok(answered) => answered,
-                Err(answer) => return answer,
+                Err(answer) => return (answer, Vec::new()),
             };
         trace.records_written += records_in(&wrote);
+        // The hints the reply offers, read off it as the handler built it, before any stage changes it (stage 9).
+        let offers = match (&answer, key) {
+            (Answer::Reply(Reply::Data(reply)), Some(_)) => {
+                tools::hints::offers(reply, &tool.entry.name)
+            }
+            _ => Vec::new(),
+        };
         let answer = if writes && self.keeps(StepFour::Receipt) {
             trace.ran(8);
             as_a_receipt(answer, general.echo)
@@ -365,8 +441,51 @@ impl Program {
         } else {
             answer
         };
-        from_answer(with_the_cleaned_note(answer, sanitized))
+        let answer = with_the_cleaned_note(answer, sanitized);
+        let budget = general
+            .budget_chars
+            .map_or(DEFAULT_REPLY_BUDGET_CHARS, |n| {
+                usize::try_from(n).unwrap_or(usize::MAX)
+            });
+        offer_the_hints(answer, &offers, budget, key.is_some(), trace)
     }
+}
+
+/// Stage 9: the hints a reply offers, attached last, on the reply the client will get: the block of at most three,
+/// in what is left of the reply's size (`budget`), and the names of every hint offered in the notes beside the
+/// content, under reflow2's name for them. A refusal, a prose document and a list reply carry no block; nothing is
+/// added to a reply that offers no hint. Answers the reply and the names offered, which the table records.
+fn offer_the_hints(
+    answer: Answer,
+    offers: &[tools::hints::Offer],
+    budget: usize,
+    kept: bool,
+    trace: &mut Trace,
+) -> (Result<CallToolResult, ErrorData>, Vec<String>) {
+    if !kept {
+        return (from_answer(answer), Vec::new());
+    }
+    trace.ran(9);
+    let answer = match answer {
+        Answer::Reply(Reply::Data(mut reply)) => {
+            tools::hints::put_block(&mut reply, offers, budget);
+            Answer::Reply(Reply::Data(reply))
+        }
+        other => other,
+    };
+    let ids = tools::hints::ids(offers);
+    let mut result = from_answer(answer);
+    if let Ok(result) = result.as_mut()
+        && !ids.is_empty()
+    {
+        let mut meta = result.meta.take().unwrap_or_default();
+        meta.0.insert(
+            tools::hints::NOTES_KEY.to_string(),
+            Value::Array(ids.iter().cloned().map(Value::String).collect()),
+        );
+        result.meta = Some(meta);
+    }
+    (result, ids)
 }
 
 /// The general arguments stage 2 takes: `echo`, `budget_chars` and `working_on` taken out, `check_only` looked at
@@ -683,8 +802,9 @@ fn with_the_cleaned_note(answer: Answer, sanitized: Option<Value>) -> Answer {
 /// Where a call stands after the stages that need no design.
 #[derive(Debug)]
 pub enum Stage {
-    /// Ready for the design.
-    Ready(Ready),
+    /// Ready for the design. Boxed: it carries the call's arguments, files and session, several times the size of
+    /// an answer.
+    Ready(Box<Ready>),
     /// Answered already: refused, or an unknown tool.
     Answered(Result<CallToolResult, ErrorData>),
 }
@@ -700,6 +820,8 @@ pub struct Ready {
     today: String,
     transport: Transport,
     session: Session,
+    /// The calls of this connection refused before a design was named for them, before this one.
+    refused_before: u64,
 }
 
 impl Ready {

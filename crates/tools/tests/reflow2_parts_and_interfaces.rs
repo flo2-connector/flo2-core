@@ -26,7 +26,9 @@
 //! back must be reflow2's, field for field, but for the differences named in interface 10, section 8, which
 //! [`as_said_here`] applies to reflow2's side: reflow2's hint after a part or an interface is written goes on to
 //! `detect_defects`, which flo2-core does not keep, so a part's hint is not given and an interface's ends before
-//! it; and where a refusal says to draw `provides` or `consumes` later, it names the `draw_edges` item.
+//! it, and the hints that clause offered (`detect_defects` and the check-health skill) are not in the reply's block
+//! of hints; and where a refusal says to draw `provides` or `consumes` later, it names the `draw_edges` item. Each
+//! reply here is given the hints stage 9 of the call path gives it (`shared/replay.rs`, `with_the_hints`).
 //!
 //! Three of the made-up parts are in the same words, so they score the same. reflow2 lists records of equal score
 //! in the order its index holds them, and gave two orders in this one capture; flo2-core lists them by id
@@ -40,7 +42,9 @@ use tools::served::{Handler, find};
 #[path = "shared/replay.rs"]
 #[allow(dead_code)]
 mod replay;
-use replay::{call, captured, design_named, difference, imported, masked, said_as_here};
+use replay::{
+    call, captured, design_named, difference, imported, masked, said_as_here, with_the_hints,
+};
 
 const CAPTURED: &str = include_str!("captured/parts_and_interfaces.json");
 const TOOLS: [&str; 3] = ["add_component", "add_interface", "set_interface_spec"];
@@ -53,8 +57,22 @@ fn as_said_here(tool: &str, mut reply: Value) -> Value {
     let Some(o) = reply.as_object_mut() else {
         return reply;
     };
-    // reflow2's hints on what to call next come later here, with `callpath`'s.
-    o.remove("cues");
+    // The hints the clause to `detect_defects` offered are not offered here; a block left with none is not given.
+    if let Some(items) = o
+        .get_mut("cues")
+        .and_then(|c| c.get_mut("items"))
+        .and_then(Value::as_array_mut)
+    {
+        items.retain(|item| {
+            !matches!(
+                item["cue"].as_str(),
+                Some("loop_hint/detect_defects" | "loop_hint/get_skill:check-health")
+            )
+        });
+        if items.is_empty() {
+            o.remove("cues");
+        }
+    }
     // The sizes of a replaced value are added by the call path's receipt (`callpath::receipt`, whose own tests hold
     // them), and this test calls the handler directly.
     if let Some(replaced) = o
@@ -109,6 +127,21 @@ fn tied_in_id_order(tool_said: Value) -> Value {
             {
                 near.sort_by_key(|n| n["node_id"].as_str().map(String::from));
             }
+            // The hint to read the nearest record reads the first of them in that order.
+            let first = reply
+                .pointer("/search_first/near_matches/0/node_id")
+                .cloned();
+            if let (Some(first), Some(items)) = (
+                first,
+                reply.pointer_mut("/cues/items").and_then(Value::as_array_mut),
+            ) {
+                for item in items
+                    .iter_mut()
+                    .filter(|i| i["cue"] == "near_matches/get_node")
+                {
+                    item["args"]["id"] = first.clone();
+                }
+            }
             reply
         }
     }
@@ -154,11 +187,13 @@ fn the_three_tools_answer_as_reflow2_does() {
                 refusals += 1;
                 continue;
             }
-            let mut ours = masked(
+            let mut ours = masked(with_the_hints(
+                tool,
+                &c["args"],
                 called
                     .answer
                     .unwrap_or_else(|w| panic!("{at} refused: {w}")),
-            );
+            ));
             // An import leaves the text index to be built by the first answer that needs it, and that answer says
             // so here (interface 10, section 8, decided 2026-12-07). reflow2 builds its index at open and says
             // nothing.

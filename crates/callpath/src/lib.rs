@@ -6,6 +6,7 @@ pub mod session;
 
 mod clean;
 pub mod listing;
+mod offered;
 mod opening;
 mod receipt;
 pub mod reply;

@@ -26,7 +26,10 @@ use tools::served::{Handler, find};
 #[path = "shared/replay.rs"]
 #[allow(dead_code)]
 mod replay;
-use replay::{call, captured, design_named, difference, imported, masked, said_as_here};
+use replay::{
+    call, captured, design_named, difference, hints_as_given_here, imported, masked, said_as_here,
+    with_the_hints,
+};
 
 const CAPTURED: &str = include_str!("captured/doubt_and_repair.json");
 const REPAIRS: &str = "repair_report";
@@ -51,16 +54,15 @@ fn both_reports_answer_as_reflow2_does() {
                 refusals += 1;
                 continue;
             }
-            let ours = masked(
+            let ours = masked(with_the_hints(
+                tool,
+                &c["args"],
                 called
                     .answer
                     .unwrap_or_else(|w| panic!("{at} refused: {w}")),
-            );
+            ));
             let mut theirs = masked(c["reply"].clone());
-            // reflow2's hints on what to call next come later here, with `callpath`'s.
-            if let Some(o) = theirs.as_object_mut() {
-                o.remove("cues");
-            }
+            hints_as_given_here(&mut theirs);
             assert!(ours == theirs, "{at}: {:?}", difference(&ours, &theirs, ""));
             if tool == REPAIRS {
                 repairs += 1;

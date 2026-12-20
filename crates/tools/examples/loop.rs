@@ -1,6 +1,7 @@
 //! Import a reflow2 export into a design held in memory and print, as JSON, what flo2-core's `loop_status` answers
-//! for the whole design and for each contributor, given all the time and room it asks for. `tools/compare-loop.py`
-//! sets them beside reflow2 0.105.0's answers on the same file.
+//! for the whole design and for each contributor, given all the time and room it asks for, each with the hints stage
+//! 9 of the call path puts on it (`tools::hints`), and the size of each skill's text, which a hint to a skill says.
+//! `tools/compare-loop.py` sets them beside reflow2 0.105.0's answers on the same file.
 //!
 //! `cargo run --release -p tools --example loop -- <export.json>`
 
@@ -75,7 +76,12 @@ fn main() {
             session: Session::default(),
         };
         match reads("loop_status")(&given, &view) {
-            Answer::Reply(Reply::Data(map)) => Value::Object(map),
+            Answer::Reply(Reply::Data(mut map)) => {
+                // Stage 9, as the call path runs it.
+                let offers = tools::hints::offers(&map, "loop_status");
+                tools::hints::put_block(&mut map, &offers, ROOM as usize);
+                Value::Object(map)
+            }
             other => json!({ "refused": format!("{other:?}") }),
         }
     };
@@ -99,6 +105,11 @@ fn main() {
             "time_ms": TIME_MS,
             "room": ROOM,
             "steps_of_reasoning": steps,
+            "skill_sizes": skills::NAMES
+                .iter()
+                .filter_map(|name| skills::find(name))
+                .map(|skill| (skill.name.to_string(), json!(skill.body.chars().count())))
+                .collect::<Map<String, Value>>(),
         })
     );
 }

@@ -84,8 +84,8 @@ pub(crate) struct Named<'a> {
 }
 
 impl Named<'_> {
-    /// Put the fields in `reply`.
-    pub(crate) fn put(self, reply: &mut Map<String, Value>) {
+    /// Put the fields in `reply`, the hint worded by what is held back on this call (detailed design 11, choice L3).
+    pub(crate) fn put(self, reply: &mut Map<String, Value>, held_back: &crate::hints::HeldBack) {
         if !self.unset.is_empty() {
             reply.insert("unset".into(), json!(self.unset));
         }
@@ -104,8 +104,9 @@ impl Named<'_> {
         }
         // A hint that names a kept tool not served yet is left out whole until it is (interface 10, rule 7); a
         // unit with no hint gives an empty one.
-        if !self.loop_hint.is_empty() && crate::writers::names_only_served(self.loop_hint) {
-            reply.insert("loop_hint".into(), Value::String(self.loop_hint.into()));
+        let loop_hint = crate::hints::worded(self.loop_hint, held_back);
+        if !loop_hint.is_empty() && crate::writers::names_only_served(&loop_hint) {
+            reply.insert("loop_hint".into(), Value::String(loop_hint.into_owned()));
         }
         if let Some(found) = self.search_first.filter(|f| f.speaks()) {
             reply.insert("search_first".into(), json!(found));

@@ -955,6 +955,25 @@ its sentence from it: a write's `loop_hint` keeps or drops its end-of-batch clau
 named earlier in the batch. Here `callpath` hands what is held back on this call in the caller's facts, and the
 handler words the sentence as reflow2 does (choice L3).
 
+**Built in build 6, step 4** (`crates/tools/src/hints.rs`). The hints are read off the reply the handler built, as
+reflow2's `cues.rs` reads them: one walk of the reply's hint fields (`loop_hint`, `hint`, `next`, `nudge`,
+`next_step`, `carry_it`; `properties` and `describe_schema`'s own `hint` passed over), each tool or skill its words
+name taken as reflow2 takes it, with the two hints reflow2 reads off a reply's records (a withheld lesson's id and
+the nearest record a write's search found). The walk reads each reply once and reads nothing of the design.
+
+**Decided while building it, on 2026-12-19** (under the owner's standing word of 2026-12-14 on the gaps found in
+building). Planned on 2026-12-02: each handler hands its hints back as data beside its reply, from one entry of
+`hints.rs` that also holds the sentence. Built: the walk of the finished reply above, so no handler hands back
+hints and no entry of `hints.rs` holds a sentence. Why: no handler changes; a hint cannot disagree with its
+sentence, since it is read off the sentence the client receives; and reflow2 finds its hints the same way.
+
+The ranks are reflow2's measured rows for the
+kept tools and skills; a row whose call is not kept is left out, since no reply here names it. Four of reflow2's six
+end-of-batch hints are kept, `detect_defects` and the check-health skill not being kept. A hint to a skill says the
+size of the skill's text here, which is not reflow2's text (interface 16), so the size differs from reflow2's: a
+named difference of the text, not of the hint. Every reply reflow2 gave in the captures is held to this
+(`crates/tools/tests/reflow2_hints.rs`, and each tool's own comparison).
+
 reflow2 also gives a read a `loop_hint` (`get_node`, `scan_nodes`, `search_design` and three more). Read from the
 source, that hint now says only one thing: that an export file beside the store has moved. No such file is
 kept (decided 2026-12-03, and choice X3), so a read carries no `loop_hint`. reflow2 then needs no per-session
