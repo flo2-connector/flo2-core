@@ -29,6 +29,13 @@
 //! 11): what is accepted and scheduled for nothing. One of the five designs holds an open increment, so flo2-core's
 //! eight replies on it hold the field. Each reply is passed through `without_added`, which takes off the fields
 //! `shared/added.json` lists for the tool and nothing else, before it is set beside reflow2's.
+//!
+//! Each reply here is given the hints stage 9 of the call path gives it (`shared/replay.rs`, `with_the_hints`), and
+//! its block of hints is compared with the rest. reflow2's block is made from its reply's hint fields, and two of
+//! them are fields flo2-core says otherwise: `nudge`, a block it does not carry, and `next`, whose pointers to tools
+//! not kept are reworded or left out. Every `loop_status` reply captured holds `nudge`, so the block compared is the
+//! one reflow2's ranking makes from its reply as flo2-core gives it, and `reflow2_hints.rs` holds that ranking to
+//! every block reflow2 gave. `open_questions`' block is compared as reflow2 gave it.
 
 use std::collections::BTreeSet;
 use std::time::Duration;
@@ -50,7 +57,12 @@ use said_otherwise::said_otherwise;
 #[path = "shared/added.rs"]
 #[allow(dead_code)]
 mod added;
+
+#[path = "shared/replay.rs"]
+#[allow(dead_code)]
+mod replay;
 use added::{added_fields, without_added};
+use replay::{hints_as_given_here, with_the_hints};
 
 const CAPTURED: &str = include_str!("captured/loop_status.json");
 
@@ -91,8 +103,6 @@ const NOT_CARRIED: &[&str] = &[
     "unexported_unavailable",
     "export_standing",
     "ahead_of_export",
-    // The hints beside a reply come with build 6.
-    "cues",
 ];
 
 fn imported(stamp: &Value, export: &Value) -> Assembled {
@@ -185,6 +195,9 @@ fn as_flo2_core_says(mut theirs: Value, reasoning: Option<Value>) -> Value {
     for k in NOT_CARRIED {
         o.remove(*k);
     }
+    // The block of hints is made from the reply's hint fields, so it is set beside ours once they are said as
+    // flo2-core says them (the comparison below).
+    o.remove("cues");
     o.insert(
         "served_by".into(),
         json!({"flo2_core_version": env!("CARGO_PKG_VERSION"), "stale": false}),
@@ -347,6 +360,9 @@ fn loop_status_and_open_questions_answer_as_reflow2_does() {
     let mut compared = 0;
     let mut held = 0;
     let mut refusals = 0;
+    // How many of `loop_status`' replies carried a block of hints, made by reflow2's ranking from its reply as
+    // flo2-core gives it.
+    let mut blocks = 0;
     // How many of flo2-core's replies held a field flo2-core adds, by the design they were on.
     let mut with_an_added_field = Vec::new();
     for d in captured["designs"].as_array().unwrap() {
@@ -370,7 +386,7 @@ fn loop_status_and_open_questions_answer_as_reflow2_does() {
             {
                 with_an_added_field.push(name.to_string());
             }
-            let ours = without_added(tool, ours);
+            let ours = without_added(tool, with_the_hints(tool, &c["args"], ours));
             let theirs = if name == "reasoning" {
                 without_the_reasoning_gap(c["reply"].clone())
             } else {
@@ -378,7 +394,12 @@ fn loop_status_and_open_questions_answer_as_reflow2_does() {
             };
             match tool {
                 "loop_status" => {
+                    // Each reply captured holds `nudge`, a hint field flo2-core does not carry, so reflow2's block is
+                    // remade from its reply as flo2-core gives it.
+                    assert!(c["reply"].get("nudge").is_some(), "{at}");
                     let theirs = as_flo2_core_says(theirs, ours.get("reasoning").cloned());
+                    let theirs = with_the_hints(tool, &c["args"], theirs);
+                    blocks += usize::from(theirs.get("cues").is_some());
                     let ours = without_time(ours);
                     if c["args"].get("budget_chars").is_some() {
                         let (ours, theirs) = (shape(&ours), shape(&theirs));
@@ -391,7 +412,7 @@ fn loop_status_and_open_questions_answer_as_reflow2_does() {
                 }
                 "open_questions" => {
                     let mut theirs = theirs;
-                    theirs.as_object_mut().unwrap().remove("cues");
+                    hints_as_given_here(&mut theirs);
                     assert!(ours == theirs, "{at}: {:?}", difference(&ours, &theirs, ""));
                     compared += 1;
                 }
@@ -400,6 +421,8 @@ fn loop_status_and_open_questions_answer_as_reflow2_does() {
         }
     }
     assert_eq!((compared, held, refusals), (32, 9, 7));
+    println!("replies of `loop_status` with a block of hints: {blocks}");
+    assert!(blocks > 0, "blocks of hints compared");
     // The field is on each of the eight replies of `loop_status` on the one design with an open increment, at
     // every size and with no time, and on no reply on a design without one.
     assert_eq!(with_an_added_field, vec!["debts".to_string(); 8]);

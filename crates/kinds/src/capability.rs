@@ -64,8 +64,8 @@ pub struct Added {
 }
 
 /// The hint when the thread to a requirement is drawn in the call, by `satisfies` or by a replaced capability's
-/// SATISFIES moving over (reflow2's, with its end-of-batch hints given whole: the table that holds them back comes
-/// with `callpath`'s hints).
+/// SATISFIES moving over (reflow2's, whole; `tools` words it without its end-of-batch hint when the call path's
+/// table says the caller was offered that hint and has not acted on it, `tools::hints::worded`).
 pub const THREAD_DRAWN_HINT: &str = "loop: the thread to its requirement is drawn in this call — run detect_gaps when the capture batch lands (detect-and-ask)";
 
 /// The hint otherwise. reflow2 says "wire satisfies", which also names a tool flo2-core does not keep; here it names

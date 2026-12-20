@@ -66,6 +66,9 @@ pub struct Session {
     /// The open increment the session said it is working on, for this design, if it said one on an earlier write
     /// and holds it still (interface 9, section 2). `what_next`'s handler reads it; no handler changes it.
     pub working_on: Option<String>,
+    /// The end-of-batch hints held back on this call, as `callpath` found them in its table for this caller: a write
+    /// words its `loop_hint` by it (detailed design 11, choice L3). None held back, unless `callpath` says.
+    pub held_back: crate::hints::HeldBack,
     /// The running program's version.
     pub program_version: &'static str,
     /// Whether the running program's file was replaced since it started; `None` when `host` could not look.
@@ -85,6 +88,7 @@ impl Default for Session {
             read_only: false,
             seat: None,
             working_on: None,
+            held_back: crate::hints::HeldBack::default(),
             program_version: env!("CARGO_PKG_VERSION"),
             program_stale: Some(false),
             working_folder: None,

@@ -64,9 +64,11 @@ pub(crate) fn link_artifact(given: &Given<'_>, batch: &mut graph::Batch) -> Answ
                     return Answer::Failure("link_artifact: its reply did not serialise".into());
                 }
             };
-            // reflow2's hint names two tools; until both are served it is left out (interface 10, rule 7).
+            // reflow2's hint names two tools; until both are served it is left out (interface 10, rule 7). Its
+            // end-of-batch clause is said by what is held back on this call (detailed design 11, choice L3).
             if crate::writers::names_only_served(LINK_LOOP_HINT) {
-                reply.insert("loop_hint".into(), Value::String(LINK_LOOP_HINT.into()));
+                let hint = crate::hints::worded(LINK_LOOP_HINT, &given.session.held_back);
+                reply.insert("loop_hint".into(), Value::String(hint.into_owned()));
             }
             Answer::data(Value::Object(reply))
         }

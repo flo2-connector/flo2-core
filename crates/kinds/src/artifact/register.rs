@@ -25,8 +25,8 @@ use crate::common::fields::{
     refuse_nulled_required, required_text, required_to_create, revise_or_create, unset_nulled,
 };
 
-/// `link_artifact`'s own hint, in reflow2's words, given whole (its end-of-batch clause is held back only by the
-/// table of hints, which comes with `callpath`'s hints).
+/// `link_artifact`'s own hint, in reflow2's words (its end-of-batch clause is held back by `tools::hints::worded`
+/// when the call path's table says the caller has it).
 pub const LINK_LOOP_HINT: &str = "loop: as-built moved — reconcile_artifacts confirms the design still describes \
      what's on disk; loop_status says what else is owed";
 

@@ -200,7 +200,7 @@ pub(crate) fn replace_text(given: &Given<'_>, batch: &mut Batch) -> Answer {
         revision: Some(revision),
         rebuilt: &[],
     }
-    .put(&mut reply);
+    .put(&mut reply, &given.session.held_back);
     Answer::data(Value::Object(reply))
 }
 

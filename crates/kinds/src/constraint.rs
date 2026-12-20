@@ -97,8 +97,8 @@ pub struct Added {
     pub rebuilt: Vec<search::Rebuilt>,
 }
 
-/// The kind's hint, in reflow2's words, given whole whether or not `constrains` drew the links, as reflow2 gives
-/// it (its end-of-batch clause is held back only by the table of hints, which comes with `callpath`'s hints).
+/// The kind's hint, in reflow2's words, whether or not `constrains` drew the links, as reflow2 gives it (its
+/// end-of-batch clause is held back by `tools::hints::worded` when the call path's table says the caller has it).
 pub const LOOP_HINT: &str =
     "loop: a Constraint binds what it CONSTRAINS — wire it, then run detect_gaps";
 

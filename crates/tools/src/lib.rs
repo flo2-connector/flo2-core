@@ -9,6 +9,7 @@ pub mod arguments;
 pub mod assemble;
 mod carriers;
 mod functions;
+pub mod hints;
 pub mod increment;
 pub mod left_unanswered;
 mod lessons;

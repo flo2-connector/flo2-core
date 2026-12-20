@@ -18,6 +18,16 @@ On a design that holds steps of reasoning, reflow2 also reads what only the eval
 step concludes is delivered when the step holds, and the three reasoning checks): an answer that differs there is
 counted as `reasoning`, apart, with the fields it differs in. Every other difference counts.
 
+The hints each reply offers are compared with the rest: the example puts on its replies the block stage 9 of the
+call path puts on them. reflow2's block is made from its reply's hint fields, and two of them are said otherwise
+here: `nudge`, a block flo2-core does not carry, and `next`, whose lines are said as flo2-core says them. Where
+reflow2's reply holds `nudge` (each of the thirty in crates/tools/tests/captured/loop_status.json does), or a line
+of `next` is said otherwise, its block cannot be flo2-core's and is left out of both, and the answer is counted
+under `hints_not_compared`; the crate's tests hold the ranking that makes the block to every block reflow2 gave
+(crates/tools/tests/reflow2_hints.rs). A hint to a skill says the size of the
+skill's text, and the texts here are not reflow2's: the example prints each skill's size, and reflow2's is said as
+flo2-core's.
+
 flo2-core adds a field of its own to `loop_status`'s reply on a design that holds an open increment (interface 10,
 section 11). The fields it adds to a tool's reply are read from the one place they are kept, the list `fields` of
 crates/tools/tests/shared/added.json, and taken off the top of each answer of flo2-core's before it is compared;
@@ -43,7 +53,7 @@ import tempfile
 NOT_CARRIED = ["behind_record", "repaired_on_open", "identity_on_open", "search_index_rebuilt_on_open", "auto_export",
                "artifacts", "nudge", "nudge_advisory", "since_export", "since_export_unavailable", "received_waiting",
                "cross_design_links", "members_unlinked", "upstream_moved", "sync", "record_moved", "unexported",
-               "unexported_unavailable", "export_standing", "ahead_of_export", "cues", "served_by", "session"]
+               "unexported_unavailable", "export_standing", "ahead_of_export", "served_by", "session"]
 
 
 def said_otherwise(*lists):
@@ -149,6 +159,21 @@ def common(v):
     return v
 
 
+def hints_comparable(t):
+    """Whether reflow2's block of hints can be flo2-core's: its reply holds no `nudge`, and every line of `next` it
+    says is said here as it is."""
+    return "nudge" not in t and common(t)["next"] == t.get("next", [])
+
+
+def sizes_as_here(v, sizes):
+    """reflow2's reply with each hint to a skill saying the size of the skill's text here."""
+    for item in v.get("cues", {}).get("items", []):
+        name = item.get("args", {}).get("name")
+        if "size_chars" in item and name in sizes:
+            item["size_chars"] = sizes[name]
+    return v
+
+
 def differing(a, b):
     return sorted(k for k in set(a) | set(b) if a.get(k) != b.get(k))
 
@@ -180,7 +205,12 @@ def main():
             continue
         for o, t in pairs:
             not_computed += len(o.get("not_computed", [])) + len(t.get("not_computed", []))
-            a, b = common(without_added(o, added)), common(t)
+            theirs = sizes_as_here(json.loads(json.dumps(t)), ours["skill_sizes"])
+            a, b = common(without_added(o, added)), common(theirs)
+            if not hints_comparable(t):
+                a.pop("cues", None)
+                b.pop("cues", None)
+                counts["hints_not_compared"] += 1
             if a == b:
                 counts["match"] += 1
                 continue

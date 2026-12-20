@@ -6,7 +6,7 @@ is not agreed yet.** It is one of the three outward interface documents that sec
 arguments, the shape of a reply and of a refusal, and what the tool list says about each tool.
 
 **Built:** `tools`, `callpath` and `host` hold code, since build 1 of 8. More of this document comes in builds 6, 7
-and 8 of 8: the lessons, the hints and the whole tool list (build 6); the two claim tools (build 7); the hub's two
+and 8 of 8: the lessons and the whole tool list (build 6); the two claim tools (build 7); the hub's two
 remaining tools (build 8).
 
 It is built on the requirement that each kept tool keeps its name, arguments and behaviour as in reflow2 0.105.0,
