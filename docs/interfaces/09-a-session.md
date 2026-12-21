@@ -5,8 +5,8 @@ is not agreed yet.** It is one of the interface documents that section 4 of the 
 for. It says what `host` tells `callpath` about the caller and the connection, once per connection and once per
 call.
 
-**Built:** `callpath` holds code, since build 1 of 8. More of this document comes in builds 6 and 7 of 8: the hints
-(build 6); a session whose caller the gateway names (build 7).
+**Built:** `callpath` holds code, since build 1 of 8. More of this document comes in build 7 of 8: a session whose
+caller the gateway names. The hints came with build 6, step 4.
 
 It is built on [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for
 this document, and on interfaces [4 (a kind's rules)](04-a-kinds-rules.md), [7 (a tool)](07-a-tool.md),

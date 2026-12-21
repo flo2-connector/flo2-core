@@ -6,10 +6,11 @@ one of the four interface documents added to section 4 of the [module list](../m
 that sixteen allowed uses between modules had no document. It says what `skills` offers `tools`, the one module
 that may use it.
 
-**Built:** `skills` holds code, since build 4 of 8. More of this document comes in build 6 of 8: build-gate's
-script, and with it build-gate served (step 9). Since step 2 `skills` holds the sixteen texts, the opening
-instructions, the pointer and the build's check of them, and since step 3 `get_skill` and `get_instructions` serve
-fifteen of the sixteen skills, which the text a new connection is given lists.
+**Built:** `skills` holds code, since build 4 of 8.
+
+Since step 2 of build 6 `skills` holds the sixteen texts, the opening instructions, the pointer and the build's
+check of them; since step 3 `get_skill` and `get_instructions` serve them, which the text a new connection is given
+lists; and since step 9 build-gate is served too, with its script.
 
 It is built on interfaces [7 (a tool)](07-a-tool.md), [9 (a session)](09-a-session.md) and
 [10 (the tools as a client sees them)](10-the-tools-as-a-client-sees-them.md), on the `skills` and `tools`
@@ -183,7 +184,9 @@ Decided on 2026-12-18, on the owner's word for build 6 of 8:
 - **The build-gate skill is kept**, a sixteenth skill, with a small script that calls flo2-core directly. Its text and
   script come in step 9 of build 6; its changes were written first as a proposal, like where-does-it-go's (rule 7).
   The owner read and agreed it the same day, and agreed that it is also answered as `ci-gate` ("Yes, both
-  names").
+  names"). Both were built in step 9 (2026-12-20): the script is `build_gate.py`, beside the text
+  ([detailed design 10](../detailed-design/10-skills.md), section 8), and two lines of the text were settled with
+  it, shown in section 6 of [the skill text changes](../skill-text-changes.md).
 - **The tool list holds every tool that is built, and no other.** Build 6 lists 70: the 66 served before it, and
   `get_skill`, `get_instructions`, `find_tools` and `mint_seat`, each checked against reflow2 0.105.0's published
   arguments. `claim_region` and `release_claim` are listed in build 7, and `external_dependency` and

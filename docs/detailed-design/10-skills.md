@@ -5,10 +5,12 @@ changes", to every recommendation of section 4 and the changes of section 9). It
 ([the order](README.md)). It says how `skills` keeps [interface 16 (the skill texts)](../interfaces/16-the-skill-texts.md).
 It uses no other module.
 
-**Built:** `skills` holds code, since build 4 of 8. More of this document comes in build 6 of 8: build-gate's
-script, and with it build-gate served (step 9). Since step 2 `skills` holds the sixteen texts, the opening
-instructions, the pointer and the build's check of them, and since step 3 `tools` serves them with `get_skill` and
-`get_instructions`, with the line on each served skill in the text a new connection is given.
+**Built:** `skills` holds code, since build 4 of 8.
+
+Since step 2 of build 6 `skills` holds the sixteen texts, the opening instructions, the pointer and the build's
+check of them; since step 3 `tools` serves them with `get_skill` and `get_instructions`, with the line on each
+served skill in the text a new connection is given; and since step 9 build-gate is served too, with its script
+beside its text.
 
 It is built on interface 16; on the `skills` entry of the [module list](../modules.md); on the decisions that keep
 fourteen skills (the owner's thirteen of 2026-12-02 and the hub skill, with the three proof and argument skills
@@ -32,7 +34,7 @@ One crate, `skills`, and the texts beside it in the repository:
 | Part | Holds | Drawn from |
 |---|---|---|
 | `texts/skills/<name>/SKILL.md` (16) | adopt, brainstorm, capture-intent, capture-session, detect-and-ask, genesis, hub, jot, link-artifacts, optimize, plan-increments, revise-design, root-cause, where-am-i; and, from 2026-12-18, where-does-it-go and build-gate | reflow2 0.105.0's kit, edited (choice S1); where-does-it-go from reflow2's onboarding and build-gate from its ci-gate, each a proposal the owner read and agreed on 2026-12-18 (S5, S6) |
-| build-gate's script, beside its text | the small script build-gate sets up: it starts flo2-core on a new store, imports the committed export and calls flo2-core's tools (S6) | written for flo2-core in step 9 of build 6, in place of reflow2's `reflow2_check.py` |
+| build-gate's script, beside its text | the small script build-gate sets up: it starts flo2-core on a new store, imports the committed export and calls flo2-core's tools (S6) | written for flo2-core in step 9 of build 6, in place of reflow2's `reflow2_check.py`: `texts/skills/build-gate/build_gate.py`, Python's standard library only, as built below |
 | `texts/AGENTS.md` | the opening instructions, about 36 KB, in sections | reflow2's `getting-started/AGENTS.md`, edited (S1) |
 | `texts/POINTER.md` | the short file a project with no instruction file is given, served as its own section | reflow2's, edited (S1) |
 | `build.rs` | embeds every text when the program is built; refuses to build if a skill folder has no text, or a text names a tool that is not listed, apart from the names `draw_edges` takes as items (S2) | reflow2's `build.rs`, with the check added |
@@ -169,8 +171,9 @@ answered on 2026-12-18 on two designs, one with no lessons and one with people a
 
 - each served skill answers as reflow2 under its name, its slash commands and its other names, in reflow2's fields
   with flo2-core's texts, its lens and its lessons, and the lessons withheld from the end of their ranking at each
-  size asked; a name refused by reflow2, a skill flo2-core does not keep, and build-gate under both its names until
-  step 9 are refused in reflow2's words listing the fifteen served, before the design is read;
+  size asked; a name refused by reflow2 and a skill flo2-core does not keep are refused in reflow2's words listing
+  the skills served, before the design is read (build-gate, under both its names, was refused so until step 9,
+  and is served since, as its other name `ci-gate` is);
 - each served skill reads its hosted line hosted and its local line otherwise;
 - `get_instructions` answers each captured call as reflow2 did: the whole text, each section, the pointer, a section
   that is not there, and the whole text held to five sizes, reading nothing of the design, with the differences of
@@ -223,3 +226,29 @@ On 2026-12-18 the owner read the texts of where-does-it-go and build-gate as
 [the skill text changes](../skill-text-changes.md), section 6, proposed them, and agreed both: where-does-it-go
 "Serve as written", served from step 3 of build 6; build-gate "Yes, both names", served also as `ci-gate`, its text
 and script built in step 9 (S5, S6).
+
+**build-gate's script, as built** (step 9 of build 6, 2026-12-20). `build_gate.py` runs on the commit being checked,
+with `python3` and the standard library alone, and finds the program as `$FLO2_CORE_BIN` or `flo2-core` on the
+PATH. It never writes into the repository: it makes a store of its own in a folder it removes, and calls flo2-core
+one call at a time from the shell (`--graph-path` and `--call`), each call's arguments sent on its input. It holds
+the gate reflow2's checker holds, in reflow2's order and with its exit codes (0 passed, 1 failed, 2 could not
+check):
+
+- LINEAGE and IDENTITY, read from git as reflow2's checker reads them: the committed export continues the one
+  before it, and is the design the repository already holds;
+- INTEGRITY, from what `import_graph` says of the file's own seal, and ROUND TRIP, by exporting what was imported
+  and comparing the two, record by record;
+- DRIFT: each Artifact the design registers is measured from the working tree (sha256 of its bytes, written
+  `sha256:<hex>`) and handed to `reconcile_artifacts` as what was observed, as a look. flo2-core measures no file
+  itself, and refuses `reconcile_artifacts` with nothing observed (interface 10, section 8), so the script
+  measures; a file missing or changed fails the gate as in reflow2;
+- GAP: `detect_gaps`, failing on an open gap anchored to a record whose severity is at or above `--gap-threshold`,
+  and GAPS when the list comes back shorter than the count of open gaps;
+- UNANSWERED: what `loop_status` says stands unanswered behind a source is printed, and fails nothing.
+
+Two lines of the agreed text were settled with the script: the install line, left to this step, and item 3,
+whose first words asked flo2-core to measure the files. Both are shown in section 6 of the skill text changes. The
+script is held by `crates/host/tests/the_build_gate.rs`, which runs it on the built program in a repository made
+for the test: it passes a coherent commit and writes nothing; it fails a gap over the threshold, a changed file, a
+broken seal, a second export that does not continue the first, and an export of another design; and it cannot
+check, with 2, when the export or the program is missing.

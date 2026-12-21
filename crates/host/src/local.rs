@@ -464,40 +464,105 @@ pub async fn through_the_holder(
     read_only: bool,
     make_at_start: bool,
 ) -> Result<(), String> {
-    use tokio::io::AsyncWriteExt as _;
     let hello =
         crate::holder::Hello::new(crate::holder::Way::Session, place, read_only, make_at_start);
-    let crate::holder::Joined {
-        mut from,
-        mut to,
-        meeting,
-    } = crate::holder::join(place, &hello).await?;
+    session_through_the_holder(hello, tokio::io::stdin(), Already::default()).await
+}
+
+/// [`through_the_holder`], for a program that says `hello`, whose input is `input`, and which may already have
+/// spoken with its client (`already`).
+pub async fn session_through_the_holder<I>(
+    hello: crate::holder::Hello,
+    input: I,
+    already: Already,
+) -> Result<(), String>
+where
+    I: tokio::io::AsyncRead + Send + Unpin + 'static,
+{
+    let place = hello.place.clone();
+    let crate::holder::Joined { from, to, meeting } = crate::holder::join(&place, &hello).await?;
+    if pass(input, from, to, already).await? {
+        return Ok(());
+    }
+    Err(format!(
+        "the holder of the design at {} ended this session before its input did; its log is {}",
+        place.display(),
+        meeting.log.display()
+    ))
+}
+
+/// What a program already said with its client before it handed the session on (`roots.rs`): the client's messages,
+/// one a line, to be sent on first, in the order they came; and the id of the `initialize` the program answered
+/// itself, whose second answer is not passed on.
+#[derive(Debug, Default)]
+pub struct Already {
+    /// The client's messages, as they came.
+    pub lines: Vec<String>,
+    /// The id of the `initialize` already answered.
+    pub answered: Option<Value>,
+}
+
+/// Pass a session's messages: `already`'s lines first, then the input to `to` until it ends or a stop signal comes,
+/// and what `from` sends to the program's output until `from` ends. Whether the input ended first.
+pub async fn pass<I, R, W>(input: I, from: R, mut to: W, already: Already) -> Result<bool, String>
+where
+    I: tokio::io::AsyncRead + Send + Unpin + 'static,
+    R: tokio::io::AsyncRead + Unpin,
+    W: tokio::io::AsyncWrite + Send + Unpin + 'static,
+{
+    use tokio::io::{AsyncBufReadExt as _, AsyncWriteExt as _};
+    let mut stdout = tokio::io::stdout();
+    let mut from = tokio::io::BufReader::new(from);
+    for line in &already.lines {
+        let line = format!("{}\n", line.trim_end());
+        to.write_all(line.as_bytes())
+            .await
+            .map_err(|e| format!("the session could not be handed on: {e}"))?;
+    }
+    if let Some(id) = &already.answered {
+        // The client has its answer to `initialize`: the second, to the same message sent on, is not passed.
+        loop {
+            let mut line = String::new();
+            let read = from
+                .read_line(&mut line)
+                .await
+                .map_err(|e| format!("the session could not be handed on: {e}"))?;
+            if read == 0 {
+                break;
+            }
+            let answered = serde_json::from_str::<Value>(&line).is_ok_and(|m| {
+                m.get("id") == Some(id) && (m.get("result").is_some() || m.get("error").is_some())
+            });
+            if answered {
+                break;
+            }
+            stdout
+                .write_all(line.as_bytes())
+                .await
+                .map_err(|e| format!("what the session said could not be passed on: {e}"))?;
+        }
+    }
     let input_ended = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let ended = Arc::clone(&input_ended);
-    let input = tokio::spawn(async move {
-        let mut stdin = tokio::io::stdin();
+    let mut input = input;
+    let passing = tokio::spawn(async move {
         tokio::select! {
-            _ = tokio::io::copy(&mut stdin, &mut to) => {}
+            _ = tokio::io::copy(&mut input, &mut to) => {}
             () = crate::stopping::signal() => {}
         }
         ended.store(true, std::sync::atomic::Ordering::SeqCst);
         // The session ends: the holder lets its calls finish and replies to them first.
         let _ = to.shutdown().await;
     });
-    let mut stdout = tokio::io::stdout();
     let passed = tokio::io::copy(&mut from, &mut stdout).await;
     let _ = stdout.flush().await;
     if input_ended.load(std::sync::atomic::Ordering::SeqCst) {
         return passed
-            .map(|_| ())
+            .map(|_| true)
             .map_err(|e| format!("what the holder said could not be passed on: {e}"));
     }
-    input.abort();
-    Err(format!(
-        "the holder of the design at {} ended this session before its input did; its log is {}",
-        place.display(),
-        meeting.log.display()
-    ))
+    passing.abort();
+    Ok(false)
 }
 
 #[cfg(all(test, feature = "rocksdb"))]

@@ -8,7 +8,11 @@
 //! sum is checked, is started by the plugin's own command line, lists its tools over its input and output, makes
 //! nothing in an empty project folder on a read, refuses there the tools reflow2 0.105.0 does not answer in a folder
 //! with no design (`get_instructions`, `get_skill` and `describe_schema` among them), and makes `./.flo2/graph` at
-//! the first write.
+//! the first write. A second session, started the same way in the same folder while the first is open, reads back
+//! what the first wrote, and the first what the second wrote: two sessions on one design through the installed
+//! plugin (build 6 of 8, step 9). Started in the plugin's own folder, as the Agent Plugins specification has a client
+//! start it, the program keeps the design in the first folder the client offers, and with none offered refuses
+//! every call that needs a design and writes nothing (detailed design 13, decided while building it on 2026-12-20).
 //!
 //! Each format's own validator runs in the check on GitHub (`.github/workflows/check.yml`): Claude Code's
 //! `claude plugin validate`, and `tools/check-agent-plugin.py`, which validates the Agent Plugins files against the
@@ -121,8 +125,8 @@ mod installed {
     struct Folders(PathBuf);
 
     impl Folders {
-        fn new() -> Self {
-            let folder = std::env::temp_dir().join(format!("fpl-{}", std::process::id()));
+        fn new(test: &str) -> Self {
+            let folder = std::env::temp_dir().join(format!("fpl-{}-{test}", std::process::id()));
             let _ = std::fs::remove_dir_all(&folder);
             std::fs::create_dir_all(&folder).unwrap();
             Folders(folder)
@@ -264,6 +268,48 @@ mod installed {
             self.ask("tools/call", json!({"name": tool, "arguments": args}))
         }
 
+        /// Send one message and wait for nothing.
+        fn send(&mut self, message: &Value) {
+            writeln!(self.input, "{message}").unwrap();
+            self.input.flush().unwrap();
+        }
+
+        /// The next message the program sends.
+        fn next_message(&mut self) -> Value {
+            let mut line = String::new();
+            assert!(
+                self.output.read_line(&mut line).unwrap() > 0,
+                "the program ended before it said anything"
+            );
+            serde_json::from_str(&line).expect("one JSON message per line")
+        }
+
+        /// The session opened as a client with `capabilities` opens it.
+        fn open(&mut self, capabilities: Value) -> Value {
+            let opened = self.ask(
+                "initialize",
+                json!({
+                    "protocolVersion": "2025-06-18",
+                    "capabilities": capabilities,
+                    "clientInfo": {"name": "the-plugin-test", "version": "1"}
+                }),
+            );
+            self.send(
+                &json!({"jsonrpc": "2.0", "method": "notifications/initialized", "params": {}}),
+            );
+            opened
+        }
+
+        /// The text of a reply marked as an error, or `None`.
+        fn refused(reply: &Value) -> Option<String> {
+            (reply["result"]["isError"] == true).then(|| {
+                reply["result"]["content"][0]["text"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_string()
+            })
+        }
+
         fn stop(self) {
             let Session {
                 mut child, input, ..
@@ -274,9 +320,53 @@ mod installed {
         }
     }
 
+    /// The program started as the plugin's own command line says (`mcp.json`), found on the PATH with `bin` before the
+    /// rest, in `folder`, with the settings `env`.
+    fn start(bin: &Path, folder: &Path, run: &Path, env: &[(&str, &Path)]) -> Session {
+        let servers = read("mcp.json");
+        let server = &servers["mcpServers"][SERVER];
+        let command = server["command"].as_str().unwrap();
+        let args: Vec<&str> = server["args"]
+            .as_array()
+            .map(|a| a.iter().map(|v| v.as_str().unwrap()).collect())
+            .unwrap_or_default();
+        assert_eq!(
+            read(".claude-plugin/plugin.json")["mcpServers"][SERVER]["command"],
+            command
+        );
+        let path = std::env::join_paths(std::iter::once(bin.to_path_buf()).chain(
+            std::env::split_paths(&std::env::var_os("PATH").unwrap_or_default()),
+        ))
+        .unwrap();
+        let mut started = Command::new(command);
+        started
+            .args(&args)
+            .current_dir(folder)
+            .env("PATH", path)
+            .env("XDG_RUNTIME_DIR", run)
+            .env("FLO2_CORE_HOLDER_IDLE", "1")
+            .env_remove("PLUGIN_ROOT")
+            .env_remove("CLAUDE_PLUGIN_ROOT");
+        for (name, value) in env {
+            started.env(name, value);
+        }
+        let mut child = started
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::inherit())
+            .spawn()
+            .expect("the installed program is found on the PATH and starts");
+        Session {
+            input: child.stdin.take().unwrap(),
+            output: BufReader::new(child.stdout.take().unwrap()),
+            child,
+            next: 1,
+        }
+    }
+
     #[test]
     fn an_install_gives_a_working_server_that_makes_nothing_until_the_first_write() {
-        let folders = Folders::new();
+        let folders = Folders::new("i");
 
         // From the program the check built, into an empty folder.
         let bin = folders.empty("b");
@@ -319,57 +409,19 @@ mod installed {
         );
         assert!(!refused_into.exists(), "nothing was installed");
 
-        // Started by the plugin's own command line, found on the PATH, in an empty project folder.
-        let servers = read("mcp.json");
-        let server = &servers["mcpServers"][SERVER];
-        let command = server["command"].as_str().unwrap();
-        let args: Vec<&str> = server["args"]
-            .as_array()
-            .map(|a| a.iter().map(|v| v.as_str().unwrap()).collect())
-            .unwrap_or_default();
-        assert_eq!(
-            read(".claude-plugin/plugin.json")["mcpServers"][SERVER]["command"],
-            command
-        );
-        let path = std::env::join_paths(std::iter::once(bin.clone()).chain(std::env::split_paths(
-            &std::env::var_os("PATH").unwrap_or_default(),
-        )))
-        .unwrap();
+        // Started by the plugin's own command line, found on the PATH, in an empty project folder, as Claude Code
+        // starts it: in the folder its session works in, with the plugin's root named in its own setting. That the
+        // root is named changes nothing here: the program was not started in it (`roots.rs`).
         let project = folders.empty("p");
         let run = folders.empty("x");
-        let mut child = Command::new(command)
-            .args(&args)
-            .current_dir(&project)
-            .env("PATH", path)
-            .env("XDG_RUNTIME_DIR", &run)
-            .env("FLO2_CORE_HOLDER_IDLE", "1")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::inherit())
-            .spawn()
-            .expect("the installed program is found on the PATH and starts");
-        let mut session = Session {
-            input: child.stdin.take().unwrap(),
-            output: BufReader::new(child.stdout.take().unwrap()),
-            child,
-            next: 1,
-        };
-        let opened = session.ask(
-            "initialize",
-            json!({
-                "protocolVersion": "2025-06-18",
-                "capabilities": {},
-                "clientInfo": {"name": "the-plugin-test", "version": "1"}
-            }),
-        );
+        let plugin = folders.empty("pl");
+        let mut session = start(&bin, &project, &run, &[("CLAUDE_PLUGIN_ROOT", &plugin)]);
+        let opened = session.open(json!({}));
         assert_eq!(opened["result"]["serverInfo"]["name"], SERVER, "{opened}");
         assert_eq!(
             opened["result"]["serverInfo"]["version"],
             env!("CARGO_PKG_VERSION")
         );
-        let line = json!({"jsonrpc": "2.0", "method": "notifications/initialized", "params": {}});
-        writeln!(session.input, "{line}").unwrap();
-        session.input.flush().unwrap();
 
         let listed = session.ask("tools/list", json!({}));
         let names: Vec<&str> = listed["result"]["tools"]
@@ -449,6 +501,219 @@ mod installed {
             project.join(".flo2").join("graph").exists(),
             "the first write made ./.flo2/graph"
         );
+
+        // A second session, started the same way in the same folder while the first is open, shares the design
+        // through the holder (choice R7): it reads back what the first wrote, and the first reads what it writes.
+        let mut second = start(&bin, &project, &run, &[]);
+        second.open(json!({}));
+        let read = second.call(
+            "get_node",
+            json!({"id": "req:the-plugin-makes-its-design-at-the-first-write"}),
+        );
+        assert_eq!(
+            read["result"]["structuredContent"]["node"]["properties"]["statement"],
+            "A design is made in the project folder at the first write, and not before.",
+            "{read}"
+        );
+        let added = second.call(
+            "add_requirement",
+            json!({
+                "id": "req:a-second-session-shares-the-design",
+                "name": "A second session shares the design",
+                "statement": "A second session in the same folder reads and writes the one design."
+            }),
+        );
+        assert_eq!(
+            added["result"]["structuredContent"]["node_id"],
+            "req:a-second-session-shares-the-design",
+            "{added}"
+        );
+        let read = session.call(
+            "get_node",
+            json!({"id": "req:a-second-session-shares-the-design"}),
+        );
+        assert_eq!(
+            read["result"]["structuredContent"]["node"]["properties"]["statement"],
+            "A second session in the same folder reads and writes the one design.",
+            "{read}"
+        );
+        assert_eq!(
+            entries(&plugin),
+            0,
+            "nothing was written in the plugin's folder"
+        );
+        second.stop();
         session.stop();
+    }
+
+    /// The plugin's own files, as a client that installed it holds them.
+    fn plugin_folder(folder: &Path) {
+        for file in ["plugin.json", "mcp.json"] {
+            std::fs::copy(root().join(file), folder.join(file)).unwrap();
+        }
+    }
+
+    #[test]
+    fn started_in_its_plugin_folder_the_design_is_kept_in_the_clients_first_folder() {
+        let folders = Folders::new("r");
+        let bin = folders.empty("b");
+        let installed = install(Path::new(env!("CARGO_BIN_EXE_flo2-core")), &bin);
+        assert!(installed.status.success(), "{}", said(&installed));
+        let plugin = folders.empty("pl");
+        plugin_folder(&plugin);
+        let project = folders.empty("p");
+        let run = folders.empty("x");
+        let address = format!(
+            "file://{}",
+            std::fs::canonicalize(&project).unwrap().display()
+        );
+
+        // Started in the plugin's root, as the Agent Plugins specification has a client start it, by a client that
+        // offers its folders: the program asks for them once the session is open, and keeps the design in the first.
+        let mut session = start(&bin, &plugin, &run, &[("PLUGIN_ROOT", &plugin)]);
+        let opened = session.ask(
+            "initialize",
+            json!({
+                "protocolVersion": "2025-06-18",
+                "capabilities": {"roots": {"listChanged": true}},
+                "clientInfo": {"name": "the-plugin-test", "version": "1"}
+            }),
+        );
+        assert_eq!(opened["result"]["serverInfo"]["name"], SERVER, "{opened}");
+        session.send(&json!({"jsonrpc": "2.0", "method": "notifications/initialized"}));
+        // Asked while the ask waits: answered once the design's place is known.
+        let listing = json!({"jsonrpc": "2.0", "id": 900, "method": "tools/list", "params": {}});
+        session.send(&listing);
+        let asked = session.next_message();
+        assert_eq!(asked["method"], "roots/list", "{asked}");
+        session.send(&json!({
+            "jsonrpc": "2.0",
+            "id": asked["id"],
+            "result": {"roots": [{"uri": address, "name": "the project"}, {"uri": "file:///"}]}
+        }));
+        let listed = session.next_message();
+        assert_eq!(listed["id"], 900, "{listed}");
+        assert!(
+            listed["result"]["tools"]
+                .as_array()
+                .is_some_and(|t| !t.is_empty()),
+            "{listed}"
+        );
+        let added = session.call(
+            "add_requirement",
+            json!({
+                "id": "req:the-design-is-kept-in-the-clients-folder",
+                "name": "The design is kept in the client's folder",
+                "statement": "Started in its plugin's folder, the design is kept in the client's first folder."
+            }),
+        );
+        assert_eq!(
+            added["result"]["structuredContent"]["node_id"],
+            "req:the-design-is-kept-in-the-clients-folder",
+            "{added}"
+        );
+        assert!(
+            project.join(".flo2").join("graph").exists(),
+            "the design is in the project folder"
+        );
+        assert_eq!(
+            entries(&plugin),
+            2,
+            "the plugin's folder holds its two files and nothing else"
+        );
+
+        // A second session started the same way shares the design through the holder of that place.
+        let mut second = start(&bin, &plugin, &run, &[("PLUGIN_ROOT", &plugin)]);
+        second.ask(
+            "initialize",
+            json!({
+                "protocolVersion": "2025-06-18",
+                "capabilities": {"roots": {}},
+                "clientInfo": {"name": "the-plugin-test", "version": "1"}
+            }),
+        );
+        second.send(&json!({"jsonrpc": "2.0", "method": "notifications/initialized"}));
+        let asked = second.next_message();
+        assert_eq!(asked["method"], "roots/list", "{asked}");
+        second.send(
+            &json!({"jsonrpc": "2.0", "id": asked["id"], "result": {"roots": [{"uri": address}]}}),
+        );
+        let read = second.call(
+            "get_node",
+            json!({"id": "req:the-design-is-kept-in-the-clients-folder"}),
+        );
+        assert_eq!(
+            read["result"]["structuredContent"]["node"]["properties"]["statement"],
+            "Started in its plugin's folder, the design is kept in the client's first folder.",
+            "{read}"
+        );
+        second.stop();
+        session.stop();
+
+        // A client that offers no folder: the session opens and lists its tools, and every call that needs a design
+        // is refused, saying why; nothing is written anywhere.
+        let elsewhere = folders.empty("q");
+        let mut session = start(&bin, &plugin, &run, &[("PLUGIN_ROOT", &plugin)]);
+        let opened = session.open(json!({}));
+        assert_eq!(opened["result"]["serverInfo"]["name"], SERVER, "{opened}");
+        let listed = session.ask("tools/list", json!({}));
+        assert!(
+            listed["result"]["tools"]
+                .as_array()
+                .is_some_and(|t| !t.is_empty()),
+            "{listed}"
+        );
+        for (tool, args) in [
+            (
+                "get_node",
+                json!({"id": "req:the-design-is-kept-in-the-clients-folder"}),
+            ),
+            (
+                "add_requirement",
+                json!({"id": "req:x", "name": "X", "statement": "Never written."}),
+            ),
+        ] {
+            let reply = session.call(tool, args);
+            let refused =
+                Session::refused(&reply).unwrap_or_else(|| panic!("{tool} is refused: {reply}"));
+            assert!(
+                refused.starts_with("flo2-core was started in its plugin's own folder, ")
+                    && refused
+                        .contains("this client offers none: its `initialize` names no `roots`")
+                    && refused.contains("Nothing was read and nothing was written."),
+                "{tool}: {refused}"
+            );
+        }
+        session.stop();
+        assert_eq!(
+            entries(&plugin),
+            2,
+            "nothing was written in the plugin's folder"
+        );
+        assert_eq!(entries(&elsewhere), 0);
+
+        // A call from the shell there has no client to ask, and is refused.
+        let path = std::env::join_paths([bin.clone()]).unwrap();
+        let shell = Command::new("flo2-core")
+            .args(["--call", "add_requirement", "--args"])
+            .arg(r#"{"id": "req:y", "name": "Y", "statement": "Never written."}"#)
+            .current_dir(&plugin)
+            .env("PATH", path)
+            .env("XDG_RUNTIME_DIR", &run)
+            .env("PLUGIN_ROOT", &plugin)
+            .output()
+            .expect("the installed program starts");
+        assert_eq!(shell.status.code(), Some(1), "{}", said(&shell));
+        assert!(
+            said(&shell)
+                .contains("A call from the shell has no client to ask for the project's folder"),
+            "{}",
+            said(&shell)
+        );
+        assert_eq!(
+            entries(&plugin),
+            2,
+            "nothing was written in the plugin's folder"
+        );
     }
 }

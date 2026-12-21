@@ -24,8 +24,8 @@ single-writer, and a hosted one is on its host — then:
 2. starts flo2-core on a new, empty store in a temporary folder and `import_graph`s the export,
    which checks the file's content hash against its own; then `export_graph`s it again and
    compares the two;
-3. runs `reconcile_artifacts` with nothing, with the repository as the root, as a look
-   (`record_events` left out), which rehashes every registered Artifact from the working tree;
+3. rehashes every registered Artifact from the working tree, and runs `reconcile_artifacts`
+   with what it measured, as a look (`record_events` left out);
 4. runs `detect_gaps`, and `loop_status` for what stands unanswered.
 
 Exit 1 (build fails) on **any of seven**, each printed with its name first. The first four
@@ -84,7 +84,9 @@ not run (no export, no flo2-core program) — also loud, never a silent pass.
      steps:
        - uses: actions/checkout@v4
        - name: Install flo2-core
-         run: <the install line, written in step 9 with the script>
+         run: |
+           curl -fsSL https://raw.githubusercontent.com/flo2-connector/flo2-core/main/tools/install.sh | sh
+           curl -fsSLO https://raw.githubusercontent.com/flo2-connector/flo2-core/main/crates/skills/texts/skills/build-gate/build_gate.py
        - name: Design coherence gate
          run: python3 build_gate.py --export design.json
    ```

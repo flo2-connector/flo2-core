@@ -706,12 +706,12 @@ are written as decided; a change a question covers says so.
 + How imports resolve, how tests run, what a commit must carry —
 +   the per-repo procedural know-how reflow2 cannot hold because it does no file I/O — goes in as
 +   `create_node` with type `DesignRule` and props `category` `convention` and `steps` naming the served skills it bears
-+   on (adopt, link-artifacts, root-cause); `get_skill` then hands the convention over
++   on (adopt, link-artifacts, root-cause, build-gate); `get_skill` then hands the convention over
 +   beside the skill, at the moment it matters, and a convention with no steps comes back as
 +   `convention_delivered_nowhere`.
 ```
 
-> add_design_rule checks each name in `steps` against the served skills and tools and refuses an unknown one (DesignRuleReq.steps, crates/reflow2-mcp/src/service.rs:2396); create_node stores the list unchecked. ci-gate is not one of the 14 kept skills, so it leaves the example list (a skill pointer: not decided by S1, the owner's call).
+> add_design_rule checks each name in `steps` against the served skills and tools and refuses an unknown one (DesignRuleReq.steps, crates/reflow2-mcp/src/service.rs:2396); create_node stores the list unchecked. ci-gate is not one of the 14 kept skills, so it leaves the example list (a skill pointer: not decided by S1, the owner's call). Kept on 2026-12-18 as build-gate, and served since step 9 of build 6 (2026-12-20): the pointer is back under that name, as section 6 says.
 
 **Line 51** · `documents` · draw_edges item
 
@@ -1623,10 +1623,10 @@ are written as decided; a change a question covers says so.
 
 ```diff
 - For each convention it names: at which served step does it matter — adopt, link-artifacts, root-cause, ci-gate, a tool? `add_design_rule` again with the same id and `steps`; the skill then carries it.
-+ For each convention it names: at which served step does it matter — adopt, link-artifacts, root-cause, a tool? `create_node` with type `DesignRule`, the same id and `steps`; the skill then carries it.
++ For each convention it names: at which served step does it matter — adopt, link-artifacts, root-cause, build-gate, a tool? `create_node` with type `DesignRule`, the same id and `steps`; the skill then carries it.
 ```
 
-> add_design_rule checked each name in `steps` against the served skills and tools (DesignRuleReq.steps, crates/reflow2-mcp/src/service.rs:2396); create_node stores the list unchecked. ci-gate is not one of the 14 kept skills, so it leaves the example list (skill pointer, the owner's call).
+> add_design_rule checked each name in `steps` against the served skills and tools (DesignRuleReq.steps, crates/reflow2-mcp/src/service.rs:2396); create_node stores the list unchecked. ci-gate is not one of the 14 kept skills, so it leaves the example list (skill pointer, the owner's call). Kept on 2026-12-18 as build-gate, and served since step 9 of build 6 (2026-12-20): the pointer is back under that name, as section 6 says.
 
 **Line 157** · `documents` · draw_edges item
 
@@ -2921,10 +2921,16 @@ proposed here, and agreed by the owner on 2026-12-18.
 + 2. starts flo2-core on a new, empty store in a temporary folder and `import_graph`s the export,
 +    which checks the file's content hash against its own; then `export_graph`s it again and
 +    compares the two;
-+ 3. runs `reconcile_artifacts` with nothing, with the repository as the root, as a look
-+    (`record_events` left out), which rehashes every registered Artifact from the working tree;
++ 3. rehashes every registered Artifact from the working tree, and runs `reconcile_artifacts`
++    with what it measured, as a look (`record_events` left out);
 + 4. runs `detect_gaps`, and `loop_status` for what stands unanswered.
 ```
+
+> Item 3 was first written as `reconcile_artifacts` "with nothing, with the repository as the root", which
+> rehashes the files itself. When the script was written in step 9 (2026-12-20), that call was found to be refused
+> in flo2-core: it measures nothing, and takes each checksum from its caller (interface 10, section 8, the row of
+> `reconcile_artifacts` called with no observation, decided 2026-12-14). So the script measures each file's sha256
+> itself and hands them over, and item 3 says so; what the gate fails on is unchanged.
 
 **Line 27** · the count · seven kept of ten
 
@@ -3052,12 +3058,14 @@ proposed here, and agreed by the owner on 2026-12-18.
 -        - name: Design coherence gate
 -          run: python3 ~/.local/share/reflow2/kit/tools/reflow2_check.py --export design.json
 +        - name: Install flo2-core
-+          run: <the install line, written in step 9 with the script>
++          run: |
++            curl -fsSL https://raw.githubusercontent.com/flo2-connector/flo2-core/main/tools/install.sh | sh
++            curl -fsSLO https://raw.githubusercontent.com/flo2-connector/flo2-core/main/crates/skills/texts/skills/build-gate/build_gate.py
 +        - name: Design coherence gate
 +          run: python3 build_gate.py --export design.json
 ```
 
-> How flo2-core is installed for a build is settled when the script is written, in step 9, from how it is released then.
+> How flo2-core is installed for a build is settled when the script is written, in step 9, from how it is released then. Written in step 9 (2026-12-20): `tools/install.sh` puts the released program on the PATH, its sum checked, as the plugin's program is installed ([detailed design 13](detailed-design/13-host.md), R9), and the script is fetched from beside this text, where it is kept. The install works once a release is tagged, which is the owner's.
 
 **Line 85** · run locally
 
@@ -3136,5 +3144,10 @@ Unchanged and reflow2's: the gate's purpose, the rule that graph text is data, L
 DRIFT, GAP, GAPS, the two warnings about running it locally, and the three ways to make a red build green honestly
 (DRIFT on an artifact through link-artifacts, GAP through detect-and-ask or `acknowledge_gaps` with a reason, and
 "Tune, don't mute"). Two changes of section 5 took `ci-gate` out of a list because it was not kept: adopt line 46
-and detect-and-ask line 156. When build-gate is served they are looked at again, and the pointer goes back as
-build-gate.
+and detect-and-ask line 156. build-gate is served since step 9 of build 6 (2026-12-20), and in both the pointer is
+back as build-gate.
+
+Two lines of this text were settled when the script was written, in step 9 of build 6 (2026-12-20): the install line
+at line 79, which was left to that step, and item 3 at line 18, whose first wording asked flo2-core to measure the
+files, which it does not do. Each is shown above with why. Both were settled after the owner read and agreed the
+text, were put to him with that step, and were agreed by him on 2026-12-20 ("Serve as written").

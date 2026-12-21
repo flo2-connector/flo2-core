@@ -5,8 +5,9 @@
 //! Drawn from reflow2 0.105.0's `detect.rs` (`detect_repo_know_how`), with its words and severities, except where
 //! they point to what flo2-core does otherwise (interface 10, rule 7 and section 8): a rule is delivered with
 //! `get_skill` and with `describe_schema` asked about one tool, not in the tool list, its `steps` are set with
-//! `create_node`, and `ci-gate` is not among the skills (the owner's word of 2026-12-12); and `documents` is run here
-//! as a `draw_edges` item. The sentence on what `reconcile_artifacts` notices was left out until that tool was served
+//! `create_node`; and `documents` is run here as a `draw_edges` item. `ci-gate` was left out of the skills named from
+//! the owner's word of 2026-12-12 until build-gate, served also as `ci-gate`, was served (build 6 step 9), and is
+//! named again. The sentence on what `reconcile_artifacts` notices was left out until that tool was served
 //! (build 5 step 10) and is reflow2's again.
 
 use super::common::{into, text};
@@ -73,7 +74,7 @@ impl Check for RepoKnowHow {
                      a rule ONLY where its `steps` name the served skill or tool it bears on; a convention with no \
                      steps is findable and reaches nobody at the moment it matters. Set `steps` on each (create_node \
                      with type `DesignRule` and the same id, which keeps what it does not name) naming the skills — \
-                     adopt, link-artifacts, root-cause — or the tools it concerns. A convention that bears on no \
+                     adopt, link-artifacts, root-cause, ci-gate — or the tools it concerns. A convention that bears on no \
                      served step at all (a shell command, a CI job) is honestly delivered nowhere: acknowledge_gaps \
                      it with that reason. First few: {}.",
                     sample.join(", ")

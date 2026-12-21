@@ -4,9 +4,9 @@
 //! Drawn from reflow2 0.105.0's `crates/reflow2-mcp/src/tools/skills_tools.rs` (`get_skill`, `get_instructions`), in
 //! its words, with what flo2-core says otherwise named in interface 10, section 8:
 //!
-//! - The skills served are the sixteen kept, less build-gate until step 9 of build 6, which builds its script and
-//!   serves it (interface 16, section 2). A name that is not one of them is refused as reflow2 refuses it, listing
-//!   those served.
+//! - The skills served are the sixteen kept, build-gate among them since step 9 of build 6, which built its script
+//!   (interface 16, section 2). A name that is not one of them is refused as reflow2 refuses it, listing those
+//!   served.
 //! - A skill reads its hosted or its local line by the way of running (reflow2's `Served::for_rule`): hosted, where
 //!   no file is opened by a path (interface 9, section 2), and on a person's own machine otherwise.
 //! - `get_skill` gives the reader's lens and the design's lessons for the skill beside its text, held to the size
@@ -24,10 +24,6 @@ use crate::answer::Answer;
 use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, keep_ranked_rows_whole};
 use crate::served::{Files, Given};
 
-/// The kept skills not served yet, each with the step that serves it: build-gate's text is held since step 2, and it
-/// is served with its script, in step 9 of build 6 (interface 16, section 2; detailed design 10, choice S6).
-const NOT_SERVED_YET: &[&str] = &["build-gate"];
-
 /// The names reflow2 0.105.0 served a kept skill under, where flo2-core serves it under another (choices S5, S6): a
 /// lesson whose `steps` name one was filed in reflow2 for that skill, and is given at it here.
 const SERVED_IN_REFLOW2_AS: &[(&str, &str)] = &[
@@ -35,17 +31,15 @@ const SERVED_IN_REFLOW2_AS: &[(&str, &str)] = &[
     ("build-gate", "ci-gate"),
 ];
 
-/// The skills served, in the order `skills` lists them.
+/// The skills served, in the order `skills` lists them: every kept skill, since step 9 of build 6 served build-gate
+/// with its script (interface 16, section 2; detailed design 10, choice S6).
 pub(crate) fn served_skills() -> impl Iterator<Item = &'static skills::Skill> {
-    skills::NAMES
-        .iter()
-        .filter(|name| !NOT_SERVED_YET.contains(name))
-        .filter_map(|name| skills::find(name))
+    skills::NAMES.iter().filter_map(|name| skills::find(name))
 }
 
 /// The skill a name, slash command or other name means, when that skill is served.
 fn served_skill(asked: &str) -> Option<&'static skills::Skill> {
-    skills::find(asked).filter(|skill| !NOT_SERVED_YET.contains(&skill.name))
+    skills::find(asked)
 }
 
 /// The step names a skill's lessons are filed under: its own, and reflow2's for it where that differs.
@@ -266,12 +260,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_skills_served_are_the_kept_less_build_gate_until_its_step() {
+    fn the_skills_served_are_the_sixteen_kept() {
         let served: Vec<&str> = served_skills().map(|s| s.name).collect();
-        assert_eq!(served.len(), 15);
-        assert!(!served.contains(&"build-gate"));
-        assert!(served.contains(&"where-does-it-go"));
-        assert!(served_skill("ci-gate").is_none() && served_skill("/build-gate").is_none());
+        assert_eq!(served, skills::NAMES);
+        for asked in ["build-gate", "/build-gate", "ci-gate", "/ci-gate"] {
+            assert_eq!(served_skill(asked).map(|s| s.name), Some("build-gate"));
+        }
         assert_eq!(
             served_skill("onboarding").map(|s| s.name),
             Some("where-does-it-go")

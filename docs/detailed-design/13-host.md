@@ -472,6 +472,43 @@ choice.
   check that asks `/readyz`. Its entry passes `--registry-root "$REFLOW2_REGISTRY_ROOT" --http 0.0.0.0:8080`. So
   flo2.io's start command works unchanged.
 
+**Decided while building it, on 2026-12-20** (build 6 of 8, step 9, under the owner's standing word of 2026-12-14
+on the gaps found in building). The specification says that a client which is given no working folder for a
+plugin's server starts it in the plugin's own folder (version 1.0.0, section 7.2.1), and names that folder to it
+as `PLUGIN_ROOT` (section 9.1). `mcp.json` gives no working folder, since a project's folder cannot be written into
+a file every project shares. So such a client would start flo2-core in the plugin's folder, and the default place
+would put one design there for every project the plugin serves. Claude Code starts the server in the folder its
+session works in, and names the plugin's folder as `CLAUDE_PLUGIN_ROOT`.
+
+- **What.** Started with no place named (no `--graph-path`) in a folder that is the plugin's own, or below it, by
+  `PLUGIN_ROOT` or `CLAUDE_PLUGIN_ROOT` and both paths made real, the program keeps no design there. It answers
+  the client's `initialize` itself, as the server would, then asks the client for its folders (`roots/list`, the
+  MCP roots) once the client has said the session is open, and keeps the design at `./.flo2/graph` in the first
+  folder named. The session then goes through the holder of that place (R7), as any other: the opening, and what
+  the client sent while it was asked, are handed on, and the holder's answer to the opening is not passed back a
+  second time. The first folder must be a `file:` address of a folder on this machine outside the plugin's.
+- **With no folder.** A client that names no `roots` in its `initialize`, answers the ask with an error or with
+  no folder, names one that does not do, or does not answer within 30 seconds (the holder's own wait), is served
+  the tools with no design: every tool is listed, and every call is refused before it runs, saying that the
+  program was started in its plugin's folder, which every project shares, so it keeps no design there; why it
+  found no folder; that nothing was read and nothing was written; and to start it in the project's folder or name
+  the place with `--graph-path`. The same is said in the program's error output. A call from the shell started
+  there (`--call`, `--import`) has no client to ask: it is refused before anything is opened, and ends with 1.
+- **Why.** The plugin's folder is shared by every project, and may be replaced on an update, so a design kept
+  there would be one design for every project, lost with the plugin. The client knows the project's folders and
+  MCP gives a way to ask for them, so no tool and no argument is added. A client that started the program in a
+  project's folder is never asked anything, so Claude Code is unaffected.
+- **What was not chosen.** Keeping the design in the plugin's data folder (`PLUGIN_DATA`): it is one folder for
+  every project, as the plugin's own is. Refusing the opening itself: the client would show the server as failed,
+  with no words of why, where a refusal of each call says it to the agent. Telling the plugin's folder by the
+  plugin's files found in the working folder: a project that holds a copy of the plugin's files, as this
+  repository does, would be read as the plugin. Following a client's later change of its folders
+  (`notifications/roots/list_changed`): the design a session holds does not move while it runs; a new session asks
+  again.
+- **What it does not reach.** MCP's version of 2026-07-28 has no opening handshake and marks roots as deprecated.
+  A client that speaks it and starts the program in the plugin's folder gets the refusal above, which says how to
+  start it.
+
 ## 4. Choices
 
 Each recommendation below was taken by the owner on 2026-12-05, and is what is decided.
@@ -504,6 +541,8 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | A session not known, or none sent | rmcp's check | 404, or 400 |
 | A store written by a later version | on open | the design is not served; both versions named (detailed design 3, choice G4) |
 | No design yet, on a person's own machine | a read on the default place before the first write, the tools that need no design included (`get_instructions`, and `get_skill` and `describe_schema`, which read only its lessons) | a reply marked as an error: no design here yet, and the first write makes one at that place. Nothing is made. reflow2 0.105.0 answers none of these tools in a folder with no design (measured 2026-12-18): its surface there lists two tools of its own, neither kept, and answers every other "tool not found"; one call at a time, it refuses a read and creates nothing |
+| Started in the plugin's own folder, and the client names no folder | no `roots` in its `initialize`, an error, no folder, one that is not a folder on this machine or is the plugin's, or no answer in 30 seconds (R9) | every tool is listed; every call is refused before it runs, saying where the program was started, why no folder was found, that nothing was read or written, and how to start it. Nothing is made |
+| A call from the shell in the plugin's own folder | `--call` or `--import` with no place named (R9) | refused before anything is opened, saying to run it in the project's folder or name the place; ends with 1 |
 | The holder cannot be reached | no answer on its socket after 30 seconds | the program ends, naming the socket and the log |
 | The holder could not start | the holder a program started ended with a failure | the program ends at once, with the last lines of the holder's log, naming the socket and the log |
 | The holder's folder is not the account's alone | it is not a folder, belongs to another account, or other accounts may open it | the program ends saying which, and that nothing was opened; nothing is made |
@@ -616,6 +655,20 @@ Not carried, each a way of running or a flag that the three ways do not need:
     from a release's files whose sum is checked; a sum that differs installs nothing; the installed program,
     started by the plugin's own command line and found on the PATH, lists its tools over its input and output
     (the same test).
+- **Started in the plugin's own folder** (built on 2026-12-20, `crates/host/tests/the_plugin.rs`, the test
+  `started_in_its_plugin_folder_the_design_is_kept_in_the_clients_first_folder`). The installed program, started
+  by `mcp.json`'s command line in a copy of the plugin's files named by `PLUGIN_ROOT`:
+  - asks for the client's folders once the session is open, and answers a call the client sent while it waited;
+  - keeps the design in the first folder, at `./.flo2/graph`, and writes nothing into the plugin's folder;
+  - is joined by a second session started the same way, which reads the first one's write back, and whose own
+    write the first reads;
+  - offered no folder, lists every tool and refuses a read and a write, in the words of section 5, writing
+    nothing; and a shell call there is refused and ends with 1.
+  The unit tests of `crates/host/src/roots.rs` hold how a `file:` address is read and which folder is taken.
+- **Two sessions through the installed plugin, started as Claude Code starts it** (built on 2026-12-20, the same
+  file): with `CLAUDE_PLUGIN_ROOT` naming another folder and the program started in the project's folder, the
+  first write makes the design there, a second session reads it back and writes, and the first reads that back;
+  nothing is asked of the client and nothing is written into the plugin's folder.
 - **100 callers at once,** across designs, within the limits; the run sets R5's numbers.
 
 ## 9. Changes this asks of interface documents

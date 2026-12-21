@@ -19,10 +19,10 @@
 //! Here each export is imported and each call made. Every reply must be reflow2's but for what flo2-core says
 //! otherwise, each a named difference (interface 10, section 8; interface 16, section 5):
 //!
-//! - the skills served are the fifteen kept but build-gate, which step 9 serves: a refusal lists them, and a skill
-//!   reflow2 serves that flo2-core does not keep, or does not serve yet, is refused;
-//! - onboarding is served as where-does-it-go, and answered as `onboarding` too; a lesson filed under `onboarding`
-//!   is given at it;
+//! - the skills served are the sixteen kept, build-gate among them since step 9: a refusal lists them, and a skill
+//!   reflow2 serves that flo2-core does not keep is refused;
+//! - onboarding is served as where-does-it-go, and answered as `onboarding` too, and ci-gate as build-gate, answered
+//!   as `ci-gate` too; a lesson filed under `onboarding` is given at where-does-it-go;
 //! - a text, its summary, its description and its line in the opening text are flo2-core's, held to reflow2's by the
 //!   documented changes; and the lessons beside a text are withheld from the end of their ranking at the same size
 //!   asked, so how many are shown follows from the text's length;
@@ -52,7 +52,10 @@ use replay::{captured, difference, imported, masked};
 const CAPTURED: &str = include_str!("captured/skills_and_instructions.json");
 
 /// reflow2's names for the skills it serves that flo2-core serves under another.
-const SERVED_HERE_AS: &[(&str, &str)] = &[("onboarding", "where-does-it-go")];
+const SERVED_HERE_AS: &[(&str, &str)] = &[
+    ("onboarding", "where-does-it-go"),
+    ("ci-gate", "build-gate"),
+];
 
 /// reflow2's line on a reminder at the end of a session, which is not carried (detailed design 12).
 const NUDGE: &str = " REFLOW2 HAS NOT INSTALLED A SESSION-END NUDGE here (your harness may have its own): call \
@@ -112,13 +115,9 @@ fn ask(open: &Assembled, tool: &str, args: &Value, files: Files) -> Asked {
     }
 }
 
-/// The skills served, by name, in flo2-core's order.
+/// The skills served, by name, in flo2-core's order: the sixteen kept, since step 9 of build 6 served build-gate.
 fn served_skills() -> Vec<&'static str> {
-    skills::NAMES
-        .iter()
-        .copied()
-        .filter(|name| *name != "build-gate")
-        .collect()
+    skills::NAMES.to_vec()
 }
 
 /// flo2-core's name for a skill reflow2 served under the name `theirs`.
@@ -148,6 +147,23 @@ fn reflow2s_text(path: &str) -> String {
         .join("../skills/tests/reflow2-0.105.0")
         .join(path);
     std::fs::read_to_string(&at).unwrap_or_else(|e| panic!("{}: {e}", at.display()))
+}
+
+/// A text of reflow2's as reflow2 serves it on a person's own machine, where the captures were made: each marked
+/// block's local lines, the markers and the hosted lines gone (reflow2's `skill_variants.rs`). Of the texts kept,
+/// only ci-gate holds a marked block, in reflow2's text and in flo2-core's, build-gate.
+fn served_locally(text: &str) -> String {
+    let mut out = String::with_capacity(text.len());
+    let mut hosted_side = false;
+    for line in text.split_inclusive('\n') {
+        match line.trim_end_matches(['\n', '\r']) {
+            "<!-- reflow2:local -->" | "<!-- reflow2:end -->" => hosted_side = false,
+            "<!-- reflow2:hosted -->" => hosted_side = true,
+            _ if !hosted_side => out.push_str(line),
+            _ => {}
+        }
+    }
+    out
 }
 
 /// Every lesson reflow2 gave whole on a design, by id, from the calls not held to a size: the rows ours are held to
@@ -198,7 +214,7 @@ fn each_skill_is_served_under_its_names_as_reflow2_serves_it() {
             let at = format!("{name}, call {i} ({label})");
             let asked = c["args"]["name"].as_str().unwrap();
             let ours = ask(&open, "get_skill", &c["args"], Files::Served);
-            let skill = skills::find(asked).filter(|s| s.name != "build-gate");
+            let skill = skills::find(asked);
             // A name refused by reflow2, or served by it and not here: refused, listing the skills served here,
             // before the design is read.
             let Some(skill) = skill else {
@@ -212,10 +228,10 @@ fn each_skill_is_served_under_its_names_as_reflow2_serves_it() {
             assert!(theirs.is_object(), "{at}: reflow2 served it: {c}");
             let ours = ours.answer.unwrap_or_else(|w| panic!("{at} refused: {w}"));
             // The texts: flo2-core's own, and reflow2's from its reference copy, each the text it is served from.
-            let reflow2s = reflow2s_text(&format!(
+            let reflow2s = served_locally(&reflow2s_text(&format!(
                 "skills/{}/SKILL.md",
                 theirs["name"].as_str().unwrap()
-            ));
+            )));
             assert_eq!(theirs["body_bytes"], json!(reflow2s.len()), "{at}");
             for field in ["summary", "description", "audience"] {
                 assert!(
@@ -227,7 +243,8 @@ fn each_skill_is_served_under_its_names_as_reflow2_serves_it() {
                     "{at}: our {field}"
                 );
             }
-            assert_eq!(ours["body"], json!(skill.body), "{at}");
+            // Served on a person's own machine, as the captures were: a marked block reads its local side.
+            assert_eq!(ours["body"], json!(served_locally(skill.body)), "{at}");
             // Then every other field is reflow2's, said as flo2-core says it.
             let mut expected = theirs.clone();
             let e = expected.as_object_mut().unwrap();
@@ -311,11 +328,11 @@ fn each_skill_is_served_under_its_names_as_reflow2_serves_it() {
             *compared.entry("served").or_default() += 1;
         }
     }
-    // Every captured call was compared: on each design 27 served and 11 refused, and on the second seven more held
+    // Every captured call was compared: on each design 29 served and 9 refused, and on the second seven more held
     // to a size; 17 of them with lessons.
     assert_eq!(
         compared,
-        BTreeMap::from([("refused", 22), ("served", 61), ("with lessons", 17)])
+        BTreeMap::from([("refused", 18), ("served", 65), ("with lessons", 17)])
     );
 }
 
@@ -350,7 +367,7 @@ fn a_skill_reads_the_lens_and_the_lessons_and_nothing_more() {
 }
 
 #[test]
-fn hosted_and_local_each_skill_reads_its_own_side_and_build_gate_is_not_served_yet() {
+fn hosted_and_local_each_skill_reads_its_own_side() {
     let captured = captured(CAPTURED);
     let open = imported(&captured["stamp"], &captured["designs"][0]["export"]);
     for name in served_skills() {
@@ -366,14 +383,23 @@ fn hosted_and_local_each_skill_reads_its_own_side_and_build_gate_is_not_served_y
             assert_eq!(reply["body"], json!(skill.served_body(side)), "{name}");
         }
     }
-    // build-gate is the one text with a marked line, and it is served with its script in step 9 of build 6: until
-    // then it answers "no such skill" under both its names, hosted and local.
-    for asked in ["build-gate", "/build-gate", "ci-gate"] {
-        for files in [Files::Served, Files::NotServed] {
-            let e = ask(&open, "get_skill", &json!({"name": asked}), files)
+    // build-gate is the one text with a marked line, served since step 9 of build 6 under both its names: how the
+    // committed export is made differs on a person's own machine and on a server run for others.
+    let skill = skills::find("build-gate").unwrap();
+    assert_ne!(
+        skill.served_body(skills::Served::Local),
+        skill.served_body(skills::Served::Hosted)
+    );
+    for asked in ["build-gate", "/build-gate", "ci-gate", "/ci-gate"] {
+        for (files, side) in [
+            (Files::Served, skills::Served::Local),
+            (Files::NotServed, skills::Served::Hosted),
+        ] {
+            let reply = ask(&open, "get_skill", &json!({"name": asked}), files)
                 .answer
-                .unwrap_err();
-            assert_eq!(e, refusal_here(asked, None));
+                .unwrap();
+            assert_eq!(reply["name"], "build-gate", "{asked}");
+            assert_eq!(reply["body"], json!(skill.served_body(side)), "{asked}");
         }
     }
 }
@@ -623,7 +649,7 @@ fn a_findings_steps_name_the_kept_skills() {
         );
         assert!(!called.committed, "nothing is written");
     }
-    // The lesson filed under all sixteen is given at each skill served, and at build-gate once step 9 serves it.
+    // The lesson filed under all sixteen is given at each skill served, build-gate's included.
     for name in served_skills() {
         let reply = ask(
             &open,
