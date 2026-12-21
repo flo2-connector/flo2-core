@@ -857,6 +857,27 @@ fn measure(size: usize) -> Measured {
             &tester,
         ),
     );
+    // A claim reads its contributor and its seed, and a release the one link (build 7, step 6).
+    held.insert(
+        "claim_region",
+        call(
+            &program,
+            &design,
+            "claim_region",
+            json!({"contributor_id": "who:tester", "seed_id": "req:00030", "seat": "agent-7"}),
+            &tester,
+        ),
+    );
+    held.insert(
+        "release_claim",
+        call(
+            &program,
+            &design,
+            "release_claim",
+            json!({"contributor_id": "who:tester", "seed_id": "req:00030"}),
+            &tester,
+        ),
+    );
     // What arrived at one moment is about that moment's plan, not the whole design.
     held.insert(
         "arrival_delta",

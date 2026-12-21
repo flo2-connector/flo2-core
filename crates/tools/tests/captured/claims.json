@@ -1,0 +1,1499 @@
+{
+ "designs": [
+  {
+   "calls": [
+    {
+     "args": {},
+     "label": "a seat minted, before any claim",
+     "reply": {
+      "carry_it": "Pass this as `seat` on claim_region for the rest of this session. Minting a fresh one per call is the failure mode this prevents.",
+      "cues": {
+       "items": [
+        {
+         "call": "claim_region",
+         "cue": "carry_it/claim_region",
+         "type": "next_call"
+        }
+       ],
+       "left_out": 0
+      },
+      "liveness_of_this_seat": "Tracked. This process serves exactly this session, so a claim carrying this seat reads `live` while the session is running and `gone` once it is not — including if it crashes rather than exits cleanly.",
+      "seat": "<minted>"
+     },
+     "tool": "mint_seat"
+    },
+    {
+     "args": {
+      "contributor_id": "who:alice",
+      "seed_id": "req:a"
+     },
+     "label": "this session's own seat, every default",
+     "reply": {
+      "contributor_id": "who:alice",
+      "depth": 2,
+      "liveness": "live",
+      "seat": "<session seat>",
+      "seed_id": "req:a"
+     },
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "at": "2026-12-21T10:00:00Z",
+      "contributor_id": "who:bob",
+      "depth": 1,
+      "note": "Reworking the pump.",
+      "seat": "agent-7",
+      "seed_id": "cap:b"
+     },
+     "label": "a seat passed, a note, a time and a depth",
+     "reply": {
+      "claimed_at": "2026-12-21T10:00:00Z",
+      "contributor_id": "who:bob",
+      "depth": 1,
+      "liveness": "unknown",
+      "note": "Reworking the pump.",
+      "seat": "agent-7",
+      "seed_id": "cap:b"
+     },
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "contributor_id": "who:bob",
+      "depth": 3,
+      "seat": "agent-7",
+      "seed_id": "cap:b"
+     },
+     "label": "the same seed claimed again: the claim is updated",
+     "reply": {
+      "contributor_id": "who:bob",
+      "depth": 3,
+      "liveness": "unknown",
+      "seat": "agent-7",
+      "seed_id": "cap:b"
+     },
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "contributor_id": "who:alice",
+      "depth": 0,
+      "seat": "agent-8",
+      "seed_id": "cap:c"
+     },
+     "label": "depth nought",
+     "reply": {
+      "contributor_id": "who:alice",
+      "depth": 0,
+      "liveness": "unknown",
+      "seat": "agent-8",
+      "seed_id": "cap:c"
+     },
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "contributor_id": "who:alice",
+      "seat": "box-b:4242:0a1b2c3d",
+      "seed_id": "req:d"
+     },
+     "label": "a seat of another machine",
+     "reply": {
+      "contributor_id": "who:alice",
+      "depth": 2,
+      "liveness": "unknown",
+      "seat": "box-b:4242:0a1b2c3d",
+      "seed_id": "req:d"
+     },
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "contributor_id": "who:bob",
+      "seat": "box-a:<pid>:0a1b2c3d",
+      "seed_id": "req:d"
+     },
+     "label": "a seat of this machine and this process",
+     "reply": {
+      "contributor_id": "who:bob",
+      "depth": 2,
+      "liveness": "live",
+      "seat": "box-a:<pid>:0a1b2c3d",
+      "seed_id": "req:d"
+     },
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "contributor_id": "who:bob",
+      "seat": "box-a:999999999:0a1b2c3d",
+      "seed_id": "req:a"
+     },
+     "label": "a seat of this machine and a process that is not running",
+     "reply": {
+      "contributor_id": "who:bob",
+      "depth": 2,
+      "liveness": "gone",
+      "seat": "box-a:999999999:0a1b2c3d",
+      "seed_id": "req:a"
+     },
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "contributor_id": "who:bob",
+      "seat": "box-a:abc:0a1b2c3d",
+      "seed_id": "cap:c"
+     },
+     "label": "a seat of this machine whose process is not a number",
+     "reply": {
+      "contributor_id": "who:bob",
+      "depth": 2,
+      "liveness": "unknown",
+      "seat": "box-a:abc:0a1b2c3d",
+      "seed_id": "cap:c"
+     },
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "contributor_id": "who:alice",
+      "seat": "box-a",
+      "seed_id": "cap:b"
+     },
+     "label": "a seat with one part",
+     "reply": {
+      "contributor_id": "who:alice",
+      "depth": 2,
+      "liveness": "unknown",
+      "seat": "box-a",
+      "seed_id": "cap:b"
+     },
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "contributor_id": "who:alice",
+      "seat": "  agent-9  ",
+      "seed_id": "cap:b"
+     },
+     "label": "a seat padded with spaces",
+     "reply": {
+      "contributor_id": "who:alice",
+      "depth": 2,
+      "liveness": "unknown",
+      "seat": "  agent-9  ",
+      "seed_id": "cap:b"
+     },
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "contributor_id": "who:alice",
+      "echo": "node",
+      "seat": "agent-9",
+      "seed_id": "req:d"
+     },
+     "label": "the whole record asked for",
+     "reply": {
+      "contributor_id": "who:alice",
+      "depth": 2,
+      "liveness": "unknown",
+      "seat": "agent-9",
+      "seed_id": "req:d"
+     },
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "contributor_id": "who:alice",
+      "echo": "node",
+      "seed_id": "cap:c"
+     },
+     "label": "a release with the whole record asked for",
+     "reply": {
+      "released": true
+     },
+     "tool": "release_claim"
+    },
+    {
+     "args": {
+      "contributor_id": "who:bob",
+      "seed_id": "cap:b"
+     },
+     "label": "a claim released",
+     "reply": {
+      "released": true
+     },
+     "tool": "release_claim"
+    },
+    {
+     "args": {
+      "contributor_id": "who:bob",
+      "seed_id": "cap:b"
+     },
+     "label": "released again: nothing to release",
+     "reply": {
+      "released": false
+     },
+     "tool": "release_claim"
+    },
+    {
+     "args": {
+      "contributor_id": "who:alice",
+      "seed_id": "req:d"
+     },
+     "label": "a claim nobody made",
+     "reply": {
+      "released": true
+     },
+     "tool": "release_claim"
+    }
+   ],
+   "design": "claims",
+   "export": {
+    "content_hash": "sha256:dfcd68c64f2b93c8d8282ed56cdc3bd9c9ff8d39f57438c407d7ced2038470aa",
+    "edges": [
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:b",
+      "properties": {},
+      "to_id": "req:a"
+     },
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:c",
+      "properties": {},
+      "to_id": "req:d"
+     }
+    ],
+    "graph_id": "<design>",
+    "nodes": [
+     {
+      "node_id": "act:operator",
+      "node_type": "Actor",
+      "properties": {
+       "actor_type": "user",
+       "name": "Operator",
+       "server_changed_at": "2026-12-21T14:19:50.064627Z",
+       "server_created_at": "2026-12-21T14:19:50.064627Z",
+       "server_seal": "hmac-sha256:bf8727c331d4cc91263b74d616802e90bd2748722a570d8c22eda6498f59fa2d"
+      }
+     },
+     {
+      "node_id": "cap:b",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:b.",
+       "name": "Does cap:b",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-21T14:19:50.064728Z",
+       "server_created_at": "2026-12-21T14:19:50.064728Z",
+       "server_seal": "hmac-sha256:a97be4b98e8ef668eca1a99045b68469e26d6df5e844c8362265246d4aa242f2",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cap:c",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:c.",
+       "name": "Does cap:c",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-21T14:19:50.064759Z",
+       "server_created_at": "2026-12-21T14:19:50.064759Z",
+       "server_seal": "hmac-sha256:8bd8a052aa2a0a57ebf33fa7e3f40638777a728c0efd472c2cb6eba593b23ebf",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "who:alice",
+      "node_type": "Contributor",
+      "properties": {
+       "description": "Works on the pump.",
+       "kind": "person",
+       "name": "Alice",
+       "server_changed_at": "2026-12-21T14:19:50.064483Z",
+       "server_created_at": "2026-12-21T14:19:50.064483Z",
+       "server_seal": "hmac-sha256:097a9f79028290c1b89b97660a35f7b4fa5f36cbacb75aa57ebd09cf04058a6b"
+      }
+     },
+     {
+      "node_id": "who:bob",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Bob",
+       "server_changed_at": "2026-12-21T14:19:50.064552Z",
+       "server_created_at": "2026-12-21T14:19:50.064552Z",
+       "server_seal": "hmac-sha256:f5164382a8208790830c010411898bcdef0eb75c9a5dd7b2144075f32a6acae5"
+      }
+     },
+     {
+      "node_id": "who:sam1",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Sam",
+       "server_changed_at": "2026-12-21T14:19:50.064575Z",
+       "server_created_at": "2026-12-21T14:19:50.064575Z",
+       "server_seal": "hmac-sha256:1db2a44840c4534df29fb8c436298dee50e71cc22c44d6968ad3291f4cfc17ba"
+      }
+     },
+     {
+      "node_id": "who:sam2",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Sam",
+       "server_changed_at": "2026-12-21T14:19:50.064603Z",
+       "server_created_at": "2026-12-21T14:19:50.064603Z",
+       "server_seal": "hmac-sha256:52cfaab47741d229ad3d5ab9612ac70c13a3d0398c1a30416e45d403eb43ec8c"
+      }
+     },
+     {
+      "node_id": "req:a",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:a",
+       "priority": "medium",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-21T14:19:50.064694Z",
+       "server_created_at": "2026-12-21T14:19:50.064694Z",
+       "server_seal": "hmac-sha256:6a9842eecd7d7e313b6397d01845e82bd93a36403a67c8c64a78af382e59915b",
+       "statement": "It holds for req:a.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:d",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:d",
+       "priority": "medium",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-21T14:19:50.064788Z",
+       "server_created_at": "2026-12-21T14:19:50.064788Z",
+       "server_seal": "hmac-sha256:16613fc3b0e8eaf6a76b88284b23701190fd48e26b113c25260b913010e4859e",
+       "statement": "It holds for req:d.",
+       "status": "proposed"
+      }
+     }
+    ]
+   },
+   "links_after": [
+    {
+     "edge_type": "CLAIMS",
+     "from_id": "who:alice",
+     "properties": {
+      "depth": 2,
+      "seat": "  agent-9  "
+     },
+     "to_id": "cap:b"
+    },
+    {
+     "edge_type": "CLAIMS",
+     "from_id": "who:alice",
+     "properties": {
+      "depth": 2,
+      "seat": "<session seat>"
+     },
+     "to_id": "req:a"
+    },
+    {
+     "edge_type": "CLAIMS",
+     "from_id": "who:bob",
+     "properties": {
+      "depth": 2,
+      "seat": "box-a:abc:0a1b2c3d"
+     },
+     "to_id": "cap:c"
+    },
+    {
+     "edge_type": "CLAIMS",
+     "from_id": "who:bob",
+     "properties": {
+      "depth": 2,
+      "seat": "box-a:999999999:0a1b2c3d"
+     },
+     "to_id": "req:a"
+    },
+    {
+     "edge_type": "CLAIMS",
+     "from_id": "who:bob",
+     "properties": {
+      "depth": 2,
+      "seat": "box-a:<pid>:0a1b2c3d"
+     },
+     "to_id": "req:d"
+    }
+   ]
+  },
+  {
+   "calls": [
+    {
+     "args": {
+      "contributor_id": "who:alice",
+      "seat": "",
+      "seed_id": "req:a"
+     },
+     "label": "an empty seat",
+     "refused": "`seat` was given but is empty. Omit it to use this session's seat, or pass the handle `mint_seat` returned. An empty owner is not a seat.",
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "contributor_id": "who:alice",
+      "seat": "   ",
+      "seed_id": "req:a"
+     },
+     "label": "a seat of spaces",
+     "refused": "`seat` was given but is empty. Omit it to use this session's seat, or pass the handle `mint_seat` returned. An empty owner is not a seat.",
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "contributor_id": "who:nobody",
+      "seat": "s",
+      "seed_id": "req:a"
+     },
+     "label": "no such contributor",
+     "refused": "Validation error on Contributor.contributor_id: no Contributor 'who:nobody' exists yet, so there is nobody to hold this claim. CALL `add_contributor` FIRST with id 'who:nobody', then claim again. (A claim is advisory and names a person; reflow2 will not invent one, because a region held by a contributor nobody declared is a claim no colleague can ask about.)",
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "contributor_id": "Alice",
+      "seat": "s",
+      "seed_id": "req:a"
+     },
+     "label": "a contributor's display name",
+     "refused": "Validation error on Contributor.contributor_id: no Contributor has the id 'Alice', so there is nobody to hold this claim. `Alice` is the display name of Contributor `who:alice`: pass its id, `who:alice`. A Contributor is named by its id, never by its display name, so that the record names one person for certain.",
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "contributor_id": "Sam",
+      "seat": "s",
+      "seed_id": "req:a"
+     },
+     "label": "a display name two contributors share",
+     "refused": "Validation error on Contributor.contributor_id: no Contributor has the id 'Sam', so there is nobody to hold this claim. `Sam` is the display name of 2 Contributors (`who:sam1`, `who:sam2`): pass the id of the one you mean. A Contributor is named by its id, never by its display name, so that the record names one person for certain.",
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "contributor_id": "act:operator",
+      "seat": "s",
+      "seed_id": "req:a"
+     },
+     "label": "an actor's id",
+     "refused": "Validation error on Contributor.contributor_id: no Contributor 'act:operator' exists yet, so there is nobody to hold this claim. CALL `add_contributor` FIRST with id 'act:operator', then claim again. (A claim is advisory and names a person; reflow2 will not invent one, because a region held by a contributor nobody declared is a claim no colleague can ask about.)",
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "contributor_id": "who:alice",
+      "seat": "s",
+      "seed_id": "req:none"
+     },
+     "label": "no such seed",
+     "refused": "Node not found: any req:none. IF YOU ISSUED THIS IN THE SAME PARALLEL BATCH AS THE CALL THAT CREATES THAT NODE, THE TWO ARE NOT ORDERED — reflow2 serialises access, not intent, so this call can run first and the node genuinely does not exist yet. Sequence the create before the call that names it, or use a constructor that does both in one call where one exists. If the node was never created at all, that is the other reading and this message cannot tell them apart.",
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "contributor_id": "who:alice"
+     },
+     "label": "no seed",
+     "refused": "`claim_region` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `seed_id` is required and was not given: a string. — The node the region is computed from. Any node type — the region is walked outward from it.\nAlready passed: `contributor_id`.\n",
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "seed_id": "req:a"
+     },
+     "label": "no contributor",
+     "refused": "`claim_region` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `contributor_id` is required and was not given: a string. — The `Contributor` taking the region in hand.\nAlready passed: `seed_id`.\n",
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "contributor_id": "who:alice",
+      "region": "x",
+      "seed_id": "req:a"
+     },
+     "label": "an argument it does not take",
+     "refused": "`claim_region` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `region` is not a parameter of this tool; it takes `at`, `contributor_id`, `depth`, `echo`, `note`, `seat`, `seed_id`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "contributor_id": "who:alice",
+      "depth": -1,
+      "seed_id": "req:a"
+     },
+     "label": "a depth below nought",
+     "refused": "`claim_region` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `depth`: expected a whole number of at least 0, or null; got the number -1. — How far from the seed the region reaches, in hops (default 2).\n",
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "contributor_id": "who:alice",
+      "depth": "two",
+      "seed_id": "req:a"
+     },
+     "label": "a depth that is text",
+     "refused": "`claim_region` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `depth`: expected a whole number of at least 0, or null; got the string \"two\". — How far from the seed the region reaches, in hops (default 2).\n",
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "contributor_id": "who:alice",
+      "seat": "s",
+      "seed_id": "who:alice"
+     },
+     "label": "the seed is the contributor",
+     "reply": {
+      "contributor_id": "who:alice",
+      "depth": 2,
+      "liveness": "unknown",
+      "seat": "s",
+      "seed_id": "who:alice"
+     },
+     "tool": "claim_region"
+    },
+    {
+     "args": {
+      "contributor_id": "who:nobody",
+      "seed_id": "req:a"
+     },
+     "label": "release: no such contributor",
+     "reply": {
+      "released": false
+     },
+     "tool": "release_claim"
+    },
+    {
+     "args": {
+      "contributor_id": "who:alice",
+      "seed_id": "req:none"
+     },
+     "label": "release: no such seed",
+     "reply": {
+      "released": false
+     },
+     "tool": "release_claim"
+    },
+    {
+     "args": {
+      "contributor_id": "who:alice"
+     },
+     "label": "release: no seed",
+     "refused": "`release_claim` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `seed_id` is required and was not given: a string. — The `seed_id` of the claim being released; any node type.\nAlready passed: `contributor_id`.\n",
+     "tool": "release_claim"
+    },
+    {
+     "args": {
+      "contributor_id": "who:alice",
+      "seat": "s",
+      "seed_id": "req:a"
+     },
+     "label": "release: an argument it does not take",
+     "refused": "`release_claim` was refused before it ran: its arguments do not fit its published input schema, so nothing was read or written. 1 problem — every one is listed, so the call can be fixed in one round trip:\n  · `seat` is not a parameter of this tool; it takes `contributor_id`, `echo`, `seed_id`.\nIf nothing listed is what you meant, your client's tool list may predate this server (0.105.0). Reconnect (a new session) to refresh the schema.\n",
+     "tool": "release_claim"
+    }
+   ],
+   "design": "refusals",
+   "export": {
+    "content_hash": "sha256:b9cdb8f071ea2a4526c7e5456fbcfda8d73ebb9a32ba32b593932f5220abf824",
+    "edges": [
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:b",
+      "properties": {},
+      "to_id": "req:a"
+     },
+     {
+      "edge_type": "SATISFIES",
+      "from_id": "cap:c",
+      "properties": {},
+      "to_id": "req:d"
+     }
+    ],
+    "graph_id": "<design>",
+    "nodes": [
+     {
+      "node_id": "act:operator",
+      "node_type": "Actor",
+      "properties": {
+       "actor_type": "user",
+       "name": "Operator",
+       "server_changed_at": "2026-12-21T14:19:50.186083Z",
+       "server_created_at": "2026-12-21T14:19:50.186083Z",
+       "server_seal": "hmac-sha256:bdf38c1a1daed1abf6d754368a27aaf165c183b50c8577a2428bd971c38b1688"
+      }
+     },
+     {
+      "node_id": "cap:b",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:b.",
+       "name": "Does cap:b",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-21T14:19:50.186199Z",
+       "server_created_at": "2026-12-21T14:19:50.186199Z",
+       "server_seal": "hmac-sha256:f97b47f3ec03890ef3c66973ca5b1c84fa6f03e6efc61149ea77f1e9b14ff073",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "cap:c",
+      "node_type": "Capability",
+      "properties": {
+       "description": "It does cap:c.",
+       "name": "Does cap:c",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-21T14:19:50.186225Z",
+       "server_created_at": "2026-12-21T14:19:50.186225Z",
+       "server_seal": "hmac-sha256:61835066b2dd7259b3e56fd98c9c333ee95cc09592bc2349bd89eb05ad8416ee",
+       "status": "planned"
+      }
+     },
+     {
+      "node_id": "who:alice",
+      "node_type": "Contributor",
+      "properties": {
+       "description": "Works on the pump.",
+       "kind": "person",
+       "name": "Alice",
+       "server_changed_at": "2026-12-21T14:19:50.185920Z",
+       "server_created_at": "2026-12-21T14:19:50.185920Z",
+       "server_seal": "hmac-sha256:2a0cb7763150cb5e5192e6855e6a10fe6ed7999559f7c454660af41805a5fd5f"
+      }
+     },
+     {
+      "node_id": "who:bob",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Bob",
+       "server_changed_at": "2026-12-21T14:19:50.186004Z",
+       "server_created_at": "2026-12-21T14:19:50.186004Z",
+       "server_seal": "hmac-sha256:9186b25b9aaf6e15c789c91430f1ca45cb78590fe15888d7a7facf77c2ded4f5"
+      }
+     },
+     {
+      "node_id": "who:sam1",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Sam",
+       "server_changed_at": "2026-12-21T14:19:50.186033Z",
+       "server_created_at": "2026-12-21T14:19:50.186033Z",
+       "server_seal": "hmac-sha256:fe4f5243dc0b5a91d3b3ba116c8c2a0448d4b44ac146c099bea853d49b3e41cc"
+      }
+     },
+     {
+      "node_id": "who:sam2",
+      "node_type": "Contributor",
+      "properties": {
+       "kind": "person",
+       "name": "Sam",
+       "server_changed_at": "2026-12-21T14:19:50.186058Z",
+       "server_created_at": "2026-12-21T14:19:50.186058Z",
+       "server_seal": "hmac-sha256:d81189a8a00f9dcd47c83158316b7deb251b85baee1d235c3bcf18fde6e8d331"
+      }
+     },
+     {
+      "node_id": "req:a",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:a",
+       "priority": "medium",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-21T14:19:50.186144Z",
+       "server_created_at": "2026-12-21T14:19:50.186144Z",
+       "server_seal": "hmac-sha256:669125fc732daa53ec97a794b35d2dc6a3a7981f1564e1318c1bbc68041ff6f7",
+       "statement": "It holds for req:a.",
+       "status": "proposed"
+      }
+     },
+     {
+      "node_id": "req:d",
+      "node_type": "Requirement",
+      "properties": {
+       "lineage": "original",
+       "name": "Need req:d",
+       "priority": "medium",
+       "provenance": "authored",
+       "server_changed_at": "2026-12-21T14:19:50.186254Z",
+       "server_created_at": "2026-12-21T14:19:50.186254Z",
+       "server_seal": "hmac-sha256:5a1ffca069f421db3e6a3a71522f559df67bde823d6ae6d3b9db33e09cd70ddb",
+       "statement": "It holds for req:d.",
+       "status": "proposed"
+      }
+     }
+    ]
+   },
+   "links_after": [
+    {
+     "edge_type": "CLAIMS",
+     "from_id": "who:alice",
+     "properties": {
+      "depth": 2,
+      "seat": "s"
+     },
+     "to_id": "who:alice"
+    }
+   ]
+  }
+ ],
+ "stamp": {
+  "edge_type_names": [
+   "ABOUT_ENTITY",
+   "ACTS_FOR",
+   "ALLOCATED_TO",
+   "ANNOTATES",
+   "ANSWERS",
+   "ANTICIPATES",
+   "ASKS_ABOUT",
+   "ASSESSED_ON",
+   "AT_EPOCH",
+   "AUTHORED_BY",
+   "BLOCKS",
+   "CALIBRATED_AGAINST",
+   "CAUSES",
+   "CHANGED",
+   "CLAIMS",
+   "CLOSES",
+   "COMPLEMENTS",
+   "COMPLIES_WITH",
+   "CONCLUDES",
+   "CONSTRAINS",
+   "CONSUMES",
+   "CONTAINS",
+   "CONTAINS_EPOCH",
+   "CONTRADICTS",
+   "DECOMPOSES",
+   "DEPENDS_ON",
+   "DEPLOYED_TO",
+   "DOCUMENTS",
+   "DUPLICATES",
+   "EQUIVALENT_TO",
+   "EVOLVES_INTO",
+   "GATED_ON",
+   "GOVERNED_BY",
+   "HAS_OBSERVATION",
+   "HAS_READINESS",
+   "HAS_SNAPSHOT",
+   "HAS_TEMPORAL_FACT",
+   "IMPLEMENTS",
+   "IMPOSES",
+   "INCLUDES",
+   "INTERACTS_WITH",
+   "INVALIDATES",
+   "MASKS",
+   "MITIGATES",
+   "OBSERVED_IN",
+   "OBSOLETES",
+   "OCCURS_DURING",
+   "OPERATES_IN",
+   "OWNED_BY",
+   "PART_OF_FLOW",
+   "PERFORMED_IN",
+   "PRECEDES",
+   "PREMISE_OF",
+   "PRODUCES",
+   "PROVIDES",
+   "PUTS_TOGETHER",
+   "REALIZES",
+   "REQUIRES_RESOURCE",
+   "RISKS",
+   "SATISFIES",
+   "SCHEDULED_FOR",
+   "SPECIFIES",
+   "SUPERSEDES",
+   "SUPPLEMENTS",
+   "TRIGGERS",
+   "VALID_FROM",
+   "VALID_TO",
+   "VERIFIES",
+   "VIOLATES",
+   "VIOLATES_RULE",
+   "YIELDED"
+  ],
+  "edge_types": 71,
+  "enum_values": {
+   "Actor.actor_type": [
+    "device",
+    "external_system",
+    "operator",
+    "service",
+    "stakeholder",
+    "user"
+   ],
+   "Artifact.artifact_type": [
+    "asset",
+    "binary",
+    "code",
+    "config",
+    "data",
+    "diagram",
+    "document",
+    "drawing",
+    "model",
+    "spec",
+    "test",
+    "test_result"
+   ],
+   "Artifact.audience": [
+    "consumer",
+    "internal"
+   ],
+   "Artifact.granularity": [
+    "atomic",
+    "opaque",
+    "pending_expansion"
+   ],
+   "Artifact.information_credibility": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "Artifact.source_reliability": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+   ],
+   "Artifact.status": [
+    "in_progress",
+    "planned",
+    "realized",
+    "verified"
+   ],
+   "Artifact.volatility": [
+    "append_only",
+    "living",
+    "stable"
+   ],
+   "Capability.delivery": [
+    "artifact",
+    "model"
+   ],
+   "Capability.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Capability.status": [
+    "in_progress",
+    "planned",
+    "realized",
+    "verified"
+   ],
+   "Capability.tier": [
+    "operational",
+    "strategic",
+    "tactical"
+   ],
+   "ChangeEvent.change_type": [
+    "baseline_established",
+    "constraint_change",
+    "decision_settled",
+    "defect_fix",
+    "deprecation",
+    "documentation",
+    "environment_change",
+    "new_feature",
+    "performance_optimization",
+    "refactor",
+    "requirement_creep",
+    "resync",
+    "scope_change",
+    "test_failure_fix"
+   ],
+   "ChangeEvent.rationale_basis": [
+    "contemporaneous",
+    "recalled",
+    "unknown"
+   ],
+   "ChangeEvent.repair": [
+    "contained_symptom",
+    "corrected_cause"
+   ],
+   "ChangeEvent.subject": [
+    "record",
+    "system"
+   ],
+   "Component.kind": [
+    "assembly",
+    "layer",
+    "module",
+    "part",
+    "section",
+    "service",
+    "subsystem"
+   ],
+   "Component.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Component.status": [
+    "in_progress",
+    "planned",
+    "realized",
+    "verified"
+   ],
+   "Component.tier": [
+    "operational",
+    "strategic",
+    "tactical"
+   ],
+   "Constraint.category": [
+    "budget",
+    "business",
+    "kpp",
+    "operational",
+    "physical",
+    "regulatory",
+    "schedule",
+    "technical"
+   ],
+   "Constraint.composition": [
+    "each",
+    "path",
+    "sum"
+   ],
+   "Constraint.concern": [
+    "core",
+    "cost",
+    "environmental",
+    "logistics",
+    "manufacturability",
+    "other",
+    "safety",
+    "schedule",
+    "security",
+    "sustainment",
+    "usability"
+   ],
+   "Constraint.confidence": [
+    "high",
+    "low",
+    "moderate"
+   ],
+   "Constraint.direction": [
+    "maximum",
+    "minimum",
+    "setpoint"
+   ],
+   "Constraint.information_credibility": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "Constraint.limit_basis": [
+    "asserted",
+    "computed",
+    "measured"
+   ],
+   "Constraint.priority": [
+    "critical",
+    "high",
+    "low",
+    "medium"
+   ],
+   "Constraint.source_reliability": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+   ],
+   "Constraint.statement_kind": [
+    "axiom",
+    "bridge",
+    "conjecture",
+    "corollary",
+    "definition",
+    "evidence",
+    "falsum",
+    "hypothesis",
+    "judgement",
+    "lemma",
+    "method_rule",
+    "objection",
+    "proposition",
+    "reply",
+    "theorem",
+    "unstated_premise"
+   ],
+   "Contributor.kind": [
+    "automated_agent",
+    "organization",
+    "person"
+   ],
+   "Decision.closing_it": [
+    "closes",
+    "narrows",
+    "restates"
+   ],
+   "Decision.kind": [
+    "choice",
+    "exploratory"
+   ],
+   "Decision.quality_target": [
+    "coupling",
+    "maintainability",
+    "maturity",
+    "observability",
+    "performance",
+    "reliability",
+    "scalability",
+    "security",
+    "testability"
+   ],
+   "Decision.status": [
+    "accepted",
+    "contested",
+    "deferred",
+    "proposed",
+    "rejected",
+    "superseded"
+   ],
+   "DesignEpoch.epoch_type": [
+    "baseline",
+    "incident_response",
+    "milestone",
+    "release_cut",
+    "revision"
+   ],
+   "DesignEpoch.status": [
+    "arrived",
+    "deferred",
+    "dropped",
+    "planned",
+    "superseded"
+   ],
+   "DimensionAssessment.dimension": [
+    "coupling",
+    "maintainability",
+    "maturity",
+    "observability",
+    "performance",
+    "reliability",
+    "scalability",
+    "security",
+    "testability"
+   ],
+   "DimensionObservation.dimension": [
+    "coupling",
+    "maintainability",
+    "maturity",
+    "observability",
+    "performance",
+    "reliability",
+    "scalability",
+    "security",
+    "testability"
+   ],
+   "DriftEvent.drift_type": [
+    "checksum_change",
+    "deployment_contradicted",
+    "deployment_missing",
+    "deployment_undeclared",
+    "missing_artifact",
+    "spec_mismatch",
+    "status_mismatch",
+    "undocumented_addition"
+   ],
+   "DriftEvent.severity": [
+    "critical",
+    "high",
+    "low",
+    "medium"
+   ],
+   "Environment.env_type": [
+    "development",
+    "field",
+    "lab",
+    "physical_site",
+    "production",
+    "simulation",
+    "staging"
+   ],
+   "EnvironmentRule.rule_type": [
+    "building_code",
+    "constraint",
+    "environmental",
+    "interface",
+    "physical_law",
+    "regulatory",
+    "safety",
+    "standard",
+    "zoning"
+   ],
+   "Flow.flow_type": [
+    "assembly",
+    "capture",
+    "control_flow",
+    "data_flow",
+    "decision_flow",
+    "generation",
+    "process",
+    "retrieval"
+   ],
+   "Flow.tier": [
+    "cross_cutting",
+    "operational",
+    "strategic",
+    "tactical"
+   ],
+   "Fragment.fragment_type": [
+    "bug_fix",
+    "config",
+    "design",
+    "documentation",
+    "feedback",
+    "implementation",
+    "note",
+    "pseudocode",
+    "refactor",
+    "review",
+    "spec",
+    "test"
+   ],
+   "Fragment.note_kind": [
+    "author",
+    "director",
+    "reviewer"
+   ],
+   "Fragment.phase": [
+    "P0",
+    "P1",
+    "P2",
+    "P3",
+    "P4",
+    "P5",
+    "PM"
+   ],
+   "Fragment.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Fragment.status": [
+    "ingested",
+    "integrated",
+    "superseded"
+   ],
+   "Inference.conclusion_form": [
+    "biconditional",
+    "conjunction"
+   ],
+   "Inference.confirmed_how": [
+    "checker",
+    "person",
+    "unconfirmed"
+   ],
+   "Inference.establishes": [
+    "derivability",
+    "entailment"
+   ],
+   "Inference.rule": [
+    "all",
+    "any",
+    "immediate",
+    "k_of_n"
+   ],
+   "Interface.auth": [
+    "api_key",
+    "basic",
+    "jwt",
+    "kerberos",
+    "mtls",
+    "none",
+    "oauth2",
+    "physical",
+    "signature",
+    "unspecified"
+   ],
+   "Interface.designation": [
+    "both",
+    "internal",
+    "published",
+    "required"
+   ],
+   "Interface.medium": [
+    "REST",
+    "cli",
+    "data",
+    "electrical",
+    "event",
+    "gRPC",
+    "graphql",
+    "human",
+    "json_rpc",
+    "library",
+    "mechanical",
+    "procedural",
+    "unspecified"
+   ],
+   "Interface.paradigm": [
+    "asynchronous",
+    "batch",
+    "streaming",
+    "synchronous",
+    "unspecified"
+   ],
+   "Interface.payload_format": [
+    "avro",
+    "binary",
+    "csv",
+    "form",
+    "json",
+    "msgpack",
+    "none",
+    "protobuf",
+    "text",
+    "unspecified",
+    "xml"
+   ],
+   "Interface.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Interface.transport_security": [
+    "air_gapped",
+    "ipsec",
+    "mtls",
+    "none",
+    "physical",
+    "tls",
+    "unspecified",
+    "vpn"
+   ],
+   "Project.mode": [
+    "flexible",
+    "rigid"
+   ],
+   "Project.status": [
+    "active",
+    "archived",
+    "paused"
+   ],
+   "Question.status": [
+    "answered",
+    "asked",
+    "withdrawn"
+   ],
+   "ReadinessAssessment.kind": [
+    "MRL",
+    "TRL"
+   ],
+   "Release.status": [
+    "built",
+    "deployed",
+    "planned",
+    "retired"
+   ],
+   "Release.unit_type": [
+    "binary",
+    "bundle",
+    "container",
+    "package",
+    "physical_build",
+    "publication"
+   ],
+   "Requirement.concern": [
+    "core",
+    "cost",
+    "environmental",
+    "logistics",
+    "manufacturability",
+    "other",
+    "safety",
+    "schedule",
+    "security",
+    "sustainment",
+    "usability"
+   ],
+   "Requirement.confidence": [
+    "high",
+    "low",
+    "moderate"
+   ],
+   "Requirement.designation": [
+    "internal",
+    "published"
+   ],
+   "Requirement.information_credibility": [
+    "1",
+    "2",
+    "3",
+    "4",
+    "5",
+    "6"
+   ],
+   "Requirement.kind": [
+    "business",
+    "functional",
+    "nonfunctional",
+    "quality"
+   ],
+   "Requirement.lineage": [
+    "decomposed",
+    "derived",
+    "original"
+   ],
+   "Requirement.priority": [
+    "critical",
+    "high",
+    "low",
+    "medium"
+   ],
+   "Requirement.provenance": [
+    "authored",
+    "healed",
+    "imported",
+    "inferred",
+    "planned",
+    "reconciled"
+   ],
+   "Requirement.source_reliability": [
+    "A",
+    "B",
+    "C",
+    "D",
+    "E",
+    "F"
+   ],
+   "Requirement.statement_kind": [
+    "axiom",
+    "bridge",
+    "conjecture",
+    "corollary",
+    "definition",
+    "evidence",
+    "failed_route",
+    "falsum",
+    "hypothesis",
+    "judgement",
+    "lemma",
+    "method_rule",
+    "objection",
+    "proposition",
+    "reply",
+    "theorem",
+    "unstated_premise"
+   ],
+   "Requirement.status": [
+    "accepted",
+    "deferred",
+    "dropped",
+    "met",
+    "proposed"
+   ],
+   "TemporalFact.basis": [
+    "forecast",
+    "measured"
+   ],
+   "Verification.kind": [
+    "validation",
+    "verification"
+   ],
+   "Verification.last_reconciled_outcome": [
+    "blocked",
+    "failed",
+    "passed",
+    "skipped"
+   ],
+   "Verification.level": [
+    "acceptance",
+    "integration",
+    "system",
+    "unit"
+   ],
+   "Verification.method": [
+    "analysis",
+    "demonstration",
+    "inspection",
+    "measurement",
+    "observation",
+    "review",
+    "simulation",
+    "test"
+   ],
+   "Verification.status": [
+    "blocked",
+    "failing",
+    "passing",
+    "planned",
+    "skipped",
+    "superseded"
+   ]
+  },
+  "node_type_names": [
+   "Actor",
+   "Artifact",
+   "Capability",
+   "ChangeEvent",
+   "Component",
+   "Constraint",
+   "Contributor",
+   "Decision",
+   "DesignEpoch",
+   "DesignRule",
+   "DimensionAssessment",
+   "DimensionObservation",
+   "DriftEvent",
+   "Environment",
+   "EnvironmentRule",
+   "Flow",
+   "Fragment",
+   "Inference",
+   "Interface",
+   "Project",
+   "Question",
+   "ReadinessAssessment",
+   "Release",
+   "Requirement",
+   "Resource",
+   "Snapshot",
+   "TemporalFact",
+   "Verification"
+  ],
+  "node_types": 28,
+  "reflow2_version": "0.105.0",
+  "schema_version": 1
+ }
+}

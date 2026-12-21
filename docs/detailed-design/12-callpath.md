@@ -502,6 +502,18 @@ two designs is answered for each apart; and the export and `loop_status` are the
 is asked, so nothing is stored. The most any call reads outside its handler is what it was before the fact was
 handed: 40 stored items, of the 48 allowed, over the 91 calls `reads_do_not_grow.rs` measured then.
 
+**This session's own seat (added on 2026-12-21, build 7 of 8, step 6).** In the same part of stage 4, two facts more
+are put among the caller's facts for `claim_region`'s handler ([interface 9](../interfaces/09-a-session.md), section
+2). The first is this session's own seat, made once for each connection from the machine's name, the process's
+number and the connection's number (`Increments::connection`), as reflow2 makes one for each session; none when the
+protocol version settled is 2026-07-28 or later, which keeps no session (reflow2's `identity_is_per_request`, read
+in stage 1 from the connection). The second is how to ask whether a seat the program made for a connection is held
+still: `callpath` keeps a register of those seats in the running program, never written, each held while a handle on
+its connection lasts and let go when the last goes, as reflow2's register of its sessions' seats is kept
+(`session::hold_seat`, `session::seat_held`). A claim carries the seat the call passes, else the session's own,
+never the one the gateway names, as in reflow2; a seat this program made reads `live` while its connection lasts and
+`gone` after (`crates/host/tests/the_stages.rs::with_no_seat_named_each_connection_claims_under_its_own`).
+
 ### The stop signal, and the time a call may take
 
 The stop signal comes in the session: it is raised when the client cancels, the connection drops, or the call's

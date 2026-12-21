@@ -1185,3 +1185,157 @@ fn a_cancelled_import_writes_nothing_and_a_cancelled_check_ends() {
             && says(&program, &design, last, "Changed 2999 holds.")
     );
 }
+
+/// A claim made on one connection is honoured on another that passes the same seat to the claim tools (interface 9,
+/// section 8; build 7 of 8, step 6). Two connections write for the same person, each with its own memory of the
+/// session: the seat one passes is the claim's on both, so the second connection's claim of the same record under
+/// that seat is the same claim, made again, and it releases it. The seat a gateway names for the caller names no
+/// claim's owner, as in reflow2: where neither connection passes a seat, each claims under its own.
+#[test]
+fn a_claim_made_on_one_connection_is_honoured_on_another_that_passes_the_same_seat() {
+    let program = program();
+    let design = design_of(&program, records());
+    let (one, other) = (tester(), tester());
+    let claim = |facts: &CallFacts, a: Value| {
+        let called = call(&program, &design, "claim_region", a, facts);
+        assert!(!called.refused(), "{}", called.words());
+        called.data()
+    };
+    let release = |facts: &CallFacts| {
+        let called = call(
+            &program,
+            &design,
+            "release_claim",
+            json!({"contributor_id": "who:tester", "seed_id": "req:a"}),
+            facts,
+        );
+        assert!(!called.refused(), "{}", called.words());
+        called.data()["released"].clone()
+    };
+    let made = claim(
+        &one,
+        json!({"contributor_id": "who:tester", "seed_id": "req:a", "seat": "agent-7", "note": "Rewiring."}),
+    );
+    assert_eq!(
+        (&made["seat"], &made["note"]),
+        (&json!("agent-7"), &json!("Rewiring."))
+    );
+    let again = claim(
+        &other,
+        json!({"contributor_id": "who:tester", "seed_id": "req:a", "seat": "agent-7", "depth": 1}),
+    );
+    assert_eq!(
+        (&again["seat"], &again["depth"]),
+        (&json!("agent-7"), &json!(1))
+    );
+    let node = call(
+        &program,
+        &design,
+        "get_node",
+        json!({"id": "who:tester", "include_edges": {"edge_types": ["CLAIMS"]}}),
+        &other,
+    );
+    let edges = node.data()["edges"]["items"].clone();
+    assert_eq!(
+        edges.as_array().map(Vec::len),
+        Some(1),
+        "one claim: {edges}"
+    );
+    assert_eq!(edges[0]["properties"]["seat"], "agent-7");
+    assert_eq!(
+        release(&other),
+        json!(true),
+        "the other connection releases it"
+    );
+    assert_eq!(release(&one), json!(false), "and it is gone on the first");
+
+    // The seat the gateway names for the caller, the same on both connections, is not the claim's when the call
+    // passes none: each connection's own is.
+    let (one, other) = (
+        tester().with_seat(Some("gateway-seat-9")),
+        tester().with_seat(Some("gateway-seat-9")),
+    );
+    let made = claim(
+        &one,
+        json!({"contributor_id": "who:tester", "seed_id": "req:a"}),
+    );
+    assert_ne!(made["seat"], "gateway-seat-9");
+    assert_eq!(made["liveness"], "live");
+    let again = claim(
+        &other,
+        json!({"contributor_id": "who:tester", "seed_id": "req:a"}),
+    );
+    assert_ne!(again["seat"], "gateway-seat-9");
+    assert_ne!(again["seat"], made["seat"], "each connection's own seat");
+    assert_eq!(release(&other), json!(true));
+    assert_eq!(release(&one), json!(false));
+}
+
+/// With no seat passed or named, each connection's claims carry its own seat, the same on each of its calls and not
+/// another connection's, as reflow2 makes one for each session: this machine, this process and a mint, read `live`.
+/// A connection whose protocol version keeps no session has none, and its claim is refused in reflow2's words.
+#[test]
+fn with_no_seat_named_each_connection_claims_under_its_own() {
+    let program = program();
+    let design = design_of(&program, records());
+    let (one, other) = (tester(), tester());
+    let seat_of = |facts: &CallFacts, connection: &Connection| {
+        let called = call_on(
+            &program,
+            &design,
+            "claim_region",
+            json!({"contributor_id": "who:tester", "seed_id": "req:a"}),
+            facts,
+            connection,
+        );
+        (
+            called.refused(),
+            called.words(),
+            if called.refused() {
+                Value::Null
+            } else {
+                called.data()
+            },
+        )
+    };
+    let (_, _, first) = seat_of(&one, &connection(false));
+    let (_, _, second) = seat_of(&one, &connection(false));
+    let (_, _, elsewhere) = seat_of(&other, &connection(false));
+    let seat = first["seat"].as_str().unwrap().to_string();
+    assert!(
+        seat.starts_with(&format!("this-machine:{}:", std::process::id())),
+        "{seat}"
+    );
+    assert_eq!(first["liveness"], "live");
+    assert_eq!(
+        second["seat"], first["seat"],
+        "the same seat on each call of a connection"
+    );
+    assert_ne!(
+        elsewhere["seat"], first["seat"],
+        "another connection's is its own"
+    );
+    // A connection's seat passed on another reads `live` while its connection lasts, and `gone` once it has gone,
+    // as reflow2 reads a seat it made for a session.
+    let passed = |facts: &CallFacts| {
+        let called = call(
+            &program,
+            &design,
+            "claim_region",
+            json!({"contributor_id": "who:tester", "seed_id": "req:b", "seat": &seat}),
+            facts,
+        );
+        called.data()["liveness"].clone()
+    };
+    assert_eq!(passed(&other), "live");
+    drop(one);
+    assert_eq!(passed(&other), "gone");
+    let mut sessionless = connection(false);
+    sessionless.protocol_version = Some("2026-07-28".into());
+    let (refused, words, _) = seat_of(&tester(), &sessionless);
+    assert!(refused);
+    assert!(
+        words.contains("WHAT WORKS: call `mint_seat` once"),
+        "{words}"
+    );
+}

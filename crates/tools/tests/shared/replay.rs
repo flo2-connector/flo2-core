@@ -55,6 +55,11 @@ pub struct Called {
 /// One call, as the call path makes it: the argument check, then the handler, a write in a batch of its own that
 /// is committed only on a reply.
 pub fn call(open: &Assembled, tool: &str, args: &Value) -> Called {
+    call_in(open, tool, args, Session::default())
+}
+
+/// [`call`], with what the session says of the call.
+pub fn call_in(open: &Assembled, tool: &str, args: &Value, session: Session) -> Called {
     let mut args: Map<String, Value> = args.as_object().cloned().unwrap();
     let entry = captured_entry(tool).unwrap();
     let violations = check(&entry.input_schema, &args);
@@ -88,7 +93,7 @@ pub fn call(open: &Assembled, tool: &str, args: &Value) -> Called {
         files: Files::Served,
         today: "2026-12-15".into(),
         transport: Transport::Session,
-        session: Session::default(),
+        session,
     };
     let counter = ReadCounter::new();
     let (answer, committed, changes) = match find(tool).unwrap().handler {

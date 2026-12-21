@@ -57,6 +57,7 @@ flowchart TB
 | The working folder | the folder a relative path a tool is sent is read against: the working folder of the program the caller started, when the holder serves the session; otherwise the serving program's own, as in reflow2. So a path names the same file either way. Every sentence still names the path as it was sent. Added on 2026-12-18, with the holder ([detailed design 13](../detailed-design/13-host.md), choice R7) |
 | Whether the serving process serves other sessions too | yes through the holder, which serves every session on a person's own machine, and hosted; no for a call from the shell that opened the design itself. For `mint_seat`, which says from it whether a claim carrying a seat it mints can be followed, as reflow2's `serving_many_sessions` does. Added on 2026-12-18, with build 6 of 8, step 5 |
 | The machine's name | as the system states it (`HOSTNAME`, else `/etc/hostname`, else `unknown-machine`, as reflow2's `machine` reads it), read once by `host`; the start of every seat `mint_seat` hands out. Added on 2026-12-18, with build 6 of 8, step 5 |
+| This session's own seat | made by `callpath` once for each connection, from the machine's name, the process's number and the connection's number, as reflow2 makes one for each session; none where the protocol version settled keeps no session (2026-07-28 or later). The seat a claim carries when the call passes none; the seat the gateway names for the caller names no claim's owner, as in reflow2. `callpath` holds it in a register of the seats it made, in the running program only, for as long as the connection lasts, so a seat it made reads `live` while its connection lasts and `gone` after, as reflow2's register of its sessions' seats reads. Added on 2026-12-21, with build 7 of 8, step 6 |
 
 ### Said with every call
 
@@ -94,12 +95,13 @@ All four are asked by `host` of `callpath`.
    machine the caller's word is taken, as in reflow2. Hosted, only the gateway names the caller; with no gateway
    declared, reads and proposals work and no call can sign or settle intent (interface 12).
 4. **Nothing a tool needs in order to be right may live only in the session.** A session may end between any two
-   calls. A claim on part of a design is a record in the design, and the seat that owns it is an argument of the
-   claim tools. The session's seat names no claim's owner; it is there for the hints, which are remembered for
-   each design and each seat, or each connection when no seat is sent (interface 7, section 8). What the session
-   holds about the increment (section 2) keeps to this rule: it changes what a write's reply says, and never
-   whether a write is made or what it writes. A session that ends loses it, and the next one starts from the
-   increment the design works out, with a count of none.
+   calls. A claim on part of a design is a record in the design, and the seat that owns it is stored with it: the
+   seat the claim tools are passed, else the session's own (since 2026-12-21, build 7, step 6). The seat the gateway
+   names for the caller names no claim's owner, as in reflow2. The seat the host sends is also there for the hints,
+   which are remembered for each design and each seat, or each connection when no seat is sent (interface 7, section
+   8). What the session holds about the increment (section 2) keeps to this rule: it changes what a write's reply
+   says, and never whether a write is made or what it writes. A session that ends loses it, and the next one starts
+   from the increment the design works out, with a count of none.
 5. **The host's list of owners grants nothing.** Who may settle intent is decided by the design's own
    contributors and signatures (interface 4).
 6. **A handler never sees the session.** It sees the caller's facts. `kinds` sees only the writer's facts. `hub`
@@ -241,7 +243,13 @@ For step 4.
   (detailed design 12, choice P3; `crates/host/tests/the_stages.rs`).
 - A relative path a tool is sent names the same file through the holder as when the program the caller started
   serves the design itself (section 2, the working folder; `crates/host/tests/the_holder.rs`).
-- A claim made on one connection is honoured on another that passes the same seat to the claim tools.
+- A claim made on one connection is honoured on another that passes the same seat to the claim tools. Built on
+  2026-12-21 (build 7, step 6), through the stages: a claim made under a seat on one connection is the claim the
+  other makes again under it, and the other releases it; a seat the gateway names for one caller is the claim's on
+  neither connection; and with none passed, each connection claims under its own seat, read `live` while its
+  connection lasts and `gone` after (`crates/host/tests/the_stages.rs`, its tests
+  `a_claim_made_on_one_connection_is_honoured_on_another_that_passes_the_same_seat` and
+  `with_no_seat_named_each_connection_claims_under_its_own`).
 - A cancelled call stops reading (read counter stops rising) and writes nothing. Built on 2026-12-20 (rule 7).
   Through the stages `host` runs, with the read counter: a read whose signal is raised before it reads almost
   nothing, one raised once a tenth of the read is done reads under a tenth more, and a write raised before its commit

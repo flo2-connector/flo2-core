@@ -13,8 +13,9 @@
 //! place; a row that names a difference no longer there fails too. Beyond the places, each entry is made again from
 //! reflow2's file with exactly those differences laid over it, and must then be the entry flo2-core lists, whole.
 //!
-//! The list served is the tools built: 70 of the 74 in build 6, and the four still to be built are named here with
-//! the build that brings each, so the 74 are served by build 8 (the owner's word of 2026-12-18).
+//! The list served is the tools built: 70 of the 74 in build 6, 72 from build 7, step 6, which serves
+//! `claim_region` and `release_claim`, and the two still to be built are named here with the build that brings
+//! each, so the 74 are served by build 8 (the owner's word of 2026-12-18).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -25,14 +26,6 @@ use tools::list::{ADDED, ADDED_MARK, ADDED_ON_EVERY_WRITE, Access, EDITS, captur
 
 /// The kept tools not served yet, each with the build that serves it. A tool is listed only once it is built.
 const NOT_BUILT_YET: &[(&str, &str)] = &[
-    (
-        "claim_region",
-        "build 7: the claims and seats unit of `kinds`",
-    ),
-    (
-        "release_claim",
-        "build 7: the claims and seats unit of `kinds`",
-    ),
     (
         "external_dependency",
         "build 8: the pins of `hub`, which need a design found by its id",
@@ -581,7 +574,7 @@ fn the_served_list_is_exactly_the_tools_built() {
         .map(|t| t.entry.name.as_str())
         .collect();
     let not_built: BTreeSet<&str> = NOT_BUILT_YET.iter().map(|(t, _)| *t).collect();
-    // In reflow2's order, every kept tool but the four still to be built.
+    // In reflow2's order, every kept tool but the two still to be built.
     let expected: Vec<&str> = captured()
         .iter()
         .map(|e| e.name.as_str())
@@ -590,18 +583,15 @@ fn the_served_list_is_exactly_the_tools_built() {
     assert_eq!(served, expected);
     assert_eq!(
         (served.len(), not_built.len()),
-        (70, 4),
-        "70 of the 74 in build 6"
+        (72, 2),
+        "72 of the 74 from build 7, step 6"
     );
     for (tool, build) in NOT_BUILT_YET {
         assert!(
             tools::list::captured_entry(tool).is_some(),
             "{tool} is one of the 74"
         );
-        assert!(
-            build.starts_with("build 7") || build.starts_with("build 8"),
-            "{tool}: {build}"
-        );
+        assert!(build.starts_with("build 8"), "{tool}: {build}");
     }
     // Each served tool's entry is its captured entry, as it is listed.
     for tool in tools::served::served() {

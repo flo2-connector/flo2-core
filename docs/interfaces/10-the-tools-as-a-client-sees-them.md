@@ -6,8 +6,9 @@ is not agreed yet.** It is one of the three outward interface documents that sec
 arguments, the shape of a reply and of a refusal, and what the tool list says about each tool.
 
 **Built:** `tools`, `callpath` and `host` hold code, since build 1 of 8. More of this document comes in builds 7
-and 8 of 8: the two claim tools (build 7); the hub's two remaining tools (build 8). The lessons and the whole list of
-the tools built came with build 6.
+and 8 of 8: a settling call signed by flo2.io's gateway, through flo2-core unchanged (build 7); the hub's two
+remaining tools (build 8). The lessons and the whole list of the tools built came with build 6, and the two claim
+tools with build 7, step 6.
 
 It is built on the requirement that each kept tool keeps its name, arguments and behaviour as in reflow2 0.105.0,
 on [reflow2 as found](../reflow2-as-found.md), sections 3, 4 and 6, on a reading of reflow2 0.105.0's source for
@@ -281,7 +282,8 @@ Section 9 says which the owner has settled so far.
 | `detect_gaps`, `loop_status` and `export_graph` say nothing of what stands unanswered behind a source whose words changed: reflow2 keeps no time to tell it by | `detect_gaps` and `loop_status` each hold `unanswered` when something stands unanswered: how many sources and items, and the first five sources with the ids that answer them in words; on `loop_status` it also says the design does not read clean, while reflow2's `clean` is left as it is until build 8. `export_graph` without the two times holds `unanswered_left_out`, the count its file cannot say. When nothing stands unanswered none is there, and the reply is reflow2's byte for byte: additions, set out whole in section 11 (2026-12-18, with step 4 of the increment "a change leaves something owed") | the owner's settled choices for the increment's step 4 (section 9) |
 | `loop_status` says nothing of when the files were last compared with the design or the test results last fed back: reflow2 keeps no mark of either run | `loop_status` holds `carriers_overdue` when `reconcile_artifacts` or `reconcile_verification` has not run for more than 10 change records: for each of the two, how many change records were made since it last ran on this design, or every change record the design holds when it never ran here, and whether it is overdue; and that the design does not read clean, while reflow2's `clean` is left as it is until build 8. Each of the two marks a complete, recording run (`record_events` and `exhaustive` both true) in the design's `meta`, an empty one included; a look or a partial sweep does not. When neither is overdue none is there, and the reply is reflow2's byte for byte: an addition, set out whole in section 11 (2026-12-18, with step 6 of the increment "a change leaves something owed") | the owner's settled choices for the increment's step 6 (section 9) |
 | `find_tools` weighs a question's words over the descriptions of about 200 tools and counts them in `searched`; a relation's typed tools may be ones flo2-core does not serve on their own (`constrains`); `describe` points to `reflow2-mcp --describe` | the words are weighed over the tools listed (70 from build 6, the 74 by build 8), and `searched` counts them. So for 28 of the 297 questions reflow2's own tests ask, the tool first here is not the one reflow2 put first among the tools listed, each named with both tools in `crates/tools/tests/find_tools.rs`; and a plain tool search carries relations more often, 126 of the 185 questions reflow2's corpus asks for each tool, where reflow2 carried them for 75. A relation's typed tools are the served ones; `describe` names `flo2-core --call` and no `--describe` (built 2026-12-18, build 6 step 5) | [detailed design 11](../detailed-design/11-tools.md), choice L5: no description of a tool that is not kept is kept, and `--describe` is not carried |
-| `mint_seat` says a minted seat's claim reads `unknown` in `claim_report`, and to release it with `release_claim` | `claim_report` is not named: the claim is said to read `unknown`. `claim_region` and `release_claim` are named once each is served, in build 7, in reflow2's words then (built 2026-12-18, build 6 step 5) | `claim_report` is not kept, and a reply names no tool before it is served (rule 7) |
+| `mint_seat` says a minted seat's claim reads `unknown` in `claim_report`, and to release it with `release_claim` | `claim_report` is not named: the claim is said to read `unknown`. `claim_region` and `release_claim` are named once each is served, in build 7, in reflow2's words then (built 2026-12-18, build 6 step 5); both are named since 2026-12-21, build 7 step 6, and the reply offers `claim_region` as its next call, as reflow2's does | `claim_report` is not kept, and a reply names no tool before it is served (rule 7) |
+| `claim_region`'s refusal of a Contributor that is not there says to call `add_contributor` first | it says to record the Contributor first, then claim again (built 2026-12-21, build 7 step 6, `crates/tools/tests/reflow2_claims.rs`) | `add_contributor` is not kept (rule 7) |
 
 ## 9. Decided by the owner, and not decided
 
@@ -505,8 +507,8 @@ For step 4.
 - The list holds exactly the 74 names, and each tool's published arguments equal reflow2 0.105.0's (compared by
   program, tool by tool), apart from the arguments section 8 names and the ones section 11 adds, each of which is
   optional and is one reflow2's entry does not hold (section 11, "How an addition is held"). Build 6 serves 70 of
-  the 74, the four still to come named with their builds; the 74 hold by build 8 (the owner's word of 2026-12-18;
-  the bullet on step 6 of build 6, below).
+  the 74, the four still to come named with their builds, and build 7, step 6, 72; the 74 hold by build 8 (the
+  owner's word of 2026-12-18; the bullet on step 6 of build 6, below).
 - For each tool's acceptance cases, the reply equals reflow2 0.105.0's on the same design, apart from the
   differences this document names.
 - A call with an argument the tool does not declare is refused in reflow2's words; the list of what a tool
@@ -537,6 +539,11 @@ For step 4.
   forms is held, and the hub's form is the plain one with `member` on every tool
   (`crates/host/tests/the_served_list.rs`; the size is recorded in
   [detailed design 11](../detailed-design/11-tools.md), "The tool list").
+- Built with step 6 of build 7, on 2026-12-21: `claim_region` and `release_claim` are listed, 72 of the 74, the
+  two still to come named with build 8 (`crates/tools/tests/the_served_list.rs`,
+  `crates/host/tests/the_served_list.rs`), and both answer as reflow2 0.105.0 answered the calls captured from it,
+  but for the differences section 8 names (`crates/tools/tests/reflow2_claims.rs`). `mint_seat` names them in
+  reflow2's words, and its reply offers `claim_region` as its next call, as reflow2's does.
 - On a design with an open increment, every reply of a tool that writes holds `increment`, and the same call made
   with that stage left out is answered with the same reply less that one field; on a design with no open
   increment no reply holds it; and no refusal and no read ever does. Three writes in a row that touch no open
@@ -1996,7 +2003,7 @@ the same day so that the step could be designed whole, and each can be changed b
     cleared, and the rest is in this section. Counted in the list as served, the argument adds 12,168 bytes,
     234 to each of the 52 entries; a test of `tools` holds the number. Measured when it was built: the list a
     client is sent today, with 49 tools that write among the 66 served, is 11,466 bytes larger, and a test of
-    `host` holds that number too.
+    `host` holds that number too; with 51 among the 72 served since build 7, step 6, it is 11,934 bytes larger.
 16. **When the increment cannot be read after a write, the write stands and the reply says so** (`not_read`):
     the reading is never a reason for a write to fail.
 

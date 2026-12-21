@@ -36,13 +36,9 @@ use replay::{Called, call};
 /// The design's id.
 const DESIGN: &str = "7777777777777777";
 
-/// The four kept tools a later build serves (interface 10, section 9): listed nowhere until they work.
-const STILL_TO_COME: [&str; 4] = [
-    "claim_region",
-    "release_claim",
-    "external_dependency",
-    "upstream_status",
-];
+/// The two kept tools a later build serves (interface 10, section 9): listed nowhere until they work.
+/// `claim_region` and `release_claim` are served since build 7, step 6.
+const STILL_TO_COME: [&str; 2] = ["external_dependency", "upstream_status"];
 
 fn fresh() -> Assembled {
     let store = store::Store::open(
@@ -149,7 +145,7 @@ fn every_served_tool_is_handed_only_what_its_access_says() {
             "{name} is found as served"
         );
     }
-    // Every kept tool reflow2 published is served, or is one of the four a later build serves; no other name is.
+    // Every kept tool reflow2 published is served, or is one of the two a later build serves; no other name is.
     let toolsnaps =
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/reflow2-0.105.0/toolsnaps");
     let mut kept = BTreeSet::new();

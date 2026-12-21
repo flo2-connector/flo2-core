@@ -1,9 +1,10 @@
 //! The list a client is sent (build 6, step 6; interface 10, rule 3 and section 10; detailed design 11, "The tool
 //! list" and choice L2; requirement 1 of the checks).
 //!
-//! - It holds exactly the tools built, in reflow2's order: of the 74 kept tools captured in `crates/tools/list.json`,
-//!   every one the call path runs, and no other. 70 in build 6; the four still to be built are named with the build
-//!   that brings each, and all 74 are listed by build 8 (the owner's word of 2026-12-18).
+//! - It holds exactly the tools built, in reflow2's order: of the 74 kept tools captured in
+//!   `crates/tools/list.json`, every one the call path runs, and no other. 70 in build 6, 72 from build 7, step 6,
+//!   which builds `claim_region` and `release_claim`; the two still to be built are named with the build that
+//!   brings each, and all 74 are listed by build 8 (the owner's word of 2026-12-18).
 //! - A hub's list is the plain list with `member` on every tool, and nothing else differs.
 //! - Listing reads no stored record: the counter at the storage boundary stands still while both forms are made into
 //!   the reply, on a design that holds records.
@@ -29,16 +30,14 @@ use store::{OpenMode, Place, Store};
 
 /// The kept tools not listed yet, each with the build that lists it.
 const NOT_BUILT_YET: &[(&str, &str)] = &[
-    ("claim_region", "build 7"),
     ("external_dependency", "build 8"),
-    ("release_claim", "build 7"),
     ("upstream_status", "build 8"),
 ];
 
-/// The bytes of the list a client is sent, in its plain form and in a hub's, as measured on 2026-12-20 with the 70
-/// tools of build 6 (detailed design 11, "The tool list").
-const PLAIN_BYTES: usize = 279_307;
-const ON_A_HUB_BYTES: usize = 322_510;
+/// The bytes of the list a client is sent, in its plain form and in a hub's, as measured on 2026-12-21 with the 72
+/// tools of build 7, step 6 (detailed design 11, "The tool list").
+const PLAIN_BYTES: usize = 283_891;
+const ON_A_HUB_BYTES: usize = 328_328;
 
 /// The 74 kept tools, in reflow2's order, from the captured list.
 fn the_74() -> Vec<String> {
@@ -121,7 +120,11 @@ fn the_list_holds_exactly_the_tools_built_in_reflow2s_order() {
         .filter(|name| program.writes(name).is_some())
         .collect();
     assert_eq!(listed, built);
-    assert_eq!(listed.len(), 70, "70 of the 74 are built in build 6");
+    assert_eq!(
+        listed.len(),
+        72,
+        "72 of the 74 are built from build 7, step 6"
+    );
     let not_listed: Vec<String> = the_74()
         .into_iter()
         .filter(|name| !listed.contains(name))

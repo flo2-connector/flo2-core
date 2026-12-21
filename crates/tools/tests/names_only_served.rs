@@ -362,8 +362,8 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
     (
         "tools/src/hints.rs",
         "reflow2's measured ranks of a hint to each kept tool: a hint is offered only when its tool is served, so a row \
-         for a kept tool still to come (build 7, build 8) ranks nothing until then",
-        &[("claim_region", 1), ("external_dependency", 1)],
+         for a kept tool still to come (build 8) ranks nothing until then",
+        &[("external_dependency", 1)],
     ),
     (
         "tools/src/on_exchange.rs",
@@ -374,11 +374,6 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         "tools/src/on_kinds/change_event.rs",
         "`add_change_event`'s argument `answers`",
         &[("answers", 1)],
-    ),
-    (
-        "tools/src/on_kinds/claims.rs",
-        "`mint_seat`'s words name each only while it is served (`carry_it`, `liveness`), from build 7",
-        &[("claim_region", 2), ("release_claim", 2)],
     ),
     (
         "tools/src/on_kinds/project_start.rs",
@@ -491,10 +486,10 @@ const WORDS_IN_DESCRIPTIONS: &[(&str, &str, Counted)] = &[
 ];
 
 /// The names among the 200 the skill texts name in backquotes that are neither served nor a `draw_edges` item: the
-/// name; why, which for a kept tool is the step that serves it; and each text that names it, with how many times.
-/// A kept tool comes out once it is served: `get_skill` and `get_instructions` came out with build 6, step 3, and
-/// `find_tools` with step 5, which serve them. Of the kept tools still to come, `claim_region` and `release_claim`
-/// (build 7) are named by no text.
+/// name; why, which for a kept tool is the step that serves it; and each text that names it, with how many times. A
+/// kept tool comes out once it is served: `get_skill` and `get_instructions` came out with build 6, step 3, and
+/// `find_tools` with step 5, which serve them. `claim_region` and `release_claim`, served since build 7, step 6,
+/// are named by no text.
 const IN_THE_TEXTS: &[(&str, &str, Counted)] = &[
     (
         "external_dependency",

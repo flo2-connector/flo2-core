@@ -42,12 +42,12 @@ fn mint(session: Session) -> Value {
 }
 
 /// reflow2's words for a seat a process serving many sessions mints, but for `claim_report`, which flo2-core does
-/// not keep, and for `release_claim`, named once it is served (build 7).
+/// not keep; `release_claim` is named, served since build 7, step 6.
 const UNOBSERVABLE: &str = "UNOBSERVABLE for this seat, and a claim carrying it will read `unknown` rather than \
      `live`. This server serves many sessions, and nothing ties a minted seat to your connection — so it cannot tell \
      that you have gone. `unknown` is never read as free, so a claim you leave behind still makes a colleague pause; \
-     it will not clear itself. RELEASE IT YOURSELF when you are done, because here that is the only thing that \
-     clears a claim.";
+     it will not clear itself. RELEASE IT YOURSELF with release_claim when you are done, because here that is the \
+     only thing that clears a claim.";
 
 /// reflow2's words for a seat a process serving one session mints, word for word.
 const TRACKED: &str = "Tracked. This process serves exactly this session, so a claim carrying this seat reads `live` \
@@ -88,8 +88,8 @@ fn whether_a_claim_can_be_followed_is_read_from_the_callers_facts() {
     assert_eq!(shared["liveness_of_this_seat"], UNOBSERVABLE);
 }
 
-/// A reply names no tool that is not served (interface 10, rule 7): until build 7 serves `claim_region` and
-/// `release_claim`, `carry_it` says where a seat goes without naming them.
+/// A reply names no tool that is not served (interface 10, rule 7): `claim_region` and `release_claim`, served
+/// since build 7, step 6, are named in reflow2's words; `claim_report`, which is not kept, is not.
 #[test]
 fn the_reply_names_no_tool_not_served() {
     let reply = mint(Session {
@@ -106,7 +106,7 @@ fn the_reply_names_no_tool_not_served() {
     }
     assert_eq!(
         reply["carry_it"],
-        "Pass this as `seat` on the tools that record who is working, for the rest of this session. Minting a fresh \
-         one per call is the failure mode this prevents."
+        "Pass this as `seat` on claim_region for the rest of this session. Minting a fresh one per call is the \
+         failure mode this prevents."
     );
 }
