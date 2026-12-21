@@ -6,7 +6,9 @@ is not agreed yet.** It is one of the three outward interface documents that sec
 takes on trust from it, and what it answers.
 
 **Built:** `host` holds code, since build 1 of 8. More of this document comes in build 7 of 8: all that the gateway
-sends; so far `host` runs on a person's own machine only.
+sends; so far, hosted, `host` takes reflow2's hosted flags, listens over HTTP on the address the operator names,
+bound as reflow2 binds it, and refuses every request, naming the step that brings it (build 7, step 1,
+[detailed design 13](../detailed-design/13-host.md), "As built" under "Where it listens, hosted").
 
 It is built on the requirement that flo2-core runs hosted behind flo2.io, on
 [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for this document,

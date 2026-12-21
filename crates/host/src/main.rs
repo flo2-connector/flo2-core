@@ -1,8 +1,10 @@
 //! `flo2-core`: one design on a person's own machine, over the program's input and output, through the holder that
-//! shares it with every session on the machine; or one tool from the shell (detailed design 13, file `main.rs`).
-//! Started in its own plugin's folder, it keeps the design in the client's first folder instead (`roots.rs`).
+//! shares it with every session on the machine; one tool from the shell; or, hosted, every design in one folder over
+//! HTTP (detailed design 13, file `main.rs`). Started in its own plugin's folder, it keeps the design in the client's
+//! first folder instead (`roots.rs`).
 
 mod command;
+mod door;
 mod holder;
 mod local;
 mod making;
@@ -14,13 +16,15 @@ mod stopping;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use clap::Parser as _;
 use local::Making;
 
 fn main() -> ExitCode {
-    let command = command::Command::parse();
+    let command = command::Command::read();
     if let Some(why) = command.refused() {
         return failed(&why);
+    }
+    if command.way() == command::Way::Hosted {
+        return hosted(&command);
     }
     let (place, named) = command.place();
     // Started on the default place in its own plugin's folder, the program keeps no design there (`roots.rs`).
@@ -71,6 +75,48 @@ fn main() -> ExitCode {
         ))
     };
     // The input is read on a thread of its own that a closed session leaves waiting: it is not waited for.
+    runtime.shutdown_background();
+    match ended {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(why) => failed(&why),
+    }
+}
+
+/// Hosted: the memory every store shares is set before anything can open one, then the program listens until it is
+/// told to stop (`door.rs`).
+fn hosted(command: &command::Command) -> ExitCode {
+    // reflow2 takes at least 8 MB, whatever is asked.
+    let memory = command.store_memory.max(8).saturating_mul(1024 * 1024);
+    if let Err(why) = store::set_memory_limit(memory) {
+        return failed(&format!(
+            "the memory every store shares could not be set: {why}"
+        ));
+    }
+    let (Some(root), Some(http)) = (&command.registry_root, &command.http) else {
+        return failed(
+            "--registry-root and --http are both needed to serve the designs of a folder over HTTP",
+        );
+    };
+    let runtime = match tokio::runtime::Builder::new_multi_thread()
+        .enable_all()
+        .build()
+    {
+        Ok(runtime) => runtime,
+        Err(e) => return failed(&format!("the runtime could not start: {e}")),
+    };
+    let ended = runtime.block_on(door::serve(door::Hosted {
+        root,
+        http,
+        allow_hosts: &command.http_allow_host,
+        caller: session::CallerRule::hosted(command.http_trusted_gateway.as_deref()),
+        max_request_bytes: command.http_max_request_bytes,
+        read_only: command.read_only,
+        max_open: command.registry_max_open,
+        idle: command.registry_idle,
+        calls_at_once: command.calls_at_once,
+        call_time: command.call_time,
+        grace: command.shutdown_grace,
+    }));
     runtime.shutdown_background();
     match ended {
         Ok(()) => ExitCode::SUCCESS,
