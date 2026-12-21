@@ -1,0 +1,246 @@
+# The release (build 7 of 8, step 9; detailed design 13, "As built", R9). On a pushed tag whose name starts with v,
+# GitHub builds the program for Linux and macOS, each on x86-64 and ARM, and publishes the files tools/install.sh
+# fetches: flo2-core-<os>-<arch>.tar.gz, each holding the one program flo2-core at its top, and checksums.txt, one
+# line per archive with its sha256, two spaces and its name. Nothing publishes without a tag, and pushing a tag is
+# the owner's alone. The files' names are written once, in tools/pack-release.sh, which packs and sums here and in
+# crates/host/tests/the_plugin.rs, where install.sh installs what it packs.
+#
+# A pull request that changes this file builds the four and keeps them as the run's artifacts only, never as a
+# release: so the change is seen to build before a tag uses it.
+#
+# Actions are pinned by commit, with their release beside. No build is cached: a run on a tag cannot read what a run
+# on another tag saved, and a release is built from nothing but its own commit.
+
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - tools/pack-release.sh
+      - tools/install.sh
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  # First, and in seconds: the version the release is. On a tag it is the tag's, without its v, and it must be the
+  # version Cargo.toml gives the workspace, so a tag that names another fails here before four runners build. On a
+  # pull request it is Cargo.toml's.
+  version:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The version the release is
+        id: version
+        env:
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          workspace=$(awk '/^\[/ { in_package = ($0 == "[workspace.package]") }
+            in_package && /^version *=/ { gsub(/^version *= *"|".*$/, ""); print; exit }' Cargo.toml)
+          if [ -z "$workspace" ]; then
+            echo "::error::Cargo.toml gives the workspace no version"
+            exit 1
+          fi
+          if [ "$EVENT" = "push" ]; then
+            version="${TAG#v}"
+            if [ "$version" != "$workspace" ]; then
+              echo "::error::the tag $TAG names the version $version, and Cargo.toml gives the workspace $workspace; nothing is built or published"
+              exit 1
+            fi
+          else
+            version="$workspace"
+          fi
+          echo "version: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  # Each machine's program is built on that machine, not cross-compiled, so that it is run there before it is packed:
+  # it must say the release's version, or nothing is published. The install script then installs the archive on the
+  # same machine, its sum checked, as it would a download.
+  build:
+    name: build (${{ matrix.machine }})
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - machine: linux-x86_64
+            runner: ubuntu-22.04
+          - machine: linux-arm64
+            runner: ubuntu-22.04-arm
+          # GitHub's last x86-64 macOS image; macos-13 was retired, and macos-14 since.
+          - machine: macos-x86_64
+            runner: macos-15-intel
+          - machine: macos-arm64
+            runner: macos-15
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    env:
+      MACHINE: ${{ matrix.machine }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The Rust the repository names
+        run: |
+          channel=$(sed -n 's/^channel = "\(.*\)"$/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+          rustc --version
+          cargo --version
+
+      # RocksDB's bindings are generated with libclang. GitHub's x86-64 Linux image has it; its ARM image is leaner,
+      # so it is installed only where it is missing (as reflow2's release does). macOS has it with Xcode.
+      - name: libclang for RocksDB's bindings, installed only if missing
+        if: runner.os == 'Linux'
+        run: |
+          found=$(find /usr/lib /usr/lib64 -maxdepth 4 -name 'libclang*.so*' -print -quit 2> /dev/null || true)
+          if [ -n "$found" ]; then
+            echo "libclang: $found"
+          else
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends libclang-dev clang
+          fi
+
+      - name: The program, built for release with its default features (RocksDB among them)
+        run: cargo build --release --locked -p host
+
+      # The script runs `flo2-core --version` and packs only when the program answers 'flo2-core <the version>' on
+      # this machine, and only when this machine is the one the archive is named for.
+      - name: The program runs here and says the release's version, and is packed
+        run: |
+          ./target/release/flo2-core --version
+          sh tools/pack-release.sh archive target/release/flo2-core dist --machine "$MACHINE" --version "$VERSION"
+
+      - name: The install script installs the archive on this machine, its sum checked
+        run: |
+          mkdir "$RUNNER_TEMP/release-files"
+          cp "dist/flo2-core-$MACHINE.tar.gz" "$RUNNER_TEMP/release-files/"
+          sh tools/pack-release.sh sums "$RUNNER_TEMP/release-files"
+          FLO2_CORE_BIN_DIR="$RUNNER_TEMP/installed" sh tools/install.sh --from "$RUNNER_TEMP/release-files"
+          said=$("$RUNNER_TEMP/installed/flo2-core" --version)
+          if [ "$said" != "flo2-core $VERSION" ]; then
+            echo "::error::the installed program says '$said'"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.machine }}
+          path: dist/flo2-core-${{ matrix.machine }}.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  # The sums of all four, written once every build has passed. Run on a pull request too, so the step a release
+  # takes is the step a pull request has seen work.
+  checksums:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+
+      - name: checksums.txt, one line for each of the four archives
+        run: sh tools/pack-release.sh sums dist --all
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-checksums
+          path: dist/checksums.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  # Only on a pushed tag, and the only job that may write: it makes the GitHub release for the tag. The release is
+  # made as a draft with its five files, checked to hold all five, and only then published, so that the latest
+  # release is never one with a file missing (reflow2 learned this from a release whose upload failed half way). A
+  # tag with a hyphen, such as v0.2.0-rc.1, is published as a pre-release, which the install script's "latest" does
+  # not fetch.
+  publish:
+    needs: [version, checksums]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          path: dist
+          merge-multiple: true
+
+      - name: Each archive has the sum checksums.txt names for it
+        working-directory: dist
+        run: |
+          cat checksums.txt
+          sha256sum --check --strict checksums.txt
+          [ "$(wc -l < checksums.txt)" -eq 4 ]
+
+      - name: The release, made as a draft, checked, then published
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          if gh release view "$TAG" --repo "$REPO" > /dev/null 2>&1; then
+            echo "::error::$REPO already has a release for $TAG; its files are not replaced. Delete it to publish again."
+            exit 1
+          fi
+          case "$TAG" in
+            *-*) kind="--prerelease" ;;
+            *) kind="--latest" ;;
+          esac
+          {
+            echo "flo2-core $VERSION, for Linux and macOS, each on x86-64 and ARM."
+            echo
+            echo "Install it, or update it, with"
+            echo
+            echo '```'
+            echo "curl -fsSL https://raw.githubusercontent.com/$REPO/main/tools/install.sh | FLO2_CORE_VERSION=$TAG sh"
+            echo '```'
+            echo
+            echo "The script installs a program only when its sum is the one checksums.txt names."
+          } > "$RUNNER_TEMP/notes.md"
+          assets=$(awk '{ print "dist/" $2 }' dist/checksums.txt)
+          # shellcheck disable=SC2086
+          gh release create "$TAG" --repo "$REPO" --verify-tag --draft --title "flo2-core $VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" $assets dist/checksums.txt
+          expected=$( (awk '{ print $2 }' dist/checksums.txt; echo checksums.txt) | sort)
+          held=$(gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name' | sort)
+          if [ "$held" != "$expected" ]; then
+            echo "::error::the draft release holds"
+            echo "$held"
+            echo "::error::and should hold"
+            echo "$expected"
+            exit 1
+          fi
+          gh release edit "$TAG" --repo "$REPO" --draft=false "$kind"
+          gh release view "$TAG" --repo "$REPO"
