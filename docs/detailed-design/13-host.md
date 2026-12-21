@@ -10,9 +10,9 @@ whose detailed designs were agreed ([1](01-store.md) to [12](12-callpath.md)). P
 crate, is written here too (section 3, the last part).
 
 **Built:** `host` holds code, since build 1 of 8. More of this document comes in builds 7 and 8 of 8: running
-hosted, behind the gateway (build 7, whose first two steps, the hosted flags and the listener, and the folder of
-designs, each opened once and held while its replies are sent, are built); the numbers set from the 100-at-once run
-(build 8).
+hosted, behind the gateway (build 7, whose first three steps, the hosted flags and the listener, the folder of
+designs, each opened once and held while its replies are sent, and the door, which answers each request in
+reflow2's order, are built); the numbers set from the 100-at-once run (build 8).
 
 It is built on those documents; on the `host` and plugin packaging entries of the [module list](../modules.md); and
 on reflow2 0.105.0's source, read for this document:
@@ -166,7 +166,8 @@ inspection of the host's setup ([the checks](../checks.md), section 2, row 14) i
 - **Settled for step 3, on 2026-12-21: a session belongs to the design address it was opened at.** The door
   keeps, beside each session id, the address its opening came to, and a request at another address with that id is
   answered 404, as reflow2, with a table of sessions for each design, answers it. Closing a design still ends no
-  session (choice R3): its next call at the same address opens the design again.
+  session (choice R3): its next call at the same address opens the design again. Built with step 3 (section 3, "A
+  request, hosted", its "As built").
 
 **Different from reflow2 0.105.0 on the command line**, from this step. Each changes what a command line starts,
 never a tool's answer, and each flag was refused as unknown before it.
@@ -204,6 +205,73 @@ The layers of interface 12, section 5, in order, with the one this design adds (
 7. **The protocol service**, then `callpath`, with the session.
 
 A request that is being answered when the program is told to stop is finished before it stops (R6).
+
+**As built** (build 7 of 8, step 3, on 2026-12-21; `crates/host/src/door.rs`, `probes.rs`, `folder.rs`,
+`designs.rs`). Drawn from reflow2 0.105.0's `readiness.rs`, `file_handles.rs`, `host_gate.rs`, `request_size.rs`,
+`registry_http.rs` and the order `main.rs` puts them in (`serve_http`, lines 3425-3501), with their status codes
+and words, `flo2-core` where reflow2 names itself:
+
+- **The order.** Each request passes the probes, the host gate, the size, the address, the room for a call, then
+  the open and the hold, and only then rmcp. reflow2's order is the probes, the host gate, the router (the address
+  and the open), then the size inside each design's protocol service; the size moves in front of the address and
+  of any open, as this section decided. A test with the store's count of opens shows that a request refused 403,
+  400, 413 or 404, an id outside the rule included, and one given no room open nothing
+  (`crates/host/src/door.rs`, `each_layer_answers_in_order_and_nothing_is_opened_before_the_address_and_the_room`).
+- **The probes** (`probes.rs`, reflow2's `readiness.rs` 52-206). `GET` or `HEAD` at `/healthz` answers 200
+  `alive`; at `/readyz`, 200 `ready: the design is served`, reflow2's answer for a folder of designs, which is ready
+  when it is up, then reflow2's line of the files open against the open-file limit, with the headers
+  `x-reflow2-open-files` and `x-reflow2-open-file-limit` under reflow2's names, for the monitors that read them.
+  The count is read from `/proc/self/fd` on Linux and is `unknown` elsewhere, and the limit with `getrlimit`, as
+  reflow2 reads them (`file_handles.rs` 343-379). The third line, the one this design adds, is `views held: N`,
+  with `, the oldest for S s` when any is held, summed over every open design. Each answer is plain text with
+  `nosniff` and `no-store`, as reflow2's. Another method at either address goes through the layers as any request
+  does, as in reflow2.
+- **The host gate** (`host_gate.rs` 100-252). The loopback names and each `--http-allow-host`, extended and never
+  replaced; the host compared without regard to case, its brackets trimmed; an allowed name with no port admits
+  every port, one with a port that port only; a request with no `Host` header checked by its own address. Refused
+  403 in reflow2's words, naming the host asked for, the hosts allowed and the flag that would admit it, each
+  echoed at most 200 characters; 400 for no host, a host that is not text, or one that is not a host name. Each
+  different host refused is logged once, up to 32, then one line says the rest are not. rmcp's own check is off,
+  as reflow2 turns it off (`main.rs` 3426-3428), so the gate is the one owner of the rule.
+- **The size** (`request_size.rs` 109-118). A `POST` whose stated length is over `--http-max-request-bytes` is
+  answered 413 before a byte of its body is read; one with no stated length, or a shorter one, is counted as it is
+  read, as rmcp counts it, and answered 413 as soon as it passes the limit, in reflow2's words, which name the
+  limit, the flag and the setting. A body that cannot be read is answered as rmcp answers it, 500 with what failed.
+  rmcp reads the body of a `POST` only, so another method's body is not read. rmcp's own limit is set to the same
+  number, and a 413 of its own, which the door's check comes first to, would be given reflow2's words.
+- **The address.** As step 2 built it, with the id rule: an id of 1 to 128 letters, digits, `-` or `_` is looked
+  for by its identity file; any other is not, and is answered 404 in the words reflow2 gives an id it does not hold,
+  with the count of what is found and not served from the folder's last reading. A design that holds a place in the
+  table is at its address whatever its identity file now names, as in reflow2, whose table answers an open design
+  by the id it was opened under.
+- **Room for a call.** One count of `--calls-at-once` for the whole program. A request past it waits up to 5
+  seconds for room, then is answered 503 with `Retry-After: 5`: `flo2-core could not serve design '<id>' right
+  now: this server is answering its limit of N call(s) at once, and no room came within 5 seconds — '<id>' was not
+  reached. Try again in a few seconds; if this keeps happening, raise --calls-at-once or run a second server.`,
+  in the words of reflow2's answer when every open design is held. A request takes its room before its design is
+  opened. The room travels with the request, beside the hold: anything but a call lets it go when rmcp has
+  answered, and a call keeps it until `callpath` has handed back its reply, so a call running counts, though its
+  answer's first bytes have left.
+- **A session belongs to the design address it was opened at.** rmcp's table of sessions is wrapped
+  (`ByAddress`): while rmcp answers a request, the door names the address it came to, the wrapper notes the address
+  of each session opened, and a session is known only there. So a session id sent to another address is answered
+  404 `Not Found: Session not found`, rmcp's own answer, as reflow2's table of sessions for that design answers it,
+  for a call and for an event stream alike, and a close sent there is answered 202 and closes nothing, as reflow2's
+  other table finds nothing to close. Closing a design still ends no session (choice R3). What rmcp ends, after 5
+  minutes unused or on a close, is forgotten as the next session opens.
+- **After an import gives an empty design the document's id** (read in reflow2 0.105.0's `registry_http.rs`
+  543-747 and `reflow2-core`'s `identity.rs` 1407-1423). reflow2 rewrites the identity file and leaves the design
+  open in its table under the id it was opened at, so the old address goes on answering, its sessions with it,
+  until the design is closed, unused or to make room. The new address finds the design by the rewritten file and
+  tries to open a store this process already holds, which fails: 503 with a wait of 30 seconds, remembered for 30
+  seconds. Once the design is closed, the old address is no such design, and the new one opens it. flo2-core does
+  the same: the table answers the old address while the design is open, the store refuses a second open, and the
+  failed open is remembered as step 2 built it; the old address's sessions are not ended by the close, and their
+  next call is answered as no such design, as reflow2 answers a new session there
+  (`crates/host/tests/over_http.rs`,
+  `after_an_import_gives_a_design_a_new_id_the_old_address_answers_until_the_design_closes`).
+- **What the operator is told** now names the layers and the calls at once in its last line, and each host refused,
+  as above.
 
 ### Finding a design (R1)
 
@@ -262,9 +330,9 @@ A request that is being answered when the program is told to stop is finished be
   setting as layer 3.
 - **The design for each call is the one its request's address names.** rmcp hands each message the HTTP request
   it came in (`tower.rs` 2219, 2304), and the door puts the design's hold there (R4).
-- **Closing a design ends no session**, since a session belongs to the connection. reflow2 ends every session on a
-  design it closes, and flo2.io's gateway then makes a new one. Here its next call on the same session reopens the
-  design.
+- **Closing a design ends no session**, since a session belongs to the design address it was opened at, not to
+  the design while it is open (settled on 2026-12-21). reflow2 ends every session on a design it closes, and
+  flo2.io's gateway then makes a new one. Here its next call on the same session reopens the design.
 - **On a person's own machine**, there is one session for each connection to the holder; a program passes its
   input and output through one.
 
@@ -382,7 +450,17 @@ established.
 | A design counts as in use until its answer's first bytes leave | until each call's reply has been handed back | R4 |
 | Closing a design ends every session on it | it ends none; the session's next call opens the design again | R3 |
 | A design closed is let go, and its reopen waits on the store's last holder | the close closes the store, and a reopen waits for the close | the store is closed within the program, not when the last request lets go |
-| The probes answer | 501 until step 3 | step 3 builds the door's layers and the probes |
+
+**Different from reflow2 0.105.0 in the door**, from step 3. None changes a tool's answer, and each is a request
+no client of the gateway sends but by mistake.
+
+| In reflow2 | Here | Why |
+|---|---|---|
+| The size is checked inside each design's protocol service: a request over it sent to no design or to an id not held is answered 404, one to a design that cannot be opened now 503, and one with a wrong `Accept` or `Content-Type` 406 or 415, each before its body is counted | 413, before the address, any open, and rmcp's own checks | section 3, layer 3: the size is checked before any design is opened (decided on 2026-12-05) |
+| Every id is looked for in the folder | an id outside 1 to 128 letters, digits, `-` or `_` is not, and is answered in the words of an id not held; a design whose identity file names such an id is not served | section 3, layer 4: the rule flo2.io's gateway keeps, whose minted ids are 16 hexadecimal characters |
+| No limit on the requests answered at once | `--calls-at-once`, 128 unless set; past it, a wait of up to 5 seconds, then 503 with a wait of 5 seconds | choice R5 |
+| `/readyz` answers two lines | a third, the views held and the age of the oldest | interface 1, section 7 |
+| The host gate's answers and log lines start `reflow2` | `flo2-core` | the program's own name, as on the operator's lines (step 1) |
 
 ### The stop signal, and a call's time
 
@@ -779,8 +857,10 @@ Not carried, each a way of running or a flag that the three ways do not need:
   is answered 503, and the slow call's reply arrives. Built on 2026-12-21, with the folder of designs (below).
 - **Closing a design ends no session:** after an idle close, the next call on the same session is answered and
   reopens the design. Built on 2026-12-21, with the folder of designs (below).
-- **An over-size request is answered 413**, and no design is opened (count of opens).
-- **At the limit of calls,** a request is answered 503 after 5 seconds, and is answered when sent again.
+- **An over-size request is answered 413**, and no design is opened (count of opens). Built on 2026-12-21, with the
+  door (below).
+- **At the limit of calls,** a request is answered 503 after 5 seconds, and is answered when sent again. Built on
+  2026-12-21, with the door (below).
 - **The stop:**
   - a call running at the signal is answered;
   - a second signal ends the program with 1;
@@ -868,6 +948,27 @@ Not carried, each a way of running or a flag that the three ways do not need:
     design moved) and of `designs.rs` (one open for requests that come at once, the limit and the busy answer, a
     hold's clones, a failed open remembered, the sweep, a record naming another id), and the path split in
     `door.rs`.
+- **The door** (built on 2026-12-21, build 7, step 3), over the program itself (`crates/host/tests/over_http.rs`;
+  the four that make a design need the `rocksdb` feature):
+  - the probes answer first, as reflow2 answers them, to a host no allowlist names; any other method at their
+    address goes through the layers (`the_probes_answer_first_as_reflow2_answers_them_whatever_host_is_named`);
+  - at a real design's address, a host not listed is answered 403 and logged, a request with no host 400, a stated
+    length over the limit 413 with none of its body sent, an over-size request to no design 413 too, and an id
+    outside the rule and one not held 404, and the design is opened only by the request that passes every layer
+    (`a_host_not_listed_no_host_an_over_size_request_and_a_bad_id_are_refused_before_any_design_is_opened`);
+  - with one call at once and a slow call running, a request for another design waits 5 seconds, is answered 503
+    with a wait of 5 seconds, opens nothing, and is answered when sent again once the slow reply has arrived
+    (`past_the_calls_at_once_a_request_waits_5_seconds_then_is_told_to_wait_and_is_answered_when_sent_again`);
+  - a session's id at another design's address is answered 404 for a call and for an event stream, a close sent
+    there closes nothing, and closed at its own address it is gone
+    (`a_session_is_known_only_at_the_design_address_it_was_opened_at`);
+  - after an import gives a design a new id, its old address answers until the design closes and is then no such
+    design, the new address is answered 503 with a wait of 30 seconds while the old one holds the store, and once
+    started again the design is served under its new id
+    (`after_an_import_gives_a_design_a_new_id_the_old_address_answers_until_the_design_closes`);
+  - the unit tests of `door.rs`: the host gate's matching and words, kept from reflow2's own tests; the size,
+    stated and counted, and a body that cannot be read; the room, waited for and refused; and the layers in order,
+    with the store's count of opens; of `probes.rs`, the answers and their headers; and of `folder.rs`, the id rule.
 - **100 callers at once,** across designs, within the limits; the run sets R5's numbers.
 
 ## 9. Changes this asks of interface documents

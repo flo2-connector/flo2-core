@@ -1,10 +1,13 @@
-//! The hosted way over HTTP, as build 7 of 8, steps 1 and 2, build it (detailed design 13, section 3, "The ways of
-//! starting", "Finding a design", "Holding a design for a call, and closing it"; section 8). The program is started
-//! as flo2.io's gateway starts reflow2 in its tests (`services/edge-gateway/test/fixtures/ports.ts`): `--http
-//! 127.0.0.1:0` with `--registry-root`, the port read back from the line it prints once it listens. It listens on
-//! the address the operator names, bound as given, as reflow2 binds it (step 1), and serves each design of the
-//! folder at its own address, found by its identity file, opened once, held while its replies are sent, and closed
-//! when unused or when room is needed (step 2).
+//! The hosted way over HTTP, as build 7 of 8, steps 1 to 3, build it (detailed design 13, section 3, "The ways of
+//! starting", "A request, hosted", "Finding a design", "Holding a design for a call, and closing it"; section 8). The
+//! program is started as flo2.io's gateway starts reflow2 in its tests (`services/edge-gateway/test/fixtures/ports.ts`):
+//! `--http 127.0.0.1:0` with `--registry-root`, the port read back from the line it prints once it listens. It
+//! listens on the address the operator names, bound as given, as reflow2 binds it (step 1), and serves each design of
+//! the folder at its own address, found by its identity file, opened once, held while its replies are sent, and
+//! closed when unused or when room is needed (step 2). Each request passes the door's layers in reflow2 0.105.0's
+//! order, with its status codes and words: the probes, the host names, the size, the address, the room for calls at
+//! once, then the open (step 3). A design is opened only past every layer: each open is said on the program's error
+//! output, so the lines it prints are the count of opens.
 //!
 //! The designs are made as flo2.io makes them: the program started on a new folder's named place, sent one opening,
 //! and its input closed. That opens a store, so the tests that make one run with the `rocksdb` feature, on by
@@ -192,22 +195,27 @@ impl Reply {
 /// A request of `method` to `path` on the program at 127.0.0.1:`port`, with the headers a protocol client sends and
 /// `headers`; the answer, the connection closed after it.
 fn send(port: u16, method: &str, path: &str, headers: &[(&str, &str)], body: &str) -> Reply {
-    let address = format!("127.0.0.1:{port}");
-    let mut stream = TcpStream::connect(&address).expect("the port takes a connection");
-    stream
-        .set_read_timeout(Some(Duration::from_secs(60)))
-        .unwrap();
     let mut head = format!(
-        "{method} {path} HTTP/1.1\r\nHost: {address}\r\nContent-Type: application/json\r\nAccept: application/json, \
-         text/event-stream\r\nContent-Length: {}\r\nConnection: close\r\n",
+        "{method} {path} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\nContent-Type: application/json\r\nAccept: \
+         application/json, text/event-stream\r\nContent-Length: {}\r\nConnection: close\r\n",
         body.len()
     );
     for (name, value) in headers {
         head.push_str(&format!("{name}: {value}\r\n"));
     }
     head.push_str("\r\n");
-    stream.write_all(head.as_bytes()).unwrap();
-    stream.write_all(body.as_bytes()).unwrap();
+    head.push_str(body);
+    send_as_written(port, &head)
+}
+
+/// `request`, written to the program at 127.0.0.1:`port` exactly as given; the answer, read until the program
+/// closes the connection.
+fn send_as_written(port: u16, request: &str) -> Reply {
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).expect("the port takes a connection");
+    stream
+        .set_read_timeout(Some(Duration::from_secs(60)))
+        .unwrap();
+    stream.write_all(request.as_bytes()).unwrap();
     let mut got = Vec::new();
     // A read that times out keeps what came before it.
     let _ = stream.read_to_end(&mut got);
@@ -300,15 +308,20 @@ impl Session {
     }
 
     fn send(&self, message: &Value) -> Reply {
+        self.send_to("POST", &self.path, &message.to_string())
+    }
+
+    /// A request of `method` with this session's id, at `path`, which may be another design's address.
+    fn send_to(&self, method: &str, path: &str, body: &str) -> Reply {
         send(
             self.port,
-            "POST",
-            &self.path,
+            method,
+            path,
             &[
                 ("Mcp-Session-Id", &self.id),
                 ("MCP-Protocol-Version", VERSION),
             ],
-            &message.to_string(),
+            body,
         )
     }
 
@@ -466,13 +479,6 @@ fn a_request_for_no_design_is_not_found_and_nothing_is_written() {
         elsewhere.body,
         "flo2-core is serving SEVERAL designs here, so a request must name which one: POST to /g/<graph_id>/ \
          rather than to /mcp.\n\nA design is named by its graph_id, never by a filesystem path.\n"
-    );
-    // The probes come with step 3, and say so.
-    let probe = send(port, "GET", "/readyz", &[], "");
-    assert_eq!(probe.status, 501, "{probe:#?}");
-    assert!(
-        probe.body.contains("come with its third step"),
-        "{probe:#?}"
     );
     assert_eq!(
         std::fs::read_dir(&root).unwrap().count(),
@@ -930,6 +936,375 @@ fn the_idle_sweep_closes_a_design_and_closing_it_ends_no_session() {
         "the design opened again",
     );
     assert_eq!(hosted.count(&format!("flo2-core: opened design {a}.")), 2);
+    drop(hosted);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+#[test]
+fn the_probes_answer_first_as_reflow2_answers_them_whatever_host_is_named() {
+    let root = folder("probes");
+    let hosted = Hosted::start(&root, &["--http", "127.0.0.1:0"], &[]);
+    let port = hosted.port();
+    // Alive, and ready, even to a host no allowlist names, as an orchestrator probes by an address of its own.
+    let alive = send_as_written(
+        port,
+        "GET /healthz HTTP/1.1\r\nHost: pod-10-0-0-7.example\r\nConnection: close\r\n\r\n",
+    );
+    assert_eq!(alive.status, 200, "{alive:#?}");
+    assert_eq!(alive.body, "alive\n");
+    assert_eq!(alive.header("cache-control"), Some("no-store"));
+    assert_eq!(alive.header("x-content-type-options"), Some("nosniff"));
+    let ready = send_as_written(
+        port,
+        "GET /readyz HTTP/1.1\r\nHost: pod-10-0-0-7.example\r\nConnection: close\r\n\r\n",
+    );
+    assert_eq!(ready.status, 200, "{ready:#?}");
+    let lines: Vec<&str> = ready.body.lines().collect();
+    assert_eq!(lines.len(), 3, "{ready:#?}");
+    assert_eq!(lines[0], "ready: the design is served");
+    assert!(lines[1].starts_with("open files: "), "{ready:#?}");
+    assert_eq!(lines[2], "views held: 0");
+    assert!(ready.header("x-reflow2-open-files").is_some(), "{ready:#?}");
+    assert!(
+        ready.header("x-reflow2-open-file-limit").is_some(),
+        "{ready:#?}"
+    );
+    let head = send_as_written(
+        port,
+        "HEAD /readyz HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n",
+    );
+    assert_eq!(head.status, 200, "{head:#?}");
+    // Any other method at a probe's address goes through the door like any request: the host gate, then the address.
+    let posted = send_as_written(
+        port,
+        "POST /readyz HTTP/1.1\r\nHost: pod-10-0-0-7.example\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+    );
+    assert_eq!(posted.status, 403, "{posted:#?}");
+    let posted = post(port, "/healthz", OPENING);
+    assert_eq!(posted.status, 404, "{posted:#?}");
+    assert!(
+        posted.body.contains("rather than to /healthz."),
+        "{posted:#?}"
+    );
+    drop(hosted);
+    std::fs::remove_dir_all(&root).unwrap();
+}
+
+/// Interface 12, section 10: a request over the size limit is answered 413 and reaches no design; and the host gate,
+/// the address and the gateway's id rule answer before any design is found or opened.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn a_host_not_listed_no_host_an_over_size_request_and_a_bad_id_are_refused_before_any_design_is_opened()
+ {
+    let (dir, root, run_dir) = root_and_run("layers");
+    let a = make(&root, "first", &run_dir);
+    let mut hosted = Hosted::start(
+        &root,
+        &[
+            "--http",
+            "127.0.0.1:0",
+            "--http-allow-host",
+            "engine.example",
+            "--http-max-request-bytes",
+            "64KiB",
+        ],
+        &[],
+    );
+    let port = hosted.port();
+    let address = format!("/g/{a}/");
+    let headers =
+        "Content-Type: application/json\r\nAccept: application/json, text/event-stream\r\n";
+    // 2. A host not listed: 403, naming it, the hosts allowed and the flag.
+    let elsewhere = send_as_written(
+        port,
+        &format!(
+            "POST {address} HTTP/1.1\r\nHost: rebound.example:8900\r\n{headers}Content-Length: {}\r\nConnection: \
+             close\r\n\r\n{OPENING}",
+            OPENING.len()
+        ),
+    );
+    assert_eq!(elsewhere.status, 403, "{elsewhere:#?}");
+    assert!(
+        elsewhere.body.starts_with(
+            "flo2-core refused this request: it is addressed to Host \"rebound.example:8900\", and this server \
+             answers only the hosts it was told to: localhost, 127.0.0.1, ::1, engine.example.\n\nTo let requests \
+             addressed to that name in, restart the server with:\n\n    --http-allow-host rebound.example\n"
+        ),
+        "{elsewhere:#?}"
+    );
+    hosted.wait_for(
+        |l| {
+            l.starts_with(
+                "flo2-core: refused a request addressed to Host \"rebound.example:8900\" (403)",
+            )
+        },
+        "the refused host logged",
+    );
+    // A host named by `--http-allow-host` passes, on any port.
+    let named = send_as_written(
+        port,
+        &format!(
+            "POST /g/ffffffffffffffff/ HTTP/1.1\r\nHost: Engine.Example:443\r\n{headers}Content-Length: \
+             {}\r\nConnection: close\r\n\r\n{OPENING}",
+            OPENING.len()
+        ),
+    );
+    assert_eq!(named.status, 404, "{named:#?}");
+    // No host: 400.
+    let no_host = send_as_written(
+        port,
+        &format!(
+            "POST {address} HTTP/1.1\r\n{headers}Content-Length: {}\r\nConnection: close\r\n\r\n{OPENING}",
+            OPENING.len()
+        ),
+    );
+    assert_eq!(no_host.status, 400, "{no_host:#?}");
+    assert_eq!(
+        no_host.body,
+        "flo2-core refused this request: it carries no Host header.\n"
+    );
+    // 3. A length stated over the limit: 413 at once, in reflow2's words, with nothing of the body sent or read.
+    let over = send_as_written(
+        port,
+        &format!(
+            "POST {address} HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n{headers}Content-Length: 65537\r\nConnection: \
+             close\r\n\r\n"
+        ),
+    );
+    assert_eq!(over.status, 413, "{over:#?}");
+    assert_eq!(
+        over.body,
+        "Request too large: this server takes at most 65536 bytes (0.06 MiB) in one request, and this one was \
+         larger, so nothing in it was read. An operator raises the limit with --http-max-request-bytes <SIZE> or \
+         REFLOW2_HTTP_MAX_REQUEST_BYTES=<SIZE> (for example 16MiB, up to 512MiB). A caller sends less at once: a \
+         smaller document, or the same records in parts."
+    );
+    // The size comes before the address: an over-size request to no design is 413 too.
+    let over_nowhere = send_as_written(
+        port,
+        &format!(
+            "POST /mcp HTTP/1.1\r\nHost: localhost\r\n{headers}Content-Length: 70000\r\nConnection: close\r\n\r\n"
+        ),
+    );
+    assert_eq!(over_nowhere.status, 413, "{over_nowhere:#?}");
+    // 4. An id outside the gateway's rule is not looked up, and is answered as reflow2 answers an id it does not
+    // hold; an id the folder does not hold, likewise.
+    let too_long = "a".repeat(129);
+    for id in [too_long.as_str(), "has.a.dot", "ffffffffffffffff"] {
+        let refused = post(port, &format!("/g/{id}/"), OPENING);
+        assert_eq!(refused.status, 404, "{id}: {refused:#?}");
+        assert!(
+            refused.body.starts_with(&format!(
+                "flo2-core could not attach to design '{id}': no design named `{id}` is registered here."
+            )),
+            "{id}: {refused:#?}"
+        );
+    }
+    // Past every layer, the design is opened, once; what is printed is in order, so an open for any refusal above
+    // would have been said before this one.
+    let (on_a, _) = Session::open(port, &address);
+    assert_eq!(on_a.call(2, "design_identity", json!({}))["graph_id"], a);
+    hosted.wait_for(
+        |l| l == format!("flo2-core: opened design {a}."),
+        "the design opened",
+    );
+    let opens: Vec<String> = hosted
+        .said()
+        .iter()
+        .filter(|l| l.contains(" opened design ") || l.contains("could not open design"))
+        .cloned()
+        .collect();
+    assert_eq!(
+        opens,
+        [format!("flo2-core: opened design {a}.")],
+        "{:#?}",
+        hosted.lines
+    );
+    drop(hosted);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Interface 12, section 5, layer 5 (choice R5): past the calls at once, a request waits up to 5 seconds for room,
+/// then is answered 503 with a wait of 5 seconds, and is answered when sent again.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn past_the_calls_at_once_a_request_waits_5_seconds_then_is_told_to_wait_and_is_answered_when_sent_again()
+ {
+    let (dir, root, run_dir) = root_and_run("calls");
+    let a = make(&root, "first", &run_dir);
+    let b = make(&root, "second", &run_dir);
+    // A debug build's seam keeps `get_node` running, and its room taken, for 7 seconds.
+    let mut hosted = Hosted::start(
+        &root,
+        &["--http", "127.0.0.1:0", "--calls-at-once", "1"],
+        &[("FLO2_CORE_TEST_CALL_DELAY", "get_node=7000")],
+    );
+    let port = hosted.port();
+    let (on_a, _) = Session::open(port, &format!("/g/{a}/"));
+    let slow = {
+        let on_a = on_a.clone();
+        std::thread::spawn(move || on_a.call(2, "get_node", json!({"id": "req:none"})))
+    };
+    hosted.wait_for(
+        |l| l == format!("flo2-core: a test holds `get_node` on design {a} for 7000 ms."),
+        "the slow call running",
+    );
+    // A request for another design, past the one call at once: it waits for room, then is told to wait.
+    let asked = std::time::Instant::now();
+    let full = post(port, &format!("/g/{b}/"), OPENING);
+    let waited = asked.elapsed();
+    assert_eq!(full.status, 503, "{full:#?}");
+    assert_eq!(full.header("retry-after"), Some("5"));
+    assert_eq!(
+        full.body,
+        format!(
+            "flo2-core could not serve design '{b}' right now: this server is answering its limit of 1 call(s) at \
+             once, and no room came within 5 seconds — '{b}' was not reached. Try again in a few seconds; if this \
+             keeps happening, raise --calls-at-once or run a second server.\n"
+        )
+    );
+    assert!(
+        waited >= Duration::from_millis(4900) && waited < Duration::from_secs(7),
+        "it waited {waited:?}"
+    );
+    // The design of the request given no room was not opened: a host refused now is logged after anything said
+    // before it, so once that line is read, an open of the other design would have been read too.
+    let marker = send_as_written(
+        port,
+        "GET /mcp HTTP/1.1\r\nHost: marker.example\r\nConnection: close\r\n\r\n",
+    );
+    assert_eq!(marker.status, 403, "{marker:#?}");
+    hosted.wait_for(
+        |l| l.starts_with("flo2-core: refused a request addressed to Host \"marker.example\""),
+        "the marker line",
+    );
+    assert_eq!(
+        hosted.count(&format!("flo2-core: opened design {b}.")),
+        0,
+        "{:#?}",
+        hosted.lines
+    );
+    // The slow call's reply arrives, and the request sent again is answered.
+    slow.join().expect("the slow call answers");
+    let (on_b, _) = Session::open(port, &format!("/g/{b}/"));
+    assert_eq!(on_b.call(2, "design_identity", json!({}))["graph_id"], b);
+    drop(hosted);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Settled on 2026-12-21: a session belongs to the design address it was opened at. Its id sent to another design's
+/// address is not known there, 404 in rmcp's words, as reflow2, with a table of sessions for each design, answers
+/// it; a close sent there closes nothing.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn a_session_is_known_only_at_the_design_address_it_was_opened_at() {
+    let (dir, root, run_dir) = root_and_run("sessions");
+    let a = make(&root, "first", &run_dir);
+    let b = make(&root, "second", &run_dir);
+    let hosted = Hosted::start(&root, &["--http", "127.0.0.1:0"], &[]);
+    let port = hosted.port();
+    let (on_a, _) = Session::open(port, &format!("/g/{a}/"));
+    let at_b = format!("/g/{b}/");
+    let call = json!({"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                      "params": {"name": "design_identity", "arguments": {}}})
+    .to_string();
+    let elsewhere = on_a.send_to("POST", &at_b, &call);
+    assert_eq!(elsewhere.status, 404, "{elsewhere:#?}");
+    assert_eq!(elsewhere.body, "Not Found: Session not found");
+    let stream_elsewhere = on_a.send_to("GET", &at_b, "");
+    assert_eq!(stream_elsewhere.status, 404, "{stream_elsewhere:#?}");
+    assert_eq!(stream_elsewhere.body, "Not Found: Session not found");
+    // A close sent to the other address closes nothing: the session goes on at its own.
+    let closed_elsewhere = on_a.send_to("DELETE", &at_b, "");
+    assert_eq!(closed_elsewhere.status, 202, "{closed_elsewhere:#?}");
+    assert_eq!(on_a.call(3, "design_identity", json!({}))["graph_id"], a);
+    // At its own address, in either form of the address, it is known; closed there, it is gone.
+    let other_form = on_a.send_to("POST", &format!("/g/{a}"), &call);
+    assert_eq!(other_form.status, 200, "{other_form:#?}");
+    let closed = on_a.send_to("DELETE", &on_a.path, "");
+    assert_eq!(closed.status, 202, "{closed:#?}");
+    let gone = on_a.send_to("POST", &on_a.path, &call);
+    assert_eq!(gone.status, 404, "{gone:#?}");
+    assert_eq!(gone.body, "Not Found: Session not found");
+    drop(hosted);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// As reflow2 0.105.0 does after an import gives an empty design the document's id: the design stays open under the
+/// address it was opened at and answers there until it is closed; the new address cannot open the store the old one
+/// holds, 503 with a wait of 30 seconds, remembered; once the design is closed the old address is no such design,
+/// and the design is found under its new id.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn after_an_import_gives_a_design_a_new_id_the_old_address_answers_until_the_design_closes() {
+    let (dir, root, run_dir) = root_and_run("renamed");
+    let old = make(&root, "first", &run_dir);
+    let new = "abcdabcdabcdabcd";
+    let mut hosted = Hosted::start(
+        &root,
+        &["--http", "127.0.0.1:0", "--registry-idle", "3s"],
+        &[],
+    );
+    let port = hosted.port();
+    let (on_old, _) = Session::open(port, &format!("/g/{old}/"));
+    let imported = on_old.call(
+        2,
+        "import_graph",
+        json!({"document": {"graph_id": new, "nodes": [
+            {"node_type": "Requirement", "node_id": "req:moved",
+             "properties": {"name": "Moved", "statement": "Imported under another id."}}]}}),
+    );
+    assert_eq!(imported["adopted_identity"], new, "{imported}");
+    // The identity file beside the store now names the new id.
+    let file =
+        std::fs::read_to_string(root.join("first").join(".reflow2").join("graph.id.json")).unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(&file).unwrap()["graph_id"],
+        new
+    );
+    // The old address goes on answering, on the same design.
+    let read = on_old.call(3, "get_node", json!({"id": "req:moved"}));
+    assert_eq!(read["node"]["properties"]["name"], "Moved", "{read}");
+    // The new address finds the design, and cannot open the store its old address holds: try again in 30 seconds.
+    let held = post(port, &format!("/g/{new}/"), OPENING);
+    assert_eq!(held.status, 503, "{held:#?}");
+    assert_eq!(held.header("retry-after"), Some("30"));
+    assert!(
+        held.body.starts_with(&format!(
+            "flo2-core could not serve design '{new}' right now: "
+        )),
+        "{held:#?}"
+    );
+    // Once the design is closed, the old address is no such design.
+    hosted.wait_for(
+        |l| l == format!("flo2-core: closed design {old} (idle); 0 session(s) ended."),
+        "the design closed",
+    );
+    let gone = on_old.send(&json!({"jsonrpc": "2.0", "id": 4, "method": "tools/call",
+                                   "params": {"name": "design_identity", "arguments": {}}}));
+    assert_eq!(gone.status, 404, "{gone:#?}");
+    assert!(
+        gone.body.starts_with(&format!(
+            "flo2-core could not attach to design '{old}': no design named `{old}` is registered here."
+        )),
+        "{gone:#?}"
+    );
+    // The failed open of the new address is remembered for its 30 seconds, as in reflow2.
+    let remembered = post(port, &format!("/g/{new}/"), OPENING);
+    assert_eq!(remembered.status, 503, "{remembered:#?}");
+    assert_eq!(remembered.body, held.body);
+    drop(hosted);
+    // Started again, the design is served under its new id, and the old one is no such design.
+    let hosted = Hosted::start(&root, &["--http", "127.0.0.1:0"], &[]);
+    let port = hosted.port();
+    let (on_new, _) = Session::open(port, &format!("/g/{new}/"));
+    assert_eq!(
+        on_new.call(2, "design_identity", json!({}))["graph_id"],
+        new
+    );
+    let read = on_new.call(3, "get_node", json!({"id": "req:moved"}));
+    assert_eq!(read["node"]["properties"]["name"], "Moved", "{read}");
+    assert_eq!(post(port, &format!("/g/{old}/"), OPENING).status, 404);
     drop(hosted);
     std::fs::remove_dir_all(&dir).unwrap();
 }

@@ -209,12 +209,26 @@ fn is_a_path(id: &str) -> bool {
     id.contains('/') || id.contains('\\') || id == ".." || id == "."
 }
 
+/// The longest id looked up: the rule flo2.io's gateway keeps for a design's id (interface 12, section 5).
+pub const LONGEST_ID: usize = 128;
+
+/// Whether `id` keeps the rule flo2.io's gateway keeps: 1 to 128 letters, digits, `-` or `_` (detailed design 13,
+/// section 3, "A request, hosted", layer 4). An id outside it is not looked up.
+pub fn keeps_the_rule(id: &str) -> bool {
+    (1..=LONGEST_ID).contains(&id.len())
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
+}
+
 /// The folder of designs, with what is known of it.
 #[derive(Debug)]
 pub struct Folder {
     root: PathBuf,
     /// The store of each design found so far, by its id.
     known: Mutex<HashMap<String, PathBuf>>,
+    /// How many stores the last read found and does not serve; `None` before the first read.
+    unserved: Mutex<Option<usize>>,
 }
 
 impl Folder {
@@ -223,14 +237,30 @@ impl Folder {
         Self {
             root,
             known: Mutex::new(HashMap::new()),
+            unserved: Mutex::new(None),
         }
     }
 
     /// The store of the design `id` names. A known id whose identity file still names it is answered without
-    /// reading the folder; any other is looked for in a new read of it.
+    /// reading the folder; any other is looked for in a new read of it. An id with the shape of a path is refused
+    /// as reflow2 refuses it, and one outside the gateway's rule ([`keeps_the_rule`]) is refused in the words of an
+    /// unknown id, which reflow2 gives it, without being looked for: the folder is read for it only to count what
+    /// is found and not served, and only when it has never been read.
     pub fn find(&self, id: &str) -> Result<PathBuf, NotFound> {
         if is_a_path(id) {
             return Err(NotFound::NotAnId(id.to_string()));
+        }
+        if !keeps_the_rule(id) {
+            let known = *self.unserved.lock().unwrap_or_else(PoisonError::into_inner);
+            let unserved = known.unwrap_or_else(|| {
+                let found = read(&self.root);
+                self.remember(&found);
+                found.unserved.len()
+            });
+            return Err(NotFound::Unknown {
+                requested: id.to_string(),
+                unserved,
+            });
         }
         let cached = self
             .known
@@ -264,9 +294,18 @@ impl Folder {
                     unserved: found.unserved.len(),
                 })),
         };
-        *self.known.lock().unwrap_or_else(PoisonError::into_inner) =
-            found.by_id.into_iter().collect();
+        self.remember(&found);
         answer
+    }
+
+    /// Keep what a read of the folder found.
+    fn remember(&self, found: &Found) {
+        *self.known.lock().unwrap_or_else(PoisonError::into_inner) = found
+            .by_id
+            .iter()
+            .map(|(id, store)| (id.clone(), store.clone()))
+            .collect();
+        *self.unserved.lock().unwrap_or_else(PoisonError::into_inner) = Some(found.unserved.len());
     }
 }
 
@@ -370,6 +409,54 @@ mod tests {
             unknown.words(),
             "no design named `aaaaaaaaaaaaaaaa` is registered here. A session names a design by its graph_id, and \
              a filesystem path is not an alternative route in — list what this server holds and name one of those."
+        );
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[test]
+    fn an_id_outside_the_gateways_rule_is_not_looked_for_and_is_answered_as_an_unknown_id() {
+        let root = scratch("rule");
+        // An identity file naming an id outside the rule: the folder holds it, and it is never looked for.
+        design(&root, "odd", "has.a.dot");
+        std::fs::create_dir_all(store_under(&root.join("nameless"))).unwrap();
+        let longest = "a".repeat(LONGEST_ID);
+        let too_long = "a".repeat(LONGEST_ID + 1);
+        for kept in [
+            "a",
+            "0123456789abcdef",
+            "with-dash_and_UNDERSCORE",
+            longest.as_str(),
+        ] {
+            assert!(keeps_the_rule(kept), "{kept}");
+        }
+        for broken in [
+            "",
+            "has.a.dot",
+            "space here",
+            "é",
+            "a%2Fb",
+            too_long.as_str(),
+        ] {
+            assert!(!keeps_the_rule(broken), "{broken}");
+        }
+        let folder = Folder::new(root.clone());
+        let refused = folder.find("has.a.dot").unwrap_err();
+        assert_eq!(
+            refused,
+            NotFound::Unknown {
+                requested: "has.a.dot".to_string(),
+                unserved: 1
+            },
+            "reflow2's words for an id it does not hold, with what is found and not served counted"
+        );
+        assert!(matches!(
+            folder.find(&too_long),
+            Err(NotFound::Unknown { .. })
+        ));
+        // A path is still refused as a path.
+        assert_eq!(
+            folder.find("..").unwrap_err(),
+            NotFound::NotAnId("..".to_string())
         );
         std::fs::remove_dir_all(&root).unwrap();
     }

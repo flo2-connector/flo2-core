@@ -1,46 +1,64 @@
-//! The door (detailed design 13, file `door.rs`): hosted, the program listens over HTTP, finds the design each
-//! request's address names, holds it for the request, and hands the request to the protocol service, rmcp's
-//! streamable HTTP service, one service and one table of sessions for the whole program (choice R3).
+//! The door (detailed design 13, file `door.rs`): hosted, the program listens over HTTP, passes each request through
+//! the layers of interface 12, section 5, in order, and hands it to the protocol service, rmcp's streamable HTTP
+//! service, one service and one table of sessions for the whole program (choice R3).
 //!
-//! Build 7 of 8, step 1, built the listener and the service. Step 2 finds and holds the designs:
+//! Build 7 of 8, step 1, built the listener and the service; step 2 the folder of designs; step 3 the layers, each
+//! with reflow2 0.105.0's status and words, `flo2-core` where reflow2 names itself:
 //!
-//! - it listens on the address `--http` names, bound as given, as reflow2 binds it, and says so in reflow2's line,
-//!   `serving over HTTP at http://<address>/`, with the port it took. Loopback is what the operator names, as flo2.io
-//!   names `127.0.0.1:8900`; a port alone is refused, as reflow2 refuses it;
-//! - a request at `/g/<graph_id>/` (or `/g/<graph_id>`, or a path below it) is a request to that design. The design
-//!   is found in the folder by its identity file (`folder.rs`), opened if it is not open, and held for the request
-//!   (`designs.rs`); one it cannot be handed is answered 404 or 503, in reflow2's words, without reaching rmcp;
-//! - the hold travels in the request's extensions. rmcp 3.12.1 hands each message the HTTP request it came in, the
-//!   extensions a layer in front of it added included, so a call reads its design from there, and keeps the hold
-//!   until `callpath` has handed back its reply (choice R4). Anything else lets it go when rmcp has answered;
-//! - any other path is answered 404, saying how a design is addressed and listing no design (interface 12, decided
-//!   on 2026-12-02);
-//! - until the door's own layers come (step 3), rmcp's own checks stand in for two of them, set from the same
-//!   flags: the host names (the loopback names and each `--http-allow-host`), and the size
-//!   (`--http-max-request-bytes`). They run in rmcp, after the design is held. The probes, `/healthz` and
-//!   `/readyz`, are refused naming step 3.
+//! 1. **the probes**, `GET` or `HEAD` at `/healthz` and `/readyz`, answered first, whatever else is wrong
+//!    (`probes.rs`, reflow2's `readiness.rs`);
+//! 2. **the host gate**: a host name not listed is answered 403, naming the host, the hosts allowed and the flag
+//!    that would admit it; a request naming no host, or one that is not a host name, 400 (reflow2's `host_gate.rs`,
+//!    its rule kept in meaning). rmcp's own check is off, as reflow2 has it, so the gate is the one owner of the
+//!    rule;
+//! 3. **the size**: a request whose stated length is over `--http-max-request-bytes` is refused at once, and one
+//!    whose body grows past it as it is read is refused at the limit, both 413 in reflow2's words
+//!    (`request_size.rs`). It is read before any design is found or opened, where reflow2 checks it inside each
+//!    design's protocol service, after the design is open (detailed design 13, section 3);
+//! 4. **the address**: `/g/<id>/`, `/g/<id>` or a path below it names the design `<id>`, which is looked for in the
+//!    folder by its identity file only when it keeps the gateway's rule, 1 to 128 letters, digits, `-` or `_`
+//!    (`folder.rs`); any other path is answered 404, saying how a design is addressed and listing no design
+//!    (interface 12, decided on 2026-12-02), and an id the folder does not hold 404, in reflow2's words;
+//! 5. **room for a call**: at most `--calls-at-once` requests are answered at once. One past it waits up to 5
+//!    seconds for room, then is answered 503 with `Retry-After: 5`, in the words of reflow2's busy answer (choice
+//!    R5; reflow2 has no such limit). A call keeps its room until its reply has been handed back, as it keeps its
+//!    design;
+//! 6. **the open and the hold** (`designs.rs`, step 2): the design opened once, held for the request, its hold
+//!    carried in the request's extensions, where rmcp hands each message the HTTP request it came in, so a call
+//!    keeps it until `callpath` has handed back its reply (choice R4).
+//!
+//! Then rmcp answers, with `callpath` behind it. **A session belongs to the design address it was opened at**
+//! (settled on 2026-12-21): the table of sessions is wrapped so that a session id sent to another address is not
+//! known there, and rmcp answers it 404 in its own words, as reflow2, which keeps a table of sessions for each
+//! design, answers it. Closing a design still ends no session (choice R3).
 
+use std::collections::{HashMap, HashSet};
 use std::convert::Infallible;
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use bytes::Bytes;
+use bytes::{BufMut as _, Bytes, BytesMut};
 use callpath::session::{Connection, Counts, Increments};
 use callpath::{Program, Stage};
-use http::{Request, Response, StatusCode};
+use futures_core::Stream;
+use http::{HeaderMap, Method, Request, Response, StatusCode, Uri};
 use http_body_util::{BodyExt as _, Full, combinators::BoxBody};
 use rmcp::ErrorData;
 use rmcp::model::{
-    CallToolRequestParams, CallToolResponse, InitializeRequestParams, InitializeResult,
-    ListToolsResult, PaginatedRequestParams,
+    CallToolRequestParams, CallToolResponse, ClientJsonRpcMessage, InitializeRequestParams,
+    InitializeResult, ListToolsResult, PaginatedRequestParams, ServerJsonRpcMessage,
 };
 use rmcp::service::{RequestContext, RoleServer};
 use rmcp::transport::streamable_http_server::session::local::LocalSessionManager;
-use rmcp::transport::streamable_http_server::{StreamableHttpServerConfig, StreamableHttpService};
+use rmcp::transport::streamable_http_server::session::{ServerSseMessage, SessionId};
+use rmcp::transport::streamable_http_server::{
+    RestoreOutcome, SessionManager, StreamableHttpServerConfig, StreamableHttpService,
+};
+use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
 use crate::command::DEFAULT_MAX_REQUEST_BYTES;
-use crate::designs::{Designs, Hold, Settings};
+use crate::designs::{Designs, Hold, Refusal, Settings};
 use crate::session::CallerRule;
 
 /// The host names a request may always be sent to: the loopback names, which rmcp and reflow2 allow by default.
@@ -102,8 +120,8 @@ pub async fn serve(hosted: Hosted<'_>, program: Arc<Program>) -> Result<(), Stri
     for line in operator_lines(&hosted, &bound) {
         eprintln!("{line}");
     }
-    let door = Door {
-        designs: Designs::new(
+    let door = Door::new(
+        Designs::new(
             hosted.root.to_path_buf(),
             Settings {
                 read_only: hosted.read_only,
@@ -111,13 +129,9 @@ pub async fn serve(hosted: Hosted<'_>, program: Arc<Program>) -> Result<(), Stri
                 idle: (!hosted.idle.is_zero()).then_some(hosted.idle),
             },
         ),
-        protocol: protocol_service(
-            program,
-            hosted.read_only,
-            hosted.allow_hosts,
-            hosted.max_request_bytes,
-        ),
-    };
+        program,
+        &hosted,
+    );
     let stop = crate::stopping::signal();
     tokio::pin!(stop);
     loop {
@@ -190,17 +204,17 @@ fn operator_lines(hosted: &Hosted<'_>, bound: &str) -> Vec<String> {
         "flo2-core: serving over HTTP at http://{bound}/ — address a design as /g/<graph_id>/."
     ));
     lines.push(format!(
-        "flo2-core: this is build 7 of 8, step 2: each design under {} is found by its identity file, opened when \
-         a request names it{}, and held until each reply it is giving has been handed back. The probes and the \
-         door's own checks come with step 3, the gateway's metadata with step 4, and the stop with its grace with \
-         step 8. Read now, for the steps to come: {} calls at once, a call's time of {}, and a stop's grace of {}.",
+        "flo2-core: this is build 7 of 8, step 3: each request passes the probes, the host names, the size, the \
+         address and the room for {} calls at once, in that order; each design under {} is found by its identity \
+         file, opened when a request names it{}, and held until each reply it is giving has been handed back. The \
+         gateway's metadata and a call's time of {} come with step 4, and the stop with its grace of {} with step 8.",
+        hosted.calls_at_once,
         hosted.root.display(),
         if hosted.read_only {
             ", served for reading only"
         } else {
             ""
         },
-        hosted.calls_at_once,
         describe(hosted.call_time),
         describe(hosted.grace)
     ));
@@ -230,30 +244,474 @@ fn mib(bytes: usize) -> String {
     }
 }
 
-/// The one protocol service of the program: rmcp's streamable HTTP service with its own settings, its one table of
-/// sessions, and the host names and the size set from the flags. Each session it opens is served by a handler of
-/// its own, which reads each request's design from the request.
+// ---- layer 2: the host gate ----------------------------------------------------------------------------------
+
+/// How many different refused hosts are logged one by one; past this, one line says the rest are not (reflow2's
+/// `LOGGED_HOSTS_CAP`). A flood of forged names must not fill the log, and each reply still names the fix.
+const LOGGED_HOSTS_CAP: usize = 32;
+
+/// A refused host is echoed back, in the reply and the log, cut to this many characters (reflow2's `ECHO_CAP`).
+const ECHO_CAP: usize = 200;
+
+/// The host names a request may be sent to, and what has been logged of those refused: reflow2's `HostRule`, its
+/// matching kept in meaning. The host is compared without regard to case, its brackets trimmed; an allowed entry
+/// without a port admits any port, one with a port that port only; a missing `Host` falls back to the request's
+/// own authority; a `Host` that is not text or not a host name is answered 400.
+#[derive(Debug)]
+struct HostRule {
+    allowed: Vec<String>,
+    logged: Mutex<Logged>,
+}
+
+#[derive(Debug, Default)]
+struct Logged {
+    hosts: HashSet<String>,
+    overflow_said: bool,
+}
+
+/// A `Host` reduced to what the rule compares.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Authority {
+    host: String,
+    port: Option<u16>,
+}
+
+impl Authority {
+    fn new(host: &str, port: Option<u16>) -> Self {
+        Self {
+            host: host
+                .trim_matches('[')
+                .trim_matches(']')
+                .to_ascii_lowercase(),
+            port,
+        }
+    }
+
+    /// As a person writes it: `host` or `host:port`, an IPv6 address in brackets when a port follows.
+    fn display(&self) -> String {
+        match (self.port, self.host.contains(':')) {
+            (Some(p), true) => format!("[{}]:{p}", self.host),
+            (Some(p), false) => format!("{}:{p}", self.host),
+            (None, _) => self.host.clone(),
+        }
+    }
+}
+
+impl HostRule {
+    /// The loopback names and `extra`, extended and never replaced, so naming a host cannot lock out the loopback
+    /// names, as in reflow2.
+    fn new(extra: &[String]) -> Self {
+        let mut allowed: Vec<String> = LOOPBACK.iter().map(|h| (*h).to_string()).collect();
+        for h in extra {
+            if !allowed.contains(h) {
+                allowed.push(h.clone());
+            }
+        }
+        Self {
+            allowed,
+            logged: Mutex::new(Logged::default()),
+        }
+    }
+
+    /// `Ok` when the request may pass; otherwise the answer that refuses it.
+    fn check(&self, uri: &Uri, headers: &HeaderMap) -> Result<(), Box<Answer>> {
+        let host = parse_host(uri, headers)?;
+        if self.admits(&host) {
+            return Ok(());
+        }
+        self.log_refusal(&host);
+        Err(Box::new(self.refusal(&host)))
+    }
+
+    fn admits(&self, host: &Authority) -> bool {
+        self.allowed
+            .iter()
+            .filter_map(|a| parse_allowed(a))
+            .any(|a| a.host == host.host && a.port.is_none_or(|p| host.port == Some(p)))
+    }
+
+    /// What was refused, what is allowed, and the flag that would admit it, in reflow2's words.
+    fn refusal(&self, host: &Authority) -> Answer {
+        let seen = echo(&host.display());
+        let admit = echo(&host.host);
+        let body = format!(
+            "flo2-core refused this request: it is addressed to Host \"{seen}\", and this server answers only the \
+             hosts it was told to: {allowed}.\n\nTo let requests addressed to that name in, restart the server \
+             with:\n\n\x20   --http-allow-host {admit}\n\nThe flag is repeatable, one per name clients use, and it \
+             EXTENDS the list, so local sessions keep working. (`--http-allow-host {admit}:<port>` admits that port \
+             only.)\n\nWhy the check exists: anything that can reach this port can use the design, and without it \
+             a web page could reach a server on this machine through a DNS name rebound to it.\n",
+            allowed = self.allowed.join(", "),
+        );
+        guarded(StatusCode::FORBIDDEN, body)
+    }
+
+    /// One line for each different refused host, then one line saying the rest are not logged one by one.
+    fn log_refusal(&self, host: &Authority) {
+        let mut logged = self.logged.lock().unwrap_or_else(PoisonError::into_inner);
+        if logged.hosts.contains(&host.display()) {
+            return;
+        }
+        if logged.hosts.len() >= LOGGED_HOSTS_CAP {
+            if !logged.overflow_said {
+                logged.overflow_said = true;
+                eprintln!(
+                    "flo2-core: {LOGGED_HOSTS_CAP} different Host headers have now been refused; further ones are \
+                     not logged one by one. Each refused request's reply still names the host it used and the \
+                     --http-allow-host flag that would admit it."
+                );
+            }
+            return;
+        }
+        logged.hosts.insert(host.display());
+        eprintln!(
+            "flo2-core: refused a request addressed to Host \"{seen}\" (403) — this server answers only {allowed}. \
+             If clients reach it by that name, restart with --http-allow-host {admit}. Further requests to the \
+             same host are refused without logging this again.",
+            seen = echo(&host.display()),
+            admit = echo(&host.host),
+            allowed = self.allowed.join(", "),
+        );
+    }
+}
+
+/// An allowed entry as an authority: `host` or `host:port`.
+fn parse_allowed(allowed: &str) -> Option<Authority> {
+    let allowed = allowed.trim();
+    if allowed.is_empty() {
+        return None;
+    }
+    if let Ok(a) = http::uri::Authority::try_from(allowed) {
+        return Some(Authority::new(a.host(), a.port_u16()));
+    }
+    Some(Authority::new(allowed, None))
+}
+
+/// The request's host, or the 400 a missing or malformed one gets, in reflow2's words.
+fn parse_host(uri: &Uri, headers: &HeaderMap) -> Result<Authority, Box<Answer>> {
+    if let Some(raw) = headers.get(http::header::HOST) {
+        let text = raw.to_str().map_err(|_| {
+            Box::new(guarded(
+                StatusCode::BAD_REQUEST,
+                "flo2-core refused this request: its Host header is not valid text.\n".to_string(),
+            ))
+        })?;
+        let a = http::uri::Authority::try_from(text).map_err(|_| {
+            Box::new(guarded(
+                StatusCode::BAD_REQUEST,
+                format!(
+                    "flo2-core refused this request: its Host header \"{}\" is not a host name or host:port.\n",
+                    echo(text)
+                ),
+            ))
+        })?;
+        return Ok(Authority::new(a.host(), a.port_u16()));
+    }
+    // A request may carry its host in its own address, with no `Host` header.
+    let a = uri.authority().ok_or_else(|| {
+        Box::new(guarded(
+            StatusCode::BAD_REQUEST,
+            "flo2-core refused this request: it carries no Host header.\n".to_string(),
+        ))
+    })?;
+    Ok(Authority::new(a.host(), a.port_u16()))
+}
+
+/// A value the caller sent, cut to a length that keeps answers and logs small.
+fn echo(s: &str) -> String {
+    let cut: String = s.chars().take(ECHO_CAP).collect();
+    if cut.len() < s.len() {
+        format!("{cut}…")
+    } else {
+        cut
+    }
+}
+
+/// A text answer that echoes what the caller sent, which no client may sniff into anything but text.
+fn guarded(status: StatusCode, body: String) -> Answer {
+    let mut answer = text(status, body);
+    answer.headers_mut().insert(
+        "x-content-type-options",
+        http::HeaderValue::from_static("nosniff"),
+    );
+    answer
+}
+
+// ---- layer 3: the size ----------------------------------------------------------------------------------------
+
+/// What a request over `limit` is answered with, in reflow2's words (`request_size.rs`, `refusal_text`).
+fn too_large_text(limit: usize) -> String {
+    format!(
+        "Request too large: this server takes at most {limit} bytes ({}) in one request, and this one was larger, \
+         so nothing in it was read. An operator raises the limit with --http-max-request-bytes <SIZE> or \
+         REFLOW2_HTTP_MAX_REQUEST_BYTES=<SIZE> (for example 16MiB, up to 512MiB). A caller sends less at once: a \
+         smaller document, or the same records in parts.",
+        mib(limit)
+    )
+}
+
+/// The answer to a request over `limit`: 413, in reflow2's words.
+fn too_large(limit: usize) -> Answer {
+    text(StatusCode::PAYLOAD_TOO_LARGE, too_large_text(limit))
+}
+
+/// The body of a request, read whole, with at most `limit` bytes: a stated length over the limit is refused before
+/// anything is read, and a body that grows past it is refused as soon as it does, as rmcp counts it. A body that
+/// cannot be read is answered as rmcp answers it, 500, with what failed.
+async fn read_whole<B>(headers: &HeaderMap, body: B, limit: usize) -> Result<Bytes, Box<Answer>>
+where
+    B: hyper::body::Body,
+    B::Error: std::fmt::Display,
+{
+    let stated = headers
+        .get(http::header::CONTENT_LENGTH)
+        .and_then(|v| v.to_str().ok())
+        .and_then(|v| v.trim().parse::<u64>().ok());
+    if stated.is_some_and(|n| n > limit as u64) {
+        return Err(Box::new(too_large(limit)));
+    }
+    let mut collected = BytesMut::new();
+    let mut body = std::pin::pin!(body);
+    while let Some(frame) = body.frame().await {
+        match frame {
+            Ok(frame) => {
+                let Ok(data) = frame.into_data() else {
+                    continue;
+                };
+                if bytes::Buf::remaining(&data) > limit.saturating_sub(collected.len()) {
+                    return Err(Box::new(too_large(limit)));
+                }
+                collected.put(data);
+            }
+            Err(e) => {
+                let mut answer = Response::new(
+                    Full::new(Bytes::from(format!("Failed to read request body: {e}"))).boxed(),
+                );
+                *answer.status_mut() = StatusCode::INTERNAL_SERVER_ERROR;
+                return Err(Box::new(answer));
+            }
+        }
+    }
+    Ok(collected.freeze())
+}
+
+// ---- layer 5: room for a call ---------------------------------------------------------------------------------
+
+/// How long a request waits for room before it is told to wait (choice R5).
+const ROOM_WAIT: Duration = Duration::from_secs(5);
+
+/// The requests answered at once (`--calls-at-once`).
+#[derive(Debug, Clone)]
+struct Room {
+    slots: Arc<Semaphore>,
+    limit: usize,
+    wait: Duration,
+}
+
+/// A request's room, which a call keeps until its reply has been handed back. Clones share the one room, which is
+/// let go when the last of them is dropped.
+#[derive(Debug, Clone)]
+struct Taken {
+    _permit: Arc<OwnedSemaphorePermit>,
+}
+
+impl Room {
+    fn new(limit: usize, wait: Duration) -> Self {
+        Self {
+            slots: Arc::new(Semaphore::new(limit)),
+            limit,
+            wait,
+        }
+    }
+
+    /// Room for one more request, waited for up to the set wait; `None` when none came.
+    async fn take(&self) -> Option<Taken> {
+        let waited = tokio::time::timeout(self.wait, Arc::clone(&self.slots).acquire_owned()).await;
+        match waited {
+            Ok(Ok(permit)) => Some(Taken {
+                _permit: Arc::new(permit),
+            }),
+            _ => None,
+        }
+    }
+
+    /// Why a request for the design `id` was not given room, in the words of reflow2's busy answer.
+    fn full(&self, id: &str) -> Refusal {
+        Refusal::Busy(format!(
+            "this server is answering its limit of {} call(s) at once, and no room came within {} seconds — '{id}' \
+             was not reached. Try again in a few seconds; if this keeps happening, raise --calls-at-once or run a \
+             second server.",
+            self.limit,
+            self.wait.as_secs()
+        ))
+    }
+}
+
+// ---- a session belongs to the design address it was opened at -------------------------------------------------
+
+tokio::task_local! {
+    /// The design address the request rmcp is answering came to: the id its path names.
+    static ADDRESS: String;
+}
+
+/// The program's one table of sessions, rmcp's own, with the design address each session was opened at. A session
+/// is known only at that address: elsewhere rmcp is told it is not there, and answers 404 in its own words, as
+/// reflow2's table of sessions for another design answers it; a close sent elsewhere closes nothing, as reflow2's
+/// other table finds nothing to close. Closing a design ends no session (choice R3).
+#[derive(Debug, Default)]
+struct ByAddress {
+    sessions: LocalSessionManager,
+    /// The address each session was opened at.
+    opened_at: Mutex<HashMap<SessionId, String>>,
+}
+
+impl ByAddress {
+    /// The address the request being answered came to, when rmcp asks inside the door.
+    fn here() -> Option<String> {
+        ADDRESS.try_with(Clone::clone).ok()
+    }
+
+    /// Whether the session `id` was opened at another address than the one being answered.
+    fn elsewhere(&self, id: &SessionId) -> bool {
+        let Some(here) = Self::here() else {
+            return false;
+        };
+        self.opened_at
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(id)
+            .is_some_and(|at| *at != here)
+    }
+}
+
+impl SessionManager for ByAddress {
+    type Error = <LocalSessionManager as SessionManager>::Error;
+    type Transport = <LocalSessionManager as SessionManager>::Transport;
+
+    async fn create_session(&self) -> Result<(SessionId, Self::Transport), Self::Error> {
+        let (id, transport) = self.sessions.create_session().await?;
+        // What rmcp has ended, after its time unused or on a close, is forgotten here as each session opens.
+        let live: HashSet<SessionId> = self
+            .sessions
+            .sessions
+            .read()
+            .await
+            .keys()
+            .cloned()
+            .collect();
+        let mut opened_at = self
+            .opened_at
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
+        opened_at.retain(|known, _| live.contains(known));
+        if let Some(here) = Self::here() {
+            opened_at.insert(id.clone(), here);
+        }
+        Ok((id, transport))
+    }
+
+    fn initialize_session(
+        &self,
+        id: &SessionId,
+        message: ClientJsonRpcMessage,
+    ) -> impl Future<Output = Result<ServerJsonRpcMessage, Self::Error>> + Send {
+        self.sessions.initialize_session(id, message)
+    }
+
+    async fn has_session(&self, id: &SessionId) -> Result<bool, Self::Error> {
+        if !self.sessions.has_session(id).await? {
+            self.opened_at
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .remove(id);
+            return Ok(false);
+        }
+        Ok(!self.elsewhere(id))
+    }
+
+    async fn close_session(&self, id: &SessionId) -> Result<(), Self::Error> {
+        if self.elsewhere(id) {
+            return Ok(());
+        }
+        self.sessions.close_session(id).await?;
+        self.opened_at
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .remove(id);
+        Ok(())
+    }
+
+    fn create_stream(
+        &self,
+        id: &SessionId,
+        message: ClientJsonRpcMessage,
+    ) -> impl Future<
+        Output = Result<impl Stream<Item = ServerSseMessage> + Send + Sync + 'static, Self::Error>,
+    > + Send {
+        self.sessions.create_stream(id, message)
+    }
+
+    fn accept_message(
+        &self,
+        id: &SessionId,
+        message: ClientJsonRpcMessage,
+    ) -> impl Future<Output = Result<(), Self::Error>> + Send {
+        self.sessions.accept_message(id, message)
+    }
+
+    fn create_standalone_stream(
+        &self,
+        id: &SessionId,
+    ) -> impl Future<
+        Output = Result<impl Stream<Item = ServerSseMessage> + Send + Sync + 'static, Self::Error>,
+    > + Send {
+        self.sessions.create_standalone_stream(id)
+    }
+
+    fn resume(
+        &self,
+        id: &SessionId,
+        last_event_id: String,
+    ) -> impl Future<
+        Output = Result<impl Stream<Item = ServerSseMessage> + Send + Sync + 'static, Self::Error>,
+    > + Send {
+        self.sessions.resume(id, last_event_id)
+    }
+
+    fn restore_session(
+        &self,
+        id: SessionId,
+    ) -> impl Future<Output = Result<RestoreOutcome<Self::Transport>, Self::Error>> + Send {
+        self.sessions.restore_session(id)
+    }
+
+    fn event_store(
+        &self,
+    ) -> Option<Arc<dyn rmcp::transport::streamable_http_server::session::EventStore>> {
+        self.sessions.event_store()
+    }
+}
+
+/// The one protocol service of the program: rmcp's streamable HTTP service with its own settings and its one table
+/// of sessions, each session known at the design address it was opened at. rmcp's own check of the host names is
+/// off, as reflow2 has it, so the door's gate is the one owner of the rule; its size limit is the door's. Each
+/// session it opens is served by a handler of its own, which reads each request's design from the request.
 fn protocol_service(
     program: Arc<Program>,
     read_only: bool,
-    allow_hosts: &[String],
     max_request_bytes: usize,
-) -> StreamableHttpService<OnADesign, LocalSessionManager> {
-    // Extended, never replaced, so naming a host cannot lock out the loopback names, as in reflow2.
-    let hosts: Vec<String> = LOOPBACK
-        .iter()
-        .map(|h| (*h).to_string())
-        .chain(allow_hosts.iter().cloned())
-        .collect();
+) -> StreamableHttpService<OnADesign, ByAddress> {
     let config = StreamableHttpServerConfig::default()
-        .with_allowed_hosts(hosts)
+        .disable_allowed_hosts()
         .with_max_request_body_bytes(max_request_bytes);
     StreamableHttpService::new(
         move || Ok(OnADesign::new(Arc::clone(&program), read_only)),
-        Arc::new(LocalSessionManager::default()),
+        Arc::new(ByAddress::default()),
         config,
     )
 }
+
+// ---- layer 4: the address -------------------------------------------------------------------------------------
 
 /// The design a request's address names: `/g/<id>`, `/g/<id>/` or a path below it, as reflow2 splits it
 /// (`registry_http.rs`, `split`). `None` for any other path, and for an empty id.
@@ -283,72 +741,121 @@ fn no_address(path: &str) -> String {
     )
 }
 
-/// The answer to a probe before the probes are built.
-fn probe_not_yet(path: &str) -> String {
-    format!(
-        "flo2-core does not answer {path} yet. flo2-core's build 7 of 8 is under way: the probes that say whether \
-         the program is alive and ready come with its third step. Nothing was read and nothing was written.\n"
-    )
+/// The answer to a request the door did not hand to the design `id`: the status a client acts on, a wait when
+/// waiting will help, and a sentence a person can act on (reflow2's `refused`).
+fn refused(id: &str, refusal: &Refusal) -> Answer {
+    let status = StatusCode::from_u16(refusal.status()).unwrap_or(StatusCode::SERVICE_UNAVAILABLE);
+    let mut answer = text(status, refusal.text(id));
+    if let Some(wait) = refusal.retry_after() {
+        answer
+            .headers_mut()
+            .insert(http::header::RETRY_AFTER, http::HeaderValue::from(wait));
+    }
+    answer
 }
 
-/// The program's answer to every HTTP request: the design held, then rmcp.
+// ---- the door -------------------------------------------------------------------------------------------------
+
+/// The program's answer to every HTTP request: the layers in order, then rmcp.
 #[derive(Clone)]
 struct Door {
     designs: Designs,
-    protocol: StreamableHttpService<OnADesign, LocalSessionManager>,
+    hosts: Arc<HostRule>,
+    max_request_bytes: usize,
+    room: Room,
+    protocol: StreamableHttpService<OnADesign, ByAddress>,
 }
 
 impl std::fmt::Debug for Door {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Door")
             .field("designs", &self.designs)
+            .field("hosts", &self.hosts)
+            .field("max_request_bytes", &self.max_request_bytes)
+            .field("room", &self.room)
             .finish_non_exhaustive()
     }
 }
 
 impl Door {
-    async fn answer<B>(&self, mut request: Request<B>) -> Answer
+    fn new(designs: Designs, program: Arc<Program>, hosted: &Hosted<'_>) -> Self {
+        Self {
+            designs,
+            hosts: Arc::new(HostRule::new(hosted.allow_hosts)),
+            max_request_bytes: hosted.max_request_bytes,
+            room: Room::new(hosted.calls_at_once, ROOM_WAIT),
+            protocol: protocol_service(program, hosted.read_only, hosted.max_request_bytes),
+        }
+    }
+
+    async fn answer<B>(&self, request: Request<B>) -> Answer
     where
         B: hyper::body::Body + Send + 'static,
         B::Error: std::fmt::Display,
     {
         let path = request.uri().path().to_string();
-        if path == "/healthz" || path == "/readyz" {
-            return text(StatusCode::NOT_IMPLEMENTED, probe_not_yet(&path));
+        // 1. The probes, first, whatever else is wrong.
+        if crate::probes::is_a_probe(request.method(), &path) {
+            return crate::probes::answer(&path, &self.designs).await;
         }
+        // 2. The host name.
+        if let Err(refusal) = self.hosts.check(request.uri(), request.headers()) {
+            return *refusal;
+        }
+        // 3. The size. rmcp reads the body of a POST only, and nothing of another method's.
+        let (parts, body) = request.into_parts();
+        let body = if parts.method == Method::POST {
+            match read_whole(&parts.headers, body, self.max_request_bytes).await {
+                Ok(body) => body,
+                Err(refusal) => return *refusal,
+            }
+        } else {
+            drop(body);
+            Bytes::new()
+        };
+        let mut request = Request::from_parts(parts, Full::new(body));
+        // 4. The address.
         let Some(id) = design_named(&path) else {
             return text(StatusCode::NOT_FOUND, no_address(&path));
         };
-        match self.designs.hold(id).await {
-            Ok(hold) => {
-                request.extensions_mut().insert(hold.clone());
-                let answer = self.protocol.handle(request).await;
-                // Anything but a call lets its design go when rmcp has answered; a call keeps the clone rmcp
-                // handed it until its reply has been handed back.
-                drop(hold);
-                answer
-            }
-            Err(refusal) => {
-                let status = StatusCode::from_u16(refusal.status())
-                    .unwrap_or(StatusCode::SERVICE_UNAVAILABLE);
-                let mut answer = text(status, refusal.text(id));
-                if let Some(wait) = refusal.retry_after() {
-                    answer
-                        .headers_mut()
-                        .insert(http::header::RETRY_AFTER, http::HeaderValue::from(wait));
-                }
-                answer
-            }
+        if let Err(refusal) = self.designs.address(id).await {
+            return refused(id, &refusal);
         }
+        // 5. Room for the call.
+        let Some(room) = self.room.take().await else {
+            return refused(id, &self.room.full(id));
+        };
+        // 6. The design, opened if it is not, and held.
+        let hold = match self.designs.hold(id).await {
+            Ok(hold) => hold,
+            Err(refusal) => return refused(id, &refusal),
+        };
+        request.extensions_mut().insert(hold.clone());
+        request.extensions_mut().insert(room.clone());
+        // The session table reads the address while rmcp answers.
+        let answer = ADDRESS
+            .scope(id.to_string(), self.protocol.handle(request))
+            .await;
+        // Anything but a call lets its design and its room go when rmcp has answered; a call keeps the clones rmcp
+        // handed it until its reply has been handed back.
+        drop(hold);
+        drop(room);
+        // rmcp's own limit is the door's, so it never refuses first; were it to, its words are made reflow2's.
+        if answer.status() == StatusCode::PAYLOAD_TOO_LARGE {
+            return too_large(self.max_request_bytes);
+        }
+        answer
     }
 }
 
-/// The hold the door put in the request a message came in.
-fn hold_of(context: &RequestContext<RoleServer>) -> Option<Hold> {
+/// What the door put in the request a message came in: the hold, or the room.
+fn put_by_the_door<T: Clone + Send + Sync + 'static>(
+    context: &RequestContext<RoleServer>,
+) -> Option<T> {
     context
         .extensions
         .get::<http::request::Parts>()
-        .and_then(|parts| parts.extensions.get::<Hold>())
+        .and_then(|parts| parts.extensions.get::<T>())
         .cloned()
 }
 
@@ -428,11 +935,13 @@ impl rmcp::ServerHandler for OnADesign {
         request: CallToolRequestParams,
         context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
-        let Some(hold) = hold_of(&context) else {
+        let Some(hold) = put_by_the_door::<Hold>(&context) else {
             return Ok(CallToolResponse::from(
                 callpath::reply::refused_before_running(NO_HOLD.to_string()),
             ));
         };
+        // Its room for a call, kept as its design is, until its reply has been handed back.
+        let room = put_by_the_door::<Taken>(&context);
         let meta = request
             .meta
             .as_ref()
@@ -447,8 +956,8 @@ impl rmcp::ServerHandler for OnADesign {
             cancelled.cancelled().await;
             stop.raise();
         });
-        // The context carries the request, and with it a clone of the hold: let go here, so the call's own clone is
-        // the one that keeps the design until the reply is handed back.
+        // The context carries the request, and with it a clone of the hold and of the room: let go here, so the
+        // call's own clones are the ones that keep them until the reply is handed back.
         drop(context);
         let connection = self.connection();
         let program = Arc::clone(&self.program);
@@ -457,6 +966,8 @@ impl rmcp::ServerHandler for OnADesign {
         let args = request.arguments;
         // `graph` is synchronous: a call runs on the blocking pool, holding its design until it has answered.
         let answer = tokio::task::spawn_blocking(move || {
+            // Kept with the design, so a call whose client has gone keeps its room until it has ended.
+            let _room = room;
             #[cfg(debug_assertions)]
             held_longer_for_a_test(&name, &hold);
             let ready = match program.prepare(&name, args, &connection, &counts) {
@@ -561,11 +1072,11 @@ mod tests {
             [
                 "flo2-core: serving over HTTP at http://127.0.0.1:41234/ — address a design as /g/<graph_id>/."
                     .to_string(),
-                "flo2-core: this is build 7 of 8, step 2: each design under /srv/designs is found by its identity \
-                 file, opened when a request names it, and held until each reply it is giving has been handed \
-                 back. The probes and the door's own checks come with step 3, the gateway's metadata with step 4, \
-                 and the stop with its grace with step 8. Read now, for the steps to come: 128 calls at once, a \
-                 call's time of 5m, and a stop's grace of 5s."
+                "flo2-core: this is build 7 of 8, step 3: each request passes the probes, the host names, the size, \
+                 the address and the room for 128 calls at once, in that order; each design under /srv/designs is \
+                 found by its identity file, opened when a request names it, and held until each reply it is giving \
+                 has been handed back. The gateway's metadata and a call's time of 5m come with step 4, and the \
+                 stop with its grace of 5s with step 8."
                     .to_string(),
             ]
         );
@@ -628,6 +1139,328 @@ mod tests {
             "flo2-core is serving SEVERAL designs here, so a request must name which one: POST to /g/<graph_id>/ \
              rather than to /mcp.\n\nA design is named by its graph_id, never by a filesystem path.\n"
         );
-        assert!(probe_not_yet("/readyz").contains("come with its third step"));
+    }
+
+    // ---- layer 2, reflow2's `host_gate.rs` tests, kept ----
+
+    fn host_headers(host: &str) -> HeaderMap {
+        let mut h = HeaderMap::new();
+        h.insert(http::header::HOST, host.parse().unwrap());
+        h
+    }
+
+    fn admits(rule: &HostRule, host: &str) -> bool {
+        rule.check(&Uri::from_static("/"), &host_headers(host))
+            .is_ok()
+    }
+
+    /// An answer's text, read inside a test that already runs on a runtime.
+    async fn read_text(answer: Answer) -> String {
+        let bytes = answer.into_body().collect().await.unwrap().to_bytes();
+        String::from_utf8(bytes.to_vec()).unwrap()
+    }
+
+    fn body_of(answer: Answer) -> String {
+        let bytes = tokio::runtime::Builder::new_current_thread()
+            .build()
+            .unwrap()
+            .block_on(answer.into_body().collect())
+            .unwrap()
+            .to_bytes();
+        String::from_utf8(bytes.to_vec()).unwrap()
+    }
+
+    #[test]
+    fn the_host_gate_admits_loopback_on_any_port_and_a_named_host_extends_the_list() {
+        let rule = HostRule::new(&[]);
+        for h in [
+            "localhost",
+            "LOCALHOST:8080",
+            "127.0.0.1:40233",
+            "[::1]:9",
+            "[::1]",
+        ] {
+            assert!(admits(&rule, h), "{h}");
+        }
+        assert!(!admits(&rule, "team.example.org"));
+        let rule = HostRule::new(&["team.example.org".to_string()]);
+        assert!(
+            admits(&rule, "Team.Example.Org:443"),
+            "any port when none was named"
+        );
+        assert!(admits(&rule, "localhost"), "loopback is kept");
+        assert!(!admits(&rule, "other.example.org"));
+        let rule = HostRule::new(&["team.example.org:8443".to_string()]);
+        assert!(admits(&rule, "team.example.org:8443"));
+        assert!(!admits(&rule, "team.example.org:443"));
+        assert!(
+            !admits(&rule, "team.example.org"),
+            "no port is not that port"
+        );
+    }
+
+    #[test]
+    fn the_host_gate_refuses_in_reflow2s_words_with_403_and_a_missing_or_malformed_host_with_400() {
+        let rule = HostRule::new(&["a.example".to_string()]);
+        let refused = rule
+            .check(
+                &Uri::from_static("/"),
+                &host_headers("team.example.org:9000"),
+            )
+            .unwrap_err();
+        assert_eq!(refused.status(), StatusCode::FORBIDDEN);
+        assert_eq!(refused.headers()["x-content-type-options"], "nosniff");
+        assert_eq!(
+            body_of(*refused),
+            "flo2-core refused this request: it is addressed to Host \"team.example.org:9000\", and this server \
+             answers only the hosts it was told to: localhost, 127.0.0.1, ::1, a.example.\n\nTo let requests \
+             addressed to that name in, restart the server with:\n\n    --http-allow-host team.example.org\n\nThe \
+             flag is repeatable, one per name clients use, and it EXTENDS the list, so local sessions keep working. \
+             (`--http-allow-host team.example.org:<port>` admits that port only.)\n\nWhy the check exists: anything \
+             that can reach this port can use the design, and without it a web page could reach a server on this \
+             machine through a DNS name rebound to it.\n"
+        );
+        let bad = rule
+            .check(&Uri::from_static("/"), &host_headers("bad host name"))
+            .unwrap_err();
+        assert_eq!(bad.status(), StatusCode::BAD_REQUEST);
+        assert_eq!(
+            body_of(*bad),
+            "flo2-core refused this request: its Host header \"bad host name\" is not a host name or host:port.\n"
+        );
+        let none = rule
+            .check(&Uri::from_static("/"), &HeaderMap::new())
+            .unwrap_err();
+        assert_eq!(none.status(), StatusCode::BAD_REQUEST);
+        assert_eq!(
+            body_of(*none),
+            "flo2-core refused this request: it carries no Host header.\n"
+        );
+        // With no Host header, the request's own authority is what is checked.
+        assert!(
+            rule.check(&Uri::from_static("http://127.0.0.1:5/"), &HeaderMap::new())
+                .is_ok()
+        );
+        // A caller cannot grow the reply.
+        let long = format!("{}.example.org", "a".repeat(5000));
+        let body = body_of(
+            *rule
+                .check(&Uri::from_static("/"), &host_headers(&long))
+                .unwrap_err(),
+        );
+        assert!(body.len() < 2000, "{}", body.len());
+    }
+
+    #[test]
+    fn each_refused_host_is_logged_once_and_the_log_is_capped() {
+        let rule = HostRule::new(&[]);
+        for i in 0..(LOGGED_HOSTS_CAP + 10) {
+            let h = format!("h{i}.example.org");
+            let _ = rule.check(&Uri::from_static("/"), &host_headers(&h));
+            let _ = rule.check(&Uri::from_static("/"), &host_headers(&h));
+        }
+        let logged = rule.logged.lock().unwrap();
+        assert_eq!(logged.hosts.len(), LOGGED_HOSTS_CAP);
+        assert!(logged.overflow_said);
+    }
+
+    // ---- layer 3 ----
+
+    /// A body that arrives in `frames`, with no stated length.
+    struct Frames(std::collections::VecDeque<Result<Bytes, String>>);
+
+    impl hyper::body::Body for Frames {
+        type Data = Bytes;
+        type Error = String;
+
+        fn poll_frame(
+            mut self: std::pin::Pin<&mut Self>,
+            _cx: &mut std::task::Context<'_>,
+        ) -> std::task::Poll<Option<Result<hyper::body::Frame<Bytes>, String>>> {
+            std::task::Poll::Ready(self.0.pop_front().map(|f| f.map(hyper::body::Frame::data)))
+        }
+    }
+
+    fn frames(sizes: &[usize]) -> Frames {
+        Frames(
+            sizes
+                .iter()
+                .map(|n| Ok(Bytes::from(vec![b'x'; *n])))
+                .collect(),
+        )
+    }
+
+    #[tokio::test]
+    async fn a_body_over_the_size_is_refused_before_it_is_read_or_as_soon_as_it_grows_past_it() {
+        let limit = 64 * 1024;
+        let none = HeaderMap::new();
+        // Up to the limit, read whole, however it arrives.
+        let read = read_whole(&none, frames(&[limit / 2, limit / 2]), limit)
+            .await
+            .unwrap();
+        assert_eq!(read.len(), limit);
+        // One byte past it, as it grows: 413, in reflow2's words.
+        let over = read_whole(&none, frames(&[limit / 2, limit / 2, 1]), limit)
+            .await
+            .unwrap_err();
+        assert_eq!(over.status(), StatusCode::PAYLOAD_TOO_LARGE);
+        assert_eq!(
+            read_text(*over).await,
+            "Request too large: this server takes at most 65536 bytes (0.06 MiB) in one request, and this one was \
+             larger, so nothing in it was read. An operator raises the limit with --http-max-request-bytes <SIZE> \
+             or REFLOW2_HTTP_MAX_REQUEST_BYTES=<SIZE> (for example 16MiB, up to 512MiB). A caller sends less at \
+             once: a smaller document, or the same records in parts."
+        );
+        // A stated length over the limit is refused before a byte is read: this body would fail if it were.
+        let mut stated = HeaderMap::new();
+        stated.insert(http::header::CONTENT_LENGTH, "65537".parse().unwrap());
+        let unread = Frames([Err("read".to_string())].into_iter().collect());
+        let over = read_whole(&stated, unread, limit).await.unwrap_err();
+        assert_eq!(over.status(), StatusCode::PAYLOAD_TOO_LARGE);
+        // A body that cannot be read is answered as rmcp answers it.
+        let broken = Frames(
+            [Err("the connection was reset".to_string())]
+                .into_iter()
+                .collect(),
+        );
+        let failed = read_whole(&none, broken, limit).await.unwrap_err();
+        assert_eq!(failed.status(), StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(
+            read_text(*failed).await,
+            "Failed to read request body: the connection was reset"
+        );
+    }
+
+    // ---- layer 5 ----
+
+    #[tokio::test]
+    async fn room_is_waited_for_and_a_request_with_none_after_the_wait_is_told_to_wait() {
+        let room = Room::new(1, Duration::from_millis(300));
+        let first = room.take().await.expect("room for the first");
+        let clone = first.clone();
+        drop(first);
+        // A clone is the same room: let go only when the last is dropped.
+        assert!(room.take().await.is_none(), "the clone still holds it");
+        // Room that comes within the wait is taken.
+        let later = tokio::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(100)).await;
+            drop(clone);
+        });
+        assert!(room.take().await.is_some(), "room came within the wait");
+        later.await.unwrap();
+        let full = Room::new(128, ROOM_WAIT).full("0123456789abcdef");
+        assert_eq!(full.status(), 503);
+        assert_eq!(full.retry_after(), Some(5));
+        assert_eq!(
+            full.text("0123456789abcdef"),
+            "flo2-core could not serve design '0123456789abcdef' right now: this server is answering its limit of \
+             128 call(s) at once, and no room came within 5 seconds — '0123456789abcdef' was not reached. Try again \
+             in a few seconds; if this keeps happening, raise --calls-at-once or run a second server.\n"
+        );
+    }
+
+    // ---- the layers in order, before any design is opened ----
+
+    #[cfg(feature = "rocksdb")]
+    #[tokio::test(flavor = "multi_thread")]
+    async fn each_layer_answers_in_order_and_nothing_is_opened_before_the_address_and_the_room() {
+        use crate::local::{Making, OwnDesign};
+
+        let root =
+            std::env::temp_dir().join(format!("flo2-core-door-{}-order", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let store = crate::folder::store_under(&root.join("one"));
+        OwnDesign::at_start(store.clone(), Making::AtStart, false)
+            .unwrap()
+            .close()
+            .unwrap();
+        let id = crate::making::read(&store).unwrap().unwrap().graph_id;
+        let designs = Designs::new(
+            root.clone(),
+            Settings {
+                read_only: false,
+                max_open: 8,
+                idle: None,
+            },
+        );
+        let program = Arc::new(Program::new(callpath::VERSION).unwrap());
+        let mut hosted = hosted("127.0.0.1:0");
+        hosted.max_request_bytes = 64 * 1024;
+        hosted.calls_at_once = 1;
+        let door = Door::new(designs.clone(), program, &hosted);
+        let address = format!("/g/{id}/");
+        let ask = |method: &str, path: &str, host: Option<&str>, body: Vec<u8>| {
+            let mut request = Request::builder().method(method).uri(path);
+            if let Some(host) = host {
+                request = request.header(http::header::HOST, host);
+            }
+            request
+                .header(http::header::CONTENT_TYPE, "application/json")
+                .header(http::header::ACCEPT, "application/json, text/event-stream")
+                .body(Full::new(Bytes::from(body)))
+                .unwrap()
+        };
+        let opening = br#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"door","version":"0"}}}"#.to_vec();
+        // The probes answer first, whatever else is wrong: no host at all.
+        let probe = door.answer(ask("GET", "/readyz", None, Vec::new())).await;
+        assert_eq!(probe.status(), StatusCode::OK);
+        // Each refusal at the design's own address, with its status, opens nothing.
+        let refusals = [
+            (
+                ask("POST", &address, Some("elsewhere.example"), opening.clone()),
+                403,
+            ),
+            (ask("POST", &address, None, opening.clone()), 400),
+            (
+                ask(
+                    "POST",
+                    &address,
+                    Some("localhost"),
+                    vec![b' '; 64 * 1024 + 1],
+                ),
+                413,
+            ),
+            (
+                ask(
+                    "POST",
+                    "/g/ffffffffffffffff/",
+                    Some("localhost"),
+                    opening.clone(),
+                ),
+                404,
+            ),
+            (
+                ask("POST", "/g/has.a.dot/", Some("localhost"), opening.clone()),
+                404,
+            ),
+            (ask("POST", "/mcp", Some("localhost"), opening.clone()), 404),
+        ];
+        for (request, status) in refusals {
+            let what = format!("{} {}", request.method(), request.uri());
+            assert_eq!(
+                door.answer(request).await.status().as_u16(),
+                status,
+                "{what}"
+            );
+        }
+        assert_eq!(designs.opens(), 0, "nothing was opened for any refusal");
+        // With no room, the design is not opened either.
+        let taken = door.room.take().await.unwrap();
+        let mut waiting = door.clone();
+        waiting.room.wait = Duration::from_millis(200);
+        let full = waiting
+            .answer(ask("POST", &address, Some("localhost"), opening.clone()))
+            .await;
+        assert_eq!(full.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert_eq!(full.headers()[http::header::RETRY_AFTER], "5");
+        assert_eq!(designs.opens(), 0, "nothing was opened without room");
+        drop(taken);
+        // Past every layer, the design is opened once and the opening is answered.
+        let opened = door
+            .answer(ask("POST", &address, Some("localhost"), opening))
+            .await;
+        assert_eq!(opened.status(), StatusCode::OK);
+        assert_eq!(designs.opens(), 1);
+        std::fs::remove_dir_all(&root).unwrap();
     }
 }
