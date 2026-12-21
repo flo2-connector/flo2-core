@@ -284,8 +284,12 @@ mod tests {
             "close_increment is served"
         );
         assert!(
-            !names_only_served("then claim_region"),
-            "claim_region is kept and not served yet"
+            names_only_served("then claim_region and release_claim"),
+            "claim_region and release_claim are served"
+        );
+        assert!(
+            !names_only_served("then external_dependency"),
+            "external_dependency is kept and not served yet"
         );
         assert!(
             names_only_served("wire satisfies to it"),

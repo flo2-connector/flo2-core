@@ -32,6 +32,9 @@ const CAPTURED: &str = include_str!("captured/find_tools.json");
 /// for the same 70 tools moves the first place of the same 28 questions, and to the same tool in 26: the change
 /// comes from the words being weighed over 70 descriptions instead of about 200. In the other two (the snapshot
 /// question and the requirement another project sent) flo2-core's edited words put yet another tool first.
+/// Measured again on 2026-12-21 with the 72 tools of build 7, step 6: 27 of 297. With `claim_region` and
+/// `release_claim` listed, the words are weighed over 72 descriptions: three questions left the list and two joined
+/// it; in one, reflow2's first among the tools listed is now `claim_region`, and in two, flo2-core's first moved.
 const FIRST_PLACE_DIFFERS: &[(&str, &str, &str)] = &[
     (
         "record a test or check and what it found",
@@ -54,13 +57,18 @@ const FIRST_PLACE_DIFFERS: &[(&str, &str, &str)] = &[
         "set_closure_criterion",
     ),
     (
+        "record that this part meets that regulation",
+        "realizes",
+        "add_verification",
+    ),
+    (
         "when was each built thing last checked against reality and what did we find",
         "find_tools",
         "answer_question",
     ),
     (
         "which design lives in each of these folders",
-        "add_artifact",
+        "claim_region",
         "propagate_from",
     ),
     (
@@ -77,11 +85,6 @@ const FIRST_PLACE_DIFFERS: &[(&str, &str, &str)] = &[
         "record that this item is subject to that decision or rule",
         "governed_by",
         "record_finding",
-    ),
-    (
-        "record who owns this part",
-        "answer_question",
-        "add_release",
     ),
     (
         "match up our required interfaces with what the other system publishes",
@@ -106,7 +109,7 @@ const FIRST_PLACE_DIFFERS: &[(&str, &str, &str)] = &[
     (
         "another project sent me a requirement, record it here for my owner to accept",
         "receive_from_design",
-        "set_requirement_lineage",
+        "set_requirement_status",
     ),
     (
         "here is what is actually running in each environment — does the design agree",
@@ -114,14 +117,9 @@ const FIRST_PLACE_DIFFERS: &[(&str, &str, &str)] = &[
         "add_capability",
     ),
     (
-        "the user calls this thing by a different name — record their word",
-        "authored_by",
-        "set_requirement_status",
-    ),
-    (
-        "mark a planned milestone as having arrived",
-        "plan_epoch",
-        "add_epoch",
+        "record which parameters this test varied and which it held fixed",
+        "choices_in_doubt",
+        "set_verification_status",
     ),
     ("write a two-column proof", "create_edge", "ask_question"),
     (
@@ -152,7 +150,7 @@ const FIRST_PLACE_DIFFERS: &[(&str, &str, &str)] = &[
     (
         "an idea that later grew into a requirement",
         "add_requirement",
-        "review_relations",
+        "set_requirement_lineage",
     ),
     (
         "a fact about a node at a point in time",
@@ -309,10 +307,10 @@ fn each_question_of_reflow2s_tests_puts_reflow2s_first_first_or_is_listed() {
 /// not take, so a summary or a list of arguments can differ; each such difference is listed here.
 const LINES_DIFFER: &[(&str, &str)] = &[
     // `scheduled_for`, `words_and_answer_stamps` and `steps`: flo2-core's own (`list::ADDED`). reflow2's
-    // `hypothesis_block` is not carried (`list::NOT_TAKEN`; detailed design 6, K7). The first sentence of four tools
-    // is edited (`list::EDITS`), each to name no tool flo2-core does not serve on its own: `list_skills` for
-    // `get_skill`, `documents` for `realizes`, `reconcile_deployment` for `reconcile_verification` and `decomposes`
-    // for `set_requirement_lineage`.
+    // `hypothesis_block` is not carried (`list::NOT_TAKEN`; detailed design 6, K7). The first sentence of five
+    // tools is edited (`list::EDITS`), each to name no tool flo2-core does not serve on its own: `list_skills` for
+    // `get_skill`, `documents` for `realizes`, `reconcile_deployment` for `reconcile_verification`, `claim_report`
+    // for `release_claim` and `decomposes` for `set_requirement_lineage`.
     ("add_decision", "argument scheduled_for added"),
     ("add_requirement", "argument scheduled_for added"),
     ("add_verification", "argument hypothesis_block not taken"),
@@ -321,6 +319,7 @@ const LINES_DIFFER: &[(&str, &str)] = &[
     ("plan_epoch", "argument steps added"),
     ("realizes", "summary"),
     ("reconcile_verification", "summary"),
+    ("release_claim", "summary"),
     ("set_decision_status", "argument scheduled_for added"),
     ("set_requirement_lineage", "summary"),
     ("set_requirement_status", "argument scheduled_for added"),

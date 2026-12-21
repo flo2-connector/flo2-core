@@ -122,13 +122,12 @@ fn each_tool_the_module_list_gives_kinds_reaches_its_record_through_a_unit_of_ki
             None => not_yet_served.push(tool.as_str()),
         }
     }
-    // Of the three for claims and seats, `mint_seat` is served since build 6 step 5, and the other two wait for
-    // build 7. The three for a part and an interface, added on 2026-12-14, are served since build 5 step 16, and
-    // `close_increment`, added the same day, since the first step after build 5.
-    assert_eq!(
-        not_yet_served,
-        ["claim_region", "release_claim"],
-        "the kinds tools not served yet"
+    // Of the three for claims and seats, `mint_seat` is served since build 6 step 5, and `claim_region` and
+    // `release_claim` since build 7 step 6. The three for a part and an interface, added on 2026-12-14, are served
+    // since build 5 step 16, and `close_increment`, added the same day, since the first step after build 5.
+    assert!(
+        not_yet_served.is_empty(),
+        "the kinds tools not served yet: {not_yet_served:?}"
     );
 
     let on_kinds = sources(&root.join("crates/tools/src/on_kinds"));
