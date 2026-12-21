@@ -232,6 +232,12 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("verifies", 2)],
     ),
     (
+        "host/src/door.rs",
+        "the word in reflow2's refusal of a host not listed and its log line: \"this server answers only ...\" \
+         (host_gate.rs at v0.105.0)",
+        &[("answers", 2)],
+    ),
+    (
         "host/src/session.rs",
         "the metadata key `reflow2/writes_for`",
         &[("writes_for", 1)],

@@ -10,6 +10,7 @@ mod folder;
 mod holder;
 mod local;
 mod making;
+mod probes;
 mod roots;
 mod session;
 mod shell;

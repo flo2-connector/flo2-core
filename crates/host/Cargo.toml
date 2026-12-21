@@ -27,7 +27,14 @@ http = "1"
 # The door answers what it refuses itself, before a design is reached, with a body of the same type as rmcp's.
 http-body-util = "0.1"
 bytes = "1"
+# The table of sessions is wrapped so that a session is known only at the design address it was opened at; rmcp's
+# trait for a table of sessions names its streams by this trait (detailed design 13, section 3).
+futures-core = "0.3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std", "io-util", "net", "signal", "sync", "time"] }
+
+# `/readyz` says the open-file limit as reflow2 reads it, with `getrlimit` (detailed design 13, `probes.rs`).
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1", features = ["process"] }
 
 [features]
 # The store on disk. On by default: the program always keeps a design on disk. Off only to check that the code

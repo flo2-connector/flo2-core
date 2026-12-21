@@ -10,7 +10,10 @@ sends; so far, hosted, `host` takes reflow2's hosted flags, listens over HTTP on
 bound as reflow2 binds it (build 7, step 1), and serves each design of the folder at its own address, found by its
 identity file, opened once, held until each reply it is giving has been handed back, and closed when unused or when
 room is needed, answering "no such design" with 404 and "try again" with 503 and a wait, in reflow2's words (build
-7, step 2; [detailed design 13](../detailed-design/13-host.md), the two "As built" parts of section 3).
+7, step 2); and passes each request through the layers of section 5 in reflow2's order, with its status codes and
+words, the size before any design is opened, at most the set number of calls at once, and each session known only at
+the design address it was opened at (build 7, step 3; [detailed design 13](../detailed-design/13-host.md), the
+three "As built" parts of section 3).
 
 It is built on the requirement that flo2-core runs hosted behind flo2.io, on
 [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for this document,
@@ -96,7 +99,7 @@ flo2-core is told, when it is started, the name of the one gateway in front of i
 | 1 | The probes are answered first, whatever else is wrong | none |
 | 2 | The host name the request was sent to must be one the operator listed | 403, naming the host and the hosts allowed; 400 when the request names no host, or one that is not a host name |
 | 3 | The request must not be over the size allowed (4 MiB unless set; in reflow2 it may be set from 64 KiB to 512 MiB). Checked before any design is opened ([detailed design 13](../detailed-design/13-host.md)) | 413, with the limit |
-| 4 | The address must name a design in the folder | 404 |
+| 4 | The address must name a design in the folder. An id outside 1 to 128 letters, digits, `-` or `_`, the rule flo2.io's gateway keeps, is not looked up | 404 |
 | 5 | There must be room for another call (added 2026-12-05, [detailed design 13](../detailed-design/13-host.md), choice R5) | after up to 5 seconds' wait for room, 503 with a wait of 5 seconds |
 | 6 | The design must be open, or able to be opened now | 503, with how many seconds to wait (5 in reflow2) |
 | 7 | The call goes to `callpath`, with its session | a reply or a refusal (interface 10) |
@@ -133,11 +136,11 @@ more layer, between 2 and 3, when it checks signed tokens itself (section 9).
 
 | In reflow2 | Here | Why |
 |---|---|---|
-| Each open design has its own protocol service and its own table of sessions | one host; a session belongs to a connection, not to a design | reflow2 as found, section 3; interface 9 |
+| Each open design has its own protocol service and its own table of sessions | one protocol service and one table of sessions for every design; a session belongs to the design address it was opened at, and its id sent to another address is answered 404, as reflow2 answers it (settled on 2026-12-21, built in build 7, step 3) | reflow2 as found, section 3; interface 9 |
 | The engine can also check a signed token itself, with the operator's mapping from token to contributor | trusted gateway only, to start (section 9) | fewer ways to start (reflow2 as found, section 3: 57 flags) |
 | A request to an unknown path is answered with the list of every design in the folder | "not found", with no list (section 9) | the list names designs to whoever asked |
 | A hub's member is reached by making a fresh session on the member's own service | `hub` is handed an open design by the finder (interface 8) | interface 8 |
-| Closing a design ends every session on it, and the gateway makes a new one | closing a design ends no session; the next call on it reopens the design | a session belongs to the connection (row 1); [detailed design 13](../detailed-design/13-host.md), choice R3 |
+| Closing a design ends every session on it, and the gateway makes a new one | closing a design ends no session; the next call on it reopens the design | a session belongs to its address, which outlives the design's close (row 1); [detailed design 13](../detailed-design/13-host.md), choice R3 |
 | A design counts as in use until its answer's first bytes leave, so one whose call is still running can be closed to make room | a design is held until each call's reply has been handed back | detailed design 13, choice R4 |
 | A profile asked for in the address gives a shorter listing | the one listing, whatever is asked | the shorter listing was not carried (decided on 2026-12-02) |
 
@@ -196,7 +199,8 @@ Read from reflow2 0.105.0's source on 2026-12-02, after this document was first 
 - **A session is keyed by an id the protocol library issues** when a connection opens, which the client sends back
   with each request. A request that is not an opening one and carries no id is answered 400, and one whose id is
   not known 404. reflow2 keeps one table of ids for each open design, so an id issued at one design's address is
-  not known at another's. Here a session belongs to a connection, not to a design (section 8).
+  not known at another's. Here one table serves every design, and a session is known only at the address it was
+  opened at, so the answer is the same (section 8).
 - **Five protocol versions are answered**, from 2024-11-05 to 2026-07-28. The last is the one in which each call
   stands alone and no id is issued. The list is the protocol library's own, at the version reflow2 pins.
 
@@ -208,7 +212,12 @@ For step 4.
   settles, and each write is credited to them.
 - A call for a member the gateway did not list as readable is refused, and that member is never opened.
 - With no gateway named at start, a settling call is refused and a read is answered.
-- A request over the size limit is answered 413 and reaches no design.
+- A request over the size limit is answered 413 and reaches no design. Built on 2026-12-21 (build 7, step 3):
+  `crates/host/tests/over_http.rs`,
+  `a_host_not_listed_no_host_an_over_size_request_and_a_bad_id_are_refused_before_any_design_is_opened`, where the
+  design at the address is opened only by the request that passes every layer, and, with the store's count of
+  opens, `crates/host/src/door.rs`,
+  `each_layer_answers_in_order_and_nothing_is_opened_before_the_address_and_the_room`.
 - With every open design busy, a call for another is answered 503 with a wait, and succeeds when tried again.
   Built on 2026-12-21 (build 7, step 2), in the test named under the point on a slow call, below.
 - The same call sent twice with different readable lists is answered each time by the list it carried.
@@ -224,3 +233,21 @@ For step 4.
 - The program, started on a new folder's named place and sent one opening with its input then closed, ends with
   0 and leaves a store and an identity file whose id fits the gateway's rule, as flo2.io makes a design (added
   2026-12-05, choice R2).
+- A request to a host name the operator did not list is answered 403, and one naming no host 400; an unknown path
+  is answered "not found" with no list of designs; an address segment that climbs out of the folder, and an id
+  outside the gateway's rule, are answered as "no such design"; none opens a design. Built on 2026-12-21 (build 7,
+  steps 2 and 3): in the two tests named under the point on the size limit, above, and
+  `a_request_for_no_design_is_not_found_and_nothing_is_written` and
+  `an_unknown_id_a_real_design_outside_the_folder_and_a_climbing_path_are_no_such_design`.
+- The probes are answered first, as reflow2 answers them, whatever host is named (added 2026-12-21). Built the same
+  day: `the_probes_answer_first_as_reflow2_answers_them_whatever_host_is_named`.
+- Past the set number of calls at once, a request waits up to 5 seconds for room, is answered 503 with a wait of 5
+  seconds, opens nothing, and is answered when sent again (added 2026-12-05, detailed design 13, choice R5). Built
+  on 2026-12-21:
+  `past_the_calls_at_once_a_request_waits_5_seconds_then_is_told_to_wait_and_is_answered_when_sent_again`.
+- A session's id sent to another design's address is answered 404, and a close sent there closes nothing (added
+  2026-12-21, when it was settled that a session belongs to the design address it was opened at). Built the same
+  day: `a_session_is_known_only_at_the_design_address_it_was_opened_at`.
+- After an import gives a design a new id, its old address answers until the design closes, as in reflow2 0.105.0,
+  and the design is then found under its new id (added 2026-12-21). Built the same day:
+  `after_an_import_gives_a_design_a_new_id_the_old_address_answers_until_the_design_closes`.

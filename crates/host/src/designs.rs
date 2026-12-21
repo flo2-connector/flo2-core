@@ -7,8 +7,9 @@
 //!   the door carries it in the request, a call carries it until `callpath` has handed back its reply, and a design
 //!   with a hold is never closed. In reflow2 a design counts as in use only until its answer's first bytes leave,
 //!   which with replies as event streams is as soon as the call is queued.
-//! - **Closing a design ends no session** (R3): a session belongs to the connection, and its next call reopens the
-//!   design. reflow2 ends every session on a design it closes.
+//! - **Closing a design ends no session** (R3): a session belongs to the design address it was opened at, not to the
+//!   design while it is open, and its next call reopens the design. reflow2 ends every session on a design it
+//!   closes.
 //! - **Closing closes the store**, on the blocking pool, and an open of the same design waits for that close to
 //!   end, up to reflow2's 30 seconds, so the store is never opened twice in this process. reflow2 drops its hold
 //!   and waits on the store's last holder instead.
@@ -370,6 +371,39 @@ impl Designs {
         self.inner.table.lock().await.len()
     }
 
+    /// Whether `id` names a design here, without opening it or taking a place (layer 4 of the door): a design with
+    /// a place in the table is one, as in reflow2, whose table answers an open design by the id it was opened
+    /// under, even after an import gave it another; any other is looked for in the folder by its identity file.
+    pub async fn address(&self, id: &str) -> Result<(), Refusal> {
+        if self.inner.table.lock().await.contains_key(id) {
+            return Ok(());
+        }
+        self.inner
+            .folder
+            .find(id)
+            .map(|_| ())
+            .map_err(|e| Refusal::NotADesign(e.words()))
+    }
+
+    /// The views held now on every open design, and how long the oldest has been held (interface 1, section 7),
+    /// for the readiness address. A design being opened or closed at this moment is passed over.
+    pub async fn views(&self) -> (usize, Option<Duration>) {
+        let slots: Vec<Arc<Slot>> = self.inner.table.lock().await.values().cloned().collect();
+        let mut held = 0;
+        let mut oldest: Option<Duration> = None;
+        for slot in slots {
+            let Ok(state) = slot.state.try_lock() else {
+                continue;
+            };
+            if let State::Open(opened) = &*state {
+                let stats = opened.design.design().store_stats();
+                held += stats.views_held;
+                oldest = oldest.max(stats.oldest_view_age);
+            }
+        }
+        (held, oldest)
+    }
+
     /// The place of `id` in the table, made when it has none, and a hold counted on it, not yet holding the design.
     /// A design that needs room takes it from the least recently used with no hold, which is added to `leaving`.
     fn place(
@@ -523,7 +557,7 @@ impl Designs {
 
     /// How many opens were tried.
     #[cfg(all(test, feature = "rocksdb"))]
-    fn opens(&self) -> usize {
+    pub(crate) fn opens(&self) -> usize {
         self.inner.opens.load(Ordering::SeqCst)
     }
 }
