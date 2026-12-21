@@ -5,13 +5,14 @@
 //! `mcp.json`) each name one server, `flo2-core`, started as `flo2-core` with no arguments and found on the PATH,
 //! and carry no skills, hooks or commands; the plugin's version is the program's; and the program the check builds,
 //! installed by `tools/install.sh` into an empty folder, from the program itself and from a release's files whose
-//! sum is checked, is started by the plugin's own command line, lists its tools over its input and output, makes
-//! nothing in an empty project folder on a read, refuses there the tools reflow2 0.105.0 does not answer in a folder
-//! with no design (`get_instructions`, `get_skill` and `describe_schema` among them), and makes `./.flo2/graph` at
-//! the first write. A second session, started the same way in the same folder while the first is open, reads back
-//! what the first wrote, and the first what the second wrote: two sessions on one design through the installed
-//! plugin (build 6 of 8, step 9). Once the first write has made the design, and in a session started where a design
-//! is, the agent is shown the tools and the skills: the tool list, the opening instructions and three skill texts
+//! sum is checked (packed and summed by `tools/pack-release.sh`, as the release workflow packs them), is started by
+//! the plugin's own command line, lists its tools over its input and output, makes nothing in an empty project
+//! folder on a read, refuses there the tools reflow2 0.105.0 does not answer in a folder with no design
+//! (`get_instructions`, `get_skill` and `describe_schema` among them), and makes `./.flo2/graph` at the first
+//! write. A second session, started the same way in the same folder while the first is open, reads back what the
+//! first wrote, and the first what the second wrote: two sessions on one design through the installed plugin (build
+//! 6 of 8, step 9). Once the first write has made the design, and in a session started where a design is, the agent
+//! is shown the tools and the skills: the tool list, the opening instructions and three skill texts
 //! (`get_instructions` and `get_skill`), by the program as installed. Started in the plugin's own folder, as the
 //! Agent Plugins specification has a client start it, the program keeps the design in the first folder the client
 //! offers, and with none offered refuses every call that needs a design and writes nothing (detailed design 13,
@@ -183,51 +184,54 @@ mod installed {
         }
     }
 
-    fn sha256(file: &Path) -> String {
-        let output = Command::new("sha256sum")
-            .arg(file)
-            .output()
-            .or_else(|_| {
-                Command::new("shasum")
-                    .args(["-a", "256"])
-                    .arg(file)
-                    .output()
-            })
-            .expect("sha256sum or shasum is installed");
-        assert!(output.status.success(), "{}", said(&output));
-        String::from_utf8_lossy(&output.stdout)
-            .split_whitespace()
-            .next()
-            .unwrap()
-            .to_string()
+    /// `tools/pack-release.sh`, the script the release workflow packs and sums with (`.github/workflows/release.yml`),
+    /// run by `sh`.
+    fn pack_release() -> Command {
+        let mut command = Command::new("sh");
+        command.arg(root().join("tools").join("pack-release.sh"));
+        command
     }
 
-    /// A release's files for this machine, made from the program the check built: its archive and checksums.txt,
-    /// which names the archive's true sum. The archive is packed at gzip's fastest level: the program built for the
-    /// tests is over 500 MB.
+    /// A release's files for this machine, made from the program the check built as the release workflow makes them:
+    /// its archive, under the name the install script fetches, and checksums.txt, which names the archive's true
+    /// sum. The program must say the version the workspace gives it, as a release's must say its tag's. The archive
+    /// is packed at gzip's fastest level: the program built for the tests is over 500 MB.
     fn release(folder: &Path) {
-        let program = Path::new(env!("CARGO_BIN_EXE_flo2-core"));
-        let archive = folder.join(asset());
-        let made = Command::new("sh")
-            .arg("-c")
-            .arg(r#"tar -C "$1" -cf - flo2-core | gzip -1 > "$2""#)
-            .arg("sh")
-            .arg(program.parent().unwrap())
-            .arg(&archive)
+        let packed = pack_release()
+            .arg("archive")
+            .arg(env!("CARGO_BIN_EXE_flo2-core"))
+            .arg(folder)
+            .args(["--machine", machine()])
+            .args(["--version", env!("CARGO_PKG_VERSION")])
+            .arg("--fast")
             .output()
-            .expect("sh runs tar and gzip");
-        assert!(made.status.success(), "{}", said(&made));
-        let sum = sha256(&archive);
-        std::fs::write(
-            folder.join("checksums.txt"),
-            format!("{sum}  {}\n", asset()),
-        )
-        .unwrap();
+            .expect("sh runs the packing script");
+        assert!(packed.status.success(), "{}", said(&packed));
+        assert!(
+            folder.join(asset()).is_file(),
+            "the archive has the name the install script fetches: {}",
+            said(&packed)
+        );
+        let summed = pack_release()
+            .arg("sums")
+            .arg(folder)
+            .output()
+            .expect("sh runs the packing script");
+        assert!(summed.status.success(), "{}", said(&summed));
+        let sums = std::fs::read_to_string(folder.join("checksums.txt")).unwrap();
+        let line = format!("  {}\n", asset());
+        assert!(
+            sums.len() == 64 + line.len()
+                && sums.ends_with(&line)
+                && sums[..64].bytes().all(|b| b.is_ascii_hexdigit()),
+            "one line: the archive's sha256, two spaces, its name: {sums}"
+        );
     }
 
-    /// A release's files whose archive does not have the sum checksums.txt names for it.
+    /// A release's files whose archive, packed as the release workflow packs it, does not have the sum
+    /// checksums.txt names for it.
     fn damaged_release(folder: &Path) {
-        std::fs::write(folder.join(asset()), "not the archive the sum was taken of").unwrap();
+        release(folder);
         let sum = "0".repeat(64);
         std::fs::write(
             folder.join("checksums.txt"),

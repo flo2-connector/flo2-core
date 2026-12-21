@@ -538,8 +538,23 @@ choice.
   replaces is kept beside it under its version, as reflow2's script keeps its own. `--from` installs from a copy
   on the machine: a program built there, or a folder holding a release's files, whose sum is checked as a
   download's is. So the check installs without a release.
-- **The release files the script fetches** are made when a release is tagged, and tagging is the owner's. No
-  workflow that publishes is written yet; the names above are the ones it is to give the files.
+- **The release files the script fetches** are made by `.github/workflows/release.yml` (build 7 of 8, step 9,
+  written on 2026-12-21). The owner makes a release by pushing a tag named `v` and the version, such as `v0.1.0`:
+  nothing is published without a tag, and pushing one is the owner's alone. The workflow first holds that the tag
+  names the version `Cargo.toml` gives the workspace. It then builds the program with its default features, RocksDB
+  among them, on four of GitHub's machines, each the machine the program is for, with nothing cross-compiled:
+  `linux-x86_64` on `ubuntu-22.04`, `linux-arm64` on `ubuntu-22.04-arm`, `macos-x86_64` on `macos-15-intel` and
+  `macos-arm64` on `macos-15` (GitHub has retired its `macos-13` and `macos-14` machines). Linux is built on 22.04,
+  as reflow2's is, so the program runs on the C library of Ubuntu 22.04, Debian 12 and later. Each build runs the
+  program, which must answer `--version` with the tag's version, packs it, and installs the archive with
+  `tools/install.sh --from` on the same machine, its sum checked. Once all four pass, `checksums.txt` is written.
+  The last job, the only one that may write to the repository, makes the release as a draft holding the four
+  archives and `checksums.txt`, holds that all five are there, and only then publishes it, so the latest release
+  never lacks a file. A tag with a hyphen, such as `v0.2.0-rc.1`, is published as a pre-release, which the script
+  does not take as the latest. The files are packed and summed by `tools/pack-release.sh`, where their names are
+  written once; `crates/host/tests/the_plugin.rs` makes a release's files with the same script and installs them. A
+  pull request that changes the workflow, `tools/pack-release.sh` or `tools/install.sh` builds the four and keeps
+  them as the run's artifacts, never as a release.
 - **The place on a person's own machine is `./.flo2/graph`**, not reflow2's `./.reflow2/graph`. So a project that
   has a reflow2 design keeps it untouched beside the new one during a trial. Hosted keeps reflow2's layout, for
   the gateway (R1).
