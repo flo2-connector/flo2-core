@@ -384,3 +384,38 @@ fn a_read_counter_counts_each_ask_and_a_stop_signal_stops_a_stream() {
     stop.raise();
     assert!(matches!(stream.next(), Some(Err(GraphError::Stopped))));
 }
+
+/// A stop signal put around a batch (interface 3, section 3; interface 9, rule 7): once raised, the next pull on a
+/// stream of the batch, and of the view it writes over, ends with "stopped", and the batch answers that it is
+/// stopped. Before it is raised, both read as they would with none.
+#[test]
+fn a_stop_signal_put_around_a_batch_stops_its_streams_and_the_view_it_writes_over() {
+    let design = design();
+    let mut b = batch(&design);
+    for i in 0..10 {
+        b.put_record("Requirement", &format!("req:{i:03}"), req("R"), Expect::New)
+            .unwrap();
+    }
+    b.commit().unwrap();
+
+    let mut b = batch(&design);
+    assert!(!b.is_stopped(), "a batch with no signal around it");
+    let stop = StopSignal::new();
+    b.set_stop(stop.clone());
+    assert!(!b.is_stopped(), "a signal not yet raised");
+    assert_eq!(b.records_of_type("Requirement").unwrap().count(), 10);
+    let mut stream = b.records_of_type("Requirement").unwrap();
+    let mut before = b
+        .view_before_writes()
+        .records_of_type("Requirement")
+        .unwrap();
+    assert!(stream.next().unwrap().is_ok());
+    assert!(before.next().unwrap().is_ok());
+    stop.raise();
+    assert!(b.is_stopped());
+    assert!(b.view_before_writes().is_stopped());
+    assert!(matches!(stream.next(), Some(Err(GraphError::Stopped))));
+    assert!(matches!(before.next(), Some(Err(GraphError::Stopped))));
+    drop((stream, before));
+    b.discard();
+}

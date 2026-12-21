@@ -212,10 +212,10 @@ decided with `skills` (section 6).
 
 For step 4.
 
-- The skills served are exactly the sixteen names once the owner has read the two texts of section 6 of
-  [the skill text changes](../skill-text-changes.md), and the fourteen before, each under its other name too where it
-  has one; and each text equals reflow2 0.105.0's apart from the edits named for it there (compared by program,
-  `crates/skills/tests/the_documented_changes.rs`, from step 2 of build 6).
+- The skills served are exactly the sixteen names, each under its other name too where it has one: the fourteen
+  of 2026-12-05 and the two texts of section 6 of [the skill text changes](../skill-text-changes.md), which the
+  owner read on 2026-12-18 (rule 7); and each text equals reflow2 0.105.0's apart from the edits named for it there
+  (compared by program, `crates/skills/tests/the_documented_changes.rs`, from step 2 of build 6).
 - No skill text, and not the opening instructions, names a tool outside the 74, apart from the 30 names `draw_edges` takes
   as items (by program).
 - `get_skill` on a design that holds a lesson for that skill returns the text and the lesson; on one that holds

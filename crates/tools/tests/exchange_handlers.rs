@@ -64,10 +64,11 @@ fn reads(name: &str) -> fn(&Given<'_>, &graph::View) -> Answer {
     }
 }
 
-/// `import_graph`, as the served list holds it: handed the design itself and the writer's facts.
+/// `import_graph`, as the served list holds it: handed the design itself, the writer's facts and the call's stop
+/// signal.
 fn imports(
     name: &str,
-) -> fn(&Given<'_>, &Design, WriterFacts) -> Result<Answer, graph::GraphError> {
+) -> fn(&Given<'_>, &Design, WriterFacts, graph::StopSignal) -> Result<Answer, graph::GraphError> {
     match tools::served::find(name).map(|tool| tool.handler) {
         Some(tools::served::Handler::Imports(handler)) => handler,
         _ => panic!("`{name}` is not a served tool that imports"),
@@ -113,7 +114,7 @@ fn import_as(
         transport: tools::arguments::Transport::Session,
         session: Default::default(),
     };
-    imports("import_graph")(&given, design, facts).unwrap()
+    imports("import_graph")(&given, design, facts, graph::StopSignal::new()).unwrap()
 }
 
 fn data(answer: Answer) -> Map<String, Value> {

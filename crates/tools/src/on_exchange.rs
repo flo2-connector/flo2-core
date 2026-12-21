@@ -431,11 +431,13 @@ pub(crate) fn read_document(path: &str, at: &Path) -> Result<ExportDocument, Str
 
 /// The handler. The design is handed over open: only `exchange` opens an import batch (interface 7, rule 4), and
 /// no imported record is credited to the caller (detailed design 8, choice X1). `Err` is the design being busy, or
-/// failing, before the import began.
+/// failing, before the import began, or the call's stop signal raised before its commit (interface 9, rule 7):
+/// `stop` is put around the import batch, so a cancelled import writes nothing.
 pub(crate) fn import_graph(
     given: &Given<'_>,
     design: &graph::Design,
     facts: graph::WriterFacts,
+    stop: graph::StopSignal,
 ) -> Result<Answer, graph::GraphError> {
     let path = text(given, "path").map(str::to_string);
     if given.files == Files::NotServed
@@ -480,14 +482,16 @@ pub(crate) fn import_graph(
         check_only: flag(given, "check_only"),
         add_only: flag(given, "add_only"),
         proposals_only: flag(given, "proposals_only"),
+        stop,
     };
+    let check_only = options.check_only;
     let report = match exchange::import(design, &doc, options, &settling(), facts, IMPORT_WAIT) {
         Ok(report) => report,
         Err(exchange::ExchangeError::Graph(e)) => return Err(e),
         Err(e) => return Ok(Answer::BadArguments(e.to_string())),
     };
     let hidden = exchange::scan_hidden_characters(&doc);
-    let mut reply = if options.check_only {
+    let mut reply = if check_only {
         match checked_reply(report) {
             Ok(reply) => reply,
             Err(words) => return Ok(Answer::Failure(words)),

@@ -4,7 +4,7 @@
 //! caller, which comes with build 7.
 
 use callpath::session::{
-    Allows, CallFacts, Connection, Established, Increments, Named, WayOfRunning,
+    Allows, CallFacts, Connection, Established, Increments, Named, Stop, WayOfRunning,
 };
 use serde_json::{Map, Value};
 
@@ -65,7 +65,9 @@ pub fn program_replaced() -> Option<bool> {
 /// the call's metadata under reflow2's names. The seat and the design's owners are named only by a trusted gateway
 /// (reflow2's `host_names_owner_and_seat`), so they are not read here. The memory of the increment is an empty one
 /// of the call's own: a session puts its connection's in its place (`CallFacts::with_increments`), and a call from
-/// the shell, which is a session of one call, keeps the empty one.
+/// the shell, which is a session of one call, keeps the empty one. The stop signal is the call's own, not raised:
+/// a session raises it when the client cancels the call or the connection closes (`local.rs`), and nothing raises
+/// a shell call's.
 pub fn facts_on_own_machine(meta: Option<&Map<String, Value>>) -> CallFacts {
     let named = |key: &str| match meta
         .and_then(|m| m.get(key))
@@ -88,6 +90,7 @@ pub fn facts_on_own_machine(meta: Option<&Map<String, Value>>) -> CallFacts {
         seat: None,
         design_owners: Vec::new(),
         increments: Increments::default(),
+        stop: Stop::default(),
     }
 }
 

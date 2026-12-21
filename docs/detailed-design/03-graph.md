@@ -175,11 +175,14 @@ trait for a view since 2026-12-16; "Opening a design" above):
 | A derived result | read from the state attached to the view (interface 5) |
 
 The read counter counts each ask by kind. The stop signal is a flag shared with every stream of the view; a
-stream checks it on each pull.
+stream checks it on each pull. A batch can be given one too (`Batch::set_stop`, since 2026-12-20): its streams and
+those of the view it writes over then check it the same way, which is how `callpath` stops a served write
+(interface 9, rule 7).
 
 **The read asks as a trait, and the stand-in (added 2026-12-16).** The asks above are the trait `Reader`, which a
 view and a batch answer. Whether the stop signal is raised is one of them: a view answers its signal, and anything
-that has none answers "no", which is the trait's own answer and a batch's. A reader can be printed (`Debug`), so a
+that has none answers "no", which is the trait's own answer; a batch answers the signal put around it, and "no"
+when none was. A reader can be printed (`Debug`), so a
 type that holds `&dyn Reader` can be. `stand_in.rs` is built only with the `stand-in` feature, which a module turns
 on under its `[dev-dependencies]`: `StandInReader` holds records, links and stamps in two sorted maps and answers
 every ask from them, with a read counter, a stop signal, and a list of the reads it was told to fail. It uses no

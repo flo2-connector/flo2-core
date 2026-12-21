@@ -32,7 +32,8 @@ One crate, `exchange`.
 | `import.rs` | reading a document into one import batch: every fault collected; `merge`, `add_only`, `proposals_only`, `check_only`, `accept_newer`; links with a missing end skipped and named; the report. The table of which stored values settle intent, which `proposals_only` and the report's count of records arriving settled without a signature need, is handed in by `tools` from `kinds`' definitions and never copied here (decided 2026-12-08) | `export.rs` `import_document`; `intent.rs` `SETTLING`, `newly_settles` |
 | `conversions.rs` | the one-time conversions: the older author link, the older link from an artifact to a verification, a whole number in a property declared as a fraction, an artifact's left-out checksum put back, and the paired property and link brought into step | `narrowing.rs` `EDGE_REWRITES`, `graph.rs` `normalize_authored_by_props`, `widen_ints_for_float_props`, `export.rs` `fill_accepted_checksum`, `twins.rs` `repair_stored_twins` |
 
-The public types: `ExportDocument`, `ImportOptions` (reflow2's arguments), `ImportReport` (what was written,
+The public types: `ExportDocument`, `ImportOptions` (reflow2's arguments, and since 2026-12-20 the call's stop
+signal beside them), `ImportReport` (what was written,
 converted, filled in, skipped, and for a check what would have been written and refused), and `ExchangeError`.
 
 ```mermaid
@@ -110,6 +111,12 @@ reflow2's order of steps, in one import batch:
 6. The paired properties and links brought into step, inside the batch.
 7. Any fault: a check reports, an import is refused, and nothing is written. Otherwise the batch commits; with
    `check_only` it is always let go of.
+
+The call's stop signal (interface 9, rule 7), handed in `ImportOptions::stop`, is put around the import batch
+and the view it writes over, and is looked at before the walk begins and before each record and link of steps 3
+to 5, as a record is read by its id and a point read does not look at it. Raised before the commit, an import or a check lets its batch go,
+writes nothing and ends with `GraphError::Stopped`. Built on 2026-12-20, with build 6's checks; a signal never
+raised changes nothing an import does.
 
 The report is reflow2's, with the count of the steps of a line of reasoning the document holds and the sentence
 that flo2-core stores them and does not evaluate them (decided 2026-12-03).

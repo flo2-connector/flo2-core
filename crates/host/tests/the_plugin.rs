@@ -10,9 +10,12 @@
 //! with no design (`get_instructions`, `get_skill` and `describe_schema` among them), and makes `./.flo2/graph` at
 //! the first write. A second session, started the same way in the same folder while the first is open, reads back
 //! what the first wrote, and the first what the second wrote: two sessions on one design through the installed
-//! plugin (build 6 of 8, step 9). Started in the plugin's own folder, as the Agent Plugins specification has a client
-//! start it, the program keeps the design in the first folder the client offers, and with none offered refuses
-//! every call that needs a design and writes nothing (detailed design 13, decided while building it on 2026-12-20).
+//! plugin (build 6 of 8, step 9). Once the first write has made the design, and in a session started where a design
+//! is, the agent is shown the tools and the skills: the tool list, the opening instructions and three skill texts
+//! (`get_instructions` and `get_skill`), by the program as installed. Started in the plugin's own folder, as the
+//! Agent Plugins specification has a client start it, the program keeps the design in the first folder the client
+//! offers, and with none offered refuses every call that needs a design and writes nothing (detailed design 13,
+//! decided while building it on 2026-12-20).
 //!
 //! Each format's own validator runs in the check on GitHub (`.github/workflows/check.yml`): Claude Code's
 //! `claude plugin validate`, and `tools/check-agent-plugin.py`, which validates the Agent Plugins files against the
@@ -310,6 +313,50 @@ mod installed {
             })
         }
 
+        /// The agent is shown the tools and the skills: the tool list holds the tools a design is written and read
+        /// with, and `get_instructions` and `get_skill` each answer with their text (build 6 of 8, step 9).
+        fn shows_the_tools_and_the_skills(&mut self) {
+            let listed = self.ask("tools/list", json!({}));
+            let names: Vec<&str> = listed["result"]["tools"]
+                .as_array()
+                .expect("the tools are listed")
+                .iter()
+                .map(|t| t["name"].as_str().unwrap())
+                .collect();
+            for tool in [
+                "add_requirement",
+                "get_node",
+                "get_instructions",
+                "get_skill",
+            ] {
+                assert!(names.contains(&tool), "{tool} is listed: {names:?}");
+            }
+            let instructions = self.call("get_instructions", json!({}));
+            assert!(
+                Self::refused(&instructions).is_none() && instructions.get("error").is_none(),
+                "{instructions}"
+            );
+            assert!(
+                instructions["result"]["structuredContent"]["instructions"]
+                    .as_str()
+                    .is_some_and(|b| !b.is_empty()),
+                "the opening instructions are given: {instructions}"
+            );
+            for skill in ["genesis", "where-does-it-go", "build-gate"] {
+                let read = self.call("get_skill", json!({"name": skill}));
+                assert!(
+                    Self::refused(&read).is_none() && read.get("error").is_none(),
+                    "{skill}: {read}"
+                );
+                let reply = &read["result"]["structuredContent"];
+                assert_eq!(reply["name"], skill, "{read}");
+                assert!(
+                    reply["body"].as_str().is_some_and(|b| !b.is_empty()),
+                    "{skill}'s text is given: {read}"
+                );
+            }
+        }
+
         fn stop(self) {
             let Session {
                 mut child, input, ..
@@ -501,11 +548,15 @@ mod installed {
             project.join(".flo2").join("graph").exists(),
             "the first write made ./.flo2/graph"
         );
+        // Now the design is there, the agent is shown the tools and the skills.
+        session.shows_the_tools_and_the_skills();
 
         // A second session, started the same way in the same folder while the first is open, shares the design
         // through the holder (choice R7): it reads back what the first wrote, and the first reads what it writes.
         let mut second = start(&bin, &project, &run, &[]);
         second.open(json!({}));
+        // A session started where a design is: the tools and the skills, from its first call.
+        second.shows_the_tools_and_the_skills();
         let read = second.call(
             "get_node",
             json!({"id": "req:the-plugin-makes-its-design-at-the-first-write"}),
@@ -616,6 +667,7 @@ mod installed {
             project.join(".flo2").join("graph").exists(),
             "the design is in the project folder"
         );
+        session.shows_the_tools_and_the_skills();
         assert_eq!(
             entries(&plugin),
             2,
@@ -638,6 +690,7 @@ mod installed {
         second.send(
             &json!({"jsonrpc": "2.0", "id": asked["id"], "result": {"roots": [{"uri": address}]}}),
         );
+        second.shows_the_tools_and_the_skills();
         let read = second.call(
             "get_node",
             json!({"id": "req:the-design-is-kept-in-the-clients-folder"}),

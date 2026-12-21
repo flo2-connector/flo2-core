@@ -504,7 +504,9 @@ For step 4.
 
 - The list holds exactly the 74 names, and each tool's published arguments equal reflow2 0.105.0's (compared by
   program, tool by tool), apart from the arguments section 8 names and the ones section 11 adds, each of which is
-  optional and is one reflow2's entry does not hold (section 11, "How an addition is held").
+  optional and is one reflow2's entry does not hold (section 11, "How an addition is held"). Build 6 serves 70 of
+  the 74, the four still to come named with their builds; the 74 hold by build 8 (the owner's word of 2026-12-18;
+  the bullet on step 6 of build 6, below).
 - For each tool's acceptance cases, the reply equals reflow2 0.105.0's on the same design, apart from the
   differences this document names.
 - A call with an argument the tool does not declare is refused in reflow2's words; the list of what a tool
@@ -515,9 +517,19 @@ For step 4.
   (`tools/tests/names_only_served.rs`): every string in the crates' code is read for a name among reflow2's 200 tools
   that is not served, and every description for one flo2-core does not keep; each name found that is a word, an
   argument or said only while its tool is served is listed with why, and a place where reflow2's words wait for a
-  tool to be served fails once it is, until they are put back.
+  tool to be served fails once it is, until they are put back. Checked as served on 2026-12-20: every call reflow2
+  0.105.0 was captured answering is made again through the call path, stage 9 included, on the design it was
+  answered on, and the calls each reply's notes and block of hints offer, and every tool a sentence under a hint
+  field points to, are on the list a client is sent, each skill offered being one `get_skill` serves
+  (`crates/host/tests/the_served_list.rs::the_hints_offered_as_served_name_only_tools_on_the_list`).
 - Listing the tools reads no record (read counter), and its size is measured and recorded.
 - The hub's list differs from the plain list only by `member` on every tool.
+- The reply has one shape whatever name the client gives in `initialize` (sections 3 and 9). Built on 2026-12-20,
+  over the program's input and output: sessions on one design giving `claude-code`, `grok-shell-flo2-core`,
+  `opencode` and a name reflow2 has not measured, which reflow2 0.105.0 answers with one sentence, with the data
+  again as text, with no text, and with the data again, are answered alike, the opening and the tool list too,
+  and each reply with data carries one sentence beside it
+  (`crates/host/tests/over_stdio.rs::the_reply_has_one_shape_whatever_name_the_client_gives`).
 - Built with step 6 of build 6, on 2026-12-20: the list a client is sent holds exactly the tools built, 70 of the
   74, in reflow2's order, the four still to come named with their builds; each entry is compared, tool by tool and
   argument by argument, with reflow2 0.105.0's own published entry, copied from its tag, and every difference is

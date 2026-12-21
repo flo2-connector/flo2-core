@@ -11,14 +11,19 @@
 //!   states no limit; the size is recorded in detailed design 11, "The tool list", and held here, so a change to it
 //!   is seen and the record moves with it.
 //!
+//! - The hints a reply offers, as served, name only tools on the list (interface 10, rule 7 and section 10): every
+//!   call reflow2 0.105.0 was captured answering in `crates/tools/tests/captured/` is made again through the call
+//!   path, stage 9 included, on the same designs, and what each reply offers is read off the reply a client is sent.
+//!
 //! What each entry says, against reflow2 0.105.0's published entries, is held in `crates/tools/tests/the_served_list.rs`.
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use callpath::Program;
 use callpath::session::{
-    Allows, CallFacts, Connection, Counts, Established, Increments, Named, WayOfRunning,
+    Allows, CallFacts, Connection, Counts, Established, Increments, Named, Stop, WayOfRunning,
 };
+use callpath::{OpenDesign, Program};
 use serde_json::{Map, Value, json};
 use store::{OpenMode, Place, Store};
 
@@ -89,6 +94,7 @@ fn nobody() -> CallFacts {
         seat: None,
         design_owners: Vec::new(),
         increments: Increments::default(),
+        stop: Stop::default(),
     }
 }
 
@@ -246,5 +252,327 @@ fn listing_reads_no_stored_record_and_its_size_is_measured() {
         (plain, on_a_hub),
         (PLAIN_BYTES, ON_A_HUB_BYTES),
         "the list's size moved: record it"
+    );
+}
+
+/// The fields of a reply whose strings are hints, at any depth and never inside a record's `properties`
+/// (`tools::hints`, reflow2's `CUE_FIELDS`).
+const HINT_FIELDS: [&str; 6] = [
+    "loop_hint",
+    "hint",
+    "next",
+    "nudge",
+    "next_step",
+    "carry_it",
+];
+
+/// Where a reply's notes name the hints it offers (`tools::hints::NOTES_KEY`).
+const NOTES_KEY: &str = "reflow2/cues";
+
+/// The folder of the captures of reflow2 0.105.0's answers.
+fn captured_folder() -> std::path::PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../tools/tests/captured")
+}
+
+/// reflow2 0.105.0's 200 tool names, as captured from it.
+fn reflow2s_names() -> BTreeSet<String> {
+    let text = std::fs::read_to_string(captured_folder().join("reflow2_tool_names.json")).unwrap();
+    let file: Value = serde_json::from_str(&text).unwrap();
+    file["names"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| n.as_str().unwrap().to_string())
+        .collect()
+}
+
+/// An empty design in memory.
+fn empty_design(id: &str) -> OpenDesign {
+    let store =
+        Store::open(&Place::Memory, &callpath::key_spaces(), OpenMode::MakeNew).expect("a store");
+    callpath::put_together(&Place::Memory, store, Some((id.into(), "hints".into())))
+        .expect("a design")
+}
+
+/// What the replies, as served, offered.
+#[derive(Default)]
+struct Offered {
+    /// Each hint's name in a reply's notes, with the tool that answered.
+    noted: BTreeMap<String, BTreeSet<String>>,
+    /// Each call a reply's block of hints offers (`get_skill:` and the skill, for a skill), with the tool that
+    /// answered.
+    in_blocks: BTreeMap<String, BTreeSet<String>>,
+    /// Each sentence under a hint field, with the tool that answered.
+    sentences: Vec<(String, String)>,
+    /// How many calls answered with a reply.
+    replies: usize,
+}
+
+impl Offered {
+    fn read(&mut self, tool: &str, result: &Value) {
+        self.replies += 1;
+        if let Some(ids) = result["_meta"][NOTES_KEY].as_array() {
+            for id in ids {
+                self.noted
+                    .entry(id.as_str().unwrap().to_string())
+                    .or_default()
+                    .insert(tool.to_string());
+            }
+        }
+        let data = &result["structuredContent"];
+        if let Some(items) = data["cues"]["items"].as_array() {
+            for item in items {
+                let call = item["call"].as_str().unwrap().to_string();
+                let call = match item["args"]["name"].as_str() {
+                    Some(skill) if call == "get_skill" => format!("get_skill:{skill}"),
+                    _ => call,
+                };
+                self.in_blocks
+                    .entry(call)
+                    .or_default()
+                    .insert(tool.to_string());
+            }
+        }
+        self.sentences_in(tool, data, false);
+    }
+
+    fn sentences_in(&mut self, tool: &str, v: &Value, under_a_hint: bool) {
+        match v {
+            Value::String(s) if under_a_hint => self.sentences.push((tool.to_string(), s.clone())),
+            Value::Array(items) => {
+                for item in items {
+                    self.sentences_in(tool, item, under_a_hint);
+                }
+            }
+            Value::Object(map) => {
+                for (key, value) in map {
+                    if key == "properties" {
+                        continue;
+                    }
+                    let hint = under_a_hint || HINT_FIELDS.contains(&key.as_str());
+                    self.sentences_in(tool, value, hint);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Every call of the captures, made through the call path on the design it was captured on, as one connection's
+/// calls; what each reply offered is read as a client is sent it.
+fn every_captured_call(program: &Program) -> Offered {
+    let mut offered = Offered::default();
+    let mut files: Vec<_> = std::fs::read_dir(captured_folder())
+        .unwrap()
+        .map(|e| e.unwrap().path())
+        .filter(|p| p.extension().is_some_and(|e| e == "json"))
+        .collect();
+    files.sort();
+    let mut run = |design: &OpenDesign, calls: &[&Value], facts: &CallFacts, counts: &Counts| {
+        for call in calls {
+            let (Some(tool), Some(args)) = (call["tool"].as_str(), call["args"].as_object()) else {
+                continue;
+            };
+            if program.writes(tool).is_none() {
+                continue;
+            }
+            if let Ok(result) = program.run_call(
+                design,
+                tool,
+                Some(args.clone()),
+                &connection(),
+                facts,
+                counts,
+            ) {
+                offered.read(tool, &serde_json::to_value(result).unwrap());
+            }
+        }
+    };
+    for file in files {
+        let captured: Value =
+            serde_json::from_str(&std::fs::read_to_string(&file).unwrap()).unwrap();
+        if let Some(designs) = captured["designs"].as_array() {
+            for (n, d) in designs.iter().enumerate() {
+                let Some(calls) = d["calls"].as_array() else {
+                    continue;
+                };
+                let design = empty_design(&format!("{n:016x}"));
+                let mut document = d["export"].clone();
+                document["stamp"] = captured["stamp"].clone();
+                let mut args = Map::new();
+                args.insert("document".into(), document);
+                let (facts, counts) = (nobody(), Counts::default());
+                let imported = program
+                    .run_call(
+                        &design,
+                        "import_graph",
+                        Some(args),
+                        &connection(),
+                        &facts,
+                        &counts,
+                    )
+                    .expect("the import ran");
+                assert_ne!(
+                    imported.is_error,
+                    Some(true),
+                    "{}: {:?}",
+                    file.display(),
+                    imported.content
+                );
+                let calls: Vec<&Value> = calls.iter().collect();
+                run(&design, &calls, &facts, &counts);
+            }
+        } else if let Some(calls) = captured.as_array() {
+            // A list of calls, each on the design its `design` names, started empty.
+            let mut by_design: Vec<(String, Vec<&Value>)> = Vec::new();
+            for call in calls {
+                let name = call["design"].as_str().unwrap_or_default().to_string();
+                match by_design.iter_mut().find(|(d, _)| *d == name) {
+                    Some((_, list)) => list.push(call),
+                    None => by_design.push((name, vec![call])),
+                }
+            }
+            for (n, (_, calls)) in by_design.iter().enumerate() {
+                let design = empty_design(&format!("{:016x}", 0xa000 + n));
+                run(&design, calls, &nobody(), &Counts::default());
+            }
+        }
+    }
+    offered
+}
+
+/// The words of a sentence that are names among reflow2's 200 and pointed to as a call: a name with an underscore,
+/// or any name in backquotes, except a name in backquotes that is said as what it is besides: an argument of a tool
+/// on the list (`arguments`), named beside that tool in the sentence, or an item the sentence says `draw_edges`
+/// takes. reflow2's 200 hold single words that are also an argument's name and an item's (`answers`,
+/// `invalidates`), as `crates/tools/tests/names_only_served.rs` lists them.
+fn tools_named(
+    sentence: &str,
+    names: &BTreeSet<String>,
+    arguments: &BTreeMap<String, BTreeSet<String>>,
+) -> Vec<String> {
+    let mut found = Vec::new();
+    for (n, part) in sentence.split('`').enumerate() {
+        let quoted = n % 2 == 1;
+        for word in part.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')) {
+            if !names.contains(word) || !(quoted || word.contains('_')) {
+                continue;
+            }
+            let an_item = sentence.contains(&format!("`draw_edges` item `{word}`"))
+                || sentence.contains(&format!("`draw_edges` items `{word}`"));
+            let an_argument = quoted
+                && !word.contains('_')
+                && arguments.get(word).is_some_and(|tools| {
+                    tools
+                        .iter()
+                        .any(|tool| sentence.contains(&format!("{tool}'s `{word}`")))
+                });
+            if !an_item && !an_argument {
+                found.push(word.to_string());
+            }
+        }
+    }
+    found
+}
+
+/// Each argument a tool on the list takes, with the tools that take it.
+fn arguments_of(listed: &Value) -> BTreeMap<String, BTreeSet<String>> {
+    let mut arguments: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for tool in listed["tools"].as_array().unwrap() {
+        let name = tool["name"].as_str().unwrap();
+        if let Some(properties) = tool["inputSchema"]["properties"].as_object() {
+            for argument in properties.keys() {
+                arguments
+                    .entry(argument.clone())
+                    .or_default()
+                    .insert(name.to_string());
+            }
+        }
+    }
+    arguments
+}
+
+/// Interface 10, rule 7 and section 10: no hint a reply offers names a tool that is not on the list, read off the
+/// replies as a client is sent them. Every call reflow2 0.105.0 was captured answering is made again through the
+/// call path, on the design it was answered on: the calls each reply's notes name, those its block of hints offers,
+/// and every tool a sentence under a hint field points to, are each on the list, and each skill a hint offers is
+/// one `get_skill` serves. `crates/tools/tests/names_only_served.rs` reads the same of the code's literals.
+#[test]
+fn the_hints_offered_as_served_name_only_tools_on_the_list() {
+    let program = Program::new(callpath::VERSION).expect("the call path");
+    let list = serde_json::to_value(program.list_tools()).unwrap();
+    let listed: BTreeSet<String> = names(&list).into_iter().collect();
+    let arguments = arguments_of(&list);
+    let offered = every_captured_call(&program);
+    let skills_served = |skill: &str| -> bool {
+        let design = empty_design("0000000000005555");
+        let mut args = Map::new();
+        args.insert("name".into(), json!(skill));
+        program
+            .run_call(
+                &design,
+                "get_skill",
+                Some(args),
+                &connection(),
+                &nobody(),
+                &Counts::default(),
+            )
+            .is_ok_and(|r| r.is_error != Some(true))
+    };
+    let mut wrong: Vec<String> = Vec::new();
+    let mut check =
+        |call: &str, said_by: &BTreeSet<String>, how: &str| match call.strip_prefix("get_skill:") {
+            Some(skill) if !skills_served(skill) => {
+                wrong.push(format!(
+                    "{how} the skill {skill}, which is not served, on {said_by:?}"
+                ));
+            }
+            Some(_) => {}
+            None if !listed.contains(call) => {
+                wrong.push(format!(
+                    "{how} {call}, which is not on the list, on {said_by:?}"
+                ));
+            }
+            None => {}
+        };
+    for (id, said_by) in &offered.noted {
+        let (_, call) = id
+            .split_once('/')
+            .expect("a hint's name is its field and its call");
+        check(call, said_by, "the notes name");
+    }
+    for (call, said_by) in &offered.in_blocks {
+        check(call, said_by, "a block offers");
+    }
+    let reflow2s = reflow2s_names();
+    for (tool, sentence) in &offered.sentences {
+        for named in tools_named(sentence, &reflow2s, &arguments) {
+            if !listed.contains(&named) {
+                wrong.push(format!(
+                    "{tool}'s hint names {named}, which is not on the list: {sentence}"
+                ));
+            }
+        }
+    }
+    println!(
+        "HINTS served: {} replies, {} names in notes, {} calls offered in blocks, {} sentences",
+        offered.replies,
+        offered.noted.len(),
+        offered.in_blocks.len(),
+        offered.sentences.len()
+    );
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    // The captures make the check worth something: replies of many tools offer hints, in notes and in blocks.
+    assert!(offered.replies > 500, "{} replies", offered.replies);
+    assert!(offered.noted.len() >= 10, "{:?}", offered.noted.keys());
+    assert!(
+        offered.in_blocks.len() >= 5,
+        "{:?}",
+        offered.in_blocks.keys()
+    );
+    assert!(
+        offered.sentences.len() >= 100,
+        "{} sentences",
+        offered.sentences.len()
     );
 }

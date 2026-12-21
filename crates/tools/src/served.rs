@@ -124,9 +124,15 @@ pub enum Handler {
     Writes(fn(&Given<'_>, &mut graph::Batch) -> Answer),
     /// `import_graph`: handed the design and the writer's facts, because only `exchange` opens an import batch
     /// (interface 7, rule 4). `Err` is the design being busy or failing before the import began, which `callpath`
-    /// answers as it answers a write whose batch could not be opened.
+    /// answers as it answers a write whose batch could not be opened. The stop signal is the call's (interface 9,
+    /// rule 7), which `exchange` puts around the import batch it opens.
     Imports(
-        fn(&Given<'_>, &graph::Design, graph::WriterFacts) -> Result<Answer, graph::GraphError>,
+        fn(
+            &Given<'_>,
+            &graph::Design,
+            graph::WriterFacts,
+            graph::StopSignal,
+        ) -> Result<Answer, graph::GraphError>,
     ),
 }
 

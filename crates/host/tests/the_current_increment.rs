@@ -32,7 +32,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use callpath::session::{
-    Allows, CallFacts, Connection, Counts, Established, Increments, Named, WayOfRunning,
+    Allows, CallFacts, Connection, Counts, Established, Increments, Named, Stop, WayOfRunning,
 };
 use callpath::{OpenDesign, Program, Stage, StepFour, Trace};
 use rmcp::ErrorData;
@@ -136,6 +136,7 @@ fn facts(memory: &Increments) -> CallFacts {
         seat: None,
         design_owners: Vec::new(),
         increments: memory.clone(),
+        stop: Stop::default(),
     }
 }
 

@@ -20,8 +20,9 @@
 //! the commit holds the new requirement and its finding. Shown in memory, and in a folder on disk when `tools` is
 //! built with its `rocksdb` feature, the run held open before its first check, in its middle and after its last.
 //!
-//! Not held here: a served call's view has no stop signal around it yet, so nothing but a made-up check stops a
-//! check today; a check stopped by the call's time between two checks (`reflow2_defects.rs` and
+//! Not held here: a served call stopped by its client (`callpath` puts the call's stop signal around its view since
+//! 2026-12-20; `crates/host/tests/the_stages.rs` and `crates/host/tests/over_stdio.rs` hold it); a check stopped by
+//! the call's time between two checks (`reflow2_defects.rs` and
 //! `reflow2_loop_status.rs` show a run with no time left); and a tool's reply with one check stopped among others,
 //! because a tool is not handed its checks.
 

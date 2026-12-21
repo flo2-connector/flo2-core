@@ -510,6 +510,27 @@ times are reflow2's, to start: `loop_status` 20 seconds unless it is given `time
 hub's members 25 seconds. No other call has a time of its own until the measurement of interface 12, section 6,
 sets one. Each clock starts when the call arrived.
 
+Built on 2026-12-20, with build 6's checks. The signal is a field of the call's facts, `CallFacts::stop`, of the
+type `callpath::session::Stop`, which `host` raises and `callpath` hands to `graph`. Stage 5 puts it around a
+read's view (`View::with_stop`) and around a write's batch, which puts it around the view the batch writes over
+too (`Batch::set_stop`). After the handler, a write whose signal is raised is discarded before the writer's credit
+and the commit, and answered with an internal failure saying it was stopped and nothing was written; rmcp sends no
+answer to a cancelled call, so no client reads it. A signal raised after the commit changes nothing (stage 12, as
+said above). An import is handed the open design and opens its batch in `exchange`, so stage 5 hands it the
+signal too, as the fourth argument of `tools::served::Handler::Imports`; `tools` puts it in
+`exchange::ImportOptions::stop`, and `exchange::import` puts it around the import batch and the view it writes
+over, looks at it before each record and link of the file (a record is read by its id, and a point read does not
+look at the signal), and, raised before the commit, lets the batch go and ends with `GraphError::Stopped`, which
+stage 5 answers in the words of a stopped write. A check stopped the same way ends the same way.
+
+Root cause of what was missing until then: interface 9 listed the stop signal among the facts said with every call,
+and rule 7 had `callpath` put it around the view or the batch, but the facts' type held no signal, stage 5 took
+`design.view()` and `design.batch(...)` bare, `graph` kept `Batch::set_stop` private with nothing calling it, and
+`host` never read the cancellation rmcp gives each call. The pieces had been built at `graph`'s level and in the
+checks (`crates/tools/tests/a_stopped_check_and_a_commit_during_a_report.rs`), and the wiring had been left for
+hosting in build 7 (`crates/host/src/stopping.rs`), while a cancellation on a person's own machine is rmcp's from
+build 1. A cancelled read therefore read on to its end, and a cancelled write committed with its answer dropped.
+
 ### Putting a design together
 
 `tools`' function, passed up to `host` unchanged (interface 7, section 3).

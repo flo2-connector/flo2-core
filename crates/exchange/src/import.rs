@@ -16,7 +16,8 @@ use std::time::Duration;
 
 use graph::{
     Batch, ById, Design, GraphError, ImportWrite, ImportedTimes, Properties, Reader as _,
-    STAMP_ANSWERED, STAMP_CHANGED, STAMP_CREATED, STAMP_WORDS, Value, View, WriterFacts,
+    STAMP_ANSWERED, STAMP_CHANGED, STAMP_CREATED, STAMP_WORDS, StopSignal, Value, View,
+    WriterFacts,
 };
 use serde::Serialize;
 
@@ -28,8 +29,8 @@ use crate::conversions::{
 };
 use crate::document::{ExportDocument, READS_AND_WRITES_AS, current_acceptances, is_newer};
 
-/// reflow2's import arguments (interface 11, section 4).
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+/// reflow2's import arguments (interface 11, section 4), and the call's stop signal beside them.
+#[derive(Debug, Clone, Default)]
 pub struct ImportOptions {
     /// Read a file written by a later version than this program.
     pub accept_newer: bool,
@@ -41,6 +42,11 @@ pub struct ImportOptions {
     pub add_only: bool,
     /// A record that would arrive settled, a change to anything settled, or an approver's signature, is a fault.
     pub proposals_only: bool,
+    /// The call's stop signal (interface 9, rule 7), put around the import batch and the view it writes over. Once
+    /// raised, the next pull on any of their streams ends as "stopped", and an import or a check not yet committed
+    /// lets its batch go and writes nothing. Not one of reflow2's arguments: a signal never raised, the default,
+    /// changes nothing an import does.
+    pub stop: StopSignal,
 }
 
 /// What a check would write.
@@ -408,6 +414,17 @@ fn fatal(e: &GraphError) -> bool {
     )
 }
 
+/// Whether the import may go on: once the call's stop signal is raised, the walk ends at the next record or link,
+/// as a stream of a stopped view ends at its next pull. A record is read by its id, and a point read does not look
+/// at the signal (interface 3), so the walk looks before each one.
+fn still_going(options: &ImportOptions) -> Result<(), GraphError> {
+    if options.stop.is_raised() {
+        Err(GraphError::Stopped)
+    } else {
+        Ok(())
+    }
+}
+
 /// The design before the import, asked by id: the first type by name that holds it.
 struct Before<'v> {
     view: &'v View,
@@ -443,7 +460,8 @@ fn later_version_refusal(written_by: &str) -> String {
 /// Import `doc` into `design`, in one import batch opened here, waiting up to `wait` for the design. Faults are
 /// collected; on any, nothing is written: a check reports them and an import is refused with all of them. A check
 /// always lets its batch go. `settling` is the table of which stored values settle intent, handed in from `kinds`
-/// (see [`SettleRule`]).
+/// (see [`SettleRule`]). An import whose stop signal is raised before its commit lets the batch go and ends with
+/// [`GraphError::Stopped`], having written nothing.
 pub fn import(
     design: &Design,
     doc: &ExportDocument,
@@ -470,10 +488,17 @@ pub fn import(
     }
 
     let mut batch = design.import_batch(wait, facts, false)?;
+    // The call's stop signal around the batch, and the view it writes over (interface 9, rule 7).
+    batch.set_stop(options.stop.clone());
     // The writer is held, so the last commit is the batch's own base: the design before the import.
-    let base = design.view();
-    let outcome = walk(design, &base, &mut batch, doc, options, settling);
+    let base = design.view().with_stop(options.stop.clone());
+    let outcome = walk(design, &base, &mut batch, doc, &options, settling);
     match outcome {
+        // Stopped before its commit: whatever the walk found, nothing is written.
+        _ if options.stop.is_raised() => {
+            batch.discard();
+            Err(ExchangeError::Graph(GraphError::Stopped))
+        }
         Ok(report) if !options.check_only && report.faults.is_empty() => {
             batch.commit()?;
             Ok(report)
@@ -491,10 +516,12 @@ fn walk(
     base: &View,
     batch: &mut Batch,
     doc: &ExportDocument,
-    options: ImportOptions,
+    options: &ImportOptions,
     settling: &[SettleRule],
 ) -> Result<ImportReport, ExchangeError> {
     let schema = schema::the_schema();
+    // Stopped before the walk begins: nothing is read, not even whether the design holds one.
+    still_going(options)?;
 
     // An empty design takes the file's id, inside the batch.
     let mut adopted_identity = None;
@@ -542,6 +569,7 @@ fn walk(
     let mut watched: Vec<(String, String, Option<Properties>)> = Vec::new();
     if !options.check_only {
         for n in &doc.nodes {
+            still_going(options)?;
             if settling_property(settling, &n.node_type).is_some() {
                 let stored = if schema.record_type(&n.node_type).is_some() {
                     base.record(&n.node_type, &n.node_id)?.map(|r| r.properties)
@@ -564,6 +592,7 @@ fn walk(
     let mut taken: Vec<TakenAway> = Vec::new();
 
     for (index, n) in doc.nodes.iter().enumerate() {
+        still_going(options)?;
         let held_as = existing.type_of(&n.node_id)?;
         if options.add_only
             && let Some(held_as) = held_as.clone()
@@ -711,6 +740,7 @@ fn walk(
     let mut migrated_edges: Vec<String> = Vec::new();
     let mut from_file: HashSet<LinkKey> = HashSet::new();
     for (index, e) in doc.edges.iter().enumerate() {
+        still_going(options)?;
         let from = match types.get(e.from_id.as_str()) {
             Some(t) => Some(t.clone()),
             None => existing.type_of(&e.from_id)?,
