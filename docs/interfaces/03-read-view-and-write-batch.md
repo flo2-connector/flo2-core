@@ -100,7 +100,7 @@ it.
 | The full-text properties of a type | the type | their names (handed on from `schema`, because `search` may not use `schema`) |
 | The full-text mark | nothing | the short text that changes whenever any full-text property is added or dropped (handed on from `schema` in the same way; added 2026-12-05, detailed design 5, choice T2) |
 | A derived result | which one | what `views` attached to this view (interface 5) |
-| Whether it is stopped | nothing | whether a stop signal put around it has been raised; "no" from anything that has none, which is what a write batch answers today. It reads nothing (one of the read asks since 2026-12-16; a view was asked it before, as said below) |
+| Whether it is stopped | nothing | whether a stop signal put around it has been raised; "no" from anything that has none. A write batch answers it from the signal put around the batch (since 2026-12-20, below). It reads nothing (one of the read asks since 2026-12-16; a view was asked it before, as said below) |
 
 Asked of a read view only, and none of the read asks the trait holds: **the runs marked** (rule 14). Given nothing,
 it answers the commit at which each run named last ran, and how many records of each type the design's commits have
@@ -115,6 +115,11 @@ Two things can be put around a view by whoever holds it:
   a call that has run past its time is ended without holding anything. The view can also be asked whether its
   signal is raised, which reads nothing: work that reads nothing for a while, such as the centrality measure's
   count of pairs, asks it between steps and ends as "stopped" (added on the owner's word of 2026-12-07).
+
+A stop signal can be put around a write batch too, by whoever holds it (added 2026-12-20, when `callpath` began to
+put a served call's signal there; interface 9, rule 7). Once it is raised, the next pull on any stream of the batch,
+and of the view the batch writes over, ends with "stopped", and the batch answers that it is stopped. Whether the
+batch is then committed is its holder's to say: `callpath` discards it.
 
 **The read asks can be handed over alone (added 2026-12-16).** The asks of the table above are one trait in the
 code, answered alike by a view and by a batch. A module that only reads may take that trait and no view: `checks`
@@ -407,7 +412,7 @@ with.
 | A record's stamps: the reserved names, the times, and whether they were written here or came with an import. The two names reflow2 0.105.0 does not know, for when a record's words last changed and when it last answered, are `STAMP_WORDS` and `STAMP_ANSWERED` (added 2026-12-17, rule 9) | `graph::Stamps`, `graph::StampOrigin`, `graph::STAMP_CREATED`, `graph::STAMP_CHANGED`, `graph::STAMP_NAMES`, `graph::STAMP_WORDS`, `graph::STAMP_ANSWERED` |
 | A record's content hash | `graph::content_hash` |
 | A read counter, put around a view or a batch (section 3) | `graph::ReadCounter`, `graph::ReadCounter::new`, `graph::ReadCounter::get`, `graph::ReadCounter::total`, `graph::ReadKind`, `graph::View::with_counter`, `graph::Batch::set_counter` |
-| A stop signal, put around a view (nothing puts one around a batch yet, so that ask is private to `graph`) | `graph::StopSignal`, `graph::StopSignal::new`, `graph::StopSignal::raise`, `graph::StopSignal::is_raised`, `graph::View::with_stop`, `graph::View::is_stopped` |
+| A stop signal, put around a view or a batch (section 3; around a batch since 2026-12-20) | `graph::StopSignal`, `graph::StopSignal::new`, `graph::StopSignal::raise`, `graph::StopSignal::is_raised`, `graph::View::with_stop`, `graph::View::is_stopped`, `graph::Batch::set_stop` |
 | A stand-in reader, for tests only, behind the build switch `stand-in` (section 3): a design held in memory, given its records, links, stamps and full-text properties, told which read fails and when it is stopped, and its count of asks (added 2026-12-16) | `graph::stand_in::StandInReader`, `graph::stand_in::StandInReader::new`, `graph::stand_in::StandInReader::with_record`, `graph::stand_in::StandInReader::with_link`, `graph::stand_in::StandInReader::with_stamps`, `graph::stand_in::StandInReader::with_fulltext`, `graph::stand_in::StandInReader::failing`, `graph::stand_in::StandInReader::stopped_from_read`, `graph::stand_in::StandInReader::stop`, `graph::stand_in::StandInReader::counter` |
 | A write batch, and the writer's facts an ordinary one is opened with (interface 9) | `graph::Batch`, `graph::WriterFacts`, `graph::WriterFacts::nobody`, `graph::Established`, `graph::Batch::writer_facts` |
 | Put, change and delete a record | `graph::Batch::put_record`, `graph::Expect`, `graph::Batch::change_record`, `graph::Batch::delete_record`, `graph::WriteOutcome` |
@@ -448,6 +453,7 @@ graph::Batch::records_named(&self) -> &[(String, String)]
 graph::Batch::set_counter(&mut self, counter: ReadCounter)
 graph::Batch::set_id(&mut self, id: impl Into<String>) -> Result<(), GraphError>
 graph::Batch::set_name(&mut self, name: impl Into<String>)
+graph::Batch::set_stop(&mut self, stop: StopSignal)
 graph::Batch::view_before_writes(&self) -> &View
 graph::Batch::writer_facts(&self) -> &WriterFacts
 graph::ById::one(self) -> Option<Record>

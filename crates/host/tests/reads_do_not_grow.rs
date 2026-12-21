@@ -33,7 +33,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use callpath::session::{
-    Allows, CallFacts, Connection, Counts, Established, Increments, Named, WayOfRunning,
+    Allows, CallFacts, Connection, Counts, Established, Increments, Named, Stop, WayOfRunning,
 };
 use callpath::{Program, Stage, Trace};
 use serde_json::{Map, Value, json};
@@ -110,6 +110,7 @@ fn the_tester() -> CallFacts {
         seat: None,
         design_owners: Vec::new(),
         increments: Increments::default(),
+        stop: Stop::default(),
     }
 }
 

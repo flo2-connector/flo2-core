@@ -135,7 +135,8 @@ What it reads is set out in [detailed design 12](../detailed-design/12-callpath.
 3. **A handler does not commit, discard or open a batch.** `callpath` does, from the handler's answer.
 4. **`import_graph` is the one exception to rule 3.** Only `exchange` opens an import batch (interface 3, rule 6),
    so for this tool `callpath` hands the open design to `exchange` through the handler, and `exchange` opens,
-   commits or discards. No other tool is handed an open design.
+   commits or discards. No other tool is handed an open design. The call's stop signal is handed with it, and
+   `exchange` puts it around the import batch (interface 9, rule 7; since 2026-12-20).
 5. **A tool that is asked to check only gets a batch that is always discarded.** What it reports is what the same
    call would have written.
 6. **A handler calls no other handler.** Work two tools share lives in the module below them.

@@ -256,8 +256,20 @@ The stop signal is raised:
 - by `host`, when the call's time is over: hosted, 300 seconds to start (R5); on a person's own machine, never;
 - by `host`, when the program is stopping (R6).
 
-Whether rmcp raises it when the connection drops was not established from its source. A test settles it
-(section 8); if rmcp does not, `host` raises it when the reply's stream is dropped.
+Read from rmcp 3.12.1's source on 2026-12-20 (`service.rs`, its serve loop): each call is handed a cancellation of
+its own, which rmcp cancels when the client sends `notifications/cancelled` for the call, and, when the connection's
+input ends, once the calls still running have answered or 5 seconds have passed. Those 5 seconds are R6's grace
+(section "Stopping", step 2): when a person's own input closes, the calls still running are let finish within it,
+then have their stop signals raised, as R6 has every way of running stop. rmcp sends no answer to a call the client
+cancelled. Built the same day, with build 6's checks: `host` makes a stop signal for each call
+(`callpath::session::Stop`, in the call's facts), and while the call runs, a task waits on rmcp's cancellation of
+it and raises the signal (`local.rs`, which every session goes through, the holder's included). A call from the
+shell has no client to cancel it, and nothing raises its signal. That a cancelled write writes nothing is held over
+the program's input and output (`crates/host/tests/over_stdio.rs::a_write_the_client_cancels_writes_nothing`); that
+a cancelled read stops reading, with the read counter, through the stages `host` runs
+(`crates/host/tests/the_stages.rs::a_cancelled_call_stops_reading_and_writes_nothing`), and that a cancelled import
+or check writes nothing and stops reading
+(`crates/host/tests/the_stages.rs::a_cancelled_import_writes_nothing_and_a_cancelled_check_ends`).
 
 A view lasts no longer than its call, so the call's time bounds how long a view is held. That answers interface
 1's open point (change 3).
@@ -623,7 +635,8 @@ Not carried, each a way of running or a flag that the three ways do not need:
   - on the input-and-output way, a call running when the signal comes, or when the input closes, is answered
     before the program ends.
 - **A dropped connection:** whether the call's stop signal is raised (the read counter stops rising). This
-  settles the open point of section 3.
+  settles the open point of section 3. Settled on 2026-12-20 from rmcp's source (section 3); a cancellation the
+  client sends is held by the two tests named there.
 - **The holder** (built on 2026-12-18, `crates/host/tests/the_holder.rs`):
   - two sessions on one design both read and write, and the store is free once the last has gone;
   - another account on the machine cannot connect. No second account is at hand where the tests run, so the test

@@ -117,7 +117,8 @@ also count as the file holding more, so `accept_divergence` is asked for a littl
 | `check_only` | do the whole import, report, and write nothing | off |
 
 1. **One batch, all or nothing.** Either every record and link of the file is in the design after the import, or
-   the design is as it was.
+   the design is as it was. An import or a check whose call is cancelled before its commit writes nothing
+   (interface 9, rule 7; since 2026-12-20).
 2. **Every fault is listed, not only the first**, so a file can be put right in one pass.
 3. **Only the rules registered to run on an import run** (interface 4, rule 3): the ones reflow2 0.105.0 runs at
    its one record write and one link write, which an import goes through too. They are: a signature in someone else's name is refused; intent settled when the call has nobody established is refused; a link that would make a line of reasoning circular, give a step a second conclusion, or make a failed route support something is refused; and an acting agent is recorded beside an author link. No other

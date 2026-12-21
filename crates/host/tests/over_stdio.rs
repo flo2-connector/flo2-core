@@ -16,10 +16,19 @@ struct Session {
     input: ChildStdin,
     output: BufReader<ChildStdout>,
     next: u64,
+    /// The answer to the session's `initialize`.
+    opened: Value,
+    /// Every message the program sent that answered no request this session was waiting on.
+    strays: Vec<Value>,
 }
 
 impl Session {
     fn start(folder: &Path) -> Self {
+        Self::start_as(folder, "over-stdio-test")
+    }
+
+    /// A session whose client gives `client` as its name in `initialize`.
+    fn start_as(folder: &Path, client: &str) -> Self {
         // The session goes through the holder the program starts (detailed design 13, choice R7); a short idle time
         // keeps that holder from outliving the test by a minute.
         let mut child = Command::new(env!("CARGO_BIN_EXE_flo2-core"))
@@ -37,16 +46,19 @@ impl Session {
             input,
             output,
             next: 1,
+            opened: Value::Null,
+            strays: Vec::new(),
         };
         let opened = session.ask(
             "initialize",
             json!({
                 "protocolVersion": "2025-06-18",
                 "capabilities": {},
-                "clientInfo": {"name": "over-stdio-test", "version": "1"}
+                "clientInfo": {"name": client, "version": "1"}
             }),
         );
         assert_eq!(opened["result"]["serverInfo"]["name"], "flo2-core");
+        session.opened = opened;
         session.tell("notifications/initialized", json!({}));
         session
     }
@@ -73,11 +85,18 @@ impl Session {
             if reply["id"] == json!(id) {
                 return reply;
             }
+            self.strays.push(reply);
         }
     }
 
     fn call(&mut self, tool: &str, args: Value) -> Value {
         self.ask("tools/call", json!({"name": tool, "arguments": args}))
+    }
+
+    /// Send one line, as a client sends it, and wait for nothing.
+    fn send(&mut self, message: &Value) {
+        writeln!(self.input, "{message}").unwrap();
+        self.input.flush().unwrap();
     }
 
     /// Close the input, as a client does when it ends, and wait for the program to close the design and end.
@@ -1051,4 +1070,330 @@ fn a_client_is_told_the_current_increment_on_every_write_and_is_asked_once() {
     assert_eq!(outside(&mut session, 5, None)["increment"], with(false));
     session.stop();
     std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// A small design, with records and a link, for the checks below.
+fn a_small_design() -> Value {
+    json!({"graph_id": "5555555555555555", "nodes": [
+        {"node_type": "Requirement", "node_id": "req:the-pump-starts",
+         "properties": {"name": "The pump starts", "statement": "The pump starts within two seconds."}},
+        {"node_type": "Requirement", "node_id": "req:the-tank-fills",
+         "properties": {"name": "The tank fills", "statement": "The tank fills within an hour."}},
+        {"node_type": "Capability", "node_id": "cap:pumping",
+         "properties": {"name": "Pumping", "description": "Moves water from the well to the tank."}},
+        {"node_type": "Decision", "node_id": "dec:one-pump",
+         "properties": {"name": "One pump", "decision": "One pump serves the tank.", "status": "proposed"}}],
+     "edges": [{"edge_type": "SATISFIES", "from_id": "cap:pumping", "to_id": "req:the-pump-starts"}]})
+}
+
+/// The reads the checks below make, each with its arguments.
+fn the_reads() -> Vec<(&'static str, Value)> {
+    vec![
+        ("get_node", json!({"id": "req:the-pump-starts"})),
+        ("scan_nodes", json!({"node_type": "Requirement"})),
+        ("search_design", json!({"query": "pump"})),
+        ("describe_schema", json!({"tool": "add_requirement"})),
+        ("detect_gaps", json!({})),
+        ("what_next", json!({})),
+        ("get_instructions", json!({})),
+        ("get_skill", json!({"name": "genesis"})),
+        ("find_tools", json!({"query": "record a requirement"})),
+        ("graph_report", json!({})),
+        ("loop_status", json!({})),
+    ]
+}
+
+/// Three writes, made the same way on each design that needs them.
+fn the_first_writes(session: &mut Session) {
+    let imported = session.call("import_graph", json!({"document": a_small_design()}));
+    assert_ne!(imported["result"]["isError"], true, "{imported}");
+    for (id, name, statement) in [
+        (
+            "req:a-valve-closes",
+            "A valve closes",
+            "The valve closes within a second of a stop.",
+        ),
+        (
+            "req:a-float-switch-trips",
+            "A float switch trips",
+            "The float switch trips when the tank is full.",
+        ),
+    ] {
+        let added = session.call(
+            "add_requirement",
+            json!({"id": id, "name": name, "statement": statement}),
+        );
+        assert_ne!(added["result"]["isError"], true, "{added}");
+    }
+}
+
+/// A reply as it is compared: each time a record was written becomes `<time>`, and each folder `<folder>`, for two
+/// designs written the same way were written at different moments in different folders; and the time a call took
+/// to answer (`elapsed_ms`, in `loop_status`' `time_budget`) becomes `<duration>`, for it is measured, not said.
+fn as_compared(reply: &Value, folders: &[&Path]) -> Value {
+    fn walk(v: &mut Value, folders: &[String]) {
+        match v {
+            Value::String(s) => {
+                let b = s.as_bytes();
+                let is_time = b.len() >= 19
+                    && b[4] == b'-'
+                    && b[7] == b'-'
+                    && b[10] == b'T'
+                    && b[13] == b':'
+                    && b[..4].iter().all(u8::is_ascii_digit);
+                if is_time {
+                    *s = "<time>".into();
+                } else {
+                    for folder in folders {
+                        *s = s.replace(folder.as_str(), "<folder>");
+                    }
+                }
+            }
+            Value::Array(items) => items.iter_mut().for_each(|i| walk(i, folders)),
+            Value::Object(map) => {
+                for (key, value) in map.iter_mut() {
+                    if key == "elapsed_ms" {
+                        *value = Value::String("<duration>".into());
+                    } else {
+                        walk(value, folders);
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
+    let mut reply = reply.clone();
+    if let Some(map) = reply.as_object_mut() {
+        map.remove("id");
+    }
+    let folders: Vec<String> = folders.iter().map(|f| f.display().to_string()).collect();
+    walk(&mut reply, &folders);
+    reply
+}
+
+/// Interface 9, section 8: the same tool call gives the same reply on a connection that has made a hundred calls
+/// and on a new one, apart from the counts. Over the program's input and output, through the holder, on two designs
+/// written the same way: on one, a connection makes a hundred calls (an import, two writes and the reads below in
+/// turn), then each read and a write; on the other, the same import and writes are made over a connection that then
+/// closes, and a new connection makes the same reads and the same write. Every reply is the same, the times the
+/// records were written, the folders and the time `loop_status` took set aside, except `loop_status`' `session`
+/// block, which holds the counts: over a hundred calls on the one connection, and the ten reads before it on the
+/// other. Neither design has an open increment, so no write's reply holds `increment` and `what_next` holds no
+/// `current_increment`.
+#[test]
+fn the_same_call_gives_the_same_reply_after_a_hundred_calls_as_on_a_new_connection() {
+    let base = std::env::temp_dir().join(format!("flo2-core-over-stdio-d2-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&base);
+    // Both project folders have one name, which a design is labelled by.
+    let (one, other) = (base.join("1").join("pump"), base.join("2").join("pump"));
+    std::fs::create_dir_all(&one).unwrap();
+    std::fs::create_dir_all(&other).unwrap();
+    let write = json!({"id": "req:a-gauge-reads-level", "name": "A gauge reads the level",
+                       "statement": "The gauge shows the water level to the nearest centimetre."});
+
+    // A hundred calls on one connection: the import and two writes, then the reads in turn.
+    let mut long = Session::start(&one);
+    the_first_writes(&mut long);
+    let reads = the_reads();
+    for n in 3..100 {
+        let (tool, args) = &reads[n % reads.len()];
+        let reply = long.call(tool, args.clone());
+        assert!(reply.get("result").is_some(), "call {n}, {tool}: {reply}");
+        assert_ne!(
+            reply["result"]["isError"], true,
+            "call {n}, {tool}: {reply}"
+        );
+    }
+    let mut after_a_hundred: Vec<Value> = reads
+        .iter()
+        .map(|(tool, args)| long.call(tool, args.clone()))
+        .collect();
+    after_a_hundred.push(long.call("add_requirement", write.clone()));
+    long.stop();
+
+    // The same design on the other folder, written over a connection that has closed; then a new connection.
+    let mut first = Session::start(&other);
+    the_first_writes(&mut first);
+    first.stop();
+    let mut new = Session::start(&other);
+    let mut on_a_new_one: Vec<Value> = reads
+        .iter()
+        .map(|(tool, args)| new.call(tool, args.clone()))
+        .collect();
+    on_a_new_one.push(new.call("add_requirement", write));
+    new.stop();
+
+    let folders = [one.as_path(), other.as_path()];
+    let called: Vec<&str> = reads
+        .iter()
+        .map(|(tool, _)| *tool)
+        .chain(["add_requirement"])
+        .collect();
+    for ((tool, after), new) in called.iter().zip(&after_a_hundred).zip(&on_a_new_one) {
+        assert!(after.get("result").is_some(), "{tool}: {after}");
+        assert_ne!(after["result"]["isError"], true, "{tool}: {after}");
+        let (mut after, mut new) = (as_compared(after, &folders), as_compared(new, &folders));
+        if *tool == "loop_status" {
+            let counted = |reply: &mut Value| -> Value {
+                reply["result"]["structuredContent"]
+                    .as_object_mut()
+                    .and_then(|m| m.remove("session"))
+                    .expect("loop_status says the session's counts")
+            };
+            let (long_counts, new_counts) = (counted(&mut after), counted(&mut new));
+            assert!(
+                long_counts["reads"].as_u64() >= Some(97) && long_counts["writes"] == 3,
+                "{long_counts}"
+            );
+            assert_eq!(new_counts["reads"], 10, "{new_counts}");
+            assert_eq!(new_counts["writes"], 0, "{new_counts}");
+        }
+        assert_eq!(
+            after, new,
+            "{tool}: the reply after a hundred calls, and on a new connection"
+        );
+    }
+    let _ = std::fs::remove_dir_all(&base);
+}
+
+/// Interface 10, sections 3, 8 and 9: the reply has one shape for every client, whatever name it gives in
+/// `initialize`. reflow2 0.105.0 shapes the text beside a reply's data by that name: one sentence for `claude-code`,
+/// the data again as text for a name starting `grok` and for any name it has not measured, and no text at all for a
+/// name holding `opencode`. Here four sessions on one design, each giving one of those names, make the same calls in
+/// the same order, and are answered alike, the time `loop_status` took set aside, the opening and the tool list
+/// too; and every reply with data carries one sentence of text beside it, never the data again and never nothing.
+#[test]
+fn the_reply_has_one_shape_whatever_name_the_client_gives() {
+    let folder =
+        std::env::temp_dir().join(format!("flo2-core-over-stdio-e5-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    let mut first = Session::start(&folder);
+    the_first_writes(&mut first);
+    first.stop();
+
+    let mut calls = the_reads();
+    calls.push((
+        "create_nodes",
+        json!({"check_only": true, "nodes": [
+            {"node_type": "Actor", "id": "act:an-operator", "props": {"name": "An operator"}}]}),
+    ));
+    let mut answered: Vec<(&str, Vec<Value>)> = Vec::new();
+    for client in [
+        "claude-code",
+        "grok-shell-flo2-core",
+        "opencode",
+        "a-client-nobody-has-measured",
+    ] {
+        let mut session = Session::start_as(&folder, client);
+        let mut replies = vec![as_compared(&session.opened, &[]), {
+            let listed = session.ask("tools/list", json!({}));
+            as_compared(&listed, &[])
+        }];
+        for (tool, args) in &calls {
+            let reply = session.call(tool, args.clone());
+            assert_ne!(
+                reply["result"]["isError"], true,
+                "{client}, {tool}: {reply}"
+            );
+            let result = &reply["result"];
+            if let Some(data) = result.get("structuredContent") {
+                let content = result["content"]
+                    .as_array()
+                    .expect("a reply carries content");
+                assert_eq!(content.len(), 1, "{client}, {tool}: one block of text");
+                let text = content[0]["text"].as_str().unwrap_or_default();
+                assert!(!text.is_empty(), "{client}, {tool}: the text is not empty");
+                assert_ne!(
+                    serde_json::from_str::<Value>(text).ok().as_ref(),
+                    Some(data),
+                    "{client}, {tool}: the text is not the data again"
+                );
+            }
+            replies.push(as_compared(&reply, &[]));
+        }
+        session.stop();
+        answered.push((client, replies));
+    }
+    let (first_client, first_replies) = &answered[0];
+    for (client, replies) in &answered[1..] {
+        for (n, (one, other)) in first_replies.iter().zip(replies).enumerate() {
+            assert_eq!(
+                one, other,
+                "message {n}: {first_client} and {client} are answered alike"
+            );
+        }
+    }
+    let _ = std::fs::remove_dir_all(&folder);
+}
+
+/// Interface 9, section 8, and rule 7: a call the client cancels writes nothing. Over the program's input and
+/// output, through the holder, a client sends a write of two thousand records and, on the same line's heels, its
+/// cancellation. rmcp cancels the call, `host` raises the call's stop signal, and `callpath` discards its batch:
+/// none of the records is written, no answer to the cancelled call is sent, and the session goes on. Without the
+/// stop signal the write would commit, its answer dropped by rmcp. That a stopped call stops reading is held with
+/// the read counter in `the_stages.rs`.
+#[test]
+fn a_write_the_client_cancels_writes_nothing() {
+    let folder =
+        std::env::temp_dir().join(format!("flo2-core-over-stdio-d4-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&folder);
+    std::fs::create_dir_all(&folder).unwrap();
+    let mut session = Session::start(&folder);
+    the_first_writes(&mut session);
+
+    let nodes: Vec<Value> = (0..2_000)
+        .map(|i| {
+            json!({"node_type": "Actor", "id": format!("act:a{i:04}"),
+                   "props": {"name": format!("Actor {i:04}")}})
+        })
+        .collect();
+    let cancelled_id = 9_000;
+    session.send(
+        &json!({"jsonrpc": "2.0", "id": cancelled_id, "method": "tools/call",
+                         "params": {"name": "create_nodes", "arguments": {"nodes": nodes.clone()}}}),
+    );
+    session.tell(
+        "notifications/cancelled",
+        json!({"requestId": cancelled_id, "reason": "the client gave up"}),
+    );
+
+    // The session goes on, and none of the records is there.
+    for id in ["act:a0000", "act:a1999"] {
+        let read = session.call("get_node", json!({"id": id}));
+        assert!(
+            read["result"]["structuredContent"]["node"].is_null()
+                && read["result"]["structuredContent"]["empty_because"].is_string(),
+            "{id} was not written: {read}"
+        );
+    }
+    let listed = session.call("scan_nodes", json!({"node_type": "Actor", "brief": true}));
+    assert_eq!(
+        listed["result"]["structuredContent"]["total"], 0,
+        "no actor was written: {listed}"
+    );
+    let read = session.call("get_node", json!({"id": "req:a-valve-closes"}));
+    assert_eq!(
+        read["result"]["structuredContent"]["node"]["node_id"], "req:a-valve-closes",
+        "{read}"
+    );
+    assert!(
+        session
+            .strays
+            .iter()
+            .all(|m| m["id"] != json!(cancelled_id)),
+        "no answer to the cancelled call was sent: {:?}",
+        session.strays
+    );
+    // The same write, not cancelled, writes every record: it was the cancellation that wrote nothing.
+    let written = session.call("create_nodes", json!({"nodes": nodes}));
+    assert_ne!(written["result"]["isError"], true, "{written}");
+    assert!(written.get("result").is_some(), "{written}");
+    let listed = session.call("scan_nodes", json!({"node_type": "Actor", "brief": true}));
+    assert_eq!(
+        listed["result"]["structuredContent"]["total"], 2_000,
+        "{listed}"
+    );
+    session.stop();
+    let _ = std::fs::remove_dir_all(&folder);
 }

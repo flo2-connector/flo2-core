@@ -271,10 +271,11 @@ impl Batch {
         self.counter = Some(counter);
     }
 
-    /// Put a stop signal around the batch's streams.
-    // Not called yet: nothing puts a stop signal around a batch.
-    #[allow(dead_code)]
-    pub(crate) fn set_stop(&mut self, stop: StopSignal) {
+    /// Put a stop signal around the batch's streams, and around the view it writes over: once raised, the next pull
+    /// on any stream of either ends with "stopped" (interface 3, section 3). `callpath` puts the call's signal here
+    /// before the handler runs (interface 9, rule 7).
+    pub fn set_stop(&mut self, stop: StopSignal) {
+        self.base = self.base.with_stop(stop.clone());
         self.stop = Some(stop);
     }
 
@@ -1725,5 +1726,9 @@ impl Reader for Batch {
 
     fn reading(&self, record_type: &str, id: &str) -> Result<Option<Reading>, GraphError> {
         self.ctx().reading(self, record_type, id)
+    }
+
+    fn is_stopped(&self) -> bool {
+        self.stop.as_ref().is_some_and(StopSignal::is_raised)
     }
 }

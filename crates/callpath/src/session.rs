@@ -91,6 +91,33 @@ pub struct CallFacts {
     /// (interface 9, section 2). `host` makes one when a connection opens and hands it with every call; a call
     /// that is handed none of its own has an empty one, which ends with the call.
     pub increments: Increments,
+    /// The call's stop signal (interface 9, section 2 and rule 7): `host` makes one for each call and raises it when
+    /// the client cancels the call or its connection closes; `callpath` puts it around the call's view or batch.
+    pub stop: Stop,
+}
+
+/// A call's stop signal (interface 9, section 2 and rule 7). Made not raised; a copy is the same signal. `host`
+/// raises it when the client cancels the call or its connection closes; `callpath` puts it around the view or the
+/// batch before the handler runs, so the next pull on a stream of either ends as "stopped", and a write whose
+/// signal is raised before its commit is discarded, so nothing of it is written.
+#[derive(Debug, Clone, Default)]
+pub struct Stop(graph::StopSignal);
+
+impl Stop {
+    /// Raise it: the call stops reading at its next pull on a stream, and writes nothing it has not committed.
+    pub fn raise(&self) {
+        self.0.raise();
+    }
+
+    /// The signal `graph` is handed, around a view or a batch.
+    pub(crate) fn signal(&self) -> graph::StopSignal {
+        self.0.clone()
+    }
+
+    /// Whether it is raised.
+    pub(crate) fn is_raised(&self) -> bool {
+        self.0.is_raised()
+    }
 }
 
 impl CallFacts {
@@ -106,6 +133,7 @@ impl CallFacts {
             seat: None,
             design_owners: Vec::new(),
             increments: Increments::default(),
+            stop: Stop::default(),
         }
     }
 

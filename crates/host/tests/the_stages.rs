@@ -6,7 +6,7 @@
 //! build 6, step 4) and 12 (the open increment); stage 10 has nothing to hold until there is something to remove.
 
 use callpath::session::{
-    Allows, CallFacts, Connection, Counts, Established, Increments, Named, WayOfRunning,
+    Allows, CallFacts, Connection, Counts, Established, Increments, Named, Stop, WayOfRunning,
 };
 use callpath::{OpenDesign, Program, Stage, StepFour, Trace};
 use rmcp::ErrorData;
@@ -56,6 +56,7 @@ fn writing_for(id: &str) -> CallFacts {
         seat: None,
         design_owners: Vec::new(),
         increments: Increments::default(),
+        stop: Stop::default(),
     }
 }
 
@@ -86,6 +87,11 @@ fn records() -> Vec<Value> {
 
 /// A design in memory holding these records, put together as the program puts one together.
 fn design_of(program: &Program, nodes: Vec<Value>) -> OpenDesign {
+    design_with(program, nodes, Vec::new())
+}
+
+/// A design in memory holding these records and links, put together as the program puts one together.
+fn design_with(program: &Program, nodes: Vec<Value>, edges: Vec<Value>) -> OpenDesign {
     let store =
         Store::open(&Place::Memory, &callpath::key_spaces(), OpenMode::MakeNew).expect("a store");
     let design = callpath::put_together(
@@ -98,7 +104,7 @@ fn design_of(program: &Program, nodes: Vec<Value>) -> OpenDesign {
         .run_call(
             &design,
             "import_graph",
-            args(json!({"document": {"graph_id": DESIGN_ID, "nodes": nodes, "edges": []}})),
+            args(json!({"document": {"graph_id": DESIGN_ID, "nodes": nodes, "edges": edges}})),
             &connection(false),
             &CallFacts::nobody_named(),
             &Counts::default(),
@@ -825,5 +831,357 @@ fn a_writer_the_design_does_not_hold_is_refused_before_a_batch_is_opened_and_no_
     assert_eq!(
         reads[0], reads[1],
         "the stored items each refusal read, at 1 contributor and at 1,001"
+    );
+}
+
+// ---- interface 9, section 8 ---------------------------------------------------------------------------------------
+
+/// What a call read outside its handler and the two readings stage 12 counts apart: the stages around it, the
+/// establishing of its caller among them, its commit, and what the text index read on its own thread meanwhile.
+fn read_outside_the_handler(called: &Called) -> u64 {
+    called
+        .read
+        .saturating_sub(called.trace.handler_reads)
+        .saturating_sub(called.trace.increment_reads)
+        .saturating_sub(called.trace.left_unanswered_reads)
+}
+
+/// Establishing the caller of a call that succeeds reads the same on a design of ten contributors as on one of ten
+/// thousand: the writer and the acting agent are each read by their id, and no contributor is scanned (interface
+/// 9, section 8; the refusals are held above). A write names both, and a read names both too, which reads none.
+#[test]
+fn a_call_that_succeeds_reads_the_same_to_establish_its_caller_at_ten_contributors_and_at_ten_thousand()
+ {
+    let program = program();
+    let mut both_named = tester();
+    both_named.acting_agent = Named {
+        id: Some("who:bot".into()),
+        established: Established::CallerSaid,
+    };
+    let mut reads: Vec<Vec<u64>> = Vec::new();
+    // `with_contributors` adds the tester and the bot to those it is asked for.
+    for (contributors, extra) in [(10, 8), (10_000, 9_998)] {
+        let design = with_contributors(&program, extra);
+        let mut at_this_size = Vec::new();
+        for (tool, a) in [
+            (
+                "add_requirement",
+                json!({"id": "req:c", "name": "The gate latches",
+                       "statement": "The gate latches when it swings shut."}),
+            ),
+            ("get_node", json!({"id": "req:a"})),
+        ] {
+            let before = design.design().commit_number();
+            let called = call(&program, &design, tool, a, &both_named);
+            assert!(
+                !called.refused(),
+                "{tool} at {contributors}: {}",
+                called.words()
+            );
+            if tool == "add_requirement" {
+                assert_ne!(
+                    design.design().commit_number(),
+                    before,
+                    "the write committed"
+                );
+                assert_eq!(called.trace.credits_asked, 1);
+            }
+            at_this_size.push(read_outside_the_handler(&called));
+        }
+        reads.push(at_this_size);
+    }
+    assert_eq!(
+        reads[0], reads[1],
+        "the stored items each call read outside its handler, at 10 contributors and at 10,000"
+    );
+}
+
+/// A design of the records above and `requirements` requirements more, each depending on the next.
+fn with_requirements(program: &Program, requirements: usize) -> OpenDesign {
+    let mut nodes = records();
+    for i in 0..requirements {
+        nodes.push(json!({"node_type": "Requirement", "node_id": format!("req:n{i:05}"),
+            "properties": {"name": format!("Requirement {i}"), "statement": format!("Requirement {i} holds.")}}));
+    }
+    let edges: Vec<Value> = (1..requirements)
+        .map(|i| {
+            json!({"edge_type": "DEPENDS_ON", "from_id": format!("req:n{:05}", i - 1),
+                   "to_id": format!("req:n{i:05}")})
+        })
+        .collect();
+    design_with(program, nodes, edges)
+}
+
+/// A cancelled call stops reading and writes nothing (interface 9, section 8 and rule 7). The stop signal `host`
+/// raises when a client cancels a call, or its connection closes, is the one in the call's facts; `callpath` puts
+/// it around the call's view or batch. Raised before a read, the read ends at its first pull on a stream; raised
+/// while a read runs, the read counter stops rising within a few stored items of the moment it was raised; raised
+/// before a write commits, the batch is discarded and the design is as it was. The call's answer is never sent:
+/// rmcp drops the answer to a cancelled call. That `host` raises it when rmcp cancels a call is held in
+/// `over_stdio.rs`.
+#[test]
+fn a_cancelled_call_stops_reading_and_writes_nothing() {
+    let program = program();
+    let design = with_requirements(&program, 3_000);
+
+    // Not stopped: what the read reads whole.
+    let whole = call(&program, &design, "export_graph", json!({}), &tester());
+    assert!(!whole.refused(), "{}", whole.words());
+    let all = whole.trace.handler_reads;
+    assert!(all > 6_000, "the export reads every record and link: {all}");
+
+    // Raised before the read: it ends at its first pull, having read almost nothing.
+    let stopped = tester();
+    stopped.stop.raise();
+    let called = call(&program, &design, "export_graph", json!({}), &stopped);
+    assert!(called.refused(), "a stopped read gives no reply");
+    assert!(
+        called.trace.handler_reads * 100 < all,
+        "raised before the read: {} of {all} stored items read",
+        called.trace.handler_reads
+    );
+
+    // Raised while the read runs, once it has read a tenth of what it reads whole: it reads little more after.
+    let facts = tester();
+    let raise_at = read_so_far(&design) + all / 10;
+    let done = std::sync::atomic::AtomicBool::new(false);
+    let (called, read_when_raised) = std::thread::scope(|scope| {
+        let watcher = scope.spawn(|| {
+            loop {
+                let read = read_so_far(&design);
+                if read >= raise_at {
+                    facts.stop.raise();
+                    return Some(read);
+                }
+                if done.load(std::sync::atomic::Ordering::SeqCst) {
+                    return None;
+                }
+                std::hint::spin_loop();
+            }
+        });
+        let called = call(&program, &design, "export_graph", json!({}), &facts);
+        done.store(true, std::sync::atomic::Ordering::SeqCst);
+        (called, watcher.join().unwrap())
+    });
+    let read_when_raised = read_when_raised.expect("the signal was raised while the read ran");
+    let read_after = read_so_far(&design) - read_when_raised;
+    assert!(
+        called.refused(),
+        "a read stopped while it runs gives no reply"
+    );
+    assert!(
+        read_after * 10 < all,
+        "{read_after} stored items read after the signal was raised, of {all} read whole"
+    );
+    assert!(
+        called.trace.handler_reads < all,
+        "the stopped read read less than the whole: {} of {all}",
+        called.trace.handler_reads
+    );
+
+    // Raised before a write commits: nothing is written, and the batch is discarded.
+    let before = design.design().commit_number();
+    let stopped = tester();
+    stopped.stop.raise();
+    let written = call(
+        &program,
+        &design,
+        "add_requirement",
+        json!({"id": "req:cancelled", "name": "Never written", "statement": "This write was cancelled."}),
+        &stopped,
+    );
+    assert!(written.refused(), "a stopped write gives no reply");
+    assert_eq!(
+        design.design().commit_number(),
+        before,
+        "a stopped write writes nothing"
+    );
+    assert_eq!(
+        (written.trace.commits, written.trace.discards),
+        (0, 1),
+        "its batch was discarded"
+    );
+    let read_back = call(
+        &program,
+        &design,
+        "get_node",
+        json!({"id": "req:cancelled"}),
+        &tester(),
+    );
+    assert!(
+        read_back.refused() || read_back.data()["node"].is_null(),
+        "the record is not there"
+    );
+}
+
+/// The file of `requirements` requirements in a line, each saying `said`, for an import into a design that holds
+/// the same records.
+fn a_file_of_requirements(requirements: usize, said: &str) -> (Vec<Value>, Vec<Value>) {
+    let nodes: Vec<Value> = (0..requirements)
+        .map(|i| {
+            json!({"node_type": "Requirement", "node_id": format!("req:f{i:05}"),
+                   "properties": {"name": format!("Requirement {i}"), "statement": format!("{said} {i} holds.")}})
+        })
+        .collect();
+    let edges: Vec<Value> = (1..requirements)
+        .map(|i| {
+            json!({"edge_type": "DEPENDS_ON", "from_id": format!("req:f{:05}", i - 1),
+                   "to_id": format!("req:f{i:05}")})
+        })
+        .collect();
+    (nodes, edges)
+}
+
+/// Whether the record says this, read through `get_node`.
+fn says(program: &Program, design: &OpenDesign, id: &str, words: &str) -> bool {
+    let read = call(program, design, "get_node", json!({"id": id}), &tester());
+    !read.refused() && read.data()["node"].to_string().contains(words)
+}
+
+/// A cancelled import writes nothing, and a cancelled check ends (interface 9, rule 7). `import_graph` opens its
+/// own batch, in `exchange`; the call's stop signal is handed to it, and `exchange` puts it around that batch and
+/// the view it writes over, and looks at it before each record and link of the file. The design holds the file's
+/// 3,000 records, so a check of the file reads each of them; the file changes every one. Raised before the import,
+/// or while it runs, the batch is let go: the commit number is unchanged, every record still says what it said, and
+/// the call ends in the words of a stopped write. Raised while it runs, the walk reads little more after.
+#[test]
+fn a_cancelled_import_writes_nothing_and_a_cancelled_check_ends() {
+    let program = program();
+    let (mut nodes, edges) = a_file_of_requirements(3_000, "Held");
+    nodes.extend(records());
+    let design = design_with(&program, nodes, edges);
+    let (nodes, edges) = a_file_of_requirements(3_000, "Changed");
+    let file = json!({"graph_id": DESIGN_ID, "nodes": nodes, "edges": edges});
+    let (first, last) = ("req:f00000", "req:f02999");
+    let as_held = |design: &OpenDesign| {
+        says(&program, design, first, "Held 0 holds.")
+            && says(&program, design, last, "Held 2999 holds.")
+    };
+
+    // Not stopped, a check: it reads every record of the file the design holds, would write them, and writes
+    // nothing.
+    let before = design.design().commit_number();
+    let checked = call(
+        &program,
+        &design,
+        "import_graph",
+        json!({"document": file, "check_only": true}),
+        &tester(),
+    );
+    assert!(!checked.refused(), "{}", checked.words());
+    assert_eq!(checked.data()["would_be_refused"], false);
+    assert_eq!(design.design().commit_number(), before);
+    let whole = checked.trace.handler_reads;
+    assert!(
+        whole > 3_000,
+        "the check reads the design for every record of the file: {whole}"
+    );
+
+    // Raised before a check: it ends, as stopped, having read almost nothing.
+    let stopped = tester();
+    stopped.stop.raise();
+    let called = call(
+        &program,
+        &design,
+        "import_graph",
+        json!({"document": file, "check_only": true}),
+        &stopped,
+    );
+    assert!(called.refused(), "a stopped check gives no report");
+    assert!(
+        called.words().contains("was stopped before it wrote")
+            && called.words().contains("Nothing was written"),
+        "{}",
+        called.words()
+    );
+    assert!(
+        called.trace.handler_reads * 100 < whole,
+        "raised before the check: {} of {whole} stored items read",
+        called.trace.handler_reads
+    );
+    assert_eq!(design.design().commit_number(), before);
+
+    // Raised before an import: nothing is written.
+    let stopped = tester();
+    stopped.stop.raise();
+    let called = call(
+        &program,
+        &design,
+        "import_graph",
+        json!({"document": file}),
+        &stopped,
+    );
+    assert!(called.refused(), "a stopped import gives no report");
+    assert!(
+        called.words().contains("Nothing was written"),
+        "{}",
+        called.words()
+    );
+    assert_eq!(
+        design.design().commit_number(),
+        before,
+        "a stopped import writes nothing"
+    );
+    assert!(as_held(&design), "every record still says what it said");
+
+    // Raised while an import runs, once it has read a tenth of what the check read whole: it reads little more
+    // after, and writes nothing.
+    let facts = tester();
+    let raise_at = read_so_far(&design) + whole / 10;
+    let done = std::sync::atomic::AtomicBool::new(false);
+    let (called, read_when_raised) = std::thread::scope(|scope| {
+        let watcher = scope.spawn(|| {
+            loop {
+                let read = read_so_far(&design);
+                if read >= raise_at {
+                    facts.stop.raise();
+                    return Some(read);
+                }
+                if done.load(std::sync::atomic::Ordering::SeqCst) {
+                    return None;
+                }
+                std::hint::spin_loop();
+            }
+        });
+        let called = call(
+            &program,
+            &design,
+            "import_graph",
+            json!({"document": file}),
+            &facts,
+        );
+        done.store(true, std::sync::atomic::Ordering::SeqCst);
+        (called, watcher.join().unwrap())
+    });
+    let read_when_raised = read_when_raised.expect("the signal was raised while the import ran");
+    let read_after = read_so_far(&design) - read_when_raised;
+    assert!(
+        called.refused(),
+        "an import stopped while it runs gives no report"
+    );
+    assert!(
+        read_after * 10 < whole,
+        "{read_after} stored items read after the signal was raised, of {whole} read whole"
+    );
+    assert_eq!(
+        design.design().commit_number(),
+        before,
+        "an import stopped while it runs writes nothing"
+    );
+    assert!(as_held(&design), "every record still says what it said");
+
+    // Not stopped: the same file is written whole, so what the stopped calls left unwritten was the file.
+    let imported = call(
+        &program,
+        &design,
+        "import_graph",
+        json!({"document": file}),
+        &tester(),
+    );
+    assert!(!imported.refused(), "{}", imported.words());
+    assert_ne!(design.design().commit_number(), before);
+    assert!(
+        says(&program, &design, first, "Changed 0 holds.")
+            && says(&program, &design, last, "Changed 2999 holds.")
     );
 }

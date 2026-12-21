@@ -6,7 +6,8 @@ for. It says what `host` tells `callpath` about the caller and the connection, o
 call.
 
 **Built:** `callpath` holds code, since build 1 of 8. More of this document comes in build 7 of 8: a session whose
-caller the gateway names. The hints came with build 6, step 4.
+caller the gateway names. The hints came with build 6, step 4, and the stop signal around a call's view and batch
+with build 6's checks, on 2026-12-20 (section 8).
 
 It is built on [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for
 this document, and on interfaces [4 (a kind's rules)](04-a-kinds-rules.md), [7 (a tool)](07-a-tool.md),
@@ -68,7 +69,7 @@ flowchart TB
 | The seat | the host's short handle for the caller (one agent, one person's app), never a person's name, if one was sent. At most 128 printing characters; anything else is treated as not sent |
 | The design's owners, as the host names them | given as information; it grants nothing in the design (rule 5) |
 | The finder | interface 8 |
-| When the call arrived, and the stop signal | the stop signal is raised when the client cancels, the connection drops, or the call's time is over. Hosted, a call's time is 300 seconds to start; on a person's own machine there is none ([detailed design 13](../detailed-design/13-host.md), choice R5) |
+| When the call arrived, and the stop signal | the stop signal is raised when the client cancels, the connection drops, or the call's time is over. Hosted, a call's time is 300 seconds to start; on a person's own machine there is none ([detailed design 13](../detailed-design/13-host.md), choice R5). Built on 2026-12-20, with build 6's checks: `host` makes a signal for each call and raises it when rmcp cancels the call, which rmcp does when the client sends a cancellation for it and when the connection closes, once the calls still running have had the grace to answer: the 5 seconds of R6, the stop every way of running shares (rule 7) |
 | What this connection has done so far | the counts of its reads and writes, and whether they are counted at all (section 7) |
 | What this connection has said and been asked about the increment | for each design the connection has written to: the open increment it said it is working on, if it said one; the increment its count runs against; how many writes in a row have touched no open increment (none to three); and whether it has been asked since the count was last at none. `host` makes it empty when the connection opens and hands it with every call; only stage 12 of `callpath` reads and changes it. Designed on 2026-12-16 and built with the third step of the increment "increments have teeth" (section 7; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11). Since the sixth step of the same increment, built on 2026-12-16, `callpath` also reads, of this, the increment the connection said for the design a call is on, and hands it to the handler with the caller's other facts ([interface 7](07-a-tool.md), section 3), so that `what_next` answers inside the increment the session named. That read changes nothing here, and stage 12 stays the one place that does |
 
@@ -104,7 +105,15 @@ All four are asked by `host` of `callpath`.
 6. **A handler never sees the session.** It sees the caller's facts. `kinds` sees only the writer's facts. `hub`
    sees only the finder.
 7. **The stop signal reaches every read.** `callpath` puts it around the view or the batch before the handler
-   runs (interface 3).
+   runs (interface 3), and the view the batch writes over with it. Once it is raised, the next pull on a stream of
+   any of them ends as "stopped", and a write whose signal is raised before its commit is discarded: nothing of it
+   is written. A cancelled call's answer is not sent; rmcp drops it. Built on 2026-12-20, with build 6's checks
+   (section 8). Before then a served call's view had no signal around it: the call's facts held none, `callpath`
+   took the view and the batch bare, and `host` did not watch rmcp's cancellation of a call, so a cancelled call
+   read on to its end and a cancelled write committed. An import opens its batch in `exchange`, inside the
+   handler, so `callpath` hands the signal to the handler with the design, and `exchange` puts it around the import
+   batch and the view it writes over and looks at it before each record and link of the file: an import or a check
+   stopped before its commit lets its batch go, writes nothing, and ends in the words of a stopped write.
 8. **A session is one caller's.** Two connections never share one, whichever design they are on.
 
 ## 5. Failures
@@ -215,7 +224,12 @@ For step 4.
 - The same tool call gives the same reply on a connection that has made a hundred calls and on a new one, apart
   from the counts and a write's `increment` (since the third step of the increment "increments have teeth",
   built on 2026-12-16). Since the sixth step of that increment, built the same day, `what_next`'s
-  `current_increment` is a third thing apart: it names the increment the connection said, when it said one.
+  `current_increment` is a third thing apart: it names the increment the connection said, when it said one. Built
+  on 2026-12-20, over the program's input and output through the holder, on two designs written alike with no open
+  increment: eleven reads and a write, made on a connection after a hundred calls and on a new one, are answered
+  alike, the times the records were written and the folders set aside, except `loop_status`' `session` block,
+  which holds the counts
+  (`crates/host/tests/over_stdio.rs::the_same_call_gives_the_same_reply_after_a_hundred_calls_as_on_a_new_connection`).
 - What one connection says with `working_on` is not seen by another connection on the same design; three writes
   outside the increments on one connection are asked there and not on the other; and a connection that closes
   and opens again starts from the increment the design works out (section 7). Built on 2026-12-16 with two
@@ -228,10 +242,28 @@ For step 4.
 - A relative path a tool is sent names the same file through the holder as when the program the caller started
   serves the design itself (section 2, the working folder; `crates/host/tests/the_holder.rs`).
 - A claim made on one connection is honoured on another that passes the same seat to the claim tools.
-- A cancelled call stops reading (read counter stops rising) and writes nothing.
+- A cancelled call stops reading (read counter stops rising) and writes nothing. Built on 2026-12-20 (rule 7).
+  Through the stages `host` runs, with the read counter: a read whose signal is raised before it reads almost
+  nothing, one raised once a tenth of the read is done reads under a tenth more, and a write raised before its commit
+  discards its batch and writes nothing
+  (`crates/host/tests/the_stages.rs::a_cancelled_call_stops_reading_and_writes_nothing`). Over the program's input
+  and output, a write of two thousand records sent with its cancellation on its heels writes none of them, no
+  answer to it is sent, and the session goes on; the same write not cancelled writes them all
+  (`crates/host/tests/over_stdio.rs::a_write_the_client_cancels_writes_nothing`). A batch with the signal around it
+  ends its streams, and those of the view it writes over, as "stopped"
+  (`crates/graph/tests/graph_own.rs::a_stop_signal_put_around_a_batch_stops_its_streams_and_the_view_it_writes_over`).
+  An import of a file that changes 3,000 records the design holds, raised before it or once it has read a tenth of
+  what its check reads whole, writes nothing (the commit number is unchanged and every record says what it said)
+  and reads under a tenth more; a check raised before it ends as stopped, having read almost nothing; the same
+  import not stopped writes the file whole
+  (`crates/host/tests/the_stages.rs::a_cancelled_import_writes_nothing_and_a_cancelled_check_ends`).
 - No handler's source names the session (read from the crates' sources and held by the types).
 - A call on a design of 10,000 contributors reads the same number of records to establish its caller as on a
-  design of ten (read counter).
+  design of ten (read counter). Built for refusals on 2026-12-15, at one contributor and 1,001
+  (`crates/host/tests/the_stages.rs::a_writer_the_design_does_not_hold_is_refused_before_a_batch_is_opened_and_no_contributor_is_scanned`),
+  and for calls that succeed on 2026-12-20: a write naming its writer and acting agent, and a read, read the same
+  outside their handlers at 10 contributors and at 10,000
+  (`crates/host/tests/the_stages.rs::a_call_that_succeeds_reads_the_same_to_establish_its_caller_at_ten_contributors_and_at_ten_thousand`).
 
 ## 9. The names in the code
 
@@ -248,6 +280,7 @@ on 2026-12-15). Changing what `callpath` offers means changing these tables in t
 | A named contributor, and how a fact about the caller was established (rule 2) | `callpath::session::Named`, `callpath::session::Established` |
 | A connection's counts of reads and writes, where a connection lasts (section 7) | `callpath::session::Counts`, `callpath::session::Counts::count`, `callpath::session::Counts::read` |
 | A connection's memory of the increment, kept for each design it writes to (section 2), and a call's facts handed that memory: `host` makes one for a connection, hands it with every call and does not look inside it | `callpath::session::Increments`, `callpath::session::CallFacts::with_increments` |
+| A call's stop signal, said with every call (section 2 and rule 7): `host` makes one for each call and raises it; `callpath` puts it around the view or the batch (added 2026-12-20) | `callpath::session::Stop`, `callpath::session::Stop::raise` |
 
 ## 10. How each function is called
 
@@ -262,4 +295,5 @@ callpath::session::CallFacts::with_increments(self, increments: Increments) -> S
 callpath::session::CallFacts::with_seat(self, seat: Option<&str>) -> Self
 callpath::session::Counts::count(&self, wrote: bool)
 callpath::session::Counts::read(&self) -> (u64, u64)
+callpath::session::Stop::raise(&self)
 ```

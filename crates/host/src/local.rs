@@ -433,6 +433,15 @@ impl rmcp::ServerHandler for Local {
             .map_or_else(|| context.meta.0.0.clone(), |m| m.0.0.clone());
         let facts = crate::session::facts_on_own_machine(Some(&meta))
             .with_increments(self.increments.clone());
+        // The call's stop signal is raised when rmcp cancels the call: when the client sends a cancellation for it,
+        // or when its connection closes, which rmcp does after letting the calls still running answer for up to 5
+        // seconds (interface 9, section 2 and rule 7; detailed design 13, "The stop signal, and a call's time").
+        let stop = facts.stop.clone();
+        let cancelled = context.ct.clone();
+        let watching = tokio::spawn(async move {
+            cancelled.cancelled().await;
+            stop.raise();
+        });
         let connection = self.connection();
         let this = self.clone();
         let name = request.name.to_string();
@@ -447,8 +456,11 @@ impl rmcp::ServerHandler for Local {
             };
             call(&this.program, &this.own, &name, args, &asking)
         })
-        .await
-        .map_err(|e| {
+        .await;
+        // rmcp cancels the call's token once its answer is sent too: the call is over by then, and the watch ends
+        // here.
+        watching.abort();
+        let answer = answer.map_err(|e| {
             ErrorData::internal_error(format!("the call stopped before it answered: {e}"), None)
         })?;
         answer.map(CallToolResponse::from)

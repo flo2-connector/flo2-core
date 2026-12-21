@@ -633,7 +633,9 @@ fn run_the_handler(
     match tool.handler {
         Handler::Reads(handler) => {
             trace.ran(5);
-            let view = design.design().view();
+            // The call's stop signal around its view: once raised, the next pull on any of its streams ends as
+            // "stopped" (interface 9, rule 7).
+            let view = design.design().view().with_stop(facts.stop.signal());
             trace.ran(6);
             Ok((
                 measured(design, trace, || handler(given, &view)),
@@ -647,9 +649,18 @@ fn run_the_handler(
                 Err(e @ graph::GraphError::Busy { .. }) => return Err(busy(&e)),
                 Err(e) => return Err(Err(ErrorData::internal_error(e.to_string(), None))),
             };
+            // And around its batch, and the view the batch writes over (interface 9, rule 7).
+            batch.set_stop(facts.stop.signal());
             trace.ran(6);
             let answer = measured(design, trace, || handler(given, &mut batch));
             trace.ran(7);
+            // A call stopped before its commit writes nothing: the client has cancelled it or gone, and is not
+            // there to be told what a commit made (interface 9, section 8).
+            if facts.stop.is_raised() {
+                trace.discards += 1;
+                batch.discard();
+                return Err(stopped_before_it_wrote(name));
+            }
             let wrote = if answer.commits() && !check_only {
                 // The writer's credit, then the commit. A failed credit fails the batch, and nothing is written
                 // (decided on 2026-12-05; interface 13).
@@ -672,18 +683,38 @@ fn run_the_handler(
             Ok((answer, wrote))
         }
         // An import opens its own batch, in `exchange`, and commits or lets it go there. It credits nobody
-        // (detailed design 8, choice X1).
+        // (detailed design 8, choice X1). The call's stop signal goes with it, and `exchange` puts it around that
+        // batch and the view it writes over: stopped before its commit, an import or a check writes nothing and
+        // ends as "stopped" (interface 9, rule 7).
         Handler::Imports(handler) => {
             trace.ran(6);
             match measured(design, trace, || {
-                handler(given, design.design(), writer_facts(facts))
+                handler(
+                    given,
+                    design.design(),
+                    writer_facts(facts),
+                    facts.stop.signal(),
+                )
             }) {
                 Ok(answer) => Ok((answer, Wrote::NotRead)),
+                Err(graph::GraphError::Stopped) => Err(stopped_before_it_wrote(name)),
                 Err(e @ graph::GraphError::Busy { .. }) => Err(busy(&e)),
                 Err(e) => Err(Err(ErrorData::internal_error(e.to_string(), None))),
             }
         }
     }
+}
+
+/// The refusal of a call stopped before it wrote: the client has cancelled it or gone, and its batch was let go
+/// (interface 9, rule 7).
+fn stopped_before_it_wrote(name: &str) -> Answered {
+    Err(ErrorData::internal_error(
+        format!(
+            "`{name}` was stopped before it wrote: the call was cancelled, or its connection closed. Nothing was \
+             written."
+        ),
+        None,
+    ))
 }
 
 /// What the store has read so far: the values it copied out and the keys it passed over.
