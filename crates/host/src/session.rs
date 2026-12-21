@@ -1,7 +1,9 @@
 //! A session filled in from the connection and from each call's metadata (detailed design 13, file `session.rs`;
-//! interface 9). Build 1 of 8 fills in a session on a person's own machine, and build 6 the same session through the
-//! holder, with the working folder of the program the session started (`holder.rs`); hosted, the gateway names the
-//! caller, which comes with build 7. Its first step says the hosted rule on the operator's banner (`CallerRule`).
+//! interface 9). Build 1 of 8 fills in a session on a person's own machine, and build 6 the same session through
+//! the holder, with the working folder of the program the session started (`holder.rs`); hosted, the gateway names
+//! the caller, which comes with build 7. Its first step says the hosted rule on the operator's banner
+//! (`CallerRule`); its second fills in a hosted connection (`hosted`), with the caller's word taken as on a
+//! person's own machine until the gateway's metadata is read, with its fourth.
 
 use callpath::session::{
     Allows, CallFacts, Connection, Established, Increments, Named, Stop, WayOfRunning,
@@ -75,6 +77,28 @@ pub fn own_machine(read_only: bool, through_shell: bool) -> Connection {
         through_shell,
         working_folder: None,
         serves_many: false,
+        machine: machine().to_string(),
+    }
+}
+
+/// A connection to a hosted program (interface 9, section 2): no tool opens a file by a path or reaches another
+/// server, as reflow2 serves its hosted designs (`registry_http.rs`, `without_tree` and `without_reaching_out`);
+/// every design is served for reading only under `--read-only`; and the process serves other sessions too.
+pub fn hosted(read_only: bool) -> Connection {
+    Connection {
+        way: WayOfRunning::Hosted,
+        allows: Allows {
+            open_files: false,
+            reach_out: false,
+            read_only,
+        },
+        protocol_version: None,
+        client: None,
+        program_version: callpath::VERSION,
+        program_stale: program_replaced(),
+        through_shell: false,
+        working_folder: None,
+        serves_many: true,
         machine: machine().to_string(),
     }
 }

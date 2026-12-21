@@ -24,6 +24,9 @@ rmcp = { version = "3.12.1", default-features = false, features = ["server", "tr
 hyper = { version = "1", features = ["server", "http1"] }
 hyper-util = { version = "0.1", features = ["server", "tokio", "service"] }
 http = "1"
+# The door answers what it refuses itself, before a design is reached, with a body of the same type as rmcp's.
+http-body-util = "0.1"
+bytes = "1"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std", "io-util", "net", "signal", "sync", "time"] }
 
 [features]
