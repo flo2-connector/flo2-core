@@ -10,14 +10,9 @@ whose detailed designs were agreed ([1](01-store.md) to [12](12-callpath.md)). P
 crate, is written here too (section 3, the last part).
 
 **Built:** `host` holds code, since build 1 of 8. More of this document comes in builds 7 and 8 of 8: running
-<<<<<<< HEAD
 hosted, behind the gateway (build 7, whose first two steps, the hosted flags and the listener, and the folder of
 designs, each opened once and held while its replies are sent, are built); the numbers set from the 100-at-once run
 (build 8).
-=======
-hosted, behind the gateway (build 7, whose first step, the hosted flags and the listener, is built); the numbers
-set from the 100-at-once run (build 8).
->>>>>>> origin/main
 
 It is built on those documents; on the `host` and plugin packaging entries of the [module list](../modules.md); and
 on reflow2 0.105.0's source, read for this document:
@@ -850,7 +845,6 @@ Not carried, each a way of running or a flag that the three ways do not need:
     written; a bad value, a folder with no address and an address with no folder are refused before anything
     listens; and a setting from the environment is left alone by the shell, where the same flag on the command
     line is refused.
-<<<<<<< HEAD
 - **The folder of designs** (built on 2026-12-21, build 7, step 2), with designs made in a folder of the test's own
   as flo2.io makes them, over the program itself (`crates/host/tests/over_http.rs`, which needs the `rocksdb`
   feature for these):
@@ -874,8 +868,6 @@ Not carried, each a way of running or a flag that the three ways do not need:
     design moved) and of `designs.rs` (one open for requests that come at once, the limit and the busy answer, a
     hold's clones, a failed open remembered, the sweep, a record naming another id), and the path split in
     `door.rs`.
-=======
->>>>>>> origin/main
 - **100 callers at once,** across designs, within the limits; the run sets R5's numbers.
 
 ## 9. Changes this asks of interface documents
