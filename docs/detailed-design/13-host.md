@@ -10,8 +10,9 @@ whose detailed designs were agreed ([1](01-store.md) to [12](12-callpath.md)). P
 crate, is written here too (section 3, the last part).
 
 **Built:** `host` holds code, since build 1 of 8. More of this document comes in builds 7 and 8 of 8: running
-hosted, behind the gateway (build 7, whose first step, the hosted flags and the listener, is built); the numbers
-set from the 100-at-once run (build 8).
+hosted, behind the gateway (build 7, whose first two steps, the hosted flags and the listener, and the folder of
+designs, each opened once and held while its replies are sent, are built); the numbers set from the 100-at-once run
+(build 8).
 
 It is built on those documents; on the `host` and plugin packaging entries of the [module list](../modules.md); and
 on reflow2 0.105.0's source, read for this document:
@@ -309,6 +310,79 @@ design whose call is still running counts as unused, and can be closed to make r
 Its store is freed only when the call lets go of it, so a new open of it waits up to 30 seconds or answers 503,
 "closed and a request is still finishing". Whether the running call's reply is still delivered was not
 established.
+
+**As built** (build 7 of 8, step 2, on 2026-12-21; `crates/host/src/folder.rs`, `designs.rs`, `door.rs`,
+`session.rs`). Drawn from reflow2 0.105.0's `registry.rs`, `registry_http.rs` and the `--registry-root` way of
+`main.rs`, and from `reflow2-core`'s `discover.rs`, with their words, `flo2-core` where reflow2 names itself:
+
+- **Finding a design** (`folder.rs`, R1). A request at `/g/<id>/`, `/g/<id>` or a path below it names the design
+  `<id>`, split as reflow2 splits it. The folder's direct children are read for `<folder>/<name>/.reflow2/graph`
+  and the identity file beside it, and a design is known by the id the file names; no store is opened to find one.
+  The folder is read again only when a request names an id not known, or one whose identity file no longer names
+  it, as when flo2.io moves a design to its trash. An id that is a path (it holds `/` or `\`, or is `.` or `..`)
+  is refused before anything is read, and an id the folder does not hold, a real design's id outside the folder
+  included, is refused the same way whatever was sent: 404, in reflow2's words, with nothing about what is there.
+  An identity file whose store is gone is refused by name, as reflow2 refuses it.
+- **What is found and not served is never dropped.** A store with no identity file, one whose file cannot be read,
+  and a file whose store is gone are each named at start, with what was read there and what would fix it, and an
+  unknown id's refusal says how many there are. At start the operator is told, in reflow2's order and words, what
+  is under the folder, then how designs are held (`Designs open ON DEMAND …`), then the caller rule, then the
+  listener's lines.
+- **Each design opened once** (`designs.rs`). The table is held only for its bookkeeping. Each design has a lock of
+  its own for its open, so requests for one design that come at once wait on one open, and requests for other
+  designs wait on none of it; the open runs on the blocking pool. The open, and a close made to give it room, each
+  run as a task of their own, so a request given up while it waits leaves neither half done. A request naming no
+  design takes no place, so it pushes no real one out. On open, the store's own record must name the id its identity
+  file named: otherwise the design is not served, the refusal names both ids, the log names the folder, and the
+  store is let go at once. A store that is not there is refused as an identity file whose store is gone.
+- **A failed open is remembered for 30 seconds**, and each request for the design in that time gets the same
+  refusal, 503 with `Retry-After: 30`, with no second open; the next request after that tries again. The log says
+  each open, and each failed one with why and its folder.
+- **The hold** (R4). A request is handed a hold, which the door puts in the request's extensions before it hands the
+  request to rmcp. rmcp hands the HTTP request's parts to each message, extensions included, so a call reads its
+  design from there. The door lets its own clone go when rmcp has answered; a call takes a clone onto the blocking
+  pool and lets it go when `callpath` has handed back its reply. The design is held until the last clone is
+  dropped, and a hold lets its design go before it is counted as gone.
+- **At the limit** (`--registry-max-open`), the least recently used design with no hold is closed to make room. When
+  every open design is held, the answer is 503 with `Retry-After: 5`, in reflow2's words: `this server holds its
+  limit of N open design(s) and every one is serving a request right now …`.
+- **Unused designs** are closed by a sweep that runs every quarter of `--registry-idle`, between 1 second and 1
+  minute, as reflow2's does: every minute at the 15 minutes to start. Each request also sweeps before it looks for
+  room, as in reflow2. A failed open older than 30 seconds is swept too.
+- **Closing** closes the store on the blocking pool (interface 1), and the log says so in reflow2's line,
+  `closed design <id> (<why>); 0 session(s) ended.`: no session is ended (R3). An open of a design being closed
+  waits for its close to end, up to reflow2's 30 seconds, and then answers 503 in reflow2's words, so a store is
+  never opened twice in the program.
+- **A hosted session** (`session.rs`, interface 9). Each session rmcp opens, and each request in the protocol
+  version where each call stands alone, is served by a handler of its own, with the connection's facts: running
+  hosted, where no tool opens a file by a path or reaches another server, as reflow2 serves its hosted designs
+  (`without_tree`, `without_reaching_out`); for reading only under `--read-only`; serving other sessions too. Its
+  counts and its memory of the increment are its own. Until the gateway's metadata is read (step 4), the caller's
+  word is taken as on a person's own machine.
+- **An import that gives an empty design a new id** rewrites the identity file beside it, as on a person's own
+  machine (section 3, "Making a new design"), so the next open finds the design under its new id.
+- **A test's seam**, in debug builds only, as reflow2's `REFLOW2_TEST_OPEN_DELAY`: `FLO2_CORE_TEST_CALL_DELAY`,
+  as `<tool>=<milliseconds>`, keeps a call of that tool running, and its design held, for that long, and says so
+  in the log. A release build has no such seam.
+- **Where step 2 stops.** The probes answer 501, saying they come with step 3. rmcp's own checks of the host name
+  (403) and the size (413) still stand in for the door's layers, and run after the design is held, so until step 3
+  a request they refuse opens its design first. A session id issued at one design's address is still answered at
+  another, as section 3 settles for step 3. The calls at once and a call's time are read and not yet applied
+  (steps 3 and 4). The first stop signal ends the program: a store open then is let go as the process ends, with
+  everything committed on disk (interface 1), and the close within the grace comes with step 8.
+
+**Different from reflow2 0.105.0 in the folder of designs**, from step 2. None changes a tool's answer.
+
+| In reflow2 | Here | Why |
+|---|---|---|
+| A refusal starts `reflow2 could not attach to design` or `reflow2 could not serve design` | `flo2-core could not …`, the rest in reflow2's words | the program's own name, as on the operator's lines (step 1) |
+| A path not under `/g/` is answered with the list of every design in the folder | how a design is addressed, with no list | decided on 2026-12-02 (interface 12, section 9) |
+| An unknown id's refusal says the stores not served are listed "on a GET of / and in its startup log" | "in its startup log" | the same decision: no request is given a list |
+| The folder is read again for every design opened | only for an id not known, or one whose identity file no longer names it | section 3, "Finding a design" |
+| A design counts as in use until its answer's first bytes leave | until each call's reply has been handed back | R4 |
+| Closing a design ends every session on it | it ends none; the session's next call opens the design again | R3 |
+| A design closed is let go, and its reopen waits on the store's last holder | the close closes the store, and a reopen waits for the close | the store is closed within the program, not when the last request lets go |
+| The probes answer | 501 until step 3 | step 3 builds the door's layers and the probes |
 
 ### The stop signal, and a call's time
 
@@ -702,9 +776,9 @@ Not carried, each a way of running or a flag that the three ways do not need:
 - **The upgrade check:** an opening sent to `/g/<id>/` is answered 200, with the line that names the trusted
   gateway.
 - **A held design is not closed:** with a limit of one design and a slow call on it, a request for another design
-  is answered 503, and the slow call's reply arrives.
+  is answered 503, and the slow call's reply arrives. Built on 2026-12-21, with the folder of designs (below).
 - **Closing a design ends no session:** after an idle close, the next call on the same session is answered and
-  reopens the design.
+  reopens the design. Built on 2026-12-21, with the folder of designs (below).
 - **An over-size request is answered 413**, and no design is opened (count of opens).
 - **At the limit of calls,** a request is answered 503 after 5 seconds, and is answered when sent again.
 - **The stop:**
@@ -771,6 +845,29 @@ Not carried, each a way of running or a flag that the three ways do not need:
     written; a bad value, a folder with no address and an address with no folder are refused before anything
     listens; and a setting from the environment is left alone by the shell, where the same flag on the command
     line is refused.
+- **The folder of designs** (built on 2026-12-21, build 7, step 2), with designs made in a folder of the test's own
+  as flo2.io makes them, over the program itself (`crates/host/tests/over_http.rs`, which needs the `rocksdb`
+  feature for these):
+  - two designs in one folder are each served at their own address, a write on one is not seen on the other, and
+    the reply to `get_node` over HTTP is the one the shell's `--call` gives on the same design
+    (`two_designs_in_one_folder_are_each_served_at_their_own_address_and_a_write_on_one_is_not_seen_on_the_other`);
+  - an unknown id, a real design's id from outside the folder, a folder's name and a path that climbs out of the
+    folder are no such design, and open nothing
+    (`an_unknown_id_a_real_design_outside_the_folder_and_a_climbing_path_are_no_such_design`; with no store, in
+    either feature set, `a_request_for_no_design_is_not_found_and_nothing_is_written`);
+  - at a limit of one, a second design closes the first when it is not held, and the first session's next call
+    opens its design again (`at_the_limit_of_one_a_second_design_closes_the_first_when_it_is_not_held`);
+  - **a held design is not closed**: with a limit of one design and a slow call on it, a request for another design
+    is answered 503 with a wait of 5 seconds, the slow call's reply arrives, and the request sent again is answered
+    (`when_every_open_design_is_held_the_answer_is_503_with_a_wait_and_the_request_succeeds_when_sent_again`);
+  - a failed open is answered 503 with a wait of 30 seconds, and not tried again within them
+    (`a_failed_open_is_remembered_and_not_tried_again_within_30_seconds`);
+  - **closing a design ends no session**: after the idle sweep closes it, the next call on the same session is
+    answered and opens the design again (`the_idle_sweep_closes_a_design_and_closing_it_ends_no_session`);
+  - the unit tests of `folder.rs` (finding by the identity file, a path refused, what is found and not served, a
+    design moved) and of `designs.rs` (one open for requests that come at once, the limit and the busy answer, a
+    hold's clones, a failed open remembered, the sweep, a record naming another id), and the path split in
+    `door.rs`.
 - **100 callers at once,** across designs, within the limits; the run sets R5's numbers.
 
 ## 9. Changes this asks of interface documents

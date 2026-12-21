@@ -1,0 +1,774 @@
+//! Hosted, the designs open at once (detailed design 13, file `designs.rs`, choices R4 and R5).
+//!
+//! Drawn from reflow2 0.105.0's `registry_http.rs` (`GraphRouter`: its table of slots, `service_for`, `take_idle`,
+//! the idle sweep, and the refusals with their words), with three changes the design makes:
+//!
+//! - **A design is held until each reply it is giving has been handed back** (R4). A request is handed a [`Hold`];
+//!   the door carries it in the request, a call carries it until `callpath` has handed back its reply, and a design
+//!   with a hold is never closed. In reflow2 a design counts as in use only until its answer's first bytes leave,
+//!   which with replies as event streams is as soon as the call is queued.
+//! - **Closing a design ends no session** (R3): a session belongs to the connection, and its next call reopens the
+//!   design. reflow2 ends every session on a design it closes.
+//! - **Closing closes the store**, on the blocking pool, and an open of the same design waits for that close to
+//!   end, up to reflow2's 30 seconds, so the store is never opened twice in this process. reflow2 drops its hold
+//!   and waits on the store's last holder instead.
+//!
+//! Kept from reflow2: each design is opened at most once, however many requests ask for it at the same moment; an
+//! open runs on the blocking pool; a failed open is remembered for 30 seconds, then tried again; at the limit of
+//! designs open at once the least recently used one with no hold is closed to make room, and when every one is held
+//! the answer is 503 with a wait of 5 seconds; a design unused past the idle time is closed by a sweep, and by any
+//! request that needs room; a request naming no design never takes a place, so it can push no real one out.
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::{Arc, PoisonError};
+use std::time::{Duration, Instant};
+
+use callpath::OpenDesign;
+use store::{Found, OpenMode, Place, Store, StoreError};
+use tokio::sync::{Mutex, watch};
+
+use crate::folder::{Folder, NotFound};
+use crate::making;
+
+/// How long a failed open is remembered before the next request tries again (reflow2's `FAILED_OPEN_RETRY`), and
+/// the wait a 503 after one asks for.
+pub const FAILED_OPEN_RETRY: Duration = Duration::from_secs(30);
+
+/// How long an open waits for a close of the same design to end before it answers "busy" (reflow2's
+/// `RELEASE_WAIT`).
+const RELEASE_WAIT: Duration = Duration::from_secs(30);
+
+/// What any other 503 asks a client to wait, in seconds (reflow2's `RETRY_AFTER_SECS`).
+pub const RETRY_AFTER_SECS: u64 = 5;
+
+/// Why a request was not handed a design. Each has one status, because the status is what a client acts on and the
+/// words are what a person reads (reflow2's `Refusal`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Refusal {
+    /// No design by that id under the folder, or the id is not an id: 404.
+    NotADesign(String),
+    /// Every open design is held at the limit, or a close of this design has not ended: 503, wait 5 seconds.
+    Busy(String),
+    /// The store would not open: 503, wait 30 seconds; remembered for as long.
+    CouldNotOpen(String),
+}
+
+impl Refusal {
+    /// The HTTP status.
+    pub fn status(&self) -> u16 {
+        match self {
+            Refusal::NotADesign(_) => 404,
+            Refusal::Busy(_) | Refusal::CouldNotOpen(_) => 503,
+        }
+    }
+
+    /// The seconds a 503 asks the client to wait (`Retry-After`), none for a 404.
+    pub fn retry_after(&self) -> Option<u64> {
+        match self {
+            Refusal::NotADesign(_) => None,
+            Refusal::Busy(_) => Some(RETRY_AFTER_SECS),
+            Refusal::CouldNotOpen(_) => Some(FAILED_OPEN_RETRY.as_secs()),
+        }
+    }
+
+    /// The answer's text for a request to the design `id`, in reflow2's words (`registry_http.rs`, `refused`).
+    pub fn text(&self, id: &str) -> String {
+        match self {
+            Refusal::NotADesign(why) => {
+                format!("flo2-core could not attach to design '{id}': {why}\n")
+            }
+            Refusal::Busy(why) | Refusal::CouldNotOpen(why) => {
+                format!("flo2-core could not serve design '{id}' right now: {why}\n")
+            }
+        }
+    }
+}
+
+/// How the designs are held, from the command line.
+#[derive(Debug, Clone, Copy)]
+pub struct Settings {
+    /// Every design served for reading only (`--read-only`).
+    pub read_only: bool,
+    /// The designs open at once (`--registry-max-open`).
+    pub max_open: usize,
+    /// How long an unused design stays open (`--registry-idle`); `None` never closes one for it.
+    pub idle: Option<Duration>,
+}
+
+/// One design, open.
+#[derive(Debug)]
+struct Opened {
+    id: String,
+    store: PathBuf,
+    design: OpenDesign,
+}
+
+/// What a design's place in the table holds.
+#[derive(Debug)]
+enum State {
+    /// Not opened yet.
+    NotYet,
+    /// Open.
+    Open(Arc<Opened>),
+    /// The open failed, with the refusal it gave: remembered until the slot is swept, 30 seconds after.
+    Failed(Refusal),
+}
+
+/// How a design is being used: what is measured to say it is idle, least recently used, or held.
+#[derive(Debug, Default)]
+struct Usage {
+    /// Holds alive on it. A design with any is never closed.
+    holds: AtomicUsize,
+    /// When a hold was last taken or let go, in milliseconds since the table was made.
+    last_used_ms: AtomicU64,
+    /// When the open failed, in milliseconds since the table was made; 0 when it has not.
+    failed_ms: AtomicU64,
+}
+
+/// A design's place in the table.
+#[derive(Debug)]
+struct Slot {
+    /// The store, as the folder found it.
+    store: PathBuf,
+    /// One lock for the design's open, so requests for it that come at once wait on one open, and requests for
+    /// other designs wait on none of it.
+    state: Mutex<State>,
+    usage: Arc<Usage>,
+}
+
+/// A design held for one request, or for one call until its reply has been handed back (choice R4). Clones share
+/// the one hold, which is let go when the last of them is dropped. The door carries it in the request, where rmcp
+/// hands it to the call with the request's other parts.
+#[derive(Debug, Clone)]
+pub struct Hold(Arc<Held>);
+
+#[derive(Debug)]
+struct Held {
+    /// `None` only once dropped, or while the design is being opened.
+    opened: Option<Arc<Opened>>,
+    usage: Arc<Usage>,
+    epoch: Instant,
+}
+
+impl Drop for Held {
+    fn drop(&mut self) {
+        // The design first, so a hold counted as gone holds nothing a close needs.
+        self.opened = None;
+        self.usage
+            .last_used_ms
+            .store(ms_since(self.epoch), Ordering::SeqCst);
+        self.usage.holds.fetch_sub(1, Ordering::SeqCst);
+    }
+}
+
+impl Hold {
+    fn opened(&self) -> &Opened {
+        match &self.0.opened {
+            Some(opened) => opened,
+            // A hold is handed out only once its design is open, and loses it only when dropped.
+            None => unreachable!("a hold handed out holds an open design"),
+        }
+    }
+
+    /// The design held.
+    pub fn design(&self) -> &OpenDesign {
+        &self.opened().design
+    }
+
+    /// The design's id, as its address named it.
+    pub fn id(&self) -> &str {
+        &self.opened().id
+    }
+
+    /// Where the design's store is.
+    pub fn store(&self) -> &Path {
+        &self.opened().store
+    }
+}
+
+fn ms_since(epoch: Instant) -> u64 {
+    u64::try_from(epoch.elapsed().as_millis()).unwrap_or(u64::MAX)
+}
+
+fn millis(d: Duration) -> u64 {
+    u64::try_from(d.as_millis()).unwrap_or(u64::MAX)
+}
+
+/// A design taken out of the table to be closed, and the gate an open of the same design waits on until it is.
+#[derive(Debug)]
+struct Leaving {
+    id: String,
+    slot: Arc<Slot>,
+    closed: watch::Sender<()>,
+}
+
+#[derive(Debug)]
+struct Inner {
+    folder: Folder,
+    settings: Settings,
+    epoch: Instant,
+    /// Each design open, being opened or whose open failed, by its id. Held only for bookkeeping, never across an
+    /// open or a close.
+    table: Mutex<HashMap<String, Arc<Slot>>>,
+    /// The designs being closed, by id: an open of one waits until its close has ended.
+    closing: std::sync::Mutex<HashMap<String, watch::Receiver<()>>>,
+    /// How many opens were tried, for the tests.
+    #[cfg(all(test, feature = "rocksdb"))]
+    opens: AtomicUsize,
+}
+
+/// The designs of one folder, each opened when a request names it and closed when unused or when room is needed.
+#[derive(Debug, Clone)]
+pub struct Designs {
+    inner: Arc<Inner>,
+}
+
+impl Designs {
+    /// The designs under `root`. Inside a runtime, the idle sweep starts too, every quarter of the idle time,
+    /// between 1 second and 1 minute, as reflow2's; it holds the table only weakly, and ends with it.
+    pub fn new(root: PathBuf, settings: Settings) -> Self {
+        let designs = Self {
+            inner: Arc::new(Inner {
+                folder: Folder::new(root),
+                settings,
+                epoch: Instant::now(),
+                table: Mutex::new(HashMap::new()),
+                closing: std::sync::Mutex::new(HashMap::new()),
+                #[cfg(all(test, feature = "rocksdb"))]
+                opens: AtomicUsize::new(0),
+            }),
+        };
+        designs.start_the_sweep();
+        designs
+    }
+
+    fn start_the_sweep(&self) {
+        let Some(idle) = self.inner.settings.idle else {
+            return;
+        };
+        let Ok(runtime) = tokio::runtime::Handle::try_current() else {
+            return;
+        };
+        let weak = Arc::downgrade(&self.inner);
+        let period = (idle / 4).clamp(Duration::from_secs(1), Duration::from_secs(60));
+        runtime.spawn(async move {
+            let mut tick = tokio::time::interval(period);
+            tick.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+            loop {
+                tick.tick().await;
+                let Some(inner) = weak.upgrade() else { break };
+                Designs { inner }.sweep().await;
+            }
+        });
+    }
+
+    fn now_ms(&self) -> u64 {
+        ms_since(self.inner.epoch)
+    }
+
+    /// Close every design unused past the idle time, and forget every failed open older than 30 seconds. The ids
+    /// closed.
+    pub async fn sweep(&self) -> Vec<String> {
+        let now = self.now_ms();
+        let leaving = {
+            let mut table = self.inner.table.lock().await;
+            self.take_idle(&mut table, now)
+        };
+        self.close(leaving, "idle").await
+    }
+
+    /// Take out of the table, for closing, every design with no hold that has been unused past the idle time, or
+    /// whose failed open is old enough to be tried again (reflow2's `take_idle`).
+    fn take_idle(&self, table: &mut HashMap<String, Arc<Slot>>, now: u64) -> Vec<Leaving> {
+        let idle = self.inner.settings.idle.map(millis);
+        let retry = millis(FAILED_OPEN_RETRY);
+        let due: Vec<String> = table
+            .iter()
+            .filter(|(_, s)| s.usage.holds.load(Ordering::SeqCst) == 0)
+            .filter(|(_, s)| {
+                let failed = s.usage.failed_ms.load(Ordering::SeqCst);
+                if failed > 0 {
+                    return now.saturating_sub(failed) >= retry;
+                }
+                idle.is_some_and(|limit| {
+                    now.saturating_sub(s.usage.last_used_ms.load(Ordering::SeqCst)) >= limit
+                })
+            })
+            .map(|(id, _)| id.clone())
+            .collect();
+        due.into_iter()
+            .filter_map(|id| self.take_out(table, &id))
+            .collect()
+    }
+
+    /// Take `id` out of the table, with its gate set up before the table is let go, so an open of it that comes
+    /// after waits for its close.
+    fn take_out(&self, table: &mut HashMap<String, Arc<Slot>>, id: &str) -> Option<Leaving> {
+        let slot = table.remove(id)?;
+        let (closed, waiting) = watch::channel(());
+        self.inner
+            .closing
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .insert(id.to_string(), waiting);
+        Some(Leaving {
+            id: id.to_string(),
+            slot,
+            closed,
+        })
+    }
+
+    /// Close each design taken out, on the blocking pool: the store returns when everything committed is on disk
+    /// (interface 1). No session is ended (choice R3). The ids closed.
+    async fn close(&self, leaving: Vec<Leaving>, why: &str) -> Vec<String> {
+        let mut closed = Vec::new();
+        for Leaving {
+            id,
+            slot,
+            closed: gate,
+        } in leaving
+        {
+            let what = tokio::task::spawn_blocking(move || {
+                let state = std::mem::replace(&mut *slot.state.blocking_lock(), State::NotYet);
+                let State::Open(opened) = state else {
+                    return Ok(false);
+                };
+                // No hold is left on a design taken out (`take_idle`, `hold`), and a hold lets its design go before
+                // it is counted as gone.
+                let opened =
+                    Arc::try_unwrap(opened).map_err(|_| "a request still holds it".to_string())?;
+                let store = opened.design.take_apart()?;
+                store.close().map_err(|e| e.to_string())?;
+                Ok::<bool, String>(true)
+            })
+            .await
+            .unwrap_or_else(|e| Err(format!("the close stopped before it ended: {e}")));
+            match what {
+                Ok(true) => {
+                    // reflow2's line, which flo2.io's logs are read by. Closing a design ends no session here.
+                    eprintln!("flo2-core: closed design {id} ({why}); 0 session(s) ended.");
+                    closed.push(id.clone());
+                }
+                Ok(false) => {}
+                Err(e) => eprintln!("flo2-core: design {id} could not be closed ({why}): {e}"),
+            }
+            self.inner
+                .closing
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .remove(&id);
+            drop(gate);
+        }
+        closed
+    }
+
+    /// How many designs have a place in the table now: open, or whose open failed.
+    #[cfg(all(test, feature = "rocksdb"))]
+    pub async fn open_count(&self) -> usize {
+        self.inner.table.lock().await.len()
+    }
+
+    /// The place of `id` in the table, made when it has none, and a hold counted on it, not yet holding the design.
+    /// A design that needs room takes it from the least recently used with no hold, which is added to `leaving`.
+    fn place(
+        &self,
+        table: &mut HashMap<String, Arc<Slot>>,
+        id: &str,
+        now: u64,
+        leaving: &mut Vec<Leaving>,
+    ) -> Result<(Arc<Slot>, Held), Refusal> {
+        let slot = match table.get(id) {
+            Some(slot) => Arc::clone(slot),
+            None => {
+                // Found before a place is taken, so a request naming no design never pushes a real one out.
+                let store = self
+                    .inner
+                    .folder
+                    .find(id)
+                    .map_err(|e| Refusal::NotADesign(e.words()))?;
+                if table.len() >= self.inner.settings.max_open {
+                    let Some(oldest) = least_recently_used(table) else {
+                        return Err(Refusal::Busy(format!(
+                            "this server holds its limit of {} open design(s) and every one is serving a request \
+                             right now — '{id}' was not opened. Try again in a few seconds; if this keeps happening, \
+                             raise --registry-max-open or run a second server.",
+                            self.inner.settings.max_open
+                        )));
+                    };
+                    leaving.extend(self.take_out(table, &oldest));
+                }
+                let slot = Arc::new(Slot {
+                    store,
+                    state: Mutex::new(State::NotYet),
+                    usage: Arc::new(Usage::default()),
+                });
+                table.insert(id.to_string(), Arc::clone(&slot));
+                slot
+            }
+        };
+        // Counted under the table's lock, so a design is never taken out with a hold coming, and let go by the
+        // guard however the request ends.
+        slot.usage.holds.fetch_add(1, Ordering::SeqCst);
+        slot.usage.last_used_ms.store(now, Ordering::SeqCst);
+        let held = Held {
+            opened: None,
+            usage: Arc::clone(&slot.usage),
+            epoch: self.inner.epoch,
+        };
+        Ok((slot, held))
+    }
+
+    /// The design `id` names, opened if it is not, held for the one who asked until the hold is dropped.
+    pub async fn hold(&self, id: &str) -> Result<Hold, Refusal> {
+        let now = self.now_ms();
+        let (placed, leaving) = {
+            let mut table = self.inner.table.lock().await;
+            let mut leaving = self.take_idle(&mut table, now);
+            let placed = self.place(&mut table, id, now, &mut leaving);
+            (placed, leaving)
+        };
+        // What was taken out is closed whatever this request is answered, and the close and the open run as tasks
+        // of their own: a request given up while it waits leaves neither half done.
+        if !leaving.is_empty() {
+            let this = self.clone();
+            let why = format!("to make room for {id}");
+            let _ = tokio::spawn(async move { this.close(leaving, &why).await }).await;
+        }
+        let (slot, mut held) = placed?;
+        let opened = {
+            let (this, slot, asked) = (self.clone(), Arc::clone(&slot), id.to_string());
+            tokio::spawn(async move { this.opened(&asked, &slot).await })
+                .await
+                .unwrap_or_else(|e| {
+                    Err(Refusal::CouldNotOpen(format!("the open task failed: {e}")))
+                })
+        };
+        // A passing refusal leaves the place not opened, with no hold: the next request opens afresh, and a design
+        // that needs room may take it first.
+        let opened = opened?;
+        held.opened = Some(opened);
+        Ok(Hold(Arc::new(held)))
+    }
+
+    /// The design in `slot`, opened now when it is not open, under the slot's own lock.
+    async fn opened(&self, id: &str, slot: &Slot) -> Result<Arc<Opened>, Refusal> {
+        let mut state = slot.state.lock().await;
+        if matches!(*state, State::NotYet) {
+            match self.open(id, &slot.store).await {
+                Ok(opened) => *state = State::Open(Arc::new(opened)),
+                // Passing: not remembered.
+                Err(busy @ Refusal::Busy(_)) => return Err(busy),
+                Err(refusal) => {
+                    // Remembered from now, and swept 30 seconds after.
+                    let _ = slot.usage.failed_ms.compare_exchange(
+                        0,
+                        self.now_ms().max(1),
+                        Ordering::SeqCst,
+                        Ordering::SeqCst,
+                    );
+                    *state = State::Failed(refusal);
+                }
+            }
+        }
+        match &*state {
+            State::Open(opened) => Ok(Arc::clone(opened)),
+            State::Failed(refusal) => Err(refusal.clone()),
+            State::NotYet => Err(Refusal::Busy(format!(
+                "design '{id}' was closed and a request is still finishing on it; it will reopen once that request \
+                 ends. Try again in a few seconds."
+            ))),
+        }
+    }
+
+    /// Open the design `id` at `store`, once any close of it has ended.
+    async fn open(&self, id: &str, store: &Path) -> Result<Opened, Refusal> {
+        let waiting = self
+            .inner
+            .closing
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .get(id)
+            .cloned();
+        if let Some(mut waiting) = waiting {
+            // The close drops its side of the gate when it has ended, which ends this wait.
+            let ended = tokio::time::timeout(RELEASE_WAIT, waiting.changed()).await;
+            if ended.is_err() {
+                return Err(Refusal::Busy(format!(
+                    "design '{id}' was closed and a request is still finishing on it; it will reopen once that \
+                     request ends. Try again in a few seconds."
+                )));
+            }
+        }
+        #[cfg(all(test, feature = "rocksdb"))]
+        self.inner.opens.fetch_add(1, Ordering::SeqCst);
+        let read_only = self.inner.settings.read_only;
+        let (asked, at) = (id.to_string(), store.to_path_buf());
+        let opened = tokio::task::spawn_blocking(move || open_at(&asked, &at, read_only))
+            .await
+            .map_err(|e| Refusal::CouldNotOpen(format!("the open task failed: {e}")))?;
+        // Each open is said, and each failed one with why and its folder, for the operator.
+        match &opened {
+            Ok(_) => eprintln!("flo2-core: opened design {id}."),
+            Err(Refusal::NotADesign(why) | Refusal::Busy(why) | Refusal::CouldNotOpen(why)) => {
+                eprintln!(
+                    "flo2-core: could not open design {id} ({}): {why}",
+                    store.display()
+                )
+            }
+        }
+        opened
+    }
+
+    /// How many opens were tried.
+    #[cfg(all(test, feature = "rocksdb"))]
+    fn opens(&self) -> usize {
+        self.inner.opens.load(Ordering::SeqCst)
+    }
+}
+
+/// The design used least recently that has no hold, if any.
+fn least_recently_used(table: &HashMap<String, Arc<Slot>>) -> Option<String> {
+    table
+        .iter()
+        .filter(|(_, s)| s.usage.holds.load(Ordering::SeqCst) == 0)
+        .min_by_key(|(_, s)| s.usage.last_used_ms.load(Ordering::SeqCst))
+        .map(|(id, _)| id.clone())
+}
+
+/// Open the store at `store` and put the design together: the store's own record must name `id`, the id its
+/// identity file named (choice R1). Hosted, nothing is written to make a design servable: a store with no store, or
+/// with a record naming another id, is not served, and the log says which folder.
+fn open_at(id: &str, store: &Path, read_only: bool) -> Result<Opened, Refusal> {
+    let mode = if read_only {
+        OpenMode::ReadOnly
+    } else {
+        OpenMode::OpenExisting
+    };
+    let place = Place::Folder(store.to_path_buf());
+    let opened = match Store::open(&place, &callpath::key_spaces(), mode) {
+        Ok(opened) => opened,
+        Err(StoreError::PlaceMismatch {
+            found: Found::NoStore,
+            ..
+        }) => {
+            return Err(Refusal::NotADesign(
+                NotFound::StoreMissing {
+                    requested: id.to_string(),
+                    store: store.display().to_string(),
+                }
+                .words(),
+            ));
+        }
+        Err(e) => {
+            return Err(Refusal::CouldNotOpen(format!(
+                "the design at {} could not be opened: {e}",
+                store.display()
+            )));
+        }
+    };
+    let design = callpath::put_together(&place, opened, None).map_err(Refusal::CouldNotOpen)?;
+    let recorded = design.id();
+    if recorded != id {
+        // Not served: the store is let go at once, so nothing holds it.
+        let _ = design.take_apart().map(Store::close);
+        return Err(Refusal::NotADesign(format!(
+            "the identity file beside the design at {} names the id {id}, and the design's own record names \
+             {recorded}. Nothing was served; the file is never rewritten.",
+            store.display()
+        )));
+    }
+    Ok(Opened {
+        id: id.to_string(),
+        store: store.to_path_buf(),
+        design,
+    })
+}
+
+/// After a call: when the design took another id under it (an import into an empty design, detailed design 8), the
+/// identity file follows the design's own record, as on a person's own machine (`local.rs`), so the next open finds
+/// the design under its new id.
+pub fn follow_the_record(hold: &Hold, id_before: &str) -> Result<(), String> {
+    let design = hold.design();
+    let id_after = design.id();
+    if id_after == id_before {
+        return Ok(());
+    }
+    making::adopted(hold.store(), &id_after, &design.name()).map_err(|e| {
+        format!(
+            "the design at {} took the id {id_after}, and the identity file beside it could not be written: {e}",
+            hold.store().display()
+        )
+    })
+}
+
+#[cfg(all(test, feature = "rocksdb"))]
+mod tests {
+    use super::*;
+    use crate::folder::store_under;
+    use crate::local::{Making, OwnDesign};
+
+    fn scratch(name: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("flo2-core-designs-{}-{name}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    /// A design made in `root/dir` with reflow2's hosted layout, closed; its id.
+    fn made(root: &Path, dir: &str) -> String {
+        let store = store_under(&root.join(dir));
+        let own = OwnDesign::at_start(store.clone(), Making::AtStart, false).unwrap();
+        own.close().unwrap();
+        making::read(&store).unwrap().unwrap().graph_id
+    }
+
+    fn designs(root: &Path, max_open: usize, idle: Option<Duration>) -> Designs {
+        Designs::new(
+            root.to_path_buf(),
+            Settings {
+                read_only: false,
+                max_open,
+                idle,
+            },
+        )
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_design_is_opened_once_however_many_ask_at_once() {
+        let root = scratch("once");
+        let id = made(&root, "one");
+        let d = designs(&root, 8, None);
+        let asks: Vec<_> = (0..8)
+            .map(|_| {
+                let d = d.clone();
+                let id = id.clone();
+                tokio::spawn(async move { d.hold(&id).await })
+            })
+            .collect();
+        let mut holds = Vec::new();
+        for ask in asks {
+            holds.push(ask.await.unwrap().expect("each is answered"));
+        }
+        assert_eq!(d.opens(), 1, "one open for eight requests");
+        assert!(holds.iter().all(|h| h.id() == id && h.design().id() == id));
+        drop(holds);
+        assert_eq!(d.hold(&id).await.unwrap().id(), id);
+        assert_eq!(d.opens(), 1, "reused while open");
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn at_the_limit_the_oldest_design_with_no_hold_is_closed_and_with_all_held_the_answer_is_busy()
+     {
+        let root = scratch("limit");
+        let a = made(&root, "a");
+        let b = made(&root, "b");
+        let d = designs(&root, 1, None);
+        let held_a = d.hold(&a).await.unwrap();
+        let busy = d.hold(&b).await.unwrap_err();
+        assert_eq!(busy.status(), 503);
+        assert_eq!(busy.retry_after(), Some(5));
+        assert_eq!(
+            busy.text(&b),
+            format!(
+                "flo2-core could not serve design '{b}' right now: this server holds its limit of 1 open \
+                 design(s) and every one is serving a request right now — '{b}' was not opened. Try again in a \
+                 few seconds; if this keeps happening, raise --registry-max-open or run a second server.\n"
+            )
+        );
+        // A clone of a hold is the same hold: let go only when the last is dropped.
+        let clone = held_a.clone();
+        drop(held_a);
+        assert!(d.hold(&b).await.is_err(), "the clone still holds it");
+        drop(clone);
+        let held_b = d.hold(&b).await.expect("room is made by closing a");
+        assert_eq!(d.open_count().await, 1);
+        drop(held_b);
+        // a's store was closed, so it opens again, closing b.
+        assert_eq!(d.hold(&a).await.unwrap().design().id(), a);
+        assert_eq!(d.opens(), 3);
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_failed_open_is_remembered_for_30_seconds_and_an_unknown_id_takes_no_place() {
+        let root = scratch("failed");
+        let good = made(&root, "good");
+        let broken = made(&root, "broken");
+        // The store is there and will not open: RocksDB reads a CURRENT file that names no manifest.
+        let store = store_under(&root.join("broken"));
+        std::fs::remove_dir_all(&store).unwrap();
+        std::fs::create_dir_all(&store).unwrap();
+        std::fs::write(store.join("CURRENT"), "MANIFEST-999999\n").unwrap();
+        let d = designs(&root, 1, None);
+        let first = d.hold(&broken).await.unwrap_err();
+        assert!(matches!(first, Refusal::CouldNotOpen(_)), "{first:?}");
+        assert_eq!(first.retry_after(), Some(30));
+        let second = d.hold(&broken).await.unwrap_err();
+        assert_eq!(second, first, "the same refusal, remembered");
+        assert_eq!(d.opens(), 1, "no second open within 30 seconds");
+        // An id that names nothing is 404, and pushes nothing out.
+        let unknown = d.hold("0000000000000000").await.unwrap_err();
+        assert_eq!(unknown.status(), 404);
+        assert!(unknown.retry_after().is_none());
+        assert!(unknown.text("0000000000000000").starts_with(
+            "flo2-core could not attach to design '0000000000000000': no design named"
+        ));
+        assert_eq!(d.open_count().await, 1);
+        // A failed open takes a place, and is the least recently used with no hold: it makes room.
+        assert_eq!(d.hold(&good).await.unwrap().id(), good);
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_sweep_closes_a_design_unused_past_the_idle_time_and_not_one_held() {
+        let root = scratch("idle");
+        let a = made(&root, "a");
+        let b = made(&root, "b");
+        let d = designs(&root, 8, Some(Duration::from_millis(20)));
+        drop(d.hold(&a).await.unwrap());
+        let held_b = d.hold(&b).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(40)).await;
+        assert_eq!(d.sweep().await, vec![a.clone()], "only the unused one");
+        assert_eq!(d.open_count().await, 1);
+        drop(held_b);
+        tokio::time::sleep(Duration::from_millis(40)).await;
+        assert_eq!(d.sweep().await, vec![b.clone()]);
+        // A closed design opens again on the next request.
+        assert_eq!(d.hold(&a).await.unwrap().design().id(), a);
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_store_whose_record_names_another_id_is_not_served() {
+        let root = scratch("another");
+        let a = made(&root, "a");
+        made(&root, "b");
+        // The folder b's identity file now names an id its store does not hold.
+        let store_b = store_under(&root.join("b"));
+        std::fs::remove_file(making::identity_path(&store_b)).unwrap();
+        making::write_once(&store_b, &making::from_record("ffffffffffffffff", "b")).unwrap();
+        let d = designs(&root, 8, None);
+        let refused = d.hold("ffffffffffffffff").await.unwrap_err();
+        assert_eq!(refused.status(), 404);
+        assert!(
+            refused
+                .text("ffffffffffffffff")
+                .contains("names the id ffffffffffffffff, and the design's own record names"),
+            "{refused:?}"
+        );
+        // Its store was let go: the other design is served, and b's store can be taken by another open.
+        assert_eq!(d.hold(&a).await.unwrap().id(), a);
+        let taken = Store::open(
+            &Place::Folder(store_b),
+            &callpath::key_spaces(),
+            OpenMode::OpenExisting,
+        );
+        assert!(taken.is_ok(), "the refused store is not held: {taken:?}");
+        taken.unwrap().close().unwrap();
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+}

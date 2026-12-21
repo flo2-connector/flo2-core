@@ -4,7 +4,9 @@
 //! first folder instead (`roots.rs`).
 
 mod command;
+mod designs;
 mod door;
+mod folder;
 mod holder;
 mod local;
 mod making;
@@ -97,6 +99,10 @@ fn hosted(command: &command::Command) -> ExitCode {
             "--registry-root and --http are both needed to serve the designs of a folder over HTTP",
         );
     };
+    let program = match callpath::Program::new(callpath::VERSION) {
+        Ok(program) => Arc::new(program),
+        Err(why) => return failed(&format!("the tool list could not be made: {why}")),
+    };
     let runtime = match tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()
@@ -104,19 +110,22 @@ fn hosted(command: &command::Command) -> ExitCode {
         Ok(runtime) => runtime,
         Err(e) => return failed(&format!("the runtime could not start: {e}")),
     };
-    let ended = runtime.block_on(door::serve(door::Hosted {
-        root,
-        http,
-        allow_hosts: &command.http_allow_host,
-        caller: session::CallerRule::hosted(command.http_trusted_gateway.as_deref()),
-        max_request_bytes: command.http_max_request_bytes,
-        read_only: command.read_only,
-        max_open: command.registry_max_open,
-        idle: command.registry_idle,
-        calls_at_once: command.calls_at_once,
-        call_time: command.call_time,
-        grace: command.shutdown_grace,
-    }));
+    let ended = runtime.block_on(door::serve(
+        door::Hosted {
+            root,
+            http,
+            allow_hosts: &command.http_allow_host,
+            caller: session::CallerRule::hosted(command.http_trusted_gateway.as_deref()),
+            max_request_bytes: command.http_max_request_bytes,
+            read_only: command.read_only,
+            max_open: command.registry_max_open,
+            idle: command.registry_idle,
+            calls_at_once: command.calls_at_once,
+            call_time: command.call_time,
+            grace: command.shutdown_grace,
+        },
+        program,
+    ));
     runtime.shutdown_background();
     match ended {
         Ok(()) => ExitCode::SUCCESS,

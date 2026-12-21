@@ -7,8 +7,10 @@ takes on trust from it, and what it answers.
 
 **Built:** `host` holds code, since build 1 of 8. More of this document comes in build 7 of 8: all that the gateway
 sends; so far, hosted, `host` takes reflow2's hosted flags, listens over HTTP on the address the operator names,
-bound as reflow2 binds it, and refuses every request, naming the step that brings it (build 7, step 1,
-[detailed design 13](../detailed-design/13-host.md), "As built" under "Where it listens, hosted").
+bound as reflow2 binds it (build 7, step 1), and serves each design of the folder at its own address, found by its
+identity file, opened once, held until each reply it is giving has been handed back, and closed when unused or when
+room is needed, answering "no such design" with 404 and "try again" with 503 and a wait, in reflow2's words (build
+7, step 2; [detailed design 13](../detailed-design/13-host.md), the two "As built" parts of section 3).
 
 It is built on the requirement that flo2-core runs hosted behind flo2.io, on
 [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for this document,
@@ -208,13 +210,17 @@ For step 4.
 - With no gateway named at start, a settling call is refused and a read is answered.
 - A request over the size limit is answered 413 and reaches no design.
 - With every open design busy, a call for another is answered 503 with a wait, and succeeds when tried again.
+  Built on 2026-12-21 (build 7, step 2), in the test named under the point on a slow call, below.
 - The same call sent twice with different readable lists is answered each time by the list it carried.
 - 100 callers at once, across designs, are served within the limits set for the requirement (measured, section 5
   of the module list).
 - The host's setup is inspected: flo2-core's port cannot be reached from another machine (the requirement added
   on 2026-12-03). flo2-core cannot check this itself.
 - With a limit of one open design and a slow call on it, a request for another design is answered 503, and the
-  slow call's reply arrives (added 2026-12-05, detailed design 13, choice R4).
+  slow call's reply arrives (added 2026-12-05, detailed design 13, choice R4). Built on 2026-12-21 (build 7, step
+  2): `crates/host/tests/over_http.rs`,
+  `when_every_open_design_is_held_the_answer_is_503_with_a_wait_and_the_request_succeeds_when_sent_again`, where the
+  request sent again once the reply has been handed back is answered.
 - The program, started on a new folder's named place and sent one opening with its input then closed, ends with
   0 and leaves a store and an identity file whose id fits the gateway's rule, as flo2.io makes a design (added
   2026-12-05, choice R2).
