@@ -10,7 +10,8 @@ whose detailed designs were agreed ([1](01-store.md) to [12](12-callpath.md)). P
 crate, is written here too (section 3, the last part).
 
 **Built:** `host` holds code, since build 1 of 8. More of this document comes in builds 7 and 8 of 8: running
-hosted, behind the gateway (build 7); the numbers set from the 100-at-once run (build 8).
+hosted, behind the gateway (build 7, whose first step, the hosted flags and the listener, is built); the numbers
+set from the 100-at-once run (build 8).
 
 It is built on those documents; on the `host` and plugin packaging entries of the [module list](../modules.md); and
 on reflow2 0.105.0's source, read for this document:
@@ -113,6 +114,68 @@ Signed tokens are not checked (interface 12, decided on 2026-12-02).
 (decided on 2026-12-04). The container image names `0.0.0.0:8080` inside the container, as reflow2's does, and
 the machine publishes that port on its own loopback address only; flo2.io does this with `127.0.0.1:8900`. The
 inspection of the host's setup ([the checks](../checks.md), section 2, row 14) is what shows it.
+
+**As built** (build 7 of 8, step 1, on 2026-12-21; `crates/host/src/command.rs`, `door.rs`, `session.rs`):
+
+- **The hosted flags, under reflow2 0.105.0's names.** `--registry-root`, `--http`, `--http-allow-host`,
+  `--http-trusted-gateway` (or `REFLOW2_TRUSTED_GATEWAY`), `--http-max-request-bytes` (or
+  `REFLOW2_HTTP_MAX_REQUEST_BYTES`), `--registry-max-open`, `--registry-idle`, `--shutdown-grace` and
+  `--store-memory`, each read and refused as reflow2 reads and refuses it, in its words: a size from 64KiB to
+  512MiB, 4MiB unless set; an idle time with `s`, `m` or `h`, a bare number minutes, 15m unless set, `0` never; a
+  grace with a bare number in seconds, 5s unless set; at least 8 MB of store memory used, 128 unless set. The
+  designs open at once start at 64, choice R5's number and flo2.io's, where reflow2 starts at 8 (named in R5 and
+  in [interface 12](../interfaces/12-what-the-gateway-sends.md), section 6). The two added flags:
+  `--calls-at-once`, 128 unless set, at least 1; `--call-time`, 300s unless set, read as the grace is, and `0`,
+  which would be no bound, refused. `--store-memory` sets the memory every store shares before anything can open
+  one.
+- **Hosted is `--registry-root` with `--http`.** `--registry-root` alone is refused in reflow2's words. A flag the
+  way a command line asks for does not read is refused by name, in the form reflow2 gives a one-shot mode's
+  refusal: a hosted flag given to `--call`, `--import`, `--hold` or a session over the input and output, and
+  `--graph-path` given with `--registry-root`. Only the command line's words are refused: a setting taken from the
+  environment is left alone, so flo2.io, which sets `REFLOW2_TRUSTED_GATEWAY` for every program it starts, makes a
+  design as it did. Before this step, each of these flags was refused as unknown.
+- **Where it listens.** `--http` is bound exactly as given, as reflow2 binds it, and has no default. A port alone
+  (`8900`, `:8900`) names no host and is refused as reflow2 refuses it, with the bind's failure in reflow2's
+  shape: `could not bind 8900`, then `Caused by:` and what the system said. So the loopback address is listened on
+  when the operator names it, as flo2.io names `127.0.0.1:8900` and its tests `127.0.0.1:0`, and the decision of
+  2026-12-04 is kept by the operator's command line and shown by the inspection of the host's setup
+  ([the checks](../checks.md), section 2, row 14). Port 0 takes the port the system hands out.
+- **What the operator is told**, on the error output, in reflow2's order and words with `flo2-core:` for
+  `reflow2:`: the caller rule; the size, when it is not 4 MiB; the warning when it is bound off the machine and no
+  host is allowed; and the line flo2.io's gateway reads the port from, `serving over HTTP at
+  http://127.0.0.1:N/ — address a design as /g/<graph_id>/.`, with the real port. A last line says what step 1
+  serves, and the numbers read for the steps to come.
+- **The protocol service.** One rmcp streamable HTTP service, with one table of sessions, served by hyper on
+  each connection, as reflow2 serves it. Until the door's layers come (step 3), rmcp's own checks stand in for two
+  of them, set from the same flags and answered in rmcp's words: the host names (the loopback names and each
+  `--http-allow-host`, 403 otherwise) and the size (413).
+- **Where step 1 stops.** No design is found or opened: the folder of designs comes with step 2, the door's
+  layers and the probes with step 3, the gateway's metadata with step 4, and the stop with its grace with step 8.
+  So the opening, the listing, the discovery and every call are refused, naming the address the request came to
+  and the step that finds designs, and nothing is read or written. A request is never dropped, and nothing is
+  answered as if a design were there. The first stop signal ends the program with 0: nothing is open to let finish
+  or to close.
+- **Read from rmcp 3.12.1's source for this step.** One `StreamableHttpService` serves every address: it does not
+  look at the path. Each message it hands on carries the HTTP request's parts (`tower.rs` 1679, 2219, 2304, 2426),
+  extensions a layer in front of it added included, and they reach the handler as the call's extensions. So one
+  service can serve many designs, each call's design carried in its request, as this section assumes (section 3,
+  "Sessions and the protocol library"); the step-1 refusal reads the address from there. A session is made by the
+  one factory at its opening, so the handler is one for each session, not for each design. rmcp's table of
+  sessions is the whole service's, so an id issued at one design's address would be known at every other.
+- **Settled for step 3, on 2026-12-21: a session belongs to the design address it was opened at.** The door
+  keeps, beside each session id, the address its opening came to, and a request at another address with that id is
+  answered 404, as reflow2, with a table of sessions for each design, answers it. Closing a design still ends no
+  session (choice R3): its next call at the same address opens the design again.
+
+**Different from reflow2 0.105.0 on the command line**, from this step. Each changes what a command line starts,
+never a tool's answer, and each flag was refused as unknown before it.
+
+| In reflow2 | Here | Why |
+|---|---|---|
+| `--http` without `--registry-root` serves one design over HTTP | refused, saying `--registry-root` names the folder | flo2-core has three ways of running (section 3); one design is served on a person's own machine over the input and output, through the holder |
+| `--store-memory` is read in every way of running | read hosted only; refused by name elsewhere, saying why | on a person's own machine the holder holds the store for every session, so one run cannot set its memory |
+| With no gateway named, the warning offers `--http-oidc-issuer` or `--http-trusted-gateway` | it offers `--http-trusted-gateway` only | signed tokens are not checked (interface 12, decided on 2026-12-02), so the flag it would name does not exist |
+| The designs open at once start at 8 | 64 | named in choice R5 and interface 12, section 6 |
 
 ### A request, hosted
 
@@ -697,6 +760,17 @@ Not carried, each a way of running or a flag that the three ways do not need:
   file): with `CLAUDE_PLUGIN_ROOT` naming another folder and the program started in the project's folder, the
   first write makes the design there, a second session reads it back and writes, and the first reads that back;
   nothing is asked of the client and nothing is written into the plugin's folder.
+- **The hosted flags and the listener** (built on 2026-12-21, build 7, step 1):
+  - each flag's reading and refusals, its default, and the refusal of a flag the way asked for does not read
+    (the unit tests of `crates/host/src/command.rs`); the caller rule and its line (`session.rs`); where it
+    listens, a port alone refused, and what the operator is told (`door.rs`);
+  - over the program itself (`crates/host/tests/over_http.rs`): port 0 is taken and the printed line carries the
+    real port, read as the gateway's fixture reads it; loopback is bound when named, 0.0.0.0 only when named, with
+    the warning, and a port alone is refused as reflow2 refuses it; a request over HTTP gets step 1's refusal,
+    naming its address, and nothing is
+    written; a bad value, a folder with no address and an address with no folder are refused before anything
+    listens; and a setting from the environment is left alone by the shell, where the same flag on the command
+    line is refused.
 - **100 callers at once,** across designs, within the limits; the run sets R5's numbers.
 
 ## 9. Changes this asks of interface documents

@@ -1,7 +1,7 @@
 //! A session filled in from the connection and from each call's metadata (detailed design 13, file `session.rs`;
 //! interface 9). Build 1 of 8 fills in a session on a person's own machine, and build 6 the same session through the
 //! holder, with the working folder of the program the session started (`holder.rs`); hosted, the gateway names the
-//! caller, which comes with build 7.
+//! caller, which comes with build 7. Its first step says the hosted rule on the operator's banner (`CallerRule`).
 
 use callpath::session::{
     Allows, CallFacts, Connection, Established, Increments, Named, Stop, WayOfRunning,
@@ -13,6 +13,50 @@ pub const WRITES_FOR: &str = "reflow2/writes_for";
 
 /// The call's metadata key naming the agent acting (reflow2's `ACTING_AGENT_META`).
 pub const ACTING_AGENT: &str = "reflow2/acting_agent";
+
+/// How a hosted program establishes who is calling, said once on the operator's banner (reflow2's `CallerRule`,
+/// `caller.rs`). Hosted, every design of a folder is served for others, so the rule is the gateway's or nobody's:
+/// signed tokens are not carried (interface 12, decided on 2026-12-02).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CallerRule {
+    /// A trusted gateway in front names the caller on each call.
+    TrustedGateway {
+        /// The gateway's name as the operator gave it (`flo2.io`).
+        name: String,
+    },
+    /// No gateway was named: nobody can sign or settle.
+    Undeclared,
+}
+
+impl CallerRule {
+    /// The rule for a hosted program started with `trusted_gateway` (`--http-trusted-gateway`, or
+    /// `REFLOW2_TRUSTED_GATEWAY`): a name, trimmed, when it is not empty, as in reflow2.
+    pub fn hosted(trusted_gateway: Option<&str>) -> Self {
+        match trusted_gateway.map(str::trim).filter(|n| !n.is_empty()) {
+            Some(name) => CallerRule::TrustedGateway {
+                name: name.to_string(),
+            },
+            None => CallerRule::Undeclared,
+        }
+    }
+
+    /// The operator's line, in reflow2's words. With no gateway named, reflow2 also offers its check of signed
+    /// tokens, which is not carried, so that half of its sentence is left out.
+    pub fn banner(&self) -> String {
+        match self {
+            CallerRule::TrustedGateway { name } => format!(
+                "flo2-core: signatures are the caller's own — the trusted gateway `{name}` names the caller on \
+                 each call in _meta[\"{WRITES_FOR}\"], and any AUTHORED_BY naming someone else is refused. The \
+                 gateway MUST overwrite that key on every call and be the only thing that reaches this port."
+            ),
+            CallerRule::Undeclared => "flo2-core: WARNING — served for others (`--registry-root` serves designs \
+                 for other people) with no way of establishing who is calling: reads and proposals work, and every \
+                 signature or settle is REFUSED. Declare --http-trusted-gateway <NAME> if a gateway in front \
+                 authenticates callers and names them on each call."
+                .to_string(),
+        }
+    }
+}
 
 /// A connection on a person's own machine: every tool may open a file and reach out, as in reflow2, unless the
 /// design is served for reading only.
@@ -107,5 +151,26 @@ mod tests {
         assert_eq!(facts.writes_for.established, Established::CallerSaid);
         assert!(facts.acting_agent.id.is_none());
         assert!(facts.seat.is_none() && facts.design_owners.is_empty());
+    }
+
+    #[test]
+    fn hosted_the_gateway_named_is_the_caller_rule_and_with_none_nobody_can_sign() {
+        assert_eq!(
+            CallerRule::hosted(Some(" flo2.io ")),
+            CallerRule::TrustedGateway {
+                name: "flo2.io".to_string()
+            }
+        );
+        assert_eq!(CallerRule::hosted(Some("  ")), CallerRule::Undeclared);
+        assert_eq!(CallerRule::hosted(None), CallerRule::Undeclared);
+        assert_eq!(
+            CallerRule::hosted(Some("flo2.io")).banner(),
+            "flo2-core: signatures are the caller's own — the trusted gateway `flo2.io` names the caller on each \
+             call in _meta[\"reflow2/writes_for\"], and any AUTHORED_BY naming someone else is refused. The gateway \
+             MUST overwrite that key on every call and be the only thing that reaches this port."
+        );
+        assert!(CallerRule::Undeclared.banner().starts_with(
+            "flo2-core: WARNING — served for others (`--registry-root` serves designs for other"
+        ));
     }
 }
