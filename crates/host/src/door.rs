@@ -27,8 +27,13 @@
 //!    carried in the request's extensions, where rmcp hands each message the HTTP request it came in, so a call
 //!    keeps it until `callpath` has handed back its reply (choice R4).
 //!
-//! Then rmcp answers, with `callpath` behind it. **A session belongs to the design address it was opened at**
-//! (settled on 2026-12-21): the table of sessions is wrapped so that a session id sent to another address is not
+//! Then rmcp answers, with `callpath` behind it. Since step 4, each call's facts are read from its metadata as
+//! interface 12 says, with the caller the trusted gateway names (`session.rs`, `facts_hosted`), and its finder is
+//! narrowed to the designs the gateway listed on it; nothing of either is kept after the call. A call's time,
+//! `--call-time`, 300 seconds unless set, runs from when its request reached the door, and at its end the call's
+//! stop signal is raised, as a client's cancellation raises it (choice R5).
+//!
+//! **A session belongs to the design address it was opened at** (settled on 2026-12-21): the table of sessions is wrapped so that a session id sent to another address is not
 //! known there, and rmcp answers it 404 in its own words, as reflow2, which keeps a table of sessions for each
 //! design, answers it. Closing a design still ends no session (choice R3).
 
@@ -59,7 +64,7 @@ use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
 use crate::command::DEFAULT_MAX_REQUEST_BYTES;
 use crate::designs::{Designs, Hold, Refusal, Settings};
-use crate::session::CallerRule;
+use crate::session::{CallerRule, Finder};
 
 /// The host names a request may always be sent to: the loopback names, which rmcp and reflow2 allow by default.
 const LOOPBACK: [&str; 3] = ["localhost", "127.0.0.1", "::1"];
@@ -204,16 +209,20 @@ fn operator_lines(hosted: &Hosted<'_>, bound: &str) -> Vec<String> {
         "flo2-core: serving over HTTP at http://{bound}/ — address a design as /g/<graph_id>/."
     ));
     lines.push(format!(
-        "flo2-core: this is build 7 of 8, step 3: each request passes the probes, the host names, the size, the \
+        "flo2-core: this is build 7 of 8, step 4: each request passes the probes, the host names, the size, the \
          address and the room for {} calls at once, in that order; each design under {} is found by its identity \
-         file, opened when a request names it{}, and held until each reply it is giving has been handed back. The \
-         gateway's metadata and a call's time of {} come with step 4, and the stop with its grace of {} with step 8.",
+         file, opened when a request names it{}, and held until each reply it is giving has been handed back; each \
+         call's metadata is read with {}, and a call's time is {}. The stop with its grace of {} comes with step 8.",
         hosted.calls_at_once,
         hosted.root.display(),
         if hosted.read_only {
             ", served for reading only"
         } else {
             ""
+        },
+        match hosted.caller.gateway() {
+            Some(name) => format!("the caller the trusted gateway `{name}` names"),
+            None => "nobody able to sign or settle, since no gateway was named".to_string(),
         },
         describe(hosted.call_time),
         describe(hosted.grace)
@@ -698,14 +707,24 @@ impl SessionManager for ByAddress {
 /// session it opens is served by a handler of its own, which reads each request's design from the request.
 fn protocol_service(
     program: Arc<Program>,
-    read_only: bool,
-    max_request_bytes: usize,
+    designs: Designs,
+    hosted: &Hosted<'_>,
 ) -> StreamableHttpService<OnADesign, ByAddress> {
     let config = StreamableHttpServerConfig::default()
         .disable_allowed_hosts()
-        .with_max_request_body_bytes(max_request_bytes);
+        .with_max_request_body_bytes(hosted.max_request_bytes);
+    let caller = Arc::new(hosted.caller.clone());
+    let (read_only, call_time) = (hosted.read_only, hosted.call_time);
     StreamableHttpService::new(
-        move || Ok(OnADesign::new(Arc::clone(&program), read_only)),
+        move || {
+            Ok(OnADesign::new(
+                Arc::clone(&program),
+                read_only,
+                Arc::clone(&caller),
+                designs.clone(),
+                call_time,
+            ))
+        },
         Arc::new(ByAddress::default()),
         config,
     )
@@ -780,11 +799,11 @@ impl std::fmt::Debug for Door {
 impl Door {
     fn new(designs: Designs, program: Arc<Program>, hosted: &Hosted<'_>) -> Self {
         Self {
+            protocol: protocol_service(program, designs.clone(), hosted),
             designs,
             hosts: Arc::new(HostRule::new(hosted.allow_hosts)),
             max_request_bytes: hosted.max_request_bytes,
             room: Room::new(hosted.calls_at_once, ROOM_WAIT),
-            protocol: protocol_service(program, hosted.read_only, hosted.max_request_bytes),
         }
     }
 
@@ -793,6 +812,8 @@ impl Door {
         B: hyper::body::Body + Send + 'static,
         B::Error: std::fmt::Display,
     {
+        // A call's time runs from here (choice R5).
+        let arrived = Arrived(tokio::time::Instant::now());
         let path = request.uri().path().to_string();
         // 1. The probes, first, whatever else is wrong.
         if crate::probes::is_a_probe(request.method(), &path) {
@@ -832,6 +853,7 @@ impl Door {
         };
         request.extensions_mut().insert(hold.clone());
         request.extensions_mut().insert(room.clone());
+        request.extensions_mut().insert(arrived);
         // The session table reads the address while rmcp answers.
         let answer = ADDRESS
             .scope(id.to_string(), self.protocol.handle(request))
@@ -848,7 +870,11 @@ impl Door {
     }
 }
 
-/// What the door put in the request a message came in: the hold, or the room.
+/// When a request reached the door, from which its call's time runs.
+#[derive(Debug, Clone, Copy)]
+struct Arrived(tokio::time::Instant);
+
+/// What the door put in the request a message came in: the hold, the room, or when it arrived.
 fn put_by_the_door<T: Clone + Send + Sync + 'static>(
     context: &RequestContext<RoleServer>,
 ) -> Option<T> {
@@ -874,15 +900,30 @@ struct OnADesign {
     /// The connection's memory of the increment: made empty here, handed with every call, dropped with the session.
     /// `host` does not look inside it.
     increments: Increments,
+    /// How the caller is established: by the trusted gateway named at start, or by nobody.
+    caller: Arc<CallerRule>,
+    /// The designs of the folder, which a call's finder reaches.
+    designs: Designs,
+    /// How long one call may run (`--call-time`).
+    call_time: Duration,
 }
 
 impl OnADesign {
-    fn new(program: Arc<Program>, read_only: bool) -> Self {
+    fn new(
+        program: Arc<Program>,
+        read_only: bool,
+        caller: Arc<CallerRule>,
+        designs: Designs,
+        call_time: Duration,
+    ) -> Self {
         Self {
             program,
-            connection: Arc::new(Mutex::new(crate::session::hosted(read_only))),
+            connection: Arc::new(Mutex::new(crate::session::hosted(read_only, &caller))),
             counts: Arc::new(Counts::default()),
             increments: Increments::default(),
+            caller,
+            designs,
+            call_time,
         }
     }
 
@@ -900,7 +941,7 @@ impl OnADesign {
 
 impl rmcp::ServerHandler for OnADesign {
     fn get_info(&self) -> InitializeResult {
-        self.program.opening(false)
+        self.program.opening(&self.connection(), false)
     }
 
     async fn initialize(
@@ -942,18 +983,37 @@ impl rmcp::ServerHandler for OnADesign {
         };
         // Its room for a call, kept as its design is, until its reply has been handed back.
         let room = put_by_the_door::<Taken>(&context);
+        // Its time runs from when its request reached the door.
+        let deadline = put_by_the_door::<Arrived>(&context)
+            .map_or_else(tokio::time::Instant::now, |a| a.0)
+            + self.call_time;
         let meta = request
             .meta
             .as_ref()
             .map_or_else(|| context.meta.0.0.clone(), |m| m.0.0.clone());
-        // The caller's word, as on a person's own machine, until the gateway's metadata is read (step 4).
-        let facts = crate::session::facts_on_own_machine(Some(&meta))
+        // What the gateway sent with this call, read for this call alone (interface 12, sections 3 and 4): the
+        // caller, the seat and the owners, and the finder narrowed to the designs it listed.
+        let facts = crate::session::facts_hosted(&self.caller, Some(&meta))
             .with_increments(self.increments.clone());
-        // The call's stop signal is raised when rmcp cancels the call, as on a person's own machine (`local.rs`).
+        let finder = Finder::for_call(&self.designs, hold.id(), &self.caller, Some(&meta));
+        // The call's stop signal is raised when rmcp cancels the call, as on a person's own machine (`local.rs`), or
+        // when its time is over.
         let stop = facts.stop.clone();
         let cancelled = context.ct.clone();
+        let (tool, design, call_time) = (
+            request.name.to_string(),
+            hold.id().to_string(),
+            self.call_time,
+        );
         let watching = tokio::spawn(async move {
-            cancelled.cancelled().await;
+            tokio::select! {
+                () = cancelled.cancelled() => {}
+                () = tokio::time::sleep_until(deadline) => eprintln!(
+                    "flo2-core: `{tool}` on design {design} ran past its call time of {}; its stop signal is raised, \
+                     so it reads no further and writes nothing it has not committed.",
+                    describe(call_time)
+                ),
+            }
             stop.raise();
         });
         // The context carries the request, and with it a clone of the hold and of the room: let go here, so the
@@ -966,8 +1026,10 @@ impl rmcp::ServerHandler for OnADesign {
         let args = request.arguments;
         // `graph` is synchronous: a call runs on the blocking pool, holding its design until it has answered.
         let answer = tokio::task::spawn_blocking(move || {
-            // Kept with the design, so a call whose client has gone keeps its room until it has ended.
+            // Kept with the design, so a call whose client has gone keeps its room until it has ended; its finder
+            // lasts as long as the call, and no longer.
             let _room = room;
+            let _finder = finder;
             #[cfg(debug_assertions)]
             held_longer_for_a_test(&name, &hold);
             let ready = match program.prepare(&name, args, &connection, &counts) {
@@ -1072,11 +1134,11 @@ mod tests {
             [
                 "flo2-core: serving over HTTP at http://127.0.0.1:41234/ — address a design as /g/<graph_id>/."
                     .to_string(),
-                "flo2-core: this is build 7 of 8, step 3: each request passes the probes, the host names, the size, \
+                "flo2-core: this is build 7 of 8, step 4: each request passes the probes, the host names, the size, \
                  the address and the room for 128 calls at once, in that order; each design under /srv/designs is \
                  found by its identity file, opened when a request names it, and held until each reply it is giving \
-                 has been handed back. The gateway's metadata and a call's time of 5m come with step 4, and the \
-                 stop with its grace of 5s with step 8."
+                 has been handed back; each call's metadata is read with nobody able to sign or settle, since no \
+                 gateway was named, and a call's time is 5m. The stop with its grace of 5s comes with step 8."
                     .to_string(),
             ]
         );

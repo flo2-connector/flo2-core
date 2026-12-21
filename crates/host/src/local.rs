@@ -392,7 +392,7 @@ impl Local {
 
 impl rmcp::ServerHandler for Local {
     fn get_info(&self) -> InitializeResult {
-        self.program.opening(false)
+        self.program.opening(&self.connection(), false)
     }
 
     async fn initialize(

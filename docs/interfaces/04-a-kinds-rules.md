@@ -247,7 +247,10 @@ record's guards, the owner's word and the near-match check, are its units' code,
 tool's own name; the replay of reflow2's captures holds those words for each tool. The six rules it registers to run
 before a link is put (the signature is the caller's own, and the reasoning guards) are checked the same way the
 point says: each rule's own words, from a plain put, come back whole from every tool that can draw that link, read
-from the design's rule set so a rule registered later without a case fails the check.
+from the design's rule set so a rule registered later without a case fails the check. Since build 7 of 8, step 4
+(2026-12-21), `kinds` registers four rules to run before a record is put, one for each type whose value settles
+intent: where nothing establishes the caller, no write settles. Each is checked the same way, through `create_node`
+and `create_nodes`, in the same test (`crates/tools/tests/a_rule_on_every_route.rs`).
 
 ## 11. The names in the code
 

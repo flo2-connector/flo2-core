@@ -12,8 +12,10 @@ identity file, opened once, held until each reply it is giving has been handed b
 room is needed, answering "no such design" with 404 and "try again" with 503 and a wait, in reflow2's words (build
 7, step 2); and passes each request through the layers of section 5 in reflow2's order, with its status codes and
 words, the size before any design is opened, at most the set number of calls at once, and each session known only at
-the design address it was opened at (build 7, step 3; [detailed design 13](../detailed-design/13-host.md), the
-three "As built" parts of section 3).
+the design address it was opened at (build 7, step 3); and reads each call's metadata as sections 3 and 4 say, the
+caller, the seat and the owners taken only behind the trusted gateway, nothing signed or settled with none named,
+nothing kept between calls, each call's finder narrowed to the designs listed, and a call's time with its stop
+(build 7, step 4; [detailed design 13](../detailed-design/13-host.md), the four "As built" parts of section 3).
 
 It is built on the requirement that flo2-core runs hosted behind flo2.io, on
 [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for this document,
@@ -209,9 +211,24 @@ Read from reflow2 0.105.0's source on 2026-12-02, after this document was first 
 For step 4.
 
 - flo2.io's gateway, unchanged, pointed at flo2-core: a signed-in person lists the tools, reads, writes and
-  settles, and each write is credited to them.
-- A call for a member the gateway did not list as readable is refused, and that member is never opened.
-- With no gateway named at start, a settling call is refused and a read is answered.
+  settles, and each write is credited to them. Built over HTTP on 2026-12-21 (build 7, step 4), with the metadata
+  the gateway sends: `crates/host/tests/over_http.rs`,
+  `behind_the_gateway_the_caller_is_the_one_it_names_and_a_signature_naming_another_is_refused`, where the caller
+  is the one the metadata names, its seat and the design's owners are taken, a signature naming another is refused
+  in reflow2's words with nothing written, and the opening carries reflow2's line naming the gateway, as flo2.io's
+  upgrade check reads it. The gateway itself pointed at flo2-core is still to come in build 7.
+- A call for a member the gateway did not list as readable is refused, and that member is never opened. Built on
+  2026-12-21 (build 7, step 4), with the store's count of opens: `crates/host/src/session.rs`,
+  `a_member_the_call_did_not_list_is_refused_and_never_opened`. No tool served yet reaches a member: a hub's tools
+  come with build 8 of 8, and ask the same finder.
+- With no gateway named at start, a settling call is refused and a read is answered. Built on 2026-12-21 (build 7,
+  step 4): `crates/host/tests/over_http.rs`, `with_no_gateway_a_call_reads_and_proposes_and_cannot_sign_or_settle`.
+- Nothing the gateway sends with one call is seen by the next (section 3; added 2026-12-21). Built the same day:
+  `crates/host/tests/over_http.rs`, `what_the_gateway_sent_with_one_call_is_not_seen_by_the_next`, and
+  `crates/host/src/session.rs`, `what_one_call_named_is_not_seen_by_the_next`.
+- A call past its time is stopped, and a write not committed writes nothing (detailed design 13, choice R5; added
+  2026-12-21). Built the same day, with a time of 1 second and the debug seam `FLO2_CORE_TEST_CALL_DELAY`:
+  `crates/host/tests/over_http.rs`, `a_call_past_its_time_is_stopped_and_writes_nothing`.
 - A request over the size limit is answered 413 and reaches no design. Built on 2026-12-21 (build 7, step 3):
   `crates/host/tests/over_http.rs`,
   `a_host_not_listed_no_host_an_over_size_request_and_a_bad_id_are_refused_before_any_design_is_opened`, where the
@@ -220,7 +237,9 @@ For step 4.
   `each_layer_answers_in_order_and_nothing_is_opened_before_the_address_and_the_room`.
 - With every open design busy, a call for another is answered 503 with a wait, and succeeds when tried again.
   Built on 2026-12-21 (build 7, step 2), in the test named under the point on a slow call, below.
-- The same call sent twice with different readable lists is answered each time by the list it carried.
+- The same call sent twice with different readable lists is answered each time by the list it carried. Built for
+  the finder on 2026-12-21 (build 7, step 4): in `a_member_the_call_did_not_list_is_refused_and_never_opened`, a
+  design is reached by a call that listed it and refused to one that did not, or sent no list.
 - 100 callers at once, across designs, are served within the limits set for the requirement (measured, section 5
   of the module list).
 - The host's setup is inspected: flo2-core's port cannot be reached from another machine (the requirement added

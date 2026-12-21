@@ -477,7 +477,10 @@ fn an_imported_record_carries_no_author_link_the_document_did_not_hold() {
     let g = empty();
     let someone = WriterFacts {
         writes_for: Some("who:the-caller".into()),
-        established: Established::Gateway,
+        established: Established::Gateway {
+            name: "flo2.io".into(),
+            owners: Vec::new(),
+        },
         acting_agent: Some("who:an-agent".into()),
     };
     exchange::import(

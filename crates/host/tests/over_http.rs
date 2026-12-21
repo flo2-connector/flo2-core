@@ -1,4 +1,4 @@
-//! The hosted way over HTTP, as build 7 of 8, steps 1 to 3, build it (detailed design 13, section 3, "The ways of
+//! The hosted way over HTTP, as build 7 of 8, steps 1 to 4, build it (detailed design 13, section 3, "The ways of
 //! starting", "A request, hosted", "Finding a design", "Holding a design for a call, and closing it"; section 8). The
 //! program is started as flo2.io's gateway starts reflow2 in its tests (`services/edge-gateway/test/fixtures/ports.ts`):
 //! `--http 127.0.0.1:0` with `--registry-root`, the port read back from the line it prints once it listens. It
@@ -7,7 +7,10 @@
 //! closed when unused or when room is needed (step 2). Each request passes the door's layers in reflow2 0.105.0's
 //! order, with its status codes and words: the probes, the host names, the size, the address, the room for calls at
 //! once, then the open (step 3). A design is opened only past every layer: each open is said on the program's error
-//! output, so the lines it prints are the count of opens.
+//! output, so the lines it prints are the count of opens. Each call's metadata is read as interface 12 says (step
+//! 4): the trusted gateway names the caller, the seat and the owners, a signature naming anyone else is refused,
+//! with no gateway named nothing is signed or settled, nothing one call named is seen by the next, and a call past
+//! its time is stopped.
 //!
 //! The designs are made as flo2.io makes them: the program started on a new folder's named place, sent one opening,
 //! and its input closed. That opens a store, so the tests that make one run with the `rocksdb` feature, on by
@@ -333,6 +336,15 @@ impl Session {
         reply.answer(id)
     }
 
+    /// A call with the metadata `meta`, as the gateway sends it in `params._meta`; the whole answer.
+    fn call_with(&self, id: u64, tool: &str, args: Value, meta: Value) -> Value {
+        self.ask(
+            id,
+            "tools/call",
+            json!({"name": tool, "arguments": args, "_meta": meta}),
+        )
+    }
+
     /// A call's data; the reply must not be refused.
     fn call(&self, id: u64, tool: &str, args: Value) -> Value {
         let answer = self.ask(id, "tools/call", json!({"name": tool, "arguments": args}));
@@ -342,6 +354,36 @@ impl Session {
         );
         answer["result"]["structuredContent"].clone()
     }
+}
+
+/// The words of a refused answer: a reply marked as an error, or the protocol's error.
+#[cfg(feature = "rocksdb")]
+fn refusal(answer: &Value) -> String {
+    if let Some(message) = answer["error"]["message"].as_str() {
+        return message.to_string();
+    }
+    assert_eq!(
+        answer["result"]["isError"],
+        json!(true),
+        "not refused: {answer}"
+    );
+    answer["result"]["content"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|c| c["text"].as_str())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// The data of an answer that was not refused.
+#[cfg(feature = "rocksdb")]
+fn data(answer: &Value) -> Value {
+    assert!(
+        answer["error"].is_null() && answer["result"]["isError"] != json!(true),
+        "refused: {answer}"
+    );
+    answer["result"]["structuredContent"].clone()
 }
 
 fn run(args: &[&str], env: &[(&str, &str)]) -> Output {
@@ -1305,6 +1347,303 @@ fn after_an_import_gives_a_design_a_new_id_the_old_address_answers_until_the_des
     let read = on_new.call(3, "get_node", json!({"id": "req:moved"}));
     assert_eq!(read["node"]["properties"]["name"], "Moved", "{read}");
     assert_eq!(post(port, &format!("/g/{old}/"), OPENING).status, 404);
+    drop(hosted);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// The gateway's line in the opening text, in reflow2 0.105.0's words (`caller.rs`, `handshake_note`).
+#[cfg(feature = "rocksdb")]
+const BEHIND_THE_GATEWAY: &str = "🔏 SERVED FOR OTHERS BEHIND A TRUSTED GATEWAY (`flo2.io`), which names the caller \
+     on each call. Every signature a call writes (AUTHORED_BY, author or approver) is the caller's own: one naming \
+     anyone else is REFUSED, and nothing is written. Sign as yourself.\n\n";
+
+/// The line with no gateway named, in reflow2 0.105.0's words.
+#[cfg(feature = "rocksdb")]
+const WITHOUT_KNOWING_WHO: &str = "🔏 SERVED FOR OTHERS (`--registry-root` serves designs for other people) WITHOUT \
+     KNOWING WHO IS CALLING: reads and proposals work, and nothing can be signed or settled (an approver, an \
+     accepted or deferred decision, a requirement past proposed, a rule's `enforced`) — each is REFUSED, and \
+     nothing is written.\n\n";
+
+/// Two people the design knows, written by a call that names nobody, as a proposal.
+#[cfg(feature = "rocksdb")]
+fn two_people(session: &Session) {
+    session.call(
+        90,
+        "create_nodes",
+        json!({"nodes": [
+            {"node_type": "Contributor", "id": "who:ann", "props": {"name": "Ann"}},
+            {"node_type": "Contributor", "id": "who:bo", "props": {"name": "Bo"}}]}),
+    );
+}
+
+/// Interface 12, sections 3 and 4, behind the trusted gateway: the caller is the one the call's metadata names, its
+/// seat and the design's owners are taken, and a signature naming anyone else is refused in reflow2's words with
+/// nothing written. The opening says so, in reflow2's words, with the gateway's name flo2.io's upgrade check reads.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn behind_the_gateway_the_caller_is_the_one_it_names_and_a_signature_naming_another_is_refused() {
+    let (dir, root, run_dir) = root_and_run("gateway");
+    let a = make(&root, "first", &run_dir);
+    let hosted = Hosted::start(
+        &root,
+        &["--http", "127.0.0.1:0"],
+        &[("REFLOW2_TRUSTED_GATEWAY", "flo2.io")],
+    );
+    let (session, opened) = Session::open(hosted.port(), &format!("/g/{a}/"));
+    let opening = opened["result"]["instructions"].as_str().unwrap();
+    assert!(opening.starts_with(BEHIND_THE_GATEWAY), "{opening}");
+    assert!(opening.contains("BEHIND A TRUSTED GATEWAY (`flo2.io`)"));
+    two_people(&session);
+    let ann = json!({"reflow2/writes_for": "who:ann", "reflow2/seat": "seat-1",
+                     "reflow2/design_owners": ["who:ann"]});
+    // The caller signs as themself, and the write is credited to them.
+    let signed = session.call_with(
+        2,
+        "add_requirement",
+        json!({"id": "req:signed", "name": "Signed by its caller",
+               "statement": "A requirement the caller settles carries the caller's own signature.",
+               "status": "accepted", "approver": "who:ann"}),
+        ann.clone(),
+    );
+    data(&signed);
+    let read = data(&session.call_with(
+        3,
+        "get_node",
+        json!({"id": "req:signed", "include_edges": true}),
+        ann.clone(),
+    ))
+    .to_string();
+    assert!(
+        read.contains("who:ann") && !read.contains("who:bo"),
+        "{read}"
+    );
+    // The seat the gateway named is the session's.
+    let status = data(&session.call_with(4, "loop_status", json!({}), ann.clone()));
+    assert_eq!(status["session"]["seat"], "seat-1", "{status}");
+    // The owners it named are the design's for this call: a decision for one of them lands as the owner's to move,
+    // and for anyone else as a question for the owner.
+    let for_the_owner = data(&session.call_with(
+        5,
+        "add_decision",
+        json!({"id": "dec:for-the-owner", "name": "Asked by the owner", "decision": "Valves are brass.",
+               "no_relation_note": "Searched valves; nothing near."}),
+        ann.clone(),
+    ));
+    assert!(
+        for_the_owner
+            .to_string()
+            .contains("only the owner's word moves it"),
+        "{for_the_owner}"
+    );
+    let not_the_owner =
+        json!({"reflow2/writes_for": "who:bo", "reflow2/design_owners": ["who:ann"]});
+    let for_another = data(&session.call_with(
+        6,
+        "add_decision",
+        json!({"id": "dec:not-the-owner", "name": "Asked by another", "decision": "Pipes are copper.",
+               "no_relation_note": "Searched pipes; nothing near."}),
+        not_the_owner,
+    ));
+    assert!(
+        for_another
+            .to_string()
+            .contains("this call was made for nobody who owns this design"),
+        "{for_another}"
+    );
+    // A signature naming another is refused, in reflow2's words, and nothing is written.
+    let refused = refusal(&session.call_with(
+        7,
+        "add_requirement",
+        json!({"id": "req:for-another", "name": "Signed for another",
+               "statement": "A requirement approved in someone else's name.",
+               "status": "accepted", "approver": "who:bo"}),
+        ann.clone(),
+    ));
+    assert!(
+        refused.contains(
+            "REFUSED, and nothing was written: this call is who:ann's (the trusted gateway `flo2.io` named them on \
+             this call in _meta[\"reflow2/writes_for\"]), and it would record an AUTHORED_BY naming who:bo"
+        ),
+        "{refused}"
+    );
+    let link = refusal(&session.call_with(
+        8,
+        "authored_by",
+        json!({"from_id": "req:signed", "contributor_id": "who:bo", "role": "author"}),
+        ann.clone(),
+    ));
+    assert!(
+        link.contains("an AUTHORED_BY on 'req:signed' naming who:bo")
+            && link.contains("someone else's name"),
+        "{link}"
+    );
+    let read =
+        data(&session.call_with(9, "get_node", json!({"id": "req:for-another"}), ann.clone()));
+    assert_eq!(read["node"], Value::Null, "nothing was written: {read}");
+    let signed = data(&session.call_with(
+        10,
+        "get_node",
+        json!({"id": "req:signed", "include_edges": true}),
+        ann,
+    ))
+    .to_string();
+    assert!(!signed.contains("who:bo"), "{signed}");
+    drop(hosted);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Interface 12, section 4, with no gateway named: a call can read and propose, and its own word credits the write;
+/// signing or settling is refused in reflow2's words, with nothing written. The opening says so.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn with_no_gateway_a_call_reads_and_proposes_and_cannot_sign_or_settle() {
+    let (dir, root, run_dir) = root_and_run("nogateway");
+    let a = make(&root, "first", &run_dir);
+    let hosted = Hosted::start(&root, &["--http", "127.0.0.1:0"], &[]);
+    let (session, opened) = Session::open(hosted.port(), &format!("/g/{a}/"));
+    let opening = opened["result"]["instructions"].as_str().unwrap();
+    assert!(opening.starts_with(WITHOUT_KNOWING_WHO), "{opening}");
+    two_people(&session);
+    let ann = json!({"reflow2/writes_for": "who:ann"});
+    // A proposal is written, credited to the name the call gave.
+    data(&session.call_with(
+        2,
+        "add_requirement",
+        json!({"id": "req:proposed", "name": "Proposed with nobody known",
+               "statement": "A requirement proposed where the server knows nobody is written."}),
+        ann.clone(),
+    ));
+    let read = data(&session.call_with(3, "get_node", json!({"id": "req:proposed"}), ann.clone()));
+    assert_eq!(read["node"]["node_id"], "req:proposed", "{read}");
+    let why = "this server is served for others (`--registry-root` serves designs for other people) and declares \
+               no way of establishing who is calling, so nobody can sign or settle intent through it.";
+    // A settle is refused, and so is a signature, each in reflow2's words.
+    let settle = refusal(&session.call_with(
+        4,
+        "set_requirement_status",
+        json!({"requirement_id": "req:proposed", "status": "accepted"}),
+        ann.clone(),
+    ));
+    assert!(
+        settle.contains("REFUSED, and nothing was written: this call would settle intent")
+            && settle.contains(why),
+        "{settle}"
+    );
+    let sign = refusal(&session.call_with(
+        5,
+        "add_decision",
+        json!({"id": "dec:signed", "name": "Signed with nobody known", "decision": "Valves are brass.",
+               "status": "accepted", "approver": "who:ann", "no_relation_note": "Searched valves; nothing near."}),
+        ann.clone(),
+    ));
+    assert!(
+        sign.contains(
+            "REFUSED, and nothing was written: this call would record who:ann as the approver"
+        ) && sign.contains(why),
+        "{sign}"
+    );
+    let after = data(&session.call_with(6, "get_node", json!({"id": "req:proposed"}), ann.clone()));
+    assert_eq!(after["node"]["properties"]["status"], "proposed", "{after}");
+    let none = data(&session.call_with(7, "get_node", json!({"id": "dec:signed"}), ann));
+    assert_eq!(none["node"], Value::Null, "{none}");
+    drop(hosted);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Interface 12, section 3: nothing the gateway sends is remembered between calls. A call that names the caller
+/// may settle; the next, on the same session, that names nobody may not, and is told so in reflow2's words.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn what_the_gateway_sent_with_one_call_is_not_seen_by_the_next() {
+    let (dir, root, run_dir) = root_and_run("forgets");
+    let a = make(&root, "first", &run_dir);
+    let hosted = Hosted::start(
+        &root,
+        &["--http", "127.0.0.1:0"],
+        &[("REFLOW2_TRUSTED_GATEWAY", "flo2.io")],
+    );
+    let (session, _) = Session::open(hosted.port(), &format!("/g/{a}/"));
+    two_people(&session);
+    let ann = json!({"reflow2/writes_for": "who:ann", "reflow2/seat": "seat-1"});
+    data(&session.call_with(
+        2,
+        "add_requirement",
+        json!({"id": "req:one", "name": "The first", "statement": "The first requirement is proposed."}),
+        ann.clone(),
+    ));
+    data(&session.call_with(
+        3,
+        "set_requirement_status",
+        json!({"requirement_id": "req:one", "status": "accepted", "approver": "who:ann"}),
+        ann,
+    ));
+    data(&session.call(
+        4,
+        "add_requirement",
+        json!({"id": "req:two", "name": "The second", "statement": "The second requirement is proposed."}),
+    ));
+    let next = refusal(&session.ask(
+        5,
+        "tools/call",
+        json!({"name": "set_requirement_status",
+               "arguments": {"requirement_id": "req:two", "status": "accepted", "approver": "who:ann"}}),
+    ));
+    assert!(
+        next.contains(
+            "this server takes the caller from its trusted gateway `flo2.io`, which named nobody on this call (no \
+             _meta[\"reflow2/writes_for\"])"
+        ),
+        "{next}"
+    );
+    // Nor the seat.
+    let status = data(&session.ask(
+        6,
+        "tools/call",
+        json!({"name": "loop_status", "arguments": {}}),
+    ));
+    assert_eq!(status["session"]["seat"], "", "{status}");
+    drop(hosted);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Interface 12, section 5, and detailed design 13, choice R5: a call's time runs from when its request reached the
+/// door, and at its end the call's stop signal is raised, so a write still running writes nothing. The test holds a
+/// call past a time of 1 second with the debug seam `FLO2_CORE_TEST_CALL_DELAY`.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn a_call_past_its_time_is_stopped_and_writes_nothing() {
+    let (dir, root, run_dir) = root_and_run("calltime");
+    let a = make(&root, "first", &run_dir);
+    let mut hosted = Hosted::start(
+        &root,
+        &["--http", "127.0.0.1:0", "--call-time", "1"],
+        &[
+            ("REFLOW2_TRUSTED_GATEWAY", "flo2.io"),
+            ("FLO2_CORE_TEST_CALL_DELAY", "add_requirement=2500"),
+        ],
+    );
+    let (session, _) = Session::open(hosted.port(), &format!("/g/{a}/"));
+    let stopped = refusal(&session.ask(
+        2,
+        "tools/call",
+        json!({"name": "add_requirement",
+               "arguments": {"id": "req:slow", "name": "Too slow",
+                             "statement": "A requirement whose call runs past its time."}}),
+    ));
+    assert!(
+        stopped.contains("`add_requirement` was stopped before it wrote")
+            && stopped.contains("Nothing was written."),
+        "{stopped}"
+    );
+    hosted.wait_for(
+        |l| {
+            l.starts_with("flo2-core: `add_requirement` on design ")
+                && l.contains("ran past its call time of 1s")
+        },
+        "the line that says the call ran past its time",
+    );
+    let read = session.call(3, "get_node", json!({"id": "req:slow"}));
+    assert_eq!(read["node"], Value::Null, "nothing was written: {read}");
     drop(hosted);
     std::fs::remove_dir_all(&dir).unwrap();
 }

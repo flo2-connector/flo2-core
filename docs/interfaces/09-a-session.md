@@ -5,9 +5,13 @@ is not agreed yet.** It is one of the interface documents that section 4 of the 
 for. It says what `host` tells `callpath` about the caller and the connection, once per connection and once per
 call.
 
-**Built:** `callpath` holds code, since build 1 of 8. More of this document comes in build 7 of 8: a session whose
-caller the gateway names. The hints came with build 6, step 4, and the stop signal around a call's view and batch
-with build 6's checks, on 2026-12-20 (section 8).
+**Built:** `callpath` holds code, since build 1 of 8. More of this document comes in build 7 of 8: a claim honoured
+on another connection that passes the same seat, with the claim tools, and the stop of a call when the program
+stops, with its grace. A session whose caller the gateway names came with its fourth step, on 2026-12-21: hosted,
+the way of running names the gateway, a caller is established by it or by nothing (`Established::Gateway`,
+`Established::NotEstablished`), the seat and the owners are filled in behind it, and a call's time raises the stop
+signal. The hints came with build 6, step 4, and the stop signal around a call's view and batch with build 6's
+checks, on 2026-12-20 (section 8).
 
 It is built on [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for
 this document, and on interfaces [4 (a kind's rules)](04-a-kinds-rules.md), [7 (a tool)](07-a-tool.md),
@@ -64,12 +68,12 @@ flowchart TB
 |---|---|
 | The open design the call came to | held by `host`; not looked into by `host` |
 | Who the call writes for | a contributor's id, or nobody |
-| How that was established | the trusted gateway said so; the caller said so on a person's own machine; or nobody was named, with why |
+| How that was established | the trusted gateway said so, with its name; the caller said so on a person's own machine; nobody was named, with why; or, hosted, nothing establishes who is calling (no gateway was named at start, or the gateway named nobody on this call), with why in reflow2's words, so the call can read and propose and cannot sign or settle (since build 7 of 8, step 4) |
 | The acting agent | the agent making the call for that person, if one was named, and how it was established |
 | The seat | the host's short handle for the caller (one agent, one person's app), never a person's name, if one was sent. At most 128 printing characters; anything else is treated as not sent |
 | The design's owners, as the host names them | given as information; it grants nothing in the design (rule 5) |
 | The finder | interface 8 |
-| When the call arrived, and the stop signal | the stop signal is raised when the client cancels, the connection drops, or the call's time is over. Hosted, a call's time is 300 seconds to start; on a person's own machine there is none ([detailed design 13](../detailed-design/13-host.md), choice R5). Built on 2026-12-20, with build 6's checks: `host` makes a signal for each call and raises it when rmcp cancels the call, which rmcp does when the client sends a cancellation for it and when the connection closes, once the calls still running have had the grace to answer: the 5 seconds of R6, the stop every way of running shares (rule 7) |
+| When the call arrived, and the stop signal | the stop signal is raised when the client cancels, the connection drops, or the call's time is over. Hosted, a call's time is 300 seconds to start; on a person's own machine there is none ([detailed design 13](../detailed-design/13-host.md), choice R5). Built on 2026-12-20, with build 6's checks: `host` makes a signal for each call and raises it when rmcp cancels the call, which rmcp does when the client sends a cancellation for it and when the connection closes, once the calls still running have had the grace to answer: the 5 seconds of R6, the stop every way of running shares (rule 7). Hosted, the call's time is applied since build 7 of 8, step 4, on 2026-12-21: it runs from when the request reached the door, and at its end `host` raises the signal ([detailed design 13](../detailed-design/13-host.md), section 3, "What a session is filled in with") |
 | What this connection has done so far | the counts of its reads and writes, and whether they are counted at all (section 7) |
 | What this connection has said and been asked about the increment | for each design the connection has written to: the open increment it said it is working on, if it said one; the increment its count runs against; how many writes in a row have touched no open increment (none to three); and whether it has been asked since the count was last at none. `host` makes it empty when the connection opens and hands it with every call; only stage 12 of `callpath` reads and changes it. Designed on 2026-12-16 and built with the third step of the increment "increments have teeth" (section 7; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11). Since the sixth step of the same increment, built on 2026-12-16, `callpath` also reads, of this, the increment the connection said for the design a call is on, and hands it to the handler with the caller's other facts ([interface 7](07-a-tool.md), section 3), so that `what_next` answers inside the increment the session named. That read changes nothing here, and stage 12 stays the one place that does |
 
@@ -220,7 +224,10 @@ Not decided: nothing on this interface's own list.
 For step 4.
 
 - Hosted with no gateway declared, a call that names its own writer can read and propose, and cannot sign or
-  settle intent.
+  settle intent. Built on 2026-12-21 (build 7 of 8, step 4), over HTTP
+  (`crates/host/tests/over_http.rs::with_no_gateway_a_call_reads_and_proposes_and_cannot_sign_or_settle`), and in
+  the facts `host` fills in
+  (`crates/host/src/session.rs::with_no_gateway_named_the_callers_word_signs_nothing_and_no_seat_or_owner_is_read`).
 - The same tool call gives the same reply on a connection that has made a hundred calls and on a new one, apart
   from the counts and a write's `increment` (since the third step of the increment "increments have teeth",
   built on 2026-12-16). Since the sixth step of that increment, built the same day, `what_next`'s

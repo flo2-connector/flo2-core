@@ -168,12 +168,22 @@ pub enum Expect {
 /// How the fact of who a write is for was established (interface 9).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Established {
-    /// The trusted gateway said so.
-    Gateway,
+    /// The trusted gateway said so, hosted.
+    Gateway {
+        /// The gateway's name, as the operator gave it (`flo2.io`): a refusal says who named the caller.
+        name: String,
+        /// The design's owners, as the gateway named them on this call: information only, read by the advisory
+        /// rule on who can give the owner's word, and granting nothing. Empty when the gateway named none.
+        owners: Vec<String>,
+    },
     /// The caller said so, on a person's own machine.
     CallerSaid,
     /// Nobody was named, with why.
     Nobody(String),
+    /// Hosted, and nothing establishes who is calling: no gateway was named at start, or the gateway named nobody
+    /// on this call. A name the call gave is credited and signs nothing, and no write may sign or settle intent.
+    /// With why, in reflow2's words, which each such refusal quotes (build 7 of 8, step 4).
+    NotEstablished(String),
 }
 
 /// The three facts about the writer, kept with an ordinary batch and handed to a kind's rules. `graph` reads none
