@@ -180,23 +180,82 @@ const DESIGNS_REMEMBERED: usize = 64;
 /// Since build 6, step 4, the handle also names its connection, by a number no other connection of the running
 /// program is given: the table of hints held back remembers a caller that sends no seat by it (detailed design 12,
 /// choice P3). A copy names the same connection.
+///
+/// Since build 7, step 6, the handle also holds the connection's seat in the program's register of the seats it
+/// holds ([`seat_held`]) for as long as the connection lasts: when the last copy goes, the seat is let go.
 #[derive(Debug, Clone)]
 pub struct Increments {
     /// Each design's id with what is held for it, the one written longest ago first.
     held: std::sync::Arc<std::sync::Mutex<Vec<(String, tools::increment::Held)>>>,
     /// The connection's number.
     connection: u64,
+    /// The connection's hold on its seat in the register, let go when the last copy of the handle goes.
+    _lease: std::sync::Arc<Lease>,
 }
 
 impl Default for Increments {
     /// An empty memory, for a new connection.
     fn default() -> Self {
         static CONNECTIONS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let connection = CONNECTIONS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         Self {
             held: std::sync::Arc::default(),
-            connection: CONNECTIONS.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+            connection,
+            _lease: std::sync::Arc::new(Lease(connection)),
         }
     }
+}
+
+/// The seats this program made for its connections (reflow2's `SeatRegistry`): those of the connections that last
+/// (`attached`, by connection), and every one it ever made (`ever`), so a seat it made and no longer holds reads
+/// `gone`, and a seat it never made is not its to answer. Kept in the running program only, never written; `ever`
+/// grows with the connections the program serves, as reflow2's does with its sessions, and goes with the program.
+#[derive(Debug, Default)]
+struct Seats {
+    attached: std::collections::HashMap<u64, String>,
+    ever: std::collections::HashSet<String>,
+}
+
+fn seats() -> &'static std::sync::Mutex<Seats> {
+    static SEATS: std::sync::OnceLock<std::sync::Mutex<Seats>> = std::sync::OnceLock::new();
+    SEATS.get_or_init(Default::default)
+}
+
+/// A connection's hold on its seat: let go when it is dropped, which is when the connection's last handle goes.
+#[derive(Debug)]
+struct Lease(u64);
+
+impl Drop for Lease {
+    fn drop(&mut self) {
+        seats()
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .attached
+            .remove(&self.0);
+    }
+}
+
+/// Keep `seat` as the seat of `connection` while the connection lasts (reflow2's `register_seat`).
+pub(crate) fn hold_seat(connection: u64, seat: &str) {
+    let mut seats = seats()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if seats.attached.get(&connection).map(String::as_str) != Some(seat) {
+        seats.attached.insert(connection, seat.to_string());
+        seats.ever.insert(seat.to_string());
+    }
+}
+
+/// Whether a seat this program made for a connection is held still: `Some(true)` while its connection lasts,
+/// `Some(false)` once it has gone, and `None` for a seat it never made (reflow2's `registry_verdict`).
+pub(crate) fn seat_held(seat: &str) -> Option<bool> {
+    let seats = seats()
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    if !seats.ever.contains(seat) {
+        return None;
+    }
+    Some(seats.attached.values().any(|held| held == seat))
 }
 
 impl Increments {
@@ -344,5 +403,24 @@ mod tests {
             ),
             kept
         );
+    }
+
+    /// A connection's seat is held while a handle on the connection lasts, and read as gone once the last goes; a
+    /// seat the program never made is not its to answer.
+    #[test]
+    fn a_connections_seat_is_held_while_the_connection_lasts() {
+        let increments = Increments::default();
+        let copy = increments.clone();
+        hold_seat(increments.connection(), "box:1:held-seat");
+        assert_eq!(seat_held("box:1:held-seat"), Some(true));
+        assert_eq!(seat_held("box:1:never-made"), None);
+        drop(increments);
+        assert_eq!(
+            seat_held("box:1:held-seat"),
+            Some(true),
+            "a copy still holds it"
+        );
+        drop(copy);
+        assert_eq!(seat_held("box:1:held-seat"), Some(false));
     }
 }

@@ -224,6 +224,6 @@ fn every_reply_carries_reflow2s_hints() {
     // How many replies fell in each, so a capture added or a reply moving between them is seen.
     assert_eq!(
         (with_a_block, with_none, not_compared, text_taken_out),
-        (62, 1072, 67, 69)
+        (63, 1090, 67, 69)
     );
 }

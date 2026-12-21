@@ -296,6 +296,8 @@ impl Program {
             working_folder: connection.working_folder.clone(),
             serves_many: connection.serves_many,
             machine: connection.machine.clone(),
+            own_seat: None,
+            seat_held: |_| None,
         };
         let transport = if connection.through_shell {
             Transport::CallDoor
@@ -329,6 +331,7 @@ impl Program {
             transport,
             session,
             refused_before: counts.refused(),
+            stands_alone: stands_alone(connection),
         }))
     }
 
@@ -394,8 +397,16 @@ impl Program {
             transport,
             mut session,
             refused_before: _,
+            stands_alone,
         } = ready;
         session.seat = facts.seat.clone();
+        // This session's own seat, made once for the connection, as reflow2 makes one for each session; none where
+        // each call stands alone.
+        session.own_seat = (!stands_alone).then(|| own_seat(&session, &facts.increments));
+        if let Some(seat) = &session.own_seat {
+            crate::session::hold_seat(facts.increments.connection(), seat);
+        }
+        session.seat_held = crate::session::seat_held;
         // What the session said it is working on, as it stands when the call arrives: read, and not changed.
         session.working_on = facts.increments.said_for(&design.id());
         let writes = tool.access() == Access::Writes;
@@ -857,6 +868,31 @@ pub struct Ready {
     session: Session,
     /// The calls of this connection refused before a design was named for them, before this one.
     refused_before: u64,
+    /// Each call stands alone: the protocol version settled is one with no sessions.
+    stands_alone: bool,
+}
+
+/// Whether each call of the connection stands alone: the protocol version settled is 2026-07-28 or later, where the
+/// transport keeps no session (reflow2's `identity_is_per_request`, the versions compared as text, as rmcp and
+/// reflow2 compare them).
+fn stands_alone(connection: &Connection) -> bool {
+    connection
+        .protocol_version
+        .as_deref()
+        .is_some_and(|v| v >= rmcp::model::ProtocolVersion::STANDARD_HEADERS.as_str())
+}
+
+/// This session's own seat: one for the connection, made from the machine's name, this process's number and the
+/// connection's number, so every call over the connection carries the same one and no other connection's is the
+/// same (reflow2's seat lease, minted once for each session).
+fn own_seat(session: &Session, increments: &crate::session::Increments) -> String {
+    kinds::claims::mint_seat(
+        &session.machine,
+        std::process::id(),
+        &format!("connection {}", increments.connection()),
+        session.serves_many,
+    )
+    .seat
 }
 
 impl Ready {

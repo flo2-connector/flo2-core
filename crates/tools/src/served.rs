@@ -13,7 +13,8 @@
 //! `repair_report`, two more reports of `checks`, then `add_component`, `add_interface` and `set_interface_spec`,
 //! from the part and interface units of `kinds`; after build 5, `close_increment`, from the epoch unit of `kinds`;
 //! build 6 adds `get_skill` and `get_instructions`, the texts `skills` holds.
-//! build 6 adds `find_tools`, whose work is `tools`' own, and `mint_seat`, from the claims and seats unit of `kinds`.
+//! build 6 adds `find_tools`, whose work is `tools`' own, and `mint_seat`, from the claims and seats unit of
+//! `kinds`; build 7 adds `claim_region` and `release_claim`, from the same unit.
 
 use std::sync::OnceLock;
 
@@ -52,7 +53,7 @@ pub struct Given<'a> {
 
 /// What the session says of a call, for the handlers that report it (`loop_status`; interface 7, section 3,
 /// "Handed to a handler"): `callpath` reads each once per call, and a handler reads no clock and no file.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct Session {
     /// When the call arrived: what a call's time is counted from.
     pub arrived: std::time::Instant,
@@ -82,6 +83,14 @@ pub struct Session {
     pub serves_many: bool,
     /// This machine's name, as `host` read it (interface 9, section 2): what a seat `mint_seat` hands out starts with.
     pub machine: String,
+    /// This session's own seat, which `callpath` makes once for each connection, as reflow2 makes one for each
+    /// session: what a claim carries when the call passes no seat. `None` where each call stands alone (a protocol
+    /// version with no sessions), and in a session made by default.
+    pub own_seat: Option<String>,
+    /// Whether a seat this program made for a connection is held still: `Some(true)` while its connection lasts,
+    /// `Some(false)` once it has gone, `None` for a seat it never made. `callpath` keeps the register (reflow2's
+    /// register of the seats it holds); by default no seat is known.
+    pub seat_held: fn(&str) -> Option<bool>,
 }
 
 impl Default for Session {
@@ -100,6 +109,8 @@ impl Default for Session {
             working_folder: None,
             serves_many: false,
             machine: "this-machine".into(),
+            own_seat: None,
+            seat_held: |_| None,
         }
     }
 }
@@ -156,7 +167,7 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 70] = [
+        let handlers: [(&str, Handler); 72] = [
             (
                 "add_capability",
                 Handler::Writes(crate::on_kinds::capability::add_capability),
@@ -425,6 +436,14 @@ pub fn served() -> &'static [Tool] {
                 "mint_seat",
                 Handler::Reads(crate::on_kinds::claims::mint_seat),
             ),
+            (
+                "claim_region",
+                Handler::Writes(crate::on_kinds::claims::claim_region),
+            ),
+            (
+                "release_claim",
+                Handler::Writes(crate::on_kinds::claims::release_claim),
+            ),
         ];
         let mut tools: Vec<Tool> = handlers
             .into_iter()
@@ -522,10 +541,12 @@ mod tests {
             "get_instructions",
             "find_tools",
             "mint_seat",
+            "claim_region",
+            "release_claim",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 70);
+        assert_eq!(names.len(), 72);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) => Access::Reads,
