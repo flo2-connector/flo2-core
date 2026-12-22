@@ -1064,7 +1064,49 @@ Not carried, each a way of running or a flag that the three ways do not need:
 
 ## 8. Tests
 
-- **flo2.io's gateway, unchanged, against flo2-core:** interface 12, section 10, every point.
+- **flo2.io's gateway, unchanged, against flo2-core:** interface 12, section 10, the points about the gateway
+  itself. Built on 2026-12-22 (build 7, step 10) as a trial that is run by hand. flo2 is private, so the trial is kept
+  with the gateway, in flo2's own repository, and only what it showed is written here. It runs the gateway at commit
+  286440f, with flo2-core on a folder of made-up designs, started with flo2.io's setting. A relay between the two
+  passes each request on and notes it. It prints one line for each of six points and ends with 1 when any is not
+  shown. Run on that day, it showed all six:
+  - a signed-in person lists the tools, reads, writes and settles, each write credited to her with the agent beside
+    her; no sign-in, one made for another address and an old one are answered 401;
+  - the gateway signs a settling call the chat left unsigned; the same call straight to flo2-core with nobody named
+    is refused, and so is one signed as another through the gateway;
+  - a person who may not read a design is refused, no request for it reaches flo2-core, and its store is not
+    touched;
+  - the port is bound to 127.0.0.1 only, and a connection to the machine's own other address is refused;
+  - a design the gateway makes is served at once, and a write in it is credited once its people are recorded in it;
+  - a copy the gateway makes, for a person the original holds, is a design of its own, and the original is
+    unchanged.
+
+  It was tried on set-ups that should fail: with no gateway named at flo2-core's start the points on settling and on
+  the copy are not shown, with the second person let in the point on refusing him is not, and a copy of flo2 at
+  another commit is not run at all.
+- **What that trial found flo2.io has to settle before it is pointed at flo2-core**, beside the program's and the
+  image's names (section 3, "As built, the container"):
+  - `add_contributor`: the gateway calls it before a write in a design that does not hold the person or the agent,
+    so in every design it has just made, and in a copy for a person the original does not hold. Each such write is
+    then refused by the gateway and changes nothing. The owner decided on 2026-12-22 that the gateway will call
+    `create_node` there, which both engines serve, and that flo2-core gets no tool for it;
+  - its own lists of the engine's tools and skills, made from reflow2 0.105.0's: of the 30 skills it tells a chat
+    of, flo2-core answers 14, and it offers a chat every tool reflow2 serves to one, those flo2-core does not have
+    included, each of which flo2-core refuses by name;
+  - a reply's text at a design's own address, where the gateway passes a reply on as it is. reflow2 puts the data in
+    the text too for a client it does not know, as it does not know the gateway; flo2-core gives every client one
+    shape (interface 10, section 8), with the data in `structuredContent` and a sentence in the text that says so. A
+    client that reads only the text finds no data there. The connector's own address is not affected: the gateway
+    writes those replies itself;
+  - SIGUSR1, which ends flo2-core until the copy of every design (section 3) is built, where reflow2 0.105.0 logs it
+    and goes on. flo2.io sends none today.
+- **flo2.io's gateway's own tests, for information** (2026-12-22, the same commit, on nodejs.org's node 22, with a
+  made-up design in place of flo2's own): against reflow2 0.105.0, 1,968 tests, of which 1,959 passed, 6 were
+  skipped and 3 failed, those that read a document of flo2's that was not taken. Against flo2-core 1,537 passed and
+  426 failed: 360 for want of `add_contributor`, 42 because they serve one design over HTTP, and the rest on that
+  document, and on tools and an evaluation of reasoning that flo2-core does not have. With a stand-in in front of
+  flo2-core for those first two and for five more of the tools it does not serve, 1,777 passed, and no failure was a
+  difference in a kept tool's answer that these documents do not already settle or leave to build 8.
 - **Making as flo2.io makes** (built on 2026-12-22, build 7, step 9; `crates/host/tests/over_http.rs`, with the
   `rocksdb` feature, from flo2's `minter.ts`):
   - the program started on a new folder's named place, sent one opening, with its input then closed, answers it and
@@ -1078,9 +1120,10 @@ Not carried, each a way of running or a flag that the three ways do not need:
   `reflow2/writes_for`. The copy keeps its own id, holds every record and link of the original and the one entry
   more, by the person who copied it, and is served at its own address by the program that was running; the original
   is unchanged (`a_copy_made_as_flo2_io_makes_one_is_a_design_of_its_own_with_the_same_records`). When the original
-  does not hold the person, `copies.ts` calls `add_contributor`, which is not one of the tools kept here; whether it
-  is added is for the owner to decide before build 8. Until then the person is recorded in the original beforehand,
-  and a copy for anyone else is refused at that call and removed whole by `copies.ts`.
+  does not hold the person, `copies.ts` calls `add_contributor`, which is not one of the tools kept here.
+  The owner decided on 2026-12-22 that the gateway will call `create_node` instead. Until it does, the person is
+  recorded in the original beforehand, and a copy for anyone else is refused at that call and removed whole by
+  `copies.ts`.
 - **Taking a design into a file as flo2 does** (built the same day, from flo2's `ops/flo2-design-copy`): an export
   taken over HTTP, imported from the shell into a new store and exported over a file, keeps the design's id and its
   content hash (`a_design_taken_from_the_engine_through_the_shell_keeps_its_id_and_its_content_hash`).
