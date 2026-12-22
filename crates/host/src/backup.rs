@@ -357,13 +357,13 @@ impl Work {
         }
         std::fs::create_dir(&self.place)
             .map_err(|e| format!("could not make {}: {e}", self.place.display()))?;
-        self.into_its_folder(&ready).inspect_err(|_| {
+        self.fill_its_folder(&ready).inspect_err(|_| {
             // Nothing of it stays in the set to read as a copy. The folder was made just now, by this.
             let _ = std::fs::remove_dir_all(&self.place);
         })
     }
 
-    fn into_its_folder(&self, ready: &ForACopy) -> Result<(), String> {
+    fn fill_its_folder(&self, ready: &ForACopy) -> Result<(), String> {
         let store = match ready {
             ForACopy::Open(hold) => hold.store(),
             ForACopy::Closed(claim) => claim.store(),
