@@ -9,11 +9,10 @@ fills in [interface 9 (a session)](../interfaces/09-a-session.md) for `callpath`
 whose detailed designs were agreed ([1](01-store.md) to [12](12-callpath.md)). Plugin packaging, which is not a
 crate, is written here too (section 3, the last part).
 
-**Built:** `host` holds code, since build 1 of 8. More of this document comes in builds 7 and 8 of 8: running
-hosted, behind the gateway (build 7, whose first four steps, the hosted flags and the listener, the folder of
-designs, each opened once and held while its replies are sent, the door, which answers each request in reflow2's
-order, and each call's metadata, read with the caller the trusted gateway names and a call's time, are built, as are
-the stop and the container); the numbers set from the 100-at-once run (build 8).
+**Built:** `host` holds code, since build 1 of 8. More of this document comes in build 8 of 8: the
+numbers set from the 100-at-once run, and the copy of every design while it is open. Running hosted, behind the
+gateway, came with build 7: the hosted flags and the listener, the folder of designs, the door, each call's metadata,
+the stop, the container and the release files.
 
 It is built on those documents; on the `host` and plugin packaging entries of the [module list](../modules.md); and
 on reflow2 0.105.0's source, read for this document:
@@ -788,11 +787,11 @@ as the owner decided them, for the owner to amend:
 
 ### A copy of every design while it is open
 
-Kept from reflow2: with `--checkpoint-dir DIR` (or `REFLOW2_CHECKPOINT_DIR`), the signal SIGUSR1 copies every
-design. An open design is copied with the store's "copy while open" (interface 1); a closed one is copied from the
-disk while opens of it wait. Each copy is a whole store as of one commit, under `DIR/<time>/<name>/`. flo2.io does
-not use it today: its nightly backup stops the engine. With it, that nightly stop could end. That is flo2.io's
-choice.
+To be built in build 8 of 8 (moved from build 7 on 2026-12-20). Kept from reflow2: with `--checkpoint-dir DIR` (or
+`REFLOW2_CHECKPOINT_DIR`), the signal SIGUSR1 copies every design. An open design is copied with the store's "copy
+while open" (interface 1); a closed one is copied from the disk while opens of it wait. Each copy is a whole store
+as of one commit, under `DIR/<time>/<name>/`. flo2.io does not use it today: its nightly backup stops the engine.
+With it, that nightly stop could end. That is flo2.io's choice.
 
 ### The shell (R8)
 

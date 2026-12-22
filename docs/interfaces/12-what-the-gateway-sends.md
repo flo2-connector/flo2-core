@@ -5,20 +5,21 @@ is not agreed yet.** It is one of the three outward interface documents that sec
 [module list](../modules.md) calls for. It says what flo2.io's gateway sends flo2-core with a call, what flo2-core
 takes on trust from it, and what it answers.
 
-**Built:** `host` holds code, since build 1 of 8. More of this document comes in build 7 of 8: all that the gateway
-sends; so far, hosted, `host` takes reflow2's hosted flags, listens over HTTP on the address the operator names,
-bound as reflow2 binds it (build 7, step 1), and serves each design of the folder at its own address, found by its
-identity file, opened once, held until each reply it is giving has been handed back, and closed when unused or when
-room is needed, answering "no such design" with 404 and "try again" with 503 and a wait, in reflow2's words (build
-7, step 2); and passes each request through the layers of section 5 in reflow2's order, with its status codes and
-words, the size before any design is opened, at most the set number of calls at once, and each session known only at
-the design address it was opened at (build 7, step 3); and reads each call's metadata as sections 3 and 4 say, the
-caller, the seat and the owners taken only behind the trusted gateway, nothing signed or settled with none named,
-nothing kept between calls, each call's finder narrowed to the designs listed, and a call's time with its stop
-(build 7, step 4); the acting agent taken for every write, a write naming none answered, shown over HTTP (build 7,
-step 7); and makes a design, and a copy of one, as the gateway has them made (build 7, step 9;
-[detailed design 13](../detailed-design/13-host.md), the "As built" parts of section 3, and its section 8); all of it
-shown through an unchanged copy of the gateway itself (build 7, step 10; section 10).
+**Built:** `host` holds code, since build 1 of 8.
+
+Build 7 built all that the gateway sends. Hosted, `host` takes reflow2's hosted flags, listens over HTTP on the
+address the operator names, bound as reflow2 binds it (build 7, step 1), and serves each design of the folder at its
+own address, found by its identity file, opened once, held until each reply it is giving has been handed back, and
+closed when unused or when room is needed, answering "no such design" with 404 and "try again" with 503 and a wait,
+in reflow2's words (build 7, step 2); and passes each request through the layers of section 5 in reflow2's order,
+with its status codes and words, the size before any design is opened, at most the set number of calls at once, and
+each session known only at the design address it was opened at (build 7, step 3); and reads each call's metadata as
+sections 3 and 4 say, the caller, the seat and the owners taken only behind the trusted gateway, nothing signed or
+settled with none named, nothing kept between calls, each call's finder narrowed to the designs listed, and a call's
+time with its stop (build 7, step 4); the acting agent taken for every write, a write naming none answered, shown
+over HTTP (build 7, step 7); and makes a design, and a copy of one, as the gateway has them made (build 7, step 9;
+[detailed design 13](../detailed-design/13-host.md), the "As built" parts of section 3, and its section 8); all of
+it shown through an unchanged copy of the gateway itself (build 7, step 10; section 10).
 
 It is built on the requirement that flo2-core runs hosted behind flo2.io, on
 [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for this document,
@@ -160,8 +161,10 @@ Decided on 2026-12-02:
   pointed at reflow2 or at flo2-core for a given design without a change to the gateway, which is what makes a
   side-by-side trial possible. New names can be added beside the old ones later, and the old ones retired only
   after a release that says so.
-- **flo2-core does not check signed tokens itself, to start.** flo2.io signs people in; a second way in is a
-  second thing to keep safe.
+- **flo2-core does not check signed tokens itself.** flo2.io signs people in; a second way in is a second thing to
+  keep safe. Decided to start with, and on 2026-12-22 as the rule: flo2-core is a component, and does only what needs
+  an understanding of the design. Signing in, encryption, and who may reach the server or open a design are for a
+  trusted component in front of it, flo2.io's gateway or another.
 - **An unknown path answers "not found"**, and how an address is formed, with no list of designs.
 - **Which protocol versions are answered** (also interface 9). The versions reflow2 0.105.0 answers, which already
   include one in which each call stands alone.

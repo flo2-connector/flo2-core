@@ -42,7 +42,12 @@ session on a person's own machine goes, so two sessions on one machine share one
 and the build-gate skill with its script; a call the client cancels stops reading and writes nothing. It was marked
 arrived on 2026-12-20, after a comparison with reflow2 on 87 real designs.
 
-**The build under way is build 7 of 8.** Each
+Build 7 of 8, "hosted behind a copy of flo2.io's gateway", serves a folder of designs over HTTP, each at its own
+address, takes the caller and the agent the trusted gateway names, serves `claim_region` and `release_claim` (72
+tools), stops with a grace, and is packaged as a container and as release files. It was marked arrived on
+2026-12-22, after an unchanged copy of flo2.io's gateway served made-up designs through flo2-core.
+
+**The build under way is build 8 of 8.** Each
 interface document and detailed design says, in the line under its status, whether its module holds code and which
 builds still bring more of what it describes. A test reads those lines against the code and against the sentence
 in bold here (`crates/host/tests/status_lines.rs`): that sentence moves when the owner closes a build, and every

@@ -5,13 +5,14 @@ is not agreed yet.** It is one of the interface documents that section 4 of the 
 for. It says what `host` tells `callpath` about the caller and the connection, once per connection and once per
 call.
 
-**Built:** `callpath` holds code, since build 1 of 8. More of this document comes in build 7 of 8: a claim honoured
-on another connection that passes the same seat, with the claim tools, and the stop of a call when the program
-stops, with its grace. A session whose caller the gateway names came with its fourth step, on 2026-12-21: hosted,
-the way of running names the gateway, a caller is established by it or by nothing (`Established::Gateway`,
-`Established::NotEstablished`), the seat and the owners are filled in behind it, and a call's time raises the stop
-signal. The hints came with build 6, step 4, and the stop signal around a call's view and batch with build 6's
-checks, on 2026-12-20 (section 8).
+**Built:** `callpath` holds code, since build 1 of 8.
+
+A session whose caller the gateway names came with build 7, step 4, on 2026-12-21, a claim honoured on another
+connection that passes the same seat with its sixth step, and the stop of a call when the program stops, with its
+grace, with its eighth: hosted, the way of running names the gateway, a caller is established by it or by nothing
+(`Established::Gateway`, `Established::NotEstablished`), the seat and the owners are filled in behind it, and a
+call's time raises the stop signal. The hints came with build 6, step 4, and the stop signal around a call's view
+and batch with build 6's checks, on 2026-12-20 (section 8).
 
 It is built on [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for
 this document, and on interfaces [4 (a kind's rules)](04-a-kinds-rules.md), [7 (a tool)](07-a-tool.md),

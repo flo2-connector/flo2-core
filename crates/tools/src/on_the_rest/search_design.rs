@@ -38,7 +38,7 @@ const HELD: &str = "raise `budget_chars`, lower `limit`, or narrow the query or 
 /// Reworded on the owner's word of 2026-12-07 from reflow2 0.105.0's `TRACKED_ON_A_REGISTRY`, which said "this
 /// server holds many designs" (false on a person's own machine, where reflow2 read the pins' exports instead) and
 /// "`not_searched` names its pinned designs" (no reply carries `not_searched` until the pins are read, by `hub` in
-/// build 7 of 8). When build 7 adds it, that sentence comes back (detailed design 11, section 7).
+/// build 8 of 8). When build 8 adds it, that sentence comes back (detailed design 11, section 7).
 pub(crate) const TRACKED_NOT_SERVED: &str = "`tracked_designs` was not served: this server does not read the export \
      file a pin names. This search covered this design only. Search the pinned designs through a hub's address, \
      which searches every member of its view.";

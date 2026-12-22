@@ -1895,7 +1895,7 @@ unit's `acknowledge::record_acknowledgement` and the question unit's `record_put
 `acknowledge_gap_by` and `record_asked_question` write. A refusal can now carry data beside its words, as reflow2's
 does (`reason: gap_closed`, interface 7). Every check runs on each call: the finding set kept with the view is not
 built yet. On the owner's word of 2026-12-13: an acknowledgement naming nobody is recorded with reflow2's note on a
-person's own machine, and its refusal when served for others comes with build 7 (interface 13 corrected); the
+person's own machine, and its refusal when served for others came with build 7 (interface 13 corrected); the
 parking sentence leaves out `swept.parked`, a field of `detect_defects`, which is not kept, and held its clause on
 `closure_report` until that tool was served (step 9); the read limits of the questions `checks` asks of `kinds` came with
 step 11 (interface 13, section 8). `crates/tools/tests/reflow2_gaps.rs` makes reflow2's 86 calls on five designs made for the purpose
