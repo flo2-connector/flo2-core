@@ -171,15 +171,28 @@ pub(crate) fn create_edge(given: &Given<'_>, batch: &mut graph::Batch) -> Answer
         Err(e) => return refused(e),
     }
     let stored = match batch.link(edge_type, from_id, to_id) {
-        Ok(Some(link)) => link.properties,
-        Ok(None) => Properties::new(),
+        Ok(Some(link)) => link,
+        Ok(None) => graph::Link {
+            link_type: edge_type.to_string(),
+            from: from_id.to_string(),
+            to: to_id.to_string(),
+            properties: Properties::new(),
+        },
         Err(e) => return Answer::Failure(e.to_string()),
     };
-    Answer::data(json!({
+    let mut reply = json!({
         "edge_type": edge_type,
         "from_id": from_id,
         "graph_id": given.design.id,
-        "properties": stored,
+        "properties": stored.properties,
         "to_id": to_id,
-    }))
+    });
+    // An author link that names no agent for one of its roles says so beside reflow2's fields (interface 10,
+    // section 11).
+    if let Value::Object(out) = &mut reply
+        && let Err(e) = crate::who_acted::beside_link(&*batch, &stored, out)
+    {
+        return Answer::Failure(e.to_string());
+    }
+    Answer::data(reply)
 }

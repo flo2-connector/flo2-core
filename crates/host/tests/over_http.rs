@@ -10,7 +10,8 @@
 //! output, so the lines it prints are the count of opens. Each call's metadata is read as interface 12 says (step
 //! 4): the trusted gateway names the caller, the seat and the owners, a signature naming anyone else is refused,
 //! with no gateway named nothing is signed or settled, nothing one call named is seen by the next, and a call past
-//! its time is stopped.
+//! its time is stopped. The agent the gateway names is taken for every write, and a write naming none is answered
+//! and says "unknown agent" where its writer is shown (step 7).
 //!
 //! The designs are made as flo2.io makes them: the program started on a new folder's named place, sent one opening,
 //! and its input closed. That opens a store, so the tests that make one run with the `rocksdb` feature, on by
@@ -1546,6 +1547,191 @@ fn with_no_gateway_a_call_reads_and_proposes_and_cannot_sign_or_settle() {
     assert_eq!(after["node"]["properties"]["status"], "proposed", "{after}");
     let none = data(&session.call_with(7, "get_node", json!({"id": "dec:signed"}), ann));
     assert_eq!(none["node"], Value::Null, "{none}");
+    drop(hosted);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// The author link from `from` to `to` in `get_node`'s list of links of `read`.
+#[cfg(feature = "rocksdb")]
+fn author_row(read: &Value, from: &str, to: &str) -> Value {
+    read["edges"]["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["edge_type"] == "AUTHORED_BY" && r["from_id"] == from && r["to_id"] == to)
+        .unwrap_or_else(|| panic!("no author link {from} -> {to}: {read}"))
+        .clone()
+}
+
+/// Build 7 of 8, step 7, over HTTP behind the trusted gateway (interface 12, section 3; interface 10, section 11,
+/// "Beside a writer shown: the member `who_acted`"). (b): the agent the gateway names on a hosted call is taken for
+/// every write, of each kind that records an agent: the writer's credit, an approval, a link a tool draws, and a
+/// question's answer, each with the agent beside the person. (c): a write that names no agent is never refused, and
+/// the reply that shows its writer says "unknown agent" beside reflow2's fields, with nothing stored for it.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn behind_the_gateway_the_agent_it_names_is_taken_for_every_write_and_a_write_naming_none_is_not_refused()
+ {
+    let (dir, root, run_dir) = root_and_run("whoacted");
+    let a = make(&root, "first", &run_dir);
+    let hosted = Hosted::start(
+        &root,
+        &["--http", "127.0.0.1:0"],
+        &[("REFLOW2_TRUSTED_GATEWAY", "flo2.io")],
+    );
+    let (session, _) = Session::open(hosted.port(), &format!("/g/{a}/"));
+    session.call(
+        90,
+        "create_nodes",
+        json!({"nodes": [
+            {"node_type": "Contributor", "id": "who:ann", "props": {"name": "Ann"}},
+            {"node_type": "Contributor", "id": "who:bot",
+             "props": {"name": "A coding agent", "kind": "automated_agent"}}]}),
+    );
+    let through = json!({"reflow2/writes_for": "who:ann", "reflow2/acting_agent": "who:bot"});
+    let no_agent = json!({"reflow2/writes_for": "who:ann"});
+
+    // (b) A write credited to the caller, an approval, a link drawn and an answer, each through the agent named.
+    data(&session.call_with(
+        2,
+        "add_requirement",
+        json!({"id": "req:through", "name": "Written through the agent",
+               "statement": "A requirement the agent writes for its person."}),
+        through.clone(),
+    ));
+    data(&session.call_with(
+        3,
+        "set_requirement_status",
+        json!({"requirement_id": "req:through", "status": "accepted", "approver": "who:ann"}),
+        through.clone(),
+    ));
+    data(&session.call_with(
+        4,
+        "ask_question",
+        json!({"id": "question:through", "question": "Which valve is it?", "asked_of": "who:ann",
+               "about": ["req:through"]}),
+        through.clone(),
+    ));
+    let answered = data(&session.call_with(
+        5,
+        "answer_question",
+        json!({"question_id": "question:through", "answer": "The brass one.", "answered_by": "who:ann"}),
+        through.clone(),
+    ));
+    assert!(answered.get("who_acted").is_none(), "{answered}");
+    let read = data(&session.call_with(
+        6,
+        "get_node",
+        json!({"id": "req:through", "include_edges": true}),
+        through.clone(),
+    ));
+    let row = author_row(&read, "req:through", "who:ann");
+    assert_eq!(
+        row["properties"]["authored_via"],
+        json!(["who:bot"]),
+        "the credit: {row}"
+    );
+    assert_eq!(
+        row["properties"]["approved_via"],
+        json!(["who:bot"]),
+        "the approval: {row}"
+    );
+    assert!(row.get("who_acted").is_none(), "{row}");
+    // The agent is drawn as acting for its person.
+    let bot = data(&session.call_with(
+        7,
+        "get_node",
+        json!({"id": "who:bot", "include_edges": {"edge_types": ["ACTS_FOR"]}}),
+        through.clone(),
+    ));
+    assert_eq!(bot["edges"]["items"][0]["to_id"], "who:ann", "{bot}");
+    let question = data(&session.call_with(
+        8,
+        "get_node",
+        json!({"id": "question:through"}),
+        through.clone(),
+    ));
+    assert_eq!(
+        question["node"]["properties"]["answered_via"], "who:bot",
+        "{question}"
+    );
+    assert!(question["node"].get("who_acted").is_none(), "{question}");
+    let drawn = data(&session.call_with(
+        9,
+        "authored_by",
+        json!({"from_id": "question:through", "contributor_id": "who:ann", "role": "reviewer"}),
+        through,
+    ));
+    assert_eq!(
+        drawn["properties"]["reviewed_via"],
+        json!(["who:bot"]),
+        "{drawn}"
+    );
+
+    // (c) The same writes naming no agent: each is answered, and nothing names an agent.
+    data(&session.call_with(
+        10,
+        "add_requirement",
+        json!({"id": "req:no-agent", "name": "Written with no agent named",
+               "statement": "A requirement written for its person with no agent named."}),
+        no_agent.clone(),
+    ));
+    data(&session.call_with(
+        11,
+        "set_requirement_status",
+        json!({"requirement_id": "req:no-agent", "status": "accepted", "approver": "who:ann"}),
+        no_agent.clone(),
+    ));
+    data(&session.call_with(
+        12,
+        "ask_question",
+        json!({"id": "question:no-agent", "question": "Which pipe is it?", "asked_of": "who:ann",
+               "about": ["req:no-agent"]}),
+        no_agent.clone(),
+    ));
+    let answered = data(&session.call_with(
+        13,
+        "answer_question",
+        json!({"question_id": "question:no-agent", "answer": "The copper one.", "answered_by": "who:ann"}),
+        no_agent.clone(),
+    ));
+    assert_eq!(
+        answered["who_acted"],
+        json!({"answered_via": "unknown agent"}),
+        "{answered}"
+    );
+    let read = data(&session.call_with(
+        14,
+        "get_node",
+        json!({"id": "req:no-agent", "include_edges": true}),
+        no_agent.clone(),
+    ));
+    let row = author_row(&read, "req:no-agent", "who:ann");
+    // reflow2's fields are as stored, with no agent; the member beside them says so.
+    assert!(
+        row["properties"].get("authored_via").is_none()
+            && row["properties"].get("approved_via").is_none(),
+        "{row}"
+    );
+    assert_eq!(
+        row["who_acted"],
+        json!({"approved_via": "unknown agent", "authored_via": "unknown agent"}),
+        "{row}"
+    );
+    let question =
+        data(&session.call_with(15, "get_node", json!({"id": "question:no-agent"}), no_agent));
+    assert_eq!(
+        question["node"]["who_acted"],
+        json!({"answered_via": "unknown agent"}),
+        "{question}"
+    );
+    // A proposal naming nobody at all is answered too.
+    session.call(
+        16,
+        "add_requirement",
+        json!({"id": "req:nobody", "name": "Pumps are serviced yearly",
+               "statement": "Every pump in the plant room is serviced once a year."}),
+    );
     drop(hosted);
     std::fs::remove_dir_all(&dir).unwrap();
 }

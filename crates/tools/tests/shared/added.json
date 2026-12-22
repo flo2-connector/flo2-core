@@ -1,5 +1,5 @@
 {
-  "about": "The reply fields flo2-core adds to what reflow2 0.105.0 answers (interface 10, rule 8 and section 11). `fields`: each row a tool, a top field of its reply, and why it is there. `on_every_write`: each row a top field that is on the reply of every tool that writes, and why; it names no tool, and `callpath` puts it on in a stage of its own, so no handler writes it. THE ONE PLACE THEY ARE KEPT: a test that sets flo2-core's reply of such a tool beside one reflow2 gave takes the fields of that tool off flo2-core's first (crates/tools/tests/shared/added.rs); a test of `host` that sets a reply made through the call path beside one made with that stage left out reads the second list (crates/host/tests/the_current_increment.rs); and a comparison script (tools/compare-*.py) that compares such a tool, or that asks the program itself, reads this file for the same. Nothing at run time reads it. crates/tools/tests/added_one_place.rs holds that each row of `fields` names a kept tool, that no reply reflow2 gave for the tool holds a field of that name, that no reply reflow2 gave for any tool holds a field of `on_every_write`, and that the two tables of interface 10, section 11, name exactly these rows.",
+  "about": "The reply fields flo2-core adds to what reflow2 0.105.0 answers (interface 10, rule 8 and section 11). `fields`: each row a tool, a top field of its reply, and why it is there. `on_every_write`: each row a top field that is on the reply of every tool that writes, and why; it names no tool, and `callpath` puts it on in a stage of its own, so no handler writes it. `beside_a_writer`: each row a member flo2-core puts beside reflow2's fields wherever a reply of the tools it names shows who wrote something, at the top of the reply or inside it, and why; it is taken off at any depth of those tools' replies, except inside a record's or a link's `properties`, which are as stored. THE ONE PLACE THEY ARE KEPT: a test that sets flo2-core's reply of such a tool beside one reflow2 gave takes the fields of that tool off flo2-core's first (crates/tools/tests/shared/added.rs); a test of `host` that sets a reply made through the call path beside one made with that stage left out reads the second list (crates/host/tests/the_current_increment.rs); and a comparison script (tools/compare-*.py) that compares such a tool, or that asks the program itself, reads this file for the same. Nothing at run time reads it. crates/tools/tests/added_one_place.rs holds that each row of `fields` names a kept tool, that no reply reflow2 gave for the tool holds a field of that name, that no reply reflow2 gave for any tool holds a field of `on_every_write`, and that the two tables of interface 10, section 11, name exactly these rows.",
   "fields": [
     {
       "tool": "plan_epoch",
@@ -64,6 +64,26 @@
     {
       "field": "with_no_module",
       "why": "A function this write made, or took the last module from, that no module delivers: no ALLOCATED_TO link to a component and no PART_OF_FLOW link to a flow runs from it. How many, the first five by id, and one sentence that asks the person whether a new module should deliver each or which existing one does, and names the calls that answer it. It is read as the gap check `unallocated_capabilities` reads, with that check's own functions, so a function it names is one `detect_gaps` lists open. Read within the bound on what a call reads outside its handler. Added on 2026-12-18 (increment \"a change leaves something owed\", step 7). It is on the reply of a tool that writes only when the write left such a function on a design that holds a component or a flow, or, as `not_read` alone with the failure, when the reading failed. An import, a write of more than 10,000 changes, every other write's reply, a read's reply and a refusal never hold it."
+    }
+  ],
+  "beside_a_writer": [
+    {
+      "member": "who_acted",
+      "tools": [
+        "get_node",
+        "scan_nodes",
+        "create_node",
+        "create_nodes",
+        "replace_text",
+        "create_edge",
+        "create_edges",
+        "authored_by",
+        "draw_edges",
+        "ask_question",
+        "answer_question",
+        "open_questions"
+      ],
+      "why": "Who acted, where the reply shows who wrote something and no agent was named: an object whose keys are the names of reflow2's fields that hold the agent a write went through and are empty (`authored_via`, `reviewed_via`, `approved_via` on an author link; `answered_via` on a question's answer), each with \"unknown agent\". It is beside a link's `properties` where a reply shows an author link (the reply of `create_edge`, `authored_by`, each item of `create_edges` and `draw_edges`, and each row of `get_node`'s links), beside a record's `properties` where a reply gives a question whole (`get_node`, `scan_nodes` in full, `create_node`, `create_nodes`, `replace_text`), and at the top of the reply or the row where the reply shows a question's answer field by field (`ask_question`, `answer_question`, `open_questions`). Absent where every agent was named, where the writer is itself a Contributor of kind `automated_agent`, and where nothing shows a writer; nothing stored changes. Added on 2026-12-21 (build 7, step 7: the template item \"who acted is always said\", the owner's choice of 2026-12-17)."
     }
   ]
 }

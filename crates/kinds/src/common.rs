@@ -4,7 +4,7 @@
 //! which stored values settle intent, the gate on a settle, the signature), a record's fields and the
 //! revise-or-create write, keeping a revised record's earlier content, the links drawn, and the writer's credit
 //! and check, the prose a status move may have left behind, a bulk write's words, and the reference a design keeps for a
-//! record another design holds.
+//! record another design holds; build 7 adds who acted, said where a reply shows who wrote something.
 
 pub mod bulk;
 pub mod claim_age;
@@ -18,3 +18,4 @@ pub mod near_match;
 pub mod owners_word;
 pub mod prose;
 pub mod resolve;
+pub mod who_acted;

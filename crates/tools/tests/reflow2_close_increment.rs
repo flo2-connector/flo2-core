@@ -27,7 +27,8 @@
 //! applied to reflow2's side from the one place they are kept (`shared/said_otherwise.json`, the lists
 //! `close_increment` and `closure_report`): a refusal names `add_epoch` where reflow2 names `set_epoch_status`,
 //! a `draw_edges` item `schedule_for` where reflow2 names the tool, and no `add_contributor`; and
-//! `arrival_delta`'s note on a capability checked and not built names `create_node`.
+//! `arrival_delta`'s note on a capability checked and not built names `create_node`. A member flo2-core puts beside
+//! a writer shown, `who_acted`, is taken off our side by name (interface 10, section 11).
 //!
 //! reflow2 reopens a closed increment with `set_epoch_status`, which flo2-core does not keep: the three reopenings
 //! of the capture are made with `add_epoch` and `status: planned` (the owner's word of 2026-12-09), and what the
@@ -44,6 +45,11 @@ use replay::{
     call, captured, design_named, difference, hints_as_given_here, imported, masked, said_as_here,
     with_the_hints,
 };
+
+#[path = "shared/added.rs"]
+#[allow(dead_code)]
+mod added;
+use added::without_added;
 
 #[path = "shared/said_otherwise.rs"]
 #[allow(dead_code)]
@@ -122,12 +128,16 @@ fn close_increment_answers_as_reflow2_does() {
                 refusals += 1;
                 continue;
             }
-            let mut ours = masked(with_the_hints(
+            // A member flo2-core puts beside a writer shown is taken off by name (interface 10, section 11).
+            let mut ours = masked(without_added(
                 tool,
-                &c["args"],
-                called
-                    .answer
-                    .unwrap_or_else(|w| panic!("{at} refused: {w}")),
+                with_the_hints(
+                    tool,
+                    &c["args"],
+                    called
+                        .answer
+                        .unwrap_or_else(|w| panic!("{at} refused: {w}")),
+                ),
             ));
             // An import leaves the text index to be built by the first answer that needs it, and that answer says
             // so here (interface 10, section 8, decided 2026-12-07). reflow2 builds its index at open and says
