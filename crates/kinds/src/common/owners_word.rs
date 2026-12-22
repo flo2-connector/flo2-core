@@ -15,31 +15,40 @@
 //! A signature in someone else's name is refused, and the acting agent recorded beside the person it acted for
 //! (`ACTS_FOR`), by the typed-links unit's registered rules (`crate::typed_links::signature`, `acting`), which run
 //! at the link's put whatever writes it; the signature here names the agent in its `_via` list, as reflow2's does.
-//! A settle with nobody established is refused only where a server establishes who is calling, which flo2-core
-//! does from build 7 of 8; its rule comes with the requirement unit's.
+//! A settle, or an approval, with nothing establishing the caller on a design served for others is refused by the
+//! same unit's registered rules (`crate::typed_links::signature`, since build 7 of 8, step 4), and
+//! [`approver_must_exist`] asks that rule before a handler's first write, as reflow2's does.
 
-use graph::{Batch, GraphError, Properties, Reader, Value, WriterFacts};
+use graph::{Batch, Established, GraphError, Properties, Reader, Value, WriterFacts};
 use schema::names;
 
 /// Whether this call can give the design owner's word (reflow2's `call_can_give_the_owners_word`): with no writer
-/// named, on a person's own machine, it can; a writer named can when the design names no owner, or names them.
+/// named, on a person's own machine, it can, and hosted it cannot, since nothing there establishes who is calling;
+/// a writer named can when the design names no owner, or names them. Behind the trusted gateway, the owners it
+/// named on the call are the design's owners when it named any; otherwise the design's own `OWNED_BY` is read.
 /// Advisory: nothing is refused on it; `add_decision`'s and `replace_text`'s hints are worded by it.
 pub fn owner_can_settle(batch: &Batch) -> Result<bool, GraphError> {
-    let Some(who) = batch
-        .writer_facts()
+    let facts = batch.writer_facts();
+    let Some(who) = facts
         .writes_for
         .as_deref()
         .map(str::trim)
         .filter(|w| !w.is_empty())
     else {
-        return Ok(true);
+        return Ok(!matches!(facts.established, Established::NotEstablished(_)));
     };
-    let mut owners = Vec::new();
-    for project in batch.records_of_type(names::record::PROJECT)? {
-        for link in batch.links_out(&project?.id, Some(names::link::OWNED_BY))? {
-            owners.push(link?.to);
+    let owners = match &facts.established {
+        Established::Gateway { owners, .. } if !owners.is_empty() => owners.clone(),
+        _ => {
+            let mut owners = Vec::new();
+            for project in batch.records_of_type(names::record::PROJECT)? {
+                for link in batch.links_out(&project?.id, Some(names::link::OWNED_BY))? {
+                    owners.push(link?.to);
+                }
+            }
+            owners
         }
-    }
+    };
     Ok(owners.is_empty()
         || owners
             .iter()
@@ -319,19 +328,25 @@ pub fn require_contributor<R: Reader + ?Sized>(
 }
 
 /// An approver named must be a contributor of this design (reflow2's `approver_must_exist`), in its words, without
-/// the pointer to `add_contributor`, which flo2-core does not keep.
-pub fn approver_must_exist<R: Reader + ?Sized>(
-    reader: &R,
+/// the pointer to `add_contributor`, which flo2-core does not keep. One who exists must be one this call may record
+/// as the approver: hosted, the caller the gateway named, and nobody where nothing establishes the caller, asked of
+/// the rule the batch applies where the signature is written, before anything is (reflow2's `may_sign`; since
+/// build 7 of 8, step 4).
+pub fn approver_must_exist(
+    batch: &Batch,
     approver: Option<&str>,
     tool: &str,
 ) -> Result<Result<(), String>, GraphError> {
     let Some(who) = approver else {
         return Ok(Ok(()));
     };
-    if reader.record(names::record::CONTRIBUTOR, who)?.is_some() {
-        return Ok(Ok(()));
+    if batch.record(names::record::CONTRIBUTOR, who)?.is_some() {
+        return Ok(
+            crate::typed_links::signature::may_sign(batch, who, "approver")
+                .map_err(|words| format!("`{tool}`: {words}")),
+        );
     }
-    Ok(Err(match contributor_name_hint(reader, who)? {
+    Ok(Err(match contributor_name_hint(batch, who)? {
         Some(hint) => format!(
             "`{tool}`: no Contributor has the id `{who}` in this design, so nothing was written. {hint}"
         ),

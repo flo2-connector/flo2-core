@@ -544,7 +544,10 @@ fn an_import_runs_the_link_rules_registered_for_an_import() {
                    "properties": {"roles": ["author"]}}]});
     let gateway = WriterFacts {
         writes_for: Some("who:ann".into()),
-        established: graph::Established::Gateway,
+        established: graph::Established::Gateway {
+            name: "flo2.io".into(),
+            owners: Vec::new(),
+        },
         acting_agent: None,
     };
     let refused = words(import_as(

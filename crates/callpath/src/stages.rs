@@ -187,12 +187,15 @@ impl Program {
         !self.left_out.contains(&stage)
     }
 
-    /// The answer to a new connection, with the fixed part of the opening text `tools` hands over.
-    pub fn opening(&self, held_in_memory: bool) -> InitializeResult {
+    /// The answer to a new connection, with the fixed part of the opening text `tools` hands over, and in front of
+    /// it the lines that depend on how the program runs: a design held only in memory, and, hosted, who names the
+    /// caller (`connection.way`).
+    pub fn opening(&self, connection: &Connection, held_in_memory: bool) -> InitializeResult {
         crate::opening::answer(
             self.version,
             Some(tools::opening::fixed_text()),
             held_in_memory,
+            &connection.way,
         )
     }
 
@@ -613,8 +616,9 @@ fn may_it_write(
 
 /// Stage 4, its part on the design: a write's writer and acting agent must be contributors the design holds, checked
 /// by `kinds` on a read view before any batch is opened, and refused in reflow2's words in a reply marked as an
-/// error (detailed design 12, "Checking and crediting the writer"). reflow2's refusal of a caller the gateway names
-/// and the design does not know (`unknown_caller_refusal`) comes with the gateway, in build 7 of 8.
+/// error (detailed design 12, "Checking and crediting the writer"). Behind the trusted gateway, a caller it names and
+/// the design does not know is refused in the same words, as reflow2 refuses it there: its own words for that case
+/// (`unknown_caller_refusal`) are its check of signed tokens', which is not carried (interface 12).
 fn check_the_writer(design: &OpenDesign, facts: &CallFacts) -> Result<(), Answered> {
     match kinds::common::credit::check_writer(&design.design().view(), &writer_facts(facts)) {
         Ok(Ok(())) => Ok(()),
@@ -716,13 +720,13 @@ fn run_the_handler(
     }
 }
 
-/// The refusal of a call stopped before it wrote: the client has cancelled it or gone, and its batch was let go
-/// (interface 9, rule 7).
+/// The refusal of a call stopped before it wrote: the client has cancelled it or gone, or, hosted, its time is over,
+/// and its batch was let go (interface 9, rule 7).
 fn stopped_before_it_wrote(name: &str) -> Answered {
     Err(ErrorData::internal_error(
         format!(
-            "`{name}` was stopped before it wrote: the call was cancelled, or its connection closed. Nothing was \
-             written."
+            "`{name}` was stopped before it wrote: the call was cancelled, its connection closed, or its time ran \
+             out. Nothing was written."
         ),
         None,
     ))
@@ -912,9 +916,13 @@ fn writer_facts(facts: &CallFacts) -> graph::WriterFacts {
     graph::WriterFacts {
         writes_for: facts.writes_for.id.clone(),
         established: match &facts.writes_for.established {
-            Established::Gateway => graph::Established::Gateway,
+            Established::Gateway(name) => graph::Established::Gateway {
+                name: name.clone(),
+                owners: facts.design_owners.clone(),
+            },
             Established::CallerSaid => graph::Established::CallerSaid,
             Established::Nobody(why) => graph::Established::Nobody((*why).to_string()),
+            Established::NotEstablished(why) => graph::Established::NotEstablished(why.clone()),
         },
         acting_agent: facts.acting_agent.id.clone(),
     }

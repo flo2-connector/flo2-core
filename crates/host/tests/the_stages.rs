@@ -167,6 +167,12 @@ fn call_on(
     connection: &Connection,
 ) -> Called {
     let mut trace = Trace::default();
+    // The text index's worker is held back from the design while the call runs, and what the call wrote is taken
+    // in on this thread once it has answered. The trace counts each stage by what the store read while it ran, and
+    // the worker, taking in a write on its own thread, could otherwise read inside a stage's count: on a loaded
+    // machine its reading of a new requirement fell inside stage 12's, and was taken off what the call read
+    // outside its handler (11 where 13 was read; 2 runs in 60 on two busy cores, 2026-12-21).
+    design.search().hold(true);
     let before = read_so_far(design);
     let (result, reached_the_design) =
         match program.prepare_traced(name, args(a), connection, &Counts::default(), &mut trace) {
@@ -177,6 +183,7 @@ fn call_on(
         .search()
         .wait_confirmed()
         .expect("the index confirmed");
+    design.search().hold(false);
     Called {
         result,
         trace,
@@ -837,7 +844,7 @@ fn a_writer_the_design_does_not_hold_is_refused_before_a_batch_is_opened_and_no_
 // ---- interface 9, section 8 ---------------------------------------------------------------------------------------
 
 /// What a call read outside its handler and the two readings stage 12 counts apart: the stages around it, the
-/// establishing of its caller among them, its commit, and what the text index read on its own thread meanwhile.
+/// establishing of its caller among them, its commit, and what the text index read to take in what it wrote.
 fn read_outside_the_handler(called: &Called) -> u64 {
     called
         .read

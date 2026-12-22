@@ -355,7 +355,7 @@ callpath::Program::leaving_out(version: &'static str, left_out: &[StepFour]) -> 
 callpath::Program::list_tools(&self) -> ListToolsResult
 callpath::Program::list_tools_on_a_hub(&self) -> ListToolsResult
 callpath::Program::new(version: &'static str) -> Result<Self, String>
-callpath::Program::opening(&self, held_in_memory: bool) -> InitializeResult
+callpath::Program::opening(&self, connection: &Connection, held_in_memory: bool) -> InitializeResult
 callpath::Program::prepare(&self, name: &str, args: Option<Map<String, Value>>, connection: &Connection, counts: &Counts) -> Stage
 callpath::Program::prepare_traced(&self, name: &str, args: Option<Map<String, Value>>, connection: &Connection, counts: &Counts, trace: &mut Trace) -> Stage
 callpath::Program::run(&self, design: &OpenDesign, ready: Box<Ready>, facts: &CallFacts) -> Result<CallToolResult, ErrorData>

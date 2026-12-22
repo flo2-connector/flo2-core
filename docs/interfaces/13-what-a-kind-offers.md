@@ -299,6 +299,7 @@ links drawn, and the one among the typed links holds what `draw_edges` answers.
 | `review_relations`, and the relations a review may judge | `kinds::typed_links::review::REVIEW_RELATIONS`, `kinds::typed_links::review::Review`, `kinds::typed_links::review::ReviewLink`, `kinds::typed_links::review::Reviewed`, `kinds::typed_links::review::review` |
 | The note a record taking part in a line of reasoning carries when read | `kinds::typed_links::reasoning::NOTE`, `kinds::typed_links::reasoning::note` |
 | The rule that a signature is the caller's own, by the name `graph` reports it under | `kinds::typed_links::signature::SIGNATURE_RULE` |
+| The rule that intent is settled only by a caller the server established, by the name `graph` reports it under, with the settling type after it in brackets (since build 7 of 8, step 4) | `kinds::typed_links::signature::SETTLE_RULE` |
 | The definitions `views` and `search` are handed as data when a design is put together, and the table an import settles with ([interface 14](14-derived-results.md); [interface 15](15-text-search.md)) | `kinds::common::definitions::COUPLING_LINKS`, `kinds::common::definitions::LEFT_OUT`, `kinds::common::definitions::OPERATING_TYPES`, `kinds::common::definitions::REVIEW_RELATIONS`, `kinds::common::definitions::TOUCHING_CHAINS`, `kinds::common::definitions::OPEN_STATUS`, `kinds::common::definitions::chains_definition`, `kinds::common::definitions::network_definition`, `kinds::common::definitions::part_network_definition`, `kinds::common::definitions::search_definitions`, `kinds::common::definitions::settle_definitions`, `kinds::common::definitions::view_definitions` |
 | The direct thread: what stands behind each kind of source and answers when its words change, handed to `checks` as data (section 2, "Asked by `checks`"; added 2026-12-17) | `kinds::common::definitions::DIRECT_THREAD`, `kinds::common::definitions::ThreadSource`, `kinds::common::definitions::ThreadRow`, `kinds::common::definitions::ThreadItem` |
 | The writer's credit and the writer's check, as `callpath` asks them once for each batch (section 2) | `kinds::common::credit::check_writer`, `kinds::common::credit::credit` |
@@ -374,7 +375,7 @@ kinds::common::near_match::SearchFirst::speaks(&self) -> bool
 kinds::common::near_match::judged_distinct(batch: &Batch, id: &str, stored: &[String], judged: &[String]) -> Result<Option<JudgedDistinct>, GraphError>
 kinds::common::near_match::search_first(batch: &Batch, search: &Search, new: &BatchRecord, text: &str) -> Result<Checked, GraphError>
 kinds::common::owners_word::SettleWhen::settles(&self, value: Option<&Value>) -> bool
-kinds::common::owners_word::approver_must_exist<R: Reader + ?Sized>(reader: &R, approver: Option<&str>, tool: &str) -> Result<Result<(), String>, GraphError>
+kinds::common::owners_word::approver_must_exist(batch: &Batch, approver: Option<&str>, tool: &str) -> Result<Result<(), String>, GraphError>
 kinds::common::owners_word::authored_by(batch: &mut Batch, from_type: &str, from_id: &str, who: &str, role: &str, acted_at: Option<&str>) -> Result<Result<(), String>, GraphError>
 kinds::common::owners_word::authored_roles(props: &Properties) -> Vec<String>
 kinds::common::owners_word::gate(tool: &str, settles: bool, approver: Option<&str>, what: &str, unsigned: Unsigned) -> Result<Option<&'static str>, String>

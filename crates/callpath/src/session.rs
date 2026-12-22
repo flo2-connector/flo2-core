@@ -3,12 +3,17 @@
 //! and hands on only the narrowed parts (interface 9, sections 1 and 4).
 
 /// How the program is running (interface 9, section 2).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WayOfRunning {
     /// On a person's own machine, directly or through the holder; the caller's word is taken.
     OwnMachine,
-    /// Hosted behind a gateway; only the gateway names the caller.
-    Hosted,
+    /// Hosted, served for others: only the trusted gateway names the caller, and with none named nobody can sign or
+    /// settle (interface 12, section 4).
+    Hosted {
+        /// The trusted gateway's name, as the operator gave it (`--http-trusted-gateway`, or
+        /// `REFLOW2_TRUSTED_GATEWAY`); `None` when none was named. The opening text says which (build 7 of 8, step 4).
+        gateway: Option<String>,
+    },
 }
 
 /// What the way of running allows (interface 9, section 2).
@@ -58,12 +63,16 @@ pub struct Connection {
 /// How a fact about the caller was established (interface 9, rule 2).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Established {
-    /// The trusted gateway said so.
-    Gateway,
+    /// The trusted gateway said so, hosted: the gateway's name, as the operator gave it.
+    Gateway(String),
     /// The caller said so, on a person's own machine.
     CallerSaid,
     /// Nobody was named, with why.
     Nobody(&'static str),
+    /// Hosted, and nothing establishes who is calling: no gateway was named at start, or the gateway named nobody on
+    /// this call. A name the call gave is credited and signs nothing, and no call can sign or settle intent; with
+    /// why, in reflow2's words (build 7 of 8, step 4).
+    NotEstablished(String),
 }
 
 /// A named contributor, and how the name was established.
@@ -85,7 +94,8 @@ pub struct CallFacts {
     pub acting_agent: Named,
     /// The host's short handle for the caller, if one was sent: at most 128 printing characters.
     pub seat: Option<String>,
-    /// The design's owners as the host names them: information only (interface 9, rule 5).
+    /// The design's owners as the host names them: information only (interface 9, rule 5). Read only behind the
+    /// trusted gateway, and handed with the writer's facts to the advisory rule on who can give the owner's word.
     pub design_owners: Vec<String>,
     /// What this connection has said and been asked about the increment, for each design it has written to
     /// (interface 9, section 2). `host` makes one when a connection opens and hands it with every call; a call

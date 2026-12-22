@@ -827,7 +827,10 @@ fn an_import_batch_runs_only_the_rules_registered_to_run_on_an_import_and_keeps_
     register_three_rules(&design);
     let me = || WriterFacts {
         writes_for: Some("con:me".into()),
-        established: graph::Established::Gateway,
+        established: graph::Established::Gateway {
+            name: "flo2.io".into(),
+            owners: Vec::new(),
+        },
         acting_agent: None,
     };
     let runs = |name: &str| design.rules().expect("sealed").runs(name);
@@ -1158,10 +1161,10 @@ fn writing_a_record_with_a_paired_property_writes_its_link_and_a_direct_put_of_i
 /// An imported link reads at the store no more than one key for each end's type, and no end record when no rule
 /// asks for the records: the import of a design pays the ordinary write's checks once for every link, so a read
 /// the import does not need is paid tens of thousands of times. Found 2026-12-06, when a 10,000-record import took
-/// 1.64 s against reflow2 0.105.0's 1.09 s on ajs77; each link's ends were looked up four times and both end
-/// records were read and decoded for rules that, on an import, ran on almost none of them. Counted at the store, so
-/// the ends are records the design already holds. The batch may also read one key of each of the eight key spaces,
-/// once, to learn whether the design holds anything there.
+/// 1.64 s against reflow2 0.105.0's 1.09 s on the test machine; each link's ends were looked up four times and both
+/// end records were read and decoded for rules that, on an import, ran on almost none of them. Counted at the store,
+/// so the ends are records the design already holds. The batch may also read one key of each of the eight key
+/// spaces, once, to learn whether the design holds anything there.
 fn an_imported_link_reads_each_ends_type_once_and_no_end_record_when_no_rule_asks(
     backend: Backend,
 ) {

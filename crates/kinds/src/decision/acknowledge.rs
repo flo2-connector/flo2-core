@@ -7,8 +7,11 @@
 //! reflow2 and imported still closes its finding; each affected record that exists is governed by it, keeping what
 //! the link held; and the approver signs it. Acknowledging a finding again rewrites its reason.
 //!
-//! reflow2 also asks, on a server that knows who is calling, that the approver be the caller. That check is the
-//! hosted call path's, and comes with build 7 (the owner's word of 2026-12-13).
+//! reflow2 also asks, on a server served for others, that the approver be the caller the server established, and
+//! that nobody approve where nothing establishes the caller: asked before anything is written, by the rule the batch
+//! applies where the approval is written (`crate::typed_links::signature`; since build 7 of 8, step 4). An
+//! acknowledgement that names no approver is accepted intent, so where nothing establishes the caller it is refused
+//! by the same unit's rule on a settle, as reflow2 refuses it there (the owner's word of 2026-12-13).
 
 use graph::{Batch, Expect, Properties, Reader as _, Value};
 use schema::names;
@@ -67,6 +70,13 @@ pub fn record_acknowledgement(batch: &mut Batch, ack: &Acknowledge) -> Result<St
         && batch.record(names::record::CONTRIBUTOR, who)?.is_none()
     {
         return Err(Refused::Refusal(no_such_approver(batch, who)?));
+    }
+    // And the signature is the caller's own, asked before the decision is made, by the rule the batch applies where
+    // the approval is written, so a refusal leaves no accepted, unsigned acknowledgement behind (reflow2's
+    // `may_sign` in `acknowledge_gap_by`).
+    if let Some(who) = ack.approver.as_deref() {
+        crate::typed_links::signature::may_sign(batch, who, "approver")
+            .map_err(Refused::Refusal)?;
     }
     let id = acknowledgement_id(&ack.gap_id);
     let mut set = Properties::new();

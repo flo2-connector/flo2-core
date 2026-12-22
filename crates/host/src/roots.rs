@@ -347,7 +347,7 @@ impl NoDesign {
 
 impl rmcp::ServerHandler for NoDesign {
     fn get_info(&self) -> InitializeResult {
-        self.program.opening(false)
+        self.program.opening(&self.connection, false)
     }
 
     async fn list_tools(

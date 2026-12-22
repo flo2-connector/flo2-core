@@ -10,9 +10,10 @@ whose detailed designs were agreed ([1](01-store.md) to [12](12-callpath.md)). P
 crate, is written here too (section 3, the last part).
 
 **Built:** `host` holds code, since build 1 of 8. More of this document comes in builds 7 and 8 of 8: running
-hosted, behind the gateway (build 7, whose first three steps, the hosted flags and the listener, the folder of
-designs, each opened once and held while its replies are sent, and the door, which answers each request in
-reflow2's order, are built); the numbers set from the 100-at-once run (build 8).
+hosted, behind the gateway (build 7, whose first four steps, the hosted flags and the listener, the folder of
+designs, each opened once and held while its replies are sent, the door, which answers each request in reflow2's
+order, and each call's metadata, read with the caller the trusted gateway names and a call's time, are built); the
+numbers set from the 100-at-once run (build 8).
 
 It is built on those documents; on the `host` and plugin packaging entries of the [module list](../modules.md); and
 on reflow2 0.105.0's source, read for this document:
@@ -357,6 +358,68 @@ and words, `flo2-core` where reflow2 names itself:
 - **A profile asked for in the address is ignored.** flo2.io's gateway asks for two listings, "lite" and "full".
   Both get the one listing, because the shorter listing was not carried (decided on 2026-12-02).
 
+**As built** (build 7 of 8, step 4, on 2026-12-21; `crates/host/src/session.rs`, `door.rs`; with
+`crates/callpath/src/session.rs`, `opening.rs`, `stages.rs`, `crates/graph/src/lib.rs` and
+`crates/kinds/src/typed_links/signature.rs`, `common/owners_word.rs`, `decision/acknowledge.rs`). Drawn from
+reflow2 0.105.0's `reflow2-mcp/src/caller.rs` (`CallerRule`: `writes_for`, `host_names_owner_and_seat`, `signer`,
+`handshake_note`), `reflow2-mcp/src/service.rs` (the metadata keys and their readers, 500-620; `call_tool`;
+`handshake_instructions`, 10524-10552) and `reflow2-core/src/intent.rs` (`Signer`, `may_sign`,
+`check_signature_write`, `check_signature_removal`, `check_settle_write`), in their words, and read against
+flo2.io's gateway at 286440f (`services/edge-gateway/src/reflow2-client.ts` 145-160 and 431-437, which put the
+keys in each call's `params._meta`, the owners only when there are any; `ops/flo2-reflow2-upgrade` 460, which looks
+for the gateway's line in the opening):
+
+- **Each call's facts come from its own metadata** (`session.rs`, `facts_hosted`), read where rmcp hands it: the
+  call's `_meta`, or the request's. Nothing of it is kept between calls: the connection holds the way of running,
+  its counts and its memory of the increment, and nothing the gateway sent.
+- **Behind the trusted gateway** (`--http-trusted-gateway`, or `REFLOW2_TRUSTED_GATEWAY`), the caller is the one
+  `reflow2/writes_for` names, trimmed, and nobody else; `reflow2/acting_agent` names the agent acting for them;
+  the seat (`reflow2/seat`, trimmed, kept when not empty, at most 128 characters and with no control character) and
+  the design's owners (`reflow2/design_owners`, its text entries trimmed and not empty) are taken, and only here.
+  The owners are handed with the writer's facts (`graph::Established::Gateway`, with the gateway's name), so the
+  advisory rule on who can give the owner's word reads them before the design's own record, as reflow2's
+  `call_can_give_the_owners_word` does. A caller the design does not know is refused before anything is written,
+  by the writer's check every way of running has, in reflow2's words.
+- **A signature is the caller's own.** Behind the gateway, an author link that names anyone but the caller, or the
+  removal of one, is refused in reflow2's words, naming the gateway and how it named the caller, and nothing is
+  written. The rule is registered in `kinds`, so every route that writes reaches it, and the handlers that write
+  several things ask it before their first write (`approver_must_exist`, and the acknowledgement of a finding).
+- **Where nothing establishes the caller**, a call can read and propose, and cannot sign or settle: with no
+  gateway named at start, whatever the call claims, its own word credits the write and signs nothing; behind the
+  gateway, a call it names nobody on. An approver added, removed or re-dated, and a value that settles intent (a
+  requirement past proposed; a decision accepted, deferred or contested; a rule's `enforced`; an increment
+  deferred, dropped or superseded; by tool or import), are each refused in reflow2's words (`nobody_signs`), which
+  quote why: reflow2's sentence for a gateway that named nobody, or for a program with no gateway named. The seat
+  and the owners are not read there, since only a gateway may name them.
+- **The opening says how the caller is established**, word for word as reflow2's `handshake_note`, after the
+  warning for a design held only in memory and before the fixed part, as reflow2 orders them: behind the gateway,
+  `🔏 SERVED FOR OTHERS BEHIND A TRUSTED GATEWAY (\`flo2.io\`), …`, which flo2.io's upgrade check reads; with
+  none named, `🔏 SERVED FOR OTHERS (…) WITHOUT KNOWING WHO IS CALLING: …`. On a person's own machine nothing is
+  added, as before. `callpath::Program::opening` takes the connection for this.
+- **A call's finder** (`session.rs`, `Finder`) is made for the call from its metadata and let go with it: narrowed
+  to `reflow2/readable_graph_ids` and, for a hub, `reflow2/view_graph_ids`. A design it did not list is refused
+  before anything is opened, in reflow2's words (`not_readable`), as is any design when no list was sent; with no
+  gateway named it reaches no other design, whatever the call claims (reflow2's `other_design_named`, its third
+  check). A design listed is held through the same table as any request, and one listed and not here is said to be
+  not served. No tool served yet asks the finder: a hub's tools, which do, come with build 8 of 8, so until then
+  each call makes its own, its tests ask it, and its methods are allowed to go unused outside them.
+- **A call's time** (`door.rs`, choice R5). The door notes when each request reached it, and a call's time,
+  `--call-time`, 300 seconds unless set, runs from then. At its end the call's stop signal is raised, as a client's
+  cancellation raises it, and the operator is told which tool on which design ran past it. A read stops at its
+  next pull, and a write still running is discarded at its commit, so nothing is written, answered with
+  `callpath`'s refusal, whose words now say the call's time ran out among its causes. A call that ended first lets
+  its timer go.
+- **What the operator is told** now names the caller the gateway names, or that nobody can sign or settle, and the
+  call's time, in its last line.
+
+**Different from reflow2 0.105.0 in reading a call**, from step 4. None changes a tool's answer.
+
+| In reflow2 | Here | Why |
+|---|---|---|
+| A call's time is not bounded | `--call-time`, 300 seconds unless set; at its end the stop signal is raised, and a write not committed writes nothing | choice R5; the refusal is `callpath`'s own (interface 9, rule 7), and its words add the time among the causes |
+| A caller is also established by a signed token (`--http-oidc-issuer`), and the opening has a line for it | only the trusted gateway, or nobody | signed tokens are not checked (interface 12, decided on 2026-12-02). The refusals for a program with no gateway name the token's flag, as reflow2's words do, since they are a tool's answer |
+| The finder is asked by a hub's tools, and every call to the hub reads the readable list | the same rules and words, asked by no tool yet | a hub's tools come with build 8 of 8 (interface 8) |
+
 ### Holding a design for a call, and closing it (R4, R5)
 
 - **A hold** is taken in the door when a request is routed to a design, and travels with the request.
@@ -426,7 +489,8 @@ established.
   hosted, where no tool opens a file by a path or reaches another server, as reflow2 serves its hosted designs
   (`without_tree`, `without_reaching_out`); for reading only under `--read-only`; serving other sessions too. Its
   counts and its memory of the increment are its own. Until the gateway's metadata is read (step 4), the caller's
-  word is taken as on a person's own machine.
+  word is taken as on a person's own machine; since step 4 it is read as section 3, "What a session is filled in
+  with", says in its "As built".
 - **An import that gives an empty design a new id** rewrites the identity file beside it, as on a person's own
   machine (section 3, "Making a new design"), so the next open finds the design under its new id.
 - **A test's seam**, in debug builds only, as reflow2's `REFLOW2_TEST_OPEN_DELAY`: `FLO2_CORE_TEST_CALL_DELAY`,
@@ -487,7 +551,10 @@ or check writes nothing and stops reading
 (`crates/host/tests/the_stages.rs::a_cancelled_import_writes_nothing_and_a_cancelled_check_ends`).
 
 A view lasts no longer than its call, so the call's time bounds how long a view is held. That answers interface
-1's open point (change 3).
+1's open point (change 3). Hosted, the call's time is applied since build 7 of 8, step 4: the door notes when a
+request reached it, and a task beside the call raises its stop signal when the time is over, or when rmcp cancels
+the call, whichever comes first (section 3, "What a session is filled in with", its "As built"). On a person's own
+machine, a call's time is never set.
 
 ### Two sessions on one design, on a person's own machine (R7)
 
@@ -969,6 +1036,23 @@ Not carried, each a way of running or a flag that the three ways do not need:
   - the unit tests of `door.rs`: the host gate's matching and words, kept from reflow2's own tests; the size,
     stated and counted, and a body that cannot be read; the room, waited for and refused; and the layers in order,
     with the store's count of opens; of `probes.rs`, the answers and their headers; and of `folder.rs`, the id rule.
+- **Each call's metadata** (built on 2026-12-21, build 7, step 4), over the program itself
+  (`crates/host/tests/over_http.rs`, each with the `rocksdb` feature), and in `session.rs` and `opening.rs`:
+  - behind the gateway, the caller is the one the metadata names, its seat and the design's owners are taken, a
+    signature naming another, by a tool's approver or an author link, is refused in reflow2's words with nothing
+    written, and the opening carries reflow2's line naming the gateway
+    (`behind_the_gateway_the_caller_is_the_one_it_names_and_a_signature_naming_another_is_refused`);
+  - with no gateway named, a read and a proposal work, and a settle and an approver are refused in reflow2's words,
+    and the opening says so (`with_no_gateway_a_call_reads_and_proposes_and_cannot_sign_or_settle`);
+  - what one call named, the caller and the seat, is not seen by the next on the same session
+    (`what_the_gateway_sent_with_one_call_is_not_seen_by_the_next`);
+  - a write held past a call's time of 1 second is stopped, the operator is told, and nothing is written
+    (`a_call_past_its_time_is_stopped_and_writes_nothing`);
+  - the unit tests of `session.rs`: the facts behind the gateway, with one that names nobody, and with none named,
+    and nothing kept from one call to the next; and a member the call did not list refused and never opened, with
+    the store's count of opens (`a_member_the_call_did_not_list_is_refused_and_never_opened`); of `opening.rs`, the
+    caller's line in reflow2's words and order; and of `kinds`, a proposal written and nothing signed or settled
+    where nothing establishes the caller.
 - **100 callers at once,** across designs, within the limits; the run sets R5's numbers.
 
 ## 9. Changes this asks of interface documents

@@ -55,7 +55,9 @@ pub fn reference_target<R: Reader + ?Sized>(
 }
 
 /// Register the unit's rules with `graph`, in a fixed order (interface 4, rule 6). The signature, acting-agent and
-/// reasoning-link rules run on an import too (choice X2); the step's name and the read note do not concern one.
+/// reasoning-link rules run on an import too (choice X2); the step's name and the read note do not concern one. The
+/// rule that intent is settled only by a caller the server established runs on an import too, as reflow2 asks it at
+/// every record write (since build 7 of 8, step 4).
 pub fn register(design: &Design) -> Result<(), GraphError> {
     design.register_rule(
         Rule::before_link_put(
@@ -70,6 +72,7 @@ pub fn register(design: &Design) -> Result<(), GraphError> {
         Scope::of(names::link::AUTHORED_BY),
         signature::check_removal,
     ))?;
+    signature::register_the_settle_rule(design)?;
     design.register_rule(Rule::before_link_delete(
         schedule::PLAN_RULE,
         Scope::of(names::link::SCHEDULED_FOR),
@@ -145,6 +148,14 @@ mod tests {
 
     fn roles(names: &[&str]) -> Value {
         Value::List(names.iter().map(|r| Value::String((*r).into())).collect())
+    }
+
+    /// How a writer the trusted gateway named on the call is established.
+    fn gateway_named() -> Established {
+        Established::Gateway {
+            name: "flo2.io".into(),
+            owners: Vec::new(),
+        }
     }
 
     fn facts(established: Established, writes_for: &str, agent: Option<&str>) -> WriterFacts {
@@ -273,7 +284,7 @@ mod tests {
         sign(&mut b, "req:a", "who:bob", author()).unwrap();
         b.commit().unwrap();
 
-        let gateway = || facts(Established::Gateway, "who:ann", None);
+        let gateway = || facts(gateway_named(), "who:ann", None);
         let mut b = batch(&d, gateway());
         let refused = words(sign(
             &mut b,
@@ -284,11 +295,11 @@ mod tests {
         assert_eq!(
             refused,
             "Validation error on AUTHORED_BY.contributor: REFUSED, and nothing was written: this call is who:ann's \
-             (the trusted gateway named them on this call in _meta[\"reflow2/writes_for\"]), and it would record an \
-             AUTHORED_BY on 'req:a' naming who:bob (author) — a signature in someone else's name. On a server that \
-             establishes who is calling, every AUTHORED_BY a call writes, author or approver, is the caller's own. \
-             To sign this yourself, name who:ann. For who:bob's signature, who:bob makes the call through their own \
-             sign-in; nobody signs for them here."
+             (the trusted gateway `flo2.io` named them on this call in _meta[\"reflow2/writes_for\"]), and it would \
+             record an AUTHORED_BY on 'req:a' naming who:bob (author) — a signature in someone else's name. On a \
+             server that establishes who is calling, every AUTHORED_BY a call writes, author or approver, is the \
+             caller's own. To sign this yourself, name who:ann. For who:bob's signature, who:bob makes the call \
+             through their own sign-in; nobody signs for them here."
         );
         // A signature with no role reads as its author's (reflow2's legacy reading). Written again exactly as stored,
         // another's signature is no new signature; the caller's own is written.
@@ -300,7 +311,7 @@ mod tests {
         assert_eq!(
             words(b.delete_link(names::link::AUTHORED_BY, "req:a", "who:bob")),
             "Validation error on AUTHORED_BY.to_id: REFUSED, and nothing was written: this call is who:ann's (the \
-             trusted gateway named them on this call in _meta[\"reflow2/writes_for\"]), and it would REMOVE \
+             trusted gateway `flo2.io` named them on this call in _meta[\"reflow2/writes_for\"]), and it would REMOVE \
              who:bob's AUTHORED_BY on 'req:a' (author). On a server that establishes who is calling, a signature is \
              the signer's own to write and to withdraw: who:bob withdraws it through their own sign-in. Your own \
              AUTHORED_BY (who:ann) is yours to remove."
@@ -319,10 +330,103 @@ mod tests {
         b.commit().unwrap();
     }
 
+    /// reflow2's `Signer::Nobody`: hosted, with nothing establishing the caller, a proposal is written and nothing
+    /// is signed or settled, in reflow2's words; with the gateway naming the caller, a handler's question before its
+    /// first write is answered by the same rule (build 7 of 8, step 4).
+    #[test]
+    fn with_nothing_establishing_the_caller_a_proposal_is_written_and_nothing_is_signed_or_settled()
+    {
+        let d = design();
+        let why =
+            "this server is served for others and declares no way of establishing who is calling.";
+        let approval = || {
+            Properties::from_iter([
+                ("roles".to_string(), roles(&["approver"])),
+                (
+                    "approved_at".to_string(),
+                    Value::String("2026-12-21".into()),
+                ),
+            ])
+        };
+        // An approval recorded on a person's own machine, to be guarded below.
+        let mut b = batch(&d, facts(Established::CallerSaid, "who:ann", None));
+        sign(&mut b, "req:a", "who:bob", approval()).unwrap();
+        b.commit().unwrap();
+
+        let unestablished = || facts(Established::NotEstablished(why.into()), "who:ann", None);
+        let mut b = batch(&d, unestablished());
+        // A proposal, and an author's signature, are written: they settle nothing.
+        let mut proposed = text(&[
+            ("name", "B"),
+            ("statement", "B holds."),
+            ("status", "proposed"),
+        ]);
+        b.put_record("Requirement", "req:b", proposed.clone(), Expect::New)
+            .unwrap();
+        sign(&mut b, "req:b", "who:bob", author()).unwrap();
+        // An approval is neither given nor withdrawn, nor re-dated.
+        assert_eq!(
+            words(sign(&mut b, "req:b", "who:ann", approval())),
+            format!(
+                "Validation error on AUTHORED_BY.approver: REFUSED, and nothing was written: this call would change \
+                 the approval who:ann carries on 'req:b', and {why}"
+            )
+        );
+        assert_eq!(
+            words(b.delete_link(names::link::AUTHORED_BY, "req:a", "who:bob")),
+            format!(
+                "Validation error on AUTHORED_BY.approver: REFUSED, and nothing was written: this call would remove \
+                 who:bob's approval of 'req:a', and {why}"
+            )
+        );
+        // Nothing moves into settled intent; writing a record again as it stands is no new settle.
+        proposed.insert("status".into(), Value::String("accepted".into()));
+        assert_eq!(
+            words(b.put_record("Requirement", "req:b", proposed, Expect::Existing)),
+            format!(
+                "Validation error on AUTHORED_BY.approver: REFUSED, and nothing was written: this call would settle \
+                 intent (Requirement req:b status=accepted), and {why}"
+            )
+        );
+        let decided = text(&[("name", "D"), ("decision", "D."), ("status", "accepted")]);
+        assert!(
+            words(b.put_record("Decision", "dec:d", decided, Expect::New))
+                .contains("this call would settle intent (Decision dec:d status=accepted)")
+        );
+        // A handler asks before its first write, and is answered by the same rule.
+        assert_eq!(
+            signature::may_sign(&b, "who:ann", "approver").unwrap_err(),
+            format!(
+                "Validation error on AUTHORED_BY.approver: REFUSED, and nothing was written: this call would record \
+                 who:ann as the approver, and {why}"
+            )
+        );
+        assert_eq!(signature::may_sign(&b, "who:ann", "author"), Ok(()));
+        b.commit().unwrap();
+        assert!(d.view().record("Requirement", "req:b").unwrap().is_some());
+
+        // Behind the gateway, the caller may sign as themselves and for nobody else.
+        let b = batch(&d, facts(gateway_named(), "who:ann", None));
+        assert_eq!(signature::may_sign(&b, "who:ann", "approver"), Ok(()));
+        assert_eq!(
+            signature::may_sign(&b, "who:bob", "approver").unwrap_err(),
+            "Validation error on AUTHORED_BY.contributor: REFUSED, and nothing was written: this call is who:ann's \
+             (the trusted gateway `flo2.io` named them on this call in _meta[\"reflow2/writes_for\"]), and it would \
+             record an AUTHORED_BY naming who:bob (approver) — a signature in someone else's name. On a server that \
+             establishes who is calling, every AUTHORED_BY a call writes, author or approver, is the caller's own. \
+             To sign this yourself, name who:ann. For who:bob's signature, who:bob makes the call through their own \
+             sign-in; nobody signs for them here."
+        );
+        // On a person's own machine, nothing is asked.
+        drop(b);
+        let b = batch(&d, facts(Established::CallerSaid, "who:ann", None));
+        assert_eq!(signature::may_sign(&b, "who:bob", "approver"), Ok(()));
+    }
+
     #[test]
     fn the_acting_agent_is_recorded_beside_each_role_it_added_and_as_acting_for_the_person() {
         let d = design();
-        let mut b = batch(&d, facts(Established::Gateway, "who:ann", Some("who:bot")));
+        let mut b = batch(&d, facts(gateway_named(), "who:ann", Some("who:bot")));
         let mut first = author();
         first.insert("authored_at".into(), Value::String("2026-12-01".into()));
         sign(&mut b, "req:a", "who:ann", first).unwrap();
@@ -346,7 +450,7 @@ mod tests {
         );
 
         // Another agent adds a role: it is stamped beside that role alone.
-        let mut b = batch(&d, facts(Established::Gateway, "who:ann", Some("who:bot2")));
+        let mut b = batch(&d, facts(gateway_named(), "who:ann", Some("who:bot2")));
         let mut both = link.properties.clone();
         both.insert("roles".into(), roles(&["author", "reviewer"]));
         sign(&mut b, "req:a", "who:ann", both).unwrap();
@@ -371,10 +475,10 @@ mod tests {
         );
 
         // Written again unchanged, no role was added or re-dated, and nothing is stamped.
-        let mut b = batch(&d, facts(Established::Gateway, "who:bob", Some("who:bot")));
+        let mut b = batch(&d, facts(gateway_named(), "who:bob", Some("who:bot")));
         sign(&mut b, "req:a", "who:bob", author()).unwrap();
         b.commit().unwrap();
-        let mut b = batch(&d, facts(Established::Gateway, "who:bob", Some("who:bot2")));
+        let mut b = batch(&d, facts(gateway_named(), "who:bob", Some("who:bot2")));
         let stored = d
             .view()
             .link(names::link::AUTHORED_BY, "req:a", "who:bob")

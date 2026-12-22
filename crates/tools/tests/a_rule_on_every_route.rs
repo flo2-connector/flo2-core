@@ -5,9 +5,10 @@
 //! `graph` runs those rules on every put of an ordinary batch, whichever tool asked for it. This holds it for every
 //! such rule the design has registered, read from its rule set, so a rule registered later without a case here
 //! fails the test: the rule's own words, from a plain put through a batch, must come back whole from each route,
-//! and nothing is written. `kinds` registers none before a record is put (a record's guards, the owner's word and
-//! the near-match check, are its units' code, and reflow2 words those with each tool's own name; the replay of
-//! reflow2's captures holds them) and six before a link is put.
+//! and nothing is written. `kinds` registers four before a record is put, one for each type whose value settles
+//! intent: where nothing establishes the caller, no write settles (since build 7 of 8, step 4). A record's other
+//! guards, the owner's word and the near-match check, are its units' code, and reflow2 words those with each tool's
+//! own name; the replay of reflow2's captures holds them. It registers six before a link is put.
 
 use std::time::Duration;
 
@@ -19,9 +20,11 @@ use tools::assemble::{Assembled, key_spaces, put_together};
 use tools::served::{Files, Given, Handler, find};
 
 const SIGNATURE_RULE: &str = kinds::typed_links::signature::SIGNATURE_RULE;
+const SETTLE_RULE: &str = kinds::typed_links::signature::SETTLE_RULE;
 
 /// A design with every kind's rules registered, as the program puts one together, holding the records the cases
-/// write between: a requirement, two contributors, and a line of reasoning with a failed route beside it.
+/// write between: a requirement and a decision, both proposed, two contributors, and a line of reasoning with a
+/// failed route beside it.
 fn design() -> Assembled {
     let store = Store::open(&Place::Memory, &key_spaces(), OpenMode::MakeNew).unwrap();
     let design = put_together(
@@ -76,6 +79,11 @@ fn design() -> Assembled {
             props! {"name" => "Pumping by hand", "statement" => "Pumping by hand fills the tank.",
             "statement_kind" => "failed_route", "route_to" => "st:d"},
         ),
+        (
+            "Decision",
+            "dec:a",
+            props! {"name" => "Valves are brass", "decision" => "Every valve is brass."},
+        ),
     ] {
         batch
             .put_record(record_type, id, properties, Expect::New)
@@ -109,7 +117,10 @@ fn design() -> Assembled {
 fn ann_through_the_gateway() -> WriterFacts {
     WriterFacts {
         writes_for: Some("who:ann".into()),
-        established: Established::Gateway,
+        established: Established::Gateway {
+            name: "flo2.io".into(),
+            owners: Vec::new(),
+        },
         acting_agent: None,
     }
 }
@@ -178,14 +189,38 @@ type LinkEnds = (
     &'static str,
 );
 
-/// One link a rule refuses, and the tools that can be asked to draw it.
+/// What a case writes: a link, or a record by its type and id.
+#[derive(Clone, Copy)]
+enum Put {
+    Link(LinkEnds),
+    Record(&'static str, &'static str),
+}
+
+/// One link or record a rule refuses, and the tools that can be asked to write it.
 struct Case {
     rule: String,
-    link: LinkEnds,
+    put: Put,
     properties: Value,
     facts: WriterFacts,
     routes: Vec<(&'static str, Value)>,
 }
+
+/// Where nothing establishes the caller: hosted with no gateway named (interface 9).
+fn not_established() -> WriterFacts {
+    WriterFacts {
+        writes_for: Some("who:ann".into()),
+        established: Established::NotEstablished("nobody can sign or settle here.".into()),
+        acting_agent: None,
+    }
+}
+
+/// A record whose value settles intent: its type, its id, its properties, and the tools that reach the rule.
+type Settles = (
+    &'static str,
+    &'static str,
+    Value,
+    Vec<(&'static str, Value)>,
+);
 
 /// The routes every link has: one link, and several at once.
 fn generic_routes(link: LinkEnds, properties: &Value) -> Vec<(&'static str, Value)> {
@@ -224,7 +259,7 @@ fn cases() -> Vec<Case> {
     routes.extend(generic_routes(link, &properties));
     cases.push(Case {
         rule: SIGNATURE_RULE.to_string(),
-        link,
+        put: Put::Link(link),
         properties,
         facts: ann_through_the_gateway(),
         routes,
@@ -258,9 +293,57 @@ fn cases() -> Vec<Case> {
         cases.push(Case {
             rule: rule.to_string(),
             routes: generic_routes(link, &properties),
-            link,
+            put: Put::Link(link),
             properties,
             facts: nobody(),
+        });
+    }
+    // A record that settles intent where nothing establishes the caller, one for each type whose value settles. A
+    // tool that records an unsigned settle with a note reaches the rule: `set_requirement_status` and
+    // `set_decision_status`. Every other route to a settle is refused first by the tool's own guard, the owner's
+    // word (`create_node`, `create_nodes`, and each tool given no approver) or the approver's signature (each tool
+    // given one), in reflow2's words and order, so for a rule and an increment the rule's words are held from a
+    // plain put, as an import meets them.
+    let settling: [Settles; 4] = [
+        (
+            "Requirement",
+            "req:a",
+            json!({"name": "The pump starts", "statement": "The pump starts within two seconds.",
+                   "status": "accepted"}),
+            vec![(
+                "set_requirement_status",
+                json!({"requirement_id": "req:a", "status": "accepted"}),
+            )],
+        ),
+        (
+            "Decision",
+            "dec:a",
+            json!({"name": "Valves are brass", "decision": "Every valve is brass.", "status": "accepted"}),
+            vec![(
+                "set_decision_status",
+                json!({"decision_id": "dec:a", "status": "accepted"}),
+            )],
+        ),
+        (
+            "DesignRule",
+            "rule:settled",
+            json!({"name": "Settled", "statement": "It is settled.", "enforced": true}),
+            Vec::new(),
+        ),
+        (
+            "DesignEpoch",
+            "epoch:settled",
+            json!({"name": "Settled", "status": "deferred"}),
+            Vec::new(),
+        ),
+    ];
+    for (record_type, id, properties, routes) in settling {
+        cases.push(Case {
+            rule: format!("{SETTLE_RULE} ({record_type})"),
+            put: Put::Record(record_type, id),
+            properties,
+            facts: not_established(),
+            routes,
         });
     }
     cases
@@ -294,16 +377,22 @@ fn each_rule_run_before_a_put_refuses_in_the_same_words_on_every_route() {
     }
 
     for case in &cases {
-        let (link_type, from_type, from, to_type, to) = case.link;
         // The rule's own words: a plain put through a batch.
         let mut batch = design
             .design()
             .batch(Duration::from_secs(10), case.facts.clone())
             .unwrap();
         let properties: Properties = serde_json::from_value(case.properties.clone()).unwrap();
-        let words = batch
-            .put_link(link_type, from_type, from, to_type, to, properties)
-            .expect_err(&format!("`{}` refuses the link", case.rule))
+        let refused = match case.put {
+            Put::Link((link_type, from_type, from, to_type, to)) => {
+                batch.put_link(link_type, from_type, from, to_type, to, properties)
+            }
+            Put::Record(record_type, id) => {
+                batch.put_record(record_type, id, properties, Expect::Either)
+            }
+        };
+        let words = refused
+            .expect_err(&format!("`{}` refuses the write", case.rule))
             .to_string();
         batch.discard();
         let ran_before = rules.runs(&case.rule);
@@ -316,10 +405,21 @@ fn each_rule_run_before_a_put_refuses_in_the_same_words_on_every_route() {
                 case.rule
             );
             let view = design.design().view();
-            assert!(
-                view.link(link_type, from, to).unwrap().is_none(),
-                "`{tool}` left the link {from} {link_type} {to} behind"
-            );
+            match case.put {
+                Put::Link((link_type, _, from, _, to)) => assert!(
+                    view.link(link_type, from, to).unwrap().is_none(),
+                    "`{tool}` left the link {from} {link_type} {to} behind"
+                ),
+                // The record stands as it was: proposed.
+                Put::Record(record_type, id) => assert!(
+                    view.record(record_type, id).unwrap().is_none_or(|r| r
+                        .properties
+                        .get("status")
+                        .and_then(|v| v.as_str())
+                        != Some("accepted")),
+                    "`{tool}` settled {record_type} {id}"
+                ),
+            }
         }
         assert!(
             rules.runs(&case.rule) >= ran_before + case.routes.len() as u64,

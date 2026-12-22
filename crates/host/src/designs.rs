@@ -230,7 +230,15 @@ impl Designs {
     /// The designs under `root`. Inside a runtime, the idle sweep starts too, every quarter of the idle time,
     /// between 1 second and 1 minute, as reflow2's; it holds the table only weakly, and ends with it.
     pub fn new(root: PathBuf, settings: Settings) -> Self {
-        let designs = Self {
+        let designs = Self::without_the_sweep(root, settings);
+        designs.start_the_sweep();
+        designs
+    }
+
+    /// The designs under `root`, with no idle sweep of their own: a test that calls `sweep` itself, so the sweep
+    /// in the background never closes a design first when the test runs past its period on a loaded machine.
+    fn without_the_sweep(root: PathBuf, settings: Settings) -> Self {
+        Self {
             inner: Arc::new(Inner {
                 folder: Folder::new(root),
                 settings,
@@ -240,9 +248,7 @@ impl Designs {
                 #[cfg(all(test, feature = "rocksdb"))]
                 opens: AtomicUsize::new(0),
             }),
-        };
-        designs.start_the_sweep();
-        designs
+        }
     }
 
     fn start_the_sweep(&self) {
@@ -638,12 +644,12 @@ pub fn follow_the_record(hold: &Hold, id_before: &str) -> Result<(), String> {
 }
 
 #[cfg(all(test, feature = "rocksdb"))]
-mod tests {
+pub(crate) mod tests {
     use super::*;
     use crate::folder::store_under;
     use crate::local::{Making, OwnDesign};
 
-    fn scratch(name: &str) -> PathBuf {
+    pub(crate) fn scratch(name: &str) -> PathBuf {
         let dir =
             std::env::temp_dir().join(format!("flo2-core-designs-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -652,15 +658,17 @@ mod tests {
     }
 
     /// A design made in `root/dir` with reflow2's hosted layout, closed; its id.
-    fn made(root: &Path, dir: &str) -> String {
+    pub(crate) fn made(root: &Path, dir: &str) -> String {
         let store = store_under(&root.join(dir));
         let own = OwnDesign::at_start(store.clone(), Making::AtStart, false).unwrap();
         own.close().unwrap();
         making::read(&store).unwrap().unwrap().graph_id
     }
 
-    fn designs(root: &Path, max_open: usize, idle: Option<Duration>) -> Designs {
-        Designs::new(
+    /// The designs under `root`, with no sweep in the background: these tests call `sweep` themselves. The sweep
+    /// in the background is checked over HTTP (`the_idle_sweep_closes_a_design_and_closing_it_ends_no_session`).
+    pub(crate) fn designs(root: &Path, max_open: usize, idle: Option<Duration>) -> Designs {
+        Designs::without_the_sweep(
             root.to_path_buf(),
             Settings {
                 read_only: false,
