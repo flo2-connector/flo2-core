@@ -10,7 +10,10 @@
 //! output, so the lines it prints are the count of opens. Each call's metadata is read as interface 12 says (step
 //! 4): the trusted gateway names the caller, the seat and the owners, a signature naming anyone else is refused,
 //! with no gateway named nothing is signed or settled, nothing one call named is seen by the next, and a call past
-//! its time is stopped.
+//! its time is stopped. The program stops as choice R6 and reflow2's `drain.rs` stop it (step 8): a call running at
+//! the first signal is answered and no new connection is taken, a call still running when the grace runs out has
+//! its stop signal raised and writes nothing, every design is closed within 2 seconds, and a second signal ends
+//! the program at once with 1.
 //!
 //! The designs are made as flo2.io makes them: the program started on a new folder's named place, sent one opening,
 //! and its input closed. That opens a store, so the tests that make one run with the `rocksdb` feature, on by
@@ -129,6 +132,36 @@ impl Hosted {
             .next()
             .and_then(|p| p.parse().ok())
             .expect("the address ends with its port")
+    }
+}
+
+/// Signalling the program, and waiting for it to end (the stop, build 7 of 8, step 8).
+#[cfg(all(unix, feature = "rocksdb"))]
+impl Hosted {
+    /// Send the program `signal`, as a supervisor or a person at the terminal sends it.
+    fn signal(&self, signal: rustix::process::Signal) {
+        let pid = rustix::process::Pid::from_raw(i32::try_from(self.child.id()).unwrap())
+            .expect("a running program has a process id");
+        rustix::process::kill_process(pid, signal).expect("the signal is sent");
+    }
+
+    /// Wait up to `within` for the program to end: its status, with every line it printed read. `None` when it
+    /// has not ended by then.
+    fn ended(&mut self, within: Duration) -> Option<std::process::ExitStatus> {
+        let until = std::time::Instant::now() + within;
+        loop {
+            if let Some(status) = self.child.try_wait().unwrap() {
+                // The reader ends when the program's error output closes.
+                while let Ok(line) = self.heard.recv_timeout(Duration::from_secs(30)) {
+                    self.lines.push(line);
+                }
+                return Some(status);
+            }
+            if std::time::Instant::now() >= until {
+                return None;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
     }
 }
 
@@ -459,18 +492,28 @@ fn port_0_is_taken_and_the_printed_line_carries_the_real_port() {
         hosted.lines
     );
     TcpStream::connect(("127.0.0.1", port)).expect("the port named is the one listening");
-    // reflow2's order: what is under the folder and how it is served, then the caller rule, from the setting
-    // flo2.io sets, then the listener's lines.
+    // reflow2's order: the open-file lines first, before any design is looked for (a raise, and a warning when
+    // the limit is too low for the designs it may hold; whether either is said depends on the host's limits), then
+    // what is under the folder and how it is served, then the caller rule, from the setting flo2.io sets, then the
+    // listener's lines.
+    let open_files = hosted
+        .lines
+        .iter()
+        .take_while(|l| {
+            l.starts_with("flo2-core: raised this server's open-file limit ")
+                || l.starts_with("flo2-core: could not raise this server's open-file limit ")
+                || l.starts_with("flo2-core: WARNING — this server may run out of file handles ")
+        })
+        .count();
+    let served = &hosted.lines[open_files..];
     assert!(
-        hosted.lines[0].starts_with("flo2-core: WARNING — no designs found under "),
+        served[0].starts_with("flo2-core: WARNING — no designs found under "),
         "{:#?}",
         hosted.lines
     );
+    assert!(served[1].starts_with("flo2-core: address a design as http://<addr>/g/<graph_id>/ ."));
     assert!(
-        hosted.lines[1].starts_with("flo2-core: address a design as http://<addr>/g/<graph_id>/ .")
-    );
-    assert!(
-        hosted.lines[2].starts_with(
+        served[2].starts_with(
             "flo2-core: signatures are the caller's own — the trusted gateway `flo2.io` names the caller"
         ),
         "{:#?}",
@@ -1644,6 +1687,200 @@ fn a_call_past_its_time_is_stopped_and_writes_nothing() {
     );
     let read = session.call(3, "get_node", json!({"id": "req:slow"}));
     assert_eq!(read["node"], Value::Null, "nothing was written: {read}");
+    drop(hosted);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Detailed design 13, choice R6 and section 8, "The stop", with reflow2's `drain.rs`: a call running when the
+/// first stop signal comes is answered, no new connection is taken from then on, the design is closed with its
+/// session ended, and the program says so in reflow2's words and ends with 0. The call is kept running by the
+/// debug seam for longer than it takes to send the signal once it is seen running, and less than the grace.
+#[cfg(all(unix, feature = "rocksdb"))]
+#[test]
+fn a_call_running_at_the_stop_is_answered_no_new_connection_is_taken_and_the_program_ends_with_0() {
+    let (dir, root, run_dir) = root_and_run("stop");
+    let a = make(&root, "first", &run_dir);
+    let mut hosted = Hosted::start(
+        &root,
+        &["--http", "127.0.0.1:0", "--shutdown-grace", "30"],
+        &[("FLO2_CORE_TEST_CALL_DELAY", "get_node=5000")],
+    );
+    let port = hosted.port();
+    let (session, _) = Session::open(port, &format!("/g/{a}/"));
+    session.call(
+        2,
+        "add_requirement",
+        json!({"id": "req:stop", "name": "Answered at the stop",
+               "statement": "A call running when the program is told to stop is answered."}),
+    );
+    let slow = {
+        let session = session.clone();
+        std::thread::spawn(move || session.call(3, "get_node", json!({"id": "req:stop"})))
+    };
+    hosted.wait_for(
+        |l| l == format!("flo2-core: a test holds `get_node` on design {a} for 5000 ms."),
+        "the slow call running",
+    );
+    hosted.signal(rustix::process::Signal::TERM);
+    hosted.wait_for(
+        |l| {
+            l == "flo2-core: stopping (SIGTERM) — no new connections; 1 request(s) in progress get up to 30s to \
+                  finish."
+        },
+        "the line that says the stop has begun",
+    );
+    // The listener was let go before that line was said.
+    assert!(
+        TcpStream::connect(("127.0.0.1", port)).is_err(),
+        "no new connection is taken once the stop has begun"
+    );
+    let node = slow
+        .join()
+        .expect("the call running at the stop is answered");
+    assert_eq!(
+        node["node"]["properties"]["name"], "Answered at the stop",
+        "{node}"
+    );
+    let status = hosted
+        .ended(Duration::from_secs(60))
+        .expect("the program ends");
+    assert_eq!(status.code(), Some(0), "{:#?}", hosted.lines);
+    for line in [
+        format!("flo2-core: closed design {a} (the server is stopping); 1 session(s) ended."),
+        "flo2-core: stopped (SIGTERM). 1 request(s) in progress finished within the 30s grace. 1 session(s) ended. \
+         1 design(s) closed, every store released cleanly."
+            .to_string(),
+    ] {
+        assert!(hosted.lines.contains(&line), "{line}\n{:#?}", hosted.lines);
+    }
+    drop(hosted);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Choice R6, steps 2 to 4: a call still running when the grace runs out has its stop signal raised, so a write it
+/// has not committed writes nothing; then its design is closed within 2 seconds, and the program says the call was
+/// cut off and every store released cleanly. The debug seam keeps the write running until its stop signal is
+/// raised, so the test waits on that event, not on a time.
+#[cfg(all(unix, feature = "rocksdb"))]
+#[test]
+fn a_call_still_running_when_the_grace_runs_out_is_stopped_writes_nothing_and_its_design_is_closed()
+{
+    let (dir, root, run_dir) = root_and_run("cutoff");
+    let a = make(&root, "first", &run_dir);
+    let mut hosted = Hosted::start(
+        &root,
+        &["--http", "127.0.0.1:0", "--shutdown-grace", "1"],
+        &[("FLO2_CORE_TEST_CALL_DELAY", "add_requirement=600000")],
+    );
+    let (session, _) = Session::open(hosted.port(), &format!("/g/{a}/"));
+    let write = {
+        let session = session.clone();
+        std::thread::spawn(move || {
+            session.send(&json!({"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                "params": {"name": "add_requirement",
+                           "arguments": {"id": "req:cut", "name": "Cut off",
+                                         "statement": "A write still running when the grace runs out."}}}))
+        })
+    };
+    hosted.wait_for(
+        |l| l == format!("flo2-core: a test holds `add_requirement` on design {a} for 600000 ms."),
+        "the write running",
+    );
+    hosted.signal(rustix::process::Signal::TERM);
+    let status = hosted
+        .ended(Duration::from_secs(60))
+        .expect("the program ends");
+    assert_eq!(status.code(), Some(0), "{:#?}", hosted.lines);
+    for line in [
+        "flo2-core: stopping (SIGTERM) — no new connections; 1 request(s) in progress get up to 1s to finish."
+            .to_string(),
+        "flo2-core: a test's hold on `add_requirement` ends: its stop signal is raised.".to_string(),
+        format!("flo2-core: closed design {a} (the server is stopping); 1 session(s) ended."),
+        "flo2-core: stopped (SIGTERM). 1 request(s) were in progress; 1 were still running when the 1s grace ran \
+         out and were cut off. Raise --shutdown-grace if that is too short. 1 session(s) ended. 1 design(s) \
+         closed, every store released cleanly."
+            .to_string(),
+    ] {
+        assert!(hosted.lines.contains(&line), "{line}\n{:#?}", hosted.lines);
+    }
+    // Its reply may not reach the client: its stream ended with its session.
+    let _ = write.join();
+    drop(hosted);
+    let store = root.join("first").join(".reflow2").join("graph");
+    let shell = run(
+        &[
+            "--read-only",
+            "--graph-path",
+            store.to_str().unwrap(),
+            "--call",
+            "get_node",
+            "--args",
+            r#"{"id":"req:cut"}"#,
+        ],
+        &[("XDG_RUNTIME_DIR", run_dir.to_str().unwrap())],
+    );
+    assert_eq!(shell.status.code(), Some(0), "{shell:?}");
+    let read: Value = serde_json::from_slice(&shell.stdout).unwrap();
+    assert_eq!(read["node"], Value::Null, "nothing was written: {read}");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Choice R6 and reflow2's `main.rs` (lines 3636-3642): a second signal while the program is stopping ends it at
+/// once with 1, without draining. The grace is 60 seconds and the call running is held far past it, so an end
+/// within 30 seconds is the second signal's.
+#[cfg(all(unix, feature = "rocksdb"))]
+#[test]
+fn a_second_signal_ends_the_program_at_once_with_1() {
+    let (dir, root, run_dir) = root_and_run("second");
+    let a = make(&root, "first", &run_dir);
+    let mut hosted = Hosted::start(
+        &root,
+        &["--http", "127.0.0.1:0", "--shutdown-grace", "60"],
+        &[("FLO2_CORE_TEST_CALL_DELAY", "get_node=600000")],
+    );
+    let (session, _) = Session::open(hosted.port(), &format!("/g/{a}/"));
+    let slow = {
+        let session = session.clone();
+        std::thread::spawn(move || {
+            session.send(&json!({"jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                "params": {"name": "get_node", "arguments": {"id": "req:none"}}}))
+        })
+    };
+    hosted.wait_for(
+        |l| l == format!("flo2-core: a test holds `get_node` on design {a} for 600000 ms."),
+        "the slow call running",
+    );
+    hosted.signal(rustix::process::Signal::TERM);
+    hosted.wait_for(
+        |l| {
+            l.starts_with(
+                "flo2-core: stopping (SIGTERM) — no new connections; 1 request(s) in progress",
+            )
+        },
+        "the line that says the stop has begun",
+    );
+    hosted.signal(rustix::process::Signal::INT);
+    let status = hosted
+        .ended(Duration::from_secs(30))
+        .expect("the second signal ends the program at once");
+    assert_eq!(status.code(), Some(1), "{:#?}", hosted.lines);
+    assert!(
+        hosted
+            .lines
+            .iter()
+            .any(|l| l == "flo2-core: SIGINT while stopping — exiting now, without draining."),
+        "{:#?}",
+        hosted.lines
+    );
+    assert!(
+        !hosted
+            .lines
+            .iter()
+            .any(|l| l.starts_with("flo2-core: stopped (")),
+        "nothing was drained: {:#?}",
+        hosted.lines
+    );
+    let _ = slow.join();
     drop(hosted);
     std::fs::remove_dir_all(&dir).unwrap();
 }

@@ -205,7 +205,7 @@ pub fn read(root: &Path) -> Found {
 
 /// Whether `id` has the shape of a path, which no design id has (reflow2's belt, `service_for`): a separator, or a
 /// segment that names the folder or its parent.
-fn is_a_path(id: &str) -> bool {
+pub fn is_a_path(id: &str) -> bool {
     id.contains('/') || id.contains('\\') || id == ".." || id == "."
 }
 

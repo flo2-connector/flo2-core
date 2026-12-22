@@ -691,6 +691,73 @@ ends it with no close (`main.rs` 2856-2864), and a call running then is cut off 
 rebuilds its text index by a full scan at the next open. Here nothing is rebuilt (interface 15, rule 5), but a
 write whose reply was cut off still leaves the agent to read it back.
 
+**As built, hosted** (build 7 of 8, step 8, on 2026-12-21; `crates/host/src/stopping.rs`, `door.rs`, `designs.rs`).
+Drawn from reflow2 0.105.0's `drain.rs` (`serve_until_stopped`, `Work`, `Tracked`, `Report`, `CLOSE_BOUND`), the
+second signal of its `main.rs` (`serve_http`, lines 3636-3642) and the stopping router of its `registry_http.rs`
+(`close_all`, and the refusal in `service_for`), in their order and words, `flo2-core` where reflow2 names itself:
+
+- **The first signal**, SIGTERM or SIGINT. The listener is let go, so a new connection is refused at once, and
+  the operator is told `stopping (SIGTERM) — no new connections; N request(s) in progress get up to 5s to
+  finish.` Each connection finishes the exchange it is in, then closes.
+- **The grace.** Every request that is not a GET counts as in progress from its arrival until its answer's body
+  has been sent, as reflow2 counts it: a GET is the event stream a session keeps open, which would hold every stop
+  for the whole grace. The stop waits until none is in progress, or the grace has run out.
+- **The stop signals.** Then every session and stream ends: rmcp's cancellation of the whole service, as reflow2's
+  `end_streams`. rmcp cancels each call still running with it (its serve loop's cancellation is the parent of
+  each call's, `service.rs`), and the task beside each call raises its stop signal, as it does for a client's
+  cancellation (section 3, "The stop signal, and a call's time"). A read stops reading and a write not committed
+  writes nothing.
+- **The close.** From here the folder of designs opens nothing: a request that reaches a design, or names any id
+  that is not shaped as a path, is answered 503 with a wait of 5 seconds, `this server is stopping. Try again in a
+  few seconds, when it or its replacement is up.`, reflow2's words. Every design is taken out of the table, and
+  each is closed once the requests holding it have let it go, each on its own and all within 2 seconds of the end
+  of the grace. Each is said in reflow2's line, `closed design <id> (the server is stopping); N session(s) ended.`,
+  N the sessions opened at its address. A design still held at the end of the 2 seconds is not closed by the
+  program; its store is let go as the process ends, with everything committed on disk (interface 1), and the
+  operator is told which.
+- **The end.** The program says what was done, in reflow2's sentence: the requests that finished within the grace
+  or were cut off, the sessions ended, the designs closed and whether every store was released cleanly, and the
+  connections still open. It ends with 0.
+- **A second signal**, at any point after the first, ends the program at once with 1, saying `SIGINT while stopping
+  — exiting now, without draining.` Both signals are taken from the start, before the line that says where the
+  program listens, so neither is missed.
+- **The open-file limit** (`files.rs`, reflow2's `file_handles.rs`), before anything is opened: section 6.
+
+Held over the program itself (`crates/host/tests/over_http.rs`, with the `rocksdb` feature, on Unix), each waiting
+on events, never on how fast the machine is: a call running at the signal is answered, no new connection is
+taken, and the program ends with 0 having closed the design and ended its session
+(`a_call_running_at_the_stop_is_answered_no_new_connection_is_taken_and_the_program_ends_with_0`); a write still
+running when a grace of 1 second runs out is stopped and writes nothing, and its design is closed within 2 seconds
+with every store released cleanly
+(`a_call_still_running_when_the_grace_runs_out_is_stopped_writes_nothing_and_its_design_is_closed`); and a second
+signal ends the program with 1 within a grace of 60 seconds (`a_second_signal_ends_the_program_at_once_with_1`).
+The debug seam that keeps a call running for a test (`FLO2_CORE_TEST_CALL_DELAY`) lets it go once its stop signal
+is raised, so the test of the cut-off waits on that event. The unit tests of `stopping.rs` (the counts, the
+durations and the sentences), of `designs.rs`
+(`the_stop_closes_each_design_once_let_go_names_one_still_held_and_opens_nothing_more`) and of `door.rs`
+(`once_the_stop_has_closed_every_design_a_request_is_told_the_server_is_stopping`) hold the rest.
+
+**Where reflow2 0.105.0 and the four steps above differ, reflow2 was followed**, and the steps' sentences are kept
+as the owner decided them, for the owner to amend:
+
+- Step 1 says that, hosted, a request that arrives is answered 503. In reflow2 a request that arrives after the
+  first signal finds no listener: its connection is refused. The 503 "this server is stopping" is given only once
+  the grace has run out and the close begun, to a request already taken in that reaches a design. A request taken
+  in before the signal is served as any other while the grace runs.
+- Step 4 says every store is closed within 2 seconds. In reflow2, as here, a store still held by a call at the end
+  of the 2 seconds is not closed by the program: it is let go as the process ends, and the operator is told which.
+  Nothing committed is lost (interface 1).
+
+**Different from reflow2 0.105.0 in the stop.** None changes a tool's answer.
+
+| In reflow2 | Here | Why |
+|---|---|---|
+| Each design's sessions are its own, ended when it closes | one table of sessions for the program (R3): the stop ends every session, and the line of each design counts those opened at its address; a session at the address of a design closed earlier, while the program ran, is counted in the total only | choice R3 |
+| A waiting change is written through to the export, and said | nothing is written | the export after each write is not carried (section 7) |
+| The handlers for a second signal are made once the first has come, in a task of their own, so a second signal sent in that moment can be lost | both signals are taken from the start, and the second is never lost | a supervisor that has decided must be heard |
+| The stores are waited for one after another, against one bound | each design is waited for and closed on its own, against the same bound | a design still held takes none of the others' time |
+| On macOS, `kern.maxfilesperproc` is read with `sysctlbyname` | the same number is read from the system's `sysctl` program | the workspace forbids `unsafe` code |
+
 ### A copy of every design while it is open
 
 Kept from reflow2: with `--checkpoint-dir DIR` (or `REFLOW2_CHECKPOINT_DIR`), the signal SIGUSR1 copies every
@@ -846,7 +913,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | At the limit of designs | every open design held | 503, wait 5 seconds, in reflow2's words |
 | A copy for a backup is running | on that design | 503, wait 5 seconds |
 | The open failed | the store could not be opened or put together | 503, wait 30 seconds; remembered for 30 seconds |
-| Stopping | after the first signal | 503, wait 5 seconds |
+| Stopping | after the first signal: a new connection is refused; once the grace has run out, a request taken in before it that reaches a design | 503, wait 5 seconds, "this server is stopping", in reflow2's words |
 | A session not known, or none sent | rmcp's check | 404, or 400 |
 | A store written by a later version | on open | the design is not served; both versions named (detailed design 3, choice G4) |
 | No design yet, on a person's own machine | a read on the default place before the first write, the tools that need no design included (`get_instructions`, and `get_skill` and `describe_schema`, which read only its lessons) | a reply marked as an error: no design here yet, and the first write makes one at that place. Nothing is made. reflow2 0.105.0 answers none of these tools in a folder with no design (measured 2026-12-18): its surface there lists two tools of its own, neither kept, and answers every other "tool not found"; one call at a time, it refuses a read and creates nothing |
@@ -876,7 +943,11 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 - **Open files.** At start, the soft limit is raised to the hard one, and a warning is given if designs × (64 + 12)
   + 32 is over it: reflow2's arithmetic, where 64 is each store's open files (detailed design 1, choice C6).
   flo2.io sizes its container's limit by its own arithmetic: 84 for each design and 256 for the process, with
-  half kept free.
+  half kept free. Built on 2026-12-21 (build 7 of 8, step 8; `crates/host/src/files.rs`, from reflow2 0.105.0's
+  `file_handles.rs`): hosted only, as in reflow2, before the folder is read; the raise said when it changed
+  something or failed, and the warning in reflow2's words, naming the three numbers, the remedy, and how many
+  designs fit; the files open now, read for `/readyz` from the same file. Its unit tests are reflow2's, with
+  flo2.io's numbers of 2026-10-28, and the raise run in the test's own process on Linux.
 
 ## 7. What comes from reflow2 0.105.0
 
@@ -929,8 +1000,9 @@ Not carried, each a way of running or a flag that the three ways do not need:
 - **At the limit of calls,** a request is answered 503 after 5 seconds, and is answered when sent again. Built on
   2026-12-21, with the door (below).
 - **The stop:**
-  - a call running at the signal is answered;
-  - a second signal ends the program with 1;
+  - a call running at the signal is answered (built on 2026-12-21, hosted, build 7, step 8: section 3,
+    "Stopping (R6)", its "As built");
+  - a second signal ends the program with 1 (built the same day, hosted);
   - on the input-and-output way, a call running when the signal comes, or when the input closes, is answered
     before the program ends.
 - **A dropped connection:** whether the call's stop signal is raised (the read counter stops rising). This

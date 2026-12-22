@@ -19,10 +19,15 @@
 //! designs open at once the least recently used one with no hold is closed to make room, and when every one is held
 //! the answer is 503 with a wait of 5 seconds; a design unused past the idle time is closed by a sweep, and by any
 //! request that needs room; a request naming no design never takes a place, so it can push no real one out.
+//!
+//! **The stop** (choice R6, build 7 of 8, step 8; reflow2's `close_all`): every design is taken out of the table and
+//! closed once the requests holding it have let it go, within the bound the stop gives, and from then on nothing is
+//! opened: a request for any design is answered 503 with a wait of 5 seconds, "this server is stopping", in
+//! reflow2's words.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, PoisonError};
 use std::time::{Duration, Instant};
 
@@ -43,6 +48,13 @@ const RELEASE_WAIT: Duration = Duration::from_secs(30);
 
 /// What any other 503 asks a client to wait, in seconds (reflow2's `RETRY_AFTER_SECS`).
 pub const RETRY_AFTER_SECS: u64 = 5;
+
+/// Why a stopping program serves no design, in reflow2's words (`registry_http.rs`, `service_for`).
+const STOPPING: &str =
+    "this server is stopping. Try again in a few seconds, when it or its replacement is up.";
+
+/// How often the stop looks again whether a design it is closing is still held (reflow2's `released_by`).
+const RELEASE_LOOK: Duration = Duration::from_millis(25);
 
 /// Why a request was not handed a design. Each has one status, because the status is what a client acts on and the
 /// words are what a person reads (reflow2's `Refusal`).
@@ -215,6 +227,9 @@ struct Inner {
     table: Mutex<HashMap<String, Arc<Slot>>>,
     /// The designs being closed, by id: an open of one waits until its close has ended.
     closing: std::sync::Mutex<HashMap<String, watch::Receiver<()>>>,
+    /// Set once the program has begun to close every design for a stop: nothing is opened after that. Set and read
+    /// under the lock of `closing`, so an open either begins before it or sees it.
+    stopping: AtomicBool,
     /// How many opens were tried, for the tests.
     #[cfg(all(test, feature = "rocksdb"))]
     opens: AtomicUsize,
@@ -245,6 +260,7 @@ impl Designs {
                 epoch: Instant::now(),
                 table: Mutex::new(HashMap::new()),
                 closing: std::sync::Mutex::new(HashMap::new()),
+                stopping: AtomicBool::new(false),
                 #[cfg(all(test, feature = "rocksdb"))]
                 opens: AtomicUsize::new(0),
             }),
@@ -337,22 +353,7 @@ impl Designs {
             closed: gate,
         } in leaving
         {
-            let what = tokio::task::spawn_blocking(move || {
-                let state = std::mem::replace(&mut *slot.state.blocking_lock(), State::NotYet);
-                let State::Open(opened) = state else {
-                    return Ok(false);
-                };
-                // No hold is left on a design taken out (`take_idle`, `hold`), and a hold lets its design go before
-                // it is counted as gone.
-                let opened =
-                    Arc::try_unwrap(opened).map_err(|_| "a request still holds it".to_string())?;
-                let store = opened.design.take_apart()?;
-                store.close().map_err(|e| e.to_string())?;
-                Ok::<bool, String>(true)
-            })
-            .await
-            .unwrap_or_else(|e| Err(format!("the close stopped before it ended: {e}")));
-            match what {
+            match closed_store(slot).await {
                 Ok(true) => {
                     // reflow2's line, which flo2.io's logs are read by. Closing a design ends no session here.
                     eprintln!("flo2-core: closed design {id} ({why}); 0 session(s) ended.");
@@ -361,14 +362,114 @@ impl Designs {
                 Ok(false) => {}
                 Err(e) => eprintln!("flo2-core: design {id} could not be closed ({why}): {e}"),
             }
-            self.inner
-                .closing
-                .lock()
-                .unwrap_or_else(PoisonError::into_inner)
-                .remove(&id);
-            drop(gate);
+            self.let_the_gate_go(&id, gate);
         }
         closed
+    }
+
+    /// The close of `id` has ended: an open of it waits no longer.
+    fn let_the_gate_go(&self, id: &str, gate: watch::Sender<()>) {
+        self.inner
+            .closing
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .remove(id);
+        drop(gate);
+    }
+
+    /// Whether the program has begun to close every design for a stop.
+    pub fn stopping(&self) -> bool {
+        self.inner.stopping.load(Ordering::SeqCst)
+    }
+
+    /// For a stop (choice R6; reflow2's `close_all`): open nothing more, take every design out of the table, and
+    /// close each once the requests holding it have let it go, by `deadline`. `sessions` is how many sessions the
+    /// stop ended at each design's address, said on its line, as reflow2 says them. A design still held at the
+    /// deadline is not closed here: its store is let go as the process ends, with everything committed on disk
+    /// (interface 1), and it is named.
+    pub async fn close_all(
+        &self,
+        deadline: tokio::time::Instant,
+        sessions: &HashMap<String, usize>,
+    ) -> AllClosed {
+        let leaving: Vec<Leaving> = {
+            let mut table = self.inner.table.lock().await;
+            {
+                let _closing = self
+                    .inner
+                    .closing
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner);
+                self.inner.stopping.store(true, Ordering::SeqCst);
+            }
+            let ids: Vec<String> = table.keys().cloned().collect();
+            ids.iter()
+                .filter_map(|id| self.take_out(&mut table, id))
+                .collect()
+        };
+        // Each design is waited for and closed on its own, so one still held takes none of the others' time.
+        let mut closing = tokio::task::JoinSet::new();
+        for leaving in leaving {
+            let this = self.clone();
+            closing.spawn(async move { this.closed_for_the_stop(leaving, deadline).await });
+        }
+        let mut all = AllClosed::default();
+        while let Some(done) = closing.join_next().await {
+            let Ok((id, outcome)) = done else { continue };
+            match outcome {
+                Outcome::NotOpen => continue,
+                Outcome::Closed => {}
+                Outcome::StillHeld => all.still_held.push(id.clone()),
+            }
+            let ended = sessions.get(&id).copied().unwrap_or(0);
+            eprintln!(
+                "flo2-core: closed design {id} (the server is stopping); {ended} session(s) ended."
+            );
+            all.designs += 1;
+        }
+        all.still_held.sort();
+        all
+    }
+
+    /// One design taken out for the stop: waited for until no request holds it, then closed, both by `deadline`.
+    async fn closed_for_the_stop(
+        &self,
+        leaving: Leaving,
+        deadline: tokio::time::Instant,
+    ) -> (String, Outcome) {
+        let Leaving {
+            id,
+            slot,
+            closed: gate,
+        } = leaving;
+        let released = released_by(&slot.usage, deadline).await;
+        let was_open = match slot.state.try_lock() {
+            Ok(state) => matches!(*state, State::Open(_)),
+            // Being opened by a request placed before the stop.
+            Err(_) => true,
+        };
+        let closed = if released {
+            match tokio::time::timeout_at(deadline, closed_store(Arc::clone(&slot))).await {
+                Ok(Ok(closed)) => Some(closed),
+                Ok(Err(e)) => {
+                    eprintln!(
+                        "flo2-core: design {id} could not be closed (the server is stopping): {e}"
+                    );
+                    None
+                }
+                Err(_) => None,
+            }
+        } else {
+            None
+        };
+        self.let_the_gate_go(&id, gate);
+        let outcome = match closed {
+            Some(true) => Outcome::Closed,
+            Some(false) => Outcome::NotOpen,
+            None if was_open => Outcome::StillHeld,
+            None => Outcome::NotOpen,
+        };
+        (id, outcome)
     }
 
     /// How many designs have a place in the table now: open, or whose open failed.
@@ -381,6 +482,11 @@ impl Designs {
     /// a place in the table is one, as in reflow2, whose table answers an open design by the id it was opened
     /// under, even after an import gave it another; any other is looked for in the folder by its identity file.
     pub async fn address(&self, id: &str) -> Result<(), Refusal> {
+        // As reflow2's `service_for`: an id shaped as a path is refused as one, and every other is told the program
+        // is stopping, whether the folder holds it or not.
+        if self.stopping() && !crate::folder::is_a_path(id) {
+            return Err(Refusal::Busy(STOPPING.to_string()));
+        }
         if self.inner.table.lock().await.contains_key(id) {
             return Ok(());
         }
@@ -465,6 +571,11 @@ impl Designs {
         let now = self.now_ms();
         let (placed, leaving) = {
             let mut table = self.inner.table.lock().await;
+            // Under the table's lock, so a request is either placed before the stop takes every design out, and
+            // waited for, or refused.
+            if self.stopping() {
+                return Err(Refusal::Busy(STOPPING.to_string()));
+            }
             let mut leaving = self.take_idle(&mut table, now);
             let placed = self.place(&mut table, id, now, &mut leaving);
             (placed, leaving)
@@ -524,13 +635,18 @@ impl Designs {
 
     /// Open the design `id` at `store`, once any close of it has ended.
     async fn open(&self, id: &str, store: &Path) -> Result<Opened, Refusal> {
-        let waiting = self
-            .inner
-            .closing
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .get(id)
-            .cloned();
+        let waiting = {
+            let closing = self
+                .inner
+                .closing
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            // A request placed just before the stop opens nothing: the stop is waiting for it to let go.
+            if self.inner.stopping.load(Ordering::SeqCst) {
+                return Err(Refusal::Busy(STOPPING.to_string()));
+            }
+            closing.get(id).cloned()
+        };
         if let Some(mut waiting) = waiting {
             // The close drops its side of the gate when it has ended, which ends this wait.
             let ended = tokio::time::timeout(RELEASE_WAIT, waiting.changed()).await;
@@ -575,6 +691,57 @@ fn least_recently_used(table: &HashMap<String, Arc<Slot>>) -> Option<String> {
         .filter(|(_, s)| s.usage.holds.load(Ordering::SeqCst) == 0)
         .min_by_key(|(_, s)| s.usage.last_used_ms.load(Ordering::SeqCst))
         .map(|(id, _)| id.clone())
+}
+
+/// Close the store of the design in `slot`, on the blocking pool: whether it was open. No hold is left on a design
+/// taken out (`take_idle`, `hold`, `close_all`), and a hold lets its design go before it is counted as gone.
+async fn closed_store(slot: Arc<Slot>) -> Result<bool, String> {
+    tokio::task::spawn_blocking(move || {
+        let state = std::mem::replace(&mut *slot.state.blocking_lock(), State::NotYet);
+        let State::Open(opened) = state else {
+            return Ok(false);
+        };
+        let opened = Arc::try_unwrap(opened).map_err(|_| "a request still holds it".to_string())?;
+        let store = opened.design.take_apart()?;
+        store.close().map_err(|e| e.to_string())?;
+        Ok::<bool, String>(true)
+    })
+    .await
+    .unwrap_or_else(|e| Err(format!("the close stopped before it ended: {e}")))
+}
+
+/// Wait until no request holds the design whose use is `usage`, or `deadline` passes; whether it was let go
+/// (reflow2's `released_by`, which looks every 25 milliseconds).
+async fn released_by(usage: &Usage, deadline: tokio::time::Instant) -> bool {
+    loop {
+        if usage.holds.load(Ordering::SeqCst) == 0 {
+            return true;
+        }
+        if tokio::time::Instant::now() >= deadline {
+            return false;
+        }
+        tokio::time::sleep(RELEASE_LOOK).await;
+    }
+}
+
+/// What became of one design at the stop.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Outcome {
+    /// Its store was closed.
+    Closed,
+    /// It was not open: its open had failed, or had not begun.
+    NotOpen,
+    /// A request still held it at the deadline, or its close did not end by then.
+    StillHeld,
+}
+
+/// What the stop's close did: the designs closed, and those still held at its deadline (`close_all`).
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct AllClosed {
+    /// Designs closed, or let go as the process ends when still held.
+    pub designs: usize,
+    /// Designs still held at the deadline, by id.
+    pub still_held: Vec<String>,
 }
 
 /// Open the store at `store` and put the design together: the store's own record must name `id`, the id its
@@ -782,6 +949,65 @@ pub(crate) mod tests {
         // A closed design opens again on the next request.
         assert_eq!(d.hold(&a).await.unwrap().design().id(), a);
         std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// The stop (choice R6, reflow2's `close_all`): a design whose last hold is let go while the stop waits is
+    /// closed, one still held at the deadline is named and not closed, and the table opens nothing more. The hold
+    /// on `a` is let go on the event that the stop has begun, not after a time.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn the_stop_closes_each_design_once_let_go_names_one_still_held_and_opens_nothing_more() {
+        let root = scratch("stop");
+        let a = made(&root, "a");
+        let b = made(&root, "b");
+        let d = designs(&root, 8, None);
+        let held_a = d.hold(&a).await.unwrap();
+        let held_b = d.hold(&b).await.unwrap();
+        let watching = d.clone();
+        let letting_go = tokio::spawn(async move {
+            while !watching.stopping() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+            drop(held_a);
+        });
+        let sessions = HashMap::from([(a.clone(), 2)]);
+        let all = d
+            .close_all(
+                tokio::time::Instant::now() + crate::stopping::CLOSE_BOUND,
+                &sessions,
+            )
+            .await;
+        letting_go.await.unwrap();
+        assert_eq!(all.designs, 2);
+        assert_eq!(all.still_held, vec![b.clone()]);
+        assert_eq!(d.open_count().await, 0, "every design was taken out");
+        let stopping = d.hold(&a).await.unwrap_err();
+        assert_eq!(stopping.status(), 503);
+        assert_eq!(stopping.retry_after(), Some(5));
+        assert_eq!(
+            stopping.text(&a),
+            format!(
+                "flo2-core could not serve design '{a}' right now: this server is stopping. Try again in a few \
+                 seconds, when it or its replacement is up.\n"
+            )
+        );
+        assert_eq!(d.address(&b).await.unwrap_err(), stopping_refusal());
+        assert_eq!(d.opens(), 2, "nothing opened after the stop");
+        // a's store was closed; b's is let go when its hold is.
+        drop(held_b);
+        for dir in ["a", "b"] {
+            let taken = Store::open(
+                &Place::Folder(store_under(&root.join(dir))),
+                &callpath::key_spaces(),
+                OpenMode::OpenExisting,
+            );
+            assert!(taken.is_ok(), "{dir}: {taken:?}");
+            taken.unwrap().close().unwrap();
+        }
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    fn stopping_refusal() -> Refusal {
+        Refusal::Busy(STOPPING.to_string())
     }
 
     #[tokio::test(flavor = "multi_thread")]
