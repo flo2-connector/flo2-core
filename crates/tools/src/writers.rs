@@ -4,7 +4,7 @@
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/writers.rs` and its map `writers.json`
 //! (`writes_node_type`, `draws_edge_type`), cut to the 74 tools flo2-core keeps. reflow2's map names
 //! only tools it serves, and holds that by a test; here a tool is named only while it is served, so a
-//! reply never points to a tool that is not there. Every kept writer is named once all 74 are served.
+//! reply never points to a tool that is not there. Every kept writer is named, since all 74 are served.
 
 /// Which kept tool writes which record type, from reflow2 0.105.0's `writers.json` (`writes_node_type`).
 use schema::names;
@@ -288,8 +288,8 @@ mod tests {
             "claim_region and release_claim are served"
         );
         assert!(
-            !names_only_served("then external_dependency"),
-            "external_dependency is kept and not served yet"
+            names_only_served("then external_dependency and upstream_status"),
+            "external_dependency and upstream_status are served"
         );
         assert!(
             names_only_served("wire satisfies to it"),

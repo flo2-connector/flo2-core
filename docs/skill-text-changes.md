@@ -2379,7 +2379,7 @@ are written as decided; a change a question covers says so.
 + | **Change across** | Did a member design this one uses, or is part of, move since this design last looked? | `upstream_status`, which names the members that moved |
 ```
 
-> changelog_view (crates/reflow2-mcp/src/tools/temporal_tools.rs:327) is not kept, so a hosted design is left with no way to see whether a member moved; the owner may want that said.
+> changelog_view (crates/reflow2-mcp/src/tools/temporal_tools.rs:327) is not kept, so a hosted design was left with no way to see whether a member moved. Since 2026-12-22 (build 8, step 2) `upstream_status` says it there too, of every member the caller may read, so the sentence that is left is true in both places and the text is not changed.
 
 **Line 154** · `seam_report`, `mirror_surface` · removed
 
@@ -2996,7 +2996,7 @@ proposed here, and agreed by the owner on 2026-12-18.
 
 *Removed.*
 
-> DEPEND rests on `reconcile_dependencies`, which is not kept. `external_dependency` and `upstream_status`, which declare a dependency on another design and say whether it moved, are listed from build 8; a check on them is for the text to take up then, with the owner.
+> DEPEND rests on `reconcile_dependencies`, which is not kept. `external_dependency` and `upstream_status`, which declare a dependency on another design and say whether it moved, are listed since build 8, step 2 (2026-12-22); a check on them is for the text to take up, with the owner.
 
 **Line 52** · GAPS, and what stands unanswered · a note added for `unanswered`
 

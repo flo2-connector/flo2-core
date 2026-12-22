@@ -1792,7 +1792,8 @@ the same order, with nothing left uncomputed.
 `direction.rs`, reflow2's table of the 21 link types a change crosses and which way, the five risk links, and the
 schema's inference links, walked both ways; `walk.rs`, the walk in reflow2's steps, with its pruning rules along a line
 of reasoning, the ranking, which design each row is and where the change goes on, a change carried on from another
-design (`arriving_from`) and a recorded change's seeds; `pins.rs`, this design's pins of others; `radius.rs`, the
+design (`arriving_from`) and a recorded change's seeds; `pins.rs`, this design's pins of others,
+which `kinds` reads since 2026-12-22 (its `common/pin.rs`); `radius.rs`, the
 reply's rows and reflow2's summary of them; `redo.rs`, the redo list; and `stale_wording.rs`, the links whose notes
 still use words a changed record dropped since its latest snapshot, read beside one recorded change's spread. The
 handler, `tools/src/on_checks/propagate.rs`, is reflow2's: the three ways in, the summary unless `full`, pages of

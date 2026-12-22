@@ -26,6 +26,11 @@ const NAMED: &[(&str, &str, [usize; 3])] = &[
         [1, 0, 0],
     ),
     (
+        "common/pin.rs",
+        "the project record, linked to each design it is declared to depend on; a design holds one",
+        [1, 0, 0],
+    ),
+    (
         "epoch.rs",
         "every epoch, only when `add_epoch` is refused for want of a sequence, to suggest one",
         [1, 0, 0],
@@ -45,6 +50,12 @@ const NAMED: &[(&str, &str, [usize; 3])] = &[
         "question.rs",
         "every question, only when `answer_question` is refused for a question nobody recorded, to name the ones \
          that are, as reflow2 does (added to choice K4's list with build 5, step 11, when this test found it)",
+        [1, 0, 0],
+    ),
+    (
+        "requirement/handoff.rs",
+        "every requirement, only when `upstream_status` is asked, for the ones another design sent here: what marks \
+         one as received is no indexed property, and reflow2 reads every one too",
         [1, 0, 0],
     ),
     (

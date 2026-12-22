@@ -240,9 +240,9 @@ For step 4.
   flo2-core and no file of its store changed, and both did once a person who may read it asked.
 - A call for a member the gateway did not list as readable is refused, and that member is never opened. Built on
   2026-12-21 (build 7, step 4), with the store's count of opens: `crates/host/src/session.rs`,
-  `a_member_the_call_did_not_list_is_refused_and_never_opened`. No tool served yet reaches a member. Since
-  2026-12-22 (build 8, step 1) a hub's tools are handed the same finder; those that ask it come with later steps of
-  build 8 of 8.
+  `a_member_the_call_did_not_list_is_refused_and_never_opened`. Since 2026-12-22 (build 8, step 1) a hub's tools are
+  handed the same finder, and since step 2 two of them read a pinned design through it: one the call lists is read,
+  and one it does not is not (`crates/host/tests/over_http.rs`).
 - With no gateway named at start, a settling call is refused and a read is answered. Built on 2026-12-21 (build 7,
   step 4): `crates/host/tests/over_http.rs`, `with_no_gateway_a_call_reads_and_proposes_and_cannot_sign_or_settle`.
 - Nothing the gateway sends with one call is seen by the next (section 3; added 2026-12-21). Built the same day:

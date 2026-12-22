@@ -15,7 +15,11 @@
 //! block, so the asks are plain functions: the waiting is `host`'s, behind them.
 
 use std::fmt::Debug;
-use std::time::Instant;
+use std::time::{Duration, Instant};
+
+/// The time a call that reads other designs is allowed for reaching them, counted from when it arrived, as in
+/// reflow2 (interface 8, rule 5).
+pub const CALL_TIME: Duration = Duration::from_secs(25);
 
 /// What reaches the other designs of a hub on one call: the three asks of interface 8, section 3.
 pub trait Finder<D>: Debug + Send + Sync {

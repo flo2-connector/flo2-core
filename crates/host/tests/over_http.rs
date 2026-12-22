@@ -1620,6 +1620,56 @@ fn behind_the_gateway_the_caller_is_the_one_it_names_and_a_signature_naming_anot
     std::fs::remove_dir_all(&dir).unwrap();
 }
 
+/// Interface 8, section 8, and the named difference of interface 10, section 8 (build 8, step 2): a design of the
+/// folder pins another of it at its address, and the pinned design is read through the finder, as the gateway's list
+/// on each call allows. Listed, the declaration takes its fingerprint and `upstream_status` says it is unchanged,
+/// then moved once it has been written to; not listed, it is not looked at, and the finding says why. A search names
+/// it as not searched either way.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn a_pinned_design_is_read_when_the_gateway_lists_it_and_said_not_to_have_been_when_it_does_not() {
+    let (dir, root, run_dir) = root_and_run("pinned");
+    let a = make(&root, "first", &run_dir);
+    let b = make(&root, "second", &run_dir);
+    let hosted = Hosted::start(
+        &root,
+        &["--http", "127.0.0.1:0"],
+        &[("REFLOW2_TRUSTED_GATEWAY", "flo2.io")],
+    );
+    let (session, _) = Session::open(hosted.port(), &format!("/g/{a}/"));
+    let (other, _) = Session::open(hosted.port(), &format!("/g/{b}/"));
+    let both = json!({"reflow2/readable_graph_ids": [a, b]});
+    let one = json!({"reflow2/readable_graph_ids": [a]});
+    let address = format!("https://designs.example/g/{b}/mcp");
+    let declared = data(&session.call_with(
+        2,
+        "external_dependency",
+        json!({"id": "dep:b", "name": "valve", "source": "https://designs.example", "version": "v1",
+               "graph_id": b, "design_address": address, "relation": ["part_of"]}),
+        both.clone(),
+    ));
+    assert_eq!(declared["address_baseline"]["taken"], true, "{declared}");
+    let status = |id, meta: &Value| {
+        let report = data(&session.call_with(id, "upstream_status", json!({}), meta.clone()));
+        report["findings"][0].clone()
+    };
+    assert_eq!(status(3, &both)["kind"], "unchanged");
+    two_people(&other);
+    assert_eq!(status(4, &both)["kind"], "moved");
+    let not_listed = status(5, &one);
+    assert_eq!(not_listed["kind"], "not_observed", "{not_listed}");
+    let detail = not_listed["detail"].as_str().unwrap();
+    assert!(
+        detail.starts_with(&format!("Nobody looked at {address} on this pass"))
+            && detail.contains(&format!("design {b} is not in the set of designs")),
+        "{detail}"
+    );
+    let found = session.call(6, "search_design", json!({"query": "valve"}));
+    assert_eq!(found["not_searched"][0]["design"], json!(b), "{found}");
+    drop(hosted);
+    std::fs::remove_dir_all(dir).unwrap();
+}
+
 /// Interface 12, section 4, with no gateway named: a call can read and propose, and its own word credits the write;
 /// signing or settling is refused in reflow2's words, with nothing written. The opening says so.
 #[cfg(feature = "rocksdb")]

@@ -9,8 +9,8 @@
 //!   not a pointer to a missing tool: a word or an argument that shares a tool's name, or a name said only while
 //!   its tool is served. A new one fails until it is judged.
 //! - Every description the tool list carries, in a hub's form, which adds the words of `member` (since build 6,
-//!   step 6), for a name among the 200 that flo2-core does not keep. A kept tool that is not served yet stays named
-//!   there, as reflow2 names it: all 74 are served by build 8 of 8.
+//!   step 6), for a name among the 200 that flo2-core does not keep. Until all 74 were served (build 8, step 2),
+//!   a kept tool that was not served yet stayed named there, as reflow2 names it.
 //!
 //! Where reflow2's words name a kept tool that is left out until it is served, `PENDING` says where, and fails once
 //! the tool is served, so that reflow2's words are put back.
@@ -360,12 +360,6 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         &[("satisfies", 1)],
     ),
     (
-        "tools/src/hints.rs",
-        "reflow2's measured ranks of a hint to each kept tool: a hint is offered only when its tool is served, so a row \
-         for a kept tool still to come (build 8) ranks nothing until then",
-        &[("external_dependency", 1)],
-    ),
-    (
         "tools/src/on_exchange.rs",
         "the word: \"your design contains everything\"",
         &[("contains", 1)],
@@ -400,12 +394,6 @@ const ALLOWED: &[(&str, &str, Counted)] = &[
         "the sentence a write's reply holds for a function no module delivers names `allocate` as a `draw_edges` \
          item: an item to send, not a tool to call",
         &[("allocate", 1)],
-    ),
-    (
-        "tools/src/writers.rs",
-        "reflow2's map of which kept tool writes which record type: a tool is named from it only while it is \
-         served",
-        &[("external_dependency", 1)],
     ),
 ];
 
@@ -488,32 +476,21 @@ const WORDS_IN_DESCRIPTIONS: &[(&str, &str, Counted)] = &[
 /// The names among the 200 the skill texts name in backquotes that are neither served nor a `draw_edges` item: the
 /// name; why, which for a kept tool is the step that serves it; and each text that names it, with how many times. A
 /// kept tool comes out once it is served: `get_skill` and `get_instructions` came out with build 6, step 3, and
-/// `find_tools` with step 5, which serve them. `claim_region` and `release_claim`, served since build 7, step 6,
-/// are named by no text.
-const IN_THE_TEXTS: &[(&str, &str, Counted)] = &[
-    (
-        "external_dependency",
-        "kept, served from build 8",
-        &[("adopt", 1), ("hub", 3)],
-    ),
-    (
-        "upstream_status",
-        "kept, served from build 8",
-        &[("hub", 5), ("root-cause", 2)],
-    ),
-    (
-        "verifies",
-        "`add_verification`'s argument, which names what a check verifies, not a tool (the skill text changes, \
+/// `find_tools` with step 5, which serve them; `external_dependency` and `upstream_status`, which three texts name,
+/// with build 8, step 2, the last. `claim_region` and `release_claim`, served since build 7, step 6, are named by no
+/// text.
+const IN_THE_TEXTS: &[(&str, &str, Counted)] = &[(
+    "verifies",
+    "`add_verification`'s argument, which names what a check verifies, not a tool (the skill text changes, \
          section 1)",
-        &[
-            ("AGENTS.md", 1),
-            ("adopt", 1),
-            ("detect-and-ask", 2),
-            ("optimize", 1),
-            ("where-does-it-go", 1),
-        ],
-    ),
-];
+    &[
+        ("AGENTS.md", 1),
+        ("adopt", 1),
+        ("detect-and-ask", 2),
+        ("optimize", 1),
+        ("where-does-it-go", 1),
+    ],
+)];
 
 fn reflow2s_names() -> BTreeSet<String> {
     let file: Value = serde_json::from_str(REFLOW2_TOOL_NAMES).unwrap();

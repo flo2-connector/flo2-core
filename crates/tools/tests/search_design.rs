@@ -759,15 +759,54 @@ fn tracked_designs_is_answered_for_this_design_only_with_a_note_that_says_so() {
     let tracked = f.search(json!({"query": "persists", "tracked_designs": true}));
     assert_eq!(tracked["hits"], plain["hits"]);
     let note = tracked["tracked_note"].as_str().unwrap();
+    // It pins none, so there is nothing to add, and the reply names no list it does not hold.
     assert!(
-        note.starts_with("`tracked_designs` was not served")
-            && note.contains("This search covered this design only"),
+        note.starts_with("This design pins no other design"),
         "{note}"
     );
-    assert!(tracked.get("not_searched").is_none());
-    // Reworded on the owner's word of 2026-12-07: nothing the reply does not hold, nor "many designs".
+    assert!(tracked.get("not_searched").is_none() && !note.contains("not_searched"));
+
+    // One that pins another names it on every search; asked for the pinned designs, the note says they were not
+    // searched and points to the list, which the reply holds (reworded on the owner's word of 2026-12-07: not "many
+    // designs", which is false on a person's own machine).
+    f.put(
+        &[(
+            "Resource",
+            "dep:b",
+            text(&[
+                ("name", "valve"),
+                ("resource_type", "design-dependency"),
+                ("version", "v1"),
+                ("dependency_graph_id", "bbbbbbbbbbbbbbbb"),
+            ]),
+        )],
+        &[],
+    );
+    for args in [
+        json!({"query": "persists"}),
+        json!({"query": "persists", "tracked_designs": true}),
+    ] {
+        let found = f.search(args.clone());
+        assert_eq!(found["not_searched"][0]["design"], "bbbbbbbbbbbbbbbb");
+        assert!(
+            found["not_searched_note"]
+                .as_str()
+                .unwrap()
+                .contains("It pins 1 other design(s) it did not look in")
+        );
+        assert_eq!(
+            found.get("tracked_note").is_some(),
+            args.get("tracked_designs").is_some()
+        );
+    }
+    let tracked = f.search(json!({"query": "persists", "tracked_designs": true}));
+    let note = tracked["tracked_note"].as_str().unwrap();
     assert!(
-        !note.contains("not_searched") && !note.contains("many designs"),
+        note.starts_with("`tracked_designs` was not served")
+            && note.contains(
+                "This search covered this design only; `not_searched` names its pinned designs."
+            )
+            && !note.contains("many designs"),
         "{note}"
     );
 }

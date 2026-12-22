@@ -173,6 +173,7 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
             "detect_gaps",
             "draw_edges",
             "export_graph",
+            "external_dependency",
             "find_tools",
             "gap_to_prompt",
             "genesis",
@@ -212,6 +213,7 @@ fn a_client_writes_records_and_a_link_exports_and_finds_the_same_design_after_a_
             "set_verification_status",
             "snapshot_before_change",
             "unclaimed_findings",
+            "upstream_status",
             "what_next",
         ]
     );
