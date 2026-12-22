@@ -45,15 +45,6 @@ const OF_HUB: [&str; 4] = [
     "receive_from_design",
 ];
 
-/// The four tools of `hub` (interface 8, section 5): the only ones handed the finder, by which another design is
-/// reached (interface 7, section 3).
-const OF_HUB: [&str; 4] = [
-    "external_dependency",
-    "upstream_status",
-    "send_to_design",
-    "receive_from_design",
-];
-
 fn fresh() -> Assembled {
     let store = store::Store::open(
         &store::Place::Memory,
