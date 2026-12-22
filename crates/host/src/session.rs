@@ -574,7 +574,7 @@ mod tests {
     #[cfg(feature = "rocksdb")]
     #[tokio::test(flavor = "multi_thread")]
     async fn a_member_the_call_did_not_list_is_refused_and_never_opened() {
-        use crate::designs::tests::{designs, made, scratch};
+        use crate::designs::tests::{closed_and_removed, designs, made, scratch};
         let root = scratch("finder");
         let here = made(&root, "here");
         let listed = made(&root, "listed");
@@ -638,6 +638,8 @@ mod tests {
         )));
         assert_eq!(undeclared.members(), (Vec::new(), Vec::new()));
         assert_eq!(d.opens(), 1, "nothing more was opened");
-        std::fs::remove_dir_all(&root).unwrap();
+        // A finder keeps the designs it opened held for its call.
+        drop((finder, undeclared));
+        closed_and_removed(&d, &root).await;
     }
 }

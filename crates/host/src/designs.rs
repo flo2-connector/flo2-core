@@ -678,6 +678,35 @@ pub(crate) mod tests {
         )
     }
 
+    /// Close every design still open, then remove `root`: how a test here ends. A store just opened tidies its files
+    /// in the background, which can write a new table file while the folder is being removed, and the removal then
+    /// fails with "Directory not empty" (10 of 1,000 loaded runs on 2026-12-21, each leaving one new `.sst`). A hold
+    /// let go by a reply is waited for.
+    pub(crate) async fn closed_and_removed(d: &Designs, root: &Path) {
+        let until = Instant::now() + Duration::from_secs(30);
+        let leaving: Vec<Leaving> = {
+            let mut table = d.inner.table.lock().await;
+            for (id, slot) in table.iter() {
+                while slot.usage.holds.load(Ordering::SeqCst) > 0 {
+                    assert!(Instant::now() < until, "design {id} is still held");
+                    tokio::time::sleep(Duration::from_millis(5)).await;
+                }
+            }
+            let ids: Vec<String> = table.keys().cloned().collect();
+            ids.iter()
+                .filter_map(|id| d.take_out(&mut table, id))
+                .collect()
+        };
+        let mut open = Vec::new();
+        for one in &leaving {
+            if matches!(*one.slot.state.lock().await, State::Open(_)) {
+                open.push(one.id.clone());
+            }
+        }
+        assert_eq!(d.close(leaving, "the test is over").await, open);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
     #[tokio::test(flavor = "multi_thread")]
     async fn a_design_is_opened_once_however_many_ask_at_once() {
         let root = scratch("once");
@@ -699,7 +728,7 @@ pub(crate) mod tests {
         drop(holds);
         assert_eq!(d.hold(&id).await.unwrap().id(), id);
         assert_eq!(d.opens(), 1, "reused while open");
-        std::fs::remove_dir_all(&root).unwrap();
+        closed_and_removed(&d, &root).await;
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -732,7 +761,7 @@ pub(crate) mod tests {
         // a's store was closed, so it opens again, closing b.
         assert_eq!(d.hold(&a).await.unwrap().design().id(), a);
         assert_eq!(d.opens(), 3);
-        std::fs::remove_dir_all(&root).unwrap();
+        closed_and_removed(&d, &root).await;
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -762,7 +791,7 @@ pub(crate) mod tests {
         assert_eq!(d.open_count().await, 1);
         // A failed open takes a place, and is the least recently used with no hold: it makes room.
         assert_eq!(d.hold(&good).await.unwrap().id(), good);
-        std::fs::remove_dir_all(&root).unwrap();
+        closed_and_removed(&d, &root).await;
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -781,7 +810,7 @@ pub(crate) mod tests {
         assert_eq!(d.sweep().await, vec![b.clone()]);
         // A closed design opens again on the next request.
         assert_eq!(d.hold(&a).await.unwrap().design().id(), a);
-        std::fs::remove_dir_all(&root).unwrap();
+        closed_and_removed(&d, &root).await;
     }
 
     #[tokio::test(flavor = "multi_thread")]
@@ -811,6 +840,6 @@ pub(crate) mod tests {
         );
         assert!(taken.is_ok(), "the refused store is not held: {taken:?}");
         taken.unwrap().close().unwrap();
-        std::fs::remove_dir_all(&root).unwrap();
+        closed_and_removed(&d, &root).await;
     }
 }
