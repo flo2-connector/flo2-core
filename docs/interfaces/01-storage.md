@@ -46,7 +46,8 @@ flowchart LR
 - A store has a **commit number**: a whole number that goes up with every commit that changed something. It is
   kept in the store, so it reads the same after a close and an open.
 - A store has a **format number**, written when it is made. A program that meets a higher format number than it
-  knows refuses to open the store.
+  knows refuses to open the store. Nothing is written in a folder before its format number is known: a store another
+  program made, or a later version, is refused and left as it was (2026-12-22).
 
 ## 3. What crosses
 
