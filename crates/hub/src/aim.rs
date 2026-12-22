@@ -1,0 +1,310 @@
+//! Where a call on a hub is aimed (interface 8, section 3; detailed design 9, "Where a call is aimed, and the replies
+//! put together"). A hub is a design whose call the host sent with a list of members. In reflow2 0.105.0's order: the
+//! `member` argument; an id in the arguments that begins with a member's id and a colon (its **mark**); the tools
+//! that never leave the hub; a write, which stays on the hub; and a read, which goes to the hub and each member the
+//! caller may read.
+//!
+//! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/service/view.rs` (`aim`, `take_member`, `members_named`,
+//! `member_of`, `strip_member_noting`, `member_without_a_view`, and the words of `serve` where no hub is served), in
+//! its words. It says where; `callpath` runs the tool there. `hub` may not name a tool's entry, so what of it
+//! matters here comes as [`Asked`].
+
+use std::collections::BTreeSet;
+
+use serde_json::{Map, Value};
+
+use crate::finder::Members;
+
+/// The argument that aims a call at one design of a hub: the id of a member, or of the hub itself.
+pub const MEMBER: &str = "member";
+
+/// The refusal of a call that names two designs, before anything runs.
+const TWO_DESIGNS: &str = "a write lands in one design; a relation across designs is a typed link record made in one \
+     of them — use review_relations with other_design and other_id";
+
+/// Where a call on a hub runs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Aim {
+    /// On the hub's own design alone, with the note its reply carries when there is something to say of it.
+    Hub(Option<String>),
+    /// On this one member. It may be one the caller may not read, or one that is not here: the finder says so.
+    Member(String),
+    /// On the hub, then on each member the caller may read, in turn.
+    Every,
+}
+
+/// The tool a call asks for, as far as where it is aimed depends on it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Asked<'a> {
+    /// Its name.
+    pub tool: &'a str,
+    /// It writes.
+    pub writes: bool,
+    /// It never leaves the hub's own design unless a member is named (interface 8, rule 8).
+    pub stays: bool,
+}
+
+/// What a call's arguments named, the marks taken off them.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Named {
+    /// The members named by a mark, each once, in the order the arguments first name them.
+    pub members: Vec<String>,
+    /// The ids that carried a mark, as they are without it: each is the member's, whether or not it holds a record
+    /// by it, so a reply that gives one back gives it marked, as it came.
+    pub ids: BTreeSet<String>,
+}
+
+/// Take `member` as a call sent it: `None` when it was not sent, or sent as null; the id, trimmed, when it is text
+/// that is not blank; and refused otherwise.
+pub fn member_sent(sent: Option<Value>) -> Result<Option<String>, String> {
+    match sent {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::String(id)) if !id.trim().is_empty() => Ok(Some(id.trim().to_string())),
+        Some(other) => Err(format!(
+            "REFUSED, and nothing ran: `{MEMBER}` must be the graph_id of one design of this hub's view, as a \
+             string; got {other}."
+        )),
+    }
+}
+
+/// Take the marks off a call's arguments, in one walk over them: every text, at any depth, that begins with the id of
+/// one of the hub's members and a colon. An argument's own name is never looked at. A call that names two members is
+/// refused by [`aim`], so it does not matter that the marks of both are off.
+pub fn take_marks_off(arguments: &mut Map<String, Value>, members: &Members) -> Named {
+    fn walk(value: &mut Value, members: &[String], named: &mut Named) {
+        match value {
+            Value::String(text) => {
+                let marked = members.iter().find_map(|member| {
+                    let id = text.strip_prefix(member.as_str())?.strip_prefix(':')?;
+                    Some((member, id.to_string()))
+                });
+                if let Some((member, id)) = marked {
+                    if !named.members.contains(member) {
+                        named.members.push(member.clone());
+                    }
+                    text.clone_from(&id);
+                    named.ids.insert(id);
+                }
+            }
+            Value::Array(items) => items.iter_mut().for_each(|v| walk(v, members, named)),
+            Value::Object(map) => map.values_mut().for_each(|v| walk(v, members, named)),
+            _ => {}
+        }
+    }
+    let mut named = Named::default();
+    for value in arguments.values_mut() {
+        walk(value, &members.named, &mut named);
+    }
+    named
+}
+
+/// Where a call on a hub is aimed, decided before anything runs: by the `member` it sent, the members its arguments
+/// name, and the tool, in that order. Refused, in reflow2's words, when two designs are named, or one that is no
+/// design of the hub.
+pub fn aim(
+    asked: &Asked<'_>,
+    member: Option<&str>,
+    named: &Named,
+    members: &Members,
+) -> Result<Aim, String> {
+    let two = |designs: &[String]| {
+        format!(
+            "REFUSED, and nothing ran: this call names {} designs of this hub's view ({}): {TWO_DESIGNS}.",
+            designs.len(),
+            designs.join(", ")
+        )
+    };
+    let hub = &members.hub;
+    let tool = asked.tool;
+    if let Some(member) = member {
+        let mut designs = vec![member.to_string()];
+        designs.extend(named.members.iter().filter(|n| *n != member).cloned());
+        if designs.len() > 1 {
+            return Err(two(&designs));
+        }
+        if member == hub {
+            return Ok(Aim::Hub(Some(format!(
+                "`{MEMBER}` named the hub's own design ({hub}), so `{tool}` ran there alone."
+            ))));
+        }
+        if members.named.iter().any(|m| m == member) {
+            return Ok(Aim::Member(member.to_string()));
+        }
+        return Err(format!(
+            "REFUSED, and nothing ran: `{MEMBER}` names design {member}, which is not a design of this hub's view — \
+             the hub ({hub}) or one of the members the host named on this call ({}).",
+            if members.named.is_empty() {
+                "none".to_string()
+            } else {
+                members.named.join(", ")
+            }
+        ));
+    }
+    match named.members.as_slice() {
+        [] => {}
+        [one] => return Ok(Aim::Member(one.clone())),
+        several => return Err(two(several)),
+    }
+    if asked.stays {
+        return Ok(Aim::Hub(Some(format!(
+            "`{tool}` is not served as a view: it acted on the hub's own design ({hub}) only. To run it on a member, \
+             pass `{MEMBER}` with that member's graph_id, or name the member's ids with their '<graph_id>:' prefix."
+        ))));
+    }
+    if asked.writes {
+        return Ok(Aim::Hub(None));
+    }
+    Ok(Aim::Every)
+}
+
+/// The refusal of `member` on a call the host sent with no list of members: the argument aims a call at one design of
+/// a hub, and there is none.
+pub fn no_hub(tool: &str) -> String {
+    format!(
+        "REFUSED, and nothing ran: `{MEMBER}` aims a call at one design of a hub's view, and is honoured only through \
+         a hub's address; this call to `{tool}` was not made through one. Call it without `{MEMBER}`, or through the \
+         hub."
+    )
+}
+
+/// The refusal of `member` on a call that carried a list of members this server does not take, with `why`.
+pub fn hub_not_served(member: &str, why: &str) -> String {
+    format!(
+        "REFUSED, and nothing ran: `{MEMBER}` names design {member}, and this server serves no hub's view: {why}."
+    )
+}
+
+/// The note on the reply to a call that carried a list of members this server does not take, with `why`: it ran on
+/// the one design, `here`.
+pub fn alone(here: &str, why: &str) -> String {
+    format!(
+        "This call named a view (_meta[\"reflow2/view_graph_ids\"]) and this server does not serve one: {why}. This \
+         reply is design {here} alone."
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn members() -> Members {
+        Members {
+            hub: "H".into(),
+            named: ["abc", "abcd", "D"].map(String::from).to_vec(),
+            readable: ["abc", "abcd"].map(String::from).to_vec(),
+            not_readable: vec!["D".into()],
+        }
+    }
+
+    const READ: Asked<'static> = Asked {
+        tool: "get_node",
+        writes: false,
+        stays: false,
+    };
+
+    fn naming(members: &[&str]) -> Named {
+        Named {
+            members: members.iter().map(ToString::to_string).collect(),
+            ids: BTreeSet::new(),
+        }
+    }
+
+    /// reflow2's order: `member`, then a marked id, then the tools that stay, then a write, then every design.
+    #[test]
+    fn a_call_is_aimed_by_member_then_by_a_mark_then_by_the_tool() {
+        let hub = members();
+        let write = Asked {
+            writes: true,
+            ..READ
+        };
+        let stays = Asked {
+            stays: true,
+            ..READ
+        };
+        for asked in [READ, write, stays] {
+            // `member` first, and a mark next, whatever the tool: one that stays on the hub leaves it for either.
+            for (member, named) in [
+                (Some("abc"), naming(&[])),
+                (Some("abc"), naming(&["abc"])),
+                (None, naming(&["abc"])),
+            ] {
+                assert_eq!(
+                    aim(&asked, member, &named, &hub),
+                    Ok(Aim::Member("abc".into()))
+                );
+            }
+            // A member the caller may not read is still where the call was aimed: the finder refuses it.
+            assert_eq!(
+                aim(&asked, Some("D"), &naming(&[]), &hub),
+                Ok(Aim::Member("D".into()))
+            );
+            assert!(matches!(
+                aim(&asked, Some("H"), &naming(&[]), &hub),
+                Ok(Aim::Hub(Some(_)))
+            ));
+            for (member, named) in [
+                (Some("abc"), naming(&["abcd"])),
+                (Some("H"), naming(&["abc"])),
+                (None, naming(&["abc", "abcd"])),
+            ] {
+                let refused = aim(&asked, member, &named, &hub).unwrap_err();
+                assert!(refused.contains("this call names 2 designs"), "{refused}");
+            }
+            assert!(
+                aim(&asked, Some("Z"), &naming(&[]), &hub)
+                    .unwrap_err()
+                    .contains("(abc, abcd, D)")
+            );
+        }
+        assert!(matches!(
+            aim(&stays, None, &naming(&[]), &hub),
+            Ok(Aim::Hub(Some(_)))
+        ));
+        assert_eq!(aim(&write, None, &naming(&[]), &hub), Ok(Aim::Hub(None)));
+        assert_eq!(aim(&READ, None, &naming(&[]), &hub), Ok(Aim::Every));
+    }
+
+    /// A member is named by its whole id and a colon, at any depth of the arguments, and never by an argument's name;
+    /// what else the arguments hold is left as it was.
+    #[test]
+    fn a_mark_is_a_members_whole_id_and_a_colon_and_is_taken_off_wherever_it_is() {
+        let mut args = json!({
+            "from_id": "abc:req:x",
+            "nested": {"to": ["abcd:req:y", "abc:req:z"], "abc:key": 1},
+            "statement": "plain, of abc:req:x",
+            "bare": "abc",
+            "longer": "abcde:req:x",
+            "inside": "req:abc:x",
+            "number": 3
+        });
+        let named = take_marks_off(args.as_object_mut().unwrap(), &members());
+        assert_eq!(named.members, ["abc", "abcd"]);
+        assert_eq!(
+            named.ids,
+            ["req:x", "req:y", "req:z"].map(String::from).into()
+        );
+        assert_eq!(
+            args,
+            json!({
+                "from_id": "req:x",
+                "nested": {"to": ["req:y", "req:z"], "abc:key": 1},
+                "statement": "plain, of abc:req:x",
+                "bare": "abc",
+                "longer": "abcde:req:x",
+                "inside": "req:abc:x",
+                "number": 3
+            })
+        );
+    }
+
+    #[test]
+    fn member_is_an_id_as_text_or_is_refused() {
+        assert_eq!(member_sent(Some(json!(" A "))), Ok(Some("A".into())));
+        assert_eq!(member_sent(Some(Value::Null)), Ok(None));
+        assert_eq!(member_sent(None), Ok(None));
+        for bad in [json!(""), json!("  "), json!(3), json!(["A"])] {
+            assert!(member_sent(Some(bad)).is_err());
+        }
+    }
+}

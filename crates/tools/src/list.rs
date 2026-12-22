@@ -12,6 +12,7 @@
 //! An argument every tool that writes takes is held once, in `ADDED_ON_EVERY_WRITE`, and laid over each entry
 //! whose mark says it writes.
 
+use hub::aim::MEMBER;
 use std::sync::OnceLock;
 
 use serde::Deserialize;
@@ -564,10 +565,6 @@ fn edited(mut entry: Entry) -> Entry {
     entry
 }
 
-/// The argument a hub's list puts among every tool's arguments: which design of the hub a call is for (choice L2;
-/// interface 10, rule 3).
-const MEMBER: &str = "member";
-
 /// reflow2 0.105.0's words for `member`, as its hub's listing declares the argument on every tool
 /// (`reflow2-mcp/src/service/view.rs`, `MEMBER_DESCRIPTION` and `declare_member`).
 const MEMBER_AS_REFLOW2_SAYS: &str = "THROUGH A HUB'S ADDRESS ONLY: the graph_id of one design of this hub's view (a \
@@ -691,6 +688,34 @@ impl Entry {
             }
         }
         out
+    }
+}
+
+/// The tools a read or a write of which never leaves a hub's own design unless the call names a member (interface 8,
+/// rule 8): those of reflow2 0.105.0's `NOT_VIEWED` (`reflow2-mcp/src/service/view.rs`) that are among the 74. Each
+/// acts on one design's own affairs (its record written or read whole, its releases, who holds what on it, seats),
+/// names its other design itself, or answers the same on every design (served text).
+const STAYS_ON_THE_HUB: &[&str] = &[
+    "export_graph",
+    "import_graph",
+    "add_release",
+    "release_includes_all",
+    "claim_region",
+    "release_claim",
+    "mint_seat",
+    "get_instructions",
+    "get_skill",
+    "find_tools",
+    "describe_schema",
+    "send_to_design",
+    "receive_from_design",
+];
+
+impl Entry {
+    /// Whether the tool stays on a hub's own design unless the call names a member; otherwise a read of it runs on
+    /// every design of the hub, and a write lands in the hub's own (interface 7, section 2; interface 8, rule 8).
+    pub fn stays_on_the_hub(&self) -> bool {
+        STAYS_ON_THE_HUB.contains(&self.name.as_str())
     }
 }
 
@@ -1155,6 +1180,60 @@ mod tests {
                 on_a_hub["inputSchema"].get("required"),
                 plain["inputSchema"].get("required"),
                 "{}",
+                entry.name
+            );
+        }
+    }
+
+    /// Interface 8, rule 8: of the 74, exactly reflow2's own stay on the hub. A tool that reads and names another
+    /// design itself would, sent to every member, compare each with that same design: none that takes such an argument
+    /// is left out, as reflow2's own test holds of its whole list.
+    #[test]
+    fn the_tools_that_stay_on_the_hub_are_reflow2s_and_every_one_is_served() {
+        for name in STAYS_ON_THE_HUB {
+            assert!(
+                captured_entry(name).is_some(),
+                "{name} is not one of the 74"
+            );
+        }
+        // reflow2 0.105.0's `NOT_VIEWED`, whole.
+        let reflow2s = "export_graph import_graph export_surface add_release release_includes release_includes_all \
+                        release_report changelog_view claim_region release_claim claim_report mint_seat writes_for \
+                        get_instructions get_skill list_skills find_tools find_skills describe_schema \
+                        compare_designs compose_and_analyse describe_designs pair_designs seam_report fork_point \
+                        merge_designs apply_merge certify_preservation analyze_alternatives send_to_design \
+                        receive_from_design";
+        for entry in captured() {
+            assert_eq!(
+                entry.stays_on_the_hub(),
+                reflow2s.split_whitespace().any(|t| t == entry.name),
+                "{}",
+                entry.name
+            );
+            let names_another = |a: &&str| {
+                entry
+                    .input_schema
+                    .get("properties")
+                    .and_then(Value::as_object)
+                    .is_some_and(|p| p.contains_key(*a))
+            };
+            let named = [
+                "other_graph_id",
+                "other_graph_ids",
+                "base_graph_id",
+                "base_path",
+                "other_path",
+                "ours_path",
+                "theirs_path",
+                "paths",
+                "export_path",
+                "design",
+            ]
+            .into_iter()
+            .find(names_another);
+            assert!(
+                entry.access() == Access::Writes || entry.stays_on_the_hub() || named.is_none(),
+                "{} reads, takes {named:?}, and would be sent to every member",
                 entry.name
             );
         }

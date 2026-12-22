@@ -175,11 +175,17 @@ fn call_on(
     // outside its handler (11 where 13 was read; 2 runs in 60 on two busy cores, 2026-12-21).
     design.search().hold(true);
     let before = read_so_far(design);
-    let (result, reached_the_design) =
-        match program.prepare_traced(name, args(a), connection, &Counts::default(), &mut trace) {
-            Stage::Ready(ready) => (program.run_traced(design, ready, facts, &mut trace), true),
-            Stage::Answered(answer) => (answer, false),
-        };
+    let (result, reached_the_design) = match program.prepare_traced(
+        name,
+        args(a),
+        connection,
+        facts,
+        &Counts::default(),
+        &mut trace,
+    ) {
+        Stage::Ready(ready) => (program.run_traced(design, ready, facts, &mut trace), true),
+        Stage::Answered(answer) => (answer, false),
+    };
     design
         .search()
         .wait_confirmed()
@@ -664,11 +670,17 @@ fn calls_refused_before_a_design_is_named_count_in_the_25() {
     let counts = Counts::default();
     let through = |name: &str, a: Value| -> Value {
         let mut trace = Trace::default();
-        let result =
-            match program.prepare_traced(name, args(a), &connection(false), &counts, &mut trace) {
-                Stage::Ready(ready) => program.run_traced(&design, ready, &one, &mut trace),
-                Stage::Answered(answer) => answer,
-            };
+        let result = match program.prepare_traced(
+            name,
+            args(a),
+            &connection(false),
+            &one,
+            &counts,
+            &mut trace,
+        ) {
+            Stage::Ready(ready) => program.run_traced(&design, ready, &one, &mut trace),
+            Stage::Answered(answer) => answer,
+        };
         result.map_or(Value::Null, |r| {
             serde_json::to_value(r).unwrap()["structuredContent"].clone()
         })
