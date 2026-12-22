@@ -1364,7 +1364,8 @@ fn past_the_calls_at_once_a_request_waits_5_seconds_then_is_told_to_wait_and_is_
 
 /// Settled on 2026-12-21: a session belongs to the design address it was opened at. Its id sent to another design's
 /// address is not known there, 404 in rmcp's words, as reflow2, with a table of sessions for each design, answers
-/// it; a close sent there closes nothing.
+/// it; a close sent there closes nothing, and since rmcp 3.17.0 (2026-12-22) is answered 404 too, where it was
+/// answered 202 as if it had closed something.
 #[cfg(feature = "rocksdb")]
 #[test]
 fn a_session_is_known_only_at_the_design_address_it_was_opened_at() {
@@ -1386,7 +1387,8 @@ fn a_session_is_known_only_at_the_design_address_it_was_opened_at() {
     assert_eq!(stream_elsewhere.body, "Not Found: Session not found");
     // A close sent to the other address closes nothing: the session goes on at its own.
     let closed_elsewhere = on_a.send_to("DELETE", &at_b, "");
-    assert_eq!(closed_elsewhere.status, 202, "{closed_elsewhere:#?}");
+    assert_eq!(closed_elsewhere.status, 404, "{closed_elsewhere:#?}");
+    assert_eq!(closed_elsewhere.body, "Not Found: Session not found");
     assert_eq!(on_a.call(3, "design_identity", json!({}))["graph_id"], a);
     // At its own address, in either form of the address, it is known; closed there, it is gone.
     let other_form = on_a.send_to("POST", &format!("/g/{a}"), &call);
@@ -1396,6 +1398,103 @@ fn a_session_is_known_only_at_the_design_address_it_was_opened_at() {
     let gone = on_a.send_to("POST", &on_a.path, &call);
     assert_eq!(gone.status, 404, "{gone:#?}");
     assert_eq!(gone.body, "Not Found: Session not found");
+    let closed_again = on_a.send_to("DELETE", &on_a.path, "");
+    assert_eq!(closed_again.status, 404, "{closed_again:#?}");
+    drop(hosted);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// What rmcp 3.17.0 refuses and 3.12.1 took (2026-12-22), each by the protocol's own words: a tool's arguments sent
+/// as null, which its schema of `tools/call` does not allow, and a session's or a version's header sent twice, which
+/// two readers of one request could read two ways. A call that leaves its arguments out is answered as before, in a
+/// session and in the version of 2026-07-28, where each call stands alone.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn null_arguments_and_a_header_sent_twice_are_refused_and_arguments_left_out_are_not() {
+    let (dir, root, run_dir) = root_and_run("notallowed");
+    let id = make(&root, "first", &run_dir);
+    let hosted = Hosted::start(&root, &["--http", "127.0.0.1:0"], &[]);
+    let port = hosted.port();
+    let path = format!("/g/{id}/");
+    let (session, _) = Session::open(port, &path);
+    let left_out = session.ask(2, "tools/call", json!({"name": "design_identity"}));
+    assert_eq!(data(&left_out)["graph_id"], id);
+    let null = session.ask(
+        3,
+        "tools/call",
+        json!({"name": "design_identity", "arguments": null}),
+    );
+    assert_eq!(null["error"]["code"], -32602, "{null}");
+    assert_eq!(
+        null["error"]["data"]["detail"], "null value not allowed for field `arguments`",
+        "{null}"
+    );
+
+    // Each call standing alone: no session, and the version, the method and the tool named in the headers too.
+    let alone = |request: u64, params: Value| {
+        let mut params = params;
+        params["_meta"] = json!({
+            "io.modelcontextprotocol/protocolVersion": "2026-07-28",
+            "io.modelcontextprotocol/clientInfo": {"name": "a test", "version": "1"},
+            "io.modelcontextprotocol/clientCapabilities": {},
+        });
+        send(
+            port,
+            "POST",
+            &path,
+            &[
+                ("MCP-Protocol-Version", "2026-07-28"),
+                ("Mcp-Method", "tools/call"),
+                ("Mcp-Name", "design_identity"),
+            ],
+            &json!({"jsonrpc": "2.0", "id": request, "method": "tools/call", "params": params})
+                .to_string(),
+        )
+    };
+    let answered = alone(4, json!({"name": "design_identity"}));
+    assert_eq!(answered.status, 200, "{answered:#?}");
+    assert_eq!(answered.header("mcp-session-id"), None, "{answered:#?}");
+    let answered = answered.answer(4);
+    assert_eq!(data(&answered)["graph_id"], id);
+    assert_eq!(answered["result"]["resultType"], "complete", "{answered}");
+    let null = alone(5, json!({"name": "design_identity", "arguments": null}));
+    assert_eq!(null.answer(5)["error"]["code"], -32602, "{null:#?}");
+
+    let call = json!({"jsonrpc": "2.0", "id": 6, "method": "tools/call",
+                      "params": {"name": "design_identity", "arguments": {}}})
+    .to_string();
+    let twice = |name: &str, value: &str| {
+        send(
+            port,
+            "POST",
+            &path,
+            &[
+                ("Mcp-Session-Id", &session.id),
+                ("MCP-Protocol-Version", VERSION),
+                (name, value),
+            ],
+            &call,
+        )
+    };
+    let two_sessions = twice("Mcp-Session-Id", &session.id);
+    assert_eq!(two_sessions.status, 400, "{two_sessions:#?}");
+    assert_eq!(
+        two_sessions.body,
+        "Bad Request: duplicate Mcp-Session-Id header"
+    );
+    let two_versions = twice("MCP-Protocol-Version", VERSION);
+    assert_eq!(two_versions.status, 400, "{two_versions:#?}");
+    let said: Value = serde_json::from_str(&two_versions.body).unwrap();
+    assert_eq!(
+        (&said["id"], &said["error"]["message"]),
+        (&json!(6), &json!("duplicate MCP-Protocol-Version header")),
+        "{said}"
+    );
+    // The session goes on after each refusal.
+    assert_eq!(
+        session.call(7, "design_identity", json!({}))["graph_id"],
+        id
+    );
     drop(hosted);
     std::fs::remove_dir_all(&dir).unwrap();
 }
@@ -1668,6 +1767,149 @@ fn a_pinned_design_is_read_when_the_gateway_lists_it_and_said_not_to_have_been_w
     assert_eq!(found["not_searched"][0]["design"], json!(b), "{found}");
     drop(hosted);
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// Interface 8, sections 3 and 4, over HTTP (build 8, step 3): behind the gateway, a call to a design it sent a list
+/// of members with is a hub's. Its list of tools is the hub's form; a read runs on the hub and each member the call
+/// may read, with room for two open designs and three members, and one not listed readable is named and not opened;
+/// a call aimed at a member runs there, and a write is the caller's own in it; and an import aimed at an empty member
+/// leaves the identity file beside its store naming the id it took, so the next open finds it.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn a_call_on_a_hub_is_aimed_and_a_read_runs_on_each_member_the_call_may_read() {
+    let (dir, root, run_dir) = root_and_run("hub");
+    let [hub, a, b, empty, private] =
+        ["hub", "first", "second", "empty", "private"].map(|name| make(&root, name, &run_dir));
+    let hosted = Hosted::start(
+        &root,
+        &["--http", "127.0.0.1:0", "--registry-max-open", "2"],
+        &[("REFLOW2_TRUSTED_GATEWAY", "flo2.io")],
+    );
+    let port = hosted.port();
+    let (on_a, _) = Session::open(port, &format!("/g/{a}/"));
+    two_people(&on_a);
+    let (session, _) = Session::open(port, &format!("/g/{hub}/"));
+    let meta = json!({
+        "reflow2/writes_for": "who:ann",
+        "reflow2/readable_graph_ids": [hub, a, b, empty],
+        "reflow2/view_graph_ids": [a, private, b, empty],
+    });
+    // The list: a hub's when its members are sent with the asking, and the plain one when they are not.
+    let program = callpath::Program::new(callpath::VERSION).expect("the call path");
+    let forms = [program.list_tools_on_a_hub(), program.list_tools()];
+    let [on_a_hub, plain] = forms.map(|list| serde_json::to_value(list).unwrap()["tools"].clone());
+    let listed = session.ask(2, "tools/list", json!({ "_meta": meta }));
+    assert_eq!(listed["result"]["tools"], on_a_hub);
+    let listed = session.ask(3, "tools/list", json!({}));
+    assert_eq!(listed["result"]["tools"], plain);
+
+    let aimed = json!({"id": "who:ann", "member": a});
+    let one = data(&session.call_with(4, "get_node", aimed, meta.clone()));
+    assert_eq!(one["node"]["node_id"], format!("{a}:who:ann"), "{one}");
+    let every = data(&session.call_with(5, "get_node", json!({"id": "who:ann"}), meta.clone()));
+    let parts = every["by_design"].as_object().unwrap();
+    assert_eq!(
+        parts.keys().collect::<std::collections::BTreeSet<_>>(),
+        [&hub, &a, &b, &empty].into(),
+        "each was opened in turn, with room for one beside the hub: {every}"
+    );
+    assert!(
+        parts.values().all(|part| part.get("error").is_none()),
+        "{every}"
+    );
+    assert_eq!(parts[&a]["node"]["node_id"], format!("{a}:who:ann"));
+    assert_eq!(every["unreachable"], json!([private]));
+    assert_eq!(every["view"], json!([a, private, b, empty]));
+
+    let one = json!({"id": format!("{a}:req:lid"), "name": "The lid", "statement": "The lid shuts by itself."});
+    let written = data(&session.call_with(6, "add_requirement", one, meta.clone()));
+    assert_eq!(written["node_id"], format!("{a}:req:lid"), "{written}");
+    let there = on_a.call(
+        7,
+        "get_node",
+        json!({"id": "req:lid", "include_edges": true}),
+    );
+    author_row(&there, "req:lid", "who:ann");
+    let refused = refusal(&session.call_with(
+        8,
+        "add_requirement",
+        json!({"id": "req:lid", "name": "The lid", "statement": "The lid shuts.", "member": b}),
+        meta.clone(),
+    ));
+    assert!(
+        refused.contains("no Contributor 'who:ann' exists"),
+        "{refused}"
+    );
+    let refused = refusal(&session.call_with(
+        9,
+        "get_node",
+        json!({"id": "who:ann", "member": private}),
+        meta.clone(),
+    ));
+    assert!(
+        refused.contains("is not in the set of designs"),
+        "{refused}"
+    );
+
+    // A change's spread goes on into the design that refers to what it reached, and on from there, back and forth, with
+    // that one place: the design a call is aimed at is let go while its walk is carried on, and the hub is entered too.
+    let refers = |in_design: &str, id: &str, to: &str, record: &str| {
+        json!({
+            "nodes": [
+                {"node_type": "Requirement", "id": id, "props": {"name": id, "statement": format!("What {id} asks.")}},
+                {"node_type": "Resource", "id": format!("xref:{to}:{record}"), "props": {
+                    "name": record, "resource_type": "design-node-reference", "design_graph_id": to,
+                    "design_node_id": record}},
+            ],
+            "member": in_design,
+        })
+    };
+    let nobody =
+        json!({"reflow2/readable_graph_ids": [hub, a, b], "reflow2/view_graph_ids": [a, b]});
+    for (n, (at, id, to, record)) in [
+        (&b, "req:rim", &a, "req:lid"),
+        (&hub, "req:ring", &b, "req:rim"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let made = refers(at, id, to, record);
+        let link = json!({"edge_type": "DEPENDS_ON", "from_id": id, "to_id": format!("xref:{to}:{record}"), "member": at});
+        data(&session.call_with(20 + 2 * n as u64, "create_nodes", made, nobody.clone()));
+        data(&session.call_with(21 + 2 * n as u64, "create_edge", link, nobody.clone()));
+    }
+    let change = json!({"seed_ids": [format!("{a}:req:lid")]});
+    let spread = data(&session.call_with(24, "propagate_from", change, meta.clone()));
+    let rows = spread["across_designs"].as_array().unwrap();
+    let entered: Vec<&Value> = rows.iter().map(|row| &row["design"]).collect();
+    assert_eq!(entered, [&json!(b), &json!(hub)], "{spread}");
+    assert_eq!(
+        rows[1]["radius"]["direct_ring"][0]["node_id"],
+        format!("{hub}:req:ring"),
+        "{spread}"
+    );
+
+    // Nobody is named on the import, as when a person's own design is brought in before anyone is recorded in it.
+    let new = "abcdabcdabcdabcd";
+    let mut nobody = meta.clone();
+    nobody.as_object_mut().unwrap().remove("reflow2/writes_for");
+    let document = json!({"graph_id": new, "nodes": [{"node_type": "Requirement", "node_id": "req:moved",
+        "properties": {"name": "Moved", "statement": "Imported under another id."}}]});
+    let imported = data(&session.call_with(
+        10,
+        "import_graph",
+        json!({"document": document, "member": empty}),
+        nobody,
+    ));
+    assert_eq!(imported["adopted_identity"], new, "{imported}");
+    let file =
+        std::fs::read_to_string(root.join("empty").join(".reflow2").join("graph.id.json")).unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(&file).unwrap()["graph_id"],
+        new
+    );
+    drop(hosted);
+    std::fs::remove_dir_all(&dir).unwrap();
 }
 
 /// Interface 12, section 4, with no gateway named: a call can read and propose, and its own word credits the write;

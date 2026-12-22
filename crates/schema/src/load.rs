@@ -33,6 +33,46 @@ pub(crate) const FILES: &[(&str, &str)] = &[
     ("readiness", include_str!("../files/readiness.yaml")),
 ];
 
+/// One version of the schema: its number, and its files as `(name, text)`.
+type Version<'a> = (u32, &'a [(&'a str, &'a str)]);
+
+/// Every version of the schema this program knows, oldest first: the one place that names them (the owner's decision
+/// of 2026-12-17). There is one, reflow2 0.105.0's. A later version is added here beside the ones before it, which
+/// stay: a design says which version it is written under, and one written under a version not listed is not opened.
+/// What else the first new version needs decided is in detailed design 2, section 3, "The versions of the schema".
+pub(crate) const VERSIONS: &[Version<'static>] = &[(1, FILES)];
+
+/// The newest of `versions`, which are oldest first, read into a schema that also names every version listed.
+pub(crate) fn newest(
+    versions: &[Version<'_>],
+    code_of: fn(&str) -> TypeCode,
+) -> Result<Schema, LoadError> {
+    let known: Vec<u32> = versions.iter().map(|(version, _)| *version).collect();
+    let (listed, files) = versions.last().copied().unwrap_or_default();
+    let mut schema = read(files, code_of)?;
+    let fault = if schema.version != listed {
+        Some(format!(
+            "it gives the schema version {}, and the program lists its files as version {listed}",
+            schema.version
+        ))
+    } else if !known.is_sorted_by(|a, b| a < b) {
+        Some(format!(
+            "the program lists the schema versions {known:?}, which are not each later than the one before"
+        ))
+    } else {
+        None
+    };
+    if let Some(what) = fault {
+        let first = files.first().map_or("", |(name, _)| name);
+        return Err(LoadError::Files {
+            file: file_name(first),
+            what,
+        });
+    }
+    schema.versions_known = known;
+    Ok(schema)
+}
+
 /// One file, as it reads.
 #[derive(Debug, Deserialize)]
 struct FileSchema {
@@ -371,6 +411,7 @@ fn build(file: FileSchema, code_of: fn(&str) -> TypeCode) -> Result<Schema, Load
     Ok(Schema {
         name,
         version,
+        versions_known: vec![version],
         fulltext_mark: fulltext_mark(&record_types),
         record_types,
         link_types,
@@ -422,6 +463,25 @@ schema:
         assert_eq!((s.name(), s.version()), ("one", 3));
         assert_eq!(s.record_types().collect::<Vec<_>>(), ["Other", "Thing"]);
         assert_eq!(s.link_types().collect::<Vec<_>>(), ["LINKS", "REACHES"]);
+    }
+
+    #[test]
+    fn the_newest_version_listed_is_the_schema_and_it_names_every_version_listed() {
+        let four = ONE.replace("version: 3", "version: 4");
+        let (three, four) = ([("one", ONE)], [("one", four.as_str())]);
+        let both = newest(&[(3, &three), (4, &four)], TypeCode::of_name).expect("reads");
+        assert_eq!((both.version(), both.versions_known()), (4, &[3, 4][..]));
+        // A list that disagrees with its files, or is out of order, does not make a schema.
+        let said =
+            |versions: &[Version<'_>]| newest(versions, TypeCode::of_name).unwrap_err().to_string();
+        assert_eq!(
+            said(&[(3, &three), (5, &four)]),
+            "one.yaml: it gives the schema version 4, and the program lists its files as version 5"
+        );
+        assert_eq!(
+            said(&[(5, &three), (4, &four)]),
+            "one.yaml: the program lists the schema versions [5, 4], which are not each later than the one before"
+        );
     }
 
     #[test]

@@ -23,7 +23,8 @@ on reflow2 0.105.0's source, read for this document:
   `caller.rs`, `one_shot.rs` and `runtime.rs`;
 - in `reflow2-core/src`: `identity.rs` and the store's `backend.rs`;
 - the protocol library reflow2 locks, rmcp 3.12.0: its HTTP service and its table of sessions; and, for R3, the
-  list of protocol versions in rmcp 3.12.1, its latest release on 2026-12-05;
+  list of protocol versions in rmcp 3.12.1, its latest release on 2026-12-05; and rmcp 3.17.0, taken on
+  2026-12-22;
 - reflow2's release files at v0.105.0: the container image's recipe, the install script and the two set-up
   scripts.
 
@@ -256,9 +257,9 @@ and words, `flo2-core` where reflow2 names itself:
   (`ByAddress`): while rmcp answers a request, the door names the address it came to, the wrapper notes the address
   of each session opened, and a session is known only there. So a session id sent to another address is answered
   404 `Not Found: Session not found`, rmcp's own answer, as reflow2's table of sessions for that design answers it,
-  for a call and for an event stream alike, and a close sent there is answered 202 and closes nothing, as reflow2's
-  other table finds nothing to close. Closing a design still ends no session (choice R3). What rmcp ends, after 5
-  minutes unused or on a close, is forgotten as the next session opens.
+  for a call and for an event stream alike, and a close sent there closes nothing, as reflow2's other table finds
+  nothing to close: answered 202 until 2026-12-22, and since rmcp 3.17.0 the same 404. Closing a design still ends no
+  session (choice R3). What rmcp ends, after 5 minutes unused or on a close, is forgotten as the next session opens.
 - **After an import gives an empty design the document's id** (read in reflow2 0.105.0's `registry_http.rs`
   543-747 and `reflow2-core`'s `identity.rs` 1407-1423). reflow2 rewrites the identity file and leaves the design
   open in its table under the id it was opened at, so the old address goes on answering, its sessions with it,
@@ -324,10 +325,39 @@ and words, `flo2-core` where reflow2 names itself:
     request with none is answered 400, one with an unknown id 404); none in 2026-07-28, where each call stands
     alone;
   - replies as event streams, with a keep-alive every 15 seconds;
-  - a session unused for 5 minutes is ended, and an opening must arrive within 60 seconds.
+  - a session unused for 5 minutes is ended, and an opening must arrive within 60 seconds. Since rmcp 3.17.0 a
+    session is in use while its client still waits for a call's answer or holds an event stream open.
 
   rmcp's own check of the host name is off, because layer 2 is the one check. Its size limit is set from the same
   setting as layer 3.
+- **rmcp 3.17.0, its latest release on 2026-12-22.** Built on 2026-12-22 (build 8, step 6). Read for it: the
+  changelog of the five releases since 3.12.1, and the difference between the two sources in what flo2-core uses. It
+  answers the same five protocol versions, with the same error codes, the same limits on a body and a line, and the
+  same settings unless set (the four above). No crate is added and no other moves: `rmcp` no longer asks for `sha2`,
+  which `schema`, `graph` and `exchange` still use. Its build script is unchanged and sets git hooks in its own
+  repository only. What a client can see, each held by `crates/host/tests/over_http.rs`, or read in the source where
+  it says so:
+  - **a tool's arguments sent as null are refused**, -32602 with ``null value not allowed for field `arguments` ``.
+    The protocol's schema gives `arguments` as an object or left out; left out, a call is answered as before
+    (`null_arguments_and_a_header_sent_twice_are_refused_and_arguments_left_out_are_not`). A `tools/call` that does
+    not read as one is answered -32602 with why, where it was answered -32601, as a method not known (read);
+  - **`Mcp-Session-Id` or `MCP-Protocol-Version` sent twice is refused 400**, though both say the same: a program in
+    between could read the other one (the same test);
+  - **a close of a session not known is answered 404**, where it was answered 202, as the protocol asks of every
+    request with such an id (`a_session_is_known_only_at_the_design_address_it_was_opened_at`);
+  - **a session lasts while its client waits on it.** A call that ran past the 5 minutes, which `--call-time` can
+    allow, had its session ended under it and its answer lost (read);
+  - **a session that is over is out of the table at once**, and a request with its id is answered 404, where it waited
+    for the calls still running (read);
+  - **an event stream taken up again after a break sends what came after the last event read**, and no longer that
+    event a second time (read);
+  - **a close is acknowledged once the session has ended**, so nothing is written on its streams afterwards (read).
+
+  In the version of 2026-07-28 a call standing alone is answered as before, and rmcp now states a reply's `resultType`
+  where a handler left it out; flo2-core's replies already carried it. rmcp's own answer to a list asked for with a
+  cursor nobody issued is for lists its macros make, and flo2-core writes its list itself, so that list is unchanged.
+  rmcp cancels a call as section 3's "The stop signal" says, and a cancellation is read as before. Over the program's
+  input and output, a message over 64 KiB no longer keeps its buffer until the connection ends.
 - **The design for each call is the one its request's address names.** rmcp hands each message the HTTP request
   it came in (`tower.rs` 2219, 2304), and the door puts the design's hold there (R4).
 - **Closing a design ends no session**, since a session belongs to the design address it was opened at, not to
@@ -417,7 +447,7 @@ for the gateway's line in the opening):
 |---|---|---|
 | A call's time is not bounded | `--call-time`, 300 seconds unless set; at its end the stop signal is raised, and a write not committed writes nothing | choice R5; the refusal is `callpath`'s own (interface 9, rule 7), and its words add the time among the causes |
 | A caller is also established by a signed token (`--http-oidc-issuer`), and the opening has a line for it | only the trusted gateway, or nobody | signed tokens are not checked (interface 12, decided on 2026-12-02). The refusals for a program with no gateway name the token's flag, as reflow2's words do, since they are a tool's answer |
-| The finder is asked by a hub's tools, and every call to the hub reads the readable list | the same rules and words, handed to a hub's tools since 2026-12-22 (build 8, step 1), and asked by two of the four, `external_dependency` and `upstream_status`, since step 2 | the rest of what asks it, a call aimed at a member and a change's spread, comes with the later steps of build 8 of 8 (interface 8) |
+| The finder is asked by a hub's tools, and every call to the hub reads the readable list | the same rules and words, handed to a hub's tools since 2026-12-22 (build 8, step 1), asked by two of the four, `external_dependency` and `upstream_status`, since step 2, and by a call aimed at a member or at every design since step 3 | the rest of what asks it, a change's spread, comes with a later step of build 8 of 8 (interface 8) |
 
 **The finder, as built** (build 8 of 8, step 1, on 2026-12-22; `crates/host/src/session.rs`, `designs.rs`,
 `door.rs`, `local.rs`, `main.rs`, with the shape in `crates/hub/src/finder.rs`):
@@ -427,6 +457,15 @@ for the gateway's line in the opening):
   table as any request (`designs.rs`, `Hold`). The door makes one for each call and puts it among the call's facts
   (`CallFacts::with_finder`). The members are named once each, as reflow2 names them, and a call that carried no
   member list is told apart from a hub whose list is empty.
+- **A hub's address** (build 8, step 3, the same day). A client that asks for the tools is given the hub's form of
+  the list when the gateway sent a hub's members with the asking (`session.rs`, `is_a_hub`; `door.rs`,
+  `list_tools`), which it reads from the metadata alone: no design is opened for it. A call that carried such a list
+  where no hub is served, with no gateway named or on a person's own machine, is told why, in reflow2's words, which
+  are put among its facts (`CallFacts::hub_not_served`).
+- **A member's identity file follows its record.** What the finder gives remembers the design's id when it was
+  found, and `callpath` says when a call has run on it (`Held::follow_the_record`): an import into an empty member
+  writes the id it took beside its store, as the door does for the design a call came to (`designs.rs`,
+  `follow_the_record`).
 - **The wait.** Opening is asynchronous, and a call runs on a thread of the blocking pool, so the finder waits there
   for the runtime to open the design. It waits no longer than the clock the asker gives it, and looks every 25
   milliseconds whether the call's stop signal is raised, so a call past its time, cancelled, or met by a stop of the
@@ -436,7 +475,8 @@ for the gateway's line in the opening):
   given room for two for each call at once, and never fewer than 512 (`door.rs`, `blocking_threads`). A thread is
   made only when it is needed.
 - **On a person's own machine** the finder is the empty one (`hub::finder::Alone`), whatever the caller lists: made
-  with the call's facts, and told which design the call came to once that design is made or open (`local.rs`).
+  with the call's facts, and told which design the call came to once that design is made or open (`local.rs`),
+  before the call's arguments are looked at when it is open already, for `member` may name it.
 
 **As built** (build 7 of 8, step 5, on 2026-12-21; `crates/kinds/src/decision/acknowledge.rs`, with the rules of
 step 4 in `typed_links/signature.rs` and `common/owners_word.rs`, and the writer's facts
@@ -555,13 +595,17 @@ established.
 | A design closed is let go, and its reopen waits on the store's last holder | the close closes the store, and a reopen waits for the close | the store is closed within the program, not when the last request lets go |
 
 **Different from reflow2 0.105.0 in the door**, from step 3. None changes a tool's answer, and each is a request
-no client of the gateway sends but by mistake.
+no client of the gateway sends but by mistake. The last three rows are rmcp's own since 3.17.0 (2026-12-22, build 8,
+step 6); reflow2 0.105.0 is built with 3.12.0.
 
 | In reflow2 | Here | Why |
 |---|---|---|
 | The size is checked inside each design's protocol service: a request over it sent to no design or to an id not held is answered 404, one to a design that cannot be opened now 503, and one with a wrong `Accept` or `Content-Type` 406 or 415, each before its body is counted | 413, before the address, any open, and rmcp's own checks | section 3, layer 3: the size is checked before any design is opened (decided on 2026-12-05) |
 | Every id is looked for in the folder | an id outside 1 to 128 letters, digits, `-` or `_` is not, and is answered in the words of an id not held; a design whose identity file names such an id is not served | section 3, layer 4: the rule flo2.io's gateway keeps, whose minted ids are 16 hexadecimal characters |
 | No limit on the requests answered at once | `--calls-at-once`, 128 unless set; past it, a wait of up to 5 seconds, then 503 with a wait of 5 seconds | choice R5 |
+| A tool's arguments sent as null are read as left out | -32602, naming the field, over HTTP and over input and output alike | the protocol's schema allows an object or nothing |
+| `Mcp-Session-Id` or `MCP-Protocol-Version` sent twice: the first is read | 400, naming the header | two readers of one request could read two ways |
+| A close of a session not known is answered 202 | 404, `Not Found: Session not found` | the protocol's answer to every request with such an id |
 | `/readyz` answers two lines | a third, the views held and the age of the oldest | interface 1, section 7 |
 | The host gate's answers and log lines start `reflow2` | `flo2-core` | the program's own name, as on the operator's lines (step 1) |
 
@@ -576,7 +620,8 @@ The stop signal is raised:
 
 Read from rmcp 3.12.1's source on 2026-12-20 (`service.rs`, its serve loop): each call is handed a cancellation of
 its own, which rmcp cancels when the client sends `notifications/cancelled` for the call, and, when the connection's
-input ends, once the calls still running have answered or 5 seconds have passed. Those 5 seconds are R6's grace
+input ends, once the calls still running have answered or 5 seconds have passed. Those 5 seconds, the same in
+3.17.0, are R6's grace
 (section "Stopping", step 2): when a person's own input closes, the calls still running are let finish within it,
 then have their stop signals raised, as R6 has every way of running stop. rmcp sends no answer to a call the client
 cancelled. Built the same day, with build 6's checks: `host` makes a stop signal for each call
@@ -839,7 +884,9 @@ their result file, their order and their words:
 - **A closed design** is not opened as a design. Its store is opened for the copy, from the disk, and closed again;
   a request that would open the design waits up to 30 seconds for that, then is answered 503 with a wait of 5
   seconds, in reflow2's words. Nothing of the design is read or written; RocksDB tidies its own files in the store,
-  as at any open.
+  as at any open. A design this program would refuse to open, for the schema version it is written under, is copied
+  too, its store opened for reading only, so the set lacks no design and no file of it is changed
+  (`a_design_under_a_version_not_known_is_copied_with_every_file_as_it_was`).
 - **The limit of designs open at once** counts the one store a copy opens. When there is no room, the least recently
   used design with no hold is closed, as for a request. When every design is held, the copy waits up to 30 seconds
   for one to be let go, and the design is then named as not copied. A request that finds the last of the room taken
@@ -1062,7 +1109,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 |---|---|---|---|---|
 | R1 | How a design is found in the folder, hosted (`identity.rs` gave finding to `host`; detailed design 3) | reflow2's identity file beside each store, read at request time; one index file for the folder; folders named by the id; open each store to read its id | **Keep reflow2's layout and identity file.** The file is read to find a design; the id in the store is the truth, and the two must agree | flo2.io makes, copies, finds and trashes designs by that file, so the gateway and its tools work unchanged. No store is opened to find one. An index file or folders named by id would change flo2.io |
 | R2 | When and how a new design is made | reflow2's way: at start on any place with no store, unless told not to; only at start on a named place; only at the first write | **At start on a named place; at the first write on the default place; never hosted by a request; never by a read.** `host` mints a 16-character id, `graph` writes it in the first commit, then the identity file is written | flo2.io makes a design by starting the program on a named place. A plugin started in every folder must not make a design in each. reflow2 avoids that with a second flag and a separate server for a folder with no design; this needs neither |
-| R3 | The protocol library, and how sessions are kept | rmcp at reflow2's version, with its settings; rmcp at its latest; another library | **rmcp at its latest release when building starts (3.12.1 on 2026-12-05), and each later one at the monthly review, with its own settings; one service and one table of sessions for the whole program; closing a design ends no session** | Requirement 9 asks for the latest release, and 3.12.1 answers the same five versions as reflow2's 3.12.0 (changed on the owner's word of 2026-12-05; first written as 3.12.0). The same five versions and the same exchange flo2.io's gateway handles today. One table is what interface 12 already says |
+| R3 | The protocol library, and how sessions are kept | rmcp at reflow2's version, with its settings; rmcp at its latest; another library | **rmcp at its latest release when building starts (3.12.1 on 2026-12-05; 3.17.0 since 2026-12-22), and each later one at the monthly review, with its own settings; one service and one table of sessions for the whole program; closing a design ends no session** | Requirement 9 asks for the latest release, and 3.12.1 answers the same five versions as reflow2's 3.12.0 (changed on the owner's word of 2026-12-05; first written as 3.12.0). The same five versions and the same exchange flo2.io's gateway handles today. One table is what interface 12 already says |
 | R4 | When a design counts as busy | reflow2's way: until its answer's first bytes leave; until each call's reply has been handed back | **Until each call's reply has been handed back** | In reflow2 a design whose call is still running can be closed to make room, and its sessions ended |
 | R5 | The starting numbers, hosted | each could start from reflow2's (no limit where it has none), or from flo2.io's | **64 designs open at once; closed after 15 minutes unused; 128 calls at once, a request past that waiting up to 5 seconds and then told to wait; a call's time 300 seconds; 4 MiB a request.** A view lasts no longer than its call. Each is set again by the run of 100 callers at once | 64 and 15 minutes are what flo2.io runs, and the run starts from them (decided on 2026-12-03). 300 seconds is the longest flo2.io waits for any call (the export when it copies a design). 128 is above the 100 callers the requirement names; it is a guess until the run |
 | R6 | How the program stops | reflow2's way: let calls finish, then close, when serving over HTTP, and no handler otherwise; the same stop for every way of running | **The same stop for every way of running:** no new calls, calls let finish for up to 5 seconds, their stop signals raised, every store closed within 2 seconds | A person's harness may end its server with a signal. A call running then is answered, not cut off; a write whose reply is lost leaves the agent to read it back. One stop for every way is one thing to test |
@@ -1084,7 +1131,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | The open failed | the store could not be opened or put together | 503, wait 30 seconds; remembered for 30 seconds |
 | Stopping | after the first signal: a new connection is refused; once the grace has run out, a request taken in before it that reaches a design | 503, wait 5 seconds, "this server is stopping", in reflow2's words |
 | A session not known, or none sent | rmcp's check | 404, or 400 |
-| A store written by a later version | on open | the design is not served; both versions named (detailed design 3, choice G4) |
+| A design written under a schema version not known, newer or not | before its store is opened | the design is not served; its version and the ones known are named, and no file of it is changed (detailed design 3, choice G4; since 2026-12-22) |
 | No design yet, on a person's own machine | a read on the default place before the first write, the tools that need no design included (`get_instructions`, and `get_skill` and `describe_schema`, which read only its lessons) | a reply marked as an error: no design here yet, and the first write makes one at that place. Nothing is made. reflow2 0.105.0 answers none of these tools in a folder with no design (measured 2026-12-18): its surface there lists two tools of its own, neither kept, and answers every other "tool not found"; one call at a time, it refuses a read and creates nothing |
 | Started in the plugin's own folder, and the client names no folder | no `roots` in its `initialize`, an error, no folder, one that is not a folder on this machine or is the plugin's, or no answer in 30 seconds (R9) | every tool is listed; every call is refused before it runs, saying where the program was started, why no folder was found, that nothing was read or written, and how to start it. Nothing is made |
 | A call from the shell in the plugin's own folder | `--call` or `--import` with no place named (R9) | refused before anything is opened, saying to run it in the project's folder or name the place; ends with 1 |
@@ -1333,7 +1380,7 @@ Not carried, each a way of running or a flag that the three ways do not need:
     with a wait of 5 seconds, opens nothing, and is answered when sent again once the slow reply has arrived
     (`past_the_calls_at_once_a_request_waits_5_seconds_then_is_told_to_wait_and_is_answered_when_sent_again`);
   - a session's id at another design's address is answered 404 for a call and for an event stream, a close sent
-    there closes nothing, and closed at its own address it is gone
+    there closes nothing and is answered 404 too, and closed at its own address it is gone
     (`a_session_is_known_only_at_the_design_address_it_was_opened_at`);
   - after an import gives a design a new id, its old address answers until the design closes and is then no such
     design, the new address is answered 503 with a wait of 30 seconds while the old one holds the store, and once
@@ -1361,6 +1408,12 @@ Not carried, each a way of running or a flag that the three ways do not need:
     section 9, names them), and of `door.rs`, the threads there are room for; of `opening.rs`, the
     caller's line in reflow2's words and order; and of `kinds`, a proposal written and nothing signed or settled
     where nothing establishes the caller.
+- **A hub's address** (built on 2026-12-22, build 8, step 3), in `crates/host/tests/over_http.rs`,
+  `a_call_on_a_hub_is_aimed_and_a_read_runs_on_each_member_the_call_may_read`: the list of tools a client is given
+  with a hub's members sent and without; a read of every design with room for two open and three members; a write in
+  a member; a member the call did not list refused; and an import into a member, whose identity file names the id it
+  took. The comparison with reflow2 0.105.0, through the call path, is `crates/host/tests/reflow2_hub.rs`
+  ([interface 8](../interfaces/08-find-a-design-by-its-id.md), section 9).
 - **An acknowledgement served for others** (built on 2026-12-21, build 7, step 5): 31 calls reflow2 0.105.0 was
   captured answering over HTTP, behind a stand-in for the trusted gateway and with no gateway named, on two made-up
   designs, each sent with the `_meta` the gateway sends

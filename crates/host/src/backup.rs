@@ -397,15 +397,16 @@ impl Work {
     }
 
     /// The copy of a design that is not open: its store opened as a request would open it, and closed again. Nothing
-    /// of the design is read or written; RocksDB tidies its own files, as at any open (reflow2's
-    /// `checkpoint_store_at`).
+    /// of the design is written; RocksDB tidies its own files, as at any open (reflow2's `checkpoint_store_at`). One
+    /// this program would refuse, for the schema version it is written under, is opened for reading only, so it is in
+    /// the set and no file of it is changed.
     fn copied_from_the_disk(&self, store: &Path, into: &Path) -> Result<(), String> {
-        let mode = if self.read_only {
+        let place = Place::Folder(store.to_path_buf());
+        let mode = if self.read_only || callpath::look_first(&place).is_err() {
             OpenMode::ReadOnly
         } else {
             OpenMode::OpenExisting
         };
-        let place = Place::Folder(store.to_path_buf());
         let store =
             Store::open(&place, &callpath::key_spaces(), mode).map_err(|e| e.to_string())?;
         let copied = store.copy_while_open(into);
@@ -723,7 +724,9 @@ mod tests {
 mod on_disk {
     use super::*;
     use crate::designs::Settings;
-    use crate::designs::tests::{closed_and_removed, designs, made, scratch};
+    use crate::designs::tests::{
+        closed_and_removed, designs, files_below, made, scratch, written_under,
+    };
     use crate::folder::store_under;
 
     /// What asks for a set of `designs`, whose folder is `root`, into `<root>-copies`; and what tells it to stop.
@@ -750,6 +753,30 @@ mod on_disk {
             Set::Whole(at, run) => (at, run),
             Set::Stopped => panic!("nobody told it to stop"),
         }
+    }
+
+    /// A design under a schema version this program does not know is never served, and no file of it is changed
+    /// (detailed design 3, choice G4). It is still copied, since a backup without it would be missing a design, and
+    /// its files are as they were afterwards.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_design_under_a_version_not_known_is_copied_with_every_file_as_it_was() {
+        let root = scratch("backup-version");
+        made(&root, "later");
+        let store = store_under(&root.join("later"));
+        written_under(&store, 1, 2);
+        let before = files_below(&root);
+        let d = designs(&root, 8, None);
+        let (backup, _tell) = backup(&d, &root);
+        let (at, run) = whole(&backup).await;
+        assert_eq!((run.copied, run.failed), (1, 0), "{run:?}");
+        assert!(files_below(&root) == before, "a file of it changed");
+        // The copy is the design: put back to the version known, it opens with its last commit.
+        let copy = at.join("later/graph");
+        written_under(&copy, 2, 1);
+        written_under(&store, 2, 1);
+        assert_eq!(opened(&copy), opened(&store));
+        closed_and_removed(&d, &root).await;
+        std::fs::remove_dir_all(backup.dir.unwrap()).unwrap();
     }
 
     /// The id and the last commit of the design a copy holds, opened as this program opens a design, and the id its

@@ -44,9 +44,10 @@
 //! `checkpoint.rs`), or is logged when `--checkpoint-dir` names no place for the copies. It ends the program no
 //! longer. A stop ends a copy under way, and leaves it under a name that says it is not whole.
 //!
-//! **A session belongs to the design address it was opened at** (settled on 2026-12-21): the table of sessions is wrapped so that a session id sent to another address is not
-//! known there, and rmcp answers it 404 in its own words, as reflow2, which keeps a table of sessions for each
-//! design, answers it. Closing a design still ends no session (choice R3).
+//! **A session belongs to the design address it was opened at** (settled on 2026-12-21): the table of sessions is
+//! wrapped so that a session id sent to another address is not known there, and rmcp answers it 404 in its own words,
+//! as reflow2, which keeps a table of sessions for each design, answers it. Closing a design still
+//! ends no session (choice R3).
 
 use std::collections::{HashMap, HashSet};
 use std::convert::Infallible;
@@ -676,8 +677,8 @@ tokio::task_local! {
 
 /// The program's one table of sessions, rmcp's own, with the design address each session was opened at. A session
 /// is known only at that address: elsewhere rmcp is told it is not there, and answers 404 in its own words, as
-/// reflow2's table of sessions for another design answers it; a close sent elsewhere closes nothing, as reflow2's
-/// other table finds nothing to close. Closing a design ends no session (choice R3).
+/// reflow2's table of sessions for another design answers it; a close sent elsewhere is answered so too, and closes
+/// nothing. Closing a design ends no session (choice R3).
 #[derive(Debug, Default)]
 struct ByAddress {
     sessions: LocalSessionManager,
@@ -1164,10 +1165,19 @@ impl rmcp::ServerHandler for OnADesign {
 
     async fn list_tools(
         &self,
-        _request: Option<PaginatedRequestParams>,
-        _context: RequestContext<RoleServer>,
+        request: Option<PaginatedRequestParams>,
+        context: RequestContext<RoleServer>,
     ) -> Result<ListToolsResult, ErrorData> {
-        Ok(self.program.list_tools())
+        // The hub's form when the gateway sent a hub's members with the asking, as it does with each call to a hub
+        // (interface 10, rule 3); no design is read to answer.
+        let meta = request
+            .and_then(|r| r.meta)
+            .map_or_else(|| context.meta.0.0.clone(), |m| m.0.0);
+        Ok(if crate::session::is_a_hub(&self.caller, Some(&meta)) {
+            self.program.list_tools_on_a_hub()
+        } else {
+            self.program.list_tools()
+        })
     }
 
     async fn call_tool(
@@ -1244,7 +1254,7 @@ impl rmcp::ServerHandler for OnADesign {
             let _room = room;
             #[cfg(debug_assertions)]
             held_longer_for_a_test(&name, &hold, &raised);
-            let ready = match program.prepare(&name, args, &connection, &counts) {
+            let ready = match program.prepare(&name, args, &connection, &facts, &counts) {
                 Stage::Ready(ready) => ready,
                 Stage::Answered(answer) => return answer,
             };

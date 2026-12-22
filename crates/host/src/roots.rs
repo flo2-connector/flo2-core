@@ -361,16 +361,23 @@ impl rmcp::ServerHandler for NoDesign {
     async fn call_tool(
         &self,
         request: CallToolRequestParams,
-        _context: RequestContext<RoleServer>,
+        context: RequestContext<RoleServer>,
     ) -> Result<CallToolResponse, ErrorData> {
+        let meta = request
+            .meta
+            .as_ref()
+            .map_or_else(|| context.meta.0.0.clone(), |m| m.0.0.clone());
         let this = self.clone();
         let name = request.name.to_string();
         let args = request.arguments;
         let answer = tokio::task::spawn_blocking(move || {
-            match this
-                .program
-                .prepare(&name, args, &this.connection, &this.counts)
-            {
+            match this.program.prepare(
+                &name,
+                args,
+                &this.connection,
+                &crate::session::facts_on_own_machine(Some(&meta)),
+                &this.counts,
+            ) {
                 callpath::Stage::Answered(answer) => answer,
                 callpath::Stage::Ready(_) => Ok(callpath::reply::refused_before_running(
                     this.why.as_str().to_string(),

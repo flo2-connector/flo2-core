@@ -4,6 +4,7 @@
 
 pub mod session;
 
+mod aim;
 mod clean;
 pub mod listing;
 mod offered;
@@ -13,5 +14,6 @@ pub mod reply;
 mod stages;
 
 pub use stages::{
-    OpenDesign, Program, Ready, Stage, StepFour, Trace, VERSION, key_spaces, put_together,
+    OpenDesign, Program, Ready, Stage, StepFour, Trace, VERSION, key_spaces, look_first,
+    put_together,
 };

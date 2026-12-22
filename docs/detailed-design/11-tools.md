@@ -6,10 +6,11 @@ designs ([the order](README.md)). It says how `tools` keeps [interface 7 (a tool
 and its part of [interface 10 (the tools as a client sees them)](../interfaces/10-the-tools-as-a-client-sees-them.md),
 on top of the ten modules whose detailed designs were agreed ([1](01-store.md) to [10](10-skills.md)).
 
-**Built:** `tools` holds code, since build 1 of 8. More of this document comes in build 8 of 8: the hub's
-form of the list, given to a call on a hub. The lessons and the list of the tools built, 70 of the 74, came with
-build 6; the two claim tools, which made 72, with build 7, step 6; and `external_dependency` and `upstream_status`,
-which make the 74, with build 8, step 2.
+**Built:** `tools` holds code, since build 1 of 8.
+
+The lessons and the list of the tools built, 70 of the 74, came with build 6; the two claim tools, which made 72,
+with build 7, step 6; `external_dependency` and `upstream_status`, which make the 74, with build 8, step 2; and the
+hub's form of the list, given to a client on a hub's address, with its step 3 (2026-12-22).
 
 It is built on those documents; on the `tools` entry of the [module list](../modules.md); and on reflow2 0.105.0's
 source, read for this document: in `reflow2-mcp/src`, `service.rs` (`call_tool`, the request types, the reply's
@@ -128,8 +129,18 @@ the 74 are listed by build 8, as the owner said on 2026-12-18. The hub's form is
 `Entry::as_served_on_a_hub`: the plain entry with `member` among its arguments, a tool that takes no argument
 included, as reflow2's `declare_member` makes it, with reflow2's type, default and words, but for one tool its words
 name that flo2-core does not keep, `usage_report`, which is left out (interface 10, section 8). `callpath` makes
-both forms once at start; which form a call is given is `hub`'s aim, which build 8 serves, so until then every
-client is given the plain form.
+both forms once at start. Since 2026-12-22 (build 8, step 3) a client is given the hub's form when the trusted
+gateway sent a hub's members with the asking (`crates/host/src/door.rs`, `list_tools`); until then every client was
+given the plain form.
+
+**Which tools stay on a hub** (built 2026-12-22, build 8, step 3). An entry says whether its tool stays on the hub's
+own design unless the call names a member (`Entry::stays_on_the_hub`), which `callpath` hands `hub`. It is reflow2's
+list (`NOT_VIEWED`) as far as the 74 go: `export_graph`, `import_graph`, `add_release`, `release_includes_all`,
+`claim_region`, `release_claim`, `mint_seat`, `get_instructions`, `get_skill`, `find_tools`, `describe_schema`,
+`send_to_design` and `receive_from_design`. Compared with every one of the 74: 16 of the 22 that read run on every
+design of a hub, and the other six stay; of the 52 that write, the seven on the list say in the reply that they ran
+on the hub alone and how to aim them, and the other 45 are answered as on any design. A test holds the list to
+reflow2's, and holds that no tool that reads and takes another design as an argument is left off it.
 
 Three tests hold it. `crates/tools/tests/the_served_list.rs` compares each of the 74 entries with reflow2 0.105.0's
 own published entry, the file reflow2 keeps for each tool in `tools/toolsnaps/`, copied byte for byte from its tag
@@ -952,7 +963,9 @@ program, worded as reflow2 words it.
 A handler is handed what interface 7 lists: its decoded arguments; a read view or a write batch; the caller's
 facts; the size allowed for the reply; and, for the four tools of `hub`, the finder (built on 2026-12-22, build 8,
 step 1: those tools have a handler of their own kind, `Handler::ReadsAcross` or `Handler::WritesAcross`, handed the
-finder last, whose found designs are read views). It answers one of four:
+finder last, whose found designs are read views); and, for `propagate_from` on a hub, its walk and what that was
+carried into (built on 2026-12-22, build 8, step 4: `Handler::ReadsCarried`, with nothing by which to reach a design;
+[detailed design 9](09-hub.md), "Carrying a change's spread into other members"). It answers one of four:
 
 | Answer | Carries | Shown to the client as (reflow2 0.105.0, read from the source) |
 |---|---|---|
@@ -970,7 +983,8 @@ read and a file, then a write), `record_finding` (two writes) and `upstream_stat
 network). Here none reads the network or a file (interface 8, rule 1; choice K5), so each becomes one hold. The two
 of `hub` look at a pinned design inside it, through the finder; the declaration, whose batch keeps other writers of
 its design waiting, waits for the other design at most five seconds (built 2026-12-22, build 8, step 2; detailed
-design 9, section 3).
+design 9, section 3). On a hub `propagate_from`'s walk is made on a view of its own, before the handler's: its design
+is let go while the walk is carried into others.
 
 **A handler calls no other handler** (interface 7, rule 6). Where reflow2's does, the shared work is asked of the
 module below: `open_questions` with nothing to list asks `checks` for the loop's state, as `loop_status` does;
@@ -1087,7 +1101,7 @@ the reply to its size. `get_instructions` serves the pointer section from `skill
 
 Asked by `callpath` for `host`, with the store `host` has opened:
 
-1. `graph` opens it: the design's identity from `meta`, a store written by a newer schema refused (choice G4),
+1. `graph` opens it: the design's identity from `meta`, a design under a schema version not known refused (choice G4),
    the current view.
 2. `kinds` registers each unit's rules, in a fixed order (interface 4, rule 6).
 3. `kinds` gives the definitions; `views` is attached with them as the consumer that keeps in step.

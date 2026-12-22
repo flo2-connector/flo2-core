@@ -141,6 +141,12 @@ fn every_served_tool_is_handed_only_what_its_access_says() {
             (Handler::Reads(_), Access::Reads) | (Handler::Writes(_), Access::Writes) => {
                 assert!(!OF_HUB.contains(&name), "{name} is handed the finder");
             }
+            // A change's spread is carried into a hub's other designs by `callpath`, before the handler runs: it is
+            // handed what was found there and no finder (interface 8, section 3).
+            (Handler::ReadsCarried(_), Access::Reads) => assert_eq!(
+                name, "propagate_from",
+                "only a change's walk is handed what it was carried into"
+            ),
             (Handler::ReadsAcross(_), Access::Reads)
             | (Handler::WritesAcross(_), Access::Writes) => assert!(
                 OF_HUB.contains(&name),

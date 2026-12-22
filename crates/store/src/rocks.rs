@@ -227,14 +227,22 @@ impl RocksStore {
             }
         }
 
-        // Opening adds the key spaces a store lacks, so a folder that lacks any is first read without writing: it may
-        // be another program's, or a later version's, and those are refused as they were. Until 2026-12-22 the format
-        // number was read only after the opening had added them, and reflow2 could not open its own design again.
-        if mode == OpenMode::OpenExisting && wanted.iter().any(|cf| !existing.contains(cf)) {
-            let only_read = DB::open_for_read_only(&Options::default(), folder, false)
-                .map_err(|e| open_failure(e, &place))?;
-            if known_format(&only_read)?.is_none() {
-                return Err(mismatch(Found::NotAStore));
+        // Opening for writing changes a folder's files and adds the key spaces it lacks, so the format number is first
+        // read without writing: the folder may be another program's, or a later version's, and those are refused as they
+        // were. Until 2026-12-22 the format number was read only after the opening, and reflow2 could not open its own
+        // design again. A folder that does not read so is left for the opening below to answer (another process may hold
+        // it), unless that would add key spaces to it.
+        if mode == OpenMode::OpenExisting {
+            match DB::open_for_read_only(&Options::default(), folder, false) {
+                Ok(only_read) => {
+                    if known_format(&only_read)?.is_none() {
+                        return Err(mismatch(Found::NotAStore));
+                    }
+                }
+                Err(e) if wanted.iter().any(|cf| !existing.contains(cf)) => {
+                    return Err(open_failure(e, &place));
+                }
+                Err(_) => {}
             }
         }
 
@@ -824,7 +832,8 @@ mod tests {
     }
 
     /// A store made by a later format is refused before anything else is read: here its commit number cannot be
-    /// read at all, and the refusal still names the format.
+    /// read at all, and the refusal still names the format. It lacks no key space, and is left byte for byte as it was:
+    /// until 2026-12-22 only a folder that lacked one was read before it was opened for writing, which changes files.
     #[test]
     fn a_store_made_by_a_later_format_is_refused_before_anything_is_read() {
         let folder = tempfile::tempdir().expect("a temporary folder");
@@ -842,6 +851,7 @@ mod tests {
             db.put(COMMIT_KEY, b"bad")
                 .expect("an unreadable commit number");
         }
+        let before = files(&place);
         for mode in [OpenMode::OpenExisting, OpenMode::ReadOnly] {
             let refused =
                 Store::open(&Place::Folder(place.clone()), &spaces, mode).expect_err("refused");
@@ -853,6 +863,7 @@ mod tests {
                 },
                 "{mode:?}"
             );
+            assert!(files(&place) == before, "{mode:?} changed a file of it");
         }
     }
 

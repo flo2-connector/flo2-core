@@ -102,10 +102,10 @@ fn call(open: &Assembled, args: &Value) -> Result<Value, String> {
         transport: Transport::Session,
         session: Default::default(),
     };
-    let Handler::Reads(handler) = find("propagate_from").unwrap().handler else {
+    let Handler::ReadsCarried(handler) = find("propagate_from").unwrap().handler else {
         panic!("propagate_from reads");
     };
-    match handler(&given, &open.design().view()) {
+    match handler(&given, &open.design().view(), None) {
         Answer::Reply(Reply::Data(map)) => Ok(Value::Object(map)),
         Answer::Refusal(w)
         | Answer::BadArguments(w)

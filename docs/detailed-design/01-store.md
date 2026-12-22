@@ -80,15 +80,16 @@ from every user, which holds the commit number and the format number.
 - **RocksDB:** one column family per key space, plus the reserved one. "Make new" refuses a folder that holds a
   store; "open existing" refuses one that does not. RocksDB's lock file is what makes a second process's open
   fail; its error is turned into "held by another process". "Read-only" opens with RocksDB's read-only mode. A
-  format number higher than this program's is refused before anything else is read. Opening for writing adds the key
-  spaces a store lacks, so a folder that lacks any is first opened read-only and its format number read there: one
+  format number higher than this program's is refused before anything else is read. Opening for writing changes files
+  and adds the key spaces a store lacks, so a folder is first opened read-only and its format number read there: one
   with none, reflow2's own store among them, or a later one is refused with every file as it was
-  (`crates/store/src/rocks.rs`, `another_programs_store_is_refused_and_left_byte_for_byte_as_it_was`). Until
-  2026-12-22 the key spaces were added first, and reflow2 could no longer open a design flo2-core had refused.
+  (`crates/store/src/rocks.rs`, `another_programs_store_is_refused_and_left_byte_for_byte_as_it_was` and
+  `a_store_made_by_a_later_format_is_refused_before_anything_is_read`). Until 2026-12-22 the key spaces were added
+  first, and reflow2 could no longer open a design flo2-core had refused.
 - **In memory:** one ordered map per key space. Its commit number starts at zero each time.
 
-Opening reads two keys, and the format number once more when a key space is to be added. It scans nothing, as rule 6
-of the module list asks.
+Opening reads two keys, and for writing the format number once more. It scans nothing, as rule 6 of the module list
+asks.
 
 ### Take a view
 
@@ -271,7 +272,7 @@ the commit number is in the same batch.
   `self_cell` value of section 3);
 - the commit number has no gaps over many commits, and a batch that changes nothing leaves it as it was (C2);
 - a second process's open fails as "held by another process";
-- a store made by a later format is refused before anything is read;
+- a store made by a later format is refused before anything is read, with every file as it was;
 - the shared budget holds with many stores open (memory in use stays at or under it). **It does not hold with the
   starting numbers of C6.** Measured when the test was written, with twelve stores open: the write buffers held
   33.7 MB, all of it pinned, against a 16 MiB share and a 32 MiB limit, because the write-buffer manager only

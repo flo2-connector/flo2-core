@@ -48,7 +48,7 @@ One entry in the tool list per tool. `callpath` reads the entry; it never reads 
 | What it needs of the design | nothing; a read view; a write batch; or an import (section 5, rule 4) | `callpath` |
 | The general arguments it takes | the size allowed for the reply; "check only"; the time allowed | `callpath` and the handler |
 | Whether it destroys anything | a mark the client is shown | the client |
-| Where it runs in a hub | on any member, or on the hub's own design only | `hub`, through interface 8 |
+| Where it runs in a hub | on every design of it that the caller may read, for a tool that reads; or on the hub's own design only, unless the call names a member (interface 8, rule 8). Built on 2026-12-22 (build 8, step 3): `Entry::stays_on_the_hub` | `callpath`, which hands it to `hub` with whether the tool writes (interface 8) |
 | What settles intent | which argument, at which values, carries the owner's word; where the signature goes; what happens without one | the gateway, which signs for its caller ([interface 12](12-what-the-gateway-sends.md)) |
 | Whether it opens a file by a path | yes or no | `callpath`, which refuses the path where the way of running does not allow it (interface 9) |
 
@@ -75,6 +75,7 @@ One entry in the tool list per tool. `callpath` reads the entry; it never reads 
 | The size allowed for the reply | always |
 | When the call arrived, and the stop signal | always; already put around the view |
 | The finder | only for the four tools of `hub` (interface 8). Each design it gives is a read view with the call's stop signal around it. Built on 2026-12-22 (build 8, step 1), with a handler of their own kind for those tools, so no other can be handed it |
+| A walk already made, and what it was carried into in a hub's other designs | only for `propagate_from`, on a call through a hub (interface 8, section 3, "A change's spread carried on"): the walk of the design it runs on, and what was found in the others. It gives no way to reach a design. Built on 2026-12-22 (build 8, step 4), with a handler of its own kind |
 
 ### Returned by a handler
 
@@ -308,14 +309,15 @@ for `host` to open a design with.
 | The call path with stages marked "step 4" left out, for the check of rule 9 | `callpath::Program::leaving_out`, `callpath::StepFour` |
 | The program's version, as the shell and a connection name it | `callpath::VERSION` |
 | The answer to a new connection | `callpath::Program::opening` |
-| The tool list, in the protocol's reply and plain ([interface 10](10-the-tools-as-a-client-sees-them.md), section 4); and in a hub's form, with `member` on every tool, which `hub`'s aim gives a call from build 8 of 8 (added with build 6, step 6) | `callpath::Program::list_tools`, `callpath::Program::list_tools_on_a_hub`, `callpath::listing::Listing`, `callpath::listing::Listing::new`, `callpath::listing::Listing::result`, `callpath::listing::Listing::result_on_a_hub`, `callpath::listing::Listing::tools` |
+| The tool list, in the protocol's reply and plain ([interface 10](10-the-tools-as-a-client-sees-them.md), section 4); and in a hub's form, with `member` on every tool, which a client on a hub's address is given since build 8, step 3 (added with build 6, step 6) | `callpath::Program::list_tools`, `callpath::Program::list_tools_on_a_hub`, `callpath::listing::Listing`, `callpath::listing::Listing::new`, `callpath::listing::Listing::result`, `callpath::listing::Listing::result_on_a_hub`, `callpath::listing::Listing::tools` |
 | Whether a tool writes | `callpath::Program::writes`, `callpath::Ready::writes` |
-| Stages 1 to 4, which need no design, and where a call stands after them | `callpath::Program::prepare`, `callpath::Stage`, `callpath::Ready` |
-| Stages 5 to 8, on the open design | `callpath::Program::run` |
+| Stages 1 to 4, which need no design, and where a call stands after them. They are handed the call's facts since 2026-12-22 (build 8, step 3), for stage 1 asks the finder among them whether the design is a hub | `callpath::Program::prepare`, `callpath::Stage`, `callpath::Ready` |
+| The rest of the stages, on the open design, or on each design of a hub that the call is aimed at | `callpath::Program::run` |
+| The call path with another time for a call to every design of a hub, for the check of what such a call answers once its time is over ([interface 8](08-find-a-design-by-its-id.md), rule 5; added 2026-12-22) | `callpath::Program::allowing_every_design` |
 | One call on one open design, stage by stage | `callpath::Program::run_call` |
 | What one call did, counted as it ran, for the checks of section 9 | `callpath::Trace`, `callpath::Program::prepare_traced`, `callpath::Program::run_traced` |
 | A refusal made before the handler ran, and what a refusal of an unknown tool says to do next ([interface 10](10-the-tools-as-a-client-sees-them.md), section 3) | `callpath::reply::refused_before_running`, `callpath::reply::where_to_look` |
-| `tools`' own, handed on for `host`: an open design put together with its rules and consumers, and the key spaces a store is opened with | `callpath::OpenDesign`, `callpath::put_together`, `callpath::key_spaces` |
+| `tools`' own, handed on for `host`: an open design put together with its rules and consumers, the key spaces a store is opened with, and whether a design is under a schema version the program knows, asked before its store is opened for writing | `callpath::OpenDesign`, `callpath::put_together`, `callpath::key_spaces`, `callpath::look_first` |
 
 ### The names of `tools`
 
@@ -328,13 +330,14 @@ each find it by the tool's name. Each name has one path.
 | The served tools, each with its entry and its handler; and one of them by name (section 2) | `tools::served::served`, `tools::served::find`, `tools::served::Tool`, `tools::served::Tool::access`, `tools::served::Handler` |
 | What a handler is handed beside the design, what the session says of the call, and whether a file may be opened by a path (section 3) | `tools::served::Given`, `tools::served::Session`, `tools::served::Files` |
 | A handler's answer, and a reply's one sentence of text beside its data (section 3; [interface 10](10-the-tools-as-a-client-sees-them.md), section 3) | `tools::answer::Answer`, `tools::answer::Answer::data`, `tools::answer::Answer::commits`, `tools::answer::Reply`, `tools::answer::structured_only` |
-| The default size a reply is held to, for a check that holds a reply to it | `tools::answer::budget::DEFAULT_REPLY_BUDGET_CHARS` |
+| The default size a reply is held to, for a check that holds a reply to it; and, for `callpath`, which holds what comes back through a hub to its size: how a reply's size is counted, and a search of every design held to one (added 2026-12-22) | `tools::answer::budget::DEFAULT_REPLY_BUDGET_CHARS`, `tools::answer::budget::chars_of`, `tools::answer::budget::hold_a_merged_search` |
 | The check of a call's arguments against the tool's declared ones, every place they do not fit, and the refusal that names them (stage 2 of section 4) | `tools::arguments::check`, `tools::arguments::Violation`, `tools::arguments::Problem`, `tools::arguments::refusal`, `tools::arguments::Transport` |
-| A tool's entry as reflow2 0.105.0 served it, and in a hub's form with `member` (since build 6, step 6), whether it reads or writes, the captured entries, flo2-core's edits to their words ([interface 10](10-the-tools-as-a-client-sees-them.md), section 4), and the arguments flo2-core adds, to one tool and to every tool that writes, with the sentence that marks one (interface 10, section 11) | `tools::list::Entry`, `tools::list::Entry::access`, `tools::list::Entry::as_served`, `tools::list::Entry::as_served_on_a_hub`, `tools::list::Access`, `tools::list::captured`, `tools::list::captured_entry`, `tools::list::EDITS`, `tools::list::ADDED`, `tools::list::ADDED_MARK`, `tools::list::ADDED_ON_EVERY_WRITE` |
-| An open design put together with its rules and consumers, the key spaces its store is opened with, and taking it apart to close (section 3; `callpath` hands the first three on to `host`) | `tools::assemble::Assembled`, `tools::assemble::put_together`, `tools::assemble::key_spaces`, `tools::assemble::Assembled::design`, `tools::assemble::Assembled::views`, `tools::assemble::Assembled::search`, `tools::assemble::Assembled::id`, `tools::assemble::Assembled::name`, `tools::assemble::Assembled::take_apart` |
+| A tool's entry as reflow2 0.105.0 served it, and in a hub's form with `member` (since build 6, step 6), whether it reads or writes, whether it stays on a hub's own design (since build 8, step 3), the captured entries, flo2-core's edits to their words ([interface 10](10-the-tools-as-a-client-sees-them.md), section 4), and the arguments flo2-core adds, to one tool and to every tool that writes, with the sentence that marks one (interface 10, section 11) | `tools::list::Entry`, `tools::list::Entry::access`, `tools::list::Entry::as_served`, `tools::list::Entry::as_served_on_a_hub`, `tools::list::Entry::stays_on_the_hub`, `tools::list::Access`, `tools::list::captured`, `tools::list::captured_entry`, `tools::list::EDITS`, `tools::list::ADDED`, `tools::list::ADDED_MARK`, `tools::list::ADDED_ON_EVERY_WRITE` |
+| An open design put together with its rules and consumers, the key spaces its store is opened with, whether it is under a schema version the program knows, and taking it apart to close (section 3; `callpath` hands the first four on to `host`) | `tools::assemble::Assembled`, `tools::assemble::put_together`, `tools::assemble::key_spaces`, `tools::assemble::look_first`, `tools::assemble::Assembled::design`, `tools::assemble::Assembled::views`, `tools::assemble::Assembled::search`, `tools::assemble::Assembled::id`, `tools::assemble::Assembled::name`, `tools::assemble::Assembled::take_apart` |
 | For the checks of [interface 10](10-the-tools-as-a-client-sees-them.md): a record's links as `get_node` lists them, read without a call | `tools::links::node_edges`, `tools::links::NodeEdges`, `tools::links::EdgeQuery`, `tools::links::EdgeDirection`, `tools::links::EdgeSide`, `tools::links::EdgeRow`, `tools::links::OtherEnd`, `tools::links::DirectionCounts`, `tools::links::AppliedFilter`, `tools::links::DominantType`, `tools::links::EdgesError`, `tools::links::DEFAULT_EDGE_LIMIT`, `tools::links::EDGE_ORDER` |
 | For the same checks: the typed link tools `draw_edges` runs, with flo2-core's edits to their words; whether a text names a tool; and what does accept a pair of types, as a link's refusal ends | `tools::link_tools::link_tools`, `tools::link_tools::LinkTool`, `tools::link_tools::EDITS`, `tools::writers::names`, `tools::on_links::invalid_pair_detail` |
 | For the comparisons with reflow2: what the gap checks find and the names they can raise, read without a call | `tools::on_checks::findings`, `tools::on_checks::Findings`, `tools::on_checks::names_raised` |
+| For `propagate_from` on a hub (section 3; added 2026-12-22, build 8, step 4): the walk `callpath` carries on before the handler runs, and how much of a reply its size is held to | `tools::on_checks::propagate::set_out`, `tools::on_checks::propagate::size_held` |
 | For the same comparisons: words a reply carries that a check reads the reply for | `tools::on_checks::loop_status::STALE_NEXT`, `tools::on_checks::loop_status::STALE_NOTE`, `tools::on_checks::loop_status::UNKNOWN_NEXT`, `tools::on_graph::text::MOVED_FOR_AN_OWNER` |
 | What a write's reply says about the increment (section 3, "What a write's reply says about the increment"; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11): the one function `callpath`'s stage 12 asks, handed the tool's name with the rest since 2026-12-16; what a call sent for `working_on`, and reading it from the call's arguments; what the write changed; what a session holds for one design, which `callpath` keeps and does not look inside, and the one thing it offers of it, the increment the session said, which `callpath` hands every handler since 2026-12-16; and the names of the argument and of the field | `tools::increment::after_a_write`, `tools::increment::Said`, `tools::increment::Said::of`, `tools::increment::Wrote`, `tools::increment::Held`, `tools::increment::Held::said`, `tools::increment::ARGUMENT`, `tools::increment::FIELD` |
 | What a write's reply says it left unanswered (section 9; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "Every write: the reply field `left_unanswered`"): the one function `callpath`'s stage 12 asks after the field `increment`, handed a view of the commit and what the write changed, which answers the field or nothing and what the reading took of its allowance; the allowance of 96 stored items, the owner's number; and the name of the field | `tools::left_unanswered::after_a_write`, `tools::left_unanswered::ALLOWANCE`, `tools::left_unanswered::FIELD` |
@@ -351,13 +354,14 @@ way (`crates/host/tests/public_names.rs`; added 2026-12-16). Changing how a func
 line here in the same pull request.
 
 ```text
+callpath::Program::allowing_every_design(self, time: Duration) -> Self
 callpath::Program::leaving_out(version: &'static str, left_out: &[StepFour]) -> Result<Self, String>
 callpath::Program::list_tools(&self) -> ListToolsResult
 callpath::Program::list_tools_on_a_hub(&self) -> ListToolsResult
 callpath::Program::new(version: &'static str) -> Result<Self, String>
 callpath::Program::opening(&self, connection: &Connection, held_in_memory: bool) -> InitializeResult
-callpath::Program::prepare(&self, name: &str, args: Option<Map<String, Value>>, connection: &Connection, counts: &Counts) -> Stage
-callpath::Program::prepare_traced(&self, name: &str, args: Option<Map<String, Value>>, connection: &Connection, counts: &Counts, trace: &mut Trace) -> Stage
+callpath::Program::prepare(&self, name: &str, args: Option<Map<String, Value>>, connection: &Connection, facts: &CallFacts, counts: &Counts) -> Stage
+callpath::Program::prepare_traced(&self, name: &str, args: Option<Map<String, Value>>, connection: &Connection, facts: &CallFacts, counts: &Counts, trace: &mut Trace) -> Stage
 callpath::Program::run(&self, design: &OpenDesign, ready: Box<Ready>, facts: &CallFacts) -> Result<CallToolResult, ErrorData>
 callpath::Program::run_call(&self, design: &OpenDesign, name: &str, args: Option<Map<String, Value>>, connection: &Connection, facts: &CallFacts, counts: &Counts) -> Result<CallToolResult, ErrorData>
 callpath::Program::run_traced(&self, design: &OpenDesign, ready: Box<Ready>, facts: &CallFacts, trace: &mut Trace) -> Result<CallToolResult, ErrorData>
@@ -368,11 +372,14 @@ callpath::listing::Listing::new<'a>(entries: impl IntoIterator<Item = &'a Entry>
 callpath::listing::Listing::result(&self) -> ListToolsResult
 callpath::listing::Listing::result_on_a_hub(&self) -> ListToolsResult
 callpath::listing::Listing::tools(&self) -> &[Tool]
+callpath::look_first(place: &store::Place) -> Result<(), String>
 callpath::put_together(place: &store::Place, store: store::Store, new: Option<(String, String)>) -> Result<Assembled, String>
 callpath::reply::refused_before_running(words: String) -> CallToolResult
 callpath::reply::where_to_look() -> String
 tools::answer::Answer::commits(&self) -> bool
 tools::answer::Answer::data(value: Value) -> Self
+tools::answer::budget::chars_of(v: &Value) -> usize
+tools::answer::budget::hold_a_merged_search(reply: Value, budget: usize) -> Value
 tools::answer::structured_only() -> &'static str
 tools::arguments::check(schema: &Map<String, Value>, args: &Map<String, Value>) -> Vec<Violation>
 tools::arguments::refusal(tool: &str, violations: &[Violation], transport: Transport) -> String
@@ -383,6 +390,7 @@ tools::assemble::Assembled::search(&self) -> &search::Search
 tools::assemble::Assembled::take_apart(self) -> Result<store::Store, String>
 tools::assemble::Assembled::views(&self) -> &views::Views
 tools::assemble::key_spaces() -> Vec<store::KeySpace>
+tools::assemble::look_first(place: &store::Place) -> Result<(), String>
 tools::assemble::put_together(place: &store::Place, store: store::Store, new: Option<(String, String)>) -> Result<Assembled, String>
 tools::hints::Memory::held_back(&self, now: Instant) -> HeldBack
 tools::hints::Memory::pass(&mut self, calls: u64)
@@ -399,10 +407,13 @@ tools::links::node_edges(view: &View, read: &Record, q: &EdgeQuery, budget_chars
 tools::list::Entry::access(&self) -> Access
 tools::list::Entry::as_served(&self) -> Value
 tools::list::Entry::as_served_on_a_hub(&self) -> Value
+tools::list::Entry::stays_on_the_hub(&self) -> bool
 tools::list::captured() -> &'static [Entry]
 tools::list::captured_entry(name: &str) -> Option<&'static Entry>
 tools::on_checks::findings(view: &View, views: &Views) -> Result<Findings, checks::ChecksError>
 tools::on_checks::names_raised() -> Vec<checks::FindingName>
+tools::on_checks::propagate::set_out<'a>(design: &Assembled, view: &graph::View, arg: impl Fn(&str) -> Option<&'a Value>) -> Result<Option<Carried>, String>
+tools::on_checks::propagate::size_held(reply: &Value) -> usize
 tools::on_exchange::settling() -> Vec<SettleRule>
 tools::opening::fixed_text() -> &'static str
 tools::on_links::invalid_pair_detail(from_type: &str, to_type: &str) -> String

@@ -23,7 +23,7 @@ use callpath::session::{
 use hub::finder::{Alone, Members, NotFound};
 use serde_json::{Map, Value};
 
-use crate::designs::{Designs, Refusal};
+use crate::designs::{Designs, Hold, Refusal};
 
 /// The call's metadata key naming who a call writes for (reflow2's `WRITES_FOR_META`).
 pub const WRITES_FOR: &str = "reflow2/writes_for";
@@ -225,8 +225,28 @@ pub fn facts_on_own_machine(meta: Option<&Map<String, Value>>) -> CallFacts {
         increments: Increments::default(),
         stop: Stop::default(),
         finder: Arc::new(Alone::default()),
+        hub_not_served: names_a_hub(meta).then_some(ONE_DESIGN),
     }
 }
+
+/// Whether a call carried a list of a hub's members: whether this program serves a hub is another matter.
+fn names_a_hub(meta: Option<&Map<String, Value>>) -> bool {
+    ids_in(meta, VIEW_GRAPH_IDS).is_some()
+}
+
+/// Whether a design asked for its tools, or called, is a hub: a trusted gateway sent the hub's members (reflow2's
+/// `lists_a_view`). An empty list is a hub's still.
+pub fn is_a_hub(rule: &CallerRule, meta: Option<&Map<String, Value>>) -> bool {
+    rule.gateway().is_some() && names_a_hub(meta)
+}
+
+/// Why no hub is served on a person's own machine, in reflow2's words (`admitted`).
+const ONE_DESIGN: &str =
+    "it holds one design, not a registry of many, so it has no members to reach";
+
+/// Why no hub is served with no gateway named, in reflow2's words (`admitted`).
+const NOTHING_TRUSTED: &str = "it declares no trusted gateway and no bearer gate, so nothing trusted handed it the \
+     view (the same admission as a cross-design read)";
 
 /// What makes a hosted program one served for others, in reflow2's phrase for `--registry-root` (`caller.rs`).
 const SERVED_FOR_OTHERS: &str = "`--registry-root` serves designs for other people";
@@ -342,6 +362,7 @@ pub fn facts_hosted(rule: &CallerRule, meta: Option<&Map<String, Value>>) -> Cal
         increments: Increments::default(),
         stop: Stop::default(),
         finder: Arc::new(Alone::default()),
+        hub_not_served: (!behind_the_gateway && names_a_hub(meta)).then_some(NOTHING_TRUSTED),
     };
     // The seat, trimmed, kept only when it is not empty, at most 128 characters and holds no control character
     // (reflow2's `host_seat_in`, which `with_seat` keeps to).
@@ -432,6 +453,24 @@ impl Finder {
     }
 }
 
+/// A design found for a call, held as any request holds one until this is dropped (interface 8, rule 7).
+#[derive(Debug)]
+struct Found {
+    hold: Hold,
+    /// Its id when it was found.
+    id: String,
+}
+
+impl hub::finder::Held<OpenDesign> for Found {
+    fn design(&self) -> &OpenDesign {
+        self.hold.design()
+    }
+
+    fn follow_the_record(&self) -> Result<(), String> {
+        crate::designs::follow_the_record(&self.hold, &self.id)
+    }
+}
+
 /// Returns at `by`, at once when it has passed, and never when there is none.
 async fn until(by: Option<Instant>) {
     match by {
@@ -444,12 +483,16 @@ async fn until(by: Option<Instant>) {
 impl hub::finder::Finder<OpenDesign> for Finder {
     /// The members the gateway named, each once (reflow2's `serve`).
     fn members(&self) -> Option<Members> {
-        let mut members = Members::default();
+        let mut members = Members {
+            hub: self.here.clone(),
+            ..Members::default()
+        };
         let mut seen = HashSet::from([self.here.as_str()]);
         for id in self.view.as_ref()? {
             if !seen.insert(id) {
                 continue;
             }
+            members.named.push(id.clone());
             if self.not_readable(id).is_none() {
                 members.readable.push(id.clone());
             } else {
@@ -490,7 +533,10 @@ impl hub::finder::Finder<OpenDesign> for Finder {
                     "design {id} was not open when the call's time ran out."
                 ))),
                 held = self.designs.hold(id) => match held {
-                    Ok(hold) => Ok(Box::new(hold) as Box<dyn hub::finder::Held<OpenDesign>>),
+                    Ok(hold) => Ok(Box::new(Found {
+                        id: hold.design().id(),
+                        hold,
+                    }) as Box<dyn hub::finder::Held<OpenDesign>>),
                     Err(Refusal::NotADesign(_)) => Err(NotFound::NotHere(format!(
                         "design {id} is in the set the host handed over, but no design by that id is served here."
                     ))),
@@ -592,6 +638,32 @@ mod tests {
             facts_hosted(&gateway(), blank.as_object()).writes_for.id,
             None
         );
+    }
+
+    /// A call that carried a list of a hub's members where no hub is served says why, in reflow2's words, and one on a
+    /// hub that is served, or that carried no list, says nothing (interface 8, section 6; reflow2's `admitted`).
+    #[test]
+    fn a_list_of_members_is_taken_from_the_gateway_alone_and_anywhere_else_the_call_says_why_not() {
+        let sent = json!({"reflow2/view_graph_ids": []});
+        let sent = sent.as_object();
+        let undeclared = CallerRule::Undeclared;
+        assert_eq!(facts_hosted(&gateway(), sent).hub_not_served, None);
+        assert_eq!(
+            facts_hosted(&undeclared, sent).hub_not_served,
+            Some(
+                "it declares no trusted gateway and no bearer gate, so nothing trusted handed it the view (the same \
+                 admission as a cross-design read)"
+            )
+        );
+        assert_eq!(
+            facts_on_own_machine(sent).hub_not_served,
+            Some("it holds one design, not a registry of many, so it has no members to reach")
+        );
+        assert_eq!(facts_hosted(&undeclared, None).hub_not_served, None);
+        assert_eq!(facts_on_own_machine(None).hub_not_served, None);
+        // And the list of tools is a hub's exactly where one is served.
+        assert!(is_a_hub(&gateway(), sent) && !is_a_hub(&gateway(), None));
+        assert!(!is_a_hub(&undeclared, sent));
     }
 
     /// With no gateway named, a call's own word credits the write and signs nothing; the seat and owners are not
@@ -700,6 +772,8 @@ mod tests {
         assert_eq!(
             finder.members(),
             Some(Members {
+                hub: here.clone(),
+                named: vec![listed.clone(), other.clone(), second.clone()],
                 readable: vec![listed.clone(), second.clone()],
                 not_readable: vec![other.clone()],
             })
@@ -738,7 +812,10 @@ mod tests {
         // A hub whose list of members is empty is a hub still.
         assert_eq!(
             for_call(&gateway(), json!({"reflow2/view_graph_ids": []})).members(),
-            Some(Members::default())
+            Some(Members {
+                hub: here.clone(),
+                ..Members::default()
+            })
         );
         // A list in the wrong shape is a list with nothing in it.
         let wrong = for_call(

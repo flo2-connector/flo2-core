@@ -262,6 +262,7 @@ A batch that is let go of without a commit is discarded.
 | A paired link written directly | putting a link that disagrees with its property, or deleting one the property still names | which property rules it |
 | Names no record | a write in an ordinary batch whose record-naming property names nothing the design holds | the type, the property and the id named, in reflow2's words |
 | A link to itself where the schema forbids it | putting a link in an ordinary batch | the link type |
+| Written under a schema version not known, newer or not | opening a design (since 2026-12-22; a newer one before) | the version the design has, and every version the program knows |
 | Busy | asking for a batch | how long was waited |
 | Stopped | a pull on a stream after the stop signal | nothing |
 | Not indexed | records by a property that is not indexed, or by a value of a kind the index does not hold (added 2026-12-15) | the type and the property |
@@ -398,6 +399,7 @@ with.
 |---|---|
 | An open design (section 2) | `graph::Design` |
 | Opening a design: on a store at a place, on a store already open (anything that answers `store`'s trait for an open store, since 2026-12-16), and in memory for tests (section 3) | `graph::Design::open`, `graph::Design::from_store`, `graph::Design::in_memory` |
+| Before a store is opened for writing: whether the design there is under a schema version the program knows, asked with nothing written (added 2026-12-22, [detailed design 3](../detailed-design/03-graph.md), section 3) | `graph::Design::look_first` |
 | What a design's store is opened with: the eight key spaces, and `store`'s own place and way of opening, handed on | `graph::key_spaces`, `graph::Place`, `graph::OpenMode` |
 | Closing a design and handing its store back (`store`'s own store; a design opened on another form of a store is handed back itself) | `graph::Design::into_store` |
 | Copying a design's store while the design stays open, for `host`'s copy of every design ([detailed design 13](../detailed-design/13-host.md); added 2026-12-22, build 8, step 5): `store`'s "copy while open" ([interface 1](01-storage.md), section 3), asked through the design that holds the store | `graph::Design::copy_while_open` |
@@ -413,7 +415,7 @@ with.
 | A record's stamps: the reserved names, the times, and whether they were written here or came with an import. The two names reflow2 0.105.0 does not know, for when a record's words last changed and when it last answered, are `STAMP_WORDS` and `STAMP_ANSWERED` (added 2026-12-17, rule 9) | `graph::Stamps`, `graph::StampOrigin`, `graph::STAMP_CREATED`, `graph::STAMP_CHANGED`, `graph::STAMP_NAMES`, `graph::STAMP_WORDS`, `graph::STAMP_ANSWERED` |
 | A record's content hash | `graph::content_hash` |
 | A read counter, put around a view or a batch (section 3) | `graph::ReadCounter`, `graph::ReadCounter::new`, `graph::ReadCounter::get`, `graph::ReadCounter::total`, `graph::ReadKind`, `graph::View::with_counter`, `graph::Batch::set_counter` |
-| A stop signal, put around a view or a batch (section 3; around a batch since 2026-12-20) | `graph::StopSignal`, `graph::StopSignal::new`, `graph::StopSignal::raise`, `graph::StopSignal::is_raised`, `graph::View::with_stop`, `graph::View::is_stopped`, `graph::Batch::set_stop` |
+| A stop signal, put around a view or a batch (section 3; around a batch since 2026-12-20); and the same signal raised of itself too at a time, for one design's part of a call to every design of a hub, with whether that time stopped a reader (since 2026-12-22) | `graph::StopSignal`, `graph::StopSignal::new`, `graph::StopSignal::raise`, `graph::StopSignal::is_raised`, `graph::StopSignal::with_time`, `graph::StopSignal::time_stopped_it`, `graph::View::with_stop`, `graph::View::is_stopped`, `graph::Batch::set_stop` |
 | A stand-in reader, for tests only, behind the build switch `stand-in` (section 3): a design held in memory, given its records, links, stamps and full-text properties, told which read fails and when it is stopped, and its count of asks (added 2026-12-16) | `graph::stand_in::StandInReader`, `graph::stand_in::StandInReader::new`, `graph::stand_in::StandInReader::with_record`, `graph::stand_in::StandInReader::with_link`, `graph::stand_in::StandInReader::with_stamps`, `graph::stand_in::StandInReader::with_fulltext`, `graph::stand_in::StandInReader::failing`, `graph::stand_in::StandInReader::stopped_from_read`, `graph::stand_in::StandInReader::stop`, `graph::stand_in::StandInReader::counter` |
 | A write batch, and the writer's facts an ordinary one is opened with (interface 9) | `graph::Batch`, `graph::WriterFacts`, `graph::WriterFacts::nobody`, `graph::Established`, `graph::Batch::writer_facts` |
 | Put, change and delete a record | `graph::Batch::put_record`, `graph::Expect`, `graph::Batch::change_record`, `graph::Batch::delete_record`, `graph::WriteOutcome` |
@@ -469,6 +471,7 @@ graph::Design::identity(&self) -> Identity
 graph::Design::import_batch(&self, wait: Duration, facts: WriterFacts, keep_faulted: bool) -> Result<Batch, GraphError>
 graph::Design::in_memory(schema: &'static Schema, id: impl Into<String>, name: impl Into<String>) -> Result<Design, GraphError>
 graph::Design::into_store(self) -> Result<Store, Design>
+graph::Design::look_first(schema: &'static Schema, place: &Place) -> Result<(), GraphError>
 graph::Design::open(schema: &'static Schema, place: &Place, mode: OpenMode, new: Option<Identity>) -> Result<Design, GraphError>
 graph::Design::set_clock(&self, clock: Clock)
 graph::Design::store_stats(&self) -> StoreStats
@@ -505,6 +508,8 @@ graph::SanitizeReport::total(&self) -> usize
 graph::StopSignal::is_raised(&self) -> bool
 graph::StopSignal::new() -> Self
 graph::StopSignal::raise(&self)
+graph::StopSignal::time_stopped_it(&self) -> bool
+graph::StopSignal::with_time(&self, ends: Instant) -> Self
 graph::View::is_stopped(&self) -> bool
 graph::View::runs(&self) -> Result<Runs, GraphError>
 graph::View::with_counter(&self, counter: ReadCounter) -> View
