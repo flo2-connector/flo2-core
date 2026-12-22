@@ -118,7 +118,7 @@ pub fn call_in(open: &Assembled, tool: &str, args: &Value, session: Session) -> 
             false,
             0,
         ),
-        Handler::Imports(_) => unreachable!("no call here imports"),
+        _ => unreachable!("no call here imports, or is a tool of `hub`"),
     };
     let answer = match answer {
         Answer::Reply(Reply::Data(map)) => Ok(Value::Object(map)),

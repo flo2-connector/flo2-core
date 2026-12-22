@@ -197,6 +197,7 @@ name = "callpath"
 version = "0.1.0"
 dependencies = [
  "graph",
+ "hub",
  "kinds",
  "rmcp",
  "serde_json",
@@ -706,6 +707,7 @@ dependencies = [
  "futures-core",
  "http",
  "http-body-util",
+ "hub",
  "hyper",
  "hyper-util",
  "proc-macro2",

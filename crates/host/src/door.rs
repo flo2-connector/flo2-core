@@ -1052,6 +1052,14 @@ fn put_by_the_door<T: Clone + Send + Sync + 'static>(
 const NO_HOLD: &str = "this request reached the protocol service without the design its address names, which the \
      door hands every request it lets through. Nothing was read and nothing was written. Send it again.";
 
+/// How many threads that may block the runtime has room for, with this many calls at once. A call runs on one of
+/// them, and may wait there for another design that is opened, or closed to make room, on one more (`Finder`), so
+/// every call at once can wait and each open still finds a thread. Never fewer than the 512 tokio gives; a thread is
+/// made only when it is needed.
+pub fn blocking_threads(calls_at_once: usize) -> usize {
+    calls_at_once.saturating_mul(2).clamp(512, usize::MAX / 4)
+}
+
 /// One session on the program, hosted: the connection's facts, kept while it lasts, and each request's design read
 /// from the request (interface 9, section 2). Made by rmcp for each session it opens, and, in the protocol version
 /// where each call stands alone, for each request.
@@ -1158,7 +1166,14 @@ impl rmcp::ServerHandler for OnADesign {
         // caller, the seat and the owners, and the finder narrowed to the designs it listed.
         let facts = crate::session::facts_hosted(&self.caller, Some(&meta))
             .with_increments(self.increments.clone());
-        let finder = Finder::for_call(&self.designs, hold.id(), &self.caller, Some(&meta));
+        let finder = Finder::for_call(
+            &self.designs,
+            hold.id(),
+            &self.caller,
+            Some(&meta),
+            facts.stop.clone(),
+        );
+        let facts = facts.with_finder(Arc::new(finder));
         // The call's stop signal is raised when rmcp cancels the call, as on a person's own machine (`local.rs`), or
         // when its time is over.
         let stop = facts.stop.clone();
@@ -1196,10 +1211,9 @@ impl rmcp::ServerHandler for OnADesign {
         let args = request.arguments;
         // `graph` is synchronous: a call runs on the blocking pool, holding its design until it has answered.
         let answer = tokio::task::spawn_blocking(move || {
-            // Kept with the design, so a call whose client has gone keeps its room until it has ended; its finder
-            // lasts as long as the call, and no longer.
+            // Kept with the design, so a call whose client has gone keeps its room until it has ended. Its finder
+            // is among its facts, and lasts as long as the call, and no longer.
             let _room = room;
-            let _finder = finder;
             #[cfg(debug_assertions)]
             held_longer_for_a_test(&name, &hold, &raised);
             let ready = match program.prepare(&name, args, &connection, &counts) {
@@ -1261,6 +1275,19 @@ fn held_longer_for_a_test(tool: &str, hold: &Hold, raised: &std::sync::atomic::A
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Every call at once can wait for a design that opens on a thread of its own, however many calls are allowed.
+    #[test]
+    fn there_is_a_thread_for_each_call_and_for_the_open_it_waits_for() {
+        assert_eq!(blocking_threads(128), 512);
+        assert_eq!(blocking_threads(1_000), 2_000);
+        // The most a command line can ask is a number the runtime takes.
+        tokio::runtime::Builder::new_multi_thread()
+            .max_blocking_threads(blocking_threads(usize::MAX))
+            .build()
+            .unwrap()
+            .shutdown_background();
+    }
 
     #[tokio::test]
     async fn the_address_is_bound_as_given_and_a_port_alone_is_refused_as_reflow2_refuses_it() {

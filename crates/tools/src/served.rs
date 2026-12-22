@@ -126,13 +126,22 @@ pub enum Files {
     NotServed,
 }
 
-/// A handler: a read is handed a view, a write a batch, and an import the design itself.
+/// How another design of the same hub is reached, as a tool of `hub` is handed it (interface 7, section 3; interface
+/// 8, section 2): each design it gives is a read view, with the call's stop signal around it.
+type OtherDesigns<'a> = &'a dyn hub::finder::Finder<graph::View>;
+
+/// A handler: a read is handed a view, a write a batch, and an import the design itself. The four tools of `hub`,
+/// and no other, are handed the call's finder too, so which tools may reach another design is held by the type.
 #[derive(Debug, Clone, Copy)]
 pub enum Handler {
     /// A tool that reads.
     Reads(fn(&Given<'_>, &graph::View) -> Answer),
     /// A tool that writes.
     Writes(fn(&Given<'_>, &mut graph::Batch) -> Answer),
+    /// A tool of `hub` that reads, handed the finder.
+    ReadsAcross(fn(&Given<'_>, &graph::View, OtherDesigns<'_>) -> Answer),
+    /// A tool of `hub` that writes, in this design alone, handed the finder.
+    WritesAcross(fn(&Given<'_>, &mut graph::Batch, OtherDesigns<'_>) -> Answer),
     /// `import_graph`: handed the design and the writer's facts, because only `exchange` opens an import batch
     /// (interface 7, rule 4). `Err` is the design being busy or failing before the import began, which `callpath`
     /// answers as it answers a write whose batch could not be opened. The stop signal is the call's (interface 9,
@@ -227,11 +236,11 @@ pub fn served() -> &'static [Tool] {
             ),
             (
                 "receive_from_design",
-                Handler::Writes(crate::on_hub::receive_from_design),
+                Handler::WritesAcross(crate::on_hub::receive_from_design),
             ),
             (
                 "send_to_design",
-                Handler::Writes(crate::on_hub::send_to_design),
+                Handler::WritesAcross(crate::on_hub::send_to_design),
             ),
             (
                 "describe_schema",
@@ -549,8 +558,10 @@ mod tests {
         assert_eq!(names.len(), 72);
         for tool in served() {
             let handler_access = match tool.handler {
-                Handler::Reads(_) => Access::Reads,
-                Handler::Writes(_) | Handler::Imports(_) => Access::Writes,
+                Handler::Reads(_) | Handler::ReadsAcross(_) => Access::Reads,
+                Handler::Writes(_) | Handler::WritesAcross(_) | Handler::Imports(_) => {
+                    Access::Writes
+                }
             };
             assert_eq!(handler_access, tool.access(), "{}", tool.entry.name);
         }

@@ -5,9 +5,14 @@ is not agreed yet.** It is one of the interface documents that section 4 of the 
 for. It says what `host` offers `hub` so that a call can reach another design of the same hub, and how a call is
 sent to one member or to all of them.
 
-**Built:** `hub` holds code, since build 4 of 8. More of this document comes in build 8 of 8: finding a design by its
-id, the pins, and a change's spread into other members; so far `hub` holds the two writes of intent handed between
-designs.
+**Built:** `hub` holds code, since build 4 of 8. More of this document comes in build 8 of 8: the pins, where a call
+on a hub is aimed with the replies put together, and a change's spread into other members. So far `hub` holds the
+two writes of intent handed between designs and the finder's shape.
+
+Built on 2026-12-22 (build 8, step 1): the finder (sections 2 and 3). Its shape is `hub`'s, `host` supplies one for
+each call, `callpath` carries it with the call's facts, and the tools of `hub` are handed it. No tool asks it yet:
+the two served, `send_to_design` and `receive_from_design`, need nothing from another design (section 5), so no
+reply changed.
 
 It is built on [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for
 this document, and on interfaces [3 (read view and write batch)](03-read-view-and-write-batch.md),
@@ -63,10 +68,16 @@ A finder is made by `host` for one call and is good for that call only. It is **
 this caller may read on this call**. `hub` cannot ask it for anything else, so the check that a caller may read a
 member cannot be left out by a mistake in `hub`.
 
+It is handed on narrowed once more. The finder `callpath` holds gives an open design, which the stages run on. The
+one a tool of `hub` is handed gives a read view of the design found, with the call's stop signal around it
+([interface 9](09-a-session.md), rule 7), so no handler can write in another design (rule 4), and a call that is
+stopped stops reading there too. Built on 2026-12-22 (build 8, step 1). So that one shape serves both, what a
+found design is, is the finder's own type: `hub` may not name what `tools` puts together.
+
 Hosted, the narrowing comes from what the gateway sends with the call
 ([interface 12](12-what-the-gateway-sends.md)): the members of this hub, and the designs the caller may read. A
 hub does not store its member list. On a person's own machine there is one design and no gateway, and the finder
-is empty, to start (section 8).
+is empty, to start (section 8): it has no members, finds nothing, and knows only which design the call came to.
 
 ## 3. What crosses
 
@@ -74,9 +85,16 @@ is empty, to start (section 8).
 
 | Ask | Given | Answer |
 |---|---|---|
-| The members | nothing | the ids of this hub's members the caller may read, in the order the host named them, the hub itself left out; and the ids of members the caller may not read |
-| Find a design | its id | an open design (interface 3), which stays open while it is held; "not here"; or "cannot be opened now" |
+| The members | nothing | the ids of this hub's members the caller may read, in the order the host named them, each once, the hub itself left out; and the ids of members the caller may not read. Or that the design is no hub: the call named no member list. A hub whose list is empty is a hub still |
+| Find a design | its id; and when the call's clock ends, for a call that has one (rule 5) | an open design (interface 3), which stays open while it is held; "not here"; "cannot be opened now"; or "not in time". Each refusal carries its words |
 | Is this the design the call came to | an id | yes or no |
+
+The asker waits for the answer. `host` opens a design on tasks of its own, and a call runs on a thread it may block,
+so the waiting is `host`'s, behind a plain function. It ends when the design is open, when the call's clock ends
+("not in time"), or when the call is stopped ("cannot be opened now"). An open given up this way still runs to its
+end, so the next ask finds the design open. A call whose clock has ended, or that was stopped, opens nothing. Built
+on 2026-12-22 (build 8, step 1), where the clock was added to the ask: reflow2 counts a member's open in the time
+of a call across members, and without it one slow open would run past the clock of rule 5.
 
 ### Asked of `hub` by `callpath`
 
@@ -104,7 +122,9 @@ is empty, to start (section 8).
 1. **`hub` reaches another design only through the finder.** It opens no store, reads no folder, and makes no
    network call.
 2. **The finder never gives out a design the caller may not read**, and gives the same answer, "not here", for a
-   design that does not exist and one the caller may not read.
+   design that does not exist and one the caller may not read. A design the gateway listed as readable, and not
+   served, is "not here" too, and its words say so, as reflow2's do: that tells the caller nothing they may not
+   know.
 3. **A call on a member runs as the same caller.** `callpath` runs the member's stages with the same session
    facts, so the member's own checks (is the writer a contributor there) are the ones that
    decide. The owners the host named for the hub are not carried to a member.
@@ -221,14 +241,32 @@ Decided on 2026-12-05, with [detailed design 9](../detailed-design/09-hub.md):
 For step 4.
 
 - A caller who may read two of a hub's three members gets replies from those two, and the third is named as not
-  readable and never opened (counted at `host`).
+  readable and never opened (counted at `host`). Built as far as the finder goes on 2026-12-22 (build 8, step 1):
+  the two are found, the third is named as not readable, refused and never opened, by `host`'s count of opens
+  (`crates/host/src/session.rs`, `a_member_the_call_did_not_list_is_refused_and_never_opened`). The replies come
+  with where a call is aimed.
 - The same call made through a hub with a member named, and made on that member directly, gives the same reply
   apart from the marks on the ids.
 - A write through a hub that names a member is credited to the caller in that member, and is refused there when
   the caller is not one of its contributors.
 - A call whose arguments name two members is refused and changes neither.
 - A call to every member that runs out of time names the members not reached and still replies.
-- `hub`'s sources name no store, no folder and no network library (read from the crate).
+- `hub`'s sources name no store, no folder and no network library (read from the crate). Built on 2026-12-22 (build
+  8, step 1): `crates/hub/tests/its_sources.rs`, which also reads the crate's dependencies, and holds that a source
+  or a manifest that names one is found.
+
+Built with the finder on 2026-12-22, beside those points, in the tests of `crates/host/src/session.rs`:
+
+- a found design is held until it is let go, and a hub needs one place under the limit for its members
+  (`a_found_design_is_held_until_it_is_let_go_and_a_hub_needs_one_place_for_its_members`; rule 7);
+- a find waits no longer than the call's clock or its stop signal, and with either ended opens nothing
+  (`a_find_waits_no_longer_than_the_calls_clock_or_its_stop_signal`; rule 5);
+- a tool of `hub` is handed read views, each held, with the call's stop signal
+  (`a_tool_of_hub_is_handed_read_views_held_and_stopped_with_the_call`), and no other tool is handed the finder
+  (`crates/tools/tests/through_tools_alone_and_proposals_apart.rs`,
+  `every_served_tool_is_handed_only_what_its_access_says`);
+- on a person's own machine the finder is empty, whatever the caller lists
+  (`on_a_persons_own_machine_the_finder_is_empty`; section 8).
 
 ## 10. The names in the code
 
@@ -237,11 +275,16 @@ when it and the module's public names differ, either way (`crates/host/tests/pub
 A name that is not here is private to the module. Changing what `hub` offers means changing this table in the
 same pull request.
 
-Only the two writes of intent handed between designs are built so far (section 5). The asks of sections 3 and 4
-get their names here when they are built.
+The two writes of intent handed between designs (section 5) and the finder (sections 2 and 3) are built so far. What
+`callpath` asks of `hub` (section 3) and the other two tools get their names here when they are built.
 
 | What it belongs to | Names in `hub` |
 |---|---|
+| The finder: the three asks, which `host` answers (section 3) | `hub::finder::Finder` |
+| A found design, held open until it is let go (section 3; rule 7) | `hub::finder::Held` |
+| The members, those the caller may read and those they may not | `hub::finder::Members` |
+| Why a design was not found, and its words (sections 3 and 6) | `hub::finder::NotFound`, `hub::finder::NotFound::words` |
+| The empty finder, of a call on a person's own machine (section 8) | `hub::finder::Alone`, `hub::finder::Alone::on` |
 | `receive_from_design`: what it is given and what it answers (section 5) | `hub::flowdown::receive_from_design`, `hub::flowdown::ReceiveFromDesign`, `hub::flowdown::Received` |
 | `send_to_design`: what it is given and what it answers (section 5) | `hub::flowdown::send_to_design`, `hub::flowdown::SendToDesign`, `hub::flowdown::Sent` |
 | Which handing over it is: a requirement moved, a piece of one, or what a decision makes the receiver do (section 5) | `hub::flowdown::Handoff` |
@@ -254,6 +297,12 @@ way (`crates/host/tests/public_names.rs`; added 2026-12-16). Changing how a func
 line here in the same pull request.
 
 ```text
+hub::finder::Alone::on(here: &str) -> Self
+hub::finder::Finder::find(&self, id: &str, by: Option<Instant>) -> Result<Box<dyn Held<D>>, NotFound>
+hub::finder::Finder::is_here(&self, id: &str) -> bool
+hub::finder::Finder::members(&self) -> Option<Members>
+hub::finder::Held::design(&self) -> &D
+hub::finder::NotFound::words(&self) -> &str
 hub::flowdown::receive_from_design(batch: &mut Batch, this_design: &str, args: ReceiveFromDesign) -> Result<Received, Refused>
 hub::flowdown::send_to_design(batch: &mut Batch, this_design: &str, args: SendToDesign) -> Result<Sent, Refused>
 ```

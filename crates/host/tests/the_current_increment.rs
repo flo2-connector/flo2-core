@@ -137,6 +137,7 @@ fn facts(memory: &Increments) -> CallFacts {
         design_owners: Vec::new(),
         increments: memory.clone(),
         stop: Stop::default(),
+        ..CallFacts::nobody_named()
     }
 }
 

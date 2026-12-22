@@ -6,9 +6,10 @@ recommendation of section 4 and the changes of section 9). It is the ninth of th
 on top of `graph`, `kinds`, `checks` and `exchange` as their detailed designs ([3](03-graph.md), [6](06-kinds.md),
 [7](07-checks.md), [8](08-exchange.md)) were agreed.
 
-**Built:** `hub` holds code, since build 4 of 8. More of this document comes in build 8 of 8: finding a design by its
-id, the pins, and a change's spread into other members; so far `hub` holds the two writes of intent handed between
-designs.
+**Built:** `hub` holds code, since build 4 of 8. More of this document comes in build 8 of 8: the pins, where a call
+on a hub is aimed with the replies put together, and a change's spread into other members. So far `hub` holds the
+two writes of intent handed between designs (`flowdown.rs`) and, built on 2026-12-22 (build 8, step 1), the finder's
+shape (`finder.rs`).
 
 It is built on those documents; on the `hub` entry of the [module list](../modules.md); and on reflow2 0.105.0's
 source, read for this document: the handlers of `external_dependency`, `upstream_status`, `receive_from_design`
@@ -68,6 +69,26 @@ flowchart TB
 ```
 
 ## 3. How each ask is carried out
+
+### The finder
+
+Built on 2026-12-22 (build 8, step 1), in `finder.rs`. `Finder<D>` is the three asks of interface 8, section 3, as a
+trait: `members`, `find` and `is_here`. `D` is what a found design is, and there are two, since `hub` may not name
+the open design `tools` puts together:
+
+- **`Finder` of an open design**, which `host` supplies and `callpath` holds. `aim.rs` needs only `members` and
+  `is_here`, so it takes a finder of any `D`; `callpath` finds the design and runs the stages on it.
+- **`Finder` of a read view** (`graph::View`), which the tools of `hub` are handed. `pins.rs` takes this one: it asks
+  `exchange` for a fingerprint from the view, and reads a far record through it (choice H4).
+
+`find` is a plain function that waits: `host` opens a design on tasks of its own and does the waiting on the call's
+thread. It is given when the call's clock ends, so a call across members never waits past it for one that opens
+slowly (choices H2 and H3). What it answers holds the design open until it is dropped, so holding one member at a
+time (choice H3) is letting go of one answer before asking for the next. A write that asks while its batch is open
+keeps every other writer of its design waiting for as long as the other design takes to open, so
+`external_dependency` gives its find a clock.
+
+`Alone` is the empty finder of a person's own machine.
 
 ### Where a call is aimed, and the replies put together
 
@@ -172,7 +193,9 @@ Its own tests:
 - `upstream_status` on a pin whose design has changed reports it moved, and one whose far record is gone reports
   it stale (H4);
 - a received requirement that reads like one already here is written, proposed (H1);
-- the sources of `hub` name no file, socket or network library (read from the crate).
+- the sources of `hub` name no file, socket or network library (read from the crate). Built on 2026-12-22 (build 8,
+  step 1): `crates/hub/tests/its_sources.rs`. The finder `host` supplies is held by the tests interface 8, section 9,
+  names.
 
 ## 9. Changes this asks of interface documents
 

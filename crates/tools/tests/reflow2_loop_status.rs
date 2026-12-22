@@ -169,7 +169,7 @@ fn call(open: &Assembled, tool: &str, args: &Value, session: Session) -> Result<
             answer
         }
         Handler::Reads(handler) => handler(&given, &open.design().view()),
-        Handler::Imports(_) => unreachable!("no call here imports"),
+        _ => unreachable!("no call here imports, or is a tool of `hub`"),
     };
     match answer {
         Answer::Reply(Reply::Data(map)) => Ok(Value::Object(map)),

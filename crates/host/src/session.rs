@@ -12,10 +12,18 @@
 //! metadata keys, `design_owners_in`, `host_seat_in`, `readable_graph_ids_in`, `not_readable`, `other_design_named`
 //! and `call_tool`'s reading of each call), in reflow2's words.
 
+use std::collections::HashSet;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use callpath::OpenDesign;
 use callpath::session::{
     Allows, CallFacts, Connection, Established, Increments, Named, Stop, WayOfRunning,
 };
+use hub::finder::{Alone, Members, NotFound};
 use serde_json::{Map, Value};
+
+use crate::designs::{Designs, Refusal};
 
 /// The call's metadata key naming who a call writes for (reflow2's `WRITES_FOR_META`).
 pub const WRITES_FOR: &str = "reflow2/writes_for";
@@ -191,7 +199,8 @@ pub fn program_replaced() -> Option<bool> {
 /// of the call's own: a session puts its connection's in its place (`CallFacts::with_increments`), and a call from
 /// the shell, which is a session of one call, keeps the empty one. The stop signal is the call's own, not raised:
 /// a session raises it when the client cancels the call or the connection closes (`local.rs`), and nothing raises
-/// a shell call's.
+/// a shell call's. The finder is the empty one, of a call that has reached no design yet; `local::call` puts the
+/// one that knows the design in its place (interface 8, section 2).
 pub fn facts_on_own_machine(meta: Option<&Map<String, Value>>) -> CallFacts {
     let named = |key: &str| match meta
         .and_then(|m| m.get(key))
@@ -215,6 +224,7 @@ pub fn facts_on_own_machine(meta: Option<&Map<String, Value>>) -> CallFacts {
         design_owners: Vec::new(),
         increments: Increments::default(),
         stop: Stop::default(),
+        finder: Arc::new(Alone::default()),
     }
 }
 
@@ -273,7 +283,8 @@ fn ids_in(meta: Option<&Map<String, Value>>, key: &str) -> Option<Vec<String>> {
 ///   nothing: nobody can sign or settle. Its seat and owners are not read, since only the gateway may name them.
 ///
 /// The memory of the increment is an empty one of the call's own, which the session replaces with its
-/// connection's, and the stop signal is the call's own, not raised.
+/// connection's, and the stop signal is the call's own, not raised. The finder is the empty one until the door puts
+/// the call's own in its place, which it makes with that signal ([`Finder::for_call`]).
 pub fn facts_hosted(rule: &CallerRule, meta: Option<&Map<String, Value>>) -> CallFacts {
     let writes_for = named_in(meta, WRITES_FOR);
     let acting = named_in(meta, ACTING_AGENT);
@@ -330,6 +341,7 @@ pub fn facts_hosted(rule: &CallerRule, meta: Option<&Map<String, Value>>) -> Cal
         },
         increments: Increments::default(),
         stop: Stop::default(),
+        finder: Arc::new(Alone::default()),
     };
     // The seat, trimmed, kept only when it is not empty, at most 128 characters and holds no control character
     // (reflow2's `host_seat_in`, which `with_seat` keeps to).
@@ -344,16 +356,18 @@ pub fn facts_hosted(rule: &CallerRule, meta: Option<&Map<String, Value>>) -> Cal
     }
 }
 
-/// The finder of one hosted call (interface 8, section 2): made by `host` for that call and good for it only,
-/// already narrowed to the designs the trusted gateway listed on it, so that no design it did not list is ever
-/// opened through it. With no gateway named it reaches no other design, whatever a call claims (reflow2's
-/// `other_design_named`, its third check). Each refusal is in reflow2's words, and names the id and nothing of what
-/// the folder holds. A hub's tools, which ask it, come with build 8 of 8; until then a call makes its finder and
-/// lets it go unasked.
-#[derive(Debug, Clone)]
-#[cfg_attr(not(all(test, feature = "rocksdb")), allow(dead_code))]
+/// How often a call that waits for another design to open looks whether it has been stopped.
+const STOP_LOOK: Duration = Duration::from_millis(25);
+
+/// What stands behind the finder of one hosted call (interface 8, section 2; its shape is `hub`'s): made by `host`
+/// for that call and good for it only, already narrowed to the designs the trusted gateway listed on it, so that no
+/// design it did not list is ever opened through it. With no gateway named it reaches no other design, whatever a
+/// call claims (reflow2's `other_design_named`, its third check). Each refusal is in reflow2's words, and names the
+/// id and nothing of what the folder holds. It holds no design itself: each it gives is held by the one who asked,
+/// until they let it go.
+#[derive(Debug)]
 pub struct Finder {
-    designs: crate::designs::Designs,
+    designs: Designs,
     /// The design the call's address names.
     here: String,
     /// Whether a trusted gateway names the caller, and so the lists below.
@@ -362,18 +376,21 @@ pub struct Finder {
     readable: Option<Vec<String>>,
     /// The hub's members the caller may read (`reflow2/view_graph_ids`), on a call to a hub.
     view: Option<Vec<String>>,
+    /// The call's stop signal: raised, the call waits for no design.
+    stop: Stop,
+    /// Where a design is opened. A call runs on a thread of the blocking pool, and waits here for the open.
+    runtime: tokio::runtime::Handle,
 }
 
-// A hub's tools ask the finder, and come with build 8 of 8 (interface 8); until then a call makes its own and only
-// its test asks it, which opens designs and so needs the store on disk.
-#[cfg_attr(not(all(test, feature = "rocksdb")), allow(dead_code))]
 impl Finder {
-    /// The finder of a call on the design `here`, from the call's metadata.
+    /// The finder of a call on the design `here`, from the call's metadata, with the call's stop signal. Made inside
+    /// the runtime the designs are opened on.
     pub fn for_call(
-        designs: &crate::designs::Designs,
+        designs: &Designs,
         here: &str,
         rule: &CallerRule,
         meta: Option<&Map<String, Value>>,
+        stop: Stop,
     ) -> Self {
         let behind_the_gateway = matches!(rule, CallerRule::TrustedGateway { .. });
         Self {
@@ -386,24 +403,9 @@ impl Finder {
             view: behind_the_gateway
                 .then(|| ids_in(meta, VIEW_GRAPH_IDS))
                 .flatten(),
+            stop,
+            runtime: tokio::runtime::Handle::current(),
         }
-    }
-
-    /// Whether `id` is the design the call came to.
-    pub fn is_here(&self, id: &str) -> bool {
-        id == self.here
-    }
-
-    /// The hub's members the caller may read, in the order the gateway named them, the hub itself left out; and the
-    /// ones it named that the caller may not read. Both empty for a call that named no members.
-    pub fn members(&self) -> (Vec<String>, Vec<String>) {
-        let Some(view) = &self.view else {
-            return (Vec::new(), Vec::new());
-        };
-        view.iter()
-            .filter(|id| !self.is_here(id))
-            .cloned()
-            .partition(|id| self.not_readable(id).is_none())
     }
 
     /// Why the design `id` may not be reached on this call, in reflow2's words (`not_readable`); `None` when it may.
@@ -422,30 +424,86 @@ impl Finder {
         }
     }
 
-    /// The design `id`, opened and held for the call, when the call may read it; otherwise why not, before
-    /// anything is opened. In reflow2's order and words: no gateway, then not in the list, then not here or not
-    /// able to be opened now.
-    pub async fn find(&self, id: &str) -> Result<crate::designs::Hold, String> {
+    /// Returns once the call's stop signal is raised.
+    async fn stopped(&self) {
+        while !self.stop.is_raised() {
+            tokio::time::sleep(STOP_LOOK).await;
+        }
+    }
+}
+
+/// Returns at `by`, at once when it has passed, and never when there is none.
+async fn until(by: Option<Instant>) {
+    match by {
+        Some(by) if by <= Instant::now() => {}
+        Some(by) => tokio::time::sleep_until(by.into()).await,
+        None => std::future::pending().await,
+    }
+}
+
+impl hub::finder::Finder<OpenDesign> for Finder {
+    /// The members the gateway named, each once (reflow2's `serve`).
+    fn members(&self) -> Option<Members> {
+        let mut members = Members::default();
+        let mut seen = HashSet::from([self.here.as_str()]);
+        for id in self.view.as_ref()? {
+            if !seen.insert(id) {
+                continue;
+            }
+            if self.not_readable(id).is_none() {
+                members.readable.push(id.clone());
+            } else {
+                members.not_readable.push(id.clone());
+            }
+        }
+        Some(members)
+    }
+
+    /// In reflow2's order and words: no gateway, then not in the list, both before anything is opened; then not here,
+    /// or not able to be opened now. The calling thread waits for the open, no longer than `by`, and no longer than
+    /// the call is wanted: given up, the open goes on to its end on its own task, as a request's does
+    /// (`Designs::hold`), and the next ask finds the design open.
+    fn find(
+        &self,
+        id: &str,
+        by: Option<Instant>,
+    ) -> Result<Box<dyn hub::finder::Held<OpenDesign>>, NotFound> {
         if !self.behind_the_gateway {
-            return Err(format!(
+            return Err(NotFound::NotHere(format!(
                 "REFUSED: design {id} was not read. A second design is read by graph_id only through a host that \
                  establishes who is calling and hands this server the set of designs they may read, in \
                  _meta[\"{READABLE_GRAPH_IDS}\"] on every call — a trusted gateway (`--http-trusted-gateway <NAME>` \
                  or REFLOW2_TRUSTED_GATEWAY) or a bearer-token server (`--http-oidc-issuer`). This server declares \
                  neither, so it reaches no other design by graph_id."
-            ));
+            )));
         }
         if let Some(why) = self.not_readable(id) {
-            return Err(why);
+            return Err(NotFound::NotHere(why));
         }
-        self.designs.hold(id).await.map_err(|refusal| match refusal {
-            crate::designs::Refusal::NotADesign(_) => format!(
-                "design {id} is in the set the host handed over, but no design by that id is served here."
-            ),
-            crate::designs::Refusal::Busy(why) | crate::designs::Refusal::CouldNotOpen(why) => {
-                format!("design {id} could not be read right now: {why}")
+        self.runtime.block_on(async {
+            tokio::select! {
+                biased;
+                () = self.stopped() => Err(NotFound::NotNow(format!(
+                    "design {id} could not be read right now: the call was stopped before it was open."
+                ))),
+                () = until(by) => Err(NotFound::NotInTime(format!(
+                    "design {id} was not open when the call's time ran out."
+                ))),
+                held = self.designs.hold(id) => match held {
+                    Ok(hold) => Ok(Box::new(hold) as Box<dyn hub::finder::Held<OpenDesign>>),
+                    Err(Refusal::NotADesign(_)) => Err(NotFound::NotHere(format!(
+                        "design {id} is in the set the host handed over, but no design by that id is served here."
+                    ))),
+                    Err(Refusal::Busy(why) | Refusal::CouldNotOpen(why)) => Err(NotFound::NotNow(format!(
+                        "design {id} could not be read right now: {why}"
+                    ))),
+                },
             }
         })
+    }
+
+    fn is_here(&self, id: &str) -> bool {
+        id == self.here
     }
 }
 
@@ -569,77 +627,338 @@ mod tests {
         assert!(next.seat.is_none() && next.design_owners.is_empty());
     }
 
-    /// Interface 12, section 3: the readable list narrows what a call's finder opens. A design the call did not list
-    /// is refused in reflow2's words and never opened; with no list, or with no gateway, nothing is opened either.
+    /// One find, made as a call makes it: on a thread that may wait. The id of the design found, let go at once.
+    #[cfg(feature = "rocksdb")]
+    async fn found(
+        finder: &Arc<Finder>,
+        id: &str,
+        by: Option<Instant>,
+    ) -> Result<String, NotFound> {
+        let (finder, id) = (Arc::clone(finder), id.to_string());
+        tokio::task::spawn_blocking(move || {
+            hub::finder::Finder::find(&*finder, &id, by).map(|held| held.design().id())
+        })
+        .await
+        .unwrap()
+    }
+
+    /// Interface 12, section 3, and interface 8, section 9, its first point as far as the finder goes: the readable
+    /// list narrows what a call's finder opens. Of a hub's three members the caller may read two: those two are
+    /// found, and the third is named as not readable, refused in reflow2's words, and never opened. With no list, or
+    /// with no gateway, nothing is opened either.
     #[cfg(feature = "rocksdb")]
     #[tokio::test(flavor = "multi_thread")]
     async fn a_member_the_call_did_not_list_is_refused_and_never_opened() {
         use crate::designs::tests::{closed_and_removed, designs, made, scratch};
+        use hub::finder::Finder as _;
         let root = scratch("finder");
         let here = made(&root, "here");
         let listed = made(&root, "listed");
+        let second = made(&root, "second");
         let other = made(&root, "other");
         let d = designs(&root, 8, None);
-        let meta = json!({
-            "reflow2/writes_for": "who:ann",
-            "reflow2/readable_graph_ids": [here, listed],
-            "reflow2/view_graph_ids": [here, listed, other],
-        });
-        let finder = Finder::for_call(&d, &here, &gateway(), meta.as_object());
+        let for_call = |rule: &CallerRule, meta: Value| {
+            Arc::new(Finder::for_call(
+                &d,
+                &here,
+                rule,
+                meta.as_object(),
+                Stop::default(),
+            ))
+        };
+        let finder = for_call(
+            &gateway(),
+            json!({
+                "reflow2/writes_for": "who:ann",
+                "reflow2/readable_graph_ids": [here, second, listed],
+                "reflow2/view_graph_ids": [here, listed, other, second, listed],
+            }),
+        );
         assert!(finder.is_here(&here) && !finder.is_here(&listed));
         assert_eq!(
-            finder.find(&other).await.unwrap_err(),
-            format!(
+            found(&finder, &other, None).await.unwrap_err(),
+            NotFound::NotHere(format!(
                 "REFUSED: design {other} is not in the set of designs the host handed over on this call \
                  (_meta[\"reflow2/readable_graph_ids\"]), so it was not read. Whether a design by that id is here, \
                  and what it holds, is not said."
+            ))
+        );
+        // A design that does not exist and one the caller may not read are answered alike (interface 8, rule 2).
+        let nowhere = "ffffffffffffffff";
+        assert_eq!(
+            found(&finder, nowhere, None).await.unwrap_err(),
+            NotFound::NotHere(
+                found(&finder, &other, None)
+                    .await
+                    .unwrap_err()
+                    .words()
+                    .replace(&other, nowhere)
             )
         );
-        assert_eq!(d.opens(), 0, "the design not listed was not opened");
-        // The members: those the call may read, the hub itself left out, and those it may not.
+        // The members: those the call may read, in the order the gateway named them and once each, the hub itself
+        // left out; and those it may not.
         assert_eq!(
             finder.members(),
-            (vec![listed.clone()], vec![other.clone()])
+            Some(Members {
+                readable: vec![listed.clone(), second.clone()],
+                not_readable: vec![other.clone()],
+            })
         );
-        // A listed design is opened when asked, and one listed and not here is said to be not served here.
-        assert_eq!(finder.find(&listed).await.unwrap().id(), listed);
-        assert_eq!(d.opens(), 1);
-        let gone = "ffffffffffffffff";
-        let with_gone = json!({"reflow2/readable_graph_ids": [gone]});
+        assert_eq!(d.opens(), 0, "nothing was opened to answer any of these");
+        // The two it may read are opened when asked for; the third is still not.
+        assert_eq!(found(&finder, &listed, None).await.unwrap(), listed);
+        assert_eq!(found(&finder, &second, None).await.unwrap(), second);
+        assert_eq!(d.opens(), 2);
+        // One listed and not here is said to be not served here.
         assert_eq!(
-            Finder::for_call(&d, &here, &gateway(), with_gone.as_object())
-                .find(gone)
-                .await
-                .unwrap_err(),
-            format!(
-                "design {gone} is in the set the host handed over, but no design by that id is served here."
+            found(
+                &for_call(&gateway(), json!({"reflow2/readable_graph_ids": [nowhere]})),
+                nowhere,
+                None
             )
+            .await
+            .unwrap_err(),
+            NotFound::NotHere(format!(
+                "design {nowhere} is in the set the host handed over, but no design by that id is served here."
+            ))
         );
-        // With no list, nothing is read.
-        let none = Finder::for_call(&d, &here, &gateway(), json!({}).as_object());
-        assert!(none.find(&other).await.unwrap_err().starts_with(&format!(
-            "REFUSED: design {other} was not read — this call carried no _meta[\"reflow2/readable_graph_ids\"]"
-        )));
-        // A list in the wrong shape is a list with nothing in it.
-        let wrong = json!({"reflow2/readable_graph_ids": listed.clone()});
+        // With no list, nothing is read, and the call came to no hub.
+        let none = for_call(&gateway(), json!({}));
         assert!(
-            Finder::for_call(&d, &here, &gateway(), wrong.as_object())
-                .find(&listed)
+            found(&none, &other, None)
                 .await
                 .unwrap_err()
+                .words()
+                .starts_with(&format!(
+                    "REFUSED: design {other} was not read — this call carried no \
+                     _meta[\"reflow2/readable_graph_ids\"]"
+                ))
+        );
+        assert_eq!(none.members(), None);
+        // A hub whose list of members is empty is a hub still.
+        assert_eq!(
+            for_call(&gateway(), json!({"reflow2/view_graph_ids": []})).members(),
+            Some(Members::default())
+        );
+        // A list in the wrong shape is a list with nothing in it.
+        let wrong = for_call(
+            &gateway(),
+            json!({"reflow2/readable_graph_ids": listed.clone()}),
+        );
+        assert!(
+            found(&wrong, &listed, None)
+                .await
+                .unwrap_err()
+                .words()
                 .contains("is not in the set of designs the host handed over")
         );
         // With no gateway, no other design is reached, whatever the call lists.
-        let claimed = json!({"reflow2/readable_graph_ids": [other]});
-        let undeclared = Finder::for_call(&d, &here, &CallerRule::Undeclared, claimed.as_object());
-        assert!(undeclared.find(&other).await.unwrap_err().starts_with(&format!(
-            "REFUSED: design {other} was not read. A second design is read by graph_id only through a host that \
-             establishes who is calling"
-        )));
-        assert_eq!(undeclared.members(), (Vec::new(), Vec::new()));
-        assert_eq!(d.opens(), 1, "nothing more was opened");
-        // A finder keeps the designs it opened held for its call.
-        drop((finder, undeclared));
+        let undeclared = for_call(
+            &CallerRule::Undeclared,
+            json!({"reflow2/readable_graph_ids": [other], "reflow2/view_graph_ids": [other]}),
+        );
+        assert!(
+            found(&undeclared, &other, None)
+                .await
+                .unwrap_err()
+                .words()
+                .starts_with(&format!(
+                    "REFUSED: design {other} was not read. A second design is read by graph_id only through a host \
+                     that establishes who is calling"
+                ))
+        );
+        assert_eq!(undeclared.members(), None);
+        assert_eq!(d.opens(), 2, "nothing more was opened");
         closed_and_removed(&d, &root).await;
+    }
+
+    /// Interface 8, rule 7: a found design is held until its answer is dropped, and then it is not. At a limit of two
+    /// open designs, with the hub and one member held, another member cannot be opened now; once the first is let go
+    /// it is.
+    #[cfg(feature = "rocksdb")]
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_found_design_is_held_until_it_is_let_go_and_a_hub_needs_one_place_for_its_members() {
+        use crate::designs::tests::{closed_and_removed, designs, made, scratch};
+        let root = scratch("finder-held");
+        let here = made(&root, "here");
+        let one = made(&root, "one");
+        let two = made(&root, "two");
+        let d = designs(&root, 2, None);
+        let hub = d.hold(&here).await.unwrap();
+        let meta = json!({"reflow2/readable_graph_ids": [one, two]});
+        let finder = Finder::for_call(&d, &here, &gateway(), meta.as_object(), Stop::default());
+        let (first, second) = (one.clone(), two.clone());
+        tokio::task::spawn_blocking(move || {
+            use hub::finder::Finder as _;
+            let held = finder.find(&first, None).unwrap();
+            let busy = finder.find(&second, None).unwrap_err();
+            assert!(
+                matches!(&busy, NotFound::NotNow(why) if why.starts_with(&format!(
+                    "design {second} could not be read right now: this server holds its limit of 2 open design(s)"
+                ))),
+                "{busy:?}"
+            );
+            assert_eq!(held.design().id(), first, "and the one held is still open");
+            drop(held);
+            assert_eq!(finder.find(&second, None).unwrap().design().id(), second);
+        })
+        .await
+        .unwrap();
+        drop(hub);
+        closed_and_removed(&d, &root).await;
+    }
+
+    /// Interface 8, rules 5 and 7: a call that waits for a design to open waits no longer than its clock, and no
+    /// longer than it is wanted; and one whose clock has ended, or that was stopped, opens nothing. The design is
+    /// kept from opening by the gate a close of it holds, so nothing here is a race: once the gate is let go the same
+    /// find gives the design.
+    #[cfg(feature = "rocksdb")]
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_find_waits_no_longer_than_the_calls_clock_or_its_stop_signal() {
+        use crate::designs::tests::{
+            being_closed, closed_and_removed, designs, made, open_again, scratch,
+        };
+        let root = scratch("finder-waits");
+        let here = made(&root, "here");
+        let one = made(&root, "one");
+        let d = designs(&root, 8, None);
+        let meta = json!({"reflow2/readable_graph_ids": [one]});
+        let stop = Stop::default();
+        let finder = Arc::new(Finder::for_call(
+            &d,
+            &here,
+            &gateway(),
+            meta.as_object(),
+            stop.clone(),
+        ));
+        let spent = Some(Instant::now());
+        assert!(matches!(
+            found(&finder, &one, spent).await,
+            Err(NotFound::NotInTime(_))
+        ));
+        assert_eq!(d.open_count().await, 0, "it took no place");
+
+        let gate = being_closed(&d, &one);
+        let soon = Some(Instant::now() + Duration::from_millis(100));
+        assert_eq!(
+            found(&finder, &one, soon).await.unwrap_err(),
+            NotFound::NotInTime(format!(
+                "design {one} was not open when the call's time ran out."
+            ))
+        );
+        let waiting = {
+            let (finder, one) = (Arc::clone(&finder), one.clone());
+            tokio::spawn(async move { found(&finder, &one, None).await })
+        };
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        assert!(!waiting.is_finished(), "with no clock it waits");
+        stop.raise();
+        assert_eq!(
+            waiting.await.unwrap().unwrap_err(),
+            NotFound::NotNow(format!(
+                "design {one} could not be read right now: the call was stopped before it was open."
+            ))
+        );
+        assert_eq!(d.opens(), 0, "the gate held each open back");
+
+        // The gate let go, another call's find gives the design, and with its clock not ended.
+        open_again(&d, &one, gate);
+        let next = Arc::new(Finder::for_call(
+            &d,
+            &here,
+            &gateway(),
+            meta.as_object(),
+            Stop::default(),
+        ));
+        let later = Some(Instant::now() + Duration::from_secs(60));
+        assert_eq!(found(&next, &one, later).await.unwrap(), one);
+        assert_eq!(d.opens(), 1);
+        closed_and_removed(&d, &root).await;
+    }
+
+    /// Interface 7, section 3, and interface 9, rules 6 and 7: what a tool of `hub` is handed is the call's own
+    /// finder, giving read views. The view is of the design found, holds it open, and carries the call's stop
+    /// signal, which a view taken from the design bare does not.
+    #[cfg(feature = "rocksdb")]
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_tool_of_hub_is_handed_read_views_held_and_stopped_with_the_call() {
+        use crate::designs::tests::{closed_and_removed, designs, made, scratch};
+        use hub::finder::Finder as _;
+        let root = scratch("finder-views");
+        let here = made(&root, "here");
+        let one = made(&root, "one");
+        let d = designs(&root, 1, None);
+        let written = d.hold(&one).await.unwrap();
+        let program = callpath::Program::new(callpath::VERSION).unwrap();
+        let answer = program
+            .run_call(
+                written.design(),
+                "add_requirement",
+                json!({"id": "req:pump", "name": "Pump start", "statement": "The pump starts within two seconds."})
+                    .as_object()
+                    .cloned(),
+                &hosted(false, &gateway()),
+                &CallFacts::nobody_named(),
+                &callpath::session::Counts::default(),
+            )
+            .unwrap();
+        assert_ne!(answer.is_error, Some(true), "{answer:?}");
+        written.design().search().wait_confirmed().unwrap();
+
+        let meta = json!({"reflow2/readable_graph_ids": [here, one], "reflow2/view_graph_ids": [here, one]});
+        let facts = facts_hosted(&gateway(), meta.as_object());
+        let finder = Finder::for_call(&d, &here, &gateway(), meta.as_object(), facts.stop.clone());
+        let facts = facts.with_finder(Arc::new(finder));
+        let d = tokio::task::spawn_blocking(move || {
+            let others = facts.others();
+            assert!(others.is_here(&here) && !others.is_here(&one));
+            assert_eq!(
+                others.members().unwrap().readable,
+                std::slice::from_ref(&one)
+            );
+            let held = others.find(&one, None).unwrap();
+            // The other design's record is read through the view, found by its own index.
+            let hits = |view| {
+                written
+                    .design()
+                    .search()
+                    .search(view, "pump", None, 10, None)
+                    .unwrap()
+                    .hits
+                    .len()
+            };
+            assert_eq!(hits(held.design()), 1);
+            let bare = written.design().design().view();
+            assert!(!held.design().is_stopped());
+            facts.stop.raise();
+            assert!(held.design().is_stopped());
+            assert!(!bare.is_stopped(), "a view taken bare is not");
+            drop(bare);
+            // Held by the view alone: at a limit of one open design, no other opens until the view is let go.
+            drop(written);
+            let next = Finder::for_call(&d, &here, &gateway(), meta.as_object(), Stop::default());
+            assert!(matches!(next.find(&here, None), Err(NotFound::NotNow(_))));
+            drop(held);
+            assert_eq!(next.find(&here, None).unwrap().design().id(), here);
+            d
+        })
+        .await
+        .unwrap();
+        closed_and_removed(&d, &root).await;
+    }
+
+    /// On a person's own machine a call's finder is the empty one, whatever the caller lists (decided 2026-12-02).
+    #[test]
+    fn on_a_persons_own_machine_the_finder_is_empty() {
+        let meta = json!({
+            "reflow2/readable_graph_ids": ["0123456789abcdef"],
+            "reflow2/view_graph_ids": ["0123456789abcdef"],
+        });
+        let facts = facts_on_own_machine(meta.as_object());
+        assert_eq!(facts.finder.members(), None);
+        assert!(matches!(
+            facts.finder.find("0123456789abcdef", None),
+            Err(NotFound::NotHere(_))
+        ));
     }
 }

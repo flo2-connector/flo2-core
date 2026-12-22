@@ -8,7 +8,8 @@ its side of [interface 7 (a tool)](../interfaces/07-a-tool.md), and its part of
 the eleven modules whose detailed designs were agreed ([1](01-store.md) to [11](11-tools.md)).
 
 **Built:** `callpath` holds code, since build 1 of 8. More of this document comes in build 8 of 8: where a
-call on a hub is aimed. The caller the gateway names came with build 7.
+call on a hub is aimed. The caller the gateway names came with build 7. Built on 2026-12-22 (build 8, step 1): the
+finder, carried with the call's facts and handed to the tools of `hub` (section 3, "The finder").
 
 **Added on 2026-12-16.** A stage that is not reflow2's, stage 12: every write's reply says which open increment
 is current and whether the write touched it (the increment "increments have teeth", step 3). It is designed here
@@ -152,6 +153,20 @@ Stage 10 runs once. When the call ran on the hub alone or on one member, the rep
 adds (the marks on ids and the note). If that is over the size, the design is asked again with a smaller size,
 at most four times, as reflow2 does. A read on every member is held by each design's own size, and the list of
 hits by `hub` (choice H5).
+
+### The finder
+
+Built on 2026-12-22 (build 8, step 1). `host` makes a finder for each call ([interface
+8](../interfaces/08-find-a-design-by-its-id.md), section 2) and puts it among the call's facts, `CallFacts::finder`;
+a call that is given none has the empty one. It gives an open design, so the stages can be run on a member as on any
+design. Stage 6 hands it to the tools of `hub`, and to no other: `tools` marks those four with a handler of their
+own kind (`Handler::ReadsAcross` and `Handler::WritesAcross`), so which tools may reach another design is held by
+the type. What such a handler is handed is `CallFacts::others`, the same finder giving a read view in place of the
+open design, with the call's stop signal around it (interface 9, rule 7). Each view keeps its design open until the
+handler lets it go. Stages 5 to 7 are the same for every tool that reads, and for every tool that writes, whether or
+not it is handed the finder.
+
+Stage 1 asks it nothing yet: that comes with where a call is aimed.
 
 ### Checking and crediting the writer
 

@@ -118,7 +118,7 @@ impl Fixture {
                 }
                 answer
             }
-            Handler::Imports(_) => panic!("{tool} imports"),
+            _ => panic!("{tool} imports, or is a tool of `hub`"),
         };
         match answer {
             Answer::Reply(Reply::Data(map)) => Ok(Value::Object(map)),
