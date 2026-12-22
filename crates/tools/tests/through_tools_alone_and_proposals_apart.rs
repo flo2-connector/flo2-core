@@ -36,10 +36,6 @@ use replay::{Called, call};
 /// The design's id.
 const DESIGN: &str = "7777777777777777";
 
-/// The two kept tools a later build serves (interface 10, section 9): listed nowhere until they work.
-/// `claim_region` and `release_claim` are served since build 7, step 6.
-const STILL_TO_COME: [&str; 2] = ["external_dependency", "upstream_status"];
-
 /// The four tools of `hub` (interface 8, section 5): the only ones handed the finder, by which another design is
 /// reached (interface 7, section 3).
 const OF_HUB: [&str; 4] = [
@@ -170,10 +166,7 @@ fn every_served_tool_is_handed_only_what_its_access_says() {
         kept.insert(file.trim_end_matches(".json").to_string());
     }
     for name in &kept {
-        assert!(
-            find(name).is_some() != STILL_TO_COME.contains(&name.as_str()),
-            "{name}: served exactly when it is not still to come"
-        );
+        assert!(find(name).is_some(), "{name} is served");
     }
     for name in names {
         assert!(kept.contains(name), "{name} is a kept tool");

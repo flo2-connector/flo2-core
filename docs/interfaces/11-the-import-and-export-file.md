@@ -31,7 +31,9 @@ this allowed use is written down.
 `hub` uses `exchange` too, for one thing: the content fingerprint of a design's export. `upstream_status`
 tells whether a pinned design has moved by comparing that fingerprint with the one kept when the design was
 pinned, and `external_dependency` takes the one that is kept. The fingerprint is worked out from the export;
-the one written inside it is not trusted, as in reflow2 0.105.0. Decided by the owner on 2026-12-04, when the
+the one written inside it is not trusted, as in reflow2 0.105.0. Built on 2026-12-22 (build 8, step 2):
+`exchange::fingerprint` answers it from a read view, through the one function that makes an export, so a
+fingerprint and an export's content hash cannot come to differ. Decided by the owner on 2026-12-04, when the
 other way was to take `exchange` off `hub`'s list ([interface 8](08-find-a-design-by-its-id.md), section 8).
 
 ```mermaid
@@ -318,6 +320,7 @@ changing this table in the same pull request.
 | The content hash: worked out, read, and checked against the file's own (sections 2 and 3) | `exchange::ExportDocument::compute_content_hash`, `exchange::ExportDocument::effective_content_hash`, `exchange::ExportDocument::verify_content_hash` |
 | A file with no stamp, and chaining `prev_content_hash` from the file it replaces (section 3) | `exchange::ExportDocument::is_unstamped`, `exchange::ExportDocument::chain_after` |
 | An export (section 3), and the export with `stamps` that also carries the two times reflow2 0.105.0 does not know (rule 4; added 2026-12-17) | `exchange::export`, `exchange::export_with_words_and_answers` |
+| A design's content fingerprint, worked out from a read view as from an export of it without times (section 1; added 2026-12-22) | `exchange::fingerprint`, `exchange::Fingerprint` |
 | An import and its arguments (section 4) | `exchange::import`, `exchange::ImportOptions` |
 | The report (section 4, rule 6): what was written, what a check would write, the count of reasoning steps | `exchange::ImportReport`, `exchange::WouldWrite`, `exchange::ReasoningSteps` |
 | The third one-time conversion's part of the report (section 4, rule 4), and its line for a person | `exchange::TwinRepairs`, `exchange::TwinRepairs::is_empty`, `exchange::TwinRepairs::total`, `exchange::TwinRepairs::summary` |
@@ -346,5 +349,6 @@ exchange::TwinRepairs::is_empty(&self) -> bool
 exchange::TwinRepairs::summary(&self) -> Option<String>
 exchange::TwinRepairs::total(&self) -> usize
 exchange::export_with_words_and_answers(view: &impl Reader, graph_id: &str) -> Result<ExportDocument, ExchangeError>
+exchange::fingerprint(view: &impl Reader, graph_id: &str) -> Result<Fingerprint, ExchangeError>
 exchange::scan_hidden_characters(doc: &ExportDocument) -> Option<serde_json::Value>
 ```

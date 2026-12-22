@@ -447,7 +447,7 @@ for the gateway's line in the opening):
 |---|---|---|
 | A call's time is not bounded | `--call-time`, 300 seconds unless set; at its end the stop signal is raised, and a write not committed writes nothing | choice R5; the refusal is `callpath`'s own (interface 9, rule 7), and its words add the time among the causes |
 | A caller is also established by a signed token (`--http-oidc-issuer`), and the opening has a line for it | only the trusted gateway, or nobody | signed tokens are not checked (interface 12, decided on 2026-12-02). The refusals for a program with no gateway name the token's flag, as reflow2's words do, since they are a tool's answer |
-| The finder is asked by a hub's tools, and every call to the hub reads the readable list | the same rules and words, handed to a hub's tools since 2026-12-22 (build 8, step 1) and asked by none of the two served | the tools that ask it come with the later steps of build 8 of 8 (interface 8) |
+| The finder is asked by a hub's tools, and every call to the hub reads the readable list | the same rules and words, handed to a hub's tools since 2026-12-22 (build 8, step 1), and asked by two of the four, `external_dependency` and `upstream_status`, since step 2 | the rest of what asks it, a call aimed at a member and a change's spread, comes with the later steps of build 8 of 8 (interface 8) |
 
 **The finder, as built** (build 8 of 8, step 1, on 2026-12-22; `crates/host/src/session.rs`, `designs.rs`,
 `door.rs`, `local.rs`, `main.rs`, with the shape in `crates/hub/src/finder.rs`):

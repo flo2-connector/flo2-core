@@ -60,6 +60,25 @@ pub fn call(open: &Assembled, tool: &str, args: &Value) -> Called {
 
 /// [`call`], with what the session says of the call.
 pub fn call_in(open: &Assembled, tool: &str, args: &Value, session: Session) -> Called {
+    call_across(
+        open,
+        tool,
+        args,
+        session,
+        Files::Served,
+        &hub::finder::Alone::default(),
+    )
+}
+
+/// [`call_in`], with whether the tool may open a file, and the finder a tool of `hub` is handed.
+pub fn call_across(
+    open: &Assembled,
+    tool: &str,
+    args: &Value,
+    session: Session,
+    files: Files,
+    others: &dyn hub::finder::Finder<graph::View>,
+) -> Called {
     let mut args: Map<String, Value> = args.as_object().cloned().unwrap();
     let entry = captured_entry(tool).unwrap();
     let violations = check(&entry.input_schema, &args);
@@ -90,35 +109,35 @@ pub fn call_in(open: &Assembled, tool: &str, args: &Value, session: Session) -> 
         views: open.views(),
         search: open.search(),
         budget_chars,
-        files: Files::Served,
+        files,
         today: "2026-12-15".into(),
         transport: Transport::Session,
         session,
     };
     let counter = ReadCounter::new();
+    let written = |handler: &dyn Fn(&mut graph::Batch) -> Answer| {
+        let mut batch = open
+            .design()
+            .batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
+            .unwrap();
+        batch.set_counter(counter.clone());
+        let answer = handler(&mut batch);
+        let (committed, changes) = if matches!(answer, Answer::Reply(_)) {
+            let receipt = batch.commit().unwrap();
+            (receipt.committed, receipt.changes.entries.len())
+        } else {
+            batch.discard();
+            (false, 0)
+        };
+        (answer, committed, changes)
+    };
+    let view = || open.design().view().with_counter(counter.clone());
     let (answer, committed, changes) = match find(tool).unwrap().handler {
-        Handler::Writes(handler) => {
-            let mut batch = open
-                .design()
-                .batch(Duration::from_secs(10), WriterFacts::nobody("a test"))
-                .unwrap();
-            batch.set_counter(counter.clone());
-            let answer = handler(&given, &mut batch);
-            let (committed, changes) = if matches!(answer, Answer::Reply(_)) {
-                let receipt = batch.commit().unwrap();
-                (receipt.committed, receipt.changes.entries.len())
-            } else {
-                batch.discard();
-                (false, 0)
-            };
-            (answer, committed, changes)
-        }
-        Handler::Reads(handler) => (
-            handler(&given, &open.design().view().with_counter(counter.clone())),
-            false,
-            0,
-        ),
-        _ => unreachable!("no call here imports, or is a tool of `hub`"),
+        Handler::Writes(handler) => written(&|batch| handler(&given, batch)),
+        Handler::WritesAcross(handler) => written(&|batch| handler(&given, batch, others)),
+        Handler::Reads(handler) => (handler(&given, &view()), false, 0),
+        Handler::ReadsAcross(handler) => (handler(&given, &view(), others), false, 0),
+        Handler::Imports(_) => unreachable!("no call here imports"),
     };
     let answer = match answer {
         Answer::Reply(Reply::Data(map)) => Ok(Value::Object(map)),

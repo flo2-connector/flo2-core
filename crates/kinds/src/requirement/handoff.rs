@@ -1,10 +1,11 @@
 //! Intent handed from one design to another (detailed design 9, section 3; interface 13, section 2): the receiving
 //! design's side, `receive_from_design`, and the sending design's side of a requirement, `send_to_design` with
 //! `moved` or `piece`. The sending design's side of a decision, `derived`, is the decision unit's
-//! ([`crate::decision::send`]); both sides of a send share [`record_where_it_went`].
+//! ([`crate::decision::send`]); both sides of a send share [`record_where_it_went`]. And what was received and what
+//! was sent, read back for `upstream_status` ([`received`], [`sent`]; 2026-12-22).
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-core/src/flowdown.rs` (`SEND_KINDS`, `ReceivedIntent`, `SentIntent`,
-//! `receive_from_design`, `send_to_design`), `crates/reflow2-mcp/src/tools/capture.rs` (the two handlers: the gate
+//! `receive_from_design`, `send_to_design`, `received_intents`, `sent_intents`), `crates/reflow2-mcp/src/tools/capture.rs` (the two handlers: the gate
 //! on a move and the contributor who must exist) and `service.rs` (`SendToDesignReq`, `ReceiveFromDesignReq`,
 //! `SendKindReq`), in reflow2's words and order.
 //!
@@ -15,12 +16,12 @@
 //! `proposed`, so it settles nothing, and runs no near-match check (choice H1): it carries the sender's words.
 //! Every registered rule runs on what is written, as on every write.
 
-use graph::{Batch, Expect, Properties, Reader as _, Record, Value};
+use graph::{Batch, Expect, GraphError, Properties, Reader, Record, Value};
 use schema::names;
 use serde::{Deserialize, Serialize};
 
 use super::LANDING_STATUS;
-use crate::common::design_reference::ensure_reference;
+use crate::common::design_reference::{ensure_reference, reference_records};
 use crate::common::fields::not_found;
 use crate::common::owners_word::{
     Unsigned, approver_must_exist, authored_by, gate, sign_as_approver,
@@ -228,6 +229,48 @@ pub fn receive(
         from_design: args.from_design,
         from_node_id: args.from_node_id,
     })
+}
+
+/// Every requirement another design sent here, in id order, with the status this design's owner has given it
+/// (reflow2's `received_intents`). It reads every requirement: what marks one as received is no indexed property.
+pub fn received<R: Reader + ?Sized>(reader: &R) -> Result<Vec<Received>, GraphError> {
+    let mut out = Vec::new();
+    for record in reader.records_of_type(names::record::REQUIREMENT)? {
+        let record = record?;
+        let get = |key: &str| text(&record.properties, key);
+        let Some(from_design) = get("received_from_design") else {
+            continue;
+        };
+        out.push(Received {
+            name: get("name").unwrap_or_default(),
+            status: get("status").unwrap_or_else(|| LANDING_STATUS.to_string()),
+            kind: get("received_kind").unwrap_or_default(),
+            from_node_id: get("received_from_node").unwrap_or_default(),
+            from_design,
+            requirement_id: record.id,
+        });
+    }
+    out.sort_by(|a, b| a.requirement_id.cmp(&b.requirement_id));
+    Ok(out)
+}
+
+/// Everything this design sent to another, in the order of its references here (reflow2's `sent_intents`).
+pub fn sent<R: Reader + ?Sized>(reader: &R) -> Result<Vec<Sent>, GraphError> {
+    let mut out = Vec::new();
+    for record in reference_records(reader)? {
+        let get = |key: &str| text(&record.properties, key);
+        let Some(kind) = get("sent_kind") else {
+            continue;
+        };
+        out.push(Sent {
+            node_id: get("sent_from_node").unwrap_or_default(),
+            kind,
+            to_design: get("design_graph_id").unwrap_or_default(),
+            to_node_id: get("design_node_id").unwrap_or_default(),
+            reference: record.id,
+        });
+    }
+    Ok(out)
 }
 
 /// The checks every send makes before it reads the record sent (reflow2's handler): a move settles the

@@ -4,39 +4,124 @@
 //! `other_design`, and for `receive_from_design` and `send_to_design` (moved here from the typed links' review on
 //! 2026-12-11).
 //!
-//! Drawn from reflow2 0.105.0 `crates/reflow2-core/src/crosslink.rs` (`ensure_design_reference`, `reference_id`)
-//! and `crates/reflow2-core/src/depends.rs` (`declared_dependencies`).
+//! And every reference a design keeps, read with the links that point at it, for `upstream_status` (2026-12-22).
+//!
+//! Drawn from reflow2 0.105.0 `crates/reflow2-core/src/crosslink.rs` (`ensure_design_reference`, `reference_id`,
+//! `design_references`).
 
-use graph::{Batch, Expect, GraphError, Properties, Reader as _, Value};
+use graph::{Batch, Expect, GraphError, Reader, Record, Value};
 use schema::names;
+use serde::Serialize;
 
 use crate::Refused;
+use crate::common::definitions::REVIEW_RELATIONS;
 use crate::typed_links::DESIGN_NODE_REFERENCE;
 
 fn validation(on: &str, property: &str, message: impl std::fmt::Display) -> Refused {
     Refused::Refusal(format!("Validation error on {on}.{property}: {message}"))
 }
 
-/// The fingerprint of `design` as this design last pinned it, when a dependency on it is declared (reflow2's
-/// `declared_dependencies`, read for the reference's `design_fingerprint_at_link`).
-fn fingerprint(batch: &Batch, design: &str) -> Result<Option<String>, GraphError> {
-    let text = |p: &Properties, k: &str| match p.get(k) {
-        Some(Value::String(s)) => Some(s.clone()),
-        _ => None,
-    };
-    for r in batch.records_by_property(
-        names::record::RESOURCE,
-        "resource_type",
-        &Value::String("design-dependency".into()),
-    )? {
-        let p = r?.properties;
-        if text(&p, "dependency_graph_id").as_deref() == Some(design) {
-            return Ok(text(&p, "design_address_hash")
-                .or_else(|| text(&p, "design_export_hash"))
-                .filter(|h| !h.trim().is_empty()));
+/// A reference to a record in another design, with the links drawn between it and this design's records (reflow2's
+/// `DesignReference`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Reference {
+    /// The reference's own id here, `xref:<design>:<record>`.
+    pub id: String,
+    /// The other design's id.
+    pub design: String,
+    /// The record's id there.
+    pub node_id: String,
+    /// Its type there, when the one who linked it said.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub node_type: Option<String>,
+    /// Its name, as it was linked, or the reference's id.
+    pub name: String,
+    /// The other design's fingerprint, as this design's pin of it stood when the link was made; none when nothing
+    /// here had one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub fingerprint_at_link: Option<String>,
+    pub links: Vec<ReferenceLink>,
+}
+
+/// One link between a record here and a reference (reflow2's `ReferenceLink`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct ReferenceLink {
+    /// The record here.
+    pub node_id: String,
+    pub relation: String,
+    /// `out`: the record here RELATION the one there; `in`: the other way round.
+    pub direction: &'static str,
+}
+
+fn text_of(record: &Record, key: &str) -> Option<String> {
+    record
+        .properties
+        .get(key)
+        .and_then(Value::as_str)
+        .filter(|s| !s.trim().is_empty())
+        .map(str::to_string)
+}
+
+/// The records of every reference this design keeps, in id order, read by the index of `resource_type`.
+pub(crate) fn reference_records<R: Reader + ?Sized>(reader: &R) -> Result<Vec<Record>, GraphError> {
+    let mut out = reader
+        .records_by_property(
+            names::record::RESOURCE,
+            "resource_type",
+            &Value::String(DESIGN_NODE_REFERENCE.into()),
+        )?
+        .collect::<Result<Vec<Record>, GraphError>>()?;
+    out.sort_by(|a, b| a.id.cmp(&b.id));
+    Ok(out)
+}
+
+/// Every reference this design keeps to a record in another, in id order, with its links: the review relations, then
+/// the two a hand-off draws across designs, a piece that decomposes its parent's requirement and a derived
+/// requirement governed by the decision that forced it (reflow2's `design_references`).
+pub fn references<R: Reader + ?Sized>(reader: &R) -> Result<Vec<Reference>, GraphError> {
+    let mut out = Vec::new();
+    for record in reference_records(reader)? {
+        let mut links = Vec::new();
+        for relation in REVIEW_RELATIONS
+            .into_iter()
+            .chain([names::link::DECOMPOSES, names::link::GOVERNED_BY])
+        {
+            for link in reader.links_in(&record.id, Some(relation))? {
+                links.push(ReferenceLink {
+                    node_id: link?.from,
+                    relation: relation.to_string(),
+                    direction: "out",
+                });
+            }
+            for link in reader.links_out(&record.id, Some(relation))? {
+                links.push(ReferenceLink {
+                    node_id: link?.to,
+                    relation: relation.to_string(),
+                    direction: "in",
+                });
+            }
         }
+        out.push(Reference {
+            design: text_of(&record, "design_graph_id").unwrap_or_default(),
+            node_id: text_of(&record, "design_node_id").unwrap_or_default(),
+            node_type: text_of(&record, "design_node_type"),
+            name: text_of(&record, "name").unwrap_or_else(|| record.id.clone()),
+            fingerprint_at_link: text_of(&record, "design_fingerprint_at_link"),
+            id: record.id,
+            links,
+        });
     }
-    Ok(None)
+    Ok(out)
+}
+
+/// The fingerprint of `design` as this design last pinned it, when a dependency on it is declared, for the
+/// reference's `design_fingerprint_at_link`.
+fn fingerprint(batch: &Batch, design: &str) -> Result<Option<String>, GraphError> {
+    Ok(super::pin::pins(batch)?
+        .into_iter()
+        .find(|p| p.graph_id.as_deref() == Some(design))
+        .and_then(|p| p.design_address_hash.or(p.design_export_hash))
+        .filter(|h| !h.trim().is_empty()))
 }
 
 /// The reference this design keeps for `node_id` in `design`, written or refreshed (reflow2's

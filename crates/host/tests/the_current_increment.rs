@@ -627,6 +627,11 @@ fn the_writes(gap: &Value) -> Vec<(&'static str, Value)> {
             json!({"requirement_id": "req:00030", "lineage": "derived"}),
         ),
         (
+            "external_dependency",
+            json!({"id": "dep:the-valve", "name": "The valve's design", "source": "https://designs.example",
+            "version": "v1", "graph_id": "a1b2c3d4e5f60718", "relation": ["part_of"]}),
+        ),
+        (
             "set_requirement_status",
             json!({"requirement_id": "req:00030", "status": "deferred"}),
         ),
@@ -836,7 +841,7 @@ fn the_tools_that_write(program: &Program) -> BTreeSet<String> {
 fn a_design_with_no_open_increment_answers_every_write_byte_for_byte_as_with_the_stage_left_out() {
     let ran = run_the_script(false);
     let writing = the_tools_that_write(&Program::new(callpath::VERSION).unwrap());
-    assert_eq!(writing.len(), 51, "the served tools that write");
+    assert_eq!(writing.len(), 52, "the served tools that write");
     let covered: BTreeSet<String> = ran.with_none_open.iter().map(|t| t.to_string()).collect();
     assert_eq!(
         covered, writing,
@@ -1742,12 +1747,12 @@ fn every_served_tool_that_writes_lists_the_argument_and_what_it_adds_to_the_list
     }
     assert_eq!(
         (writing, reading),
-        (51, 21),
-        "of the 72 tools served, 51 write"
+        (52, 22),
+        "of the 74 tools served, 52 write"
     );
     // The bytes the argument adds to the list a client is sent.
-    assert_eq!(added_to_each, BTreeMap::from([(234, 51)]));
-    assert_eq!(listed.to_string().len() - without.to_string().len(), 11_934);
+    assert_eq!(added_to_each, BTreeMap::from([(234, 52)]));
+    assert_eq!(listed.to_string().len() - without.to_string().len(), 12_168);
 }
 
 // =================================================================================================================

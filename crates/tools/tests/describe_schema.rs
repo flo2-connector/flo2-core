@@ -480,7 +480,7 @@ fn strip_prose(v: &Value) -> Value {
 #[test]
 fn every_tools_brief_form_keeps_every_structural_fact_and_fits_the_budget() {
     let served = tools::served::served();
-    assert_eq!(served.len(), 72);
+    assert_eq!(served.len(), 74);
     let mut failures = Vec::new();
     for tool in served {
         let name = tool.entry.name.as_str();
@@ -572,10 +572,10 @@ fn describe_schema_refuses_a_tool_mixed_with_the_vocabulary_full_alone_and_a_too
         e.starts_with("no tool named `no_such_tool` is served"),
         "{e}"
     );
-    // A tool flo2-core keeps but does not serve yet is not described either.
-    let e = describe(json!({"tool": "external_dependency"})).expect_err("refused");
+    // A tool of reflow2's that flo2-core does not keep is not described either.
+    let e = describe(json!({"tool": "reconcile_dependencies"})).expect_err("refused");
     assert!(
-        e.starts_with("no tool named `external_dependency` is served"),
+        e.starts_with("no tool named `reconcile_dependencies` is served"),
         "{e}"
     );
 }
