@@ -75,7 +75,7 @@ pub struct Stamp {
     /// The file format's version: the reflow2 version whose file this is, which reflow2 compares with its own when
     /// it reads one. flo2-core writes reflow2 0.105.0's file, so it writes 0.105.0 here.
     pub reflow2_version: String,
-    /// The schema version.
+    /// The schema version. Written and read, and compared with nothing (interface 11, section 4, rule 10).
     pub schema_version: u32,
     /// The program and version that wrote the file, when it says. flo2-core always says; reflow2 0.105.0 does not,
     /// and reads a file that does (tested 2026-12-06). Outside the content hash, as the whole stamp is.

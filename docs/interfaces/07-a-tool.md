@@ -315,7 +315,7 @@ for `host` to open a design with.
 | One call on one open design, stage by stage | `callpath::Program::run_call` |
 | What one call did, counted as it ran, for the checks of section 9 | `callpath::Trace`, `callpath::Program::prepare_traced`, `callpath::Program::run_traced` |
 | A refusal made before the handler ran, and what a refusal of an unknown tool says to do next ([interface 10](10-the-tools-as-a-client-sees-them.md), section 3) | `callpath::reply::refused_before_running`, `callpath::reply::where_to_look` |
-| `tools`' own, handed on for `host`: an open design put together with its rules and consumers, and the key spaces a store is opened with | `callpath::OpenDesign`, `callpath::put_together`, `callpath::key_spaces` |
+| `tools`' own, handed on for `host`: an open design put together with its rules and consumers, the key spaces a store is opened with, and whether a design is under a schema version the program knows, asked before its store is opened for writing | `callpath::OpenDesign`, `callpath::put_together`, `callpath::key_spaces`, `callpath::look_first` |
 
 ### The names of `tools`
 
@@ -331,7 +331,7 @@ each find it by the tool's name. Each name has one path.
 | The default size a reply is held to, for a check that holds a reply to it | `tools::answer::budget::DEFAULT_REPLY_BUDGET_CHARS` |
 | The check of a call's arguments against the tool's declared ones, every place they do not fit, and the refusal that names them (stage 2 of section 4) | `tools::arguments::check`, `tools::arguments::Violation`, `tools::arguments::Problem`, `tools::arguments::refusal`, `tools::arguments::Transport` |
 | A tool's entry as reflow2 0.105.0 served it, and in a hub's form with `member` (since build 6, step 6), whether it reads or writes, the captured entries, flo2-core's edits to their words ([interface 10](10-the-tools-as-a-client-sees-them.md), section 4), and the arguments flo2-core adds, to one tool and to every tool that writes, with the sentence that marks one (interface 10, section 11) | `tools::list::Entry`, `tools::list::Entry::access`, `tools::list::Entry::as_served`, `tools::list::Entry::as_served_on_a_hub`, `tools::list::Access`, `tools::list::captured`, `tools::list::captured_entry`, `tools::list::EDITS`, `tools::list::ADDED`, `tools::list::ADDED_MARK`, `tools::list::ADDED_ON_EVERY_WRITE` |
-| An open design put together with its rules and consumers, the key spaces its store is opened with, and taking it apart to close (section 3; `callpath` hands the first three on to `host`) | `tools::assemble::Assembled`, `tools::assemble::put_together`, `tools::assemble::key_spaces`, `tools::assemble::Assembled::design`, `tools::assemble::Assembled::views`, `tools::assemble::Assembled::search`, `tools::assemble::Assembled::id`, `tools::assemble::Assembled::name`, `tools::assemble::Assembled::take_apart` |
+| An open design put together with its rules and consumers, the key spaces its store is opened with, whether it is under a schema version the program knows, and taking it apart to close (section 3; `callpath` hands the first four on to `host`) | `tools::assemble::Assembled`, `tools::assemble::put_together`, `tools::assemble::key_spaces`, `tools::assemble::look_first`, `tools::assemble::Assembled::design`, `tools::assemble::Assembled::views`, `tools::assemble::Assembled::search`, `tools::assemble::Assembled::id`, `tools::assemble::Assembled::name`, `tools::assemble::Assembled::take_apart` |
 | For the checks of [interface 10](10-the-tools-as-a-client-sees-them.md): a record's links as `get_node` lists them, read without a call | `tools::links::node_edges`, `tools::links::NodeEdges`, `tools::links::EdgeQuery`, `tools::links::EdgeDirection`, `tools::links::EdgeSide`, `tools::links::EdgeRow`, `tools::links::OtherEnd`, `tools::links::DirectionCounts`, `tools::links::AppliedFilter`, `tools::links::DominantType`, `tools::links::EdgesError`, `tools::links::DEFAULT_EDGE_LIMIT`, `tools::links::EDGE_ORDER` |
 | For the same checks: the typed link tools `draw_edges` runs, with flo2-core's edits to their words; whether a text names a tool; and what does accept a pair of types, as a link's refusal ends | `tools::link_tools::link_tools`, `tools::link_tools::LinkTool`, `tools::link_tools::EDITS`, `tools::writers::names`, `tools::on_links::invalid_pair_detail` |
 | For the comparisons with reflow2: what the gap checks find and the names they can raise, read without a call | `tools::on_checks::findings`, `tools::on_checks::Findings`, `tools::on_checks::names_raised` |
@@ -368,6 +368,7 @@ callpath::listing::Listing::new<'a>(entries: impl IntoIterator<Item = &'a Entry>
 callpath::listing::Listing::result(&self) -> ListToolsResult
 callpath::listing::Listing::result_on_a_hub(&self) -> ListToolsResult
 callpath::listing::Listing::tools(&self) -> &[Tool]
+callpath::look_first(place: &store::Place) -> Result<(), String>
 callpath::put_together(place: &store::Place, store: store::Store, new: Option<(String, String)>) -> Result<Assembled, String>
 callpath::reply::refused_before_running(words: String) -> CallToolResult
 callpath::reply::where_to_look() -> String
@@ -383,6 +384,7 @@ tools::assemble::Assembled::search(&self) -> &search::Search
 tools::assemble::Assembled::take_apart(self) -> Result<store::Store, String>
 tools::assemble::Assembled::views(&self) -> &views::Views
 tools::assemble::key_spaces() -> Vec<store::KeySpace>
+tools::assemble::look_first(place: &store::Place) -> Result<(), String>
 tools::assemble::put_together(place: &store::Place, store: store::Store, new: Option<(String, String)>) -> Result<Assembled, String>
 tools::hints::Memory::held_back(&self, now: Instant) -> HeldBack
 tools::hints::Memory::pass(&mut self, calls: u64)

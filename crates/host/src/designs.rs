@@ -761,6 +761,9 @@ fn open_at(id: &str, store: &Path, read_only: bool) -> Result<Opened, Refusal> {
         OpenMode::OpenExisting
     };
     let place = Place::Folder(store.to_path_buf());
+    if mode == OpenMode::OpenExisting {
+        callpath::look_first(&place).map_err(Refusal::CouldNotOpen)?;
+    }
     let opened = match Store::open(&place, &callpath::key_spaces(), mode) {
         Ok(opened) => opened,
         Err(StoreError::PlaceMismatch {
@@ -1061,6 +1064,86 @@ pub(crate) mod tests {
 
     fn stopping_refusal() -> Refusal {
         Refusal::Busy(STOPPING.to_string())
+    }
+
+    /// The design in the store at `folder` made to say it is written under schema version `to`, where it said `from`:
+    /// the one number changed in the design's own record, as a program with that version would have written it.
+    fn written_under(folder: &Path, from: u8, to: u8) {
+        let store = Store::open(
+            &Place::Folder(folder.to_path_buf()),
+            &callpath::key_spaces(),
+            OpenMode::OpenExisting,
+        )
+        .unwrap();
+        let (space, key, name) = ("meta", b"design", b"schema_version");
+        let mut record = store.view().unwrap().get(space, key).unwrap().unwrap();
+        let at = record.windows(name.len()).position(|w| w == name).unwrap() + name.len();
+        assert_eq!(
+            record[at], from,
+            "the version, a small number, follows its name"
+        );
+        record[at] = to;
+        let mut change = store::Batch::new();
+        change.put(space, key, record);
+        store.commit(change).unwrap();
+        store.close().unwrap();
+    }
+
+    /// Every file below `folder`, with its bytes.
+    fn files_below(folder: &Path) -> std::collections::BTreeMap<PathBuf, Vec<u8>> {
+        let mut found = std::collections::BTreeMap::new();
+        let mut folders = vec![folder.to_path_buf()];
+        while let Some(next) = folders.pop() {
+            for entry in std::fs::read_dir(next).unwrap() {
+                let path = entry.unwrap().path();
+                if path.is_dir() {
+                    folders.push(path);
+                } else {
+                    let bytes = std::fs::read(&path).unwrap();
+                    found.insert(path, bytes);
+                }
+            }
+        }
+        found
+    }
+
+    /// The owner's decision of 2026-12-17: a design written under a schema version this program does not know is not
+    /// opened, hosted, on a person's own machine or for reading only, and not one of its files is changed. Opening a
+    /// store for writing changes its files, so the version is looked at before that.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_design_written_under_a_version_not_known_is_refused_with_every_file_as_it_was() {
+        let root = scratch("version");
+        let a = made(&root, "a");
+        let store = store_under(&root.join("a"));
+        written_under(&store, 1, 2);
+        let before = files_below(&root);
+        let words = "this design is written under schema version 2, and this program knows schema version 1. Read \
+                     under a version it was not written under, it could show less than is there, so it was not \
+                     opened, and nothing in it was changed. Open it with a newer flo2-core, one that knows schema \
+                     version 2.";
+        let refused = designs(&root, 8, None).hold(&a).await.unwrap_err();
+        assert_eq!(refused.status(), 503);
+        assert!(refused.text(&a).contains(words), "{}", refused.text(&a));
+        for read_only in [false, true] {
+            let own = OwnDesign::waiting(store.clone(), Making::Never, read_only);
+            assert_eq!(own.open_now(false).unwrap_err().words(), words);
+        }
+        let changed: Vec<_> = {
+            let after = files_below(&root);
+            let same = |path: &PathBuf| before.get(path) == after.get(path);
+            before
+                .keys()
+                .chain(after.keys())
+                .filter(|path| !same(path))
+                .cloned()
+                .collect()
+        };
+        assert!(changed.is_empty(), "changed by a refused open: {changed:?}");
+        // Put back to the version it was written under, it is the design it was.
+        written_under(&store, 2, 1);
+        let d = designs(&root, 8, None);
+        assert_eq!(d.hold(&a).await.unwrap().id(), a);
+        closed_and_removed(&d, &root).await;
     }
 
     #[tokio::test(flavor = "multi_thread")]

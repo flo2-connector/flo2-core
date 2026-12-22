@@ -148,6 +148,13 @@ also count as the file holding more, so `accept_divergence` is asked for a littl
    reads as a time flo2-core writes, and the design's newest such time is raised to it, so the next time written
    here is later than any the file brought (interface 3, rule 9, which also says what a file that brings neither
    leaves a record with). Neither is stored as a property. The report counts nothing for them.
+10. **The schema version in a file's stamp is compared with nothing**, as in reflow2 0.105.0, whose import of one file
+    compares the format's version (`reflow2_version`) alone (read from its source, 2026-12-22). A file stamped with
+    another schema version is imported as any other: what it holds is checked against the schema here, a type not
+    known is a fault, and a property not declared is kept. The design it goes into stays under the version it is
+    written under ([detailed design 2](../detailed-design/02-schema.md), section 3), an empty design that takes the
+    file's id included. Held since 2026-12-22 by `crates/exchange/tests/restated_from_reflow2.rs`,
+    `a_file_stamped_with_another_schema_version_imports_as_any_other`.
 
 ## 5. Failures
 

@@ -100,7 +100,7 @@ for the whole program until 2026-12-15.
 
 | Key space | Key | Value | Read |
 |---|---|---|---|
-| `meta` | a fixed name | the design's id and name; the schema version that last wrote it; each follow-behind consumer's confirmed commit number; the newest words or answer time any record was given (since 2026-12-17; absent in a design stored before, and read as none); how many records of each type the commits made, and the last run of each name marked (since 2026-12-18, interface 3, rule 14; absent in a design stored before, and read as none) | by whole key |
+| `meta` | a fixed name | the design's id and name; the schema version it is written under (choice G4); each follow-behind consumer's confirmed commit number; the newest words or answer time any record was given (since 2026-12-17; absent in a design stored before, and read as none); how many records of each type the commits made, and the last run of each name marked (since 2026-12-18, interface 3, rule 14; absent in a design stored before, and read as none) | by whole key |
 | `records` | type code, id | the record's stamps and its properties (choice G2) | by fixed-length prefix (one type), and by whole key |
 | `id_types` | id hash, id, type code | nothing | by fixed-length prefix |
 | `links` | link type code, from id, a zero byte, to id | the link's properties | by fixed-length prefix (one link type), and by whole key |
@@ -130,13 +130,35 @@ when one does (`crates/host/tests/graph_is_handed_its_schema.rs`).
 2. Read `meta` by one key. A new store has its identity written in a first commit of its own, so it answers
    "the design's identity" from the start. (Added on 2026-12-05, with [detailed design 13](13-host.md), choice
    R2: the id and the name are the ones `host` hands with "put a design together" for a store it has just made.)
-   A store whose schema version is newer than this program's is refused
-   (choice G4).
+   A store written under a schema version this program does not know is refused (choice G4).
 3. Take a view of the last commit. It is the current view, with no consumer state attached yet.
 
-Two keys read in all, with `store`'s own two. Nothing is scanned (interface 3, rule 10). A design is not usable
-until `kinds` has registered its rules and `views` and `search` have registered as consumers; `tools` does both,
-then seals the rule set (interface 4, rule 1).
+**A design's schema version** (the owner's decision of 2026-12-17; built on 2026-12-22, build 8, step 6). `meta` holds
+the version the design is written under: the program's newest when the design was made, and that one from then on. A
+commit leaves it; until 2026-12-22 the next commit raised it to the program's. The versions a program knows are listed
+in `schema` ([detailed design 2](02-schema.md), section 3, "The versions of the schema", which also says what the
+first new version has to decide, the way an owner moves a design among it). A design under any other, newer or not, is
+refused at opening:
+
+> this design is written under schema version 2, and this program knows schema version 1. Read under a version it was
+> not written under, it could show less than is there, so it was not opened, and nothing in it was changed. Open it
+> with a newer flo2-core, one that knows schema version 2.
+
+For a version that is not newer than every one the program knows, the last sentence is "Open it with the program that
+wrote it, or with a flo2-core that knows schema version 0."
+
+**A refused design is left as it was, every file of it.** RocksDB changes a store's files when it opens it for
+writing (a new log, manifest and options file), before the first key can be read. So `host`, before it opens a store
+for writing, asks through `callpath` and `tools` whether the design there is under a version the program knows
+(`Design::look_first`): the store is opened for reading only, with `meta` alone, and one key read. Only a version not
+known is refused there. A place with no store, a store another process holds and one that does not read are left to the
+open itself, which answers them in its own words, and `Design::from_store` checks the version again. The look took 7 ms
+beside 37 ms for the open (the medians of 30 of each on a new design, on the test machine while it was busy, on
+2026-12-22).
+
+Two keys read in all, with `store`'s own two, and the look's one. Nothing is scanned (interface 3, rule 10). A
+design is not usable until `kinds` has registered its rules and `views` and `search` have registered as consumers;
+`tools` does both, then seals the rule set (interface 4, rule 1).
 
 **How the store is held (added 2026-12-16).** An open design holds its store as `Arc<dyn store::OpenStore>`, and a
 view holds its store view as `Arc<dyn store::StoreView>`: the two traits `store` writes (detailed design 1,
@@ -409,7 +431,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | G2 | Where a record's stamps are kept | as properties under reserved names inside the map (reflow2); a key space of their own; at the front of the record's value | **At the front of the record's value** | Every full read of a record reads its stamps, so one get serves both. The property map then holds exactly what the caller wrote, so the content hash and "did anything change" compare the map alone, with nothing to strip out first |
 | G3 | Which records the writer is credited with | those in the list of changes; every record a write named, changed or not (reflow2) | **Every record a write named, as reflow2 does** | reflow2 credits every record its write path passes, changed or not (the list it keeps in `graph.rs` as each
 record is written). A list of changes leaves out a write that changed nothing (decided 2026-12-02), so the credit needs its own list |
-| G4 | A design written by a newer schema | open it anyway; refuse it, as reflow2 does | **Refuse it, as reflow2 does; open one written by an older schema** | reflow2's schema grows by adding. A design written by a newer one may hold types this program cannot name, and reading it would quietly show less than is there. An older one is fully readable |
+| G4 | A design written under another version of the schema | open it anyway; refuse a newer one, as reflow2 does, open an older one and raise it to the program's at its next commit; refuse every version the program does not know, and change a design's version only on its owner's word | **Refuse every version not known, and change none** (the owner's decision of 2026-12-17; the second way from 2026-12-05 until it was built on 2026-12-22) | A design written under a newer version may hold types this program cannot name, and reading it would quietly show less than is there. An older version the program knows is held as data and stays readable, so no design has to be moved, and a program updated is no reason to change what a design says of itself |
 | G5 | How the current view is swapped | a lock held only long enough to copy a pointer; the `arc-swap` crate | **A standard-library lock held only to copy a pointer** | A reader holds it for nanoseconds and never during a read, so no reader waits on a writer's work (interface 3, rule 4). It needs no new crate; `arc-swap` is the change if a measurement ever shows the lock |
 | G6 | How a follow-behind consumer is told | `graph` runs a thread that hands each list over; `graph` rings a bell and the consumer takes the list in on its own time | **`graph` rings a bell and starts no thread of its own** | `search` already has to catch up before it answers (interface 5, rule 5), so it can take the lists in from that path or from its own thread. `graph` then has no thread to start, stop or wait for when a design closes |
 | G7 | The limits on lists of changes | — | **A list over 10,000 entries is kept as "everything may have changed"; at most 1,000 unconfirmed lists are kept, after which the oldest is dropped and its consumer is told "everything may have changed"**; both set again from the run | A normal call writes tens of entries; only an import is large, and an import's consumers are better rebuilt from a view. The cap keeps a consumer that has stopped from growing the store without bound. Interface 5 left both numbers open |
@@ -430,7 +452,7 @@ Interface 3's failures, with where each comes from:
 | A paired link written directly | putting a link that disagrees with its property, or deleting one it still names |
 | Busy | asking for a batch |
 | Stopped | a pull on a stream after the stop signal |
-| Written by a newer schema | opening (choice G4) |
+| Written under a schema version not known | opening (choice G4) |
 | A stamp named as a property | a write naming a reserved stamp name as a property (interface 3, rule 9) |
 | An id that cannot be a key | a write whose id holds a zero byte (interface 3, rule 12; choice G1's key layout) |
 | Not indexed | records by a property that is not indexed, or by a value of a kind the index does not hold |
@@ -473,7 +495,7 @@ undone back to a mark taken at the start of that write.
 | `foundation/store/keys.rs` | not kept: the layout is section 3's (G1) |
 | `twins.rs` | keeping a paired link in step on every ordinary write, and refusing a direct write that would put the copy out of step, kept. The repair at open is not carried; the one-time repair of old data goes to `exchange` |
 | `identity.rs` | the design's id and name kept, in `meta` instead of a file beside the store (interface 3, section 6). Finding a store on disk goes to `host`; whether a seat is live goes to `kinds` |
-| `provenance.rs` | its rule kept: a design written by a newer schema is refused (G4). The version is kept in `meta`, not in a file beside the store |
+| `provenance.rs` | its rule kept and widened: a design written under a schema version not known, newer or not, is refused (G4). The version is kept in `meta`, not in a file beside the store |
 | `sanitize.rs` | kept unchanged, offered beside the batch |
 | `bulk.rs` | kept in meaning: `create_nodes` and `create_edges` put each item through one batch, name every failure, and go back to a mark taken before the first item if any failed |
 | `node_content_hash` | kept unchanged (G8) |
@@ -507,7 +529,10 @@ store, and the ones that count reads at the store run against RocksDB as well. I
   spaces hold nothing (the cause of the import found slower than reflow2's on 2026-12-06);
 - the content hash equals reflow2 0.105.0's for every record of a sample design (G8);
 - a view held across a commit that deletes a range of `changes` still reads them (with `store`'s C4 check);
-- opening a design written by a newer schema version is refused, and by an older one is not (G4);
+- opening a design written under a schema version not known is refused, newer or not, in the words of section 3, and a
+  commit leaves the version as it was (G4; the tests of `open.rs`). Hosted, on a person's own machine and for reading
+  only, the refusal leaves every file as it was
+  (`crates/host/src/designs.rs`, `a_design_written_under_a_version_not_known_is_refused_with_every_file_as_it_was`);
 - on `store`'s stand-in, a store that fails (added 2026-12-16; no real store fails when a test wants it to): a
   read that fails is "storage failed" in the store's words; a commit that fails leaves the design as it was and
   the writer free; a scan that fails part-way ends the stream with the failure; a read that fails while a batch is
@@ -569,7 +594,8 @@ Nothing. The owner ruled on 2026-12-05 and took each recommendation:
 1. **G1:** a link's properties written once, and keys looked up by an id beginning with an 8-byte hash of it.
 2. **G2:** a record's stamps at the front of its value, outside the property map.
 3. **G3:** the writer credited with every record a write named, changed or not, as reflow2 does.
-4. **G4:** a design written by a newer schema refused at open, as reflow2 does.
+4. **G4:** a design written by a newer schema refused at open, as reflow2 does. Ruled again on 2026-12-17: every
+   version not known refused, and a design's version changed only on its owner's word.
 5. **G5:** the current view swapped under a standard-library lock held only to copy a pointer.
 6. **G6:** `graph` starts no thread; a follow-behind consumer is told and takes the list in on its own time.
 7. **G7:** 10,000 entries and 1,000 unconfirmed lists as the starting limits.
