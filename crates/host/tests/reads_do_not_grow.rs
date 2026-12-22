@@ -1023,6 +1023,25 @@ fn measure(size: usize) -> Measured {
         ),
     );
 
+    // The pins (build 8, step 2). A declaration reads the pins there are and the project; the pass over them reads
+    // every requirement, for the ones another design sent here.
+    held.insert(
+        "external_dependency",
+        call(
+            &program,
+            &design,
+            "external_dependency",
+            json!({"id": "dep:valve", "name": "valve", "source": "https://designs.example", "version": "v1",
+                   "graph_id": "bbbbbbbbbbbbbbbb", "design_address": "https://designs.example/b",
+                   "relation": ["part_of"]}),
+            &the_tester(),
+        ),
+    );
+    whole_type.insert(
+        "upstream_status",
+        call(&program, &design, "upstream_status", json!({}), &nobody),
+    );
+
     // The eighth step of the increment "increments have teeth": a function built with no requirement is named. An
     // increment is open here (`epoch:steps`), so stage 12 reads each function these writes changed something of.
     // Four writes: a function marked built with a requirement behind it, which is read no further than its one

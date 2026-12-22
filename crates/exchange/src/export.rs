@@ -35,6 +35,27 @@ pub fn export_with_words_and_answers(
     export_carrying(view, graph_id, true, true)
 }
 
+/// What a design's content comes to: its fingerprint, and how many records it is of.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Fingerprint {
+    /// The content hash of the design's export without its records' times (interface 11, rule 3).
+    pub content_hash: String,
+    /// How many records the design holds.
+    pub records: usize,
+}
+
+/// The content fingerprint of the design `view` reads, whose id is `graph_id`: worked out from its content as it
+/// stands, as an export of it would be, and never a hash that was written down. `hub` asks it to say whether a
+/// pinned design has moved (interface 8, section 8; detailed design 9, choice H4). It goes through the one function
+/// that makes an export, so the two cannot come to differ, and holds that export while it is worked out.
+pub fn fingerprint(view: &impl Reader, graph_id: &str) -> Result<Fingerprint, ExchangeError> {
+    let doc = export(view, graph_id, false)?;
+    Ok(Fingerprint {
+        content_hash: doc.effective_content_hash(),
+        records: doc.nodes.len(),
+    })
+}
+
 /// The export, with a record's created and changed times when `stamps`, and its words and answer times too when
 /// `words_and_answers`, which is read only with `stamps`.
 fn export_carrying(

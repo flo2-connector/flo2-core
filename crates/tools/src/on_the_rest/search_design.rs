@@ -8,16 +8,18 @@
 //! reflow2's hit carries, with `kinds` where a field is a kind's rule: a claim's age and what overturned it, the
 //! record a failed route was a route to, and the design a reference stands for (detailed design 5, choice T6).
 //!
-//! What a single design's search answers in place of reflow2's search across pinned designs: this design only.
-//! reflow2 searched a local design's pins from their export files (`service/tracked.rs`); that is not carried
-//! (decided 2026-12-02; interface 8, section 8; detailed design 12, section 7), and searching a hub's members is
-//! `callpath`'s and `hub`'s (interface 15, rule 7), with build 7 of 8.
+//! What a single design's search answers in place of reflow2's search across pinned designs: this design only, and
+//! the pinned designs it did not look in named beside the answer, on every search, as reflow2 names them
+//! (`not_searched`, from `hub`; interface 8, rule 9; build 8, step 2). reflow2 searched a local design's pins from
+//! their export files (`service/tracked.rs`); that is not carried (decided 2026-12-02; interface 8, section 8;
+//! detailed design 12, section 7), and searching a hub's members is `callpath`'s and `hub`'s (interface 15, rule 7),
+//! with a later step of build 8 of 8.
 
 use serde_json::{Map, Value, json};
 
 use crate::answer::Answer;
 use crate::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, bound_reply_rows_first};
-use crate::served::Given;
+use crate::served::{Files, Given};
 
 /// How long an excerpt may be, in characters, its mark of a cut included (reflow2's `EXCERPT_CHARS`).
 pub(crate) const EXCERPT_CHARS: usize = 160;
@@ -32,16 +34,21 @@ const DEFAULT_LIMIT: usize = 10;
 /// What a held search reply says to do instead (reflow2's `held_search`).
 const HELD: &str = "raise `budget_chars`, lower `limit`, or narrow the query or `node_type`";
 
-/// The note when `tracked_designs` is asked: no way of running here reads an export file a pin names (interface 8,
-/// section 8; detailed design 12, section 7), so a search covers this design only.
+/// The note when `tracked_designs` is asked of a design that pins others: no way of running here reads an export
+/// file a pin names (interface 8, section 8; detailed design 12, section 7), so a search covers this design only.
 ///
 /// Reworded on the owner's word of 2026-12-07 from reflow2 0.105.0's `TRACKED_ON_A_REGISTRY`, which said "this
-/// server holds many designs" (false on a person's own machine, where reflow2 read the pins' exports instead) and
-/// "`not_searched` names its pinned designs" (no reply carries `not_searched` until the pins are read, by `hub` in
-/// build 8 of 8). When build 8 adds it, that sentence comes back (detailed design 11, section 7).
+/// server holds many designs" (false on a person's own machine, where reflow2 read the pins' exports instead). Its
+/// sentence about `not_searched` was left out until a reply carried that list, and is back since build 8, step 2
+/// (detailed design 11, section 7).
 pub(crate) const TRACKED_NOT_SERVED: &str = "`tracked_designs` was not served: this server does not read the export \
-     file a pin names. This search covered this design only. Search the pinned designs through a hub's address, \
-     which searches every member of its view.";
+     file a pin names. This search covered this design only; `not_searched` names its pinned designs. Search them \
+     through a hub's address, which searches every member of its view.";
+
+/// The note when `tracked_designs` is asked of a design that pins none, in the words reflow2 uses on a person's own
+/// machine: where it serves many designs it gives the note above, which names a list the reply does not hold.
+pub(crate) const NOTHING_PINNED: &str = "This design pins no other design (no external_dependency here names a \
+     graph_id), so `tracked_designs` had nothing to add: the search covered this design alone.";
 
 fn to_usize(n: u64) -> usize {
     usize::try_from(n).unwrap_or(usize::MAX)
@@ -83,8 +90,29 @@ pub(crate) fn search_design(given: &Given<'_>, view: &graph::View) -> Answer {
     reply.insert("stale".into(), json!(found.stale));
     reply.insert("limit".into(), json!(found.limit));
     reply.insert("searched".into(), json!(found.searched));
+    // Whether a pin's export file is there is looked at only where a tool may open a file: hosted, a path names a file
+    // on the server's own machine. The file is not opened on either.
+    let is_there = |path: &str| {
+        (given.files != Files::NotServed).then(|| crate::on_exchange::on_disk(given, path).exists())
+    };
+    let pinned = match hub::pins::not_searched(view, is_there) {
+        Ok(pinned) => pinned,
+        Err(e) => return Answer::Failure(e.to_string()),
+    };
     if tracked {
-        reply.insert("tracked_note".into(), json!(TRACKED_NOT_SERVED));
+        let note = if pinned.is_empty() {
+            NOTHING_PINNED
+        } else {
+            TRACKED_NOT_SERVED
+        };
+        reply.insert("tracked_note".into(), json!(note));
+    }
+    if !pinned.is_empty() {
+        reply.insert(
+            "not_searched_note".into(),
+            json!(hub::pins::not_searched_note(pinned.len())),
+        );
+        reply.insert("not_searched".into(), json!(pinned));
     }
     report_rebuilt(&mut reply, &found.rebuilt);
     Answer::data(bound_reply_rows_first(

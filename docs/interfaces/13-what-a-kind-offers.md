@@ -123,6 +123,8 @@ public for the handler. The two of the verification unit are built too (step 13,
 |---|---|---|
 | Record a received requirement | a write batch; the requirement's id, name and words; the design and record it came from; the kind of hand-off; the sender, if named | done: what reflow2 writes for `receive_from_design`, by the requirement unit: the reference record, the proposed requirement with where it came from, its link for a piece or a derived requirement, the sender's author link (decided 2026-12-05, [detailed design 9](../detailed-design/09-hub.md), choice H1) |
 | Record where a requirement or decision went | a write batch; the record; the design and record it went to; the kind of hand-off; the approver, if named | done: what reflow2 writes for `send_to_design`, by the requirement and decision units; a requirement moved out needs the owner's signature and is refused while still satisfied here (the same) |
+| Write a pin (added 2026-12-22, build 8, step 2) | a write batch; the pin: the dependency's name, source, version and parts, the design it names, how it stands to this one, and where it is watched, with the fingerprint `hub` took | what reflow2 writes for `external_dependency`: the pin, revised when it is here, with its watch and its relation written whole, and a link to it from the project; the record, and what a revise moved. Or a refusal in reflow2's words, which `hub` also asks for before it looks for another design |
+| The pins, the references and what was handed over (the same) | a read view | every pin of another design, which `checks` reads for its walk too; of the interfaces a pin names, the ones not here; every reference to a record in another design, with its links; every requirement received, and everything sent |
 
 ## 3. Rules that hold
 
@@ -279,7 +281,9 @@ links drawn, and the one among the typed links holds what `draw_edges` answers.
 |---|---|
 | Registering every unit's rules once, while a design is put together ([interface 4](04-a-kinds-rules.md), rule 6), and a unit's refusal (section 4) | `kinds::Refused`, `kinds::register_rules` |
 | The unit of a Requirement: `add_requirement`, `set_requirement_status`, `set_requirement_lineage`, and where a failed check routes | `kinds::requirement::AddRequirement`, `kinds::requirement::Added`, `kinds::requirement::LOOP_HINT`, `kinds::requirement::SetRequirementLineage`, `kinds::requirement::SetRequirementStatus`, `kinds::requirement::StatusMoved`, `kinds::requirement::add`, `kinds::requirement::route_to`, `kinds::requirement::set_lineage`, `kinds::requirement::set_status` |
-| A Requirement handed to another design and received from one (`send_to_design`, `receive_from_design`) | `kinds::requirement::handoff::Handoff`, `kinds::requirement::handoff::Handoff::as_str`, `kinds::requirement::handoff::ReceiveFromDesign`, `kinds::requirement::handoff::Received`, `kinds::requirement::handoff::SendToDesign`, `kinds::requirement::handoff::Sent`, `kinds::requirement::handoff::receive`, `kinds::requirement::handoff::send` |
+| A Requirement handed to another design and received from one (`send_to_design`, `receive_from_design`) | `kinds::requirement::handoff::Handoff`, `kinds::requirement::handoff::Handoff::as_str`, `kinds::requirement::handoff::ReceiveFromDesign`, `kinds::requirement::handoff::Received`, `kinds::requirement::handoff::SendToDesign`, `kinds::requirement::handoff::Sent`, `kinds::requirement::handoff::receive`, `kinds::requirement::handoff::received`, `kinds::requirement::handoff::send`, `kinds::requirement::handoff::sent` |
+| The pin of another design: its shape, its watch, reading the pins and writing one (section 2, "Asked by `hub`"; added 2026-12-22) | `kinds::common::pin::DESIGN_DEPENDENCY`, `kinds::common::pin::Declared`, `kinds::common::pin::MEMBER_RELATIONS`, `kinds::common::pin::Pin`, `kinds::common::pin::Pin::is`, `kinds::common::pin::Pin::watch`, `kinds::common::pin::Watch`, `kinds::common::pin::WatchedAt`, `kinds::common::pin::WatchedAt::place`, `kinds::common::pin::declare`, `kinds::common::pin::interfaces_not_here`, `kinds::common::pin::may_declare`, `kinds::common::pin::pins`, `kinds::common::pin::stated` |
+| The references a design keeps to records in other designs, with their links (the same) | `kinds::common::design_reference::Reference`, `kinds::common::design_reference::ReferenceLink`, `kinds::common::design_reference::references` |
 | The unit of a Capability: `add_capability`, `set_capability_status`, and the hints its replies end with | `kinds::capability::AddCapability`, `kinds::capability::Added`, `kinds::capability::SetCapabilityStatus`, `kinds::capability::StatusMoved`, `kinds::capability::THREAD_DRAWN_HINT`, `kinds::capability::WIRE_SATISFIES_HINT`, `kinds::capability::add`, `kinds::capability::set_status` |
 | The unit of a Component: `add_component` | `kinds::component::AddComponent`, `kinds::component::Added`, `kinds::component::add` |
 | The unit of an Interface: `add_interface`, `set_interface_spec` | `kinds::interface::AddInterface`, `kinds::interface::Added`, `kinds::interface::SetInterfaceSpec`, `kinds::interface::add`, `kinds::interface::set_spec` |
@@ -372,6 +376,7 @@ kinds::common::definitions::part_network_definition() -> NetworkDefinition
 kinds::common::definitions::search_definitions() -> search::Definitions
 kinds::common::definitions::settle_definitions() -> &'static [Settling]
 kinds::common::definitions::view_definitions() -> views::Definitions
+kinds::common::design_reference::references<R: Reader + ?Sized>(reader: &R) -> Result<Vec<Reference>, GraphError>
 kinds::common::drawn::Drawn::classify<R: Reader + ?Sized>(&mut self, reader: &R, from: &str, link_type: &str, to: &str) -> Result<bool, GraphError>
 kinds::common::drawn::Drawn::drew(&mut self, from: &str, link_type: &str, to: &str)
 kinds::common::drawn::Drawn::extend(&mut self, other: Drawn)
@@ -401,6 +406,14 @@ kinds::common::owners_word::role_via(props: &Properties, role: &str) -> Vec<Stri
 kinds::common::owners_word::settles_intent(record_type: &str, properties: &Properties) -> bool
 kinds::common::owners_word::settling_property(record_type: &str) -> Option<&'static Settling>
 kinds::common::owners_word::sign_as_approver(batch: &mut Batch, record_type: &str, id: &str, approver: Option<&str>, acted_at: Option<&str>) -> Result<Result<(), String>, GraphError>
+kinds::common::pin::Pin::is(&self, relation: &str) -> bool
+kinds::common::pin::Pin::watch(&self) -> Option<Watch<'_>>
+kinds::common::pin::WatchedAt::place(&self) -> &'a str
+kinds::common::pin::declare(batch: &mut Batch, pin: &Pin) -> Result<Declared, Refused>
+kinds::common::pin::interfaces_not_here<R: Reader + ?Sized>(reader: &R, pin: &Pin) -> Result<Vec<String>, GraphError>
+kinds::common::pin::may_declare(pin: &Pin) -> Result<(), Refused>
+kinds::common::pin::pins<R: Reader + ?Sized>(reader: &R) -> Result<Vec<Pin>, GraphError>
+kinds::common::pin::stated(text: &Option<String>) -> Option<&str>
 kinds::common::prose::absorbed_markup(fields: &[(&'static str, Option<&str>)]) -> Option<AbsorbedMarkup>
 kinds::common::prose::name_leads_with_open(name: &str) -> bool
 kinds::common::prose::name_still_reads_open(name: Option<&str>, status: Option<&str>) -> Option<NameStillReadsOpen>
@@ -443,7 +456,9 @@ kinds::register_rules(design: &graph::Design) -> Result<(), GraphError>
 kinds::requirement::add(batch: &mut Batch, search: &Search, args: AddRequirement, nulled: &[String]) -> Result<Added, Refused>
 kinds::requirement::handoff::Handoff::as_str(self) -> &'static str
 kinds::requirement::handoff::receive(batch: &mut Batch, this_design: &str, args: ReceiveFromDesign) -> Result<Received, Refused>
+kinds::requirement::handoff::received<R: Reader + ?Sized>(reader: &R) -> Result<Vec<Received>, GraphError>
 kinds::requirement::handoff::send(batch: &mut Batch, this_design: &str, args: SendToDesign) -> Result<Sent, Refused>
+kinds::requirement::handoff::sent<R: Reader + ?Sized>(reader: &R) -> Result<Vec<Sent>, GraphError>
 kinds::requirement::route_to(properties: &Properties) -> Option<String>
 kinds::requirement::set_lineage(batch: &mut Batch, args: SetRequirementLineage) -> Result<Record, Refused>
 kinds::requirement::set_status(batch: &mut Batch, args: SetRequirementStatus) -> Result<StatusMoved, Refused>

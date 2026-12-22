@@ -5,14 +5,15 @@ is not agreed yet.** It is one of the interface documents that section 4 of the 
 for. It says what `host` offers `hub` so that a call can reach another design of the same hub, and how a call is
 sent to one member or to all of them.
 
-**Built:** `hub` holds code, since build 4 of 8. More of this document comes in build 8 of 8: the pins, where a call
-on a hub is aimed with the replies put together, and a change's spread into other members. So far `hub` holds the
-two writes of intent handed between designs and the finder's shape.
+**Built:** `hub` holds code, since build 4 of 8. More of this document comes in build 8 of 8: where a call on
+a hub is aimed with the replies put together, and a change's spread into other members. So far `hub` holds its four
+tools (section 5), the finder's shape, and what a search says of the pinned designs it did not look in.
 
 Built on 2026-12-22 (build 8, step 1): the finder (sections 2 and 3). Its shape is `hub`'s, `host` supplies one for
-each call, `callpath` carries it with the call's facts, and the tools of `hub` are handed it. No tool asks it yet:
-the two served, `send_to_design` and `receive_from_design`, need nothing from another design (section 5), so no
-reply changed.
+each call, `callpath` carries it with the call's facts, and the tools of `hub` are handed it.
+
+Built on 2026-12-22 (build 8, step 2): `external_dependency` and `upstream_status`, which ask the finder for the
+design a pin names (section 5), and rule 9 for a search of one design.
 
 It is built on [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for
 this document, and on interfaces [3 (read view and write batch)](03-read-view-and-write-batch.md),
@@ -142,16 +143,27 @@ of a call across members, and without it one slow open would run past the clock 
    `get_skill`, `find_tools`, `describe_schema`), import and export, releases, claims and seats, and
    `send_to_design` and `receive_from_design`. Each tool's entry says so (interface 7).
 9. **A search says what it did not search.** A design that is pinned and not a readable member is named in the
-   reply, with where it could be read and why it was not.
+   reply, with where it could be read and why it was not. Built on 2026-12-22 (build 8, step 2) for a search of one
+   design, which names every design it pins (`not_searched`), whether or not the pinned designs were asked for. A
+   pin that names no design's id is a library, and is not named.
 
 ## 5. The four tools of `hub`
 
 | Tool | Reads or writes | What it needs from another design |
 |---|---|---|
-| `external_dependency` | writes | nothing live. It records, in this design, which other design is used, at which version, and where it can be read |
-| `upstream_status` | reads | each pinned design's current content, to say whether it has moved since it was pinned (at most 16 in reflow2). It is read through the finder when the pinned design is one the finder gives (section 8) |
+| `external_dependency` | writes | the pinned design's content, for the fingerprint it records, when the finder gives it. It records, in this design, which other design is used, at which version, and where it can be read; a design not given is recorded all the same, and the reply says no fingerprint was taken and why |
+| `upstream_status` | reads | each pinned design's current content, to say whether it has moved since it was pinned (at most 16 in reflow2). It is read through the finder when the pinned design is one the finder gives (section 8), and is said not to have been looked at when it is not |
 | `send_to_design` | writes | nothing live. It records in the sending design where a requirement or decision went |
 | `receive_from_design` | writes | nothing live. It makes a proposed requirement that names the design and the record it came from |
+
+**How the first two ask, as built on 2026-12-22 (build 8, step 2).** A pinned design is asked for by the id its pin
+names (`graph_id`), whatever place the pin says it is watched at, and is held only while its fingerprint is worked
+out and the records this design's links point to in it are looked for. A pin that names no design's id is read
+nowhere, and both tools say so. `external_dependency` asks while its own batch is open, so it waits at most five
+seconds, half of what another write waits for its turn. `upstream_status` asks for at most 16, one after another,
+under the call's one clock of rule 5. Whatever the finder does not give reads `not_observed`, with the finder's own
+words, and never as unchanged; a link into it reads as one whose other end is unknown. An error in reading a design
+the finder did give is said the same way, and a call that was stopped ends there.
 
 ## 6. Failures
 
@@ -185,12 +197,13 @@ Decided on 2026-12-02:
   search can cover them without a host. That needs export files kept beside the design
   ([interface 11](11-the-import-and-export-file.md)), which is also not done to start. It is a loss against
   reflow2 for a person working without flo2.io, and the owner accepted it as the starting point.
-- **`upstream_status` reads a pinned design through the finder, when the finder gives it.** Otherwise the tool
-  says the design was not reached and where it could be read. reflow2 0.105.0 has no way to read a design held
-  by the same host from inside the program (read from its source on 2026-12-02). It reads a pinned design from
-  an export file named by a path, or fetches it from its address over the network; hosted it does not reach
-  out, so a design pinned by its address comes back as refused. Reading it through the finder is more than
-  reflow2 does.
+- **`upstream_status` reads a pinned design through the finder, when the finder gives it.** Otherwise the tool says
+  the design was not reached and where it could be read. reflow2 0.105.0 has no way to read a design held by the
+  same host from inside the program (read from its source on 2026-12-02). It reads a pinned design from an export
+  file named by a path, or fetches it from its address over the network; hosted it does not reach out, so a design
+  pinned by its address comes back as refused. Reading it through the finder is more than reflow2 does. Built on
+  2026-12-22 (build 8, step 2), on the owner's decision of that day that this is the one place where flo2-core
+  answers better than reflow2 here ([interface 10](10-the-tools-as-a-client-sees-them.md), section 8).
 - **Members are read one after another, to start**, so the order of the reply is fixed. Reading them at once
   would use the one clock better; it is measured before it is changed.
 
@@ -255,6 +268,14 @@ For step 4.
   8, step 1): `crates/hub/tests/its_sources.rs`, which also reads the crate's dependencies, and holds that a source
   or a manifest that names one is found.
 
+Built with the first two tools on 2026-12-22 (build 8, step 2), in `crates/tools/tests/reflow2_pins.rs`: both tools,
+and a search on a design with pins, answer as reflow2 0.105.0 answered 90 captured calls, on the same pinned designs,
+but for the differences interface 10, section 8, names, and never hold two designs at once; what the finder does not
+give is never read as unchanged; and the two clocks of section 5 are the ones each find is given. Over HTTP, behind a
+stand-in for the gateway, a pinned design is read when the call lists it and not when it does not
+(`crates/host/tests/over_http.rs`,
+`a_pinned_design_is_read_when_the_gateway_lists_it_and_said_not_to_have_been_when_it_does_not`).
+
 Built with the finder on 2026-12-22, beside those points, in the tests of `crates/host/src/session.rs`:
 
 - a found design is held until it is let go, and a hub needs one place under the limit for its members
@@ -275,8 +296,8 @@ when it and the module's public names differ, either way (`crates/host/tests/pub
 A name that is not here is private to the module. Changing what `hub` offers means changing this table in the
 same pull request.
 
-The two writes of intent handed between designs (section 5) and the finder (sections 2 and 3) are built so far. What
-`callpath` asks of `hub` (section 3) and the other two tools get their names here when they are built.
+The four tools (section 5) and the finder (sections 2 and 3) are built so far. What `callpath` asks of `hub` (section
+3) gets its names here when it is built.
 
 | What it belongs to | Names in `hub` |
 |---|---|
@@ -285,6 +306,10 @@ The two writes of intent handed between designs (section 5) and the finder (sect
 | The members, those the caller may read and those they may not | `hub::finder::Members` |
 | Why a design was not found, and its words (sections 3 and 6) | `hub::finder::NotFound`, `hub::finder::NotFound::words` |
 | The empty finder, of a call on a person's own machine (section 8) | `hub::finder::Alone`, `hub::finder::Alone::on` |
+| The time a call across designs is allowed (rule 5) | `hub::finder::CALL_TIME` |
+| `external_dependency`: what it is given, what it wrote, and whether it took the fingerprint (section 5) | `hub::pins::external_dependency`, `hub::pins::ExternalDependency`, `hub::pins::Declaration`, `hub::pins::Baseline` |
+| `upstream_status`: what it answers, its findings, how each pinned design stands to this one, and what the pass had no room for (section 5) | `hub::pins::upstream_status`, `hub::pins::UpstreamReport`, `hub::pins::UpstreamFinding`, `hub::pins::MemberRelation`, `hub::pins::NotRead` |
+| The pinned designs a search did not look in, where each could be read, and the sentence beside them (rule 9) | `hub::pins::not_searched`, `hub::pins::not_searched_note`, `hub::pins::NotSearched`, `hub::pins::ReadAt` |
 | `receive_from_design`: what it is given and what it answers (section 5) | `hub::flowdown::receive_from_design`, `hub::flowdown::ReceiveFromDesign`, `hub::flowdown::Received` |
 | `send_to_design`: what it is given and what it answers (section 5) | `hub::flowdown::send_to_design`, `hub::flowdown::SendToDesign`, `hub::flowdown::Sent` |
 | Which handing over it is: a requirement moved, a piece of one, or what a decision makes the receiver do (section 5) | `hub::flowdown::Handoff` |
@@ -305,4 +330,8 @@ hub::finder::Held::design(&self) -> &D
 hub::finder::NotFound::words(&self) -> &str
 hub::flowdown::receive_from_design(batch: &mut Batch, this_design: &str, args: ReceiveFromDesign) -> Result<Received, Refused>
 hub::flowdown::send_to_design(batch: &mut Batch, this_design: &str, args: SendToDesign) -> Result<Sent, Refused>
+hub::pins::external_dependency(batch: &mut Batch, others: &dyn Finder<View>, args: ExternalDependency) -> Result<Declaration, Refused>
+hub::pins::not_searched<R: Reader + ?Sized>(reader: &R, is_there: impl Fn(&str) -> Option<bool>) -> Result<Vec<NotSearched>, GraphError>
+hub::pins::not_searched_note(count: usize) -> String
+hub::pins::upstream_status(view: &View, others: &dyn Finder<View>, arrived: Instant) -> Result<UpstreamReport, GraphError>
 ```

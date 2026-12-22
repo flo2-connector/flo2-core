@@ -6,9 +6,10 @@ designs ([the order](README.md)). It says how `tools` keeps [interface 7 (a tool
 and its part of [interface 10 (the tools as a client sees them)](../interfaces/10-the-tools-as-a-client-sees-them.md),
 on top of the ten modules whose detailed designs were agreed ([1](01-store.md) to [10](10-skills.md)).
 
-**Built:** `tools` holds code, since build 1 of 8. More of this document comes in build 8 of 8: the hub's two
-remaining tools, which make the 74. The lessons and the list of the tools built, 70 of the 74, came with build 6;
-the two claim tools, which make 72, with build 7, step 6.
+**Built:** `tools` holds code, since build 1 of 8. More of this document comes in build 8 of 8: the hub's
+form of the list, given to a call on a hub. The lessons and the list of the tools built, 70 of the 74, came with
+build 6; the two claim tools, which made 72, with build 7, step 6; and `external_dependency` and `upstream_status`,
+which make the 74, with build 8, step 2.
 
 It is built on those documents; on the `tools` entry of the [module list](../modules.md); and on reflow2 0.105.0's
 source, read for this document: in `reflow2-mcp/src`, `service.rs` (`call_tool`, the request types, the reply's
@@ -122,13 +123,13 @@ answers none of them there ([detailed design 13](13-host.md), choice R2).
 
 **The list served is the tools built (build 6, step 6, 2026-12-20).** A tool is listed only once its handler is
 built: 70 of the 74 in build 6, in reflow2's order, and 72 from build 7, step 6, which builds `claim_region` and
-`release_claim` (2026-12-21). The two still to come are `external_dependency` and `upstream_status` (build 8), so
-the 74 are listed by build 8 (the owner's
-word of 2026-12-18). The hub's form is made by `Entry::as_served_on_a_hub`: the plain entry with `member` among its
-arguments, a tool that takes no argument included, as reflow2's `declare_member` makes it, with reflow2's type,
-default and words, but for one tool its words name that flo2-core does not keep, `usage_report`, which is left out
-(interface 10, section 8). `callpath` makes both forms once at start; which form a call is given is `hub`'s aim,
-which build 8 serves, so until then every client is given the plain form.
+`release_claim` (2026-12-21). Build 8, step 2, builds `external_dependency` and `upstream_status` (2026-12-22), so
+the 74 are listed by build 8, as the owner said on 2026-12-18. The hub's form is made by
+`Entry::as_served_on_a_hub`: the plain entry with `member` among its arguments, a tool that takes no argument
+included, as reflow2's `declare_member` makes it, with reflow2's type, default and words, but for one tool its words
+name that flo2-core does not keep, `usage_report`, which is left out (interface 10, section 8). `callpath` makes
+both forms once at start; which form a call is given is `hub`'s aim, which build 8 serves, so until then every
+client is given the plain form.
 
 Three tests hold it. `crates/tools/tests/the_served_list.rs` compares each of the 74 entries with reflow2 0.105.0's
 own published entry, the file reflow2 keeps for each tool in `tools/toolsnaps/`, copied byte for byte from its tag
@@ -148,10 +149,11 @@ while both forms are made into the reply on a design of 1,000 records. `names_on
 so the words of `member` are read for a tool that is not kept, as the skill texts are.
 
 **Its size, measured.** The list a client is sent, as the bytes of the protocol's reply in JSON, measured on
-2026-12-21 with the 72 tools of build 7, step 6: 283,891 bytes in the plain form and 328,328 in a hub's, `member`
-adding 44,437 (279,307 and 322,510 with the 70 tools of build 6). The design states no limit on it: interface 10,
-section 9, asks that it be measured and brought to the owner if it is too large for an agent's context. The test of
-`host` holds both numbers, so a change to the list moves them here too.
+2026-12-22 with the 74 tools: 292,136 bytes in the plain form and 337,822 in a hub's, `member` adding 45,686
+(283,891 and 328,328 with the 72 tools of build 7, step 6; 279,307 and 322,510 with the 70 tools of build 6). The
+design states no limit on it: interface 10, section 9, asks that it be measured and brought to the owner if it is
+too large for an agent's context. The test of `host` holds both numbers, so a change to the list moves them here
+too.
 
 ### What flo2-core adds to a reflow2 tool
 
@@ -965,7 +967,10 @@ not a refusal (detailed design 6).
 **Every handler holds one view or one batch for the whole call.** In reflow2 four handlers hold the design more
 than once in one call: `external_dependency` (a read, then the network, then a write), `review_relations` (a
 read and a file, then a write), `record_finding` (two writes) and `upstream_status` (two reads around the
-network). Here none reads the network or a file (interface 8, rule 1; choice K5), so each becomes one hold.
+network). Here none reads the network or a file (interface 8, rule 1; choice K5), so each becomes one hold. The two
+of `hub` look at a pinned design inside it, through the finder; the declaration, whose batch keeps other writers of
+its design waiting, waits for the other design at most five seconds (built 2026-12-22, build 8, step 2; detailed
+design 9, section 3).
 
 **A handler calls no other handler** (interface 7, rule 6). Where reflow2's does, the shared work is asked of the
 module below: `open_questions` with nothing to list asks `checks` for the loop's state, as `loop_status` does;
@@ -1051,25 +1056,26 @@ The reply keeps reflow2's fields.
   L5 first said: from the list, which is fixed when the program is built, so it is the same index either way, and
   every design shares it. Made at start, it would cost every start, `--call` from the shell included, for a tool a
   session may never ask.
-- **What is said otherwise.** `searched` counts the tools listed (70 since step 5, 72 since build 7, step 6; reflow2
-  says 200). A relation's typed tools are the served ones, as `describe_schema`'s `drawn_by` names them: reflow2
-  names `constrains` for `CONSTRAINS`, which flo2-core runs only as an item of `draw_edges`. The reply's `describe`
-  names the shell door under this program's name and leaves out reflow2's `--describe`, not carried (section 7 of
-  detailed design 13; `tests/shared/said_otherwise.json`, list `find_tools`).
+- **What is said otherwise.** `searched` counts the tools listed (70 since step 5, 72 since build 7, step 6, the 74
+  since build 8, step 2; reflow2 says 200). A relation's typed tools are the served ones, as `describe_schema`'s
+  `drawn_by` names them: reflow2 names `constrains` for `CONSTRAINS`, which flo2-core runs only as an item of
+  `draw_edges`. The reply's `describe` names the shell door under this program's name and leaves out reflow2's
+  `--describe`, not carried (section 7 of detailed design 13; `tests/shared/said_otherwise.json`, list
+  `find_tools`).
 - **The named differences of L5, measured** (`crates/tools/tests/find_tools.rs`, against reflow2 0.105.0's answers
   to the 297 questions its own tests of `find_tools` ask, captured into `tests/captured/find_tools.json`). The tool
-  reflow2 put first among the tools listed is first here for 270; the 27 others are listed in the test, each with
-  both tools (measured with the 72 tools of build 7, step 6; 269 and 28 with the 70 tools of build 6). Reckoned
-  again outside the build with those 70, reflow2's own words for the same tools moved the same 28, to the same tool
-  in 26: the change comes from weighing the words over the tools listed instead of about 200, and in two the edited
-  words move it again. The marks a field's word or a type's
-  name puts on an item are reflow2's for every question. A tool found by its own name shows reflow2's summary and
-  arguments but for twelve differences, each an edit or an argument flo2-core adds or does not take. Of reflow2's
-  relation questions, every one finds an accepted relation; one of its six known misses now finds one. A plain tool
-  search carries relations more often: 126 of the 185 questions reflow2's corpus asks for each tool, where reflow2
-  carried them for 75 and holds a ceiling of 0.430. A relation comes back when it scores close to the top tool, and
-  over 70 descriptions the top tool scores lower against the relations. That share is held here as measured and is
-  brought to the owner.
+  reflow2 put first among the tools listed is first here for 269; the 28 others are listed in the test, each with
+  both tools (measured on 2026-12-22 with the 74 tools; 270 and 27 with the 72 tools of build 7, step 6; 269 and 28
+  with the 70 tools of build 6). Reckoned again outside the build with those 70, reflow2's own words for the same
+  tools moved the same 28, to the same tool in 26: the change comes from weighing the words over the tools listed
+  instead of about 200, and in two the edited words move it again. The marks a field's word or a type's name puts on
+  an item are reflow2's for every question. A tool found by its own name shows reflow2's summary and arguments but
+  for twelve differences, each an edit or an argument flo2-core adds or does not take. Of reflow2's relation
+  questions, every one finds an accepted relation; one of its six known misses now finds one. A plain tool search
+  carries relations more often: 126 of the 185 questions reflow2's corpus asks for each tool, where reflow2 carried
+  them for 75 and holds a ceiling of 0.430. A relation comes back when it scores close to the top tool, and over 70
+  descriptions the top tool scores lower against the relations. That share is held here as measured and is brought
+  to the owner.
 
 ### `describe_schema`, `get_skill`, `get_instructions`
 
@@ -1152,7 +1158,7 @@ Interface 7, section 6, as written, with reflow2's words, and these of `tools`' 
 | `registry_http.rs` `open_design`: waiting for an earlier copy, finding the design | `host`'s |
 | reflow2-core `graph.rs` `open_rocksdb_stamping` | `graph`'s open, and `assemble.rs` (section 3) |
 | The person's own description of themselves that flo2.io adds to replies | not reflow2's: read from the source, reflow2 only ever takes it out. Nothing here |
-| `tools/query.rs` `TRACKED_ON_A_REGISTRY`: the note when `tracked_designs` is not served | reworded (decided 2026-12-07): it said "this server holds many designs", false on a person's own machine, and "`not_searched` names its pinned designs", which no reply holds until `hub` reads the pins in build 8 of 8 (build 7 until 2026-12-20). The note now says the server does not read the export file a pin names, that the search covered this design only, and to search the pinned designs through a hub's address. The `not_searched` sentence comes back with build 8 |
+| `tools/query.rs` `TRACKED_ON_A_REGISTRY`: the note when `tracked_designs` is not served | reworded (decided 2026-12-07): it said "this server holds many designs", false on a person's own machine, and "`not_searched` names its pinned designs", which no reply holds until `hub` reads the pins in build 8 of 8 (build 7 until 2026-12-20). The note now says the server does not read the export file a pin names, that the search covered this design only, and to search the pinned designs through a hub's address. The `not_searched` sentence came back with build 8, step 2 (2026-12-22), when every search of a design with pins began to name the pinned designs it did not look in. Of a design that pins none the note is `NOTHING_PINNED`, reflow2's own words on a person's own machine (`service/tracked.rs`) |
 
 ## 8. Tests
 
@@ -1254,7 +1260,7 @@ Nothing. The owner ruled on 2026-12-05 and took each recommendation:
 
 On 2026-12-07 the owner took one more recommendation: `search_design`'s note for `tracked_designs` is reworded from
 reflow2's to be true in both ways of running, and names `not_searched` again only once build 8 of 8 serves it
-(section 7; moved from build 7 to build 8 on 2026-12-20).
+(section 7; moved from build 7 to build 8 on 2026-12-20). It does since 2026-12-22 (build 8, step 2).
 
 On 2026-12-07 the owner also took the recommendation that `scan_nodes` refuse a `node_type` the schema does not
 declare, as reflow2 0.105.0's description of it says, in `get_node`'s words for an unknown type. reflow2's code
@@ -1475,3 +1481,13 @@ Contributor that is not there, which says to record the Contributor where reflow
 (`crates/tools/tests/reflow2_claims.rs`); a claim made on one connection is honoured on another that passes the same
 seat (`crates/host/tests/the_stages.rs`). `mint_seat` now names `claim_region` and `release_claim` in reflow2's
 words, and its reply offers `claim_region` as its next call, as reflow2's does.
+
+On 2026-12-22, in step 2 of build 8, `external_dependency` and `upstream_status` were served (`on_hub.rs`), the 73rd
+and 74th tools and the last of the list, one writing and one reading, each handed the finder. Their work is `hub`'s
+(`pins.rs`; detailed design 9, section 3), and the pin is written by `kinds` (`common/pin.rs`). The handler of
+`external_dependency` refuses a path where no file is served, in reflow2's words, before anything is looked at. With
+them `search_design` names, on every search, the pinned designs it did not look in: `hub` answers which, and the
+handler tells it whether an export file a pin names is there, where a tool may open a file. On every captured call
+the three answered as reflow2 0.105.0 did (90 calls, 8 of them refused) but for the differences named in interface
+10, section 8. With the two listed, `find_tools` puts another tool first than reflow2's for 28 of the 297 questions,
+27 before, each named in `crates/tools/tests/find_tools.rs`.

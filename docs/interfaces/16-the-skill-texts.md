@@ -201,7 +201,8 @@ Found in step 2 of build 6, when the texts were built:
   kept tools, since `skills` cannot see which are served; that a text names only what is served, or a kept tool by
   name with the step that serves it, is held by `crates/tools/tests/names_only_served.rs`. Whether those sentences
   stay as reflow2 has them until build 8 is put to the owner, with that recommendation
-  ([detailed design 10](../detailed-design/10-skills.md), section 10).
+  ([detailed design 10](../detailed-design/10-skills.md), section 10). Both tools are served since build 8, step 2
+  (2026-12-22), and the sentences stand in reflow2's words, so the texts now name only what is served.
 
 ## 7. Not decided
 

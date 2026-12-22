@@ -14,7 +14,8 @@
 //! from the part and interface units of `kinds`; after build 5, `close_increment`, from the epoch unit of `kinds`;
 //! build 6 adds `get_skill` and `get_instructions`, the texts `skills` holds.
 //! build 6 adds `find_tools`, whose work is `tools`' own, and `mint_seat`, from the claims and seats unit of
-//! `kinds`; build 7 adds `claim_region` and `release_claim`, from the same unit.
+//! `kinds`; build 7 adds `claim_region` and `release_claim`, from the same unit; build 8 adds `external_dependency` and
+//! `upstream_status`, the last two of the 74.
 
 use std::sync::OnceLock;
 
@@ -176,7 +177,7 @@ impl Tool {
 pub fn served() -> &'static [Tool] {
     static SERVED: OnceLock<Vec<Tool>> = OnceLock::new();
     SERVED.get_or_init(|| {
-        let handlers: [(&str, Handler); 72] = [
+        let handlers: [(&str, Handler); 74] = [
             (
                 "add_capability",
                 Handler::Writes(crate::on_kinds::capability::add_capability),
@@ -241,6 +242,14 @@ pub fn served() -> &'static [Tool] {
             (
                 "send_to_design",
                 Handler::WritesAcross(crate::on_hub::send_to_design),
+            ),
+            (
+                "external_dependency",
+                Handler::WritesAcross(crate::on_hub::external_dependency),
+            ),
+            (
+                "upstream_status",
+                Handler::ReadsAcross(crate::on_hub::upstream_status),
             ),
             (
                 "describe_schema",
@@ -552,10 +561,12 @@ mod tests {
             "mint_seat",
             "claim_region",
             "release_claim",
+            "external_dependency",
+            "upstream_status",
         ] {
             assert!(names.contains(&name), "{name} is served");
         }
-        assert_eq!(names.len(), 72);
+        assert_eq!(names.len(), 74);
         for tool in served() {
             let handler_access = match tool.handler {
                 Handler::Reads(_) | Handler::ReadsAcross(_) => Access::Reads,
