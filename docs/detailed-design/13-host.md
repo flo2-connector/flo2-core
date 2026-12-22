@@ -12,8 +12,8 @@ crate, is written here too (section 3, the last part).
 **Built:** `host` holds code, since build 1 of 8. More of this document comes in builds 7 and 8 of 8: running
 hosted, behind the gateway (build 7, whose first four steps, the hosted flags and the listener, the folder of
 designs, each opened once and held while its replies are sent, the door, which answers each request in reflow2's
-order, and each call's metadata, read with the caller the trusted gateway names and a call's time, are built); the
-numbers set from the 100-at-once run (build 8).
+order, and each call's metadata, read with the caller the trusted gateway names and a call's time, are built, as are
+the stop and the container); the numbers set from the 100-at-once run (build 8).
 
 It is built on those documents; on the `host` and plugin packaging entries of the [module list](../modules.md); and
 on reflow2 0.105.0's source, read for this document:
@@ -867,14 +867,65 @@ choice.
   never lacks a file. A tag with a hyphen, such as `v0.2.0-rc.1`, is published as a pre-release, which the script
   does not take as the latest. The files are packed and summed by `tools/pack-release.sh`, where their names are
   written once; `crates/host/tests/the_plugin.rs` makes a release's files with the same script and installs them. A
-  pull request that changes the workflow, `tools/pack-release.sh` or `tools/install.sh` builds the four and keeps
-  them as the run's artifacts, never as a release.
+  pull request that changes the workflow, `tools/pack-release.sh`, `tools/install.sh` or a file in `docker/` builds
+  the four and keeps them as the run's artifacts, never as a release. Since 2026-12-22 the container image is built
+  from the two Linux programs and tried before the release is made (below).
 - **The place on a person's own machine is `./.flo2/graph`**, not reflow2's `./.reflow2/graph`. So a project that
   has a reflow2 design keeps it untouched beside the new one during a trial. Hosted keeps reflow2's layout, for
   the gateway (R1).
 - **The container image** is made as reflow2's is: user 1000, the folder `/data`, port 8080 inside, a health
   check that asks `/readyz`. Its entry passes `--registry-root "$REFLOW2_REGISTRY_ROOT" --http 0.0.0.0:8080`. So
   flo2.io's start command works unchanged.
+
+**As built, the container** (build 7 of 8, step 9, on 2026-12-22; `docker/Dockerfile`, `docker/entry.sh`,
+`docker/build.sh`, `docker/smoke.sh`), drawn from reflow2 0.105.0's `Dockerfile`, `docker/build.sh` and
+`docker/smoke.sh`:
+
+- **What it holds.** Ubuntu 22.04, the system the release's Linux programs are built on, and the program, copied in
+  from a program already built and never compiled in the recipe. The account and its group are 1000:1000, `/data` is
+  a volume that account owns, port 8080 is named, and `MALLOC_ARENA_MAX` is 2. The health check asks `/readyz` in
+  bash, with reflow2's own line and times, since the image holds no HTTP client.
+- **The entry**, `docker/entry.sh`, is a script that ends by becoming the program, so a stop sent to the container
+  reaches the program itself. It passes `--registry-root` with the folder `REFLOW2_REGISTRY_ROOT` names, then
+  whatever follows the image's name in `docker run`, then `--http` with `REFLOW2_BIND` (`0.0.0.0:8080` unless set),
+  and `--http-allow-host` when `REFLOW2_ALLOW_HOST` is set, as reflow2's entry does. The program reads
+  `REFLOW2_TRUSTED_GATEWAY` and `REFLOW2_HTTP_MAX_REQUEST_BYTES` itself. Any other setting is left alone, so one
+  that flo2-core does not know stops nothing.
+- **flo2.io's start command.** Its `docker run` line (`ops/flo2-reflow2-upgrade`) works unchanged but for the
+  image's name: `--ulimit`, `-p 127.0.0.1:8900:8080`, `-v <folder>:/data`, the settings
+  `REFLOW2_REGISTRY_ROOT=/data` and `REFLOW2_TRUSTED_GATEWAY=flo2.io`, `--user 1000:1000`, and, after the image,
+  `--registry-max-open 64`. Around that line, the same script and others of flo2's name the engine's program and its
+  answer: they copy `/usr/local/bin/reflow2-mcp` out of the image, compare `--version` with `reflow2-mcp <version>`,
+  and look for the engine by the image's repository. Here the program is `/usr/local/bin/flo2-core` and answers
+  `flo2-core <version>`, so those names change when flo2.io is moved, which waits for the owner's word.
+- **`docker/build.sh`** makes the image from a program given to it, or from one it builds from the checkout, and
+  hands docker only the files the recipe reads. It runs the program on the base first, since a program built on a
+  newer system ends as the container starts: on Ubuntu 22.04, else on 24.04, saying that such an image only
+  tries the packaging. The release names the base and allows no other.
+- **`docker/smoke.sh`** shows that an image serves, in containers bound to `127.0.0.1`: started with nothing said,
+  it is healthy and answers `/readyz` from outside; started with flo2.io's settings, arguments, account and
+  open-file limit, it serves a design made before it started and one made while it ran, each made with the image's
+  program as flo2.io makes one, the opening naming the gateway and a write on one not seen on the other;
+  `docker stop` closes both designs and ends it with 0; and one call is answered from a container whose own files cannot be
+  written, as flo2.io's nightly timing makes one.
+- **In the release** (`.github/workflows/release.yml`), the image is built from the program in each Linux archive
+  and tried with `docker/smoke.sh`, on x86-64 and on ARM, each on a machine of its own kind, before anything is
+  published; an image that does not serve stops the release. The image is pushed to no registry: publishing one is
+  the owner's decision, and is not taken.
+- **Without a container**, the test
+  `the_containers_entry_starts_the_program_with_flo2_ios_settings_and_arguments` (`crates/host/tests/over_http.rs`)
+  runs the entry on every check, so a flag it passes and the program does not take fails there first. reflow2
+  published five images that ended at once for that reason.
+
+**Different from reflow2 0.105.0 in the container.** None changes a tool's answer.
+
+| In reflow2 | Here | Why |
+|---|---|---|
+| With `REFLOW2_REGISTRY_ROOT` not set, one design is made and served over HTTP at `REFLOW2_GRAPH_PATH`, `/data/graphs/default/graph` unless set | with it not set, every design in `/data` is served; and with `REFLOW2_GRAPH_PATH` set and no folder named, the entry ends with 1, saying to name the folder in `REFLOW2_REGISTRY_ROOT` | flo2-core does not serve one design over HTTP (the table of the command line, above). Serving another folder than the one asked for would show the design as missing |
+| The entry is a line of shell in the recipe | a script beside it, `docker/entry.sh` | the check runs the same file, with no container |
+| `docker/smoke.sh` makes its two designs by serving each alone from a container | it makes them as flo2.io's gateway does, one of them while the container serves | one design is not served over HTTP; and that is how flo2.io makes them |
+| The program is `reflow2-mcp` | `flo2-core` | its name |
+| The image is published with each release | it is built and tried, and pushed nowhere | publishing it is the owner's decision |
 
 **Decided while building it, on 2026-12-20** (build 6 of 8, step 9, under the owner's standing word of 2026-12-14
 on the gaps found in building). The specification says that a client which is given no working folder for a
@@ -992,6 +1043,8 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | `identity.rs` (library): minting, the identity file | kept for making a design (R2); the id and the name live in `meta` (detailed design 3) |
 | `one_shot.rs`: the shell | `--call`, `--import`, `--export`, through `callpath` (R8) |
 | `runtime.rs` | kept |
+| `Dockerfile`, `docker/build.sh`, `docker/smoke.sh` | `docker/` (section 3, "The plugin files", its container) |
+| `docker/publish-index.sh`, `docker/image-release-notes.sh` | not carried: no image is published |
 
 Not carried, each a way of running or a flag that the three ways do not need:
 
@@ -1012,13 +1065,29 @@ Not carried, each a way of running or a flag that the three ways do not need:
 ## 8. Tests
 
 - **flo2.io's gateway, unchanged, against flo2-core:** interface 12, section 10, every point.
-- **Making as flo2.io makes:**
-  - the program started on a new folder's named place, sent one opening, with its input then closed, ends with 0;
-  - it leaves a store and an identity file whose id fits the gateway's rule.
-- **Copying as flo2.io copies,** over the input and output: `import_graph` by a path, `get_node`,
-  `add_contributor`, and `add_change_event` with `reflow2/writes_for`.
+- **Making as flo2.io makes** (built on 2026-12-22, build 7, step 9; `crates/host/tests/over_http.rs`, with the
+  `rocksdb` feature, from flo2's `minter.ts`):
+  - the program started on a new folder's named place, sent one opening, with its input then closed, answers it and
+    ends with 0, and leaves a store and an identity file whose id fits the gateway's rule (the `make` that every
+    hosted test makes its designs with);
+  - a design made while the hosted program runs is served at its address with no restart, and one whose folder is
+    removed, as the trash removes it, is no such design and is not made again by being asked for
+    (`a_design_made_while_the_program_runs_is_served_with_no_restart_and_one_removed_is_no_such_design`).
+- **Copying as flo2.io copies** (built the same day, from flo2's `copies.ts`): the original exported over HTTP, a
+  new design made, and, over the input and output, `import_graph` by a path, `get_node`, and `add_change_event` with
+  `reflow2/writes_for`. The copy keeps its own id, holds every record and link of the original and the one entry
+  more, by the person who copied it, and is served at its own address by the program that was running; the original
+  is unchanged (`a_copy_made_as_flo2_io_makes_one_is_a_design_of_its_own_with_the_same_records`). When the original
+  does not hold the person, `copies.ts` calls `add_contributor`, which is not one of the tools kept here; whether it
+  is added is for the owner to decide before build 8. Until then the person is recorded in the original beforehand,
+  and a copy for anyone else is refused at that call and removed whole by `copies.ts`.
+- **Taking a design into a file as flo2 does** (built the same day, from flo2's `ops/flo2-design-copy`): an export
+  taken over HTTP, imported from the shell into a new store and exported over a file, keeps the design's id and its
+  content hash (`a_design_taken_from_the_engine_through_the_shell_keeps_its_id_and_its_content_hash`).
 - **The upgrade check:** an opening sent to `/g/<id>/` is answered 200, with the line that names the trusted
-  gateway.
+  gateway. Built on 2026-12-21, with each call's metadata (below).
+- **The container** (built on 2026-12-22, build 7, step 9): its entry, run without a container, in the test named in
+  section 3; and the image itself, by `docker/smoke.sh`, in the release's workflow.
 - **A held design is not closed:** with a limit of one design and a slow call on it, a request for another design
   is answered 503, and the slow call's reply arrives. Built on 2026-12-21, with the folder of designs (below).
 - **Closing a design ends no session:** after an idle close, the next call on the same session is answered and

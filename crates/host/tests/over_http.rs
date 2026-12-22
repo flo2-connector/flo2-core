@@ -14,7 +14,9 @@
 //! and says "unknown agent" where its writer is shown (step 7). The program stops as choice R6 and reflow2's
 //! `drain.rs` stop it (step 8): a call running at the first signal is answered and no new connection is taken, a
 //! call still running when the grace runs out has its stop signal raised and writes nothing, every design is closed
-//! within 2 seconds, and a second signal ends the program at once with 1.
+//! within 2 seconds, and a second signal ends the program at once with 1. A design made while it runs, and a copy
+//! made as flo2.io makes one, are served with no restart, and the container's entry starts it with flo2.io's settings
+//! (step 9).
 //!
 //! The designs are made as flo2.io makes them: the program started on a new folder's named place, sent one opening,
 //! and its input closed. That opens a store, so the tests that make one run with the `rocksdb` feature, on by
@@ -62,6 +64,11 @@ impl Hosted {
     fn start(root: &Path, args: &[&str], env: &[(&str, &str)]) -> Self {
         let mut command = Command::new(env!("CARGO_BIN_EXE_flo2-core"));
         command.arg("--registry-root").arg(root).args(args);
+        Self::started_by(command, env)
+    }
+
+    /// Start `command`, which starts the program hosted, with the settings `env`, and wait as [`Hosted::start`] does.
+    fn started_by(mut command: Command, env: &[(&str, &str)]) -> Self {
         for name in SETTINGS {
             command.env_remove(name);
         }
@@ -430,32 +437,53 @@ fn run(args: &[&str], env: &[(&str, &str)]) -> Output {
     command.stdin(Stdio::null()).output().unwrap()
 }
 
-/// A design made in `root/<dir>` as flo2.io makes one: the program started on the folder's named place in reflow2's
-/// hosted layout, sent one opening, and its input closed; then its id read from the identity file. The holder it
-/// starts keeps its socket in `run` and stays 1 second after.
+/// The program started over its input and output on a design's named place, as flo2.io's gateway starts it to make a
+/// design (`minter.ts`) and to fill in a copy of one (`copies.ts`): the place in reflow2's hosted layout and no other
+/// flag, with the settings the gateway's own process holds. The holder it starts keeps its socket in `run` and stays
+/// 1 second after.
 #[cfg(feature = "rocksdb")]
-fn make(root: &Path, dir: &str, run: &Path) -> String {
-    let store = root.join(dir).join(".reflow2").join("graph");
-    let mut child = Command::new(env!("CARGO_BIN_EXE_flo2-core"))
+fn started_as_the_gateway_does(store: &Path, run: &Path) -> Child {
+    Command::new(env!("CARGO_BIN_EXE_flo2-core"))
         .arg("--graph-path")
-        .arg(&store)
+        .arg(store)
+        .env("REFLOW2_TRUSTED_GATEWAY", "flo2.io")
         .env("XDG_RUNTIME_DIR", run)
         .env("FLO2_CORE_HOLDER_IDLE", "1")
         .stdin(Stdio::piped())
-        .stdout(Stdio::null())
+        .stdout(Stdio::piped())
         .stderr(Stdio::null())
         .spawn()
-        .expect("the program starts");
+        .expect("the program starts")
+}
+
+/// The id the identity file beside `store` names, which is how flo2.io learns a design's id and finds its folder.
+#[cfg(feature = "rocksdb")]
+fn id_beside(store: &Path) -> String {
+    let file = std::fs::read_to_string(store.with_file_name("graph.id.json")).unwrap();
+    serde_json::from_str::<Value>(&file).unwrap()["graph_id"]
+        .as_str()
+        .unwrap()
+        .to_string()
+}
+
+/// A design made in `root/<dir>` as flo2.io's `minter.ts` makes one: its `.reflow2` folder made, the program started
+/// on the named place in it, sent one opening, and its input closed. The gateway takes the design as made when the
+/// program ends with 0 having answered the opening, the answer told by the text `"id":1`; then it reads the id from
+/// the identity file.
+#[cfg(feature = "rocksdb")]
+fn make(root: &Path, dir: &str, run: &Path) -> String {
+    let store = root.join(dir).join(".reflow2").join("graph");
+    std::fs::create_dir_all(store.parent().unwrap()).unwrap();
+    let mut child = started_as_the_gateway_does(&store, run);
     {
         let mut input = child.stdin.take().unwrap();
         writeln!(input, "{OPENING}").unwrap();
     }
-    assert!(child.wait().unwrap().success(), "the program ends with 0");
-    let file = std::fs::read_to_string(store.with_file_name("graph.id.json")).unwrap();
-    let id = serde_json::from_str::<Value>(&file).unwrap()["graph_id"]
-        .as_str()
-        .unwrap()
-        .to_string();
+    let ended = child.wait_with_output().unwrap();
+    assert!(ended.status.success(), "the program ends with 0: {ended:?}");
+    let said = String::from_utf8_lossy(&ended.stdout);
+    assert!(said.contains(r#""id":1"#), "{said}");
+    let id = id_beside(&store);
     assert!(
         id.len() == 16 && id.chars().all(|c| c.is_ascii_hexdigit()),
         "{id}"
@@ -2231,4 +2259,380 @@ fn an_acknowledgement_served_for_others_is_recorded_and_refused_as_reflow2_does(
         "every captured call is made: {differences:#?}"
     );
     assert!(differences.is_empty(), "{}", differences.join("\n"));
+}
+
+/// The first line the program answers to `message` over its input and output.
+#[cfg(feature = "rocksdb")]
+fn answered(
+    input: &mut impl std::io::Write,
+    output: &mut impl std::io::BufRead,
+    message: &Value,
+) -> Value {
+    writeln!(input, "{message}").unwrap();
+    input.flush().unwrap();
+    let mut line = String::new();
+    output.read_line(&mut line).unwrap();
+    let answer: Value = serde_json::from_str(&line).unwrap_or_else(|e| panic!("{e}: {line:?}"));
+    assert_eq!(answer["id"], message["id"], "{answer}");
+    answer
+}
+
+/// The one folder directly under `root` whose identity file names `id`, as flo2.io finds a design's folder
+/// (`designFolderFinder` and `designStoreFiles`), which refuse to guess between two.
+#[cfg(feature = "rocksdb")]
+fn folders_naming(root: &Path, id: &str) -> Vec<PathBuf> {
+    std::fs::read_dir(root)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .filter(|dir| id_beside(&dir.join(".reflow2").join("graph")) == id)
+        .collect()
+}
+
+/// What an export holds, by what names it: each record's properties, and each link.
+#[cfg(feature = "rocksdb")]
+fn held_in(
+    export: &Value,
+) -> (
+    std::collections::BTreeMap<String, Value>,
+    std::collections::BTreeSet<String>,
+) {
+    let nodes = export["nodes"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|n| {
+            (
+                format!("{} {}", n["node_type"], n["node_id"]),
+                n["properties"].clone(),
+            )
+        })
+        .collect();
+    let edges = export["edges"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|e| format!("{} {} {}", e["from_id"], e["edge_type"], e["to_id"]))
+        .collect();
+    (nodes, edges)
+}
+
+/// flo2.io makes a design beside the engine that serves the rest, and removes one from the trash the same way: the
+/// folder of designs is read at each request, so a design made while the program runs is served at its address with no
+/// restart, and one whose folder is removed is no such design, and is not made again by being asked for.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn a_design_made_while_the_program_runs_is_served_with_no_restart_and_one_removed_is_no_such_design()
+ {
+    let (dir, root, run_dir) = root_and_run("made");
+    // The flags and the settings flo2.io starts the engine with, on an empty folder.
+    let mut hosted = Hosted::start(
+        &root,
+        &[
+            "--registry-max-open",
+            "64",
+            "--http",
+            "127.0.0.1:0",
+            "--registry-idle",
+            "2s",
+        ],
+        &[("REFLOW2_TRUSTED_GATEWAY", "flo2.io")],
+    );
+    let port = hosted.port();
+    let id = make(&root, "solar-still-1a2b3c", &run_dir);
+    // The upgrade check of flo2.io: one opening at the address, answered 200 with the line naming the gateway.
+    let (session, opened) = Session::open(port, &format!("/g/{id}/"));
+    let opening = opened["result"]["instructions"].as_str().unwrap();
+    assert!(
+        opening.contains("BEHIND A TRUSTED GATEWAY (`flo2.io`)"),
+        "{opening}"
+    );
+    two_people(&session);
+    assert_eq!(
+        session.call(2, "design_identity", json!({}))["graph_id"],
+        id
+    );
+    let own = root.join("solar-still-1a2b3c");
+    assert_eq!(folders_naming(&root, &id), std::slice::from_ref(&own));
+    // Removed as the trash is emptied, once nobody uses it.
+    hosted.wait_for(
+        |l| l == format!("flo2-core: closed design {id} (idle); 0 session(s) ended."),
+        "the design closed",
+    );
+    std::fs::remove_dir_all(&own).unwrap();
+    let gone = post(port, &format!("/g/{id}/"), OPENING);
+    assert_eq!(gone.status, 404, "{gone:#?}");
+    assert!(!own.exists(), "asking for a design makes none");
+    drop(hosted);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// A copy of a design made exactly as flo2.io's `copies.ts` makes one: the original exported through the engine that
+/// serves it, a new design made, the document given to it by its path without the original's id and hashes, the person
+/// looked for, the entry that says where the copy came from written as theirs, and the input closed. The copy keeps
+/// its own id, holds every record and link of the original, and is served at its own address with no restart; the
+/// original is unchanged, and nothing written to one is seen on the other.
+///
+/// `copies.ts` calls `add_contributor` when the original does not hold the person. That is not one of the tools kept
+/// here, so the person is one the original holds; the read before it, which finds nobody, is held for an unknown id.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn a_copy_made_as_flo2_io_makes_one_is_a_design_of_its_own_with_the_same_records() {
+    let (dir, root, run_dir) = root_and_run("copy");
+    let original = make(&root, "greenhouse-aaaaaa", &run_dir);
+    let hosted = Hosted::start(
+        &root,
+        &["--http", "127.0.0.1:0"],
+        &[("REFLOW2_TRUSTED_GATEWAY", "flo2.io")],
+    );
+    let port = hosted.port();
+    let (on_original, _) = Session::open(port, &format!("/g/{original}/"));
+    two_people(&on_original);
+    let ann = json!({"reflow2/writes_for": "who:ann"});
+    data(&on_original.call_with(
+        2,
+        "add_requirement",
+        json!({"id": "req:stays-dry", "name": "Stays dry",
+               "statement": "The beds stay dry in a storm."}),
+        ann.clone(),
+    ));
+    data(&on_original.call_with(
+        3,
+        "add_capability",
+        json!({"id": "cap:sheds-rain", "name": "Sheds rain", "satisfies": "req:stays-dry",
+               "description": "The roof sheds rain away from the beds."}),
+        ann,
+    ));
+
+    // 1. The original, exported through the engine: the document comes back, and names its design.
+    let export = on_original.call(4, "export_graph", json!({}));
+    assert_eq!(export["graph_id"], original);
+    let (nodes, edges) = held_in(&export);
+    // What an import must not take: the original's id, and the hashes made over it.
+    let mut document = export.as_object().unwrap().clone();
+    for key in ["graph_id", "content_hash", "prev_content_hash"] {
+        document.remove(key);
+    }
+
+    // 2. A new design.
+    let copy = make(&root, "my-greenhouse-bbbbbb", &run_dir);
+    assert_ne!(copy, original);
+    let store = root
+        .join("my-greenhouse-bbbbbb")
+        .join(".reflow2")
+        .join("graph");
+    let written = store.with_file_name("copied-from.json");
+    std::fs::write(&written, Value::Object(document).to_string()).unwrap();
+
+    // 3. One session on it, each call as the gateway sends it, each answer on one line.
+    let mut child = started_as_the_gateway_does(&store, &run_dir);
+    let mut input = child.stdin.take().unwrap();
+    let mut output = BufReader::new(child.stdout.take().unwrap());
+    let opening: Value = serde_json::from_str(OPENING).unwrap();
+    answered(&mut input, &mut output, &opening);
+    writeln!(
+        input,
+        r#"{{"jsonrpc":"2.0","method":"notifications/initialized"}}"#
+    )
+    .unwrap();
+    let mut call = |id: u64, name: &str, arguments: Value, meta: Option<Value>| {
+        let mut params = json!({"name": name, "arguments": arguments});
+        if let Some(meta) = meta {
+            params["_meta"] = meta;
+        }
+        data(&answered(
+            &mut input,
+            &mut output,
+            &json!({"jsonrpc": "2.0", "id": id, "method": "tools/call", "params": params}),
+        ))
+    };
+    let imported = call(2, "import_graph", json!({"path": written}), None);
+    assert_eq!(imported["nodes_written"], json!(nodes.len()), "{imported}");
+    assert_eq!(imported["edges_written"], json!(edges.len()), "{imported}");
+    assert!(
+        imported["skipped_edges"]
+            .as_array()
+            .is_none_or(Vec::is_empty),
+        "{imported}"
+    );
+    assert_eq!(
+        call(3, "get_node", json!({"id": "who:nobody"}), None)["node"],
+        Value::Null
+    );
+    assert!(call(4, "get_node", json!({"id": "who:bo"}), None)["node"].is_object());
+    let entry = format!("chg:copied-from-{original}-20260102t030405678z");
+    call(
+        5,
+        "add_change_event",
+        json!({"id": entry, "name": "Copied from \"Greenhouse\"", "change_type": "scope_change",
+               "subject": "record", "detected_at": "2026-01-02",
+               "summary": format!("Bo made this design as their own copy of \"Greenhouse\" ({original}).")}),
+        Some(json!({"reflow2/writes_for": "who:bo"})),
+    );
+    drop(input);
+    assert!(child.wait().unwrap().success(), "the session ends with 0");
+    std::fs::remove_file(&written).unwrap();
+
+    // The copy keeps the id it was made with, and each id is named by one folder.
+    assert_eq!(id_beside(&store), copy);
+    assert_eq!(folders_naming(&root, &original).len(), 1);
+    assert_eq!(folders_naming(&root, &copy).len(), 1);
+
+    // 4. Served at its own address by the engine that was running all along, holding what the original held, and one
+    // entry more, by the person who copied it.
+    let (on_copy, _) = Session::open(port, &format!("/g/{copy}/"));
+    let copied = on_copy.call(2, "export_graph", json!({}));
+    assert_eq!(copied["graph_id"], copy);
+    let (copied_nodes, copied_edges) = held_in(&copied);
+    let mut more = copied_nodes.clone();
+    for (name, properties) in &nodes {
+        assert_eq!(more.remove(name).as_ref(), Some(properties), "{name}");
+    }
+    assert_eq!(
+        more.keys().collect::<Vec<_>>(),
+        [&format!("\"ChangeEvent\" \"{entry}\"")]
+    );
+    assert!(copied_edges.is_superset(&edges), "{copied_edges:#?}");
+    assert_eq!(
+        copied_edges.difference(&edges).collect::<Vec<_>>(),
+        [&format!("\"{entry}\" \"AUTHORED_BY\" \"who:bo\"")]
+    );
+
+    // The original is unchanged, and what is written to the copy is not seen on it.
+    on_copy.call(
+        3,
+        "add_requirement",
+        json!({"id": "req:bos-idea", "name": "Bo's idea", "statement": "A rain barrel."}),
+    );
+    assert_eq!(
+        on_original.call(5, "get_node", json!({"id": "req:bos-idea"}))["node"],
+        Value::Null
+    );
+    assert_eq!(
+        on_original.call(6, "export_graph", json!({}))["content_hash"],
+        export["content_hash"]
+    );
+    drop(hosted);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// flo2 keeps a copy of a design served by the engine in a file, taken as its `ops/flo2-design-copy` takes it: the
+/// design exported over HTTP, imported from the shell into a throwaway store, whose identity file must then name the
+/// design's own id, and exported from the shell over the file. The content hash must be the engine's.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn a_design_taken_from_the_engine_through_the_shell_keeps_its_id_and_its_content_hash() {
+    let (dir, root, run_dir) = root_and_run("taken");
+    let id = make(&root, "greenhouse-cccccc", &run_dir);
+    let hosted = Hosted::start(&root, &["--http", "127.0.0.1:0"], &[]);
+    let (session, _) = Session::open(hosted.port(), &format!("/g/{id}/"));
+    two_people(&session);
+    let export = session.call(2, "export_graph", json!({}));
+    drop(hosted);
+    let store = dir.join("s").join(".reflow2").join("graph");
+    std::fs::create_dir_all(store.parent().unwrap()).unwrap();
+    let (taken, kept) = (dir.join("taken.json"), dir.join("kept.json"));
+    std::fs::write(&taken, export.to_string()).unwrap();
+    std::fs::write(&kept, "{}").unwrap();
+    let place = store.to_str().unwrap();
+    let env = [("XDG_RUNTIME_DIR", run_dir.to_str().unwrap())];
+    let imported = run(
+        &["--graph-path", place, "--import", taken.to_str().unwrap()],
+        &env,
+    );
+    assert!(imported.status.success(), "{imported:?}");
+    assert_eq!(id_beside(&store), id);
+    let args = json!({"path": kept, "overwrite": true}).to_string();
+    let exported = run(
+        &[
+            "--graph-path",
+            place,
+            "--call",
+            "export_graph",
+            "--args",
+            &args,
+        ],
+        &env,
+    );
+    assert!(exported.status.success(), "{exported:?}");
+    let receipt: Value = serde_json::from_slice(&exported.stdout).unwrap();
+    assert_eq!(receipt["content_hash"], export["content_hash"]);
+    assert_eq!(receipt["path"], json!(kept), "{receipt}");
+    assert!(receipt["wrote"].is_string(), "{receipt}");
+    let back: Value = serde_json::from_str(&std::fs::read_to_string(&kept).unwrap()).unwrap();
+    assert_eq!(back["graph_id"], id);
+    assert_eq!(back["content_hash"], export["content_hash"]);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// The container's entry (`docker/entry.sh`), run on this machine with the settings and the arguments flo2.io's start
+/// command gives the container, and with settings of reflow2's that flo2-core does not read: it starts the program
+/// hosted. So a flag the entry passes and the program does not take fails here, where no container runs, and not
+/// first in a release (reflow2 published five images that ended at once for that reason).
+#[cfg(unix)]
+#[test]
+fn the_containers_entry_starts_the_program_with_flo2_ios_settings_and_arguments() {
+    let dir = folder("entry");
+    let entry = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docker/entry.sh");
+    let program = Path::new(env!("CARGO_BIN_EXE_flo2-core"));
+    // The program is found on the PATH, as it is in the container.
+    let mut path = program.parent().unwrap().as_os_str().to_os_string();
+    path.push(":");
+    path.push(std::env::var_os("PATH").unwrap_or_default());
+    let entry_with = |args: &[&str]| {
+        let mut command = Command::new("sh");
+        command.arg(&entry).args(args).env("PATH", &path);
+        for name in [
+            "REFLOW2_REGISTRY_ROOT",
+            "REFLOW2_GRAPH_PATH",
+            "REFLOW2_ALLOW_HOST",
+        ] {
+            command.env_remove(name);
+        }
+        command
+    };
+    let mut hosted = Hosted::started_by(
+        entry_with(&["--registry-max-open", "64"]),
+        &[
+            ("REFLOW2_REGISTRY_ROOT", dir.to_str().unwrap()),
+            ("REFLOW2_TRUSTED_GATEWAY", "flo2.io"),
+            ("REFLOW2_BIND", "127.0.0.1:0"),
+            ("REFLOW2_ALLOW_HOST", "design.example"),
+            ("REFLOW2_GRAPH_PATH", "/data/graphs/default/graph"),
+            ("REFLOW2_PROFILE", "full"),
+            ("REFLOW2_HUB_VIEW_BUDGET_MS", "25000"),
+        ],
+    );
+    assert!(
+        hosted
+            .lines
+            .iter()
+            .any(|l| l.contains("the trusted gateway `flo2.io` names the caller")),
+        "{:#?}",
+        hosted.lines
+    );
+    let port = hosted.port();
+    assert_eq!(send(port, "GET", "/readyz", &[], "").status, 200);
+    let allowed = send_as_written(
+        port,
+        "GET /g/abcdabcdabcdabcd/ HTTP/1.1\r\nHost: design.example\r\nConnection: close\r\n\r\n",
+    );
+    assert_eq!(allowed.status, 404, "past the host names: {allowed:#?}");
+    // The entry becomes the program, so a container's stop reaches it: the process started is the program itself.
+    if let Ok(said) = std::fs::read(format!("/proc/{}/cmdline", hosted.child.id())) {
+        assert!(said.starts_with(b"flo2-core\0"), "{said:?}");
+    }
+    hosted.child.kill().unwrap();
+
+    // One design over HTTP is reflow2's way that flo2-core does not have: the entry says so, and starts nothing.
+    let refused = entry_with(&[])
+        .env("REFLOW2_GRAPH_PATH", "/data/graphs/default/graph")
+        .output()
+        .unwrap();
+    assert_eq!(refused.status.code(), Some(1), "{refused:?}");
+    let said = String::from_utf8_lossy(&refused.stderr);
+    assert!(
+        said.contains("REFLOW2_GRAPH_PATH") && said.contains("REFLOW2_REGISTRY_ROOT"),
+        "{said}"
+    );
+    std::fs::remove_dir_all(&dir).unwrap();
 }
