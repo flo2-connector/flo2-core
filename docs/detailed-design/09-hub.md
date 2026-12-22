@@ -6,10 +6,12 @@ recommendation of section 4 and the changes of section 9). It is the ninth of th
 on top of `graph`, `kinds`, `checks` and `exchange` as their detailed designs ([3](03-graph.md), [6](06-kinds.md),
 [7](07-checks.md), [8](08-exchange.md)) were agreed.
 
-**Built:** `hub` holds code, since build 4 of 8. More of this document comes in build 8 of 8: a change's spread into
-other members. So far `hub` holds the two writes of intent handed between designs (`flowdown.rs`) and, built on
-2026-12-22, the finder's shape (`finder.rs`; build 8, step 1), the pins (`pins.rs`; step 2), and where a call on a
-hub is aimed, its clock and its replies put together (`aim.rs`, `clock.rs`, `together.rs`; step 3).
+**Built:** `hub` holds code, since build 4 of 8.
+
+`hub` holds the two writes of intent handed between designs (`flowdown.rs`) and, built on 2026-12-22, the finder's
+shape (`finder.rs`; build 8, step 1), the pins (`pins.rs`; step 2), where a call on a hub is aimed, its clock and
+its replies put together (`aim.rs`, `clock.rs`, `together.rs`; step 3), and a change's spread carried from one
+design into the others (`walk.rs`; step 4).
 
 It is built on those documents; on the `hub` entry of the [module list](../modules.md); and on reflow2 0.105.0's
 source, read for this document: the handlers of `external_dependency`, `upstream_status`, `receive_from_design`
@@ -35,11 +37,11 @@ One crate, `hub`.
 |---|---|---|
 | `finder.rs` | the finder's shape, declared here and supplied by `host` (decided 2026-12-02) | — |
 | `aim.rs` | where a call is aimed: a `member` argument; an id that starts with a member's id and a colon; the tools that never leave the hub; a write naming no member stays on the hub; a read goes to every readable member; refusals | `service/view.rs` `aim`, `take_member`, `NOT_VIEWED` |
-| `clock.rs` | the one clock of a call to every design: when it ends, and what the reply says of it (added 2026-12-22, build 8, step 3) | `time_budget.rs` `ViewBudget` |
+| `clock.rs` | the one clock of a call to every design, and of a change's spread: when it ends, and what the reply says of it (added 2026-12-22, build 8, step 3) | `time_budget.rs` `ViewBudget` |
 | `together.rs` | putting the replies together: each id a member holds marked with its design (reflow2's rules for which fields are marked); a call to every member listed by design, with those not reached and why; the merged search (choice H5) | `service/view.rs` `prefix_reply`, `merged_search_payload` |
 | `pins.rs` | `external_dependency` and `upstream_status`: the baseline, the findings; and the pinned designs a search did not look in. The pin record itself is written and read by `kinds` (its `common/pin.rs`) | `depends.rs`, `upstream.rs`, `crosslink.rs` |
 | `flowdown.rs` | `receive_from_design` and `send_to_design`, through `kinds` (choice H1) | `flowdown.rs`, `crosslink.rs` |
-| `walk.rs` | carrying `propagate_from`'s spread into the members a change reaches (choice H2) | `service/far.rs` `walk_on`, `carry_walk_on` |
+| `walk.rs` | carrying `propagate_from`'s spread into the hub's designs a change reaches (choice H2): which are entered, from where, and in what order; what a walk asks of an open design, as a trait `tools` answers | `service/far.rs` `walk_on`; reflow2-core `far.rs` `references_into` |
 
 ```mermaid
 flowchart TB
@@ -54,8 +56,8 @@ flowchart TB
     walk["walk.rs"]
   end
   finder["the finder, from host"]
-  kd["kinds: the two writes"]
-  ck["checks: propagate_from on a member"]
+  kd["kinds: the two writes, the references a design keeps"]
+  ck["checks: what a walk of one design answers"]
   ex["exchange: a design's content fingerprint"]
   cp --> aim
   cp --> clock
@@ -63,6 +65,7 @@ flowchart TB
   cp --> tog
   tl --> pins
   tl --> flow
+  cp --> walk
   tl --> walk
   aim --> finder
   pins --> finder
@@ -70,6 +73,9 @@ flowchart TB
   pins --> ex
   flow --> kd
   walk --> ck
+  walk --> clock
+  walk --> kd
+  walk --> tog
 ```
 
 ## 3. How each ask is carried out
@@ -167,10 +173,43 @@ are called in the two designs, one after the other, and are not one write (inter
 
 ### Carrying a change's spread into other members
 
-After `propagate_from` answers on one design of a hub, `hub` looks for members holding a reference into what the
-walk reached, and asks `checks` to walk on from those references in each, once per member, as reflow2 does. The
-replies are marked with their designs and listed under `across_designs`. Choice H2 sets how the members are held
-while it runs.
+After `propagate_from`'s walk of one design of a hub, `hub` looks for the hub's other designs that keep a reference
+into what the walk reached, and has the walk go on from those references in each, once for each design, as reflow2
+does. The radii are marked with their designs and listed under `across_designs`. Choice H2 sets how the designs are
+held while it runs.
+
+Built on 2026-12-22 (build 8, step 4), in `walk.rs`. The rules a client sees are interface 8's (section 3, "A
+change's spread carried on"; rule 11).
+
+- **`callpath` carries it, and no handler is handed a way to another design for it.** `propagate_from` is a tool of
+  `checks`, not one of the four that are handed the finder, and the finder those four are handed gives read views,
+  while the ranking of a walk's rows is a result `views` keeps for an open design. The finder that gives open
+  designs is `callpath`'s. So `callpath` has the walk of the call's own design made (`tools`' `set_out`), lets that
+  design go, asks `carry_on` here for the rest, and hands the handler what came of it (`Carried`), in a kind of
+  handler of its own (`Handler::ReadsCarried`). The handler puts it on the reply before the reply is held to its
+  size, as reflow2 does: that is why the walk is carried on before the handler and not after it.
+- **`hub` may not name the open design, nor `views`.** What it asks of a design is the trait `Walkable`: a view, and
+  the walk from some seeds, with the open increments that walk reaches. `tools`, which puts an open design together,
+  answers it with the walk of `checks` and the results kept for that design. So the module list stands as it is:
+  `hub` uses `checks` for what a walk answers, `kinds` for the references a design keeps, and `graph`.
+- **A reply made again walks nothing again.** The walk made before is the one the reply is made from, so when a reply
+  is asked for again to fit its size, neither this design nor another is walked a second time.
+- **What is reached** is each seed, held or not, and each record the radius lists. reflow2 adds the steps and the
+  conclusions its evaluator follows past the depth, which is not carried ([interface
+  10](../interfaces/10-the-tools-as-a-client-sees-them.md), section 8).
+- **What could not be read** is a row for each design the walk came from, as in reflow2. In a call on every design
+  it is asked for again by the walk that sets out from the next one; the references already read are kept for all of
+  them.
+- **What was not reached in time** stands beside `across_designs` and not in it, under the names a read of every
+  design has for it (`not_reached`, `time_budget`), since the rows of `across_designs` give way to the size of a
+  reply and carry no id to be named by when they do.
+
+**What it costs.** The walk of each design entered, which has the 5 seconds of `propagate_from` as its limit on a
+design of the everyday size ([docs/checks.md](../checks.md), section 5), nearly all of it the centrality measure the
+first time; for each design not entered, one read of its references by the index of a Resource's type; and for a
+design that is not open, its opening. Measured on 2026-12-22 on made-up designs: 12.1 seconds over the hub and five
+more of the everyday size the first time, and 0.02 again; sixty designs of 1,000 records asked and none entered,
+0.01.
 
 ## 4. Choices
 
@@ -179,7 +218,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | # | Choice | Ways it could go | Recommendation | Why |
 |---|---|---|---|---|
 | H1 | Which rules the two writes of `hub` meet (decided on 2026-12-04 that they go "through the kind's constructor, so the rules every other write meets apply", with the near-match check and the owner's-word rule named; interface 13 left open whether reflow2 does the same) | the public constructors, so a received requirement meets the near-match check (as decided); functions of the kind's units that write what reflow2 writes, meeting the registered rules every write meets, without the near-match check | **Functions of the kind's units that write what reflow2 writes, as for `checks` (choice C3).** The registered rules still run: the owner's word is needed to move a requirement out, a signature in someone else's name is refused. The near-match check does not run on a received requirement, as in reflow2 | Read from the source: reflow2's `receive_from_design` calls the plain requirement constructor and runs no near-match check, and the received requirement always lands proposed, so it settles nothing. A received requirement carries the sending design's words; refusing it because it reads like one already here would stop the hand-off, and the tool has no `distinct_from` to get past it. This changes part of the 2026-12-04 decision, and says so (section 9) |
-| H2 | How members are held while a change's spread is carried into them | reflow2's way, which opens every member of the hub once for each design the walk enters, with no clock of its own when the call was aimed at one member; each member asked once per call and held only while it is walked, under the call's one clock always | **Each member asked once per call, held only while it is walked, under the call's one clock** (25 seconds, as a call to every member has) | The same members are entered, from the same references, so the same spread is found. reflow2 opens members over and over and can run without a time limit; here the open-design limit and the clock both hold |
+| H2 | How members are held while a change's spread is carried into them | reflow2's way, which opens every member of the hub once for each design the walk enters, with no clock of its own when the call was aimed at one member; each member asked once per call and held only while it is walked, under the call's one clock always | **Each member's references read once per call and kept, each member walked at most once in a walk and held only while it is read or walked, under the call's one clock** (25 seconds, as a call to every member has). Corrected on 2026-12-22, when it was built: "each member asked once per call" would lose a member that refers only to a design the walk comes to later, which is let go before the walk knows; it is opened a second time, to be walked | The same members are entered, from the same references, so the same spread is found. reflow2 opens members over and over and can run without a time limit; here the open-design limit and the clock both hold |
 | H3 | How a call across a hub's members stands to the limit on open designs (interface 8, section 8, left to now); and whether the caller may stop it early | the limit must be larger than the largest hub; one member is held at a time; a caller may stop a call early once enough is found | **One member held at a time, and let go before the next is asked, so a hub of any size needs one place under the limit. No early stop by the caller**: the clock is the only early stop, as in reflow2 | reflow2 already reads one design at a time. A member that cannot be opened is named as not reached. A search merged by score needs every member's hits to be right, so stopping early would give a different answer |
 | H4 | How a pinned design reaches `exchange` for its fingerprint (interface 8, section 8, left to now) | `hub` asks for an export through the finder and hands it over; `hub` hands `exchange` a read view of the pinned design, and `exchange` works out the fingerprint of what an export of that view would be | **A read view, through the finder** | The fingerprint is of the content, worked out the same way either way (interface 11, rule 3), so it is the same number; a view needs no document built in memory. The same view lets `upstream_status` check each reference's far end |
 | H5 | How the hits of several members are put in one list (interface 15, section 7, left to `hub`) | by each design's own score, as reflow2 does; scores made comparable first | **By each design's own score, as reflow2 does**: each design asked with the caller's limit, sorted by score highest first, ties in the order the hub then its members were asked, the list cut to the limit and what was cut counted | It gives the same list as reflow2, which the acceptance check compares. Scores from two indexes are not strictly comparable, and reflow2 says nothing to the contrary; making them so would change every merged search |
@@ -193,14 +232,17 @@ Interface 8, section 6, as written, with reflow2's words. Also:
 |---|---|---|
 | A path is not served here | hosted, `external_dependency` with `design_export` | reflow2's words |
 | Reading a design the finder gave fails | `external_dependency`, `upstream_status` | the same as a design not reached, with the failure's words; a call that was stopped ends as stopped, and a write writes nothing |
-| Not reached | `upstream_status` or a walk, for a design the finder does not give, or once the clock is spent | the design, why, and where it could be read |
+| Not reached | `upstream_status`, for a design the finder does not give, or once the clock is spent | the design, why, and where it could be read |
+| Not walked | a change's spread, for a design that is not served, cannot be opened now, or fails while it is read | a row of `across_designs`: the design, the one the walk came from, and why; the walk goes on elsewhere |
+| Not reached in time | a change's spread, once the clock is spent | the design, whether its turn had begun, and where the change goes on in it when that is known; and the clock |
 | Refused by a kind's rule | the two writes | the kind's refusal, unchanged |
 
 ## 6. Threads, memory and disk
 
 - **Threads:** none of its own. Members are asked one after another on the caller's thread (decided
   2026-12-02).
-- **Memory:** one member's view at a time (H3); the replies being put together; and while a pinned design's
+- **Memory:** one member's view at a time (H3); the replies being put together; for a change's spread, the ids of the
+  references each design keeps, until the call ends; and while a pinned design's
   fingerprint is worked out, the document its export would be, one at a time. Choice H4 gives a view's needing no such
   document as its reason, and it is so for the finder, which hands over no document; `exchange` makes one inside, so
   that the fingerprint and an export's hash come from one function (built 2026-12-22, build 8, step 2).
@@ -218,7 +260,7 @@ Interface 8, section 6, as written, with reflow2's words. Also:
 | `upstream.rs`: fetching an export over the network with a stored key | not carried (interface 8, rule 1) |
 | `upstream.rs`: reading a pinned export file from disk | not carried; on reflow2 hosted, a pin that already held a path would still have been read from the server's disk |
 | `flowdown.rs`, `crosslink.rs` | the writes, by functions of the kind's units (H1) |
-| `service/far.rs` `walk_on`, `carry_walk_on` | kept, each member once (H2) |
+| `service/far.rs` `walk_on` | kept, each design's references read once (H2). `carry_walk_on`, which puts what it found on the reply, is the handler's in `tools` |
 | `service/far.rs` `far_readings` (before every call, the reading of each premise held in another design) | not carried: it needs the evaluator (decided 2026-12-03) |
 | `service/tracked.rs` (a local design searching its pins' export files) | not carried (decided 2026-12-02) |
 
@@ -233,7 +275,10 @@ Its own tests:
   (H3). Both built on 2026-12-22 (build 8, step 3) in `crates/host/tests/reflow2_hub.rs`, the first on made-up
   designs, beside reflow2 0.105.0's answers to 157 calls ([interface
   8](../interfaces/08-find-a-design-by-its-id.md), section 9);
-- a change's spread carried into members finds the same entries as reflow2, opening each member once (H2);
+- a change's spread carried into members finds the same entries as reflow2, reading each member's references once
+  and walking each once (H2). Built on 2026-12-22 (build 8, step 4) in `crates/host/tests/reflow2_hub_walk.rs`,
+  beside reflow2 0.105.0's answers to 72 calls ([interface 8](../interfaces/08-find-a-design-by-its-id.md), section
+  9), with what the walk says of a design not reached in time or that cannot be opened;
 - `upstream_status` on a pin whose design has changed reports it moved, and one whose far record is gone reports
   it stale (H4). Built on 2026-12-22 (build 8, step 2), beside reflow2 0.105.0's answers to 90 calls of the two tools
   and of `search_design` on made-up designs with pins (`crates/tools/tests/reflow2_pins.rs`);
@@ -268,7 +313,8 @@ Nothing. The owner ruled on 2026-12-05 and took each recommendation:
 
 1. **H1:** `hub`'s two writes made as reflow2 makes them, with the registered rules and without the near-match
    check on a received requirement.
-2. **H2:** a change's spread carried into each member once, under the call's one clock.
+2. **H2:** a change's spread carried into each member once, under the call's one clock (how a member is asked,
+   corrected on 2026-12-22 when it was built: section 4).
 3. **H3:** one member held at a time; no early stop by the caller.
 4. **H4:** a pinned design's fingerprint from a read view through the finder.
 5. **H5:** a merged search ordered by each design's own score, as reflow2.

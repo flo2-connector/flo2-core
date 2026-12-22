@@ -1,5 +1,6 @@
 //! The one clock of a call to every design of a hub (interface 8, rule 5; detailed design 9, choice H3): what the
-//! call is allowed, counted from when it arrived, so the hub's own turn is spent from it as every member's is.
+//! call is allowed, counted from when it arrived, so the hub's own turn is spent from it as every member's is. A
+//! change's spread carried into other designs has it too, whatever design the call was aimed at (choice H2).
 //!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/time_budget.rs` (`ViewBudget`), in its words. reflow2 lets the
 //! server's operator set the time besides (`REFLOW2_HUB_VIEW_BUDGET_MS`); that is not carried, as the like setting of
@@ -55,19 +56,37 @@ impl Clock {
 
     /// The reply's `time_budget`, when `not_reached` of the hub's `designs` designs were not reached in time.
     pub(crate) fn block(&self, not_reached: usize, designs: usize) -> Value {
-        let ms = |d: Duration| u64::try_from(d.as_millis()).unwrap_or(u64::MAX);
-        json!({
-            "budget_ms": ms(self.allowed),
-            "set_by": if self.by_argument { "argument" } else { "default" },
-            "elapsed_ms": ms(self.arrived.elapsed()),
-            "complete": not_reached == 0,
-            "note": format!(
+        self.said(
+            not_reached == 0,
+            &format!(
                 "This answer is PARTIAL: {not_reached} of the {designs} designs of this view were not reached in \
                  time — the hub's time budget ran out first — and are named in `not_reached`, each with the call \
                  that reaches it alone. Nothing they hold is in this answer, and no count here covers them. Every \
                  other design answered in full. An open already begun goes on, so the same call made again may \
                  reach more."
             ),
+        )
+    }
+
+    /// The `time_budget` of a change's spread that did not come to every design it may go on into.
+    pub(crate) fn of_a_walk(&self) -> Value {
+        self.said(
+            false,
+            "The walk into this hub's other designs is PARTIAL: the call's time ran out first. This design's own \
+             radius is whole. Of a design named in `not_reached` nothing is known but what its row says: with \
+             `entered_at`, the change goes on there from those references; without it, whether the change goes on \
+             there was not looked at. What lies past such a design is not looked at either.",
+        )
+    }
+
+    fn said(&self, complete: bool, note: &str) -> Value {
+        let ms = |d: Duration| u64::try_from(d.as_millis()).unwrap_or(u64::MAX);
+        json!({
+            "budget_ms": ms(self.allowed),
+            "set_by": if self.by_argument { "argument" } else { "default" },
+            "elapsed_ms": ms(self.arrived.elapsed()),
+            "complete": complete,
+            "note": note,
         })
     }
 }

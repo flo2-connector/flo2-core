@@ -75,6 +75,21 @@ pub(crate) fn reference_records<R: Reader + ?Sized>(reader: &R) -> Result<Vec<Re
     Ok(out)
 }
 
+/// The references this design keeps to records of others, in id order, without their links: each its own id, the other
+/// design's, and the record's id there; for a change's spread carried on into this design from another (2026-12-22).
+pub fn kept_references<R: Reader + ?Sized>(
+    reader: &R,
+) -> Result<Vec<(String, String, String)>, GraphError> {
+    let of = |record: &Record, key| text_of(record, key).unwrap_or_default();
+    Ok(reference_records(reader)?
+        .into_iter()
+        .map(|r| {
+            let (design, node) = (of(&r, "design_graph_id"), of(&r, "design_node_id"));
+            (r.id, design, node)
+        })
+        .collect())
+}
+
 /// Every reference this design keeps to a record in another, in id order, with its links: the review relations, then
 /// the two a hand-off draws across designs, a piece that decomposes its parent's requirement and a derived
 /// requirement governed by the decision that forced it (reflow2's `design_references`).

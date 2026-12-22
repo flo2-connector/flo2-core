@@ -11,7 +11,8 @@ the eleven modules whose detailed designs were agreed ([1](01-store.md) to [11](
 
 The caller the gateway names came with build 7. Built on 2026-12-22 (build 8, step 1): the finder, carried with the
 call's facts and handed to the tools of `hub` (section 3, "The finder"); and (step 3) a call on a hub, aimed and run
-on each design it names (section 3, "A call across a hub's members").
+on each design it names (section 3, "A call across a hub's members"); and (step 4) a change's spread carried into a
+hub's other designs (section 3, "A change's spread carried on").
 
 **Added on 2026-12-16.** A stage that is not reflow2's, stage 12: every write's reply says which open increment
 is current and whether the write touched it (the increment "increments have teeth", step 3). It is designed here
@@ -52,7 +53,7 @@ One crate, `callpath`.
 | `opening.rs` | the answer to a new connection: the program's name and version, the protocol versions answered, the opening text (the fixed part from `tools`, and the lines that vary) | `service.rs` `get_info` and `handshake_instructions`; `handshake.rs`; `caller.rs` `handshake_note` |
 | `listing.rs` | the tool list in one of `tools`' two fixed forms, in the protocol's own types, both made once at start (choice P6) | `service.rs` `list_tools`; `service/view.rs` `declare_member`; `tool_listing.rs` |
 | `stages.rs` | a call: the stages in order, each its own function, each handing the next what it found; stage 12 is one of them (added 2026-12-16), and reflow2 0.105.0 has no such stage | `service.rs` `call_tool`, `call_tool_unshaped` |
-| `aim.rs` | stage 1: asks `hub` where the call is aimed, runs stages 4 to 9 on each design named, hands the replies to `hub` to put together, under one clock (choice P5) | `service/view.rs` `serve`, `route`, `on_one` |
+| `aim.rs` | stage 1: asks `hub` where the call is aimed, runs stages 4 to 9 on each design named, hands the replies to `hub` to put together, under one clock (choice P5); and carries a change's spread on through `hub`, before the handler runs (added 2026-12-22, build 8, step 4) | `service/view.rs` `serve`, `route`, `on_one`; `service/far.rs` `carry_walk_on` |
 | `general.rs` | stage 2's own part: the general arguments taken out after `tools` has checked them (`member`, `echo`, `budget_chars`, `check_only`, `time_budget_ms`), each tool taking the ones its entry declares | `receipt.rs` (`echo`); `service.rs` |
 | `clean.rs` | stage 3: `graph`'s cleaning function run over a write's text; an id that holds a hidden character refused; the cleaned-text note | `write_sanitize.rs` |
 | `caller.rs` | stage 4: who is calling, as this way of running allows; for a write, the read-only refusal and `kinds`' check of the writer and the acting agent; the held-back hints read from the table | `caller.rs`; `service.rs` `writes_for_precheck`, `acting_agent_precheck`, `write_lock` |
@@ -129,7 +130,7 @@ Interface 7, section 4, in order. On a design that is not a hub, "each design" b
 | 3 | Clean a write's text | Writes only, and not `import_graph`, which `exchange` cleans (decided 2026-12-03). One walk with `graph`'s function. An id that holds a hidden character is refused, not cleaned, as reflow2 does, because cleaning it would name a different record. What was cleaned becomes the note attached at the end, at most 20 places, as reflow2 lists them |
 | 4 | Who is calling; may they write | The caller's facts are built from the session: who the call writes for and how that was established, the acting agent only when the call or the gateway names it (decided 2026-12-02), the seat, the counts, the way of running, the owners as the host names them, the program's version, and the hints held back on this call, read from the table. For a write: served for reading only is refused; otherwise `kinds` checks the writer and the acting agent (section 9, change 3). A write with nobody named runs and credits nobody, as in reflow2; signing and settling intent are `kinds`' rules (interface 4) |
 | 5 | A view, or a batch | A read gets a view, with the stop signal put around it. A write asks `graph` for an ordinary batch with the writer's facts and waits up to 10 seconds (choice P1). "Check only" gets a batch that is always discarded. `get_instructions`, `find_tools` and `mint_seat` need nothing of the design. `import_graph` is handed the open design for `exchange` (interface 7, rule 4) |
-| 6 | Run the handler | Handed its decoded arguments, the view or the batch, the caller's facts, the size allowed for the reply and, for the four tools of `hub`, the finder |
+| 6 | Run the handler | Handed its decoded arguments, the view or the batch, the caller's facts, the size allowed for the reply and, for the four tools of `hub`, the finder; on a hub, `propagate_from` is handed its walk and what that was carried into, made before stage 5 |
 | 7 | Commit or discard | A reply on a batch: `kinds` credits the writer for the records the batch named, then the batch is committed. A failed credit fails the batch (interface 13). Anything else, and every "check only", is discarded |
 | 8 | A write's receipt | A write's reply that is not an error, unless `echo` asks for the record: values over 200 characters given by their size, the fields at risk kept whole, and reflow2's note on how to get the record back |
 | 9 | Hints | From the hints the handler returned as data, at most three, by `tools`' ranks as reflow2 chooses them, in a block of at most 600 characters at the end of the reply, their names in the notes under reflow2's name for them. None on a list, a refusal, or a reply already over its size. Then the table records what was offered and what this call acted on |
@@ -184,6 +185,29 @@ hits by `hub` (choice H5).
 - **`host` is told once a call aimed at a member has run on it** (interface 8, section 3), so what it keeps beside
   the store follows an import, as it does for the design a call came to.
 
+### A change's spread carried on
+
+Built on 2026-12-22 (build 8, step 4), in `aim.rs`. A call of `propagate_from` on a hub, aimed at any design of it
+or at all, is carried on into the others ([interface 8](../interfaces/08-find-a-design-by-its-id.md), section 3;
+[detailed design 9](09-hub.md), "Carrying a change's spread into other members", which says why it is carried here).
+Before stage 5 on each design the call runs on:
+
+1. The design's walk is made, by a function `tools` offers (`tools::on_checks::propagate::set_out`), which looks at
+   the arguments by their names and walks none of them (interface 7, rule 11). It makes none for a change arriving
+   from another design, nor for a call the handler refuses.
+2. A member is let go, so that one is held at a time (choice H3). The walk is carried on through the call's finder
+   (`hub::walk::carry_on`), one for the call, so the references a design keeps are read once whichever designs it runs
+   on. Its clock is the call's to every design, or, for a call aimed at one, a clock of the same 25 seconds counted
+   from when the call arrived; its stop signal is the call's, raised of itself when that clock ends.
+3. The member is found again, and the stages run on it with what was found kept in the call (`Checked::carried`).
+   The handler of a kind of its own (`Handler::ReadsCarried`) is handed it, and stage 10's asking again hands it the
+   same.
+
+A walk that fails on the design itself is that design's answer. In a call to every design the hub is answered even
+when its walk has taken the clock to its end, and the members left are then named as not reached. The size of the
+reply is measured without `increments_reached`, which is outside it (interface 10, section 11), so a reply through a
+hub is held as reflow2 holds it on a design with open increments too.
+
 ### The finder
 
 Built on 2026-12-22 (build 8, step 1). `host` makes a finder for each call ([interface
@@ -194,7 +218,8 @@ own kind (`Handler::ReadsAcross` and `Handler::WritesAcross`), so which tools ma
 the type. What such a handler is handed is `CallFacts::others`, the same finder giving a read view in place of the
 open design, with the call's stop signal around it (interface 9, rule 7). Each view keeps its design open until the
 handler lets it go. Stages 5 to 7 are the same for every tool that reads, and for every tool that writes, whether or
-not it is handed the finder.
+not it is handed the finder. `propagate_from`, whose walk goes on into other designs, is not handed it: `callpath`
+carries that walk itself (above).
 
 Since step 3 of the same day stage 1 asks it whether the design is a hub, and who its members are, and the call's
 stages run on each member it gives (above).
@@ -680,6 +705,8 @@ with `tools` over designs in the in-memory store. Its own tests:
 - a counter of the passes over a call's arguments reads one for each stage that reads them, on a plain design and
   through a hub, where each design's handler is handed them once (interface 7, rule 11; P5; built 2026-12-22, build
   8, step 3, `crates/host/tests/reflow2_hub.rs`, `stages_1_to_3_run_once_and_the_rest_on_each_design`);
+- a change's spread is carried on once for a call and handed to each making of its reply, with one design held at a
+  time and under one clock (built 2026-12-22, build 8, step 4, `crates/host/tests/reflow2_hub_walk.rs`);
 - a write behind a batch held for 11 seconds is answered "busy" after 10, and the commit number has not moved; one
   held for 2 seconds runs (P1);
 - with the table full, a new key drops the entry used longest ago, and an entry unused for 15 minutes is gone (P2);

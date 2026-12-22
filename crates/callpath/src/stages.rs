@@ -370,6 +370,7 @@ impl Program {
             session,
             refused_before: counts.refused(),
             stands_alone: stands_alone(connection),
+            carried: None,
         })
     }
 
@@ -446,6 +447,7 @@ impl Program {
             mut session,
             refused_before: _,
             stands_alone,
+            carried,
         } = ready;
         session.seat = facts.seat.clone();
         // This session's own seat, made once for the connection, as reflow2 makes one for each session; none where
@@ -478,11 +480,13 @@ impl Program {
             transport,
             session,
         };
-        let (answer, wrote) =
-            match run_the_handler(design, tool, &given, facts, general.check_only, trace) {
-                Ok(answered) => answered,
-                Err(answer) => return (answer, Vec::new()),
-            };
+        let check_only = general.check_only;
+        let carried = carried.as_deref();
+        let ran = run_the_handler(design, tool, &given, carried, facts, check_only, trace);
+        let (answer, wrote) = match ran {
+            Ok(answered) => answered,
+            Err(answer) => return (answer, Vec::new()),
+        };
         trace.records_written += records_in(&wrote);
         // The hints the reply offers, read off it as the handler built it, before any stage changes it (stage 9).
         let offers = match (&answer, key) {
@@ -668,6 +672,7 @@ fn run_the_handler(
     design: &OpenDesign,
     tool: &Tool,
     given: &Given<'_>,
+    carried: Option<&hub::walk::Carried>,
     facts: &CallFacts,
     check_only: bool,
     trace: &mut Trace,
@@ -678,6 +683,10 @@ fn run_the_handler(
         Handler::Writes(handler) => a_write(design, name, facts, check_only, trace, |batch| {
             handler(given, batch)
         }),
+        // A change's walk is handed what it was carried into, found before it ran (build 8, step 4).
+        Handler::ReadsCarried(handler) => Ok(a_read(design, facts, trace, |view| {
+            handler(given, view, carried)
+        })),
         // The tools of `hub` are handed the call's finder beside the view or the batch, and no other tool is
         // (interface 7, section 3; build 8, step 1).
         Handler::ReadsAcross(handler) => Ok(a_read(design, facts, trace, |view| {
@@ -942,6 +951,9 @@ pub(crate) struct Checked {
     refused_before: u64,
     /// Each call stands alone: the protocol version settled is one with no sessions.
     stands_alone: bool,
+    /// On a call through a hub, for the one tool whose walk goes on into its other designs: the walk of this design and
+    /// what it was carried into (`aim.rs`).
+    pub(crate) carried: Option<std::sync::Arc<hub::walk::Carried>>,
 }
 
 impl Checked {

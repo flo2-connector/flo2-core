@@ -963,7 +963,9 @@ program, worded as reflow2 words it.
 A handler is handed what interface 7 lists: its decoded arguments; a read view or a write batch; the caller's
 facts; the size allowed for the reply; and, for the four tools of `hub`, the finder (built on 2026-12-22, build 8,
 step 1: those tools have a handler of their own kind, `Handler::ReadsAcross` or `Handler::WritesAcross`, handed the
-finder last, whose found designs are read views). It answers one of four:
+finder last, whose found designs are read views); and, for `propagate_from` on a hub, its walk and what that was
+carried into (built on 2026-12-22, build 8, step 4: `Handler::ReadsCarried`, with nothing by which to reach a design;
+[detailed design 9](09-hub.md), "Carrying a change's spread into other members"). It answers one of four:
 
 | Answer | Carries | Shown to the client as (reflow2 0.105.0, read from the source) |
 |---|---|---|
@@ -981,7 +983,8 @@ read and a file, then a write), `record_finding` (two writes) and `upstream_stat
 network). Here none reads the network or a file (interface 8, rule 1; choice K5), so each becomes one hold. The two
 of `hub` look at a pinned design inside it, through the finder; the declaration, whose batch keeps other writers of
 its design waiting, waits for the other design at most five seconds (built 2026-12-22, build 8, step 2; detailed
-design 9, section 3).
+design 9, section 3). On a hub `propagate_from`'s walk is made on a view of its own, before the handler's: its design
+is let go while the walk is carried into others.
 
 **A handler calls no other handler** (interface 7, rule 6). Where reflow2's does, the shared work is asked of the
 module below: `open_questions` with nothing to list asks `checks` for the loop's state, as `loop_status` does;

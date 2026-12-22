@@ -5,9 +5,7 @@ is not agreed yet.** It is one of the interface documents that section 4 of the 
 for. It says what `host` offers `hub` so that a call can reach another design of the same hub, and how a call is
 sent to one member or to all of them.
 
-**Built:** `hub` holds code, since build 4 of 8. More of this document comes in build 8 of 8: a change's spread into
-other members. So far `hub` holds its four tools (section 5), the finder's shape, what a search says of the pinned
-designs it did not look in, and where a call on a hub is aimed with the replies put together.
+**Built:** `hub` holds code, since build 4 of 8.
 
 Built on 2026-12-22 (build 8, step 1): the finder (sections 2 and 3). Its shape is `hub`'s, `host` supplies one for
 each call, `callpath` carries it with the call's facts, and the tools of `hub` are handed it.
@@ -17,6 +15,9 @@ design a pin names (section 5), and rule 9 for a search of one design.
 
 Built on 2026-12-22 (build 8, step 3): where a call on a hub is aimed, the tool run there, and the replies put
 together (section 3), with rules 3 to 6 and 8, and rule 9 for a search of every design.
+
+Built on 2026-12-22 (build 8, step 4): a change's spread carried from one design of a hub into the others (section
+3, "A change's spread carried on"; rule 11).
 
 It is built on [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for
 this document, and on interfaces [3 (read view and write batch)](03-read-view-and-write-batch.md),
@@ -115,6 +116,7 @@ does so for a member as it does for the design a call came to, and what it canno
 | The clock of a call to every design | when the call arrived; the time it gave its tool, if it gave one | when the clock ends, and whether it has |
 | Mark a member's reply | the member; a view of it; the ids the call passed with its mark | the reply, or the words of a refusal, with the member's ids marked |
 | Put these replies together | each design's reply, or why it has none, or that it was not reached in time | one reply, and the sentence of text beside it |
+| Carry a change's spread on | the finder, the clock and the stop signal of the call; the walk of the design the call runs on, made before (`propagate_from`'s alone) | what the walk came to in the hub's other designs |
 
 | Aim | When | What `callpath` then does |
 |---|---|---|
@@ -145,6 +147,36 @@ list under a name that ends in `_ids`, and both ends of a link said as a sentenc
 the call passed with its mark, whatever it stands under. Never a design's own id, a name, prose, an id of another
 design's that the same object names, or what a change's spread carried from another design.
 
+### A change's spread carried on
+
+`propagate_from` walks one design. On a hub, whatever design the call runs on, the walk goes on from there, as in
+reflow2 0.105.0. The designs it may enter are the hub's own and each member the caller may read, in the order the
+host names them. It enters one that keeps a **reference** to a record the walk reached, or to a seed it was given
+though no record holds it: a reference is the record `xref:<design>:<record>` that a link into another design is
+drawn to. The walk there starts from those references, to the same depth, and goes on from there; each design is
+entered once, and the one the walk set out from is not entered again, so a circle ends.
+
+**A pin carries nothing on by itself.** That a design uses an interface of another, or has it as a part, is said in
+each radius's `continue_in`, and the caller carries it on with `arriving_from`, as in reflow2; a call with
+`arriving_from` stays in its design.
+
+**Who carries it.** `callpath`, before the tool's handler runs. The walk of another design needs the results kept
+for it, which only an open design has, and the finder that gives open designs is `callpath`'s; the handler is handed
+what was found and nothing by which to reach a design, so which tools are handed the finder stays the four of
+section 5. `hub` says which designs are entered and from where. What it asks of an open design is a trait of its
+own, which `tools` answers with the walk of `checks` and the results `views` keeps, so no module asks for one that
+is not on its list.
+
+| In the reply | What it holds |
+|---|---|
+| `across_designs` | one row for each design entered: the design; the one the walk came from (`from_design`); the references it went on through (`entered_at`); why; and the `radius` there, its summary, every id marked with its design. A design that is not served here, or could not be read, has a row that says why (`not_walked`), once for each design the walk came from. Empty when the walk goes on nowhere, and absent on a call that came through no hub |
+| `boundary_crossings` | besides the call's own design's, each reference the walk went on through |
+| `not_reached`, `time_budget` | only when the clock ended first: each design not reached in time, whether its turn had begun, and `entered_at` when it was read and not walked; and the clock |
+
+A member the caller may not read is not named, and neither is the hub's own design when the list of what the caller
+may read leaves it out, as in reflow2. The rows are held to the size the reply is, given up whole from the end; what
+was not reached in time is never given up.
+
 **The size of a reply.** A reply from the hub alone with a note, or from one member, is held to the size the call
 named, or to the one every reply is held to, with what `hub` adds counted: over it, the design is asked again at
 what it answered less what was over, at most four times, and the note says so. A write is never run twice. In a read
@@ -170,8 +202,9 @@ up from its end.
    (`loop_status`' `time_budget_ms`), that time and 5 seconds, as in reflow2. It is counted from when the call
    arrived. Members not reached in time are named as not reached; the reply is still given. A read that is running
    when the clock ends stops at its next pull, and its design is named as not reached; one read to its end by then
-   is answered. A call aimed at one member has no clock of its own. reflow2 lets the operator set the 25 seconds;
-   that is not carried ([interface 10](10-the-tools-as-a-client-sees-them.md), section 8).
+   is answered. A call aimed at one member has no clock of its own, but for a change's spread carried on from it
+   (rule 11). reflow2 lets the operator set the 25 seconds; that is not carried
+   ([interface 10](10-the-tools-as-a-client-sees-them.md), section 8).
 6. **Each member is read on its own view.** A reply across members is not as of one moment: each part is as of
    that member's last commit when it was read.
 7. **A found design is held only for the call.** `host` does not close a design that is held. When all the
@@ -199,6 +232,12 @@ up from its end.
     source and seen in its answers (`crates/host/tests/reflow2_hub.rs`), and it settles the question left open in
     [interface 10](10-the-tools-as-a-client-sees-them.md), section 8, on 2026-12-14. The mark of a design that is
     pinned and is no member of the hub means nothing: such an id is this design's.
+11. **A change's spread is carried under one clock, one design held at a time, each asked for its references once.**
+    The clock is the 25 seconds of rule 5, counted from when the call arrived, whatever design the call was aimed
+    at; the walk of the design it is aimed at, and its reply, are outside it. That design is let go while the walk
+    is carried on, and found again to answer. The references a design keeps are read once for a call and kept, so a
+    design that refers only to one the walk comes to later is entered then. A design not reached in time is named,
+    never dropped. Built on 2026-12-22 (build 8, step 4).
 
 ## 5. The four tools of `hub`
 
@@ -227,7 +266,9 @@ the finder did give is said the same way, and a call that was stopped ends there
 | Two designs named | the arguments carry ids of two members | both ids; that a write lands in one design; nothing ran |
 | A member named where there is no hub | a `member` argument on a design with no members | that this design is not a hub; or, when the call carried a list of members this program does not take, why it serves none |
 | What follows a design's record failed | a call aimed at a member gave it another id, and `host` could not write that beside its store | why, in place of the answer; the call itself was made |
-| Out of time | a call to every member | the members not reached, and the time allowed |
+| Out of time | a call to every member; a change's spread carried on | the members not reached, and the time allowed |
+| A design a change's spread may go on into cannot be read | it is not served here, or cannot be opened now, or reading it fails | a row that says why, in place of its radius; the walk goes on elsewhere |
+| The walk a change's spread sets out on fails | reading the design the call is aimed at | the failure, as for any read |
 | Will not reach out | a tool is asked to read a design at a network address, where the way of running does not allow it | which design, and where it could be read |
 
 ## 7. Different from reflow2 0.105.0
@@ -292,7 +333,9 @@ Decided on 2026-12-05, with [detailed design 9](../detailed-design/09-hub.md):
 
 - **A call across a hub's members holds one member at a time** (choice H3), and lets it go before the next is
   asked, so a hub of any size needs one place under the limit on open designs. A change's spread carried into
-  members asks each member once per call, under the call's one clock (choice H2).
+  members reads each member's references once per call, and enters each at most once in a walk, under the call's one
+  clock (choice H2, whose words were corrected on 2026-12-22, when it was built: a member asked once and let go would
+  be lost when it refers only to a design the walk comes to later).
 - **A caller may not stop a call to every member early** (choice H3). The clock is the only early stop, as in
   reflow2; a search merged by score needs every member's hits.
 - **How a pinned design reaches `exchange`** (choice H4): `hub` hands `exchange` a read view of the pinned design,
@@ -346,6 +389,24 @@ above but the last, which came with step 1.
   `crates/host/src/session.rs`; and, in `crates/host/src/local.rs`, that on a person's own machine `member` may name
   the one design and no other.
 
+Built with a change's spread on 2026-12-22 (build 8, step 4), in `crates/host/tests/reflow2_hub_walk.rs`:
+
+- 72 calls of `propagate_from` that reflow2 0.105.0 answered over HTTP behind a stand-in for the gateway, on nine
+  made-up designs, are answered alike, but for the differences interface 10, section 8, names, each counted: from
+  the hub, a member and every design; two designs in a row and a circle; a design that refers only to one come to
+  later; one the hub pins by an interface or as a part, which is not entered for it; one not readable, one not
+  served, and a hub the list of the readable leaves out; a recorded change; `arriving_from` and `interfaces`; a
+  change that reaches nothing; replies held to a size; and no hub served
+  (`a_change_through_a_hub_reaches_what_it_reaches_in_reflow2`);
+- each design's references are read once for a call, however often its reply is made and on every design it runs on,
+  and one design is held at a time (`each_designs_references_are_read_once_and_each_is_walked_once`);
+- a design not reached in time is named, under a clock a call aimed at one member has too, and the call's own design
+  is answered whole (`a_design_the_walk_does_not_come_to_in_time_is_named`); one that cannot be opened now is a row
+  that says why (`a_design_that_cannot_be_opened_now_is_a_row_that_says_why`);
+- over HTTP, with one place beside the hub, the spread of a change in one member is carried into another and into
+  the hub (`crates/host/tests/over_http.rs`,
+  `a_call_on_a_hub_is_aimed_and_a_read_runs_on_each_member_the_call_may_read`).
+
 Built with the first two tools on 2026-12-22 (build 8, step 2), in `crates/tools/tests/reflow2_pins.rs`: both tools,
 and a search on a design with pins, answer as reflow2 0.105.0 answered 90 captured calls, on the same pinned designs,
 but for the differences interface 10, section 8, names, and never hold two designs at once; what the finder does not
@@ -375,7 +436,6 @@ A name that is not here is private to the module. Changing what `hub` offers mea
 same pull request.
 
 The four tools (section 5), the finder (sections 2 and 3) and what `callpath` asks of `hub` (section 3) are built.
-What carries a change's spread into other members gets its names here when it is built.
 
 | What it belongs to | Names in `hub` |
 |---|---|
@@ -389,6 +449,7 @@ What carries a change's spread into other members gets its names here when it is
 | What a call is told where there is no hub, and where one is not served (section 6) | `hub::aim::no_hub`, `hub::aim::hub_not_served`, `hub::aim::alone` |
 | The marks on a member's reply, and the notes on it (section 3) | `hub::together::Its`, `hub::together::Its::new`, `hub::together::Its::mark`, `hub::together::Its::mark_words`, `hub::together::ran_on`, `hub::together::held_to` |
 | The replies of every design put together (section 3), and what a search through a hub says of `tracked_designs` | `hub::together::Answers`, `hub::together::Answers::new`, `hub::together::Answers::answered`, `hub::together::Answers::not_reached`, `hub::together::Answers::by_design`, `hub::together::Answers::merged_search`, `hub::together::Answers::search_sentence`, `hub::together::Part`, `hub::together::TRACKED_DESIGNS` |
+| A change's spread carried on (section 3; rule 11): the walks of a call, and one carried on; what is asked of an open design, which `tools` answers; a walk of one design; that walk with what it was carried into, which the tool's handler is handed; and each design's entry | `hub::walk::walks_of_a_call`, `hub::walk::Walks`, `hub::walk::carry_on`, `hub::walk::Walkable`, `hub::walk::Reached`, `hub::walk::Carried`, `hub::walk::Carried::starting`, `hub::walk::Across`, `hub::walk::Entry` |
 | `external_dependency`: what it is given, what it wrote, and whether it took the fingerprint (section 5) | `hub::pins::external_dependency`, `hub::pins::ExternalDependency`, `hub::pins::Declaration`, `hub::pins::Baseline` |
 | `upstream_status`: what it answers, its findings, how each pinned design stands to this one, and what the pass had no room for (section 5) | `hub::pins::upstream_status`, `hub::pins::UpstreamReport`, `hub::pins::UpstreamFinding`, `hub::pins::MemberRelation`, `hub::pins::NotRead` |
 | The pinned designs a search did not look in, where each could be read, and the sentence beside them (rule 9) | `hub::pins::not_searched`, `hub::pins::not_searched_note`, `hub::pins::NotSearched`, `hub::pins::ReadAt` |
@@ -438,4 +499,9 @@ hub::together::Its::mark_words(&mut self, words: &str) -> String
 hub::together::Its::new(member: &'a str, view: &'a View, passed: &'a BTreeSet<String>) -> Self
 hub::together::held_to(note: &str, size: usize, asked: usize) -> String
 hub::together::ran_on(member: &str) -> String
+hub::walk::Carried::starting(from: Reached) -> Self
+hub::walk::Walkable::view(&self) -> View
+hub::walk::Walkable::walk(&self, view: &View, seeds: &[String], max_depth: usize) -> Result<Reached, ChecksError>
+hub::walk::carry_on<D: Walkable>(walks: &mut Walks<'_, D>, start: &mut Carried)
+hub::walk::walks_of_a_call<D>(finder: &dyn Finder<D>, clock: Clock, stop: StopSignal) -> Option<Walks<'_, D>>
 ```

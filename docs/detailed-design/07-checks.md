@@ -143,7 +143,12 @@ down, sideways or not at all, its pruning rules, depth 5 unless asked, ranked by
 was crossed, then the centrality measure from `views` (decided 2026-12-05, choice V5), then id. The redo list is
 reflow2's second walk with no depth limit. The fields that need the evaluator (inferences, objections returning,
 checks gone stale, rulings lost, reasons to exist lost, arguments lost, equivalents reached) are not carried
-(decided 2026-12-03). A walk into another design is `hub`'s (interface 8).
+(decided 2026-12-03). A walk into another design is `hub`'s (interface 8): on a hub's address the walk of the call's
+own design is made here as on any other, and `hub` has the same walk made in each design it goes on into, from the
+references that design keeps, each within this tool's 5 seconds on a design of the everyday size and all of them
+under the call's one clock ([detailed design 9](09-hub.md), "Carrying a change's spread into other members"; built
+2026-12-22, build 8, step 4). A pin says where the change goes on, in `continue_in`, and carries nothing on by
+itself.
 
 Which open increments the walk's radius reaches is a reading made after the walk, from its answer, and no part
 of the walk: "The open increments a change's radius reaches", below (built 2026-12-16).

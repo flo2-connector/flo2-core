@@ -5,11 +5,13 @@ is not agreed yet.** It is one of the three outward interface documents that sec
 [module list](../modules.md) calls for. It says what a client of flo2-core is given: the tool names, their
 arguments, the shape of a reply and of a refusal, and what the tool list says about each tool.
 
-**Built:** `tools`, `callpath` and `host` hold code, since build 1 of 8. More of this document comes in build 8 of
-8: a change's spread carried into a hub's other members (`propagate_from`). The lessons and the whole list of the
-tools built came with build 6; the two claim tools, and a settling call signed by flo2.io's gateway unchanged, came
-with build 7; the last two of the 74, `external_dependency` and `upstream_status`, with step 2 of build 8; and a
-call on a hub's address, aimed at one member or answered by every design, with a hub's list, with its step 3.
+**Built:** `tools`, `callpath` and `host` hold code, since build 1 of 8.
+
+The lessons and the whole list of the tools built came with build 6; the two claim tools, and a settling call signed
+by flo2.io's gateway unchanged, came with build 7; the last two of the 74, `external_dependency` and
+`upstream_status`, with step 2 of build 8; a call on a hub's address, aimed at one member or answered by every
+design, with a hub's list, with its step 3; and a change's spread carried into a hub's other designs
+(`propagate_from`) with its step 4.
 
 It is built on the requirement that each kept tool keeps its name, arguments and behaviour as in reflow2 0.105.0,
 on [reflow2 as found](../reflow2-as-found.md), sections 3, 4 and 6, on a reading of reflow2 0.105.0's source for
@@ -86,6 +88,9 @@ and a note, `view_note`, says which design answered. A read that names no member
 `by_design`, or, for `search_design`, one list of hits. In both, a design that did not answer is named with why, and
 the sentence of text says that the reply is several designs'. The names and words of all of these are reflow2
 0.105.0's. A budget the call names, or the one every reply is held to, counts the marks and the note.
+`propagate_from`'s reply also says where the change goes on in the hub's other designs, under `across_designs`,
+whichever design it was aimed at (interface 8, section 3, "A change's spread carried on"; built 2026-12-22, build 8,
+step 4).
 
 A refusal comes in one of two shapes, as in reflow2, and a client can tell them apart:
 
@@ -270,7 +275,9 @@ Section 9 says which the owner has settled so far.
 | `acknowledge_gaps`' refusal of an approver the design does not hold says to create them with `add_contributor`; its note on acknowledgements that name nobody says `check_intent_authority` will report them | the refusal says to record them as a Contributor first; the note leaves the clause out (built 2026-12-13, build 5) | neither tool is kept (rule 7) |
 | `propagate_from`'s reply carries the steps a change breaks along the lines of reasoning it reaches, read by their rules (`inferences`), with what that costs: reasons to exist and arguments lost, objections returning, checks gone stale, rulings lost, equivalents reached. Its description of `budget_chars` says the steps are followed to the end of their reasoning however deep, and names `inferences` among the lists a reply held to its size shortens | none of these fields; the walk's own rules along a line of reasoning are kept, since they read links only. The description's sentence and the list's name are removed (built 2026-12-12, build 5) | the reasoning evaluator is not carried (the row on reasoning above) |
 | `propagate_from` carried on from a design this one has as a part, where nothing here records what requires that part, says to record it with `require_resource` | it says to record it with a `draw_edges` item `require_resource` (built 2026-12-12, build 5) | `require_resource` is run here only as a `draw_edges` item (rule 7) |
-| `propagate_from` asked through a hub's address carries the walk on into the member designs the change reaches | not yet: the walk names them in `continue_in`, as reflow2's does for a call not made through a hub, and carrying it on is `hub`'s, which step 4 of build 8 brings (interface 8). Through a hub the call runs on every design, or on the one it names, as any read does (since step 3) | the walk of this design and the carrying between designs are different modules |
+| On a design that holds steps of reasoning, `propagate_from` asked through a hub's address also carries the change on into a design that refers to a step, or to its conclusion, which lies past the depth the walk was held to: reflow2's evaluator follows a line of reasoning to its end, however deep | the change is carried on from what the walk reached to its depth, and from its seeds; asked to a greater depth, the same design is entered (built 2026-12-22, build 8, step 4) | what only the evaluator reads is not carried (the row on `inferences` above) |
+| A change's spread carried into a hub's other designs has no time limit when the call was aimed at one design; in a read of every design it has that read's | it has the 25 seconds of a read of every design, counted from when the call arrived, whichever design the call was aimed at. A design not reached by then is named in `not_reached`, with `entered_at` when it is known where the change goes on in it, beside `time_budget`, the names a read of every design uses; they are there only then. The call's own design is answered whole (built 2026-12-22, build 8, step 4) | [detailed design 9](../detailed-design/09-hub.md), choices H2 and H3 |
+| A design that cannot be opened while a change's spread is carried on is asked for again each time the walk comes from another design | it is asked for once in a walk, and its row, with why, stands for each design the walk came from, as in reflow2 (built 2026-12-22, build 8, step 4) | the same choices. A host with no place is not asked over and over within one call |
 | `propagate_from`'s reply says what a change reaches as records: the counts by distance, the records one link out, the risk and boundary crossings, the interfaces reached, the designs the change goes on into and what is to be redone. Nothing in it says which increments the change reaches: an increment shows only as one record among the others, when the walk reached its own record and the reply lists that row | its reply also holds `increments_reached`: every open increment the radius reaches, each with its id and its name, and how many records of the radius the field was made from. It is made from the whole walk, whatever the reply shows of it, and it is outside the size the reply is held to. It is there, with an empty list, when the radius reaches none, and absent on a design with no open increment, where the reply is reflow2's byte for byte. Nothing is stored for it, and nothing reflow2 answers is changed: an addition, set out whole in section 11 (designed 2026-12-16, built with step 5 of the increment "increments have teeth") | the owner's accepted requirement that the blast radius of a change names the open increments it reaches (rule 8) |
 | `what_next` ranks the open decisions in four bands and says nothing of an increment. What is scheduled shows only as two more points in the score of a decision that governs a scheduled record | its reply also holds `current_increment`: the current increment, by its id and its name; how many items are scheduled for it and how many of them are delivered; and the ones not yet delivered, in the order their needs give, the first `limit` of them. The current increment is the one the session said, while it is open, and otherwise the first in the line that has unfinished work: the one reading a write's `increment` is made from. The field is the first member of the reply as the program writes it. With open increments and none current it says so in one sentence; a session whose increment is no longer open is told so in `no_longer`, the sentence a write says; on a design with no open increment it is absent, and the reply is reflow2's byte for byte, unless the session holds such an increment. The four bands, their order and every other field are reflow2's, and nothing is stored for it: an addition, set out whole in section 11 (2026-12-16, with step 6 of the increment "increments have teeth") | the owner's accepted requirement that `what_next` ranks first what is scheduled for the increment being worked on, so asking what is next answers inside the plan (rule 8) |
 | `set_requirement_status`, `add_requirement`, `set_decision_status` and `add_decision` accept a record and say nothing of an increment. A record is scheduled by a call of its own, and a reply never says that an accepted record is scheduled for nothing | each takes one optional argument more, `scheduled_for`: the id of an open increment, for which the record the call leaves at `accepted` is scheduled in the same call. A call that names an increment and cannot be scheduled there is refused with nothing written. On a design with an open increment, the reply of a write that leaves a requirement or an idea newly accepted and scheduled for nothing says so once, in one member of the field every write holds (`increment`), names the open increments and asks which it goes to and names the call that places it; that is said for `create_node` and `create_nodes` too. A call that sends no `scheduled_for` writes what reflow2 writes, on a design with no open increment its reply is reflow2's, and nothing is stored: an addition, set out whole in section 11 (2026-12-17, with step 7 of the increment "increments have teeth") | the owner's accepted requirement that the act of accepting names the increment the work goes to, that the person is asked once when none is given, and that nothing is guessed or placed by itself (rule 8) |
@@ -558,6 +565,9 @@ For step 4.
   forms is held, and the hub's form is the plain one with `member` on every tool
   (`crates/host/tests/the_served_list.rs`; the size is recorded in
   [detailed design 11](../detailed-design/11-tools.md), "The tool list").
+- Built with step 4 of build 8, on 2026-12-22: 72 calls of `propagate_from` on a hub's address, or sent as if to
+  one, are answered as reflow2 0.105.0 answered them, but for the differences section 8 names, each counted
+  (`crates/host/tests/reflow2_hub_walk.rs`).
 - Built with step 3 of build 8, on 2026-12-22: 157 calls on a hub's address, of 27 tools, or sent as if to one, are
   answered as reflow2 0.105.0 answered them, refusals included, but for the differences section 8 names, each
   counted (`crates/host/tests/reflow2_hub.rs`); and over HTTP a client on a hub's address is sent the hub's list,
@@ -1524,6 +1534,11 @@ field is made from that. It is put on after the reply has been held to its size,
 size `budget_chars` holds the reply to, so the rest of the reply, rows withheld and all, is what it is
 without the field: on a design with open increments too, the reply with this one field taken off is
 reflow2's. It is about 65 characters, and about 25 and an id and a name for each increment it names.
+
+**Through a hub** the radius of each other design the change is carried into, under `across_designs`, holds the same
+field on the same terms (2026-12-22, build 8, step 4): made from the whole of that design's walk, its open
+increments named by ids that carry that design's mark, outside the size the reply is held to, and absent for a
+design that holds no open increment. Without it a radius would read there as reaching none.
 
 **The current increment is not marked.** The field says what the change reaches, and every increment in it is named
 the same way. Which increment is current is said on a write's reply (above) and, since the increment's sixth step,

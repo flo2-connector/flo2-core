@@ -6,24 +6,33 @@
 //! `hub` says where, and marks and puts together what comes back; this runs the tool there, holds one member at a
 //! time (choice H3), keeps the call's one clock, and holds a reply to its size with what the hub adds counted.
 //!
+//! It also carries a change's spread into the hub's other designs (detailed design 9, "Carrying a change's spread into
+//! other members"): `propagate_from`'s walk of the design it runs on is made first, that design is let go, `hub` carries
+//! the walk on through the call's finder, and the handler is then handed what was found. No handler is handed the
+//! finder for it.
+//!
 //! Drawn from reflow2 0.105.0 `crates/reflow2-mcp/src/service/view.rs` (`serve`, `serve_in_view`, `route`,
 //! `on_member`, `budget_for`, `within_budget`, `noted`, `reply_value`, `view_result`).
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
+use std::time::Instant;
 
 use hub::aim::{Aim, Asked, MEMBER, aim, member_sent, take_marks_off};
 use hub::clock::Clock;
 use hub::finder::{Held, Members, NotFound};
 use hub::together::{Answers, Its, Part, held_to, ran_on};
+use hub::walk::{Carried, Walks, carry_on, walks_of_a_call};
 use rmcp::ErrorData;
 use rmcp::model::{CallToolResult, ContentBlock};
 use serde_json::{Value, json};
+use tools::answer::Answer;
 use tools::answer::budget::{DEFAULT_REPLY_BUDGET_CHARS, chars_of, hold_a_merged_search};
 use tools::list::Access;
-use tools::served::Tool;
+use tools::served::{Handler, Tool};
 
-use crate::reply::refused_before_running;
-use crate::session::{CallFacts, Connection, WayOfRunning};
+use crate::reply::{from_answer, refused_before_running};
+use crate::session::{CallFacts, Connection, Stop, WayOfRunning};
 use crate::stages::{Answered, Arguments, Checked, OpenDesign, Program, Ready, Trace};
 
 /// The one tool whose reply on a hub is one list and not each design's own.
@@ -172,20 +181,32 @@ impl Program {
                 let note = hub::aim::alone(&design.id(), why);
                 noted(self.run_on(design, call, facts, trace), &note)
             }
-            To::Hub(note) => within_its_size(tool, call, &note, |call| {
-                let answer = self.run_on(design, call, facts, trace);
-                let own = size_of(&answer);
-                (answer, own)
-            }),
+            To::Hub(note) => {
+                let mut call = call;
+                if let Some(mut walks) = walks(tool, facts, self.clock(&call, None)) {
+                    call.carried = carried_on(&mut walks, set_out(design, &call, &facts.stop))?;
+                }
+                within_its_size(tool, call, &note, |call| {
+                    let answer = self.run_on(design, call, facts, trace);
+                    let own = size_of(tool, &answer);
+                    (answer, own)
+                })
+            }
             To::Member { id, passed } => {
+                let mut call = call;
+                let mut walks = walks(tool, facts, self.clock(&call, None));
                 // Held while the call runs on it, and while the ids of its reply are marked.
-                let held = facts.finder.find(&id, None);
-                let held = held.map_err(|why| not_found(&id, &why))?;
+                let found = found(&id, None, facts, &call, walks.as_mut(), &facts.stop);
+                let (held, carried) = found.map_err(|why| not_found(&id, &why))?;
                 let member = held.design();
+                match carried {
+                    Ok(carried) => call.carried = carried,
+                    Err(failed) => return marked(Err(failed), &id, &passed, member),
+                }
                 let facts = facts.on_a_member(&id);
                 let answer = within_its_size(tool, call, &ran_on(&id), |call| {
                     let answer = self.run_on(member, call, &facts, trace);
-                    let own = size_of(&answer);
+                    let own = size_of(tool, &answer);
                     (marked(answer, &id, &passed, member), own)
                 });
                 followed(held.as_ref(), answer)
@@ -212,23 +233,31 @@ impl Program {
         time: Option<u64>,
     ) -> Answered {
         let name = tool.entry.name.as_str();
-        let clock = Clock::start(call.arrived(), time);
-        let clock = self
-            .hub_time
-            .map_or(clock, |allowed| clock.allowing(allowed));
+        let clock = self.clock(call, time);
+        let mut walks = walks(tool, facts, clock);
         let mut answers = Answers::new(name, members, clock);
         let nothing_passed = BTreeSet::new();
-        // One design's turn: the call's own signal, raised of itself too when the clock ends.
-        let mut turn = |design: &OpenDesign, mut facts: CallFacts, timed: bool| {
-            if timed {
-                facts.stop = facts.stop.with_time(clock.ends());
-            }
-            let answer = self.run_on(design, call.clone(), &facts, trace);
-            (!facts.stop.time_stopped_it()).then_some(answer)
+        // One design's turn: the call's own signal, raised of itself too when the clock ends. `carried` is what its walk
+        // was carried into, or why it has none, which is then its answer.
+        let timed = facts.stop.with_time(clock.ends());
+        let mut turn = |design: &OpenDesign, mut facts: CallFacts, stop: &Stop, carried: Walked| {
+            facts.stop = stop.clone();
+            let answer = carried.and_then(|carried| {
+                let mut call = call.clone();
+                call.carried = carried;
+                self.run_on(design, call, &facts, trace)
+            });
+            (!stop.time_stopped_it()).then_some(answer)
         };
         // A clock that ended before the hub's own turn, on a call that waited long, stops nothing of it: the design a
-        // call came to is always read, as reflow2 reads it.
-        match turn(design, facts.clone(), !clock.spent()) {
+        // call came to is always read, as reflow2 reads it. Its walk may take the clock to its end, and it is read then
+        // too.
+        let hubs = |spent: bool| if spent { &facts.stop } else { &timed };
+        let carried = match walks.as_mut() {
+            Some(walks) => carried_on(walks, set_out(design, call, hubs(clock.spent()))),
+            None => Ok(None),
+        };
+        match turn(design, facts.clone(), hubs(clock.spent()), carried) {
             Some(answer) => answers.answered(&members.hub, part(answer)),
             None => answers.not_reached(&members.hub, true),
         }
@@ -237,19 +266,23 @@ impl Program {
                 answers.not_reached(member, false);
                 continue;
             }
-            match facts.finder.find(member, Some(clock.ends())) {
+            let by = Some(clock.ends());
+            match found(member, by, facts, call, walks.as_mut(), &timed) {
                 Err(NotFound::NotInTime(_)) => answers.not_reached(member, true),
                 Err(why) => {
                     let why = not_found(member, &why).message.into_owned();
                     answers.answered(member, Part::Refused(why));
                 }
-                Ok(held) => match turn(held.design(), facts.on_a_member(member), true) {
-                    Some(answer) => {
-                        let answer = marked(answer, member, &nothing_passed, held.design());
-                        answers.answered(member, part(answer));
+                Ok((held, carried)) => {
+                    let facts = facts.on_a_member(member);
+                    match turn(held.design(), facts, &timed, carried) {
+                        Some(answer) => {
+                            let answer = marked(answer, member, &nothing_passed, held.design());
+                            answers.answered(member, part(answer));
+                        }
+                        None => answers.not_reached(member, true),
                     }
-                    None => answers.not_reached(member, true),
-                },
+                }
             }
         }
         if name != SEARCH {
@@ -264,6 +297,67 @@ impl Program {
         let sentence = answers.search_sentence(&reply);
         Ok(of_every_design(reply, &sentence))
     }
+}
+
+impl Program {
+    /// The clock of a call that reads a hub's other designs, counted from when it arrived; `time` is the time it gave
+    /// its own tool.
+    fn clock(&self, call: &Checked, time: Option<u64>) -> Clock {
+        let clock = Clock::start(call.arrived(), time);
+        self.hub_time
+            .map_or(clock, |allowed| clock.allowing(allowed))
+    }
+}
+
+/// What a design's walk was carried into, for the call that runs on it; `None` when the call has none to carry; or the
+/// failure of the walk, which is then the call's answer.
+type Walked = Result<Option<Arc<Carried>>, ErrorData>;
+
+/// The walks of a call through a hub, for the tool that has one to carry: `propagate_from`.
+fn walks<'a>(tool: &Tool, facts: &'a CallFacts, clock: Clock) -> Option<Walks<'a, OpenDesign>> {
+    if !matches!(tool.handler, Handler::ReadsCarried(_)) {
+        return None;
+    }
+    let stop = facts.stop.with_time(clock.ends()).signal();
+    walks_of_a_call(&*facts.finder, clock, stop)
+}
+
+/// The call's own walk of `design`, not carried on yet.
+fn set_out(design: &OpenDesign, call: &Checked, stop: &Stop) -> Result<Option<Carried>, ErrorData> {
+    let view = design.design().view().with_stop(stop.signal());
+    let started = tools::on_checks::propagate::set_out(design, &view, |name| call.args.get(name));
+    started.or_else(|why| from_answer(Answer::Failure(why)).map(|_| None))
+}
+
+/// That walk, carried on into the hub's other designs.
+fn carried_on(
+    walks: &mut Walks<'_, OpenDesign>,
+    started: Result<Option<Carried>, ErrorData>,
+) -> Walked {
+    Ok(started?.map(|mut carried| {
+        carry_on(walks, &mut carried);
+        Arc::new(carried)
+    }))
+}
+
+/// `member`, found and held for the call. Where the call has a walk to carry on, the member is held while it is walked,
+/// let go while the others are, and found again: one member is held at a time (choice H3).
+fn found(
+    member: &str,
+    by: Option<Instant>,
+    facts: &CallFacts,
+    call: &Checked,
+    walks: Option<&mut Walks<'_, OpenDesign>>,
+    stop: &Stop,
+) -> Result<(Box<dyn Held<OpenDesign>>, Walked), NotFound> {
+    let held = facts.finder.find(member, by)?;
+    let Some(walks) = walks else {
+        return Ok((held, Ok(None)));
+    };
+    let started = set_out(held.design(), call, stop);
+    drop(held);
+    let carried = carried_on(walks, started);
+    Ok((facts.finder.find(member, by)?, carried))
 }
 
 /// Why a member was not found, as the caller is told: reflow2's words for a member, which could not be "reached"
@@ -380,13 +474,17 @@ fn whole(n: u64) -> usize {
     usize::try_from(n).unwrap_or(usize::MAX)
 }
 
-/// How many characters a reply's data is; `None` for a refusal, and for a reply that holds none.
-fn size_of(answer: &Answered) -> Option<usize> {
+/// How many characters of a reply's data its size is held to; `None` for a refusal, and for a reply that holds none.
+fn size_of(tool: &Tool, answer: &Answered) -> Option<usize> {
     let reply = answer.as_ref().ok()?;
     if reply.is_error == Some(true) {
         return None;
     }
-    reply.structured_content.as_ref().map(chars_of)
+    let data = reply.structured_content.as_ref()?;
+    Some(match tool.handler {
+        Handler::ReadsCarried(_) => tools::on_checks::propagate::size_held(data),
+        _ => chars_of(data),
+    })
 }
 
 /// Stage 10 on a hub (choice P5): the call run by `run` on its one design, `note` put on its reply, and the whole,
@@ -419,7 +517,10 @@ fn within_its_size(
     let mut answer = noted(first, note);
     let mut asked = size;
     for _ in 0..4 {
-        let Some(over) = size_of(&answer).filter(|now| *now > size).map(|n| n - size) else {
+        let Some(over) = size_of(tool, &answer)
+            .filter(|now| *now > size)
+            .map(|n| n - size)
+        else {
             break;
         };
         let lower = own.map_or(asked, |own| own.min(asked)).saturating_sub(over);
