@@ -59,6 +59,7 @@ handler file uses one module below it.
 | `carriers.rs` | whether a carrier back from the build is overdue: the names the two that write mark their runs under, the limit of 10 change records (`CHANGES_BEFORE_OVERDUE`), the field `carriers_overdue` of `loop_status`, its shape and its two sentences, each once. Built on 2026-12-18 with step 6 of the increment "a change leaves something owed" | none: reflow2 0.105.0 keeps no mark of a run |
 | `unanswered.rs` | what stands unanswered in the whole design, as three replies say it: the field `unanswered` of `detect_gaps` and `loop_status`, the field `unanswered_left_out` of `export_graph`, their shapes, their cut and every sentence in them, each once | none: reflow2 0.105.0 has no such reading |
 | `functions.rs` | what a write's reply says of a function: the member `built_with_no_requirement` of the field `increment`, its one line, and the one function `increment.rs` asks for it after a write (section 3, "An addition on every write"). It is not a handler. Designed on 2026-12-17 and built with the eighth step of the increment "increments have teeth" | nothing: reflow2 0.105.0 has none of it |
+| `who_acted.rs` | who acted, said where a reply shows who wrote something: the member `who_acted` put beside a link's or a record's `properties`, or beside a question's answer field by field, read by `kinds::common::who_acted` (added 2026-12-21, with build 7, step 7) | none: reflow2 0.105.0 says nothing where the agent of an act is blank, but in the rows of marked decisions |
 
 Ten, thirty-seven, thirteen, three, four, two, four and one: the 74. Until 2026-12-14 they were ten, thirty-three,
 twelve, four, two, four and one: the 66.
@@ -891,6 +892,45 @@ recording run, an empty one included, and a look, a partial sweep and a refused 
 records made since a run and not at 10, a run clearing only its own row; `clean` as reflow2's reading gives it while
 the field says the design does not read clean; and an import clearing the marks. The unit test of `carriers.rs`
 holds its two sentences and its limit to interface 10's words, and the tests of `graph`'s `runs.rs` the marks.
+
+### Who acted, beside a writer shown
+
+Designed and built on 2026-12-21, with step 7 of build 7: flo2-core's side of the template item the owner chose on
+2026-12-17, "who acted is always said" ([interface 10](../interfaces/10-the-tools-as-a-client-sees-them.md), section
+11, "Beside a writer shown: the member `who_acted`"). One member, a row of the list `beside_a_writer` of
+`added.json` and of the table "The additions beside a writer shown", made in one file of `tools`, `who_acted.rs`,
+from what `kinds` reads.
+
+**The reading is `kinds`', the placing `tools`'.** `kinds::common::who_acted` knows where reflow2 records the agent
+of an act, the roles of an author link and a question's answer, as `owners_word` knows the roles: for each role of an
+author link whose list of agents is empty, and for an answer shown with no `answered_via`, it names the field, with
+"unknown agent", unless the writer is itself a Contributor of kind `automated_agent`. `who_acted.rs` puts that beside
+reflow2's fields wherever a handler shows a writer: the link replies (`authored_by`, `create_edge`, `create_edges`,
+`draw_edges`), the record replies of a question (`get_node`, `scan_nodes` in full, `create_node`, `create_nodes`,
+`replace_text`), and the answer field by field (`ask_question`, `answer_question`, `open_questions`). `get_node`'s
+rows of links are made in `links.rs`, which puts the member on the row itself, reading the contributor from the
+record it already holds at either end.
+
+**Outside the budget.** The member is never counted against a reply's budget: `links.rs` measures each row without
+it, `get_node`, `draw_edges` and `open_questions` take it off the rows before the reply is bounded and put it back
+on the rows still shown, by a key no bound cuts (a link's type and ends, an item's place, a question's id), and
+`scan_nodes` puts it on a record after the record is measured. So the paging and budget fields stay reflow2's.
+
+**Choices.** (1) One member with the names of reflow2's empty fields as its keys, not one string: an author link may
+carry two roles, one with its agent named and one without, and the member must say which. (2) Only where reflow2
+keeps an agent beside a person: a record's `created_by`, `confirmed_by` and `claimed_by` name a party with no agent
+field beside them, so nothing is said there until the third stage stores an agent on every write. (3) Not on the
+rows of decisions marked for an approver: reflow2's own `acted_through_note` already says "no agent known" there,
+and a second member saying the same would be noise. (4) Not on an export, which is the design as stored. (5) Read on
+each reply and never stored, so the files stay equal to reflow2's until acceptance, as the owner chose. (6) Outside
+every budget, as every field flo2-core adds is: a budget that counted it would show fewer rows than reflow2 shows,
+and change reflow2's own paging fields.
+
+Its tests: `crates/tools/tests/who_acted.rs`, seven tests that call each of the twelve tools as the call path does;
+`crates/tools/tests/added_one_place.rs`, four tests holding the list to the interface and to reflow2's captured
+replies; the unit tests of `kinds::common::who_acted`; and, over HTTP behind the trusted gateway,
+`crates/host/tests/over_http.rs`,
+`behind_the_gateway_the_agent_it_names_is_taken_for_every_write_and_a_write_naming_none_is_not_refused`.
 
 ### Checking a call's arguments
 

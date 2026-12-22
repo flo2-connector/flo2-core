@@ -667,6 +667,12 @@ was built as follows. None of it changes a tool's answer.
   of one call, and opens the design itself otherwise, as it did before. So flo2.io's timing script, which runs
   `--read-only --call` beside the engine that holds the store, works as it did. A program started with
   `--read-only` goes through the holder like any other, and its session is served for reading only.
+- **A call from the shell through the holder ends only once the store is free**, as a session's program does, when no
+  other session is on the design. Since 2026-12-22 it waits for the holder to close its connection, for up to 30
+  seconds, and says in its error output when the holder has not. Until then it ended as soon as its answer had come,
+  while the store was still being closed, so a script that copied or removed the design's folder next could meet a
+  store file being written. Held by `a_call_from_the_shell_through_a_holder_ends_only_once_the_store_is_free`
+  (`crates/host/tests/the_holder.rs`).
 - **The log holds the latest holder's lines**: a holder empties it when it takes the lock. Each line starts with the
   time, in seconds since 1970. It says when the holder started, on which socket and for which place; a connection
   refused, and why; a file it made again; and when and why it stopped.

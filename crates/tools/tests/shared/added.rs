@@ -9,6 +9,11 @@
 //! holds such a field, and [`without_added`] takes none off; `added_one_place.rs` holds that list too, and `host`'s
 //! tests and the comparison script that starts the program read it from the same file.
 //!
+//! The file's third list, `beside_a_writer`, holds the members flo2-core puts beside reflow2's fields wherever a reply
+//! shows who wrote something: at the top of a reply, or inside it, beside a link's or a record's `properties`.
+//! [`without_added`] takes such a member off the replies of the tools its row names at any depth, except inside a
+//! `properties` object, which is as stored; `added_one_place.rs` holds that no reply reflow2 gave holds one.
+//!
 //! The argument flo2-core adds to every tool that writes shows in one place of reflow2's words: the refusal of an
 //! argument a tool does not take lists every argument it does take. `with_what_every_write_takes`, in `replay.rs`
 //! beside this file, says reflow2's refusal as flo2-core says it, from the code's own list of what is added, and
@@ -70,14 +75,74 @@ pub fn added_on_every_write() -> Vec<(String, String)> {
         .collect()
 }
 
+/// Every row of the file's third list: a member put beside reflow2's fields wherever a reply of the tools named shows
+/// who wrote something, the tools, and why.
+pub fn added_beside_a_writer() -> Vec<(String, Vec<String>, String)> {
+    let doc: Value = serde_json::from_str(KEPT).expect("added.json is JSON");
+    doc["beside_a_writer"]
+        .as_array()
+        .expect("added.json holds `beside_a_writer`")
+        .iter()
+        .map(|row| {
+            let text = |field: &str| -> String {
+                row[field]
+                    .as_str()
+                    .unwrap_or_else(|| panic!("a row of `beside_a_writer` has no `{field}`"))
+                    .to_string()
+            };
+            let tools = row["tools"]
+                .as_array()
+                .expect("a row of `beside_a_writer` names its tools")
+                .iter()
+                .map(|t| t.as_str().expect("a tool is named by its name").to_string())
+                .collect();
+            (text("member"), tools, text("why"))
+        })
+        .collect()
+}
+
+/// The members of `beside_a_writer` that `tool`'s replies may hold.
+pub fn members_beside_a_writer(tool: &str) -> Vec<String> {
+    added_beside_a_writer()
+        .into_iter()
+        .filter(|(_, tools, _)| tools.iter().any(|t| t == tool))
+        .map(|(member, _, _)| member)
+        .collect()
+}
+
+/// `value` with every member named in `members` taken off, at any depth, except inside a `properties` object, which
+/// is a record's or a link's own, as stored.
+pub fn without_members(value: &mut Value, members: &[String]) {
+    match value {
+        Value::Object(o) => {
+            for member in members {
+                o.remove(member);
+            }
+            for (key, inner) in o.iter_mut() {
+                if key != "properties" {
+                    without_members(inner, members);
+                }
+            }
+        }
+        Value::Array(items) => {
+            for inner in items {
+                without_members(inner, members);
+            }
+        }
+        _ => {}
+    }
+}
+
 /// flo2-core's reply of `tool` with the fields flo2-core adds to that tool's reply taken off: what is left is what
-/// reflow2 answers. Only that tool's replies are touched, and only at the top.
+/// reflow2 answers. Only that tool's replies are touched: the fields of `fields` only at the top, and the members of
+/// `beside_a_writer` at any depth but inside a `properties` object.
 pub fn without_added(tool: &str, mut reply: Value) -> Value {
     if let Some(top) = reply.as_object_mut() {
         for (_, field, _) in added_fields().iter().filter(|(of, _, _)| of == tool) {
             top.remove(field);
         }
     }
+    without_members(&mut reply, &members_beside_a_writer(tool));
     reply
 }
 
@@ -168,9 +233,11 @@ pub fn unnamed(tool: &str, reply: &Value) -> Vec<String> {
     let Some(top) = reply.as_object() else {
         return Vec::new();
     };
+    let beside = members_beside_a_writer(tool);
     top.keys()
         .filter(|field| {
             !theirs.contains(*field)
+                && !beside.contains(*field)
                 && !added_fields()
                     .iter()
                     .any(|(of, named, _)| of == tool && named == *field)

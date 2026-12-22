@@ -119,15 +119,17 @@ fn out_of_step(batch: &Batch, items: &[Item]) -> Result<Option<String>, Answer> 
     )))
 }
 
-/// A link as a reply gives it (reflow2's `EdgeDto`).
-fn shaped(given: &Given<'_>, link: graph::Link) -> Value {
-    json!({
-        "edge_type": link.link_type,
-        "from_id": link.from,
-        "graph_id": given.design.id,
-        "properties": link.properties,
-        "to_id": link.to,
-    })
+/// A link as a reply gives it (reflow2's `EdgeDto`), with `who_acted` beside reflow2's fields on an author link that
+/// names no agent for one of its roles (interface 10, section 11).
+fn shaped(given: &Given<'_>, reader: &Batch, link: graph::Link) -> Result<Value, GraphError> {
+    let mut out = serde_json::Map::new();
+    out.insert("edge_type".into(), json!(link.link_type));
+    out.insert("from_id".into(), json!(link.from));
+    out.insert("graph_id".into(), json!(given.design.id));
+    out.insert("properties".into(), json!(link.properties));
+    out.insert("to_id".into(), json!(link.to));
+    crate::who_acted::beside_link(reader, &link, &mut out)?;
+    Ok(Value::Object(out))
 }
 
 /// The handler of `create_edges`.
@@ -205,7 +207,14 @@ pub(crate) fn create_edges(given: &Given<'_>, batch: &mut Batch) -> Answer {
         batch.go_back(&start);
         return Answer::BadArguments(rejected_words(&failures));
     }
-    let items: Vec<Value> = written.into_iter().map(|l| shaped(given, l)).collect();
+    let items: Vec<Value> = match written
+        .into_iter()
+        .map(|l| shaped(given, &*batch, l))
+        .collect()
+    {
+        Ok(items) => items,
+        Err(e) => return Answer::Failure(e.to_string()),
+    };
     Answer::data(json!({
         "applied": true,
         "written": items.len(),

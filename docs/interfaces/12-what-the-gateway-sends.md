@@ -15,7 +15,8 @@ words, the size before any design is opened, at most the set number of calls at 
 the design address it was opened at (build 7, step 3); and reads each call's metadata as sections 3 and 4 say, the
 caller, the seat and the owners taken only behind the trusted gateway, nothing signed or settled with none named,
 nothing kept between calls, each call's finder narrowed to the designs listed, and a call's time with its stop
-(build 7, step 4); and makes a design, and a copy of one, as the gateway has them made (build 7, step 9;
+(build 7, step 4); the acting agent taken for every write, a write naming none answered, shown over HTTP (build 7,
+step 7); and makes a design, and a copy of one, as the gateway has them made (build 7, step 9;
 [detailed design 13](../detailed-design/13-host.md), the "As built" parts of section 3, and its section 8).
 
 It is built on the requirement that flo2-core runs hosted behind flo2.io, on
@@ -68,7 +69,7 @@ the call it came with and is never remembered for the next.
 | Sent | What it is | What flo2-core does with it |
 |---|---|---|
 | Who the call writes for | a contributor's id | the session's "who the call writes for", established as "the gateway said so" (interface 9) |
-| The acting agent | the id of a contributor that is an automated agent | recorded beside the person; it grants nothing (interface 4) |
+| The acting agent | the id of a contributor that is an automated agent | taken for every write the call makes and recorded beside the person; it grants nothing (interface 4). A call that names none is never refused for it, and a reply that shows its writer says "unknown agent" (interface 10, section 11) |
 | The designs the caller may read | a list of design ids, on every call | narrows the finder (interface 8). A call without it reaches no other design |
 | The hub's members the caller may read | a list of design ids, on a call to a hub | the members the hub's view covers (interface 8). A call without it is served on the one design alone |
 | The design's owners | a list of contributors' ids | used only to decide whether to offer a hint about settling; nothing is written from it and it grants nothing |
@@ -217,7 +218,11 @@ For step 4.
   `behind_the_gateway_the_caller_is_the_one_it_names_and_a_signature_naming_another_is_refused`, where the caller
   is the one the metadata names, its seat and the design's owners are taken, a signature naming another is refused
   in reflow2's words with nothing written, and the opening carries reflow2's line naming the gateway, as flo2.io's
-  upgrade check reads it. The gateway itself pointed at flo2-core is still to come in build 7.
+  upgrade check reads it. The acting agent the metadata names is taken for every write: the writer's credit, an
+  approval, a link drawn and an answer each carry it beside the person; the same writes naming no agent are answered,
+  and a reply that shows their writer says "unknown agent". Built on 2026-12-21 (build 7, step 7):
+  `behind_the_gateway_the_agent_it_names_is_taken_for_every_write_and_a_write_naming_none_is_not_refused`, in the
+  same file. The gateway itself pointed at flo2-core is still to come in build 7.
 - A call for a member the gateway did not list as readable is refused, and that member is never opened. Built on
   2026-12-21 (build 7, step 4), with the store's count of opens: `crates/host/src/session.rs`,
   `a_member_the_call_did_not_list_is_refused_and_never_opened`. No tool served yet reaches a member: a hub's tools

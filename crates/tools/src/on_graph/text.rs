@@ -121,11 +121,12 @@ pub(crate) fn replace_text(given: &Given<'_>, batch: &mut Batch) -> Answer {
         Err(words) => return Answer::BadArguments(words),
     };
     if next == current {
+        let node = match crate::who_acted::shaped_record(given.design, &*batch, &prior) {
+            Ok(node) => node,
+            Err(e) => return Answer::Failure(e.to_string()),
+        };
         let mut reply = serde_json::Map::new();
-        reply.insert(
-            "node".into(),
-            Value::Object(crate::record::shape(given.design, &prior)),
-        );
+        reply.insert("node".into(), Value::Object(node));
         reply.insert(
             "edit".into(),
             json!({"field": field, "mode": mode, "changed": false}),
@@ -173,11 +174,12 @@ pub(crate) fn replace_text(given: &Given<'_>, batch: &mut Batch) -> Answer {
         Ok(false) => MOVED_FOR_NO_OWNER,
         Err(e) => return Answer::Failure(e.to_string()),
     };
+    let node = match crate::who_acted::shaped_record(given.design, &*batch, &stored) {
+        Ok(node) => node,
+        Err(e) => return Answer::Failure(e.to_string()),
+    };
     let mut reply = serde_json::Map::new();
-    reply.insert(
-        "node".into(),
-        Value::Object(crate::record::shape(given.design, &stored)),
-    );
+    reply.insert("node".into(), Value::Object(node));
     reply.insert(
         "edit".into(),
         json!({

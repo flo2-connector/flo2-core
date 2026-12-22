@@ -184,6 +184,7 @@ from the 169, as the steps above are.
 | `plan_epoch`, the argument `steps` and the field `plan`; every write, the argument `working_on` | plan-increments, where it builds the plan | 1 (line 99) |
 | `propagate_from`, the field `increments_reached` | revise-design, where it runs the walk first; and where-does-it-go's step 3 (section 6) | 1 (line 23) |
 | `export_graph`, the argument `words_and_answer_stamps` and the field `unanswered_left_out` | wherever a text tells how to export a design: only build-gate does (section 6) | 0 here |
+| the member `who_acted`, beside reflow2's fields where a reply shows who wrote something with no agent named (build 7, step 7, 2026-12-21) | wherever a text tells the reader to read who wrote a record or through which agent: none does. The texts that name `answered_by` (detect-and-ask, lines 198 and 210; `AGENTS.md`, line 409) tell what to pass, and the reply says the rest | 0 here |
 
 So with these 13 the texts as they are to be served differ from reflow2 0.105.0's by 175 changes: the 148 that
 stand, the 4 of step 6, the 5 of step 7, the 5 of step 8 and these 13. The fourteen texts and `AGENTS.md` were read

@@ -353,11 +353,17 @@ pub(crate) fn open_questions(given: &Given<'_>, view: &graph::View) -> Answer {
             Err(e) => return Answer::Failure(e.to_string()),
         }
     }
-    let records = match open_questions_for(view, &given.views.of(view), asked_of.as_deref()) {
+    let found = match open_questions_for(view, &given.views.of(view), asked_of.as_deref()) {
         Ok(r) => r,
         Err(e) => return Answer::Failure(e.to_string()),
     };
-    let empty = records.is_empty();
+    let empty = found.is_empty();
+    // Each row as reflow2 gives it, with `who_acted` beside an answer no agent was recorded for, outside the budget
+    // (interface 10, section 11).
+    let records = match crate::who_acted::asked_rows(view, &found) {
+        Ok(rows) => rows,
+        Err(e) => return Answer::Failure(e.to_string()),
+    };
     let reply = match &asked_of {
         None => json!({ "count": records.len(), "items": records }),
         Some(who) => {
@@ -397,5 +403,16 @@ pub(crate) fn open_questions(given: &Given<'_>, view: &graph::View) -> Answer {
     let budget = given.budget_chars.map_or(DEFAULT_REPLY_BUDGET_CHARS, |n| {
         usize::try_from(n).unwrap_or(usize::MAX)
     });
-    Answer::data(bound_reply_sampling(reply, budget, MORE))
+    // The rows are fitted to the budget as reflow2 fits them, and the member is put on those still shown.
+    let mut reply = reply;
+    let held =
+        crate::who_acted::take_off(reply.get_mut("items"), crate::who_acted::question_key, None);
+    let mut reply = bound_reply_sampling(reply, budget, MORE);
+    crate::who_acted::put_back(
+        reply.get_mut("items"),
+        crate::who_acted::question_key,
+        None,
+        held,
+    );
+    Answer::data(reply)
 }
