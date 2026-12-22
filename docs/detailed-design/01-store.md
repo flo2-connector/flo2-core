@@ -87,7 +87,8 @@ from every user, which holds the commit number and the format number.
   2026-12-22 the key spaces were added first, and reflow2 could no longer open a design flo2-core had refused.
 - **In memory:** one ordered map per key space. Its commit number starts at zero each time.
 
-Opening reads two keys, and the format number once more when a key space is to be added. It scans nothing, as rule 6 of the module list asks.
+Opening reads two keys, and the format number once more when a key space is to be added. It scans nothing, as rule 6
+of the module list asks.
 
 ### Take a view
 
