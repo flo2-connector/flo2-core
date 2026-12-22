@@ -777,6 +777,7 @@ as the owner decided them, for the owner to amend:
 | A waiting change is written through to the export, and said | nothing is written | the export after each write is not carried (section 7) |
 | The handlers for a second signal are made once the first has come, in a task of their own, so a second signal sent in that moment can be lost | both signals are taken from the start, and the second is never lost | a supervisor that has decided must be heard |
 | The stores are waited for one after another, against one bound | each design is waited for and closed on its own, against the same bound | a design still held takes none of the others' time |
+| A request whose body is still arriving holds its design, so the stop says the design was "still held" and it closes as the process ends | the body is read whole before the design is taken, so the design is closed cleanly and the stop says so; the connection is dropped, as in reflow2 | a client that is slow, or gone, keeps no store open (seen on both programs, stopped live on 2026-12-22) |
 | On macOS, `kern.maxfilesperproc` is read with `sysctlbyname` | the same number is read from the system's `sysctl` program | the workspace forbids `unsafe` code |
 
 ### A copy of every design while it is open
