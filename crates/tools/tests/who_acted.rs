@@ -136,7 +136,7 @@ impl Fixture {
                 answer
             }
             Handler::Reads(handler) => handler(&given, &self.design.view()),
-            Handler::Imports(_) => unreachable!("no call here imports"),
+            _ => unreachable!("no call here imports, or is a tool of `hub`"),
         };
         match answer {
             Answer::Reply(Reply::Data(map)) => {

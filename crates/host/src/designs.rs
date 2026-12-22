@@ -201,6 +201,13 @@ impl Hold {
     }
 }
 
+/// A design found for a call through its finder is held as any request holds one (interface 8, rule 7).
+impl hub::finder::Held<OpenDesign> for Hold {
+    fn design(&self) -> &OpenDesign {
+        &self.opened().design
+    }
+}
+
 fn ms_since(epoch: Instant) -> u64 {
     u64::try_from(epoch.elapsed().as_millis()).unwrap_or(u64::MAX)
 }
@@ -843,6 +850,23 @@ pub(crate) mod tests {
                 idle,
             },
         )
+    }
+
+    /// Make every open of `id` wait, as one that comes while the design is being closed waits, until the gate is let
+    /// go with [`open_again`]: how a test keeps a call waiting for a design without a time of its own.
+    pub(crate) fn being_closed(d: &Designs, id: &str) -> watch::Sender<()> {
+        let (gate, waiting) = watch::channel(());
+        d.inner
+            .closing
+            .lock()
+            .unwrap()
+            .insert(id.to_string(), waiting);
+        gate
+    }
+
+    /// The close `being_closed` stood for has ended.
+    pub(crate) fn open_again(d: &Designs, id: &str, gate: watch::Sender<()>) {
+        d.let_the_gate_go(id, gate);
     }
 
     /// Close every design still open, then remove `root`: how a test here ends. A store just opened tidies its files

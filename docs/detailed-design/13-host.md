@@ -347,7 +347,7 @@ and words, `flo2-core` where reflow2 names itself:
   - from the call's metadata, under reflow2's names (interface 12, decided on 2026-12-02): `reflow2/writes_for`,
     `reflow2/acting_agent`, `reflow2/readable_graph_ids`, `reflow2/view_graph_ids`, `reflow2/design_owners` and
     `reflow2/seat`, each with how it was established. A seat over 128 printing characters is treated as not sent;
-  - the finder, narrowed to the designs listed as readable;
+  - the finder, narrowed to the designs listed as readable; on a person's own machine, the empty one;
   - the stop signal;
   - the connection's counts;
   - the connection's memory of the increment: made empty when the connection opens, kept beside the counts while
@@ -400,8 +400,8 @@ for the gateway's line in the opening):
   before anything is opened, in reflow2's words (`not_readable`), as is any design when no list was sent; with no
   gateway named it reaches no other design, whatever the call claims (reflow2's `other_design_named`, its third
   check). A design listed is held through the same table as any request, and one listed and not here is said to be
-  not served. No tool served yet asks the finder: a hub's tools, which do, come with build 8 of 8, so until then
-  each call makes its own, its tests ask it, and its methods are allowed to go unused outside them.
+  not served. Since 2026-12-22 (build 8, step 1) it answers the shape `hub` declares and is put among the call's
+  facts, as the next part says; until then each call made its own and only its tests asked it.
 - **A call's time** (`door.rs`, choice R5). The door notes when each request reached it, and a call's time,
   `--call-time`, 300 seconds unless set, runs from then. At its end the call's stop signal is raised, as a client's
   cancellation raises it, and the operator is told which tool on which design ran past it. A read stops at its
@@ -417,7 +417,26 @@ for the gateway's line in the opening):
 |---|---|---|
 | A call's time is not bounded | `--call-time`, 300 seconds unless set; at its end the stop signal is raised, and a write not committed writes nothing | choice R5; the refusal is `callpath`'s own (interface 9, rule 7), and its words add the time among the causes |
 | A caller is also established by a signed token (`--http-oidc-issuer`), and the opening has a line for it | only the trusted gateway, or nobody | signed tokens are not checked (interface 12, decided on 2026-12-02). The refusals for a program with no gateway name the token's flag, as reflow2's words do, since they are a tool's answer |
-| The finder is asked by a hub's tools, and every call to the hub reads the readable list | the same rules and words, asked by no tool yet | a hub's tools come with build 8 of 8 (interface 8) |
+| The finder is asked by a hub's tools, and every call to the hub reads the readable list | the same rules and words, handed to a hub's tools since 2026-12-22 (build 8, step 1) and asked by none of the two served | the tools that ask it come with the later steps of build 8 of 8 (interface 8) |
+
+**The finder, as built** (build 8 of 8, step 1, on 2026-12-22; `crates/host/src/session.rs`, `designs.rs`,
+`door.rs`, `local.rs`, `main.rs`, with the shape in `crates/hub/src/finder.rs`):
+
+- **`Finder` answers `hub`'s three asks** ([interface 8](../interfaces/08-find-a-design-by-its-id.md), section 3),
+  with the rules and words it had: the refusals before anything is opened, then the design held through the same
+  table as any request (`designs.rs`, `Hold`). The door makes one for each call and puts it among the call's facts
+  (`CallFacts::with_finder`). The members are named once each, as reflow2 names them, and a call that carried no
+  member list is told apart from a hub whose list is empty.
+- **The wait.** Opening is asynchronous, and a call runs on a thread of the blocking pool, so the finder waits there
+  for the runtime to open the design. It waits no longer than the clock the asker gives it, and looks every 25
+  milliseconds whether the call's stop signal is raised, so a call past its time, cancelled, or met by a stop of the
+  program, waits for no design. The open, once begun, runs to its end on its own task (R4).
+- **Threads for it.** A waiting call keeps its own thread, and the open it waits for needs one more. The runtime
+  has 512 threads that may block unless told otherwise, and `--calls-at-once` may be set above that, so hosted it is
+  given room for two for each call at once, and never fewer than 512 (`door.rs`, `blocking_threads`). A thread is
+  made only when it is needed.
+- **On a person's own machine** the finder is the empty one (`hub::finder::Alone`), whatever the caller lists: made
+  with the call's facts, and told which design the call came to once that design is made or open (`local.rs`).
 
 **As built** (build 7 of 8, step 5, on 2026-12-21; `crates/kinds/src/decision/acknowledge.rs`, with the rules of
 step 4 in `typed_links/signature.rs` and `common/owners_word.rs`, and the writer's facts
@@ -1010,7 +1029,8 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 ## 6. Threads, memory and disk
 
 - **Threads.** One async runtime with one worker for each core and 16 MiB stacks, as reflow2 has. Opens, closes
-  and copies run on the blocking pool.
+  and copies run on the blocking pool. So does each call, which may wait there for another design to open: hosted,
+  the pool has room for two threads for each call at once (section 3, "The finder, as built").
 - **Memory.** The one store budget for the whole process (128 MB to start; detailed design 1, choice C6), set once
   before any store opens; and each open design's text index (detailed design 5). `host` holds the table of open
   designs, rmcp's table of sessions, and one hold for each call.
@@ -1261,7 +1281,9 @@ Not carried, each a way of running or a flag that the three ways do not need:
     (`a_call_past_its_time_is_stopped_and_writes_nothing`);
   - the unit tests of `session.rs`: the facts behind the gateway, with one that names nobody, and with none named,
     and nothing kept from one call to the next; and a member the call did not list refused and never opened, with
-    the store's count of opens (`a_member_the_call_did_not_list_is_refused_and_never_opened`); of `opening.rs`, the
+    the store's count of opens (`a_member_the_call_did_not_list_is_refused_and_never_opened`), with the finder's
+    other tests since 2026-12-22 (build 8, step 1; [interface 8](../interfaces/08-find-a-design-by-its-id.md),
+    section 9, names them), and of `door.rs`, the threads there are room for; of `opening.rs`, the
     caller's line in reflow2's words and order; and of `kinds`, a proposal written and nothing signed or settled
     where nothing establishes the caller.
 - **An acknowledgement served for others** (built on 2026-12-21, build 7, step 5): 31 calls reflow2 0.105.0 was

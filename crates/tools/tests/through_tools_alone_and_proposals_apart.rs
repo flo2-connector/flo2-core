@@ -40,6 +40,15 @@ const DESIGN: &str = "7777777777777777";
 /// `claim_region` and `release_claim` are served since build 7, step 6.
 const STILL_TO_COME: [&str; 2] = ["external_dependency", "upstream_status"];
 
+/// The four tools of `hub` (interface 8, section 5): the only ones handed the finder, by which another design is
+/// reached (interface 7, section 3).
+const OF_HUB: [&str; 4] = [
+    "external_dependency",
+    "upstream_status",
+    "send_to_design",
+    "receive_from_design",
+];
+
 fn fresh() -> Assembled {
     let store = store::Store::open(
         &store::Place::Memory,
@@ -133,7 +142,14 @@ fn every_served_tool_is_handed_only_what_its_access_says() {
         let name = tool.entry.name.as_str();
         assert!(names.insert(name), "{name} is served once");
         match (&tool.handler, tool.access()) {
-            (Handler::Reads(_), Access::Reads) | (Handler::Writes(_), Access::Writes) => {}
+            (Handler::Reads(_), Access::Reads) | (Handler::Writes(_), Access::Writes) => {
+                assert!(!OF_HUB.contains(&name), "{name} is handed the finder");
+            }
+            (Handler::ReadsAcross(_), Access::Reads)
+            | (Handler::WritesAcross(_), Access::Writes) => assert!(
+                OF_HUB.contains(&name),
+                "{name} is handed the finder, and is no tool of `hub`"
+            ),
             (Handler::Imports(_), Access::Writes) => assert_eq!(
                 name, "import_graph",
                 "only the import is handed the design itself"

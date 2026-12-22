@@ -948,7 +948,9 @@ program, worded as reflow2 words it.
 ### Running a handler
 
 A handler is handed what interface 7 lists: its decoded arguments; a read view or a write batch; the caller's
-facts; the size allowed for the reply; and, for the four tools of `hub`, the finder. It answers one of four:
+facts; the size allowed for the reply; and, for the four tools of `hub`, the finder (built on 2026-12-22, build 8,
+step 1: those tools have a handler of their own kind, `Handler::ReadsAcross` or `Handler::WritesAcross`, handed the
+finder last, whose found designs are read views). It answers one of four:
 
 | Answer | Carries | Shown to the client as (reflow2 0.105.0, read from the source) |
 |---|---|---|

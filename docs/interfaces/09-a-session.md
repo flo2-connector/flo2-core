@@ -74,7 +74,7 @@ flowchart TB
 | The acting agent | the agent making the call for that person, if one was named, and how it was established |
 | The seat | the host's short handle for the caller (one agent, one person's app), never a person's name, if one was sent. At most 128 printing characters; anything else is treated as not sent |
 | The design's owners, as the host names them | given as information; it grants nothing in the design (rule 5) |
-| The finder | interface 8 |
+| The finder | interface 8. Made by `host` for the call and already narrowed; on a person's own machine, the empty one. `callpath` hands it to the tools of `hub` with each found design as a read view that carries the call's stop signal (rule 7). Built on 2026-12-22, with build 8 of 8, step 1 |
 | When the call arrived, and the stop signal | the stop signal is raised when the client cancels, the connection drops, or the call's time is over. Hosted, a call's time is 300 seconds to start; on a person's own machine there is none ([detailed design 13](../detailed-design/13-host.md), choice R5). Built on 2026-12-20, with build 6's checks: `host` makes a signal for each call and raises it when rmcp cancels the call, which rmcp does when the client sends a cancellation for it and when the connection closes, once the calls still running have had the grace to answer: the 5 seconds of R6, the stop every way of running shares (rule 7). Hosted, the call's time is applied since build 7 of 8, step 4, on 2026-12-21: it runs from when the request reached the door, and at its end `host` raises the signal ([detailed design 13](../detailed-design/13-host.md), section 3, "What a session is filled in with") |
 | What this connection has done so far | the counts of its reads and writes, and whether they are counted at all (section 7) |
 | What this connection has said and been asked about the increment | for each design the connection has written to: the open increment it said it is working on, if it said one; the increment its count runs against; how many writes in a row have touched no open increment (none to three); and whether it has been asked since the count was last at none. `host` makes it empty when the connection opens and hands it with every call; only stage 12 of `callpath` reads and changes it. Designed on 2026-12-16 and built with the third step of the increment "increments have teeth" (section 7; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11). Since the sixth step of the same increment, built on 2026-12-16, `callpath` also reads, of this, the increment the connection said for the design a call is on, and hands it to the handler with the caller's other facts ([interface 7](07-a-tool.md), section 3), so that `what_next` answers inside the increment the session named. That read changes nothing here, and stage 12 stays the one place that does |
@@ -296,7 +296,8 @@ on 2026-12-15). Changing what `callpath` offers means changing these tables in t
 | A named contributor, and how a fact about the caller was established (rule 2) | `callpath::session::Named`, `callpath::session::Established` |
 | A connection's counts of reads and writes, where a connection lasts (section 7) | `callpath::session::Counts`, `callpath::session::Counts::count`, `callpath::session::Counts::read` |
 | A connection's memory of the increment, kept for each design it writes to (section 2), and a call's facts handed that memory: `host` makes one for a connection, hands it with every call and does not look inside it | `callpath::session::Increments`, `callpath::session::CallFacts::with_increments` |
-| A call's stop signal, said with every call (section 2 and rule 7): `host` makes one for each call and raises it; `callpath` puts it around the view or the batch (added 2026-12-20) | `callpath::session::Stop`, `callpath::session::Stop::raise` |
+| A call's stop signal, said with every call (section 2 and rule 7): `host` makes one for each call and raises it, and asks it while the call waits for another design to open (since 2026-12-22); `callpath` puts it around the view or the batch (added 2026-12-20) | `callpath::session::Stop`, `callpath::session::Stop::raise`, `callpath::session::Stop::is_raised` |
+| The finder of a call (section 2; [interface 8](08-find-a-design-by-its-id.md)): put among the call's facts by `host`, and as a tool of `hub` is handed it (added 2026-12-22) | `callpath::session::CallFacts::with_finder`, `callpath::session::CallFacts::others` |
 
 ## 10. How each function is called
 
@@ -307,9 +308,12 @@ line here in the same pull request.
 
 ```text
 callpath::session::CallFacts::nobody_named() -> Self
+callpath::session::CallFacts::others(&self) -> impl Finder<graph::View>
+callpath::session::CallFacts::with_finder(self, finder: Arc<dyn Finder<OpenDesign>>) -> Self
 callpath::session::CallFacts::with_increments(self, increments: Increments) -> Self
 callpath::session::CallFacts::with_seat(self, seat: Option<&str>) -> Self
 callpath::session::Counts::count(&self, wrote: bool)
 callpath::session::Counts::read(&self) -> (u64, u64)
+callpath::session::Stop::is_raised(&self) -> bool
 callpath::session::Stop::raise(&self)
 ```

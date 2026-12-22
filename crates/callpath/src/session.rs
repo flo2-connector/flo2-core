@@ -2,6 +2,13 @@
 //! with how it was established. `host` fills a session in; `callpath` decides what each fact allows
 //! and hands on only the narrowed parts (interface 9, sections 1 and 4).
 
+use std::sync::Arc;
+use std::time::Instant;
+
+use hub::finder::{Alone, Finder, Held, Members, NotFound};
+
+use crate::OpenDesign;
+
 /// How the program is running (interface 9, section 2).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WayOfRunning {
@@ -104,6 +111,10 @@ pub struct CallFacts {
     /// The call's stop signal (interface 9, section 2 and rule 7): `host` makes one for each call and raises it when
     /// the client cancels the call or its connection closes; `callpath` puts it around the call's view or batch.
     pub stop: Stop,
+    /// How another design of the same hub is reached on this call (interface 8, section 2): made by `host` for this
+    /// call, already narrowed to the designs the caller may read; the empty one on a person's own machine.
+    /// `callpath` hands it to the tools of `hub`, and to no other (`CallFacts::others`).
+    pub finder: Arc<dyn Finder<OpenDesign>>,
 }
 
 /// A call's stop signal (interface 9, section 2 and rule 7). Made not raised; a copy is the same signal. `host`
@@ -124,8 +135,8 @@ impl Stop {
         self.0.clone()
     }
 
-    /// Whether it is raised.
-    pub(crate) fn is_raised(&self) -> bool {
+    /// Whether it is raised. `host` asks it while a call waits for another design to open.
+    pub fn is_raised(&self) -> bool {
         self.0.is_raised()
     }
 }
@@ -144,6 +155,23 @@ impl CallFacts {
             design_owners: Vec::new(),
             increments: Increments::default(),
             stop: Stop::default(),
+            finder: Arc::new(Alone::default()),
+        }
+    }
+
+    /// The call with the finder `host` made for it, by which another design of the same hub is reached.
+    pub fn with_finder(mut self, finder: Arc<dyn Finder<OpenDesign>>) -> Self {
+        self.finder = finder;
+        self
+    }
+
+    /// The finder as a tool of `hub` is handed it (interface 7, section 3; interface 9, rules 6 and 7): the same
+    /// asks, and each design it gives is a read view with this call's stop signal around it, so no handler can
+    /// write in another design, and a call that is stopped stops reading there too.
+    pub fn others(&self) -> impl Finder<graph::View> {
+        ReadOnly {
+            finder: Arc::clone(&self.finder),
+            stop: self.stop.clone(),
         }
     }
 
@@ -162,6 +190,44 @@ impl CallFacts {
             })
             .map(str::to_string);
         self
+    }
+}
+
+/// A call's finder, giving read views (`CallFacts::others`).
+#[derive(Debug)]
+struct ReadOnly {
+    finder: Arc<dyn Finder<OpenDesign>>,
+    stop: Stop,
+}
+
+/// A read view of a found design. The view goes first: nothing reads a design that is no longer held.
+#[derive(Debug)]
+struct HeldView {
+    view: graph::View,
+    _held: Box<dyn Held<OpenDesign>>,
+}
+
+impl Held<graph::View> for HeldView {
+    fn design(&self) -> &graph::View {
+        &self.view
+    }
+}
+
+impl Finder<graph::View> for ReadOnly {
+    fn members(&self) -> Option<Members> {
+        self.finder.members()
+    }
+
+    fn find(&self, id: &str, by: Option<Instant>) -> Result<Box<dyn Held<graph::View>>, NotFound> {
+        let held = self.finder.find(id, by)?;
+        Ok(Box::new(HeldView {
+            view: held.design().design().view().with_stop(self.stop.signal()),
+            _held: held,
+        }))
+    }
+
+    fn is_here(&self, id: &str) -> bool {
+        self.finder.is_here(id)
     }
 }
 

@@ -96,7 +96,7 @@ set for the interface. It is not copied here, so that it is written in one place
 | 5 | [List of changes](interfaces/05-list-of-changes.md) | integration | 6 | section 9 |
 | 6 | [A check](interfaces/06-a-check.md) | integration | 7 | section 9 |
 | 7 | [A tool](interfaces/07-a-tool.md) | integration | 8 | section 9 |
-| 8 | [Find a design by its id](interfaces/08-find-a-design-by-its-id.md) | integration | 6 | section 9 |
+| 8 | [Find a design by its id](interfaces/08-find-a-design-by-its-id.md) | integration | 6; built on 2026-12-22 (build 8, step 1): the last, and the first as far as the finder goes. The rest come with where a call is aimed | section 9 |
 | 9 | [A session](interfaces/09-a-session.md) | integration | 7 | section 8 |
 | 10 | [The tools as a client sees them](interfaces/10-the-tools-as-a-client-sees-them.md) | integration | 8 | section 10 |
 | 11 | [The import and export file](interfaces/11-the-import-and-export-file.md) | integration | 10 | section 9 |
@@ -598,7 +598,7 @@ to an earlier row.
 | 19 | The steps around a call are parts of one function | Rule 7. The `callpath` entry. Interface 7, row 3 | Answered |
 | 20 | A call made through the tool that calls another tool is rewritten first | Interface 10, row 1: there is no such tool, and all 66 are listed | Answered |
 | 21 | The reply's shape is chosen by the client's name, and for a client the server does not recognise the content is serialised twice | Interface 10, row 4: one shape for every client. Held on 2026-12-20 over the program's input and output with four client names reflow2 0.105.0 shapes three ways (`crates/host/tests/over_stdio.rs::the_reply_has_one_shape_whatever_name_the_client_gives`) | Answered |
-| 22 | A call is routed to another design of a hub when asked | The `hub` entry. Interface 8, rows 1 and 3 | Answered |
+| 22 | A call is routed to another design of a hub when asked | The `hub` entry. Interface 8, rows 1 and 3. Built on 2026-12-22 (build 8, step 1): the finder a member is reached by; where a call is aimed comes with a later step of build 8 | Answered |
 | 23 | The arguments are checked against the tool's published schema | Interface 7, stage 2 | Kept |
 | 24 | The arguments are copied and walked several times: for the schema check, once for each of 12 removal-notice entries, and to look for references to other designs | Ruled on 2026-12-02. Interface 7, rule 11: each stage reads the arguments once, checked with a counter. The notice of removal is not built to start, so its twelve passes are not made | Answered |
 | 25 | On a write, hidden characters are cleaned out and the echo setting is taken out | Interface 7, stage 3. The cleaned-text note is kept, and `echo` stays an argument of every writing tool (interface 10) | Kept |

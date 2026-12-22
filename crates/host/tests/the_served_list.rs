@@ -94,6 +94,7 @@ fn nobody() -> CallFacts {
         design_owners: Vec::new(),
         increments: Increments::default(),
         stop: Stop::default(),
+        ..CallFacts::nobody_named()
     }
 }
 

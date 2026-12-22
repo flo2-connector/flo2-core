@@ -9,8 +9,9 @@
 //! can be run with a `Trace` of what it did: the stages run, the passes, the credits asked, the commits and what the
 //! store read while the handler ran (interface 7, section 9; interface 13, section 8).
 //!
-//! Build 1 of 8 runs stages 1 to 8 on one design. Stage 1 asks no hub where a call is aimed (a hub
-//! comes with build 8); stage 4 refuses a write on a design served for reading only, and names nobody
+//! Build 1 of 8 runs stages 1 to 8 on one design. Stage 1 asks no hub where a call is aimed (that comes with a
+//! later step of build 8; since its step 1 the call's facts carry the finder, and stage 6 hands it to the tools of
+//! `hub`); stage 4 refuses a write on a design served for reading only, and names nobody
 //! as the writer, as reflow2 does on a person's own machine when nobody is named. Since build 6, step 4,
 //! stage 4 also reads the end-of-batch hints held back from this caller, and stage 9 attaches the hints a
 //! reply offers, as reflow2 does, and records what was offered (`offered.rs`). Stage 10 has nothing of its
@@ -640,62 +641,20 @@ fn run_the_handler(
     trace: &mut Trace,
 ) -> Result<(Answer, Wrote), Answered> {
     let name = tool.entry.name.as_str();
-    let busy = |e: &graph::GraphError| {
-        Ok(refused_before_running(format!(
-            "`{name}` was not run: {e}. Send the call again."
-        )))
-    };
     match tool.handler {
-        Handler::Reads(handler) => {
-            trace.ran(5);
-            // The call's stop signal around its view: once raised, the next pull on any of its streams ends as
-            // "stopped" (interface 9, rule 7).
-            let view = design.design().view().with_stop(facts.stop.signal());
-            trace.ran(6);
-            Ok((
-                measured(design, trace, || handler(given, &view)),
-                Wrote::Nothing,
-            ))
-        }
-        Handler::Writes(handler) => {
-            trace.ran(5);
-            let mut batch = match design.design().batch(WRITE_WAIT, writer_facts(facts)) {
-                Ok(batch) => batch,
-                Err(e @ graph::GraphError::Busy { .. }) => return Err(busy(&e)),
-                Err(e) => return Err(Err(ErrorData::internal_error(e.to_string(), None))),
-            };
-            // And around its batch, and the view the batch writes over (interface 9, rule 7).
-            batch.set_stop(facts.stop.signal());
-            trace.ran(6);
-            let answer = measured(design, trace, || handler(given, &mut batch));
-            trace.ran(7);
-            // A call stopped before its commit writes nothing: the client has cancelled it or gone, and is not
-            // there to be told what a commit made (interface 9, section 8).
-            if facts.stop.is_raised() {
-                trace.discards += 1;
-                batch.discard();
-                return Err(stopped_before_it_wrote(name));
-            }
-            let wrote = if answer.commits() && !check_only {
-                // The writer's credit, then the commit. A failed credit fails the batch, and nothing is written
-                // (decided on 2026-12-05; interface 13).
-                trace.credits_asked += 1;
-                if let Err(e) = kinds::common::credit::credit(&mut batch) {
-                    trace.discards += 1;
-                    batch.discard();
-                    return Err(Err(ErrorData::internal_error(e.to_string(), None)));
-                }
-                trace.commits += 1;
-                match batch.commit() {
-                    Ok(receipt) => Wrote::Changes(receipt.changes),
-                    Err(e) => return Err(Err(ErrorData::internal_error(e.to_string(), None))),
-                }
-            } else {
-                trace.discards += 1;
-                batch.discard();
-                Wrote::Nothing
-            };
-            Ok((answer, wrote))
+        Handler::Reads(handler) => Ok(a_read(design, facts, trace, |view| handler(given, view))),
+        Handler::Writes(handler) => a_write(design, name, facts, check_only, trace, |batch| {
+            handler(given, batch)
+        }),
+        // The tools of `hub` are handed the call's finder beside the view or the batch, and no other tool is
+        // (interface 7, section 3; build 8, step 1).
+        Handler::ReadsAcross(handler) => Ok(a_read(design, facts, trace, |view| {
+            handler(given, view, &facts.others())
+        })),
+        Handler::WritesAcross(handler) => {
+            a_write(design, name, facts, check_only, trace, |batch| {
+                handler(given, batch, &facts.others())
+            })
         }
         // An import opens its own batch, in `exchange`, and commits or lets it go there. It credits nobody
         // (detailed design 8, choice X1). The call's stop signal goes with it, and `exchange` puts it around that
@@ -713,11 +672,83 @@ fn run_the_handler(
             }) {
                 Ok(answer) => Ok((answer, Wrote::NotRead)),
                 Err(graph::GraphError::Stopped) => Err(stopped_before_it_wrote(name)),
-                Err(e @ graph::GraphError::Busy { .. }) => Err(busy(&e)),
+                Err(e @ graph::GraphError::Busy { .. }) => Err(busy(name, &e)),
                 Err(e) => Err(Err(ErrorData::internal_error(e.to_string(), None))),
             }
         }
     }
+}
+
+/// Stages 5 and 6 of a tool that reads: a view, and the handler run on it.
+fn a_read(
+    design: &OpenDesign,
+    facts: &CallFacts,
+    trace: &mut Trace,
+    handler: impl FnOnce(&graph::View) -> Answer,
+) -> (Answer, Wrote) {
+    trace.ran(5);
+    // The call's stop signal around its view: once raised, the next pull on any of its streams ends as
+    // "stopped" (interface 9, rule 7).
+    let view = design.design().view().with_stop(facts.stop.signal());
+    trace.ran(6);
+    (measured(design, trace, || handler(&view)), Wrote::Nothing)
+}
+
+/// Stages 5 to 7 of a tool that writes: a batch, the handler run on it, then the credit and the commit, or the
+/// discard.
+fn a_write(
+    design: &OpenDesign,
+    name: &str,
+    facts: &CallFacts,
+    check_only: bool,
+    trace: &mut Trace,
+    handler: impl FnOnce(&mut graph::Batch) -> Answer,
+) -> Result<(Answer, Wrote), Answered> {
+    trace.ran(5);
+    let mut batch = match design.design().batch(WRITE_WAIT, writer_facts(facts)) {
+        Ok(batch) => batch,
+        Err(e @ graph::GraphError::Busy { .. }) => return Err(busy(name, &e)),
+        Err(e) => return Err(Err(ErrorData::internal_error(e.to_string(), None))),
+    };
+    // And around its batch, and the view the batch writes over (interface 9, rule 7).
+    batch.set_stop(facts.stop.signal());
+    trace.ran(6);
+    let answer = measured(design, trace, || handler(&mut batch));
+    trace.ran(7);
+    // A call stopped before its commit writes nothing: the client has cancelled it or gone, and is not
+    // there to be told what a commit made (interface 9, section 8).
+    if facts.stop.is_raised() {
+        trace.discards += 1;
+        batch.discard();
+        return Err(stopped_before_it_wrote(name));
+    }
+    let wrote = if answer.commits() && !check_only {
+        // The writer's credit, then the commit. A failed credit fails the batch, and nothing is written
+        // (decided on 2026-12-05; interface 13).
+        trace.credits_asked += 1;
+        if let Err(e) = kinds::common::credit::credit(&mut batch) {
+            trace.discards += 1;
+            batch.discard();
+            return Err(Err(ErrorData::internal_error(e.to_string(), None)));
+        }
+        trace.commits += 1;
+        match batch.commit() {
+            Ok(receipt) => Wrote::Changes(receipt.changes),
+            Err(e) => return Err(Err(ErrorData::internal_error(e.to_string(), None))),
+        }
+    } else {
+        trace.discards += 1;
+        batch.discard();
+        Wrote::Nothing
+    };
+    Ok((answer, wrote))
+}
+
+/// The refusal of a write that did not get its batch in time (choice P1).
+fn busy(name: &str, e: &graph::GraphError) -> Answered {
+    Ok(refused_before_running(format!(
+        "`{name}` was not run: {e}. Send the call again."
+    )))
 }
 
 /// The refusal of a call stopped before it wrote: the client has cancelled it or gone, or, hosted, its time is over,

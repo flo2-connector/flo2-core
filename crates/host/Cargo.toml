@@ -16,6 +16,7 @@ clap = { version = "4", features = ["derive", "env"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["float_roundtrip"] }
 callpath = { path = "../callpath" }
+hub = { path = "../hub" }
 store = { path = "../store" }
 rmcp = { version = "3.12.1", default-features = false, features = ["server", "transport-io", "transport-streamable-http-server"] }
 # Hosted, rmcp's streamable HTTP service is served over hyper, as reflow2 serves it: rmcp hands back a tower service,

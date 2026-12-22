@@ -272,8 +272,19 @@ impl Fixture {
                 }
                 answer
             }
+            // The tools of `hub`: these two find no other design, so they answer the same with the empty finder.
+            Handler::WritesAcross(handler) => {
+                let mut batch = self.batch_through(agent);
+                let answer = handler(&given, &mut batch, &hub::finder::Alone::default());
+                if matches!(answer, Answer::Reply(_)) {
+                    batch.commit().unwrap();
+                } else {
+                    batch.discard();
+                }
+                answer
+            }
             Handler::Reads(handler) => handler(&given, &self.open.design().view()),
-            Handler::Imports(_) => unreachable!("no call here imports"),
+            _ => unreachable!("no call here imports, or reads across designs"),
         };
         match answer {
             Answer::Reply(Reply::Data(map)) => Ok(Value::Object(map)),

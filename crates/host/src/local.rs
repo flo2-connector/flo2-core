@@ -292,7 +292,11 @@ pub fn call(
     match own.for_call(ready.writes()) {
         Ok(Some(design)) => {
             let id_before = design.id();
-            let answer = program.run(&design, ready, facts);
+            // The empty finder: one design is served here, and no other is reached (interface 8, section 2).
+            let facts = facts
+                .clone()
+                .with_finder(Arc::new(hub::finder::Alone::on(&id_before)));
+            let answer = program.run(&design, ready, &facts);
             // An import into an empty design gives it the file's id (detailed design 8): the identity file
             // follows the design's own record, as reflow2's does.
             let id_after = design.id();

@@ -107,6 +107,7 @@ fn hosted(command: &command::Command) -> ExitCode {
     };
     let runtime = match tokio::runtime::Builder::new_multi_thread()
         .enable_all()
+        .max_blocking_threads(door::blocking_threads(command.calls_at_once))
         .build()
     {
         Ok(runtime) => runtime,
