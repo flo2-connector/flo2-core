@@ -263,7 +263,9 @@ For step 4.
 - The host's setup is inspected: flo2-core's port cannot be reached from another machine (the requirement added
   on 2026-12-03). flo2-core cannot check this itself. The trial of the gateway makes the inspection of the machine it
   runs on (2026-12-22): `ss -ltn` lists the port once, at 127.0.0.1, and a connection to the machine's own other
-  address is refused, where a listener bound there is accepted. The host flo2.io runs on is inspected when it is moved.
+  address is refused, where a listener bound there is accepted. From a second machine it was refused the same day,
+  where a listener on every address at the same port was accepted. The host flo2.io runs on is inspected when it is
+  moved.
 - With a limit of one open design and a slow call on it, a request for another design is answered 503, and the
   slow call's reply arrives (added 2026-12-05, detailed design 13, choice R4). Built on 2026-12-21 (build 7, step
   2): `crates/host/tests/over_http.rs`,
