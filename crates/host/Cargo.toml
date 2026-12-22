@@ -33,9 +33,10 @@ bytes = "1"
 futures-core = "0.3"
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "io-std", "io-util", "net", "signal", "sync", "time"] }
 
-# `/readyz` says the open-file limit as reflow2 reads it, with `getrlimit` (detailed design 13, `probes.rs`).
+# `/readyz` says the open-file limit as reflow2 reads it, with `getrlimit` (detailed design 13, `probes.rs`), and the
+# copy of every design asks how much room the disk has, with `statvfs` (`backup.rs`).
 [target.'cfg(unix)'.dependencies]
-rustix = { version = "1", features = ["process"] }
+rustix = { version = "1", features = ["fs", "process"] }
 
 [features]
 # The store on disk. On by default: the program always keeps a design on disk. Off only to check that the code

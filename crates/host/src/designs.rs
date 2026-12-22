@@ -24,6 +24,11 @@
 //! closed once the requests holding it have let it go, within the bound the stop gives, and from then on nothing is
 //! opened: a request for any design is answered 503 with a wait of 5 seconds, "this server is stopping", in
 //! reflow2's words.
+//!
+//! **A copy of every design** (build 8 of 8, step 5; reflow2's `checkpoint_one` and `copy_unheld`; `backup.rs`
+//! asks): a design open here is held for its copy as for a request, though a copy is not a use, and one that is not
+//! is [`Claim`]ed, so an open of it waits until its copy has ended. A design claimed counts against the limit of
+//! designs open at once, since its store is open while it is copied.
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -163,15 +168,20 @@ struct Held {
     opened: Option<Arc<Opened>>,
     usage: Arc<Usage>,
     epoch: Instant,
+    /// Whether letting it go counts as the design's last use. Not for a copy, as in reflow2: a design nobody uses is
+    /// closed after the idle time however often it is copied.
+    a_use: bool,
 }
 
 impl Drop for Held {
     fn drop(&mut self) {
         // The design first, so a hold counted as gone holds nothing a close needs.
         self.opened = None;
-        self.usage
-            .last_used_ms
-            .store(ms_since(self.epoch), Ordering::SeqCst);
+        if self.a_use {
+            self.usage
+                .last_used_ms
+                .store(ms_since(self.epoch), Ordering::SeqCst);
+        }
         self.usage.holds.fetch_sub(1, Ordering::SeqCst);
     }
 }
@@ -224,6 +234,47 @@ struct Leaving {
     closed: watch::Sender<()>,
 }
 
+/// A close under way: the store being closed, and the gate an open or a copy of it waits on.
+#[derive(Debug)]
+struct Closing {
+    store: PathBuf,
+    ended: watch::Receiver<()>,
+}
+
+/// A design made ready to be copied (`Designs::for_a_copy`).
+#[derive(Debug)]
+pub enum ForACopy {
+    /// It is open: held until its copy has been taken through the store it holds.
+    Open(Hold),
+    /// It is not open: its store is claimed until its copy has been taken from the disk.
+    Closed(Claim),
+}
+
+/// The store of a design that is not open, claimed for a copy: until this is dropped, an open of the design waits,
+/// and the store counts as one of the designs open at once. One at a time, since one copy of every design runs at a
+/// time.
+#[derive(Debug)]
+pub struct Claim {
+    designs: Designs,
+    store: PathBuf,
+    /// Dropped with the claim, which ends the wait of every open of the design.
+    _gate: watch::Sender<()>,
+}
+
+impl Claim {
+    /// Where the design's store is.
+    pub fn store(&self) -> &Path {
+        &self.store
+    }
+}
+
+impl Drop for Claim {
+    fn drop(&mut self) {
+        // The claim first, then the gate, so an open that stops waiting finds the store free.
+        *self.designs.copying() = None;
+    }
+}
+
 #[derive(Debug)]
 struct Inner {
     folder: Folder,
@@ -233,7 +284,9 @@ struct Inner {
     /// open or a close.
     table: Mutex<HashMap<String, Arc<Slot>>>,
     /// The designs being closed, by id: an open of one waits until its close has ended.
-    closing: std::sync::Mutex<HashMap<String, watch::Receiver<()>>>,
+    closing: std::sync::Mutex<HashMap<String, Closing>>,
+    /// The design whose store is claimed for a copy, if any ([`Claim`]). Claimed under the table's lock.
+    copying: std::sync::Mutex<Option<Closing>>,
     /// Set once the program has begun to close every design for a stop: nothing is opened after that. Set and read
     /// under the lock of `closing`, so an open either begins before it or sees it.
     stopping: AtomicBool,
@@ -267,6 +320,7 @@ impl Designs {
                 epoch: Instant::now(),
                 table: Mutex::new(HashMap::new()),
                 closing: std::sync::Mutex::new(HashMap::new()),
+                copying: std::sync::Mutex::new(None),
                 stopping: AtomicBool::new(false),
                 #[cfg(all(test, feature = "rocksdb"))]
                 opens: AtomicUsize::new(0),
@@ -342,7 +396,13 @@ impl Designs {
             .closing
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
-            .insert(id.to_string(), waiting);
+            .insert(
+                id.to_string(),
+                Closing {
+                    store: slot.store.clone(),
+                    ended: waiting,
+                },
+            );
         Some(Leaving {
             id: id.to_string(),
             slot,
@@ -541,7 +601,8 @@ impl Designs {
                     .folder
                     .find(id)
                     .map_err(|e| Refusal::NotADesign(e.words()))?;
-                if table.len() >= self.inner.settings.max_open {
+                let copied = usize::from(self.copying().is_some());
+                if table.len() + copied >= self.inner.settings.max_open {
                     let Some(oldest) = least_recently_used(table) else {
                         return Err(Refusal::Busy(format!(
                             "this server holds its limit of {} open design(s) and every one is serving a request \
@@ -569,31 +630,182 @@ impl Designs {
             opened: None,
             usage: Arc::clone(&slot.usage),
             epoch: self.inner.epoch,
+            a_use: true,
         };
         Ok((slot, held))
     }
 
+    /// The claim for a copy, looked at or changed.
+    fn copying(&self) -> std::sync::MutexGuard<'_, Option<Closing>> {
+        self.inner
+            .copying
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// The end of the copy that has a store claimed now, if one has: of `store`, or of any.
+    fn copy_ends(&self, store: Option<&Path>) -> Option<watch::Receiver<()>> {
+        self.copying()
+            .as_ref()
+            .filter(|c| store.is_none_or(|s| c.store == s))
+            .map(|c| c.ended.clone())
+    }
+
+    /// The design `id`, whose store is `store`, made ready to be copied (reflow2's `checkpoint_one`): held when it
+    /// is open here, under whatever id it was opened, or being opened; otherwise its store is claimed, once any close
+    /// of it has ended and there is room for one more open store, which is made as a request makes it, by closing the
+    /// least recently used design with no hold. Waited for up to `within`. An error is whether it was open, and why
+    /// it cannot be copied.
+    pub async fn for_a_copy(
+        &self,
+        id: &str,
+        store: &Path,
+        within: Duration,
+    ) -> Result<ForACopy, (bool, String)> {
+        let until = tokio::time::Instant::now() + within;
+        loop {
+            let closed_first = {
+                let mut table = self.inner.table.lock().await;
+                if self.stopping() {
+                    return Err((false, STOPPING.to_string()));
+                }
+                // Under the table's lock, so no open can start between the look and the claim.
+                let open = table
+                    .iter()
+                    .find(|(_, slot)| slot.store == store)
+                    .map(|(id, slot)| (id.clone(), Arc::clone(slot)));
+                if let Some((opened_as, slot)) = open {
+                    slot.usage.holds.fetch_add(1, Ordering::SeqCst);
+                    let mut held = Held {
+                        opened: None,
+                        usage: Arc::clone(&slot.usage),
+                        epoch: self.inner.epoch,
+                        a_use: false,
+                    };
+                    drop(table);
+                    // A task of its own, as a request's open is: a copy given up at a stop leaves no open half done.
+                    let this = self.clone();
+                    let opened = tokio::spawn(async move { this.opened(&opened_as, &slot).await })
+                        .await
+                        .unwrap_or_else(|e| {
+                            Err(Refusal::CouldNotOpen(format!("the open task failed: {e}")))
+                        });
+                    let opened = opened.map_err(|refusal| {
+                        let (Refusal::NotADesign(why)
+                        | Refusal::Busy(why)
+                        | Refusal::CouldNotOpen(why)) = refusal;
+                        (true, format!("it could not be opened: {why}"))
+                    })?;
+                    held.opened = Some(opened);
+                    return Ok(ForACopy::Open(Hold(Arc::new(held))));
+                }
+                let being_closed = self
+                    .inner
+                    .closing
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .values()
+                    .find(|c| c.store == store)
+                    .map(|c| c.ended.clone());
+                if being_closed.is_some() {
+                    being_closed
+                } else {
+                    let make_room = table.len() >= self.inner.settings.max_open;
+                    let leaving = make_room
+                        .then(|| least_recently_used(&table))
+                        .flatten()
+                        .and_then(|oldest| self.take_out(&mut table, &oldest));
+                    if make_room && leaving.is_none() {
+                        None
+                    } else {
+                        let (gate, ended) = watch::channel(());
+                        *self.copying() = Some(Closing {
+                            store: store.to_path_buf(),
+                            ended,
+                        });
+                        let claim = Claim {
+                            designs: self.clone(),
+                            store: store.to_path_buf(),
+                            _gate: gate,
+                        };
+                        drop(table);
+                        if let Some(leaving) = leaving {
+                            let this = self.clone();
+                            let why = format!("to make room for a copy of {id}");
+                            let _ =
+                                tokio::spawn(async move { this.close(vec![leaving], &why).await })
+                                    .await;
+                        }
+                        return Ok(ForACopy::Closed(claim));
+                    }
+                }
+            };
+            let why = match closed_first {
+                Some(mut ended) => {
+                    if tokio::time::timeout_at(until, ended.changed())
+                        .await
+                        .is_ok()
+                    {
+                        continue;
+                    }
+                    "it was closed a moment ago and a request was still finishing on it".to_string()
+                }
+                None => {
+                    if tokio::time::Instant::now() < until {
+                        tokio::time::sleep(RELEASE_LOOK).await;
+                        continue;
+                    }
+                    format!(
+                        "this server holds its limit of {} open design(s) and every one was serving a request for \
+                         {}s, so there was no room to open this one's store for a copy (--registry-max-open)",
+                        self.inner.settings.max_open,
+                        within.as_secs()
+                    )
+                }
+            };
+            return Err((false, why));
+        }
+    }
+
     /// The design `id` names, opened if it is not, held for the one who asked until the hold is dropped.
     pub async fn hold(&self, id: &str) -> Result<Hold, Refusal> {
-        let now = self.now_ms();
-        let (placed, leaving) = {
-            let mut table = self.inner.table.lock().await;
-            // Under the table's lock, so a request is either placed before the stop takes every design out, and
-            // waited for, or refused.
-            if self.stopping() {
-                return Err(Refusal::Busy(STOPPING.to_string()));
+        let until = tokio::time::Instant::now() + RELEASE_WAIT;
+        let placed = loop {
+            let now = self.now_ms();
+            let (placed, leaving, room_after) = {
+                let mut table = self.inner.table.lock().await;
+                // Under the table's lock, so a request is either placed before the stop takes every design out, and
+                // waited for, or refused.
+                if self.stopping() {
+                    return Err(Refusal::Busy(STOPPING.to_string()));
+                }
+                let mut leaving = self.take_idle(&mut table, now);
+                let placed = self.place(&mut table, id, now, &mut leaving);
+                // Room a copy has taken is given back in a moment: waited for, as an open of the design being copied
+                // waits, so a copy makes no request be told to come again.
+                let room_after = match &placed {
+                    Err(Refusal::Busy(_)) => self.copy_ends(None),
+                    _ => None,
+                };
+                (placed, leaving, room_after)
+            };
+            // What was taken out is closed whatever this request is answered, and the close and the open run as tasks
+            // of their own: a request given up while it waits leaves neither half done.
+            if !leaving.is_empty() {
+                let this = self.clone();
+                let why = format!("to make room for {id}");
+                let _ = tokio::spawn(async move { this.close(leaving, &why).await }).await;
             }
-            let mut leaving = self.take_idle(&mut table, now);
-            let placed = self.place(&mut table, id, now, &mut leaving);
-            (placed, leaving)
+            let Some(mut copied) = room_after else {
+                break placed;
+            };
+            if tokio::time::timeout_at(until, copied.changed())
+                .await
+                .is_err()
+            {
+                break placed;
+            }
         };
-        // What was taken out is closed whatever this request is answered, and the close and the open run as tasks
-        // of their own: a request given up while it waits leaves neither half done.
-        if !leaving.is_empty() {
-            let this = self.clone();
-            let why = format!("to make room for {id}");
-            let _ = tokio::spawn(async move { this.close(leaving, &why).await }).await;
-        }
         let (slot, mut held) = placed?;
         let opened = {
             let (this, slot, asked) = (self.clone(), Arc::clone(&slot), id.to_string());
@@ -652,7 +864,7 @@ impl Designs {
             if self.inner.stopping.load(Ordering::SeqCst) {
                 return Err(Refusal::Busy(STOPPING.to_string()));
             }
-            closing.get(id).cloned()
+            closing.get(id).map(|c| c.ended.clone())
         };
         if let Some(mut waiting) = waiting {
             // The close drops its side of the gate when it has ended, which ends this wait.
@@ -661,6 +873,16 @@ impl Designs {
                 return Err(Refusal::Busy(format!(
                     "design '{id}' was closed and a request is still finishing on it; it will reopen once that \
                      request ends. Try again in a few seconds."
+                )));
+            }
+        }
+        // Nor while its store is open for a copy, which is over in a moment (reflow2's `open_design`).
+        if let Some(mut copied) = self.copy_ends(Some(store)) {
+            let ended = tokio::time::timeout(RELEASE_WAIT, copied.changed()).await;
+            if ended.is_err() {
+                return Err(Refusal::Busy(format!(
+                    "design '{id}' is being copied for a backup and its copy has not finished; it opens as soon as it \
+                     does. Try again in a few seconds."
                 )));
             }
         }
@@ -856,11 +1078,13 @@ pub(crate) mod tests {
     /// go with [`open_again`]: how a test keeps a call waiting for a design without a time of its own.
     pub(crate) fn being_closed(d: &Designs, id: &str) -> watch::Sender<()> {
         let (gate, waiting) = watch::channel(());
-        d.inner
-            .closing
-            .lock()
-            .unwrap()
-            .insert(id.to_string(), waiting);
+        d.inner.closing.lock().unwrap().insert(
+            id.to_string(),
+            Closing {
+                store: d.inner.folder.find(id).unwrap(),
+                ended: waiting,
+            },
+        );
         gate
     }
 
@@ -1057,6 +1281,106 @@ pub(crate) mod tests {
             taken.unwrap().close().unwrap();
         }
         std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// The claim of `id`, which is not open, for a copy.
+    async fn claimed(d: &Designs, root: &Path, dir: &str, id: &str, within: Duration) -> Claim {
+        let ready = d
+            .for_a_copy(id, &store_under(&root.join(dir)), within)
+            .await
+            .unwrap();
+        match ready {
+            ForACopy::Closed(claim) => claim,
+            ForACopy::Open(_) => panic!("{dir} is not open"),
+        }
+    }
+
+    /// reflow2's `an_open_waits_for_a_copy_of_the_store_rather_than_failing`: a request for a design being copied from
+    /// the disk is answered once the copy has ended, and one for another design is not held up.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn an_open_waits_for_a_copy_of_the_design_rather_than_failing() {
+        let root = scratch("copied");
+        let a = made(&root, "a");
+        let b = made(&root, "b");
+        let d = designs(&root, 8, None);
+        let claim = claimed(&d, &root, "a", &a, Duration::ZERO).await;
+        // The copy holds the store itself, so an open that did not wait would be refused.
+        let copying = Store::open(
+            &Place::Folder(claim.store().to_path_buf()),
+            &callpath::key_spaces(),
+            OpenMode::OpenExisting,
+        )
+        .unwrap();
+        let waiting = {
+            let (d, a) = (d.clone(), a.clone());
+            tokio::spawn(async move { d.hold(&a).await.map(|h| h.design().id()) })
+        };
+        assert_eq!(d.hold(&b).await.unwrap().id(), b, "another is served");
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert!(!waiting.is_finished(), "it waits while the copy runs");
+        assert_eq!(d.opens(), 1, "and has not tried");
+        copying.close().unwrap();
+        drop(claim);
+        assert_eq!(waiting.await.unwrap(), Ok(a));
+        closed_and_removed(&d, &root).await;
+    }
+
+    /// No more stores are open at once than the limit allows, a copy's included. A copy waits for room while every
+    /// design is held, and takes it as a request does; a request that finds the last of the room taken by a copy
+    /// waits for the copy, and is not told to come again.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_copy_counts_against_the_limit_and_makes_no_request_come_again() {
+        let root = scratch("copy-room");
+        let a = made(&root, "a");
+        let b = made(&root, "b");
+        let d = designs(&root, 1, None);
+        let store_b = store_under(&root.join("b"));
+        let held = d.hold(&a).await.unwrap();
+        let (was_open, why) = d
+            .for_a_copy(&b, &store_b, Duration::from_millis(60))
+            .await
+            .unwrap_err();
+        assert!(!was_open);
+        assert!(
+            why.starts_with(
+                "this server holds its limit of 1 open design(s) and every one was serving"
+            ),
+            "{why}"
+        );
+        drop(held);
+        let claim = claimed(&d, &root, "b", &b, Duration::from_secs(30)).await;
+        assert_eq!(d.open_count().await, 0, "a was closed to make room");
+        let waiting = {
+            let (d, a) = (d.clone(), a.clone());
+            tokio::spawn(async move { d.hold(&a).await.map(|h| h.design().id()) })
+        };
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert!(!waiting.is_finished(), "the copy has the only room");
+        assert_eq!(d.opens(), 1);
+        drop(claim);
+        assert_eq!(waiting.await.unwrap(), Ok(a));
+        closed_and_removed(&d, &root).await;
+    }
+
+    /// An open design is held while it is copied, so it is not closed under its copy, and being copied is not a use
+    /// of it, as in reflow2: the idle sweep closes it when it would have.
+    #[tokio::test(flavor = "multi_thread")]
+    async fn a_design_being_copied_is_not_closed_and_a_copy_is_not_a_use() {
+        let root = scratch("copy-idle");
+        let a = made(&root, "a");
+        let idle = Duration::from_millis(500);
+        let d = designs(&root, 8, Some(idle));
+        drop(d.hold(&a).await.unwrap());
+        tokio::time::sleep(idle).await;
+        let ready = d
+            .for_a_copy(&a, &store_under(&root.join("a")), Duration::ZERO)
+            .await
+            .unwrap();
+        assert!(matches!(ready, ForACopy::Open(_)));
+        assert!(d.sweep().await.is_empty(), "not while it is copied");
+        drop(ready);
+        assert_eq!(d.sweep().await, vec![a], "at once when it is over");
+        closed_and_removed(&d, &root).await;
     }
 
     fn stopping_refusal() -> Refusal {

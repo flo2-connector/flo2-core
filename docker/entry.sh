@@ -8,7 +8,8 @@
 #   REFLOW2_BIND            the address listened on inside the container: 0.0.0.0:8080 unless set.
 #   REFLOW2_ALLOW_HOST      a host name the server may be reached at, beside the loopback names.
 #
-# The program itself reads REFLOW2_TRUSTED_GATEWAY and REFLOW2_HTTP_MAX_REQUEST_BYTES. Any other setting is left alone.
+# The program itself reads REFLOW2_TRUSTED_GATEWAY, REFLOW2_HTTP_MAX_REQUEST_BYTES and REFLOW2_CHECKPOINT_DIR, which
+# names a folder outside the folder of designs. Any other setting is left alone.
 #
 # Every flag passed here must be one the program takes: it ends at once on a flag it does not know. docker/smoke.sh
 # holds that in the container, and crates/host/tests/over_http.rs without one.

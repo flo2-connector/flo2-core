@@ -10,9 +10,9 @@ whose detailed designs were agreed ([1](01-store.md) to [12](12-callpath.md)). P
 crate, is written here too (section 3, the last part).
 
 **Built:** `host` holds code, since build 1 of 8. More of this document comes in build 8 of 8: the
-numbers set from the 100-at-once run, and the copy of every design while it is open. Running hosted, behind the
-gateway, came with build 7: the hosted flags and the listener, the folder of designs, the door, each call's metadata,
-the stop, the container and the release files.
+numbers set from the 100-at-once run. Running hosted, behind the gateway, came with build 7: the hosted flags and the
+listener, the folder of designs, the door, each call's metadata, the stop, the container and the release files. The
+copy of every design while the program runs was built on 2026-12-22 (build 8, step 5).
 
 It is built on those documents; on the `host` and plugin packaging entries of the [module list](../modules.md); and
 on reflow2 0.105.0's source, read for this document:
@@ -65,7 +65,7 @@ One crate, `host`, which builds the one program, `flo2-core`.
 | `probes.rs` | the two addresses that say whether the program is alive and ready | `readiness.rs` |
 | `session.rs` | a session filled in from the connection and from each call's metadata (interface 9); the finder for each call (interface 8) | `caller.rs`; the metadata reads in `service.rs`; `registry_http.rs` `RegistryHandle` |
 | `stopping.rs` | the stop (R6) | `drain.rs` |
-| `backup.rs` | a copy of every design while it is open, when asked | `checkpoint.rs`; the copy in `registry_http.rs` |
+| `backup.rs` | a copy of every design while the program runs, when SIGUSR1 asks | `checkpoint.rs`; the copy in `registry_http.rs` |
 | `files.rs` | the open-file limit raised and checked at start | `file_handles.rs` |
 
 ```mermaid
@@ -806,11 +806,83 @@ as the owner decided them, for the owner to amend:
 
 ### A copy of every design while it is open
 
-To be built in build 8 of 8 (moved from build 7 on 2026-12-20). Kept from reflow2: with `--checkpoint-dir DIR` (or
-`REFLOW2_CHECKPOINT_DIR`), the signal SIGUSR1 copies every design. An open design is copied with the store's "copy
-while open" (interface 1); a closed one is copied from the disk while opens of it wait. Each copy is a whole store
-as of one commit, under `DIR/<time>/<name>/`. flo2.io does not use it today: its nightly backup stops the engine.
-With it, that nightly stop could end. That is flo2.io's choice.
+Kept from reflow2: with `--checkpoint-dir DIR` (or `REFLOW2_CHECKPOINT_DIR`), the signal SIGUSR1 copies every design.
+An open design is copied with the store's "copy while open" (interface 1); a closed one is copied from the disk while
+opens of it wait. Each copy is a whole store as of one commit, under `DIR/<time>/<folder>/graph`, with the design's
+identity file beside it (corrected on 2026-12-22: this section said `DIR/<time>/<name>/`). flo2.io does not use it
+today: its nightly backup stops the engine. With it, that nightly stop could end. That is flo2.io's choice.
+
+**As built** (build 8 of 8, step 5, on 2026-12-22; `crates/host/src/backup.rs`, `designs.rs`, `door.rs`,
+`command.rs`; `graph::Design::copy_while_open`). Drawn from reflow2 0.105.0's `checkpoint.rs` and from
+`checkpoint_all`, `checkpoint_one`, `copy_unheld` and `copy_identity` of its `registry_http.rs`, with their layout,
+their result file, their order and their words:
+
+- **What is written.** `DIR` is made when it is missing. A set is begun as `DIR/<stamp>.partial/`, the stamp the
+  time it began, UTC, as `2026-12-22T041500Z`, with `-2` and so on when that second has a set already. In it each
+  design has a folder named as the one that holds it under `--registry-root`, holding `graph`, the store, and
+  `graph.id.json`, its identity file. `result.json` is written beside them last, and then the set is renamed
+  `DIR/<stamp>`. So a folder without `.partial` is a whole set. Everything in a set is put on the disk before it is
+  renamed. The program never deletes a set, whole or not: what to keep is the backup's to decide.
+- **`result.json`** holds reflow2's fields: `stamp`, `took_ms`, `copied`, `failed`, and `designs`, each with
+  `folder`, `graph_id`, `was_open`, `took_ms`, `ok`, and `error` when it could not be copied. One field is added,
+  `made_by` (`flo2-core 0.1.0`), because of the next point.
+- **The store in a copy is flo2-core's own.** reflow2 cannot open it, and flo2-core opens no store of reflow2's. A
+  design is restored by putting `graph` and `graph.id.json` in its `.reflow2` folder, with the program stopped or
+  the design's folder new, and serving it with flo2-core. A set made by reflow2 is restored by reflow2. What moves a
+  design between the two is an export and an import. The text index is not in a copy, as in reflow2, and is built
+  again at the copy's first open.
+- **An open design** is held for its copy, so it is not closed under it. Reads go on. A commit on it waits until its
+  copy has ended, as in reflow2, and its call is then answered. On the same mount as the designs a copy links the
+  store's tables and copies only what is small, so the wait is short. On another mount, two mounts of one disk in a
+  container among them, every byte is copied, and the wait is as long as that takes. A copy is not a use: the idle
+  sweep closes the design when it would have.
+- **A closed design** is not opened as a design. Its store is opened for the copy, from the disk, and closed again;
+  a request that would open the design waits up to 30 seconds for that, then is answered 503 with a wait of 5
+  seconds, in reflow2's words. Nothing of the design is read or written; RocksDB tidies its own files in the store,
+  as at any open.
+- **The limit of designs open at once** counts the one store a copy opens. When there is no room, the least recently
+  used design with no hold is closed, as for a request. When every design is held, the copy waits up to 30 seconds
+  for one to be let go, and the design is then named as not copied. A request that finds the last of the room taken
+  by a copy waits for the copy, and is not told to come again. One set is made at a time, one design after another.
+- **One that cannot be copied** is named in `result.json` with why, is said in the log, and leaves nothing in the
+  set; the others are copied, and the set is whole. So a reader looks at `failed`, not only at the name. It happens
+  when another program holds the store, when the store does not open, when an import gives the design another id
+  while it is copied, when the disk has no room, or when its folder is itself named `result.json`. A store that is
+  found and not served (section 3, "Finding a design") is not in the result, as in reflow2, and is named in the log.
+- **Room on the disk** is asked for before each copy: the size of the whole store, or of what is not in a finished
+  table where a file of the store can be linked at `DIR`, which is tried and not guessed. Without it the design is
+  named as not copied, with both numbers, and nothing of it is written.
+- **No set at all**, and a line in the log, when `DIR` or the set's folder cannot be made, when the folder of
+  designs cannot be read, or when `result.json` cannot be written. What there is stays `.partial`.
+- **A signal during a copy** is one more ask, and any number of them are one: another set is made when the first has
+  ended, as in reflow2.
+- **With no `DIR`** the signal is logged, in reflow2's words, and the program goes on. It is taken before the folder
+  of designs is read. Until this step it ended the program, which is what the system does with a signal nobody
+  takes. On a person's own machine the program does not take it, as reflow2's server of one design does not, and
+  there the flag is refused by name (R8).
+- **A stop during a copy** begins at once, with its grace, and no further design is copied. The set stays
+  `.partial`, with no `result.json`, and the log says how many designs it holds. The copy of one design that is
+  under way cannot be cut short: it goes on beside the grace, and is waited for with the closing of the designs,
+  within the same 2 seconds.
+- **A program started with `--read-only`** holds each store open for reading only, and its copies are whole too.
+  RocksDB leaves the last commits out of such a copy, without saying so, when they are only in its log, as after a
+  kill; `store` puts the log in ([detailed design 1](01-store.md), section 3).
+
+A debug seam, `FLO2_CORE_TEST_COPY_DELAY`, as `<graph id>=<milliseconds>`, holds a design's copy before it begins,
+for a test. A release build has no such seam.
+
+**Different from reflow2 0.105.0 in the copy of every design.** None changes a tool's answer.
+
+| In reflow2 | Here | Why |
+|---|---|---|
+| A stop during a copy can finish the set under its whole name, with each design not reached named as failed | the set stays `.partial` | a set that holds part of the designs because the program was stopped must not read as a finished one |
+| `DIR` may be inside the folder of designs; its own test puts it there | refused at start, before anything listens, links followed | a copy among the designs is a design's file to whatever reads that folder: a backup of the folder would hold the copies too. For hard links, `DIR` is put beside the folder on the same mount |
+| No look at the room on the disk | asked for before each copy | a disk filled by a backup is one no design can be written on |
+| The store opened for a copy is not counted against the limit of designs open at once | counted | `--registry-max-open` bounds what the program holds |
+| A design is looked for among the open ones by the id its file names, so one that an import gave another id while open is copied from the disk, which its own open store refuses | looked for by its store, and copied through the store it holds; the copy's identity file names the id its store holds | a design that is open and served is copied, whatever its file says |
+| A design that failed leaves an empty folder, or a store with no identity file, in the set | nothing | nothing in a set reads as a copy that is not one |
+| A folder of designs that cannot be read gives a whole set of none | no set | it would read as a copy of everything |
+| `result.json` does not say which program wrote it | `made_by` | the store inside opens with that program alone |
 
 ### The shell (R8)
 
@@ -907,8 +979,8 @@ With it, that nightly stop could end. That is flo2.io's choice.
   reaches the program itself. It passes `--registry-root` with the folder `REFLOW2_REGISTRY_ROOT` names, then
   whatever follows the image's name in `docker run`, then `--http` with `REFLOW2_BIND` (`0.0.0.0:8080` unless set),
   and `--http-allow-host` when `REFLOW2_ALLOW_HOST` is set, as reflow2's entry does. The program reads
-  `REFLOW2_TRUSTED_GATEWAY` and `REFLOW2_HTTP_MAX_REQUEST_BYTES` itself. Any other setting is left alone, so one
-  that flo2-core does not know stops nothing.
+  `REFLOW2_TRUSTED_GATEWAY`, `REFLOW2_HTTP_MAX_REQUEST_BYTES` and, since build 8, step 5, `REFLOW2_CHECKPOINT_DIR`
+  itself. Any other setting is left alone, so one that flo2-core does not know stops nothing.
 - **flo2.io's start command.** Its `docker run` line (`ops/flo2-reflow2-upgrade`) works unchanged but for the
   image's name: `--ulimit`, `-p 127.0.0.1:8900:8080`, `-v <folder>:/data`, the settings
   `REFLOW2_REGISTRY_ROOT=/data` and `REFLOW2_TRUSTED_GATEWAY=flo2.io`, `--user 1000:1000`, and, after the image,
@@ -1008,7 +1080,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | Over the size | over 4 MiB unless set | 413, with the limit; no design opened |
 | At the limit of calls | no room after 5 seconds | 503, wait 5 seconds |
 | At the limit of designs | every open design held | 503, wait 5 seconds, in reflow2's words |
-| A copy for a backup is running | on that design | 503, wait 5 seconds |
+| A copy for a backup is running | on that design, not open, and not over in 30 seconds | 503, wait 5 seconds, in reflow2's words |
 | The open failed | the store could not be opened or put together | 503, wait 30 seconds; remembered for 30 seconds |
 | Stopping | after the first signal: a new connection is refused; once the grace has run out, a request taken in before it that reaches a design | 503, wait 5 seconds, "this server is stopping", in reflow2's words |
 | A session not known, or none sent | rmcp's check | 404, or 400 |
@@ -1056,7 +1128,7 @@ Each recommendation below was taken by the owner on 2026-12-05, and is what is d
 | `host_gate.rs`, `request_size.rs`, `readiness.rs` | kept, with their words; `/readyz` gains a line on the views held |
 | `drain.rs` | kept, for every way of running (R6) |
 | `file_handles.rs` | kept |
-| `checkpoint.rs` | kept |
+| `checkpoint.rs` | kept (`backup.rs`), but for the differences section 3 names |
 | `shared.rs`, `proxy.rs` | the holder, on a socket only the person's account can open (R7) |
 | `caller.rs` | the local and trusted-gateway rules kept; the rule for a hosted program with no gateway kept (nobody can sign); signed tokens not carried |
 | `identity.rs` (library): minting, the identity file | kept for making a design (R2); the id and the name live in `meta` (detailed design 3) |
@@ -1117,8 +1189,11 @@ Not carried, each a way of running or a flag that the three ways do not need:
     shape (interface 10, section 8), with the data in `structuredContent` and a sentence in the text that says so. A
     client that reads only the text finds no data there. The connector's own address is not affected: the gateway
     writes those replies itself;
-  - SIGUSR1, which ends flo2-core until the copy of every design (section 3) is built, where reflow2 0.105.0 logs it
-    and goes on. flo2.io sends none today.
+  - SIGUSR1, which ended flo2-core, where reflow2 0.105.0 logs it and goes on. Settled on 2026-12-22 (build 8, step
+    5): it copies every design, or is logged (section 3), and there is nothing left for flo2.io to settle. flo2.io
+    sends none today. Should its backup use it, the folder for the copies is outside the folder of designs, and a
+    copy is restored by flo2-core. Its start command mounts the folder of designs alone, and a second mount for the
+    copies would have every byte copied; one mount of the folder that holds both lets a copy be hard links.
 - **flo2.io's gateway's own tests, for information** (2026-12-22, the same commit, on nodejs.org's node 22, with a
   made-up design in place of flo2's own): against reflow2 0.105.0, 1,968 tests, of which 1,959 passed, 6 were
   skipped and 3 failed, those that read a document of flo2's that was not taken. Against flo2-core 1,537 passed and
@@ -1294,6 +1369,26 @@ Not carried, each a way of running or a flag that the three ways do not need:
   (`crates/host/tests/over_http.rs::an_acknowledgement_served_for_others_is_recorded_and_refused_as_reflow2_does`);
   and the decision unit's own test of the three cases
   (`served_for_others_an_acknowledgement_is_signed_by_the_caller_or_by_nobody`).
+- **A copy of every design** (built on 2026-12-22, build 8, step 5), over the program itself
+  (`crates/host/tests/over_http.rs`, the first three with the `rocksdb` feature):
+  - on SIGUSR1 a design that is open and being written to, and one that is not open, are copied; every write made
+    meanwhile is answered; each copy opens with the program from the shell, the closed design's with the content
+    hash it had, the open one's with the hash of a commit made after the signal and before the last
+    (`a_copy_of_every_design_is_taken_on_the_signal_while_one_is_written_to_and_opens_as_it_was`);
+  - a stop while an open design, and while a closed one, is being copied: the call running is answered within the
+    grace, every store is let go, the program ends with 0, and the set is `.partial` with no result
+    (`a_stop_during_a_copy_leaves_no_whole_set_and_the_call_running_is_answered`);
+  - three signals during a copy make one more set, after it
+    (`a_second_signal_during_a_copy_makes_one_more_set_after_it`);
+  - with no folder for the copies the signal is logged, twice, and the program answers
+    (`with_nowhere_to_put_a_copy_the_signal_is_logged_and_the_program_goes_on`);
+  - a folder for the copies inside the folder of designs is refused before anything listens, from the flag and from
+    the setting, and nothing is made (`a_folder_for_the_copies_inside_the_folder_of_designs_is_refused_at_start`);
+  - the unit tests of `backup.rs`: the layout, the fields of the result and the identity files; designs that cannot
+    be copied named, with the rest copied; no room on the disk; a design whose file names another id than it holds;
+    a program serving for reading only; a folder of designs that cannot be read; the refused folders, links and
+    climbing paths among them; the stamp; and of `designs.rs`: an open that waits for a copy, the limit with a copy
+    counted, and a copy that is not a use.
 - **100 callers at once,** across designs, within the limits; the run sets R5's numbers.
 
 ## 9. Changes this asks of interface documents

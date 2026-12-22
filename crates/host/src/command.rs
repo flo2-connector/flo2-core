@@ -116,6 +116,19 @@ pub struct Command {
     #[arg(long = "shutdown-grace", value_name = "DURATION", default_value = "5s", value_parser = parse_grace)]
     pub shutdown_grace: Duration,
 
+    /// Where the signal SIGUSR1 puts a copy of every design in the folder, while the designs go on being served:
+    /// `DIR/<UTC time>/<design folder>/graph`, with `result.json` beside the copies naming each design and any that
+    /// could not be copied. The folder is `<UTC time>.partial` until it is whole. It may not be inside the folder of
+    /// designs. On the same mount as the designs a copy is hard links and takes almost no room. No copy is ever
+    /// deleted by this program. A copy is opened by flo2-core, not by reflow2. Without DIR the signal is logged and
+    /// changes nothing.
+    #[arg(
+        long = "checkpoint-dir",
+        value_name = "DIR",
+        env = "REFLOW2_CHECKPOINT_DIR"
+    )]
+    pub checkpoint_dir: Option<PathBuf>,
+
     /// Memory, in MB, that every design store this process opens shares (default 128; at least 8 is used).
     #[arg(long, value_name = "MB", default_value_t = 128)]
     pub store_memory: usize,
@@ -178,6 +191,7 @@ impl Way {
                 "registry_max_open",
                 "registry_idle",
                 "shutdown_grace",
+                "checkpoint_dir",
                 "store_memory",
                 "calls_at_once",
                 "call_time",
@@ -207,6 +221,7 @@ const HOSTED_ONLY: &[&str] = &[
     "registry_max_open",
     "registry_idle",
     "shutdown_grace",
+    "checkpoint_dir",
     "store_memory",
     "calls_at_once",
     "call_time",
@@ -558,6 +573,7 @@ mod tests {
         assert_eq!(hosted.http_max_request_bytes, 4 * 1024 * 1024);
         assert_eq!(hosted.registry_idle, Duration::from_secs(15 * 60));
         assert_eq!(hosted.shutdown_grace, Duration::from_secs(5));
+        assert_eq!(hosted.checkpoint_dir, None);
         assert_eq!(hosted.store_memory, 128);
         assert!(hosted.http_allow_host.is_empty());
         // Choice R5's starting numbers: reflow2 holds 8 designs unless set, and flo2.io sets 64.
@@ -584,6 +600,8 @@ mod tests {
             "0",
             "--shutdown-grace",
             "0",
+            "--checkpoint-dir",
+            "copies",
             "--store-memory",
             "256",
             "--calls-at-once",
@@ -600,6 +618,7 @@ mod tests {
         assert_eq!(set.registry_max_open, 2);
         assert_eq!(set.registry_idle, Duration::ZERO);
         assert_eq!(set.shutdown_grace, Duration::ZERO);
+        assert_eq!(set.checkpoint_dir, Some(PathBuf::from("copies")));
         assert_eq!(set.store_memory, 256);
         assert_eq!(set.calls_at_once, 1);
         assert_eq!(set.call_time, Duration::from_secs(120));
@@ -775,13 +794,25 @@ mod tests {
                     "--store-memory is not honoured by --import: on this machine a design is held by its holder"
                 )
         );
+        // As every hosted flag, on a person's own machine and from the shell.
+        for (line, way) in [
+            (&["--checkpoint-dir", "c"][..], "serving a design on this"),
+            (&["--call", "get_node", "--checkpoint-dir", "c"], "--call"),
+            (&["--import", "a.json", "--checkpoint-dir", "c"], "--import"),
+        ] {
+            let said = read(line).refused().unwrap();
+            assert!(
+                said.starts_with(way) && said.contains("does not read --checkpoint-dir"),
+                "{said}"
+            );
+        }
         // A default is not given: the ways that read none of the hosted flags take a line that names none.
         assert!(read(&["--graph-path", "g"]).refused().is_none());
         assert!(read(&["--call", "get_node"]).refused().is_none());
     }
 
     #[test]
-    fn the_two_settings_reflow2_reads_from_the_environment_are_named_on_their_flags() {
+    fn the_settings_reflow2_reads_from_the_environment_are_named_on_their_flags() {
         // flo2.io sets the gateway for every program it starts. That a value taken from there is not refused by
         // the other ways is held over the program itself (`crates/host/tests/over_http.rs`).
         let command = Command::command();
@@ -799,6 +830,10 @@ mod tests {
         assert_eq!(
             env_of("http_max_request_bytes").as_deref(),
             Some("REFLOW2_HTTP_MAX_REQUEST_BYTES")
+        );
+        assert_eq!(
+            env_of("checkpoint_dir").as_deref(),
+            Some("REFLOW2_CHECKPOINT_DIR")
         );
     }
 }

@@ -447,7 +447,8 @@ impl RocksStore {
     }
 
     /// A RocksDB checkpoint into an empty or absent folder, taken under the commit lock so the number answered is
-    /// the one the copy holds.
+    /// the one the copy holds. A store opened for reading only has its write-ahead log copied too, and the number
+    /// read back from the copy ([`Self::with_its_log`]).
     pub(crate) fn copy_while_open(&self, into: &Path) -> Result<CommitNumber, StoreError> {
         if into.exists() {
             let empty = std::fs::read_dir(into).map_err(storage)?.next().is_none();
@@ -465,7 +466,45 @@ impl RocksStore {
         Checkpoint::new(&*self.db)
             .and_then(|checkpoint| checkpoint.create_checkpoint(into))
             .map_err(storage)?;
-        Ok(self.last_commit_number())
+        if !self.read_only {
+            return Ok(self.last_commit_number());
+        }
+        self.with_its_log(into).inspect_err(|_| {
+            // Not left to read as a whole copy: the checkpoint has already been given its name.
+            let _ = std::fs::remove_dir_all(into);
+        })
+    }
+
+    /// The rest of a copy of a store opened for reading only: its write-ahead log. RocksDB writes what is only in
+    /// the log to a table before a checkpoint, which a store opened for reading only cannot, and it leaves the log
+    /// out of such a checkpoint without saying so (found 2026-12-22): a store whose program was killed would be
+    /// copied without its last commits. The log is copied beside the tables, and replayed when the copy is opened.
+    /// The number answered is the one the copy itself holds. Nothing keeps another program from writing to a store
+    /// this one opened for reading only, so a copy that holds less than was read here is refused.
+    fn with_its_log(&self, into: &Path) -> Result<CommitNumber, StoreError> {
+        for file in std::fs::read_dir(self.db.path()).map_err(storage)? {
+            let file = file.map_err(storage)?;
+            if file.path().extension().is_some_and(|e| e == "log") {
+                let copy = into.join(file.file_name());
+                std::fs::copy(file.path(), &copy).map_err(storage)?;
+                std::fs::File::open(&copy)
+                    .and_then(|f| f.sync_all())
+                    .map_err(storage)?;
+            }
+        }
+        let copy = DB::open_for_read_only(&Options::default(), into, false).map_err(storage)?;
+        let commit = copy
+            .get(COMMIT_KEY)
+            .map_err(storage)?
+            .ok_or_else(|| storage("the copy has no commit number"))?;
+        let held = CommitNumber::from_u64(decode_number(&commit, "commit number")?);
+        if held < self.last_commit_number() {
+            return Err(storage(
+                "another program wrote to the store while it was being copied, and the copy lacks commits this one \
+                 had read",
+            ));
+        }
+        Ok(held)
     }
 
     /// Push every key space to table files and compact it, so a test reads through compacted files.
