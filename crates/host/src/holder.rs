@@ -437,7 +437,10 @@ pub fn one_call(place: &Path, tool: &str, args: &Map<String, Value>, read_only: 
         loop {
             let said = match knock(&meeting, &hello).await {
                 Ok(Knock::NoHolder) => return OneCall::NoHolder,
-                Ok(Knock::Answered(said, ..)) => said,
+                Ok(Knock::Answered(said, from, _to)) => {
+                    left(&meeting, from).await;
+                    said
+                }
                 Err(words) => return OneCall::Refused(words),
             };
             return match said {
@@ -470,6 +473,24 @@ pub fn one_call(place: &Path, tool: &str, args: &Map<String, Value>, read_only: 
             };
         }
     })
+}
+
+/// Wait until the holder has closed the connection a call was answered on, for up to 30 seconds. It closes it once the
+/// call has left, and so, when that was the last session, once the store is free: a call from the shell ends with the
+/// store free, as a session's program does. A holder that takes longer is named in the error output, and the call's
+/// answer stands.
+async fn left<R: tokio::io::AsyncRead + Unpin>(meeting: &Meeting, mut from: R) {
+    let mut nowhere = tokio::io::sink();
+    let closed = tokio::io::copy(&mut from, &mut nowhere);
+    if tokio::time::timeout(WAIT, closed).await.is_err() {
+        eprintln!(
+            "flo2-core: the call was answered, and the holder of the design at {} has not let it go after {} \
+             seconds, so the design may still be open. Its log is {}.",
+            meeting.place.display(),
+            WAIT.as_secs(),
+            meeting.log.display()
+        );
+    }
 }
 
 /// What a line of the log starts with: the time, in seconds since 1970.
