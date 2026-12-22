@@ -33,6 +33,13 @@
 //! `--call-time`, 300 seconds unless set, runs from when its request reached the door, and at its end the call's
 //! stop signal is raised, as a client's cancellation raises it (choice R5).
 //!
+//! **The stop** (choice R6, build 7 of 8, step 8; `stopping.rs`, reflow2's `drain.rs`): at the first stop signal the
+//! listener is let go, so no new connection is taken; each connection finishes the exchange it is in; the requests
+//! in progress are let finish for up to `--shutdown-grace`; then every session and stream ends, which raises the
+//! stop signal of each call still running; every design is closed within 2 seconds, and a request that reaches the
+//! door after that is answered 503, "this server is stopping"; and what was done is said. A second signal ends the
+//! program at once with 1.
+//!
 //! **A session belongs to the design address it was opened at** (settled on 2026-12-21): the table of sessions is wrapped so that a session id sent to another address is not
 //! known there, and rmcp answers it 404 in its own words, as reflow2, which keeps a table of sessions for each
 //! design, answers it. Closing a design still ends no session (choice R3).
@@ -65,6 +72,7 @@ use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 use crate::command::DEFAULT_MAX_REQUEST_BYTES;
 use crate::designs::{Designs, Hold, Refusal, Settings};
 use crate::session::{CallerRule, Finder};
+use crate::stopping::{CLOSE_BOUND, Closed, Report, Signals, Work};
 
 /// The host names a request may always be sent to: the loopback names, which rmcp and reflow2 allow by default.
 const LOOPBACK: [&str; 3] = ["localhost", "127.0.0.1", "::1"];
@@ -108,11 +116,16 @@ pub async fn bind(http: &str) -> Result<tokio::net::TcpListener, String> {
         .map_err(|e| format!("could not bind {http}\n\nCaused by:\n    {e}"))
 }
 
-/// Say what is under the folder, listen, say where, and answer every request until the first stop signal. The
-/// grace and the second signal come with build 7's eighth step: until then the first signal ends the program, and
-/// each store still open is let go as the process ends.
+/// Say what is under the folder, listen, say where, and answer every request until the first stop signal; then
+/// stop as choice R6 and reflow2's `drain.rs` stop (`stopping.rs`): no new connection, the requests in progress let
+/// finish within the grace, every session and stream ended with each call still running stopped, every design
+/// closed within 2 seconds, and what was done said. A second signal ends the program at once with 1.
 pub async fn serve(hosted: Hosted<'_>, program: Arc<Program>) -> Result<(), String> {
-    // reflow2's order: what is under the folder, how it is served, the caller rule, then the listener's lines.
+    // reflow2's order: the open-file limit raised and checked, what is under the folder, how it is served, the
+    // caller rule, then the listener's lines.
+    for line in crate::files::at_start(hosted.max_open) {
+        eprintln!("{line}");
+    }
     for line in crate::folder::startup_lines(hosted.root) {
         eprintln!("{line}");
     }
@@ -122,9 +135,6 @@ pub async fn serve(hosted: Hosted<'_>, program: Arc<Program>) -> Result<(), Stri
     let bound = listener
         .local_addr()
         .map_or_else(|_| hosted.http.to_string(), |a| a.to_string());
-    for line in operator_lines(&hosted, &bound) {
-        eprintln!("{line}");
-    }
     let door = Door::new(
         Designs::new(
             hosted.root.to_path_buf(),
@@ -137,28 +147,100 @@ pub async fn serve(hosted: Hosted<'_>, program: Arc<Program>) -> Result<(), Stri
         program,
         &hosted,
     );
-    let stop = crate::stopping::signal();
-    tokio::pin!(stop);
-    loop {
+    // Taken before the line that says where it listens, so a signal sent once that line is read is never missed.
+    let mut signals = Signals::take();
+    for line in operator_lines(&hosted, &bound) {
+        eprintln!("{line}");
+    }
+    let work = Work::default();
+    let (ask_to_stop, stop_asked) = tokio::sync::watch::channel(false);
+    let why = loop {
         tokio::select! {
-            () = &mut stop => return Ok(()),
+            why = signals.next() => break why,
             accepted = listener.accept() => {
                 let (stream, _) =
                     accepted.map_err(|e| format!("failed to accept an HTTP connection: {e}"))?;
-                let door = door.clone();
-                let service = hyper::service::service_fn(move |request| {
-                    let door = door.clone();
-                    async move { Ok::<_, Infallible>(door.answer(request).await) }
+                let (door, counted) = (door.clone(), work.clone());
+                let service = hyper::service::service_fn(move |request: Request<hyper::body::Incoming>| {
+                    let (door, work) = (door.clone(), counted.clone());
+                    async move {
+                        // Every request but a GET is work a stop waits for, until its answer has been sent.
+                        let held = (request.method() != Method::GET).then(|| work.request());
+                        let answer = door.answer(request).await;
+                        Ok::<_, Infallible>(match held {
+                            Some(held) => crate::stopping::counted_until_sent(answer, held),
+                            None => answer,
+                        })
+                    }
                 });
+                let open = work.connection();
+                let mut stop_asked = stop_asked.clone();
                 // One task for each connection, so a slow client holds up no other, as in reflow2.
                 tokio::spawn(async move {
-                    let _ = hyper::server::conn::http1::Builder::new()
-                        .serve_connection(hyper_util::rt::TokioIo::new(stream), service)
-                        .await;
+                    let _open = open;
+                    let connection = hyper::server::conn::http1::Builder::new()
+                        .serve_connection(hyper_util::rt::TokioIo::new(stream), service);
+                    tokio::pin!(connection);
+                    // The watch's borrow is let go inside, so it is never held across a wait of this task.
+                    let asked = async move {
+                        let _ = stop_asked.wait_for(|asked| *asked).await;
+                    };
+                    tokio::select! {
+                        _ = connection.as_mut() => {}
+                        () = asked => {
+                            // The exchange in progress is finished, then the connection closes.
+                            connection.as_mut().graceful_shutdown();
+                            let _ = connection.as_mut().await;
+                        }
+                    }
                 });
             }
         }
-    }
+    };
+    // 1. No new connection is taken, and from here a second signal ends the program at once.
+    drop(listener);
+    signals.second_ends_at_once();
+    let in_flight = work.requests();
+    eprintln!(
+        "{}",
+        crate::stopping::stopping_line(why, in_flight, hosted.grace)
+    );
+    // 2. Each connection finishes the exchange it is in, then closes.
+    let _ = ask_to_stop.send(true);
+    // 3. The requests in progress are let finish, for up to the grace.
+    let cut_off = if work
+        .requests_done_by(tokio::time::Instant::now() + hosted.grace)
+        .await
+    {
+        0
+    } else {
+        work.requests()
+    };
+    // 4. Every session and stream ends, and each call still running has its stop signal raised.
+    let ended = door.end_sessions().await;
+    // 5. Every design is closed, within 2 seconds.
+    let deadline = tokio::time::Instant::now() + CLOSE_BOUND;
+    let all = door.designs.close_all(deadline, &ended.by_address).await;
+    let connections_left = if work.connections_done_by(deadline).await {
+        0
+    } else {
+        work.connections()
+    };
+    // 6. What was done is said.
+    let report = Report {
+        why: why.to_string(),
+        grace: hosted.grace,
+        in_flight,
+        cut_off,
+        closed: Closed {
+            sessions: ended.total,
+            designs: all.designs,
+            still_held: all.still_held,
+            connections_left,
+        },
+    };
+    eprintln!("{}", report.sentence());
+    Ok(())
 }
 
 /// reflow2's line on how the designs of the folder are served (`main.rs`, the `--registry-root` way), as reflow2
@@ -209,10 +291,11 @@ fn operator_lines(hosted: &Hosted<'_>, bound: &str) -> Vec<String> {
         "flo2-core: serving over HTTP at http://{bound}/ — address a design as /g/<graph_id>/."
     ));
     lines.push(format!(
-        "flo2-core: this is build 7 of 8, step 4: each request passes the probes, the host names, the size, the \
+        "flo2-core: this is build 7 of 8, step 8: each request passes the probes, the host names, the size, the \
          address and the room for {} calls at once, in that order; each design under {} is found by its identity \
          file, opened when a request names it{}, and held until each reply it is giving has been handed back; each \
-         call's metadata is read with {}, and a call's time is {}. The stop with its grace of {} comes with step 8.",
+         call's metadata is read with {}, and a call's time is {}. A stop lets the requests in progress finish \
+         within a grace of {}, then stops the calls still running and closes every design within 2s.",
         hosted.calls_at_once,
         hosted.root.display(),
         if hosted.read_only {
@@ -225,7 +308,7 @@ fn operator_lines(hosted: &Hosted<'_>, bound: &str) -> Vec<String> {
             None => "nobody able to sign or settle, since no gateway was named".to_string(),
         },
         describe(hosted.call_time),
-        describe(hosted.grace)
+        crate::stopping::describe(hosted.grace)
     ));
     lines
 }
@@ -705,17 +788,27 @@ impl SessionManager for ByAddress {
 /// of sessions, each session known at the design address it was opened at. rmcp's own check of the host names is
 /// off, as reflow2 has it, so the door's gate is the one owner of the rule; its size limit is the door's. Each
 /// session it opens is served by a handler of its own, which reads each request's design from the request.
+///
+/// Handed back beside it: the table of sessions, and what ends every session and stream at a stop, rmcp's
+/// cancellation of the whole service, which cancels each call still running (reflow2's `end_streams`).
 fn protocol_service(
     program: Arc<Program>,
     designs: Designs,
     hosted: &Hosted<'_>,
-) -> StreamableHttpService<OnADesign, ByAddress> {
+) -> (
+    StreamableHttpService<OnADesign, ByAddress>,
+    Arc<ByAddress>,
+    EndStreams,
+) {
     let config = StreamableHttpServerConfig::default()
         .disable_allowed_hosts()
         .with_max_request_body_bytes(hosted.max_request_bytes);
+    let streams = config.cancellation_token.clone();
+    let end_streams: EndStreams = Arc::new(move || streams.cancel());
+    let sessions = Arc::new(ByAddress::default());
     let caller = Arc::new(hosted.caller.clone());
     let (read_only, call_time) = (hosted.read_only, hosted.call_time);
-    StreamableHttpService::new(
+    let service = StreamableHttpService::new(
         move || {
             Ok(OnADesign::new(
                 Arc::clone(&program),
@@ -725,9 +818,20 @@ fn protocol_service(
                 call_time,
             ))
         },
-        Arc::new(ByAddress::default()),
+        Arc::clone(&sessions),
         config,
-    )
+    );
+    (service, sessions, end_streams)
+}
+
+/// What ends every session and stream of the protocol service at a stop.
+type EndStreams = Arc<dyn Fn() + Send + Sync>;
+
+/// The sessions a stop ended: how many were opened at each design's address, and in all.
+#[derive(Debug, Default)]
+struct Ended {
+    by_address: HashMap<String, usize>,
+    total: usize,
 }
 
 // ---- layer 4: the address -------------------------------------------------------------------------------------
@@ -783,6 +887,10 @@ struct Door {
     max_request_bytes: usize,
     room: Room,
     protocol: StreamableHttpService<OnADesign, ByAddress>,
+    /// The protocol service's table of sessions.
+    sessions: Arc<ByAddress>,
+    /// Ends every session and stream at a stop.
+    end_streams: EndStreams,
 }
 
 impl std::fmt::Debug for Door {
@@ -798,13 +906,68 @@ impl std::fmt::Debug for Door {
 
 impl Door {
     fn new(designs: Designs, program: Arc<Program>, hosted: &Hosted<'_>) -> Self {
+        let (protocol, sessions, end_streams) = protocol_service(program, designs.clone(), hosted);
         Self {
-            protocol: protocol_service(program, designs.clone(), hosted),
+            protocol,
+            sessions,
+            end_streams,
             designs,
             hosts: Arc::new(HostRule::new(hosted.allow_hosts)),
             max_request_bytes: hosted.max_request_bytes,
             room: Room::new(hosted.calls_at_once, ROOM_WAIT),
         }
+    }
+
+    /// At a stop: end every session and stream, which cancels each call still running and so raises its stop
+    /// signal, then close every session rmcp has not closed itself, as reflow2 ends each design's sessions. The
+    /// sessions are counted by the design address each was opened at before any ends, since an ending session
+    /// takes itself out of the table.
+    async fn end_sessions(&self) -> Ended {
+        let live: Vec<SessionId> = self
+            .sessions
+            .sessions
+            .sessions
+            .read()
+            .await
+            .keys()
+            .cloned()
+            .collect();
+        let mut ended = Ended {
+            total: live.len(),
+            ..Ended::default()
+        };
+        {
+            let opened_at = self
+                .sessions
+                .opened_at
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
+            for id in &live {
+                if let Some(address) = opened_at.get(id) {
+                    *ended.by_address.entry(address.clone()).or_default() += 1;
+                }
+            }
+        }
+        (self.end_streams)();
+        let left: Vec<_> = self
+            .sessions
+            .sessions
+            .sessions
+            .write()
+            .await
+            .drain()
+            .map(|(_, handle)| handle)
+            .collect();
+        for handle in &left {
+            // A session whose worker has already ended has nothing left to end.
+            let _ = handle.close().await;
+        }
+        self.sessions
+            .opened_at
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clear();
+        ended
     }
 
     async fn answer<B>(&self, request: Request<B>) -> Answer
@@ -1000,6 +1163,11 @@ impl rmcp::ServerHandler for OnADesign {
         // when its time is over.
         let stop = facts.stop.clone();
         let cancelled = context.ct.clone();
+        // The test's seam ends a call it keeps running once the call's stop signal is raised (debug builds only).
+        #[cfg(debug_assertions)]
+        let raised = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        #[cfg(debug_assertions)]
+        let raised_here = Arc::clone(&raised);
         let (tool, design, call_time) = (
             request.name.to_string(),
             hold.id().to_string(),
@@ -1015,6 +1183,8 @@ impl rmcp::ServerHandler for OnADesign {
                 ),
             }
             stop.raise();
+            #[cfg(debug_assertions)]
+            raised_here.store(true, std::sync::atomic::Ordering::SeqCst);
         });
         // The context carries the request, and with it a clone of the hold and of the room: let go here, so the
         // call's own clones are the ones that keep them until the reply is handed back.
@@ -1031,7 +1201,7 @@ impl rmcp::ServerHandler for OnADesign {
             let _room = room;
             let _finder = finder;
             #[cfg(debug_assertions)]
-            held_longer_for_a_test(&name, &hold);
+            held_longer_for_a_test(&name, &hold, &raised);
             let ready = match program.prepare(&name, args, &connection, &counts) {
                 Stage::Ready(ready) => ready,
                 Stage::Answered(answer) => return answer,
@@ -1053,9 +1223,11 @@ impl rmcp::ServerHandler for OnADesign {
 }
 
 /// A test's way to keep a call running, and its design held, for a set time (debug builds only, as reflow2's
-/// `REFLOW2_TEST_OPEN_DELAY`): `FLO2_CORE_TEST_CALL_DELAY=<tool>=<milliseconds>`. A release build has no such seam.
+/// `REFLOW2_TEST_OPEN_DELAY`): `FLO2_CORE_TEST_CALL_DELAY=<tool>=<milliseconds>`. The call is let go early once its
+/// stop signal is raised (`raised`), as a call that reads or writes stops at its next look, so a test of the stop
+/// waits on that event and not on a time. A release build has no such seam.
 #[cfg(debug_assertions)]
-fn held_longer_for_a_test(tool: &str, hold: &Hold) {
+fn held_longer_for_a_test(tool: &str, hold: &Hold, raised: &std::sync::atomic::AtomicBool) {
     let Ok(spec) = std::env::var("FLO2_CORE_TEST_CALL_DELAY") else {
         return;
     };
@@ -1065,12 +1237,24 @@ fn held_longer_for_a_test(tool: &str, hold: &Hold) {
             .then(|| ms.trim().parse::<u64>().ok())
             .flatten()
     });
-    if let Some(ms) = delay {
-        eprintln!(
-            "flo2-core: a test holds `{tool}` on design {} for {ms} ms.",
-            hold.id()
-        );
-        std::thread::sleep(Duration::from_millis(ms));
+    let Some(ms) = delay else {
+        return;
+    };
+    eprintln!(
+        "flo2-core: a test holds `{tool}` on design {} for {ms} ms.",
+        hold.id()
+    );
+    let until = std::time::Instant::now() + Duration::from_millis(ms);
+    loop {
+        if raised.load(std::sync::atomic::Ordering::SeqCst) {
+            eprintln!("flo2-core: a test's hold on `{tool}` ends: its stop signal is raised.");
+            return;
+        }
+        let left = until.saturating_duration_since(std::time::Instant::now());
+        if left.is_zero() {
+            return;
+        }
+        std::thread::sleep(left.min(Duration::from_millis(10)));
     }
 }
 
@@ -1134,11 +1318,12 @@ mod tests {
             [
                 "flo2-core: serving over HTTP at http://127.0.0.1:41234/ — address a design as /g/<graph_id>/."
                     .to_string(),
-                "flo2-core: this is build 7 of 8, step 4: each request passes the probes, the host names, the size, \
+                "flo2-core: this is build 7 of 8, step 8: each request passes the probes, the host names, the size, \
                  the address and the room for 128 calls at once, in that order; each design under /srv/designs is \
                  found by its identity file, opened when a request names it, and held until each reply it is giving \
                  has been handed back; each call's metadata is read with nobody able to sign or settle, since no \
-                 gateway was named, and a call's time is 5m. The stop with its grace of 5s comes with step 8."
+                 gateway was named, and a call's time is 5m. A stop lets the requests in progress finish within a \
+                 grace of 5s, then stops the calls still running and closes every design within 2s."
                     .to_string(),
             ]
         );
@@ -1523,6 +1708,90 @@ mod tests {
             .await;
         assert_eq!(opened.status(), StatusCode::OK);
         assert_eq!(designs.opens(), 1);
+        // The reply holds its design until it is let go.
+        drop(opened);
+        crate::designs::tests::closed_and_removed(&designs, &root).await;
+    }
+
+    // ---- the stop ----
+
+    /// reflow2's `a_stopping_router_closes_every_design_and_opens_no_more`, through the door: once the stop has
+    /// closed every design, a request for it, or for any id that is not a path, is answered 503 with a wait of 5
+    /// seconds in reflow2's words, and nothing is opened again; an id shaped as a path is still not a design.
+    #[cfg(feature = "rocksdb")]
+    #[tokio::test(flavor = "multi_thread")]
+    async fn once_the_stop_has_closed_every_design_a_request_is_told_the_server_is_stopping() {
+        use crate::local::{Making, OwnDesign};
+
+        let root = std::env::temp_dir().join(format!("flo2-core-door-{}-stop", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let store = crate::folder::store_under(&root.join("one"));
+        OwnDesign::at_start(store.clone(), Making::AtStart, false)
+            .unwrap()
+            .close()
+            .unwrap();
+        let id = crate::making::read(&store).unwrap().unwrap().graph_id;
+        let designs = Designs::new(
+            root.clone(),
+            Settings {
+                read_only: false,
+                max_open: 8,
+                idle: None,
+            },
+        );
+        let program = Arc::new(Program::new(callpath::VERSION).unwrap());
+        let door = Door::new(designs.clone(), program, &hosted("127.0.0.1:0"));
+        let ask = |path: &str| {
+            Request::builder()
+                .method("POST")
+                .uri(path)
+                .header(http::header::HOST, "localhost")
+                .header(http::header::CONTENT_TYPE, "application/json")
+                .header(http::header::ACCEPT, "application/json, text/event-stream")
+                .body(Full::new(Bytes::from_static(br#"{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"door","version":"0"}}}"#)))
+                .unwrap()
+        };
+        let address = format!("/g/{id}/");
+        assert_eq!(door.answer(ask(&address)).await.status(), StatusCode::OK);
+        assert_eq!(designs.opens(), 1);
+        let ended = door.end_sessions().await;
+        assert_eq!(ended.total, 1, "the one session opened");
+        assert_eq!(ended.by_address.get(&id), Some(&1));
+        let all = designs
+            .close_all(
+                tokio::time::Instant::now() + crate::stopping::CLOSE_BOUND,
+                &ended.by_address,
+            )
+            .await;
+        assert_eq!(all.designs, 1);
+        assert!(all.still_held.is_empty(), "{all:?}");
+        for path in [address.as_str(), "/g/ffffffffffffffff/", "/g/has.a.dot/"] {
+            let refused = door.answer(ask(path)).await;
+            assert_eq!(refused.status(), StatusCode::SERVICE_UNAVAILABLE, "{path}");
+            assert_eq!(refused.headers()[http::header::RETRY_AFTER], "5", "{path}");
+            let named = design_named(path).unwrap().to_string();
+            assert_eq!(
+                read_text(refused).await,
+                format!(
+                    "flo2-core could not serve design '{named}' right now: this server is stopping. Try again in a \
+                     few seconds, when it or its replacement is up.\n"
+                )
+            );
+        }
+        assert_eq!(
+            door.answer(ask("/g/../")).await.status(),
+            StatusCode::NOT_FOUND,
+            "a path is not a design, stopping or not"
+        );
+        assert_eq!(designs.opens(), 1, "nothing was opened after the stop");
+        // The store was closed: another process may take it.
+        let taken = store::Store::open(
+            &store::Place::Folder(store),
+            &callpath::key_spaces(),
+            store::OpenMode::OpenExisting,
+        );
+        assert!(taken.is_ok(), "the store was let go: {taken:?}");
+        taken.unwrap().close().unwrap();
         std::fs::remove_dir_all(&root).unwrap();
     }
 }

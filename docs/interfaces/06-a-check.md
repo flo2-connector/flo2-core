@@ -156,7 +156,7 @@ built ([interface 17](17-the-design-compared-with-what-the-outside-reports.md)),
 |---|---|---|
 | Stopped | the stop signal was raised while a check was reading | which check; it becomes an entry in "not computed" |
 | A check failed | a check met a failure of its own | which check and why; an entry in "not computed" |
-| Refused by a kind's rule | recording an acknowledgement when the call has nobody established (with a caller established and no approver named, it is recorded with a note, as reflow2 does; corrected 2026-12-05) | the kind's refusal, unchanged |
+| Refused by a kind's rule | recording an acknowledgement on a design served for others where nothing establishes the caller, or naming an approver who is not the caller the gateway named (with a caller established and no approver named, it is recorded with a note, as reflow2 does; corrected 2026-12-05, and on 2026-12-13 on the owner's word: on a person's own machine it is recorded with the note; built with build 7, step 5) | the kind's refusal, unchanged |
 | Storage failed | any read | the store's message, unchanged; the report fails |
 
 ## 7. Different from reflow2 0.105.0
@@ -208,8 +208,11 @@ Decided on 2026-12-05, with [detailed design 7](../detailed-design/07-checks.md)
 - **The finding that a design has never been exported** is left out, as decided with
   [interface 11](11-the-import-and-export-file.md) (no export file is kept current, to start).
 - **What the reasoning section of `loop_status` shows** (choice C5): section 4 says.
-- **An acknowledgement without the owner's signature** is refused when the call has nobody established; when a caller is established and names no approver, it is recorded with a note, as reflow2 records it (section 6, corrected from
-  "refused").
+- **An acknowledgement without the owner's signature** is refused on a design served for others where nothing
+  establishes the caller; when a caller is established and names no approver, and on a person's own machine, it is
+  recorded with a note, as reflow2 records it (section 6, corrected from "refused", and on 2026-12-13 on the owner's
+  word; [interface 13](13-what-a-kind-offers.md), rule 6). Checked against reflow2 served for others with build 7,
+  step 5 (interface 13, section 8).
 
 ## 9. What a check of this interface would show
 

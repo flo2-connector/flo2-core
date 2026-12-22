@@ -6,6 +6,7 @@
 mod command;
 mod designs;
 mod door;
+mod files;
 mod folder;
 mod holder;
 mod local;

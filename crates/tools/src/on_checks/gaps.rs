@@ -268,8 +268,10 @@ pub(crate) fn acknowledge_gaps(given: &Given<'_>, batch: &mut Batch) -> Answer {
         .get("check_only")
         .and_then(Value::as_bool)
         .unwrap_or(false);
-    // An acknowledgement settles by being made; one that names nobody is recorded and said, never refused, on a
-    // person's own machine (the owner's word of 2026-12-13).
+    // An acknowledgement settles by being made; one that names nobody is recorded and said on a person's own
+    // machine (the owner's word of 2026-12-13), and behind the trusted gateway with the caller established. Where
+    // nothing establishes the caller on a design served for others, the decision unit's rule refuses it, as reflow2
+    // refuses it there (build 7 of 8, step 5).
     let unsigned: Vec<String> = items
         .iter()
         .filter(|i| i.approver.is_none())
