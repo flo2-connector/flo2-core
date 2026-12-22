@@ -220,7 +220,8 @@ three times, root-cause `upstream_status` twice, and adopt `external_dependency`
 build 8. The recommendation is to leave reflow2's words, as the served descriptions do for a kept tool not served
 yet (interface 10, rule 7), held by name in `crates/tools/tests/names_only_served.rs` until build 8 serves the two;
 the other way is a change for each sentence in [the skill text changes](../skill-text-changes.md), put back in build
-8.
+8. Closed on 2026-12-22 (build 8, step 2): both tools are served, the three texts keep reflow2's words, and the test
+lists neither name any more.
 
 On 2026-12-18 the owner read the texts of where-does-it-go and build-gate as
 [the skill text changes](../skill-text-changes.md), section 6, proposed them, and agreed both: where-does-it-go

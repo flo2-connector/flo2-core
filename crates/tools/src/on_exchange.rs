@@ -80,7 +80,7 @@ fn is_item_layout(path: &str, at: &Path) -> bool {
 /// Where a path a tool is sent names on disk: read against the session's working folder when the holder serves the
 /// call, and against this program's own otherwise, so it names what it names to the program the caller started
 /// (interface 9, section 2). Every sentence names the path as it was sent, as reflow2's do.
-fn on_disk(given: &Given<'_>, path: &str) -> PathBuf {
+pub(crate) fn on_disk(given: &Given<'_>, path: &str) -> PathBuf {
     match &given.session.working_folder {
         Some(folder) => folder.join(path),
         None => PathBuf::from(path),

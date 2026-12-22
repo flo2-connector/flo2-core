@@ -180,7 +180,9 @@ fn a_design_with_no_open_increment_answers_nothing_and_is_asked_once_of_the_inde
     }
     for design in [none, closed] {
         let radius = walked(&design, &["req:a"], DEFAULT_DEPTH);
+        // The walk asks the index too, for this design's pins of others.
         let before = design.counter().total();
+        let index_before = design.counter().get(ReadKind::RecordsByProperty);
         assert_eq!(
             increments_reached(&design, &kept_of(&design), &radius).unwrap(),
             None
@@ -190,7 +192,10 @@ fn a_design_with_no_open_increment_answers_nothing_and_is_asked_once_of_the_inde
             1,
             "one ask, which finds nothing"
         );
-        assert_eq!(design.counter().get(ReadKind::RecordsByProperty), 1);
+        assert_eq!(
+            design.counter().get(ReadKind::RecordsByProperty) - index_before,
+            1
+        );
     }
 }
 

@@ -13,9 +13,8 @@
 //! place; a row that names a difference no longer there fails too. Beyond the places, each entry is made again from
 //! reflow2's file with exactly those differences laid over it, and must then be the entry flo2-core lists, whole.
 //!
-//! The list served is the tools built: 70 of the 74 in build 6, 72 from build 7, step 6, which serves
-//! `claim_region` and `release_claim`, and the two still to be built are named here with the build that brings
-//! each, so the 74 are served by build 8 (the owner's word of 2026-12-18).
+//! The list served is the tools built: 70 of the 74 in build 6, 72 from build 7, step 6, and the 74, which
+//! are the whole product, from build 8, step 2, which serves `external_dependency` and `upstream_status`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -23,18 +22,6 @@ use std::path::PathBuf;
 use kinds::typed_links::draw::RUNS;
 use serde_json::{Map, Value};
 use tools::list::{ADDED, ADDED_MARK, ADDED_ON_EVERY_WRITE, Access, EDITS, captured};
-
-/// The kept tools not served yet, each with the build that serves it. A tool is listed only once it is built.
-const NOT_BUILT_YET: &[(&str, &str)] = &[
-    (
-        "external_dependency",
-        "build 8: the pins of `hub`, which need a design found by its id",
-    ),
-    (
-        "upstream_status",
-        "build 8: the pins of `hub`, which need a design found by its id",
-    ),
-];
 
 /// Arguments reflow2 publishes that flo2-core does not take: the tool, the argument, why.
 const NOT_TAKEN: &[(&str, &str, &str)] = &[(
@@ -573,26 +560,10 @@ fn the_served_list_is_exactly_the_tools_built() {
         .iter()
         .map(|t| t.entry.name.as_str())
         .collect();
-    let not_built: BTreeSet<&str> = NOT_BUILT_YET.iter().map(|(t, _)| *t).collect();
-    // In reflow2's order, every kept tool but the two still to be built.
-    let expected: Vec<&str> = captured()
-        .iter()
-        .map(|e| e.name.as_str())
-        .filter(|n| !not_built.contains(n))
-        .collect();
-    assert_eq!(served, expected);
-    assert_eq!(
-        (served.len(), not_built.len()),
-        (72, 2),
-        "72 of the 74 from build 7, step 6"
-    );
-    for (tool, build) in NOT_BUILT_YET {
-        assert!(
-            tools::list::captured_entry(tool).is_some(),
-            "{tool} is one of the 74"
-        );
-        assert!(build.starts_with("build 8"), "{tool}: {build}");
-    }
+    // Every kept tool, in reflow2's order, since build 8, step 2.
+    let kept: Vec<&str> = captured().iter().map(|e| e.name.as_str()).collect();
+    assert_eq!(served, kept);
+    assert_eq!(served.len(), 74);
     // Each served tool's entry is its captured entry, as it is listed.
     for tool in tools::served::served() {
         let captured = tools::list::captured_entry(&tool.entry.name).unwrap();

@@ -35,7 +35,15 @@ const CAPTURED: &str = include_str!("captured/find_tools.json");
 /// Measured again on 2026-12-21 with the 72 tools of build 7, step 6: 27 of 297. With `claim_region` and
 /// `release_claim` listed, the words are weighed over 72 descriptions: three questions left the list and two joined
 /// it; in one, reflow2's first among the tools listed is now `claim_region`, and in two, flo2-core's first moved.
+/// Measured again on 2026-12-22 with the 74 tools (build 8, step 2): 28 of 297. With `external_dependency` and
+/// `upstream_status` listed, four questions left the list and five joined it, and in one that stayed reflow2's first
+/// among the tools listed is now `upstream_status`.
 const FIRST_PLACE_DIFFERS: &[(&str, &str, &str)] = &[
+    (
+        "record an end-to-end process made of steps",
+        "send_to_design",
+        "external_dependency",
+    ),
     (
         "record a test or check and what it found",
         "set_verification_status",
@@ -62,11 +70,6 @@ const FIRST_PLACE_DIFFERS: &[(&str, &str, &str)] = &[
         "add_verification",
     ),
     (
-        "when was each built thing last checked against reality and what did we find",
-        "find_tools",
-        "answer_question",
-    ),
-    (
         "which design lives in each of these folders",
         "claim_region",
         "propagate_from",
@@ -77,29 +80,29 @@ const FIRST_PLACE_DIFFERS: &[(&str, &str, &str)] = &[
         "set_closure_criterion",
     ),
     (
-        "before we go back on an earlier choice, show me what we would be returning to and what has changed since",
-        "choices_in_doubt",
-        "answer_question",
-    ),
-    (
         "record that this item is subject to that decision or rule",
         "governed_by",
         "record_finding",
     ),
     (
+        "which other designs have we pinned copies of and at what version",
+        "upstream_status",
+        "answer_question",
+    ),
+    (
+        "move this component to a different parent",
+        "scan_nodes",
+        "add_component",
+    ),
+    (
         "match up our required interfaces with what the other system publishes",
-        "propagate_from",
+        "upstream_status",
         "coverage_report",
     ),
     (
         "add this capability as a step in that process",
         "add_capability",
         "set_capability_status",
-    ),
-    (
-        "snapshot this item at this point in time",
-        "snapshot_before_change",
-        "release_includes_all",
     ),
     (
         "suggest how to group capabilities into components based on their dependencies",
@@ -112,9 +115,14 @@ const FIRST_PLACE_DIFFERS: &[(&str, &str, &str)] = &[
         "set_requirement_status",
     ),
     (
-        "here is what is actually running in each environment — does the design agree",
-        "set_interface_spec",
-        "add_capability",
+        "do our declared third-party dependencies match what the build actually pulls in",
+        "external_dependency",
+        "describe_schema",
+    ),
+    (
+        "the user calls this thing by a different name — record their word",
+        "authored_by",
+        "set_requirement_status",
     ),
     (
         "record which parameters this test varied and which it held fixed",
@@ -307,10 +315,11 @@ fn each_question_of_reflow2s_tests_puts_reflow2s_first_first_or_is_listed() {
 /// not take, so a summary or a list of arguments can differ; each such difference is listed here.
 const LINES_DIFFER: &[(&str, &str)] = &[
     // `scheduled_for`, `words_and_answer_stamps` and `steps`: flo2-core's own (`list::ADDED`). reflow2's
-    // `hypothesis_block` is not carried (`list::NOT_TAKEN`; detailed design 6, K7). The first sentence of five
+    // `hypothesis_block` is not carried (`list::NOT_TAKEN`; detailed design 6, K7). The first sentence of six
     // tools is edited (`list::EDITS`), each to name no tool flo2-core does not serve on its own: `list_skills` for
     // `get_skill`, `documents` for `realizes`, `reconcile_deployment` for `reconcile_verification`, `claim_report`
-    // for `release_claim` and `decomposes` for `set_requirement_lineage`.
+    // for `release_claim`, `decomposes` for `set_requirement_lineage` and `reconcile_dependencies` for
+    // `upstream_status`.
     ("add_decision", "argument scheduled_for added"),
     ("add_requirement", "argument scheduled_for added"),
     ("add_verification", "argument hypothesis_block not taken"),
@@ -323,6 +332,7 @@ const LINES_DIFFER: &[(&str, &str)] = &[
     ("set_decision_status", "argument scheduled_for added"),
     ("set_requirement_lineage", "summary"),
     ("set_requirement_status", "argument scheduled_for added"),
+    ("upstream_status", "summary"),
 ];
 
 #[test]

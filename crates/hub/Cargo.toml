@@ -10,6 +10,8 @@ description = "flo2-core: Working across designs"
 [dependencies]
 graph = { path = "../graph" }
 kinds = { path = "../kinds" }
+exchange = { path = "../exchange" }
+serde = { version = "1", features = ["derive"] }
 
 [lints]
 workspace = true

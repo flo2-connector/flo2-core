@@ -1507,7 +1507,7 @@ fn no_other_tool_that_writes_holds_either_member_for_the_same_list_of_changes() 
             others += 1;
         }
     }
-    assert_eq!(others, 2 * 50, "every other served tool that writes, twice");
+    assert_eq!(others, 2 * 51, "every other served tool that writes, twice");
 }
 
 #[test]
