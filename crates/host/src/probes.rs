@@ -5,9 +5,9 @@
 //!
 //! - `GET /healthz` answers 200 `alive` while the program serves HTTP at all;
 //! - `GET /readyz` answers 200 `ready: the design is served`, as reflow2 answers it for a folder of designs, which
-//!   is ready when it is up; then a second line, the files open now against the open-file limit, and the same two
-//!   numbers in the headers `x-reflow2-open-files` and `x-reflow2-open-file-limit`, for a monitor to alarm on. The
-//!   container's health check asks `/readyz`, so its first line and its status are reflow2's;
+//!   is ready when it is up; then a second line, the files open now against the open-file limit (`files.rs`), and
+//!   the same two numbers in the headers `x-reflow2-open-files` and `x-reflow2-open-file-limit`, for a monitor to
+//!   alarm on. The container's health check asks `/readyz`, so its first line and its status are reflow2's;
 //! - only GET and HEAD are probes. Any other method at these paths goes on through the door's layers, as in
 //!   reflow2, so the exemption is exactly as wide as the two read-only answers;
 //! - they are answered first, in front of the host gate: an orchestrator probes by an address no allowlist names,
@@ -49,7 +49,7 @@ pub async fn answer(path: &str, designs: &Designs) -> Answer {
     if path == LIVE_PATH {
         return plain(StatusCode::OK, "alive\n".to_string());
     }
-    let (open, limit) = headroom();
+    let (open, limit) = crate::files::headroom();
     let (views, oldest) = designs.views().await;
     ready(open, limit, views, oldest)
 }
@@ -59,7 +59,7 @@ pub async fn answer(path: &str, designs: &Designs) -> Answer {
 fn ready(open: Option<u64>, limit: Option<u64>, views: usize, oldest: Option<Duration>) -> Answer {
     let body = format!(
         "ready: the design is served\n{}\n{}\n",
-        headroom_line(open, limit),
+        crate::files::headroom_line(open, limit),
         views_line(views, oldest)
     );
     let number = |n: Option<u64>| match n {
@@ -98,67 +98,6 @@ fn plain(status: StatusCode, body: String) -> Answer {
         HeaderValue::from_static("no-store"),
     );
     answer
-}
-
-/// The files this process has open now, and its soft open-file limit, each `None` where it is not known here.
-fn headroom() -> (Option<u64>, Option<u64>) {
-    (open_file_count(), file_limit())
-}
-
-/// How many files this process has open now, or `None` where that cannot be counted without guessing (anywhere
-/// but Linux), as reflow2 counts them.
-fn open_file_count() -> Option<u64> {
-    #[cfg(any(target_os = "linux", target_os = "android"))]
-    {
-        // The listing holds one handle of its own while it is read; it is not one the program keeps.
-        let n = std::fs::read_dir("/proc/self/fd").ok()?.count() as u64;
-        Some(n.saturating_sub(1))
-    }
-    #[cfg(not(any(target_os = "linux", target_os = "android")))]
-    {
-        None
-    }
-}
-
-/// The process's soft open-file limit, `u64::MAX` for unlimited, as reflow2 reads it (`getrlimit`).
-fn file_limit() -> Option<u64> {
-    #[cfg(unix)]
-    {
-        let limit = rustix::process::getrlimit(rustix::process::Resource::Nofile);
-        Some(limit.current.unwrap_or(u64::MAX))
-    }
-    #[cfg(not(unix))]
-    {
-        None
-    }
-}
-
-/// A limit as a person reads it.
-fn count(n: u64) -> String {
-    if n == u64::MAX {
-        "unlimited".to_string()
-    } else {
-        n.to_string()
-    }
-}
-
-/// The line `/readyz` adds: the files open now against the limit (reflow2's `headroom_line`).
-fn headroom_line(open: Option<u64>, limit: Option<u64>) -> String {
-    match (open, limit) {
-        (Some(open), Some(limit)) if limit != u64::MAX => format!(
-            "open files: {open} of {limit} allowed ({} left)",
-            limit.saturating_sub(open)
-        ),
-        (Some(open), _) => format!("open files: {open}, with no open-file limit"),
-        (None, Some(limit)) => format!(
-            "open files: unknown on this platform (the open-file limit is {})",
-            count(limit)
-        ),
-        (None, None) => {
-            "open files: unknown on this platform, and there is no open-file limit to read"
-                .to_string()
-        }
-    }
 }
 
 /// The line flo2-core adds: the views held on every open design, and how long the oldest has been held.
@@ -216,22 +155,5 @@ mod tests {
             "ready: the design is served\nopen files: unknown on this platform (the open-file limit is \
              unlimited)\nviews held: 3, the oldest for 1.5 s\n"
         );
-        assert_eq!(
-            headroom_line(Some(7), Some(u64::MAX)),
-            "open files: 7, with no open-file limit"
-        );
-        assert_eq!(
-            headroom_line(None, None),
-            "open files: unknown on this platform, and there is no open-file limit to read"
-        );
-    }
-
-    #[cfg(any(target_os = "linux", target_os = "android"))]
-    #[test]
-    fn on_linux_the_files_this_process_holds_are_counted_against_its_limit() {
-        let (open, limit) = headroom();
-        let open = open.expect("Linux counts /proc/self/fd");
-        let limit = limit.expect("Linux has an open-file limit");
-        assert!(open > 0 && open <= limit, "{open} of {limit}");
     }
 }
