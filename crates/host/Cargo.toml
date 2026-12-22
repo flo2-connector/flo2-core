@@ -18,7 +18,7 @@ serde_json = { version = "1", features = ["float_roundtrip"] }
 callpath = { path = "../callpath" }
 hub = { path = "../hub" }
 store = { path = "../store" }
-rmcp = { version = "3.12.1", default-features = false, features = ["server", "transport-io", "transport-streamable-http-server"] }
+rmcp = { version = "3.17.0", default-features = false, features = ["server", "transport-io", "transport-streamable-http-server"] }
 # Hosted, rmcp's streamable HTTP service is served over hyper, as reflow2 serves it: rmcp hands back a tower service,
 # hyper-util runs it on each connection, and the HTTP request's parts are named by `http` (detailed design 13, R3).
 # reflow2 0.105.0 names the same three for the same.
