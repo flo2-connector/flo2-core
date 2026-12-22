@@ -11,7 +11,10 @@
 //! that nobody approve where nothing establishes the caller: asked before anything is written, by the rule the batch
 //! applies where the approval is written (`crate::typed_links::signature`; since build 7 of 8, step 4). An
 //! acknowledgement that names no approver is accepted intent, so where nothing establishes the caller it is refused
-//! by the same unit's rule on a settle, as reflow2 refuses it there (the owner's word of 2026-12-13).
+//! by the same unit's rule on a settle, as reflow2 refuses it there (the owner's word of 2026-12-13); with the caller
+//! established it is written unsigned, and the tool's reply says it carries nobody's name. Compared with reflow2
+//! 0.105.0 served for others, behind a stand-in for the trusted gateway and with none named, in build 7 of 8, step 5
+//! (`crates/host/tests/over_http.rs`, `an_acknowledgement_served_for_others_is_recorded_and_refused_as_reflow2_does`).
 
 use graph::{Batch, Expect, Properties, Reader as _, Value};
 use schema::names;
@@ -123,7 +126,143 @@ pub fn record_acknowledgement(batch: &mut Batch, ack: &Acknowledge) -> Result<St
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
+    use graph::{Design, Established, WriterFacts};
+
     use super::*;
+
+    /// A design in memory with every kind's rules registered, two people and a requirement.
+    fn design() -> Design {
+        let d = Design::in_memory(schema::the_schema(), "0123456789abcdef", "test").unwrap();
+        crate::register_rules(&d).unwrap();
+        let mut b = batch(&d, WriterFacts::nobody("a test"));
+        for (id, name) in [("who:ann", "Ann"), ("who:bob", "Bob")] {
+            let name = Properties::from_iter([("name".to_string(), Value::String(name.into()))]);
+            b.put_record(names::record::CONTRIBUTOR, id, name, Expect::New)
+                .unwrap();
+        }
+        let need = Properties::from_iter(
+            [
+                ("name", "A"),
+                ("statement", "A holds."),
+                ("status", "proposed"),
+            ]
+            .map(|(k, v)| (k.to_string(), Value::String(v.into()))),
+        );
+        b.put_record(names::record::REQUIREMENT, "req:a", need, Expect::New)
+            .unwrap();
+        b.commit().unwrap();
+        d
+    }
+
+    fn batch(d: &Design, facts: WriterFacts) -> Batch {
+        d.batch(Duration::from_secs(10), facts).unwrap()
+    }
+
+    /// The writer's facts of a call made for `who` as `established`.
+    fn for_whom(who: &str, established: Established) -> WriterFacts {
+        WriterFacts {
+            writes_for: Some(who.to_string()),
+            established,
+            acting_agent: None,
+        }
+    }
+
+    fn acknowledgement(n: u8, approver: Option<&str>) -> Acknowledge {
+        Acknowledge {
+            gap_id: format!("gap:{n:016x}"),
+            affected_ids: vec!["req:a".into()],
+            reason: "Judged fine.".into(),
+            approver: approver.map(str::to_string),
+            acted_at: None,
+        }
+    }
+
+    fn refusal(r: Result<String, Refused>) -> String {
+        match r {
+            Err(Refused::Refusal(words)) => words,
+            other => panic!("not refused: {other:?}"),
+        }
+    }
+
+    /// Served for others (build 7 of 8, step 5), as reflow2 0.105.0 records it: behind the trusted gateway, the
+    /// caller signs as themself, an approver who is anyone else is refused before anything is written, and an
+    /// acknowledgement that names no approver is written with no signature, for the reply to say so; where nothing
+    /// establishes the caller, it is refused, signed or not, and nothing is written.
+    #[test]
+    fn served_for_others_an_acknowledgement_is_signed_by_the_caller_or_by_nobody() {
+        let d = design();
+        let gateway = Established::Gateway {
+            name: "flo2.io".into(),
+            owners: Vec::new(),
+        };
+        let mut b = batch(&d, for_whom("who:ann", gateway));
+        let signed = record_acknowledgement(&mut b, &acknowledgement(1, Some("who:ann"))).unwrap();
+        let unsigned = record_acknowledgement(&mut b, &acknowledgement(2, None)).unwrap();
+        assert!(
+            b.link(names::link::AUTHORED_BY, &signed, "who:ann")
+                .unwrap()
+                .is_some()
+        );
+        assert!(
+            b.links_out(&unsigned, Some(names::link::AUTHORED_BY))
+                .unwrap()
+                .next()
+                .is_none()
+        );
+        assert!(
+            refusal(record_acknowledgement(
+                &mut b,
+                &acknowledgement(3, Some("who:bob"))
+            ))
+            .contains(
+                "this call is who:ann's (the trusted gateway `flo2.io` named them on this call"
+            )
+        );
+        assert!(
+            b.record(
+                names::record::DECISION,
+                &acknowledgement_id("gap:0000000000000003")
+            )
+            .unwrap()
+            .is_none()
+        );
+        b.commit().unwrap();
+
+        let why =
+            "this server is served for others and declares no way of establishing who is calling.";
+        let mut b = batch(
+            &d,
+            for_whom("who:ann", Established::NotEstablished(why.into())),
+        );
+        assert_eq!(
+            refusal(record_acknowledgement(&mut b, &acknowledgement(4, None))),
+            format!(
+                "Validation error on AUTHORED_BY.approver: REFUSED, and nothing was written: this call would settle \
+                 intent (Decision decision:ack:0000000000000004 status=accepted), and {why}"
+            )
+        );
+        assert_eq!(
+            refusal(record_acknowledgement(
+                &mut b,
+                &acknowledgement(5, Some("who:ann"))
+            )),
+            format!(
+                "Validation error on AUTHORED_BY.approver: REFUSED, and nothing was written: this call would record \
+                 who:ann as the approver, and {why}"
+            )
+        );
+        for n in [4u8, 5] {
+            let id = acknowledgement_id(&format!("gap:{n:016x}"));
+            assert!(b.record(names::record::DECISION, &id).unwrap().is_none());
+            assert!(
+                b.link(names::link::GOVERNED_BY, "req:a", &id)
+                    .unwrap()
+                    .is_none()
+            );
+        }
+    }
 
     #[test]
     fn the_decision_is_named_from_the_finding() {

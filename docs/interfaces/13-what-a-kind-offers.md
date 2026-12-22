@@ -6,8 +6,11 @@ one of the four interface documents added to section 4 of the [module list](../m
 that sixteen allowed uses between modules had no document. It says what the modules that may use `kinds` ask of
 it directly.
 
-**Built:** `kinds` holds code, since build 1 of 8. More of this document comes in build 7 of 8: the checks that need a
-caller the gateway names: that an approver is the caller, and a settle with nobody established.
+**Built:** `kinds` holds code, since build 1 of 8.
+
+Build 7 of 8 built the checks that need a caller the gateway names: that an approver is the caller, and no settle
+with nobody established (step 4); and an acknowledgement on a design served for others recorded, or refused, as
+reflow2 does it there (step 5, 2026-12-21; section 8, point 5).
 
 It is built on interfaces [4 (a kind's rules)](04-a-kinds-rules.md), [6 (a check)](06-a-check.md),
 [7 (a tool)](07-a-tool.md) and [8 (find a design by its id)](08-find-a-design-by-its-id.md), and on the `kinds`
@@ -130,14 +133,16 @@ public for the handler. The two of the verification unit are built too (step 13,
 4. **The writer's credit is drawn inside the batch, before the commit, and its failure fails the batch**
    (interface 4, rule 10 and section 9).
 5. **A question from `checks` writes nothing** (interface 6, rules 1 and 2).
-6. **A write made for a report, or by `hub`, meets the same rules as any other write.** An acknowledgement
-   that names no approver is recorded with a note, as reflow2 records it, by the decision kind, in its own words,
-   on a person's own machine; it is refused when the design is served for others and the gateway names nobody,
-   as reflow2 refuses it there (interface 6, section 6; corrected 2026-12-05 from "refused", and on 2026-12-13,
-   on the owner's word, from "refused when the call has nobody established": reflow2 0.105.0 refuses only when
-   it is served for others, and records the acknowledgement with its note on a local design, where no writer is
-   named). A requirement `hub` makes meets the registered rules every write meets, and not the near-match check, as in
-   reflow2 (decided on 2026-12-05, [detailed design 9](../detailed-design/09-hub.md), choice H1, changing the 2026-12-04 wording that named the
+6. **A write made for a report, or by `hub`, meets the same rules as any other write.** An acknowledgement that
+   names no approver is recorded with a note, as reflow2 records it, by the decision kind, in its own words, on a
+   person's own machine; it is refused when the design is served for others and the gateway names nobody, as reflow2
+   refuses it there (interface 6, section 6; corrected 2026-12-05 from "refused", and on 2026-12-13, on the owner's
+   word, from "refused when the call has nobody established": reflow2 0.105.0 refuses only when it is served for
+   others, and records the acknowledgement with its note on a local design, where no writer is named). Behind the
+   trusted gateway, with the caller established and no approver named, it is recorded with the same note, as reflow2
+   records it there (built with build 7, step 5). A requirement `hub` makes meets the registered rules every write
+   meets, and not the near-match check, as in reflow2 (decided on 2026-12-05,
+   [detailed design 9](../detailed-design/09-hub.md), choice H1, changing the 2026-12-04 wording that named the
    near-match check).
 7. **The near-match check is the constructor's.** It asks `search` ([interface 15](15-text-search.md)) and also
    compares against the records the batch has made so far (interface 4, section 9).
@@ -225,10 +230,19 @@ For step 4.
   record's kept earlier versions, one read and three for each version kept; how built a component is, three reads
   and two for each capability, file or check linked to it. None asks for a whole type, and each reads the same at
   1,000 and at 10,000 records: `a_question_the_checks_ask_of_a_kind_stays_within_the_reads_set_for_it`*).
-- An acknowledgement recorded by a report tool with no approver named, on a person's own machine, is recorded
-  with reflow2's note (*checked with build 5, step 6, against reflow2's own replies*); on a design served for
-  others where the gateway names nobody, it is refused in reflow2's words (*checked with build 7, which serves
-  designs for others*). The two were the other way round until 2026-12-13 (the owner's word).
+- An acknowledgement recorded by a report tool with no approver named, on a person's own machine, is recorded with
+  reflow2's note (*checked with build 5, step 6, against reflow2's own replies*); on a design served for others
+  where the gateway names nobody, it is refused in reflow2's words (*checked with build 7, step 5, on 2026-12-21,
+  against reflow2 0.105.0 served for others over HTTP*). The two were the other way round until 2026-12-13 (the
+  owner's word). The second half waited for build 7, the first to serve designs for others. As checked: behind the
+  trusted gateway, an approver must be the caller it named, and one naming anyone else is refused before anything is
+  written; with the caller established and no approver named, the acknowledgement is written, credited to the caller
+  and signed by nobody, and the reply carries reflow2's note; a call the gateway names nobody on, and any call to a
+  program started with no gateway named, is refused, signed or not, with nothing written; and a check only of such a
+  call lists the same refusals
+  (`crates/host/tests/over_http.rs::an_acknowledgement_served_for_others_is_recorded_and_refused_as_reflow2_does`,
+  31 calls captured from reflow2, with each acknowledgement as stored; and the decision unit's own test,
+  `served_for_others_an_acknowledgement_is_signed_by_the_caller_or_by_nobody`).
 - No source of `hub` writes a requirement, a decision or another kind's record straight through the batch (read
   from the crate).
 - A file whose checksum is accepted, or which is given its first, is marked as having answered, and the same
