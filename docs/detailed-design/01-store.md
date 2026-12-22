@@ -80,10 +80,14 @@ from every user, which holds the commit number and the format number.
 - **RocksDB:** one column family per key space, plus the reserved one. "Make new" refuses a folder that holds a
   store; "open existing" refuses one that does not. RocksDB's lock file is what makes a second process's open
   fail; its error is turned into "held by another process". "Read-only" opens with RocksDB's read-only mode. A
-  format number higher than this program's is refused before anything else is read.
+  format number higher than this program's is refused before anything else is read. Opening for writing adds the key
+  spaces a store lacks, so a folder that lacks any is first opened read-only and its format number read there: one
+  with none, reflow2's own store among them, or a later one is refused with every file as it was
+  (`crates/store/src/rocks.rs`, `another_programs_store_is_refused_and_left_byte_for_byte_as_it_was`). Until
+  2026-12-22 the key spaces were added first, and reflow2 could no longer open a design flo2-core had refused.
 - **In memory:** one ordered map per key space. Its commit number starts at zero each time.
 
-Opening reads two keys. It scans nothing, as rule 6 of the module list asks.
+Opening reads two keys, and the format number once more when a key space is to be added. It scans nothing, as rule 6 of the module list asks.
 
 ### Take a view
 

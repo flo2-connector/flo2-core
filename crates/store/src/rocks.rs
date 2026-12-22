@@ -161,6 +161,22 @@ fn decode_number(bytes: &[u8], what: &str) -> Result<u64, StoreError> {
         })
 }
 
+/// The format number of an opened RocksDB: none when this program did not make it, and a refusal when it is later
+/// than the one known here.
+fn known_format(db: &DB) -> Result<Option<u64>, StoreError> {
+    let Some(bytes) = db.get(FORMAT_KEY).map_err(storage)? else {
+        return Ok(None);
+    };
+    let format = decode_number(&bytes, "format number")?;
+    if format > FORMAT_NUMBER {
+        return Err(StoreError::FormatTooNew {
+            found: format,
+            known: FORMAT_NUMBER,
+        });
+    }
+    Ok(Some(format))
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // The store
 // ---------------------------------------------------------------------------------------------------------------
@@ -211,6 +227,17 @@ impl RocksStore {
             }
         }
 
+        // Opening adds the key spaces a store lacks, so a folder that lacks any is first read without writing: it may
+        // be another program's, or a later version's, and those are refused as they were. Until 2026-12-22 the format
+        // number was read only after the opening had added them, and reflow2 could not open its own design again.
+        if mode == OpenMode::OpenExisting && wanted.iter().any(|cf| !existing.contains(cf)) {
+            let only_read = DB::open_for_read_only(&Options::default(), folder, false)
+                .map_err(|e| open_failure(e, &place))?;
+            if known_format(&only_read)?.is_none() {
+                return Err(mismatch(Found::NotAStore));
+            }
+        }
+
         // RocksDB opens every column family a store has or refuses: one this open does not name is opened too, and
         // left alone.
         let mut descriptors = vec![ColumnFamilyDescriptor::new(RESERVED, options_for(None))];
@@ -253,7 +280,7 @@ impl RocksStore {
         let db = opened.map_err(|e| open_failure(e, &place))?;
 
         // The format number first: a store made by a later format is refused before anything else is read.
-        let last = match db.get(FORMAT_KEY).map_err(storage)? {
+        let last = match known_format(&db)? {
             None if mode == OpenMode::MakeNew => {
                 let mut first = WriteBatch::default();
                 first.put(FORMAT_KEY, FORMAT_NUMBER.to_be_bytes());
@@ -264,14 +291,7 @@ impl RocksStore {
                 CommitNumber::ZERO.get()
             }
             None => return Err(mismatch(Found::NotAStore)),
-            Some(bytes) => {
-                let format = decode_number(&bytes, "format number")?;
-                if format > FORMAT_NUMBER {
-                    return Err(StoreError::FormatTooNew {
-                        found: format,
-                        known: FORMAT_NUMBER,
-                    });
-                }
+            Some(_) => {
                 let commit =
                     db.get(COMMIT_KEY)
                         .map_err(storage)?
@@ -818,6 +838,109 @@ mod tests {
                 }
             ),
             "{refused:?}"
+        );
+    }
+
+    /// Every file of a folder, with its bytes.
+    fn files(folder: &Path) -> std::collections::BTreeMap<std::path::PathBuf, Vec<u8>> {
+        std::fs::read_dir(folder)
+            .expect("the folder")
+            .map(|entry| entry.expect("an entry").path())
+            .map(|path| {
+                let bytes = std::fs::read(&path).expect("a file");
+                (path, bytes)
+            })
+            .collect()
+    }
+
+    /// Another program's RocksDB, with column families of its own as reflow2's store has, is refused and left byte
+    /// for byte as it was, so the program that made it opens it again. Opening adds the key spaces a store lacks, and
+    /// until 2026-12-22 it added them before it read the format number: refused, the folder held eight column
+    /// families its own program does not know, and RocksDB opens a folder only when every one is named.
+    #[test]
+    fn another_programs_store_is_refused_and_left_byte_for_byte_as_it_was() {
+        let folder = tempfile::tempdir().expect("a temporary folder");
+        let place = folder.path().join("theirs");
+        let theirs = ["default", "nodes", "edges"];
+        {
+            let mut options = Options::default();
+            options.create_if_missing(true);
+            options.create_missing_column_families(true);
+            let db = DB::open_cf(&options, &place, theirs).expect("their store");
+            db.put_cf(db.cf_handle("nodes").expect("theirs"), b"k", b"v")
+                .expect("their record");
+        }
+        let before = files(&place);
+        let spaces = [KeySpace::new("s", ReadBy::KeyOrder)];
+        let refused = Store::open(
+            &Place::Folder(place.clone()),
+            &spaces,
+            OpenMode::OpenExisting,
+        )
+        .expect_err("refused");
+        assert!(
+            matches!(
+                refused,
+                StoreError::PlaceMismatch {
+                    found: Found::NotAStore,
+                    ..
+                }
+            ),
+            "{refused:?}"
+        );
+        assert!(files(&place) == before, "a file of theirs changed");
+        let db =
+            DB::open_cf(&Options::default(), &place, theirs).expect("their program opens it again");
+        assert_eq!(
+            db.get_cf(db.cf_handle("nodes").expect("theirs"), b"k")
+                .expect("read"),
+            Some(b"v".to_vec())
+        );
+    }
+
+    /// A store of a later format, which lacks a key space this version names, is refused and gains none; one of this
+    /// format gains it, as before.
+    #[test]
+    fn a_key_space_is_added_only_to_a_store_this_version_knows() {
+        let folder = tempfile::tempdir().expect("a temporary folder");
+        let place = folder.path().join("store");
+        let first = [KeySpace::new("s", ReadBy::KeyOrder)];
+        let both = [
+            KeySpace::new("s", ReadBy::KeyOrder),
+            KeySpace::new("t", ReadBy::KeyOrder),
+        ];
+        let open =
+            |spaces: &[KeySpace], mode| Store::open(&Place::Folder(place.clone()), spaces, mode);
+        open(&first, OpenMode::MakeNew)
+            .expect("a new store")
+            .close()
+            .expect("closed");
+        let format = |number: u64| {
+            let families = DB::list_cf(&Options::default(), &place).expect("its column families");
+            let db = DB::open_cf(&Options::default(), &place, families).expect("opened by hand");
+            db.put(FORMAT_KEY, number.to_be_bytes()).expect("a format");
+        };
+        format(FORMAT_NUMBER + 1);
+        let before = files(&place);
+        let refused = open(&both, OpenMode::OpenExisting).expect_err("refused");
+        assert_eq!(
+            refused,
+            StoreError::FormatTooNew {
+                found: FORMAT_NUMBER + 1,
+                known: FORMAT_NUMBER
+            }
+        );
+        assert!(files(&place) == before, "a file of the later store changed");
+        format(FORMAT_NUMBER);
+        open(&both, OpenMode::OpenExisting)
+            .expect("a store of this format gains the key space")
+            .close()
+            .expect("closed");
+        assert_eq!(
+            DB::list_cf(&Options::default(), &place)
+                .expect("its column families")
+                .len(),
+            3
         );
     }
 }
