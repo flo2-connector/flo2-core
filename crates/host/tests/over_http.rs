@@ -2140,12 +2140,45 @@ fn design_masked(reply: &Value) -> Value {
     }
 }
 
+/// flo2-core's reply of `tool` with the members it puts beside reflow2's fields where a reply shows who wrote
+/// something taken off (build 7, step 7; interface 10, section 11), from the one place they are kept: at any depth,
+/// except inside a `properties` object, which is as stored. What is left is what reflow2 answers.
+#[cfg(feature = "rocksdb")]
+fn without_who_acted(tool: &str, mut reply: Value) -> Value {
+    fn take_off(value: &mut Value, members: &[&str]) {
+        match value {
+            Value::Object(map) => {
+                map.retain(|name, _| !members.contains(&name.as_str()));
+                for (name, inner) in map.iter_mut() {
+                    if name != "properties" {
+                        take_off(inner, members);
+                    }
+                }
+            }
+            Value::Array(items) => items.iter_mut().for_each(|v| take_off(v, members)),
+            _ => {}
+        }
+    }
+    let kept: Value = serde_json::from_str(include_str!("../../tools/tests/shared/added.json"))
+        .expect("added.json is JSON");
+    let members: Vec<&str> = kept["beside_a_writer"]
+        .as_array()
+        .expect("added.json holds `beside_a_writer`")
+        .iter()
+        .filter(|row| row["tools"].as_array().unwrap().contains(&json!(tool)))
+        .map(|row| row["member"].as_str().unwrap())
+        .collect();
+    take_off(&mut reply, &members);
+    reply
+}
+
 /// Build 7 of 8, step 5: an acknowledgement is recorded as reflow2 records it on a design served for others. Behind
 /// the trusted gateway, an approver must be the caller it named; with the caller established and no approver named,
 /// the acknowledgement is written and the reply carries reflow2's note; a call the gateway names nobody on, and any
 /// call where no gateway is named, is refused as reflow2 refuses it, signed or not, with nothing written. Every reply
 /// and refusal is reflow2's, and so is each acknowledgement as stored: its decision, what it governs and its
 /// signature, the acting agent's included.
+/// What flo2-core says beside a writer where no agent was named (step 7) is taken off first.
 #[cfg(feature = "rocksdb")]
 #[test]
 fn an_acknowledgement_served_for_others_is_recorded_and_refused_as_reflow2_does() {
@@ -2173,7 +2206,9 @@ fn an_acknowledgement_served_for_others_is_recorded_and_refused_as_reflow2_does(
             let refused = !answer["error"].is_null() || answer["result"]["isError"] == json!(true);
             let (ours, theirs) = match (refused, call.get("reply"), call.get("refused")) {
                 (false, Some(theirs), None) => {
-                    (design_masked(&data(&answer)), as_said_here(theirs))
+                    let tool = call["tool"].as_str().unwrap();
+                    let ours = without_who_acted(tool, data(&answer));
+                    (design_masked(&ours), as_said_here(theirs))
                 }
                 (true, None, Some(theirs)) => (json!(refusal(&answer)), as_said_here(theirs)),
                 _ => {
