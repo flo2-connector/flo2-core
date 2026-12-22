@@ -15,7 +15,8 @@ words, the size before any design is opened, at most the set number of calls at 
 the design address it was opened at (build 7, step 3); and reads each call's metadata as sections 3 and 4 say, the
 caller, the seat and the owners taken only behind the trusted gateway, nothing signed or settled with none named,
 nothing kept between calls, each call's finder narrowed to the designs listed, and a call's time with its stop
-(build 7, step 4; [detailed design 13](../detailed-design/13-host.md), the four "As built" parts of section 3).
+(build 7, step 4); and makes a design, and a copy of one, as the gateway has them made (build 7, step 9;
+[detailed design 13](../detailed-design/13-host.md), the "As built" parts of section 3, and its section 8).
 
 It is built on the requirement that flo2-core runs hosted behind flo2.io, on
 [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for this document,
@@ -251,7 +252,16 @@ For step 4.
   request sent again once the reply has been handed back is answered.
 - The program, started on a new folder's named place and sent one opening with its input then closed, ends with
   0 and leaves a store and an identity file whose id fits the gateway's rule, as flo2.io makes a design (added
-  2026-12-05, choice R2).
+  2026-12-05, choice R2). Built on 2026-12-22 (build 7, step 9), in `crates/host/tests/over_http.rs`, where a design
+  made so while the program serves the folder is served at its address with no restart, and one whose folder is
+  removed is no such design
+  (`a_design_made_while_the_program_runs_is_served_with_no_restart_and_one_removed_is_no_such_design`).
+- A copy of a design, made as flo2.io makes one, is a design of its own, with its own id, the original's records and
+  links, and one entry more that says where it came from, credited to the person who copied it; the original is
+  unchanged (added 2026-12-22). Built the same day:
+  `a_copy_made_as_flo2_io_makes_one_is_a_design_of_its_own_with_the_same_records`. For a person the original does
+  not hold the gateway calls `add_contributor`, which is not one of the tools kept here; whether it is added is for
+  the owner to decide before build 8, and until then the person is recorded in the original beforehand.
 - A request to a host name the operator did not list is answered 403, and one naming no host 400; an unknown path
   is answered "not found" with no list of designs; an address segment that climbs out of the folder, and an id
   outside the gateway's rule, are answered as "no such design"; none opens a design. Built on 2026-12-21 (build 7,

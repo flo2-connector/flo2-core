@@ -5,8 +5,12 @@
 # the owner's alone. The files' names are written once, in tools/pack-release.sh, which packs and sums here and in
 # crates/host/tests/the_plugin.rs, where install.sh installs what it packs.
 #
-# A pull request that changes this file builds the four and keeps them as the run's artifacts only, never as a
-# release: so the change is seen to build before a tag uses it.
+# The container image (docker/Dockerfile) is built from each Linux archive on that archive's own machine, started and
+# tried there, before anything is published. It is pushed to no registry: publishing an image is the owner's decision,
+# and is not taken.
+#
+# A pull request that changes this file, or one of the scripts and recipes it runs, builds the four and keeps them as
+# the run's artifacts only, never as a release: so the change is seen to build before a tag uses it.
 #
 # Actions are pinned by commit, with their release beside. No build is cached: a run on a tag cannot read what a run
 # on another tag saved, and a release is built from nothing but its own commit.
@@ -21,6 +25,7 @@ on:
       - .github/workflows/release.yml
       - tools/pack-release.sh
       - tools/install.sh
+      - docker/**
 
 permissions:
   contents: read
@@ -150,6 +155,48 @@ jobs:
           compression-level: 0
           retention-days: 7
 
+  # The container image, from the very program each Linux archive holds, on the machine that archive is for, so the ARM
+  # image starts on ARM with nothing emulated. docker/smoke.sh starts it as flo2.io starts its engine and has it
+  # serve; an image that builds and does not start stops the release (`publish` needs this job). Nothing logs in to a
+  # registry and nothing is pushed: the image is gone with the machine.
+  image:
+    name: image (${{ matrix.machine }})
+    needs: [version, build]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - machine: linux-x86_64
+            runner: ubuntu-22.04
+          - machine: linux-arm64
+            runner: ubuntu-22.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    env:
+      MACHINE: ${{ matrix.machine }}
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-${{ matrix.machine }}
+          path: dist
+
+      # The base is named, so docker/build.sh takes no other: the image is made on the system the program was built on.
+      - name: The image, built from the archive's program
+        env:
+          FLO2_CORE_DOCKER_BASE: ubuntu:22.04
+        run: |
+          mkdir "$RUNNER_TEMP/program"
+          tar -xzf "dist/flo2-core-$MACHINE.tar.gz" -C "$RUNNER_TEMP/program"
+          docker/build.sh --program "$RUNNER_TEMP/program/flo2-core" "flo2-core:$VERSION"
+
+      - name: The image starts and serves as flo2.io starts it
+        run: docker/smoke.sh "flo2-core:$VERSION" --version "$VERSION"
+
   # The sums of all four, written once every build has passed. Run on a pull request too, so the step a release
   # takes is the step a pull request has seen work.
   checksums:
@@ -183,7 +230,7 @@ jobs:
   # tag with a hyphen, such as v0.2.0-rc.1, is published as a pre-release, which the install script's "latest" does
   # not fetch.
   publish:
-    needs: [version, checksums]
+    needs: [version, checksums, image]
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
