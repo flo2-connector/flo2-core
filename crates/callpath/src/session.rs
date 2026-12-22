@@ -113,8 +113,8 @@ pub struct CallFacts {
     pub stop: Stop,
     /// How another design of the same hub is reached on this call (interface 8, section 2): made by `host` for this
     /// call, already narrowed to the designs the caller may read; the empty one on a person's own machine.
-    /// `callpath` hands it to the tools of `hub`, and to no other (`CallFacts::others`), and asks it where a call on
-    /// a hub is aimed.
+    /// `callpath` hands it to the tools of `hub`, and to no other (`CallFacts::others`), asks it where a call on a hub
+    /// is aimed, and carries a change's spread through it into the hub's other designs (`aim.rs`).
     pub finder: Arc<dyn Finder<OpenDesign>>,
     /// Why this program serves no hub, on a call that carried a list of a hub's members all the same: the call runs
     /// on the one design, and its reply says why (reflow2's `admitted`). `None` on a call that carried no such list,

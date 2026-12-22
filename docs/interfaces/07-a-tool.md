@@ -75,6 +75,7 @@ One entry in the tool list per tool. `callpath` reads the entry; it never reads 
 | The size allowed for the reply | always |
 | When the call arrived, and the stop signal | always; already put around the view |
 | The finder | only for the four tools of `hub` (interface 8). Each design it gives is a read view with the call's stop signal around it. Built on 2026-12-22 (build 8, step 1), with a handler of their own kind for those tools, so no other can be handed it |
+| A walk already made, and what it was carried into in a hub's other designs | only for `propagate_from`, on a call through a hub (interface 8, section 3, "A change's spread carried on"): the walk of the design it runs on, and what was found in the others. It gives no way to reach a design. Built on 2026-12-22 (build 8, step 4), with a handler of its own kind |
 
 ### Returned by a handler
 
@@ -336,6 +337,7 @@ each find it by the tool's name. Each name has one path.
 | For the checks of [interface 10](10-the-tools-as-a-client-sees-them.md): a record's links as `get_node` lists them, read without a call | `tools::links::node_edges`, `tools::links::NodeEdges`, `tools::links::EdgeQuery`, `tools::links::EdgeDirection`, `tools::links::EdgeSide`, `tools::links::EdgeRow`, `tools::links::OtherEnd`, `tools::links::DirectionCounts`, `tools::links::AppliedFilter`, `tools::links::DominantType`, `tools::links::EdgesError`, `tools::links::DEFAULT_EDGE_LIMIT`, `tools::links::EDGE_ORDER` |
 | For the same checks: the typed link tools `draw_edges` runs, with flo2-core's edits to their words; whether a text names a tool; and what does accept a pair of types, as a link's refusal ends | `tools::link_tools::link_tools`, `tools::link_tools::LinkTool`, `tools::link_tools::EDITS`, `tools::writers::names`, `tools::on_links::invalid_pair_detail` |
 | For the comparisons with reflow2: what the gap checks find and the names they can raise, read without a call | `tools::on_checks::findings`, `tools::on_checks::Findings`, `tools::on_checks::names_raised` |
+| For `propagate_from` on a hub (section 3; added 2026-12-22, build 8, step 4): the walk `callpath` carries on before the handler runs, and how much of a reply its size is held to | `tools::on_checks::propagate::set_out`, `tools::on_checks::propagate::size_held` |
 | For the same comparisons: words a reply carries that a check reads the reply for | `tools::on_checks::loop_status::STALE_NEXT`, `tools::on_checks::loop_status::STALE_NOTE`, `tools::on_checks::loop_status::UNKNOWN_NEXT`, `tools::on_graph::text::MOVED_FOR_AN_OWNER` |
 | What a write's reply says about the increment (section 3, "What a write's reply says about the increment"; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11): the one function `callpath`'s stage 12 asks, handed the tool's name with the rest since 2026-12-16; what a call sent for `working_on`, and reading it from the call's arguments; what the write changed; what a session holds for one design, which `callpath` keeps and does not look inside, and the one thing it offers of it, the increment the session said, which `callpath` hands every handler since 2026-12-16; and the names of the argument and of the field | `tools::increment::after_a_write`, `tools::increment::Said`, `tools::increment::Said::of`, `tools::increment::Wrote`, `tools::increment::Held`, `tools::increment::Held::said`, `tools::increment::ARGUMENT`, `tools::increment::FIELD` |
 | What a write's reply says it left unanswered (section 9; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11, "Every write: the reply field `left_unanswered`"): the one function `callpath`'s stage 12 asks after the field `increment`, handed a view of the commit and what the write changed, which answers the field or nothing and what the reading took of its allowance; the allowance of 96 stored items, the owner's number; and the name of the field | `tools::left_unanswered::after_a_write`, `tools::left_unanswered::ALLOWANCE`, `tools::left_unanswered::FIELD` |
@@ -408,6 +410,8 @@ tools::list::captured() -> &'static [Entry]
 tools::list::captured_entry(name: &str) -> Option<&'static Entry>
 tools::on_checks::findings(view: &View, views: &Views) -> Result<Findings, checks::ChecksError>
 tools::on_checks::names_raised() -> Vec<checks::FindingName>
+tools::on_checks::propagate::set_out<'a>(design: &Assembled, view: &graph::View, arg: impl Fn(&str) -> Option<&'a Value>) -> Result<Option<Carried>, String>
+tools::on_checks::propagate::size_held(reply: &Value) -> usize
 tools::on_exchange::settling() -> Vec<SettleRule>
 tools::opening::fixed_text() -> &'static str
 tools::on_links::invalid_pair_detail(from_type: &str, to_type: &str) -> String

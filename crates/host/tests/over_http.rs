@@ -1695,6 +1695,44 @@ fn a_call_on_a_hub_is_aimed_and_a_read_runs_on_each_member_the_call_may_read() {
         "{refused}"
     );
 
+    // A change's spread goes on into the design that refers to what it reached, and on from there, back and forth, with
+    // that one place: the design a call is aimed at is let go while its walk is carried on, and the hub is entered too.
+    let refers = |in_design: &str, id: &str, to: &str, record: &str| {
+        json!({
+            "nodes": [
+                {"node_type": "Requirement", "id": id, "props": {"name": id, "statement": format!("What {id} asks.")}},
+                {"node_type": "Resource", "id": format!("xref:{to}:{record}"), "props": {
+                    "name": record, "resource_type": "design-node-reference", "design_graph_id": to,
+                    "design_node_id": record}},
+            ],
+            "member": in_design,
+        })
+    };
+    let nobody =
+        json!({"reflow2/readable_graph_ids": [hub, a, b], "reflow2/view_graph_ids": [a, b]});
+    for (n, (at, id, to, record)) in [
+        (&b, "req:rim", &a, "req:lid"),
+        (&hub, "req:ring", &b, "req:rim"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let made = refers(at, id, to, record);
+        let link = json!({"edge_type": "DEPENDS_ON", "from_id": id, "to_id": format!("xref:{to}:{record}"), "member": at});
+        data(&session.call_with(20 + 2 * n as u64, "create_nodes", made, nobody.clone()));
+        data(&session.call_with(21 + 2 * n as u64, "create_edge", link, nobody.clone()));
+    }
+    let change = json!({"seed_ids": [format!("{a}:req:lid")]});
+    let spread = data(&session.call_with(24, "propagate_from", change, meta.clone()));
+    let rows = spread["across_designs"].as_array().unwrap();
+    let entered: Vec<&Value> = rows.iter().map(|row| &row["design"]).collect();
+    assert_eq!(entered, [&json!(b), &json!(hub)], "{spread}");
+    assert_eq!(
+        rows[1]["radius"]["direct_ring"][0]["node_id"],
+        format!("{hub}:req:ring"),
+        "{spread}"
+    );
+
     // Nobody is named on the import, as when a person's own design is brought in before anyone is recorded in it.
     let new = "abcdabcdabcdabcd";
     let mut nobody = meta.clone();

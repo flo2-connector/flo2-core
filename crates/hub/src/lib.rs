@@ -5,8 +5,8 @@
 //! design (decided 2026-12-08). Build 8 of 8 adds the shape of the finder ([`finder`]), by which another design is
 //! reached (step 1); the pins: a design declared as one this depends on, whether it has moved, and which pinned
 //! designs a search did not look in ([`pins`]; step 2); and where a call on a hub is aimed ([`aim`]), its one clock
-//! ([`clock`]) and its replies put together ([`together`]; step 3). A change's spread into other members comes with a
-//! later step.
+//! ([`clock`]) and its replies put together ([`together`]; step 3); and a change's spread carried from one design into
+//! the others ([`walk`]; step 4).
 
 pub mod aim;
 pub mod clock;
@@ -14,3 +14,4 @@ pub mod finder;
 pub mod flowdown;
 pub mod pins;
 pub mod together;
+pub mod walk;
