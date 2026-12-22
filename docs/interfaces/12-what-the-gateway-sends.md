@@ -17,7 +17,8 @@ caller, the seat and the owners taken only behind the trusted gateway, nothing s
 nothing kept between calls, each call's finder narrowed to the designs listed, and a call's time with its stop
 (build 7, step 4); the acting agent taken for every write, a write naming none answered, shown over HTTP (build 7,
 step 7); and makes a design, and a copy of one, as the gateway has them made (build 7, step 9;
-[detailed design 13](../detailed-design/13-host.md), the "As built" parts of section 3, and its section 8).
+[detailed design 13](../detailed-design/13-host.md), the "As built" parts of section 3, and its section 8); all of it
+shown through an unchanged copy of the gateway itself (build 7, step 10; section 10).
 
 It is built on the requirement that flo2-core runs hosted behind flo2.io, on
 [reflow2 as found](../reflow2-as-found.md), section 3, on a reading of reflow2 0.105.0's source for this document,
@@ -222,7 +223,18 @@ For step 4.
   approval, a link drawn and an answer each carry it beside the person; the same writes naming no agent are answered,
   and a reply that shows their writer says "unknown agent". Built on 2026-12-21 (build 7, step 7):
   `behind_the_gateway_the_agent_it_names_is_taken_for_every_write_and_a_write_naming_none_is_not_refused`, in the
-  same file. The gateway itself pointed at flo2-core is still to come in build 7.
+  same file.
+  **The gateway itself, unchanged, was pointed at flo2-core on 2026-12-22** (build 7, step 10):
+  a trial run by hand, kept with the gateway in flo2's private repository, runs a copy of it at flo2's commit 286440f
+  on made-up designs, and asks at its own public door. A signed-in person listed the tools, wrote, read back, and had a
+  decision and a requirement accepted; each was credited to her as its writer and its approver, with the agent the
+  gateway names beside her. The gateway read the settling declaration of each tool and sent both settling calls
+  signed as her, where the chat had named no approver. The same call sent straight to flo2-core, with nobody named
+  or naming her as its approver, was refused and wrote nothing, and so was one through the gateway signed as
+  somebody else.
+- A person who may not read a design is refused by the gateway, at both of its doors, and flo2-core is never asked
+  for that design (added 2026-12-22). Shown the same day by the same trial: no request for it reached
+  flo2-core and no file of its store changed, and both did once a person who may read it asked.
 - A call for a member the gateway did not list as readable is refused, and that member is never opened. Built on
   2026-12-21 (build 7, step 4), with the store's count of opens: `crates/host/src/session.rs`,
   `a_member_the_call_did_not_list_is_refused_and_never_opened`. No tool served yet reaches a member: a hub's tools
@@ -249,7 +261,11 @@ For step 4.
 - 100 callers at once, across designs, are served within the limits set for the requirement (measured, section 5
   of the module list).
 - The host's setup is inspected: flo2-core's port cannot be reached from another machine (the requirement added
-  on 2026-12-03). flo2-core cannot check this itself.
+  on 2026-12-03). flo2-core cannot check this itself. The trial of the gateway makes the inspection of the machine it
+  runs on (2026-12-22): `ss -ltn` lists the port once, at 127.0.0.1, and a connection to the machine's own other
+  address is refused, where a listener bound there is accepted. From a second machine it was refused the same day,
+  where a listener on every address at the same port was accepted. The host flo2.io runs on is inspected when it is
+  moved.
 - With a limit of one open design and a slow call on it, a request for another design is answered 503, and the
   slow call's reply arrives (added 2026-12-05, detailed design 13, choice R4). Built on 2026-12-21 (build 7, step
   2): `crates/host/tests/over_http.rs`,
@@ -261,12 +277,17 @@ For step 4.
   made so while the program serves the folder is served at its address with no restart, and one whose folder is
   removed is no such design
   (`a_design_made_while_the_program_runs_is_served_with_no_restart_and_one_removed_is_no_such_design`).
+  Made by the gateway itself, with flo2-core as its engine's program, on the same day, in that trial: it
+  was served at once, and to its owner alone.
 - A copy of a design, made as flo2.io makes one, is a design of its own, with its own id, the original's records and
   links, and one entry more that says where it came from, credited to the person who copied it; the original is
   unchanged (added 2026-12-22). Built the same day:
   `a_copy_made_as_flo2_io_makes_one_is_a_design_of_its_own_with_the_same_records`. For a person the original does
-  not hold the gateway calls `add_contributor`, which is not one of the tools kept here; whether it is added is for
-  the owner to decide before build 8, and until then the person is recorded in the original beforehand.
+  not hold the gateway calls `add_contributor`, which is not one of the tools kept here, and it does the same before a
+  first write in any design that does not hold the person or the agent, a new one above all: that write is then refused
+  by the gateway, and nothing is changed. The owner decided on 2026-12-22 that the gateway will record them with
+  `create_node`, which both engines serve; until it does, they are recorded in the design beforehand, as they were
+  when the gateway itself made such a copy in that trial.
 - A request to a host name the operator did not list is answered 403, and one naming no host 400; an unknown path
   is answered "not found" with no list of designs; an address segment that climbs out of the folder, and an id
   outside the gateway's rule, are answered as "no such design"; none opens a design. Built on 2026-12-21 (build 7,

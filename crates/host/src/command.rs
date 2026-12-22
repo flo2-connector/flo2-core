@@ -269,6 +269,16 @@ impl Command {
             );
         }
         let way = self.way();
+        // Said before the flags `--registry-root` does not read, since it was not given.
+        if way == Way::Hosted && self.registry_root.is_none() {
+            return Some(
+                "--http serves every design under one folder here, each addressed as /g/<graph_id>/, so it needs \
+                 --registry-root <DIR> to name the folder. flo2-core does not serve one design over HTTP: on a \
+                 person's own machine it serves the design over the input and output, through the holder that \
+                 shares it with every session. Nothing was opened and nothing was written."
+                    .to_string(),
+            );
+        }
         if let Some(why) = self.not_read_by(way) {
             return Some(why);
         }
@@ -284,13 +294,7 @@ impl Command {
                     .to_string(),
             );
         }
-        self.registry_root.is_none().then(|| {
-            "--http serves every design under one folder here, each addressed as /g/<graph_id>/, so it needs \
-             --registry-root <DIR> to name the folder. flo2-core does not serve one design over HTTP: on a person's \
-             own machine it serves the design over the input and output, through the holder that shares it with \
-             every session. Nothing was opened and nothing was written."
-                .to_string()
-        })
+        None
     }
 
     /// reflow2's refusal of the flags given that `way` does not read, each with why (`one_shot.rs`, `gate`).
@@ -721,6 +725,13 @@ mod tests {
         );
         assert!(
             read(&["--http", "127.0.0.1:0"])
+                .refused()
+                .unwrap()
+                .starts_with("--http serves every design under one folder here")
+        );
+        // With a place naming one design too, the answer is still about the folder, not about a flag nobody gave.
+        assert!(
+            read(&["--http", "127.0.0.1:0", "--graph-path", "g"])
                 .refused()
                 .unwrap()
                 .starts_with("--http serves every design under one folder here")

@@ -782,12 +782,11 @@ fn two_designs_in_one_folder_are_each_served_at_their_own_address_and_a_write_on
     assert_eq!(opened_a["result"], opened_b["result"]);
     let tools_a = on_a.ask(2, "tools/list", json!({}));
     let tools_b = on_b.ask(2, "tools/list", json!({}));
-    assert!(
-        tools_a["result"]["tools"]
-            .as_array()
-            .is_some_and(|t| t.len() > 60),
-        "{tools_a}"
-    );
+    // Hosted, the list is exactly the one the program holds, which a person's own machine is sent too: each tool, in
+    // its order, with every word of its entry.
+    let program = callpath::Program::new(callpath::VERSION).expect("the call path");
+    let built = serde_json::to_value(program.list_tools()).unwrap();
+    assert_eq!(tools_a["result"]["tools"], built["tools"]);
     assert_eq!(tools_a["result"], tools_b["result"]);
     // Each address reaches its own design.
     assert_eq!(on_a.call(3, "design_identity", json!({}))["graph_id"], a);
