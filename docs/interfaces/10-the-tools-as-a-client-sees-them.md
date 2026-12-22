@@ -284,6 +284,7 @@ Section 9 says which the owner has settled so far.
 | `find_tools` weighs a question's words over the descriptions of about 200 tools and counts them in `searched`; a relation's typed tools may be ones flo2-core does not serve on their own (`constrains`); `describe` points to `reflow2-mcp --describe` | the words are weighed over the tools listed (70 from build 6, the 74 by build 8), and `searched` counts them. So for 28 of the 297 questions reflow2's own tests ask, the tool first here is not the one reflow2 put first among the tools listed, each named with both tools in `crates/tools/tests/find_tools.rs`; and a plain tool search carries relations more often, 126 of the 185 questions reflow2's corpus asks for each tool, where reflow2 carried them for 75. A relation's typed tools are the served ones; `describe` names `flo2-core --call` and no `--describe` (built 2026-12-18, build 6 step 5) | [detailed design 11](../detailed-design/11-tools.md), choice L5: no description of a tool that is not kept is kept, and `--describe` is not carried |
 | `mint_seat` says a minted seat's claim reads `unknown` in `claim_report`, and to release it with `release_claim` | `claim_report` is not named: the claim is said to read `unknown`. `claim_region` and `release_claim` are named once each is served, in build 7, in reflow2's words then (built 2026-12-18, build 6 step 5); both are named since 2026-12-21, build 7 step 6, and the reply offers `claim_region` as its next call, as reflow2's does | `claim_report` is not kept, and a reply names no tool before it is served (rule 7) |
 | `claim_region`'s refusal of a Contributor that is not there says to call `add_contributor` first | it says to record the Contributor first, then claim again (built 2026-12-21, build 7 step 6, `crates/tools/tests/reflow2_claims.rs`) | `add_contributor` is not kept (rule 7) |
+| A reply that shows who wrote something, where no agent was named for the act, shows the person and leaves the agent out: an author link's role with no `authored_via`, `reviewed_via` or `approved_via`, a question's answer with no `answered_via`. Only the rows of decisions marked for an approver, in `what_next`'s `marked` and `loop_status`' `assigned_decisions`, say it, as `acted_through_note`: "no agent known" | the same, and one member more beside reflow2's fields, `who_acted`: for each of reflow2's agent fields left empty, its name, with "unknown agent". It is beside a link's `properties` where a reply shows an author link, beside a record's `properties` where a reply gives a question whole, and beside the answer's fields where a reply shows them one by one, in twelve tools; it is absent where every agent was named and where the writer is itself an agent. The two rows of marked decisions are reflow2's, which already say it there. Nothing stored changes and no write is refused for naming no agent: an addition, set out whole in section 11 (built 2026-12-21, build 7 step 7) | the template item the owner chose on 2026-12-17, "who acted is always said", its first stage: a blank is never read as a person, and reflow2's own fields keep reflow2's words until acceptance (rule 8) |
 
 ## 9. Decided by the owner, and not decided
 
@@ -592,6 +593,12 @@ For step 4.
   `include_open_increments` lists the same records whole. The reply of either with that one field taken off is the
   reply reflow2 gives. On a design with no open increment no reply holds the member or the field (section 11;
   built 2026-12-17, with the seventh step of the same increment).
+- Where a reply of one of the twelve tools of the table "The additions beside a writer shown" shows an author link or
+  a question's answer and no agent was named for the act, it holds `who_acted`, naming each of reflow2's agent
+  fields left empty with "unknown agent"; where the agent was named, where the writer is itself an agent, and where
+  nothing shows a writer, it does not. The reply with the member taken off is the reply reflow2 gives, nothing
+  stored is changed by it, and no write is refused for naming no agent (section 11; built 2026-12-21, build 7, step
+  7: `crates/tools/tests/who_acted.rs`).
 
 ## 11. What flo2-core adds to reflow2 0.105.0's tools
 
@@ -680,6 +687,14 @@ count, and is absent when neither is overdue, so the reply is then reflow2's. It
 `loop_status` in the table "The additions", and it is set out at the end of this section, under "`loop_status`: the
 reply field `carriers_overdue`".
 
+Built on 2026-12-21, with step 7 of build 7: who acted is said where a reply shows who wrote something, the first
+stage of the template item the owner chose on 2026-12-17. Where reflow2 0.105.0 would leave the agent of an act
+blank, a member flo2-core adds beside reflow2's fields, `who_acted`, says "unknown agent", and reflow2's own fields
+keep reflow2's words and values. It is neither a top field of one tool's reply nor a field on every write's reply:
+it stands beside the fields that show a writer, at the top of a reply or inside it, wherever they are, in the
+replies of twelve tools. So it is held in a third way, a list and a table of its own, "The additions beside a writer
+shown", and it is set out at the end of this section, under "Beside a writer shown: the member `who_acted`".
+
 ### How an addition is held
 
 | What is added | Where it is kept | What holds it |
@@ -689,6 +704,7 @@ reply field `carriers_overdue`".
 | A refusal | with the code that makes it | it is reached only by a call that sends an added argument. Its words are flo2-core's own, and say that nothing was written |
 | An argument on every write | one row of a second table in `tools`, beside the first: the argument and its published description, and no tool. It is laid over the entry of every tool whose mark says it writes, after the first table ([detailed design 11](../detailed-design/11-tools.md), section 3) | the argument check accepts it and checks what is sent for it, on every tool that writes, as it does for a row of the first table. A test holds that every tool that writes shows it with the one description, that no tool that reads shows it, that no entry of reflow2's holds an argument or an alias of that name, that it is optional, and that nothing else in any entry moved |
 | A reply field on every write | one row of a second list in the same file beside the tests: the field and why it is there, and no tool. `callpath` puts the field on in one stage of its own, after the write's commit ([detailed design 12](../detailed-design/12-callpath.md), stage 12), so no handler writes it | a test holds that the reply of each tool that writes, made through the call path, is the reply made with that stage left out and the one field more, so the stage changes nothing a handler answered. A test holds that no reply reflow2 gave, for any tool, holds a top field of that name. A comparison script that asks the program itself reads the list and takes the field off every reply before it compares |
+| A member beside a writer shown | one row of a third list in the same file beside the tests: the member, the tools whose replies may hold it, and why. The handlers put it where a reply shows who wrote something, beside reflow2's fields, at the top of a reply or inside it | a test that sets flo2-core's reply of such a tool beside one reflow2 gave takes the member off at any depth, but never inside a `properties` object, which is a record's or a link's as stored. A test holds that no reply reflow2 gave, for any tool, holds a member of that name outside such an object, so taking it off hides nothing reflow2 answers, and that the table "The additions beside a writer shown" names exactly the list's rows |
 
 The description of an added argument ends with one fixed sentence, so a client can tell it from reflow2's:
 "flo2-core's own: reflow2 0.105.0 does not take it."
@@ -745,6 +761,16 @@ The eighth step of the increment adds no row either, for the reason the fourth a
 more of the field `increment`, `built_with_no_requirement`, on the reply of a write that left a function built with
 no requirement behind it. Neither list holds a row for it. The member is set out under "Every write: what
 `increment` says of a function built with no requirement".
+
+### The additions beside a writer shown
+
+One row for each member flo2-core puts beside reflow2's fields wherever a reply shows who wrote something. A row
+names the tools whose replies may hold it, and the test that reads the two tables above reads this one too, against
+the list `beside_a_writer` in the same file beside the tests, either way.
+
+| Added member | Tools | What it does | Since |
+|---|---|---|---|
+| `who_acted` | `get_node`, `scan_nodes`, `create_node`, `create_nodes`, `replace_text`, `create_edge`, `create_edges`, `authored_by`, `draw_edges`, `ask_question`, `answer_question`, `open_questions` | where a reply shows an author link or a question's answer and no agent was named for the act, it names each of reflow2's agent fields left empty and says "unknown agent" for it. Absent where every agent was named, where the writer is itself an agent, and where nothing shows a writer | 2026-12-21, build 7, step 7 |
 
 ### `plan_epoch`: the argument `steps`
 
@@ -3744,3 +3770,75 @@ that never ran is counted against every change record held; that the reply holds
 overdue; that `clean` is reflow2's while the field says the design does not read clean; and that an import clears
 the marks. The two sentences and the limit above are held by the tests of `tools`' `carriers.rs`, and the marks by
 the tests of `graph`'s `runs.rs`.
+
+### Beside a writer shown: the member `who_acted`
+
+Built on 2026-12-21, with step 7 of build 7: flo2-core's side of the template item the owner chose on 2026-12-17,
+"who acted is always said". The item's first stage is this member; its second, the gateway always sending the agent
+it knows, is flo2.io's, and the owner split it off on 2026-12-20; its third, the agent stored on every write,
+"unknown" included, comes after acceptance as a change of the schema's version, and is not part of this.
+
+**What reflow2 0.105.0 does.** A write that names an agent, by the request's `_meta` key `reflow2/acting_agent`,
+records it beside the person it acted for in two places: in each role of an author link, as a list of agents
+(`authored_via`, `reviewed_via`, `approved_via`), and in a question's answer (`answered_via`). With no agent named,
+nothing is recorded there; nor is anything when an agent acts in its own name. A reply that shows the writer then
+shows the person and nothing beside them. Only the rows of decisions marked for an approver, in `what_next`'s
+`marked` and `loop_status`' `assigned_decisions`, say so, as `acted_through_note`: "no agent known".
+
+**What flo2-core adds.** Where a reply shows who wrote something and no agent was named for the act, one member
+more, `who_acted`, says so beside reflow2's fields: an object whose keys are the names of reflow2's fields left
+empty, each with the words "unknown agent". The member is read from what is stored, each time a reply shows it;
+nothing stored changes, and reflow2's own fields keep reflow2's words and values. It is absent where every agent was
+named, where the writer is itself a Contributor of kind `automated_agent` (it is then the agent who acted, and
+reflow2 records none beside it), and where nothing shows a writer, so every such reply is reflow2's.
+
+| Where a reply shows a writer | Where the member is | What it names |
+|---|---|---|
+| An author link: the reply of `authored_by` and `create_edge`, each item of `create_edges`, each item of `draw_edges`' `written` that drew one, and each row of `get_node`'s `edges` | beside the link's `properties` | `authored_via`, `reviewed_via` or `approved_via`, for each role of the link whose list is empty |
+| A question read or written whole: the record of `get_node`, of `scan_nodes` in full (not in brief, which shows no answerer), of `create_node`, of each item of `create_nodes`, and the `node` of `replace_text` | beside the record's `properties` | `answered_via`, when the question shows an answer (it is answered, or holds an answer or an answerer) and records no agent for it |
+| A question's answer field by field: the reply of `ask_question` (a question asked again keeps its answer) and of `answer_question`, and each answered row of `open_questions` | at the top of the reply, or of the row, beside `answered_by` | `answered_via`, as above |
+
+The rows of decisions marked for an approver are not given the member: reflow2's own words already say it there.
+An export is not given it either: the file is the design as stored, as reflow2's is. A record's other properties
+that name a party (`created_by`, `confirmed_by`, `claimed_by`) are not acts reflow2 records an agent beside, and are
+left as they are.
+
+A reply of `get_node` with links, for a requirement a person wrote with no agent named and later approved through an
+agent (made-up data):
+
+```json
+{
+  "edge_type": "AUTHORED_BY",
+  "direction": "out",
+  "from_id": "req:valves-are-brass",
+  "to_id": "who:ann",
+  "other": {"node_id": "who:ann", "node_type": "Contributor", "name": "Ann"},
+  "properties": {"roles": ["author", "approver"], "approved_via": ["who:bot"]},
+  "who_acted": {"authored_via": "unknown agent"}
+}
+```
+
+**What is taken on a hosted call, and what is never refused.** On a hosted call behind the trusted gateway, the
+agent the call's metadata names is taken for every write the call makes: `callpath` hands it to the batch with the
+writer's facts, for a tool's write and an import alike, and `kinds` records it wherever reflow2 records it. A write
+is never refused for naming no agent: it is answered as reflow2 answers it, and a reply that shows its writer then
+holds the member. Both held since step 4 of build 7, and shown over HTTP with step 7 (interface 12, section 10).
+
+**Outside every budget.** Where a reply is fitted to a budget (`draw_edges`' items, `get_node`'s record and its
+links, `scan_nodes`' records, `open_questions`' rows), the list is fitted, and its paging and budget fields worked
+out, as reflow2 does without the member; the member is then put on the rows still shown. So the reply with the
+member taken off is reflow2's, field for field, at any budget, as every field flo2-core adds is kept outside it.
+
+**What it costs.** Nothing on a reply that shows no writer. Where one is shown, one read of the contributor for each
+author link a write's reply gives, and for each question whose answerer it names; `get_node`'s rows read nothing
+more, since the record at the other end is already read for its name.
+
+**How it is held.** A row of the list `beside_a_writer` in `crates/tools/tests/shared/added.json`, naming the member
+and the twelve tools, and the row of the table "The additions beside a writer shown" above, which
+`crates/tools/tests/added_one_place.rs` holds to the list, either way; the same file holds that no reply reflow2
+gave, for any tool, holds the member outside a `properties` object, so each comparison with reflow2's captured
+replies takes it off by name at any depth and nothing else. `crates/tools/tests/who_acted.rs` calls each of the
+twelve tools and holds where the member is and is not, that the links and records are stored as reflow2 stores
+them, that an export holds no member, that no write is refused for naming no agent, and that a list fitted to a
+budget shows the same rows and the same paging and budget fields with the member as without it; the tests of
+`kinds::common::who_acted` hold what it says of each role and of an answer.

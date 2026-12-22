@@ -11,8 +11,12 @@
 //! `tools::list::ADDED_ON_EVERY_WRITE`, a reply field is a row of the list `on_every_write` of the same
 //! `shared/added.json`, and the table "The additions on every write" names exactly those rows. Neither names a
 //! tool: the argument is on every tool that writes, and `callpath` puts the field on every write's reply.
+//!
+//! A member put beside reflow2's fields wherever a reply shows who wrote something is kept in a third place: a row of
+//! the list `beside_a_writer` of the same file, naming the member and the tools whose replies hold it, and the table
+//! "The additions beside a writer shown" names exactly those rows (build 7 of 8, step 7).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use serde_json::{Value, json};
@@ -20,7 +24,10 @@ use tools::list::{ADDED, ADDED_MARK, ADDED_ON_EVERY_WRITE, Access, captured, cap
 
 #[path = "shared/added.rs"]
 mod added;
-use added::{added_fields, added_on_every_write, reflow2_replies, unnamed, without_added};
+use added::{
+    added_beside_a_writer, added_fields, added_on_every_write, reflow2_replies, unnamed,
+    without_added,
+};
 
 fn repository() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..")
@@ -253,6 +260,11 @@ fn every_addition_is_named_for_the_skill_texts() {
         .map(|(_, field, _)| field.clone())
         .collect();
     names.extend(added_on_every_write().into_iter().map(|(field, _)| field));
+    names.extend(
+        added_beside_a_writer()
+            .into_iter()
+            .map(|(member, _, _)| member),
+    );
     names.extend(ADDED.iter().map(|(_, argument, _)| argument.to_string()));
     names.extend(
         ADDED_ON_EVERY_WRITE
@@ -521,5 +533,147 @@ fn a_compare_script_that_compares_a_tool_with_an_added_field_reads_the_list() {
     assert!(
         read >= 7,
         "tools/ holds {read} comparison scripts, fewer than the seven this test was written beside"
+    );
+}
+
+/// The table "The additions beside a writer shown": for each row, the member it names and the tools it names.
+fn the_additions_beside_a_writer() -> Vec<(String, BTreeSet<String>)> {
+    let document = interface_10();
+    let mut rows = Vec::new();
+    for line in under(&document, "### The additions beside a writer shown").lines() {
+        let cells: Vec<&str> = line.split('|').map(str::trim).collect();
+        // A row of the table: an empty cell before the first bar, four cells, an empty one after the last.
+        if cells.len() != 6 || cells[1] == "Added member" || cells[1].starts_with("---") {
+            continue;
+        }
+        let member = names_in(cells[1]);
+        assert_eq!(member.len(), 1, "a row names one member: {line}");
+        rows.push((member[0].clone(), names_in(cells[2]).into_iter().collect()));
+    }
+    rows
+}
+
+/// Every member of `value` named `member`, at any depth, except inside a `properties` object: the paths it is found
+/// at.
+fn found_at(value: &Value, member: &str, path: &str, out: &mut Vec<String>) {
+    match value {
+        Value::Object(o) => {
+            if o.contains_key(member) {
+                out.push(path.to_string());
+            }
+            for (key, inner) in o {
+                if key != "properties" {
+                    found_at(inner, member, &format!("{path}.{key}"), out);
+                }
+            }
+        }
+        Value::Array(items) => {
+            for (i, inner) in items.iter().enumerate() {
+                found_at(inner, member, &format!("{path}[{i}]"), out);
+            }
+        }
+        _ => {}
+    }
+}
+
+#[test]
+fn each_member_beside_a_writer_names_kept_tools_and_says_why() {
+    let kept: BTreeSet<&str> = captured().iter().map(|e| e.name.as_str()).collect();
+    let rows = added_beside_a_writer();
+    assert!(!rows.is_empty());
+    let mut seen = BTreeSet::new();
+    for (member, tools, why) in &rows {
+        assert!(seen.insert(member.clone()), "`{member}` is listed twice");
+        assert!(
+            !member.is_empty() && !why.is_empty() && !tools.is_empty(),
+            "{member}"
+        );
+        for tool in tools {
+            assert!(kept.contains(tool.as_str()), "{tool} is not one of the 74");
+        }
+        assert!(
+            !added_fields().iter().any(|(_, field, _)| field == member)
+                && !added_on_every_write()
+                    .iter()
+                    .any(|(field, _)| field == member),
+            "`{member}` is in two lists of shared/added.json"
+        );
+    }
+    // The name the code goes by is the one kept.
+    assert!(seen.contains(kinds::common::who_acted::MEMBER));
+}
+
+/// No reply reflow2 gave, for any tool, holds a member of `beside_a_writer` anywhere but inside a `properties` object,
+/// so taking one off hides nothing reflow2 answers. The replies of each tool the row names are there to read, and
+/// those that show an author link or a question's answer are among them.
+#[test]
+fn no_reply_reflow2_gave_holds_a_member_beside_a_writer() {
+    let replies = reflow2_replies();
+    for (member, tools, _) in added_beside_a_writer() {
+        for (tool, reply, file) in &replies {
+            let mut at = Vec::new();
+            found_at(reply, &member, "", &mut at);
+            assert!(
+                at.is_empty(),
+                "{file}: a reply reflow2 gave for {tool} holds `{member}` at {at:?}, so taking it off would hide \
+                 what reflow2 answers"
+            );
+        }
+        for tool in &tools {
+            assert!(
+                replies.iter().any(|(of, _, _)| of == tool),
+                "no captured reply of {tool}: nothing holds that reflow2's reply has no `{member}`"
+            );
+        }
+        // Among them, replies that show a writer: an author link.
+        let shows_a_writer = replies
+            .iter()
+            .any(|(_, reply, _)| reply.to_string().contains("\"edge_type\":\"AUTHORED_BY\""));
+        assert!(shows_a_writer, "no captured reply shows an author link");
+    }
+}
+
+#[test]
+fn a_member_beside_a_writer_is_taken_off_its_tools_replies_at_any_depth_but_inside_properties() {
+    for (member, tools, _) in added_beside_a_writer() {
+        let said = json!({"authored_via": "unknown agent"});
+        let mut left = json!({
+            "node": {"node_id": "req:a", "properties": {}},
+            "edges": {"items": [{"edge_type": "AUTHORED_BY", "properties": {}}]},
+        });
+        left["node"]["properties"][member.as_str()] = json!("a property of this name stays");
+        left["edges"]["items"][0]["properties"][member.as_str()] = json!("and so does a link's");
+        let mut reply = left.clone();
+        reply[member.as_str()] = said.clone();
+        reply["node"][member.as_str()] = said.clone();
+        reply["edges"]["items"][0][member.as_str()] = said.clone();
+        for tool in &tools {
+            assert_eq!(without_added(tool, reply.clone()), left, "{tool}");
+        }
+        let other = captured()
+            .iter()
+            .map(|e| e.name.as_str())
+            .find(|name| !tools.iter().any(|t| t == name))
+            .unwrap();
+        assert_eq!(without_added(other, reply.clone()), reply, "{other}");
+    }
+}
+
+#[test]
+fn the_interface_names_exactly_the_members_beside_a_writer() {
+    let table: BTreeMap<String, BTreeSet<String>> =
+        the_additions_beside_a_writer().into_iter().collect();
+    let kept: BTreeMap<String, BTreeSet<String>> = added_beside_a_writer()
+        .into_iter()
+        .map(|(member, tools, _)| (member, tools.into_iter().collect()))
+        .collect();
+    assert!(
+        !table.is_empty(),
+        "the table \"The additions beside a writer shown\" has no row"
+    );
+    assert_eq!(
+        table, kept,
+        "interface 10, section 11, \"The additions beside a writer shown\" (left) and the list `beside_a_writer` of \
+         shared/added.json (right) name different members or tools"
     );
 }

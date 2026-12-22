@@ -96,6 +96,8 @@ pub struct Asked {
 pub struct Answered {
     /// The id the call named the question by, as given.
     pub named: String,
+    /// The question's own id, which `named` names (the question's, or the finding's it was asked about).
+    pub question_id: String,
     /// The other records the answer became, each now drawn as answering it, in the order given.
     pub also: Vec<String>,
 }
@@ -549,6 +551,7 @@ pub fn answer(batch: &mut Batch, named: &str, args: AnswerQuestion) -> Result<An
     }
     Ok(Answered {
         named: named.to_string(),
+        question_id,
         also: also.into_iter().map(|(_, id)| id).collect(),
     })
 }

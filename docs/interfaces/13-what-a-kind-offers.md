@@ -326,6 +326,7 @@ links drawn, and the one among the typed links holds what `draw_edges` answers.
 | A bulk write's words: an item that failed, and the refusal that names every one | `kinds::common::bulk::Failure`, `kinds::common::bulk::checked_note`, `kinds::common::bulk::rejected_words` |
 | Prose a status move may have left behind, as a reply and a check read it | `kinds::common::prose::AbsorbedMarkup`, `kinds::common::prose::EXCERPT_CHARS`, `kinds::common::prose::NameStillReadsOpen`, `kinds::common::prose::OpenProse`, `kinds::common::prose::ProseCurrency`, `kinds::common::prose::SettledQuestionProse`, `kinds::common::prose::absorbed_markup`, `kinds::common::prose::name_leads_with_open`, `kinds::common::prose::name_still_reads_open`, `kinds::common::prose::prose_currency` |
 | How old a record's claim is, and what overturned it | `kinds::common::claim_age::claim_age` |
+| Who acted, said where a reply shows who wrote something: the member flo2-core puts beside reflow2's fields where an author link or a question's answer names no agent, and whether a contributor is an agent (since build 7 of 8, step 7; [interface 10](10-the-tools-as-a-client-sees-them.md), section 11) | `kinds::common::who_acted::MEMBER`, `kinds::common::who_acted::UNKNOWN_AGENT`, `kinds::common::who_acted::WhoActed`, `kinds::common::who_acted::is_an_agent`, `kinds::common::who_acted::is_an_agent_record`, `kinds::common::who_acted::of_answer`, `kinds::common::who_acted::of_author_link`, `kinds::common::who_acted::on_link`, `kinds::common::who_acted::on_record` |
 
 ## 10. How each function is called
 
@@ -407,6 +408,13 @@ kinds::common::prose::prose_currency(properties: &Properties, prior: Option<&str
 kinds::common::resolve::first_type_holding<R: Reader + ?Sized>(reader: &R, id: &str) -> Result<Option<String>, GraphError>
 kinds::common::resolve::resolve<R: Reader + ?Sized>(reader: &R, given: Option<&str>, id: &str, field: &str) -> Result<String, Unresolved>
 kinds::common::resolve::type_named_by_prefix(id: &str) -> Option<(&str, Option<&'static str>)>
+kinds::common::who_acted::is_an_agent<R: Reader + ?Sized>(reader: &R, id: &str) -> Result<bool, GraphError>
+kinds::common::who_acted::is_an_agent_record(record: &Record) -> bool
+kinds::common::who_acted::of_answer(status: Option<&str>, answer: Option<&str>, answered_by: Option<&str>,
+    answered_via: Option<&str>, answerer_is_an_agent: bool) -> Option<WhoActed>
+kinds::common::who_acted::of_author_link(props: &Properties, contributor_is_an_agent: bool) -> Option<WhoActed>
+kinds::common::who_acted::on_link<R: Reader + ?Sized>(reader: &R, link: &Link) -> Result<Option<WhoActed>, GraphError>
+kinds::common::who_acted::on_record<R: Reader + ?Sized>(reader: &R, record: &Record) -> Result<Option<WhoActed>, GraphError>
 kinds::component::add(batch: &mut Batch, search: &Search, args: AddComponent, nulled: &[String]) -> Result<Added, Refused>
 kinds::constraint::add(batch: &mut Batch, search: &Search, args: AddConstraint, nulled: &[String]) -> Result<Added, Refused>
 kinds::decision::acknowledge::record_acknowledgement(batch: &mut Batch, ack: &Acknowledge) -> Result<String, Refused>

@@ -326,6 +326,11 @@ pub(crate) fn create_node(given: &Given<'_>, batch: &mut Batch) -> Answer {
         None => None,
     };
     let mut reply = crate::record::shape(given.design, &record);
+    // A question written with an answer says, beside its properties, when no agent was recorded for the answer
+    // (interface 10, section 11).
+    if let Err(e) = crate::who_acted::beside_record(&*batch, &record, &mut reply) {
+        return Answer::Failure(e.to_string());
+    }
     if !undeclared.is_empty() {
         reply.insert("undeclared".into(), json!(undeclared));
     }
@@ -492,6 +497,9 @@ pub(crate) fn create_nodes(given: &Given<'_>, batch: &mut Batch) -> Answer {
             return answer;
         }
         let mut reply = crate::record::shape(given.design, record);
+        if let Err(e) = crate::who_acted::beside_record(&*batch, record, &mut reply) {
+            return Answer::Failure(e.to_string());
+        }
         if !item.unset.is_empty() {
             reply.insert("unset".into(), json!(item.unset));
         }

@@ -28,6 +28,8 @@
 //! (interface 10, section 11). None of the six designs holds one (the one epoch among them has arrived), so no reply
 //! here holds the field and each is compared whole, which the test holds by count; each is passed through
 //! `without_added` all the same, so that the comparison stands when a design with an open increment is captured.
+//! `open_questions`' rows are passed through it too: an answered row that records no agent for its answer holds the
+//! member `who_acted` beside reflow2's fields, taken off by name (interface 10, section 11, build 7, step 7).
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -227,7 +229,8 @@ fn what_next_unclaimed_findings_and_the_open_questions_answer_as_reflow2_does() 
             let args = renamed(c["args"].clone(), &prompt_ids);
             let at = format!("{name}, call {i} ({label})");
             if tool == "open_questions" {
-                let ours = call(&open, tool, &args).map(|reply| with_the_hints(tool, &args, reply));
+                let ours = call(&open, tool, &args)
+                    .map(|reply| without_added(tool, with_the_hints(tool, &args, reply)));
                 match c.get("refused") {
                     Some(Value::String(words)) => {
                         assert_eq!(ours, Err(said_as_here(words)), "{at}");

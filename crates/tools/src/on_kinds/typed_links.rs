@@ -145,7 +145,14 @@ pub(crate) fn authored_by(given: &Given<'_>, batch: &mut graph::Batch) -> Answer
         Err(answer) => return answer,
     };
     match author(batch, args) {
-        Ok(link) => Answer::data(Value::Object(edge(given, &link))),
+        Ok(link) => {
+            let mut reply = edge(given, &link);
+            // Beside reflow2's fields, each role the link names no agent for (interface 10, section 11).
+            match crate::who_acted::beside_link(&*batch, &link, &mut reply) {
+                Ok(()) => Answer::data(Value::Object(reply)),
+                Err(e) => Answer::Failure(e.to_string()),
+            }
+        }
         Err(r) => link_refused(r),
     }
 }
@@ -227,33 +234,56 @@ pub(crate) fn draw_edges(given: &Given<'_>, batch: &mut graph::Batch) -> Answer 
         Ok(drawn) => drawn,
         Err(r) => return refused(r),
     };
-    let reply = drawn_reply(given, drawn);
+    let reply = match drawn_reply(given, &*batch, drawn) {
+        Ok(reply) => reply,
+        Err(e) => return Answer::Failure(e.to_string()),
+    };
     let budget = given.budget_chars.map_or(DEFAULT_REPLY_BUDGET_CHARS, |n| {
         usize::try_from(n).unwrap_or(usize::MAX)
     });
-    Answer::data(bound_reply(reply, budget, ITEMS_WHOLE))
+    // The items are fitted to the budget as reflow2 fits them, and the member is put on those still shown.
+    let mut reply = reply;
+    let held = crate::who_acted::take_off(
+        reply.get_mut("written"),
+        crate::who_acted::index_key,
+        Some("reply"),
+    );
+    let mut reply = bound_reply(reply, budget, ITEMS_WHOLE);
+    crate::who_acted::put_back(
+        reply.get_mut("written"),
+        crate::who_acted::index_key,
+        Some("reply"),
+        held,
+    );
+    Answer::data(reply)
 }
 
-/// The reply for what `draw_edges` did (reflow2's `bulk_edges::reply`).
-fn drawn_reply(given: &Given<'_>, drawn: Drawn) -> Value {
+/// The reply for what `draw_edges` did (reflow2's `bulk_edges::reply`). An item that drew an author link naming no
+/// agent for one of its roles says so beside reflow2's fields, as `authored_by`'s own reply does, outside the budget
+/// (interface 10, section 11).
+fn drawn_reply(
+    given: &Given<'_>,
+    reader: &graph::Batch,
+    drawn: Drawn,
+) -> Result<Value, graph::GraphError> {
     let failures: Vec<Value> = drawn
         .failures
         .into_iter()
         .map(|f| json!({"index": f.index, "tool": f.tool, "error": with_pair_detail(f.error)}))
         .collect();
-    let written: Vec<(usize, String, Value)> = drawn
-        .written
-        .into_iter()
-        .map(|(index, tool, drew)| {
-            let reply = match &drew {
-                Drew::Governed(governed) => Value::Object(governed_reply(given, governed)),
-                Drew::Linked(linked) => linked_reply(given, linked),
-            };
-            (index, tool, reply)
-        })
-        .collect();
+    let mut written: Vec<(usize, String, Value)> = Vec::with_capacity(drawn.written.len());
+    for (index, tool, drew) in drawn.written {
+        let mut reply = match &drew {
+            Drew::Governed(governed) => Value::Object(governed_reply(given, governed)),
+            Drew::Linked(linked) => linked_reply(given, linked),
+        };
+        if let (Drew::Linked(Linked::Link(link)), Value::Object(out)) = (&drew, &mut reply) {
+            crate::who_acted::beside_link(reader, link, out)?;
+        }
+        written.push((index, tool, reply));
+    }
     let sentences: Vec<String> = written.iter().flat_map(|(_, _, r)| sentences(r)).collect();
-    if drawn.check_only {
+    Ok(if drawn.check_only {
         json!({
             "check_only": true,
             "applied": false,
@@ -280,5 +310,5 @@ fn drawn_reply(given: &Given<'_>, drawn: Drawn) -> Value {
             "note": "NOTHING was written: fix the listed items and send the whole batch again — a bulk write is all \
                      or nothing",
         })
-    }
+    })
 }

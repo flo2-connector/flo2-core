@@ -9,6 +9,9 @@
 //! stopped it (`capped_by`) and where to resume (`next_offset`); a type that crowds the rest out is named
 //! (`dominant`); and an empty list says which empty it is (`empty_because`).
 //!
+//! One member is added beside reflow2's on an author link that names no agent for one of its roles: `who_acted`,
+//! which says "unknown agent" for each such role (interface 10, section 11). Every other link's row is reflow2's.
+//!
 //! One field of reflow2's row is not carried: `argument`, the claim that argues for a link, read beside
 //! it. It needs the reasoning evaluator, which flo2-core does not carry, to start (the reasoning rules,
 //! sections 4.4 and 5).
@@ -180,6 +183,11 @@ pub struct EdgeRow {
     /// link follows it. Absent on an ordinary link.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub twin_of: Option<String>,
+    /// flo2-core's own, beside reflow2's fields: on an author link, each role that names no agent, by the name of
+    /// its list of agents, with "unknown agent", unless the contributor is itself an agent. Absent otherwise
+    /// (`kinds::common::who_acted`; interface 10, section 11).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub who_acted: Option<kinds::common::who_acted::WhoActed>,
 }
 
 /// One link type holding most of what matched.
@@ -343,6 +351,20 @@ impl Ends<'_> {
         };
         let (record, held_by) = self.resolve(other_id)?;
         let twin_of = self.twin_of(link, record.as_ref());
+        // An author link leaves the record it credits and enters the contributor: the contributor is the other end
+        // when the link leaves the record read, and the record read when it arrives.
+        let who_acted = if link.link_type == schema::names::link::AUTHORED_BY {
+            let contributor = match side {
+                EdgeSide::Out => record.as_ref(),
+                EdgeSide::In => Some(self.read),
+            };
+            kinds::common::who_acted::of_author_link(
+                &link.properties,
+                contributor.is_some_and(kinds::common::who_acted::is_an_agent_record),
+            )
+        } else {
+            None
+        };
         let other = OtherEnd {
             node_id: other_id.clone(),
             node_type: record.as_ref().map(|r| r.record_type.clone()),
@@ -362,6 +384,7 @@ impl Ends<'_> {
             other,
             properties: link.properties.clone(),
             twin_of,
+            who_acted,
         })
     }
 }
@@ -514,8 +537,11 @@ pub fn node_edges(
             out.capped_by = Some("limit");
             break;
         }
-        let row = ends.row(*side, link)?;
+        let mut row = ends.row(*side, link)?;
+        // Measured as reflow2 measures the row: the member is outside the budget (interface 10, section 11).
+        let said = row.who_acted.take();
         let size = json_len(&row) + 1;
+        row.who_acted = said;
         if !items.is_empty() && spent + size > room {
             out.capped_by = Some("size");
             break;

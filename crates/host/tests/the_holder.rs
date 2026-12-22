@@ -9,8 +9,8 @@
 //! holder's folder and socket are this account's alone, and a folder that is not is refused (a second account to
 //! knock with is not at hand where the tests run, so what keeps one out is held: the rights, and the holder's check
 //! of who connects, which is read in its source); the holder stops after its idle time, and not while a session is
-//! on it; programs started at once make one holder; a call from the shell on a held design goes through it; a
-//! relative path names a file in the folder of the program the caller started; what a session says with
+//! on it; programs started at once make one holder; a call from the shell on a held design goes through it, and ends
+//! only once the store is free; a relative path names a file in the folder of the program the caller started; what a session says with
 //! `working_on`, and its count, are its own; `mint_seat` is served beside the holder, and says a seat it mints
 //! cannot be followed. The last test times a start and a call through the holder.
 
@@ -446,6 +446,48 @@ fn programs_started_at_once_make_one_holder_and_share_one_design() {
     }
     for session in sessions {
         session.stop();
+    }
+}
+
+/// A call from the shell through a holder with no session on it ends only once the store is free, as a session's
+/// program does, so a script that makes a call and then copies, moves or removes the design's folder never meets the
+/// store being closed. Until 2026-12-22 the call ended as soon as its answer had come: the store was still locked
+/// after 300 calls of 300, and in 9 of them a store file was written while the folder was being removed. Several
+/// calls, a write and a read each time, so a store that closes quickly is not passed over.
+#[test]
+fn a_call_from_the_shell_through_a_holder_ends_only_once_the_store_is_free() {
+    let folders = Folders::new(11);
+    let place = folders.place("called");
+    let place_text = place.to_str().unwrap();
+    let mut session = Session::start({
+        let mut command = folders.program(&folders.root, "10");
+        command.args(["--graph-path", place_text]);
+        command
+    });
+    session.call("add_requirement", requirement(0));
+    session.stop();
+    assert!(free(&place), "a session's program ends with the store free");
+    let id = said(0).0;
+    for n in 1..6 {
+        for (tool, args) in [
+            ("add_requirement", requirement(n)),
+            ("get_node", json!({ "id": id })),
+        ] {
+            assert_eq!(holders_of(&place), 1, "the holder is there to be called");
+            let answered = shell(folders.program(&folders.root, "10").args([
+                "--graph-path",
+                place_text,
+                "--call",
+                tool,
+                "--args",
+                &args.to_string(),
+            ]));
+            assert!(answered.status.success(), "{answered:?}");
+            assert!(
+                free(&place),
+                "the store is free when `{tool}` {n} has ended"
+            );
+        }
     }
 }
 

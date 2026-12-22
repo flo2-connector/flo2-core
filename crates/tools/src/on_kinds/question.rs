@@ -4,8 +4,10 @@
 //! held to the ones served (interface 10, rule 7): `ask_question`'s `loop` names each tool only while it is served,
 //! and so does the refusal of an answer that names no question; until `open_questions` is served it says only what
 //! to pass. Where reflow2 says to draw `answers`, a link tool flo2-core runs only as a `draw_edges` item, the words
-//! say so.
+//! say so. Where a reply shows a question's answer and no agent was recorded for it, flo2-core's member `who_acted`
+//! says "unknown agent" beside reflow2's fields (interface 10, section 11).
 
+use graph::Reader as _;
 use serde_json::{Map, Value, json};
 
 use super::{decode, refused};
@@ -72,6 +74,11 @@ pub(crate) fn ask_question(given: &Given<'_>, batch: &mut graph::Batch) -> Answe
             reply.insert(field.into(), serde_json::to_value(v).unwrap_or(Value::Null));
         }
     }
+    // A question asked again after it was answered keeps its answer: when no agent was recorded for it, that is
+    // said beside reflow2's fields (interface 10, section 11).
+    if let Err(e) = crate::who_acted::beside_record(&*batch, &asked.record, &mut reply) {
+        return Answer::Failure(e.to_string());
+    }
     Answer::data(Value::Object(reply))
 }
 
@@ -109,6 +116,17 @@ pub(crate) fn answer_question(given: &Given<'_>, batch: &mut graph::Batch) -> An
                 ),
             );
         }
+    }
+    // The answer as stored: when no agent was recorded for it, that is said beside reflow2's fields (interface 10,
+    // section 11).
+    match batch.record(schema::names::record::QUESTION, &answered.question_id) {
+        Ok(Some(stored)) => {
+            if let Err(e) = crate::who_acted::beside_record(&*batch, &stored, &mut reply) {
+                return Answer::Failure(e.to_string());
+            }
+        }
+        Ok(None) => {}
+        Err(e) => return Answer::Failure(e.to_string()),
     }
     match record {
         Some(id) => {
