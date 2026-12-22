@@ -420,6 +420,27 @@ for the gateway's line in the opening):
 | A caller is also established by a signed token (`--http-oidc-issuer`), and the opening has a line for it | only the trusted gateway, or nobody | signed tokens are not checked (interface 12, decided on 2026-12-02). The refusals for a program with no gateway name the token's flag, as reflow2's words do, since they are a tool's answer |
 | The finder is asked by a hub's tools, and every call to the hub reads the readable list | the same rules and words, asked by no tool yet | a hub's tools come with build 8 of 8 (interface 8) |
 
+**As built** (build 7 of 8, step 5, on 2026-12-21; `crates/kinds/src/decision/acknowledge.rs`, with the rules of
+step 4 in `typed_links/signature.rs` and `common/owners_word.rs`, and the writer's facts
+`crates/callpath/src/stages.rs` hands each batch). An acknowledgement of a finding (`acknowledge_gaps`) on a design
+served for others is recorded, or refused, as reflow2 0.105.0 does it there (`reflow2-core/src/detect.rs`,
+`acknowledge_gap_by`; `reflow2-mcp/src/tools/coherence.rs`, `acknowledge_gaps`; `reflow2-core/src/intent.rs`,
+`may_sign` and `check_settle_write`), compared with reflow2 itself served the same way:
+
+- **Behind the trusted gateway, an approver must be the caller.** The approver must first be a contributor of the
+  design, then the caller the gateway named, each asked before anything is written; one naming anyone else is
+  refused in reflow2's words, and in a batch of several, nothing of the batch is written.
+- **With the caller established and no approver named**, the acknowledgement is written, credited to the caller as
+  its author and signed by nobody, and the reply carries reflow2's note on acknowledgements that carry nobody's
+  name, as on a person's own machine. reflow2 refuses a settle only where nothing establishes the caller.
+- **Where nothing establishes the caller**, behind a gateway that named nobody on the call or on a program started
+  with no gateway named, an acknowledgement is refused whether it names an approver or not: an unsigned one by the
+  rule on settled intent, since the accepted decision it makes settles intent; a signed one by the question its
+  unit asks before its first write. Each refusal is reflow2's, quoting why, and a check only lists the same.
+
+Nothing in the call path or the decision unit changed for this step: step 4's rules and writer's facts already
+answer as reflow2 answers. The step adds the comparison with reflow2's own answers and the unit's own test.
+
 ### Holding a design for a call, and closing it (R4, R5)
 
 - **A hold** is taken in the door when a request is routed to a design, and travels with the request.
@@ -1125,6 +1146,14 @@ Not carried, each a way of running or a flag that the three ways do not need:
     the store's count of opens (`a_member_the_call_did_not_list_is_refused_and_never_opened`); of `opening.rs`, the
     caller's line in reflow2's words and order; and of `kinds`, a proposal written and nothing signed or settled
     where nothing establishes the caller.
+- **An acknowledgement served for others** (built on 2026-12-21, build 7, step 5): 31 calls reflow2 0.105.0 was
+  captured answering over HTTP, behind a stand-in for the trusted gateway and with no gateway named, on two made-up
+  designs, each sent with the `_meta` the gateway sends
+  (`crates/host/tests/captured/acknowledgements_served_for_others.json`), made again over the program itself, every
+  reply and refusal and each acknowledgement as stored, its links and its signature, reflow2's
+  (`crates/host/tests/over_http.rs::an_acknowledgement_served_for_others_is_recorded_and_refused_as_reflow2_does`);
+  and the decision unit's own test of the three cases
+  (`served_for_others_an_acknowledgement_is_signed_by_the_caller_or_by_nobody`).
 - **100 callers at once,** across designs, within the limits; the run sets R5's numbers.
 
 ## 9. Changes this asks of interface documents

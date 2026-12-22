@@ -1884,3 +1884,130 @@ fn a_second_signal_ends_the_program_at_once_with_1() {
     drop(hosted);
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+/// reflow2 0.105.0's `acknowledge_gaps`, served for others, captured on 2026-12-21: one program behind a stand-in for
+/// the trusted gateway (`REFLOW2_TRUSTED_GATEWAY=flo2.io`) and one with no gateway named, each serving one made-up
+/// design, every call sent with the `_meta` the gateway sends, and each acknowledgement that was written read back
+/// whole with its links (`captured/acknowledgements_served_for_others.json`). reflow2 was named `box-a` (its
+/// `HOSTNAME`), and each design's id is written `<design>`.
+#[cfg(feature = "rocksdb")]
+const ACKNOWLEDGEMENTS_CAPTURED: &str =
+    include_str!("captured/acknowledgements_served_for_others.json");
+
+/// reflow2's words as flo2-core says them where reflow2 points to what flo2-core does not keep (interface 10, rule 7
+/// and section 8): `add_contributor`, `check_intent_authority`, and the session's own `writes_for`.
+#[cfg(feature = "rocksdb")]
+fn as_said_here(theirs: &Value) -> Value {
+    match theirs {
+        Value::String(s) => {
+            let mut s = s
+                .replace(
+                    "Create them with add_contributor, or omit",
+                    "Record them as a Contributor first, or omit",
+                )
+                .replace(
+                    "says that needs a name, so check_intent_authority will report them. Pass",
+                    "says that needs a name. Pass",
+                )
+                .replace(
+                    "(Named by this session's `writes_for`, or by the request's `_meta` key",
+                    "(Named by the request's `_meta` key",
+                );
+            const CALL: &str = "CALL `add_contributor` FIRST with id '";
+            while let Some(at) = s.find(CALL) {
+                let rest = &s[at + CALL.len()..];
+                let id = &rest[..rest.find('\'').expect("the id is quoted")];
+                let said = format!("{CALL}{id}', then");
+                let here = format!("RECORD the Contributor '{id}' FIRST, then");
+                s = s.replacen(&said, &here, 1);
+            }
+            Value::String(s)
+        }
+        Value::Array(items) => Value::Array(items.iter().map(as_said_here).collect()),
+        Value::Object(map) => Value::Object(
+            map.iter()
+                .map(|(k, v)| (k.clone(), as_said_here(v)))
+                .collect(),
+        ),
+        other => other.clone(),
+    }
+}
+
+/// The design's id written `<design>` wherever a reply carries it, as the capture writes reflow2's.
+#[cfg(feature = "rocksdb")]
+fn design_masked(reply: &Value) -> Value {
+    match reply {
+        Value::Object(map) => Value::Object(
+            map.iter()
+                .map(|(k, v)| {
+                    let v = if k == "graph_id" {
+                        json!("<design>")
+                    } else {
+                        design_masked(v)
+                    };
+                    (k.clone(), v)
+                })
+                .collect(),
+        ),
+        Value::Array(items) => Value::Array(items.iter().map(design_masked).collect()),
+        other => other.clone(),
+    }
+}
+
+/// Build 7 of 8, step 5: an acknowledgement is recorded as reflow2 records it on a design served for others. Behind
+/// the trusted gateway, an approver must be the caller it named; with the caller established and no approver named,
+/// the acknowledgement is written and the reply carries reflow2's note; a call the gateway names nobody on, and any
+/// call where no gateway is named, is refused as reflow2 refuses it, signed or not, with nothing written. Every reply
+/// and refusal is reflow2's, and so is each acknowledgement as stored: its decision, what it governs and its
+/// signature, the acting agent's included.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn an_acknowledgement_served_for_others_is_recorded_and_refused_as_reflow2_does() {
+    let captured: Value = serde_json::from_str(ACKNOWLEDGEMENTS_CAPTURED).unwrap();
+    let mut differences = Vec::new();
+    let mut compared = 0;
+    for design in captured["designs"].as_array().unwrap() {
+        let name = design["design"].as_str().unwrap();
+        let (dir, root, run_dir) = root_and_run(&format!("ack-{name}"));
+        let id = make(&root, name, &run_dir);
+        let gateway: Vec<(&str, &str)> = design["gateway"]
+            .as_str()
+            .map(|g| vec![("REFLOW2_TRUSTED_GATEWAY", g)])
+            .unwrap_or_default();
+        let hosted = Hosted::start(&root, &["--http", "127.0.0.1:0"], &gateway);
+        let (session, _) = Session::open(hosted.port(), &format!("/g/{id}/"));
+        session.call(2, "create_nodes", json!({"nodes": design["seed"]}));
+        for (n, call) in design["calls"].as_array().unwrap().iter().enumerate() {
+            let label = call["label"].as_str().unwrap();
+            let mut params = json!({"name": call["tool"], "arguments": call["args"]});
+            if !call["meta"].is_null() {
+                params["_meta"] = call["meta"].clone();
+            }
+            let answer = session.ask(10 + n as u64, "tools/call", params);
+            let refused = !answer["error"].is_null() || answer["result"]["isError"] == json!(true);
+            let (ours, theirs) = match (refused, call.get("reply"), call.get("refused")) {
+                (false, Some(theirs), None) => {
+                    (design_masked(&data(&answer)), as_said_here(theirs))
+                }
+                (true, None, Some(theirs)) => (json!(refusal(&answer)), as_said_here(theirs)),
+                _ => {
+                    differences.push(format!("{name} / {label}: ours {answer}, theirs {call}"));
+                    continue;
+                }
+            };
+            if ours != theirs {
+                differences.push(format!(
+                    "{name} / {label}:\n  ours   {ours}\n  theirs {theirs}"
+                ));
+            }
+            compared += 1;
+        }
+        drop(hosted);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+    assert_eq!(
+        compared, 31,
+        "every captured call is made: {differences:#?}"
+    );
+    assert!(differences.is_empty(), "{}", differences.join("\n"));
+}

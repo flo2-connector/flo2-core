@@ -1708,7 +1708,9 @@ mod tests {
             .await;
         assert_eq!(opened.status(), StatusCode::OK);
         assert_eq!(designs.opens(), 1);
-        std::fs::remove_dir_all(&root).unwrap();
+        // The reply holds its design until it is let go.
+        drop(opened);
+        crate::designs::tests::closed_and_removed(&designs, &root).await;
     }
 
     // ---- the stop ----

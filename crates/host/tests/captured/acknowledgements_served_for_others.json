@@ -1,0 +1,1334 @@
+{
+ "captured": "reflow2-mcp 0.105.0, served for others over HTTP with --registry-root, on 2026-12-21",
+ "designs": [
+  {
+   "design": "gateway",
+   "gateway": "flo2.io",
+   "seed": [
+    {
+     "node_type": "Contributor",
+     "id": "who:ann",
+     "props": {
+      "name": "Ann"
+     }
+    },
+    {
+     "node_type": "Contributor",
+     "id": "who:bo",
+     "props": {
+      "name": "Bo"
+     }
+    },
+    {
+     "node_type": "Contributor",
+     "id": "who:bot",
+     "props": {
+      "name": "Helper",
+      "kind": "automated_agent"
+     }
+    },
+    {
+     "node_type": "Requirement",
+     "id": "req:a",
+     "props": {
+      "name": "Pumps start",
+      "statement": "The pump starts on demand."
+     }
+    },
+    {
+     "node_type": "Capability",
+     "id": "cap:b",
+     "props": {
+      "name": "Starts pumps",
+      "description": "It starts the pump."
+     }
+    },
+    {
+     "node_type": "Requirement",
+     "id": "req:c",
+     "props": {
+      "name": "Pumps stop",
+      "statement": "The pump stops on demand."
+     }
+    }
+   ],
+   "calls": [
+    {
+     "label": "the caller approves as themself",
+     "tool": "acknowledge_gaps",
+     "args": {
+      "gaps": [
+       {
+        "gap_id": "gap:0000000000000a01",
+        "affected_ids": [
+         "req:a"
+        ],
+        "reason": "Judged fine, case 1.",
+        "approver": "who:ann"
+       }
+      ]
+     },
+     "meta": {
+      "reflow2/writes_for": "who:ann",
+      "reflow2/seat": "seat-1",
+      "reflow2/design_owners": [
+       "who:ann"
+      ]
+     },
+     "reply": {
+      "applied": true,
+      "items": [
+       {
+        "decision_id": "decision:ack:0000000000000a01"
+       }
+      ],
+      "written": 1
+     }
+    },
+    {
+     "label": "an approver who is not the caller",
+     "tool": "acknowledge_gaps",
+     "args": {
+      "gaps": [
+       {
+        "gap_id": "gap:0000000000000a02",
+        "affected_ids": [
+         "req:a"
+        ],
+        "reason": "Judged fine, case 2.",
+        "approver": "who:bo"
+       }
+      ]
+     },
+     "meta": {
+      "reflow2/writes_for": "who:ann",
+      "reflow2/seat": "seat-1",
+      "reflow2/design_owners": [
+       "who:ann"
+      ]
+     },
+     "refused": "nothing was written — 1 of the items failed and a bulk write is all or nothing, so the valid items were discarded too: fix the listed items and send the WHOLE batch again (or send it with `check_only: true` first to validate without writing). Every failure is listed so you can fix them together: [0] gap:0000000000000a02: Validation error on AUTHORED_BY.contributor: REFUSED, and nothing was written: this call is who:ann's (the trusted gateway `flo2.io` named them on this call in _meta[\"reflow2/writes_for\"]), and it would record an AUTHORED_BY naming who:bo (approver) — a signature in someone else's name. On a server that establishes who is calling, every AUTHORED_BY a call writes, author or approver, is the caller's own. To sign this yourself, name who:ann. For who:bo's signature, who:bo makes the call through their own sign-in; nobody signs for them here."
+    },
+    {
+     "label": "no approver named, the caller established",
+     "tool": "acknowledge_gaps",
+     "args": {
+      "gaps": [
+       {
+        "gap_id": "gap:0000000000000a03",
+        "affected_ids": [
+         "cap:b"
+        ],
+        "reason": "Judged fine, case 3."
+       }
+      ]
+     },
+     "meta": {
+      "reflow2/writes_for": "who:ann",
+      "reflow2/seat": "seat-1",
+      "reflow2/design_owners": [
+       "who:ann"
+      ]
+     },
+     "reply": {
+      "applied": true,
+      "items": [
+       {
+        "decision_id": "decision:ack:0000000000000a03"
+       }
+      ],
+      "unattributed": {
+       "gap_ids": [
+        "gap:0000000000000a03"
+       ],
+       "note": "These acknowledgements carry NOBODY'S NAME. Each mints an accepted Decision — settled intent — and `rule:design-intent-moves-only-on-the-owners-word` says that needs a name, so check_intent_authority will report them. Pass `approver` on each item (the Contributor whose judgement it is) to record it. Recorded anyway rather than refused, as the single-gap form does."
+      },
+      "written": 1
+     }
+    },
+    {
+     "label": "one signed by the caller and one unsigned",
+     "tool": "acknowledge_gaps",
+     "args": {
+      "gaps": [
+       {
+        "gap_id": "gap:0000000000000a04",
+        "affected_ids": [
+         "req:a"
+        ],
+        "reason": "Judged fine, case 4.",
+        "approver": "who:ann"
+       },
+       {
+        "gap_id": "gap:0000000000000a05",
+        "affected_ids": [
+         "req:a",
+         "cap:b"
+        ],
+        "reason": "Judged fine, case 5."
+       }
+      ]
+     },
+     "meta": {
+      "reflow2/writes_for": "who:ann",
+      "reflow2/seat": "seat-1",
+      "reflow2/design_owners": [
+       "who:ann"
+      ]
+     },
+     "reply": {
+      "applied": true,
+      "items": [
+       {
+        "decision_id": "decision:ack:0000000000000a04"
+       },
+       {
+        "decision_id": "decision:ack:0000000000000a05"
+       }
+      ],
+      "unattributed": {
+       "gap_ids": [
+        "gap:0000000000000a05"
+       ],
+       "note": "These acknowledgements carry NOBODY'S NAME. Each mints an accepted Decision — settled intent — and `rule:design-intent-moves-only-on-the-owners-word` says that needs a name, so check_intent_authority will report them. Pass `approver` on each item (the Contributor whose judgement it is) to record it. Recorded anyway rather than refused, as the single-gap form does."
+      },
+      "written": 2
+     }
+    },
+    {
+     "label": "one of two names another: none is written",
+     "tool": "acknowledge_gaps",
+     "args": {
+      "gaps": [
+       {
+        "gap_id": "gap:0000000000000a06",
+        "affected_ids": [
+         "req:a"
+        ],
+        "reason": "Judged fine, case 6.",
+        "approver": "who:ann"
+       },
+       {
+        "gap_id": "gap:0000000000000a07",
+        "affected_ids": [
+         "req:a"
+        ],
+        "reason": "Judged fine, case 7.",
+        "approver": "who:bo"
+       }
+      ]
+     },
+     "meta": {
+      "reflow2/writes_for": "who:ann",
+      "reflow2/seat": "seat-1",
+      "reflow2/design_owners": [
+       "who:ann"
+      ]
+     },
+     "refused": "nothing was written — 1 of the items failed and a bulk write is all or nothing, so the valid items were discarded too: fix the listed items and send the WHOLE batch again (or send it with `check_only: true` first to validate without writing). Every failure is listed so you can fix them together: [1] gap:0000000000000a07: Validation error on AUTHORED_BY.contributor: REFUSED, and nothing was written: this call is who:ann's (the trusted gateway `flo2.io` named them on this call in _meta[\"reflow2/writes_for\"]), and it would record an AUTHORED_BY naming who:bo (approver) — a signature in someone else's name. On a server that establishes who is calling, every AUTHORED_BY a call writes, author or approver, is the caller's own. To sign this yourself, name who:ann. For who:bo's signature, who:bo makes the call through their own sign-in; nobody signs for them here."
+    },
+    {
+     "label": "checked only, one names another",
+     "tool": "acknowledge_gaps",
+     "args": {
+      "gaps": [
+       {
+        "gap_id": "gap:0000000000000a09",
+        "affected_ids": [
+         "req:a"
+        ],
+        "reason": "Judged fine, case 9.",
+        "approver": "who:ann"
+       },
+       {
+        "gap_id": "gap:0000000000000a0a",
+        "affected_ids": [
+         "req:a"
+        ],
+        "reason": "Judged fine, case 10.",
+        "approver": "who:bo"
+       }
+      ],
+      "check_only": true
+     },
+     "meta": {
+      "reflow2/writes_for": "who:ann",
+      "reflow2/seat": "seat-1",
+      "reflow2/design_owners": [
+       "who:ann"
+      ]
+     },
+     "reply": {
+      "applied": false,
+      "check_only": true,
+      "checked": 2,
+      "failures": [
+       {
+        "error": "Validation error on AUTHORED_BY.contributor: REFUSED, and nothing was written: this call is who:ann's (the trusted gateway `flo2.io` named them on this call in _meta[\"reflow2/writes_for\"]), and it would record an AUTHORED_BY naming who:bo (approver) — a signature in someone else's name. On a server that establishes who is calling, every AUTHORED_BY a call writes, author or approver, is the caller's own. To sign this yourself, name who:ann. For who:bo's signature, who:bo makes the call through their own sign-in; nobody signs for them here.",
+        "id": "gap:0000000000000a0a",
+        "index": 1
+       }
+      ],
+      "note": "fix the listed items and send the WHOLE batch again — a bulk write is all or nothing, so the valid items are not written until every item passes",
+      "would_apply": false
+     }
+    },
+    {
+     "label": "checked only, unsigned",
+     "tool": "acknowledge_gaps",
+     "args": {
+      "gaps": [
+       {
+        "gap_id": "gap:0000000000000a0b",
+        "affected_ids": [
+         "req:a"
+        ],
+        "reason": "Judged fine, case 11."
+       }
+      ],
+      "check_only": true
+     },
+     "meta": {
+      "reflow2/writes_for": "who:ann",
+      "reflow2/seat": "seat-1",
+      "reflow2/design_owners": [
+       "who:ann"
+      ]
+     },
+     "reply": {
+      "applied": false,
+      "check_only": true,
+      "checked": 1,
+      "failures": [],
+      "note": "every item validated; send the same batch without check_only to write it",
+      "would_apply": true
+     }
+    },
+    {
+     "label": "an approver the design does not hold",
+     "tool": "acknowledge_gaps",
+     "args": {
+      "gaps": [
+       {
+        "gap_id": "gap:0000000000000a0c",
+        "affected_ids": [
+         "req:a"
+        ],
+        "reason": "Judged fine, case 12.",
+        "approver": "who:nobody"
+       }
+      ]
+     },
+     "meta": {
+      "reflow2/writes_for": "who:ann",
+      "reflow2/seat": "seat-1",
+      "reflow2/design_owners": [
+       "who:ann"
+      ]
+     },
+     "refused": "nothing was written — 1 of the items failed and a bulk write is all or nothing, so the valid items were discarded too: fix the listed items and send the WHOLE batch again (or send it with `check_only: true` first to validate without writing). Every failure is listed so you can fix them together: [0] gap:0000000000000a0c: Validation error on Decision.approver: no Contributor `who:nobody` in this design, so the acknowledgement was NOT recorded. An approver who does not exist attaches the owner's authority to a name nobody can check, which is worse than recording none. Create them with add_contributor, or omit `approver` and the reply will say the judgement carries nobody's name."
+    },
+    {
+     "label": "an approver named by display name",
+     "tool": "acknowledge_gaps",
+     "args": {
+      "gaps": [
+       {
+        "gap_id": "gap:0000000000000a0d",
+        "affected_ids": [
+         "req:a"
+        ],
+        "reason": "Judged fine, case 13.",
+        "approver": "Ann"
+       }
+      ]
+     },
+     "meta": {
+      "reflow2/writes_for": "who:ann",
+      "reflow2/seat": "seat-1",
+      "reflow2/design_owners": [
+       "who:ann"
+      ]
+     },
+     "refused": "nothing was written — 1 of the items failed and a bulk write is all or nothing, so the valid items were discarded too: fix the listed items and send the WHOLE batch again (or send it with `check_only: true` first to validate without writing). Every failure is listed so you can fix them together: [0] gap:0000000000000a0d: Validation error on Decision.approver: no Contributor has the id `Ann` in this design, so the acknowledgement was NOT recorded. `Ann` is the display name of Contributor `who:ann`: pass its id, `who:ann`. A Contributor is named by its id, never by its display name, so that the record names one person for certain."
+    },
+    {
+     "label": "acknowledged again by the caller, a new reason and a time",
+     "tool": "acknowledge_gaps",
+     "args": {
+      "gaps": [
+       {
+        "gap_id": "gap:0000000000000a01",
+        "affected_ids": [
+         "req:a"
+        ],
+        "reason": "Judged fine again.",
+        "approver": "who:ann",
+        "acted_at": "2026-12-20T09:00:00Z"
+       }
+      ]
+     },
+     "meta": {
+      "reflow2/writes_for": "who:ann",
+      "reflow2/seat": "seat-1",
+      "reflow2/design_owners": [
+       "who:ann"
+      ]
+     },
+     "reply": {
+      "applied": true,
+      "items": [
+       {
+        "decision_id": "decision:ack:0000000000000a01"
+       }
+      ],
+      "written": 1
+     }
+    },
+    {
+     "label": "the caller approves, with an acting agent",
+     "tool": "acknowledge_gaps",
+     "args": {
+      "gaps": [
+       {
+        "gap_id": "gap:0000000000000a08",
+        "affected_ids": [
+         "req:c"
+        ],
+        "reason": "Judged fine, case 8.",
+        "approver": "who:ann"
+       }
+      ]
+     },
+     "meta": {
+      "reflow2/writes_for": "who:ann",
+      "reflow2/seat": "seat-1",
+      "reflow2/design_owners": [
+       "who:ann"
+      ],
+      "reflow2/acting_agent": "who:bot"
+     },
+     "reply": {
+      "applied": true,
+      "items": [
+       {
+        "decision_id": "decision:ack:0000000000000a08"
+       }
+      ],
+      "written": 1
+     }
+    },
+    {
+     "label": "the gateway names nobody on this call, no approver",
+     "tool": "acknowledge_gaps",
+     "args": {
+      "gaps": [
+       {
+        "gap_id": "gap:0000000000000a0e",
+        "affected_ids": [
+         "req:a"
+        ],
+        "reason": "Judged fine, case 14."
+       }
+      ]
+     },
+     "meta": null,
+     "refused": "nothing was written — 1 of the items failed and a bulk write is all or nothing, so the valid items were discarded too: fix the listed items and send the WHOLE batch again (or send it with `check_only: true` first to validate without writing). Every failure is listed so you can fix them together: [0] gap:0000000000000a0e: Validation error on AUTHORED_BY.approver: REFUSED, and nothing was written: this call would settle intent (Decision decision:ack:0000000000000a0e status=accepted), and this server takes the caller from its trusted gateway `flo2.io`, which named nobody on this call (no _meta[\"reflow2/writes_for\"]). The gateway must name the signed-in person on every call; a call it names nobody on can read and propose, and cannot sign or settle."
+    },
+    {
+     "label": "the gateway names nobody on this call, an approver",
+     "tool": "acknowledge_gaps",
+     "args": {
+      "gaps": [
+       {
+        "gap_id": "gap:0000000000000a0f",
+        "affected_ids": [
+         "req:a"
+        ],
+        "reason": "Judged fine, case 15.",
+        "approver": "who:ann"
+       }
+      ]
+     },
+     "meta": null,
+     "refused": "nothing was written — 1 of the items failed and a bulk write is all or nothing, so the valid items were discarded too: fix the listed items and send the WHOLE batch again (or send it with `check_only: true` first to validate without writing). Every failure is listed so you can fix them together: [0] gap:0000000000000a0f: Validation error on AUTHORED_BY.approver: REFUSED, and nothing was written: this call would record who:ann as the approver, and this server takes the caller from its trusted gateway `flo2.io`, which named nobody on this call (no _meta[\"reflow2/writes_for\"]). The gateway must name the signed-in person on every call; a call it names nobody on can read and propose, and cannot sign or settle."
+    },
+    {
+     "label": "the gateway names nobody on this call, checked only",
+     "tool": "acknowledge_gaps",
+     "args": {
+      "gaps": [
+       {
+        "gap_id": "gap:0000000000000a10",
+        "affected_ids": [
+         "req:a"
+        ],
+        "reason": "Judged fine, case 16."
+       }
+      ],
+      "check_only": true
+     },
+     "meta": null,
+     "reply": {
+      "applied": false,
+      "check_only": true,
+      "checked": 1,
+      "failures": [
+       {
+        "error": "Validation error on AUTHORED_BY.approver: REFUSED, and nothing was written: this call would settle intent (Decision decision:ack:0000000000000a10 status=accepted), and this server takes the caller from its trusted gateway `flo2.io`, which named nobody on this call (no _meta[\"reflow2/writes_for\"]). The gateway must name the signed-in person on every call; a call it names nobody on can read and propose, and cannot sign or settle.",
+        "id": "gap:0000000000000a10",
+        "index": 0
+       }
+      ],
+      "note": "fix the listed items and send the WHOLE batch again — a bulk write is all or nothing, so the valid items are not written until every item passes",
+      "would_apply": false
+     }
+    },
+    {
+     "label": "a caller the design does not hold",
+     "tool": "acknowledge_gaps",
+     "args": {
+      "gaps": [
+       {
+        "gap_id": "gap:0000000000000a11",
+        "affected_ids": [
+         "req:a"
+        ],
+        "reason": "Judged fine, case 17."
+       }
+      ]
+     },
+     "meta": {
+      "reflow2/writes_for": "who:zed"
+     },
+     "refused": "This call writes for 'who:zed', and nothing was written: Validation error on Contributor.contributor_id: no Contributor 'who:zed' exists yet, so there is nobody to write for. CALL `add_contributor` FIRST with id 'who:zed', then call `writes_for` again. (reflow2 will not invent the person: authorship nobody declared is a name no colleague can ask about.) (Named by this session's `writes_for`, or by the request's `_meta` key `reflow2/writes_for`. The name is only ever used to credit writes — it never signs an approval.)"
+    },
+    {
+     "label": "an unsigned one for another caller who is not an owner",
+     "tool": "acknowledge_gaps",
+     "args": {
+      "gaps": [
+       {
+        "gap_id": "gap:0000000000000a12",
+        "affected_ids": [
+         "req:a"
+        ],
+        "reason": "Judged fine, case 18."
+       }
+      ]
+     },
+     "meta": {
+      "reflow2/writes_for": "who:bo",
+      "reflow2/design_owners": [
+       "who:ann"
+      ]
+     },
+     "reply": {
+      "applied": true,
+      "items": [
+       {
+        "decision_id": "decision:ack:0000000000000a12"
+       }
+      ],
+      "unattributed": {
+       "gap_ids": [
+        "gap:0000000000000a12"
+       ],
+       "note": "These acknowledgements carry NOBODY'S NAME. Each mints an accepted Decision — settled intent — and `rule:design-intent-moves-only-on-the-owners-word` says that needs a name, so check_intent_authority will report them. Pass `approver` on each item (the Contributor whose judgement it is) to record it. Recorded anyway rather than refused, as the single-gap form does."
+      },
+      "written": 1
+     }
+    },
+    {
+     "label": "the decision for case 1, as stored",
+     "tool": "get_node",
+     "args": {
+      "id": "decision:ack:0000000000000a01",
+      "include_edges": true
+     },
+     "meta": {
+      "reflow2/writes_for": "who:ann",
+      "reflow2/seat": "seat-1",
+      "reflow2/design_owners": [
+       "who:ann"
+      ]
+     },
+     "reply": {
+      "edges": {
+       "budget_chars": 30000,
+       "by_type": {
+        "AUTHORED_BY": {
+         "in": 0,
+         "out": 1
+        },
+        "GOVERNED_BY": {
+         "in": 1,
+         "out": 0
+        }
+       },
+       "capped_by": null,
+       "filter": {
+        "direction": "both",
+        "edge_types": null,
+        "limit": 50,
+        "offset": 0
+       },
+       "filtered_out": 0,
+       "items": [
+        {
+         "direction": "out",
+         "edge_type": "AUTHORED_BY",
+         "from_id": "decision:ack:0000000000000a01",
+         "other": {
+          "name": "Ann",
+          "node_id": "who:ann",
+          "node_type": "Contributor"
+         },
+         "properties": {
+          "approved_at": "2026-12-20T09:00:00Z",
+          "roles": [
+           "author",
+           "approver"
+          ]
+         },
+         "to_id": "who:ann"
+        },
+        {
+         "direction": "in",
+         "edge_type": "GOVERNED_BY",
+         "from_id": "req:a",
+         "other": {
+          "name": "Pumps start",
+          "node_id": "req:a",
+          "node_type": "Requirement"
+         },
+         "properties": {},
+         "to_id": "decision:ack:0000000000000a01"
+        }
+       ],
+       "matched": 2,
+       "next_offset": null,
+       "omitted": 0,
+       "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+       "returned": 2,
+       "total": 2,
+       "twins": 0
+      },
+      "node": {
+       "discontinued": false,
+       "graph_id": "<design>",
+       "node_id": "decision:ack:0000000000000a01",
+       "node_type": "Decision",
+       "properties": {
+        "decision": "Accepted the gap gap:0000000000000a01.",
+        "name": "Reviewed: gap:0000000000000a01",
+        "rationale": "Judged fine again.",
+        "status": "accepted"
+       }
+      }
+     }
+    },
+    {
+     "label": "the decision for case 3, as stored",
+     "tool": "get_node",
+     "args": {
+      "id": "decision:ack:0000000000000a03",
+      "include_edges": true
+     },
+     "meta": {
+      "reflow2/writes_for": "who:ann",
+      "reflow2/seat": "seat-1",
+      "reflow2/design_owners": [
+       "who:ann"
+      ]
+     },
+     "reply": {
+      "edges": {
+       "budget_chars": 30000,
+       "by_type": {
+        "AUTHORED_BY": {
+         "in": 0,
+         "out": 1
+        },
+        "GOVERNED_BY": {
+         "in": 1,
+         "out": 0
+        }
+       },
+       "capped_by": null,
+       "filter": {
+        "direction": "both",
+        "edge_types": null,
+        "limit": 50,
+        "offset": 0
+       },
+       "filtered_out": 0,
+       "items": [
+        {
+         "direction": "out",
+         "edge_type": "AUTHORED_BY",
+         "from_id": "decision:ack:0000000000000a03",
+         "other": {
+          "name": "Ann",
+          "node_id": "who:ann",
+          "node_type": "Contributor"
+         },
+         "properties": {
+          "roles": [
+           "author"
+          ]
+         },
+         "to_id": "who:ann"
+        },
+        {
+         "direction": "in",
+         "edge_type": "GOVERNED_BY",
+         "from_id": "cap:b",
+         "other": {
+          "name": "Starts pumps",
+          "node_id": "cap:b",
+          "node_type": "Capability"
+         },
+         "properties": {},
+         "to_id": "decision:ack:0000000000000a03"
+        }
+       ],
+       "matched": 2,
+       "next_offset": null,
+       "omitted": 0,
+       "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+       "returned": 2,
+       "total": 2,
+       "twins": 0
+      },
+      "node": {
+       "discontinued": false,
+       "graph_id": "<design>",
+       "node_id": "decision:ack:0000000000000a03",
+       "node_type": "Decision",
+       "properties": {
+        "decision": "Accepted the gap gap:0000000000000a03.",
+        "name": "Reviewed: gap:0000000000000a03",
+        "rationale": "Judged fine, case 3.",
+        "status": "accepted"
+       }
+      }
+     }
+    },
+    {
+     "label": "the decision for case 4, as stored",
+     "tool": "get_node",
+     "args": {
+      "id": "decision:ack:0000000000000a04",
+      "include_edges": true
+     },
+     "meta": {
+      "reflow2/writes_for": "who:ann",
+      "reflow2/seat": "seat-1",
+      "reflow2/design_owners": [
+       "who:ann"
+      ]
+     },
+     "reply": {
+      "edges": {
+       "budget_chars": 30000,
+       "by_type": {
+        "AUTHORED_BY": {
+         "in": 0,
+         "out": 1
+        },
+        "GOVERNED_BY": {
+         "in": 1,
+         "out": 0
+        }
+       },
+       "capped_by": null,
+       "filter": {
+        "direction": "both",
+        "edge_types": null,
+        "limit": 50,
+        "offset": 0
+       },
+       "filtered_out": 0,
+       "items": [
+        {
+         "direction": "out",
+         "edge_type": "AUTHORED_BY",
+         "from_id": "decision:ack:0000000000000a04",
+         "other": {
+          "name": "Ann",
+          "node_id": "who:ann",
+          "node_type": "Contributor"
+         },
+         "properties": {
+          "roles": [
+           "author",
+           "approver"
+          ]
+         },
+         "to_id": "who:ann"
+        },
+        {
+         "direction": "in",
+         "edge_type": "GOVERNED_BY",
+         "from_id": "req:a",
+         "other": {
+          "name": "Pumps start",
+          "node_id": "req:a",
+          "node_type": "Requirement"
+         },
+         "properties": {},
+         "to_id": "decision:ack:0000000000000a04"
+        }
+       ],
+       "matched": 2,
+       "next_offset": null,
+       "omitted": 0,
+       "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+       "returned": 2,
+       "total": 2,
+       "twins": 0
+      },
+      "node": {
+       "discontinued": false,
+       "graph_id": "<design>",
+       "node_id": "decision:ack:0000000000000a04",
+       "node_type": "Decision",
+       "properties": {
+        "decision": "Accepted the gap gap:0000000000000a04.",
+        "name": "Reviewed: gap:0000000000000a04",
+        "rationale": "Judged fine, case 4.",
+        "status": "accepted"
+       }
+      }
+     }
+    },
+    {
+     "label": "the decision for case 5, as stored",
+     "tool": "get_node",
+     "args": {
+      "id": "decision:ack:0000000000000a05",
+      "include_edges": true
+     },
+     "meta": {
+      "reflow2/writes_for": "who:ann",
+      "reflow2/seat": "seat-1",
+      "reflow2/design_owners": [
+       "who:ann"
+      ]
+     },
+     "reply": {
+      "edges": {
+       "budget_chars": 30000,
+       "by_type": {
+        "AUTHORED_BY": {
+         "in": 0,
+         "out": 1
+        },
+        "GOVERNED_BY": {
+         "in": 2,
+         "out": 0
+        }
+       },
+       "capped_by": null,
+       "filter": {
+        "direction": "both",
+        "edge_types": null,
+        "limit": 50,
+        "offset": 0
+       },
+       "filtered_out": 0,
+       "items": [
+        {
+         "direction": "out",
+         "edge_type": "AUTHORED_BY",
+         "from_id": "decision:ack:0000000000000a05",
+         "other": {
+          "name": "Ann",
+          "node_id": "who:ann",
+          "node_type": "Contributor"
+         },
+         "properties": {
+          "roles": [
+           "author"
+          ]
+         },
+         "to_id": "who:ann"
+        },
+        {
+         "direction": "in",
+         "edge_type": "GOVERNED_BY",
+         "from_id": "cap:b",
+         "other": {
+          "name": "Starts pumps",
+          "node_id": "cap:b",
+          "node_type": "Capability"
+         },
+         "properties": {},
+         "to_id": "decision:ack:0000000000000a05"
+        },
+        {
+         "direction": "in",
+         "edge_type": "GOVERNED_BY",
+         "from_id": "req:a",
+         "other": {
+          "name": "Pumps start",
+          "node_id": "req:a",
+          "node_type": "Requirement"
+         },
+         "properties": {},
+         "to_id": "decision:ack:0000000000000a05"
+        }
+       ],
+       "matched": 3,
+       "next_offset": null,
+       "omitted": 0,
+       "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+       "returned": 3,
+       "total": 3,
+       "twins": 0
+      },
+      "node": {
+       "discontinued": false,
+       "graph_id": "<design>",
+       "node_id": "decision:ack:0000000000000a05",
+       "node_type": "Decision",
+       "properties": {
+        "decision": "Accepted the gap gap:0000000000000a05.",
+        "name": "Reviewed: gap:0000000000000a05",
+        "rationale": "Judged fine, case 5.",
+        "status": "accepted"
+       }
+      }
+     }
+    },
+    {
+     "label": "the decision for case 6, as stored",
+     "tool": "get_node",
+     "args": {
+      "id": "decision:ack:0000000000000a06",
+      "include_edges": true
+     },
+     "meta": {
+      "reflow2/writes_for": "who:ann",
+      "reflow2/seat": "seat-1",
+      "reflow2/design_owners": [
+       "who:ann"
+      ]
+     },
+     "reply": {
+      "edges": null,
+      "empty_because": "no node with id \"decision:ack:0000000000000a06\" exists under ANY declared type, so this is \"not in this design\" rather than \"present and blank\". Check the id, or find it by its words with search_design.",
+      "node": null
+     }
+    },
+    {
+     "label": "the decision for case 8, as stored",
+     "tool": "get_node",
+     "args": {
+      "id": "decision:ack:0000000000000a08",
+      "include_edges": true
+     },
+     "meta": {
+      "reflow2/writes_for": "who:ann",
+      "reflow2/seat": "seat-1",
+      "reflow2/design_owners": [
+       "who:ann"
+      ]
+     },
+     "reply": {
+      "edges": {
+       "budget_chars": 30000,
+       "by_type": {
+        "AUTHORED_BY": {
+         "in": 0,
+         "out": 1
+        },
+        "GOVERNED_BY": {
+         "in": 1,
+         "out": 0
+        }
+       },
+       "capped_by": null,
+       "filter": {
+        "direction": "both",
+        "edge_types": null,
+        "limit": 50,
+        "offset": 0
+       },
+       "filtered_out": 0,
+       "items": [
+        {
+         "direction": "out",
+         "edge_type": "AUTHORED_BY",
+         "from_id": "decision:ack:0000000000000a08",
+         "other": {
+          "name": "Ann",
+          "node_id": "who:ann",
+          "node_type": "Contributor"
+         },
+         "properties": {
+          "approved_via": [
+           "who:bot"
+          ],
+          "authored_via": [
+           "who:bot"
+          ],
+          "roles": [
+           "author",
+           "approver"
+          ]
+         },
+         "to_id": "who:ann"
+        },
+        {
+         "direction": "in",
+         "edge_type": "GOVERNED_BY",
+         "from_id": "req:c",
+         "other": {
+          "name": "Pumps stop",
+          "node_id": "req:c",
+          "node_type": "Requirement"
+         },
+         "properties": {},
+         "to_id": "decision:ack:0000000000000a08"
+        }
+       ],
+       "matched": 2,
+       "next_offset": null,
+       "omitted": 0,
+       "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+       "returned": 2,
+       "total": 2,
+       "twins": 0
+      },
+      "node": {
+       "discontinued": false,
+       "graph_id": "<design>",
+       "node_id": "decision:ack:0000000000000a08",
+       "node_type": "Decision",
+       "properties": {
+        "decision": "Accepted the gap gap:0000000000000a08.",
+        "name": "Reviewed: gap:0000000000000a08",
+        "rationale": "Judged fine, case 8.",
+        "status": "accepted"
+       }
+      }
+     }
+    },
+    {
+     "label": "the decision for case 14, as stored",
+     "tool": "get_node",
+     "args": {
+      "id": "decision:ack:0000000000000a0e",
+      "include_edges": true
+     },
+     "meta": {
+      "reflow2/writes_for": "who:ann",
+      "reflow2/seat": "seat-1",
+      "reflow2/design_owners": [
+       "who:ann"
+      ]
+     },
+     "reply": {
+      "edges": null,
+      "empty_because": "no node with id \"decision:ack:0000000000000a0e\" exists under ANY declared type, so this is \"not in this design\" rather than \"present and blank\". Check the id, or find it by its words with search_design.",
+      "node": null
+     }
+    },
+    {
+     "label": "the decision for case 18, as stored",
+     "tool": "get_node",
+     "args": {
+      "id": "decision:ack:0000000000000a12",
+      "include_edges": true
+     },
+     "meta": {
+      "reflow2/writes_for": "who:ann",
+      "reflow2/seat": "seat-1",
+      "reflow2/design_owners": [
+       "who:ann"
+      ]
+     },
+     "reply": {
+      "edges": {
+       "budget_chars": 30000,
+       "by_type": {
+        "AUTHORED_BY": {
+         "in": 0,
+         "out": 1
+        },
+        "GOVERNED_BY": {
+         "in": 1,
+         "out": 0
+        }
+       },
+       "capped_by": null,
+       "filter": {
+        "direction": "both",
+        "edge_types": null,
+        "limit": 50,
+        "offset": 0
+       },
+       "filtered_out": 0,
+       "items": [
+        {
+         "direction": "out",
+         "edge_type": "AUTHORED_BY",
+         "from_id": "decision:ack:0000000000000a12",
+         "other": {
+          "name": "Bo",
+          "node_id": "who:bo",
+          "node_type": "Contributor"
+         },
+         "properties": {
+          "roles": [
+           "author"
+          ]
+         },
+         "to_id": "who:bo"
+        },
+        {
+         "direction": "in",
+         "edge_type": "GOVERNED_BY",
+         "from_id": "req:a",
+         "other": {
+          "name": "Pumps start",
+          "node_id": "req:a",
+          "node_type": "Requirement"
+         },
+         "properties": {},
+         "to_id": "decision:ack:0000000000000a12"
+        }
+       ],
+       "matched": 2,
+       "next_offset": null,
+       "omitted": 0,
+       "order": "rarest edge type first, then by edge type, direction (out before in) and the other end's id; stable, so `offset` pages it",
+       "returned": 2,
+       "total": 2,
+       "twins": 0
+      },
+      "node": {
+       "discontinued": false,
+       "graph_id": "<design>",
+       "node_id": "decision:ack:0000000000000a12",
+       "node_type": "Decision",
+       "properties": {
+        "decision": "Accepted the gap gap:0000000000000a12.",
+        "name": "Reviewed: gap:0000000000000a12",
+        "rationale": "Judged fine, case 18.",
+        "status": "accepted"
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "design": "nogateway",
+   "gateway": null,
+   "seed": [
+    {
+     "node_type": "Contributor",
+     "id": "who:ann",
+     "props": {
+      "name": "Ann"
+     }
+    },
+    {
+     "node_type": "Contributor",
+     "id": "who:bo",
+     "props": {
+      "name": "Bo"
+     }
+    },
+    {
+     "node_type": "Contributor",
+     "id": "who:bot",
+     "props": {
+      "name": "Helper",
+      "kind": "automated_agent"
+     }
+    },
+    {
+     "node_type": "Requirement",
+     "id": "req:a",
+     "props": {
+      "name": "Pumps start",
+      "statement": "The pump starts on demand."
+     }
+    },
+    {
+     "node_type": "Capability",
+     "id": "cap:b",
+     "props": {
+      "name": "Starts pumps",
+      "description": "It starts the pump."
+     }
+    },
+    {
+     "node_type": "Requirement",
+     "id": "req:c",
+     "props": {
+      "name": "Pumps stop",
+      "statement": "The pump stops on demand."
+     }
+    }
+   ],
+   "calls": [
+    {
+     "label": "no approver, a writer named",
+     "tool": "acknowledge_gaps",
+     "args": {
+      "gaps": [
+       {
+        "gap_id": "gap:0000000000000a01",
+        "affected_ids": [
+         "req:a"
+        ],
+        "reason": "Judged fine, case 1."
+       }
+      ]
+     },
+     "meta": {
+      "reflow2/writes_for": "who:ann"
+     },
+     "refused": "nothing was written — 1 of the items failed and a bulk write is all or nothing, so the valid items were discarded too: fix the listed items and send the WHOLE batch again (or send it with `check_only: true` first to validate without writing). Every failure is listed so you can fix them together: [0] gap:0000000000000a01: Validation error on AUTHORED_BY.approver: REFUSED, and nothing was written: this call would settle intent (Decision decision:ack:0000000000000a01 status=accepted), and this server is served for others (`--registry-root` serves designs for other people) and declares no way of establishing who is calling, so nobody can sign or settle intent through it. An owner signs through a server that knows who they are: start this one with `--http-oidc-issuer <URL>` (with --http-public-url and --http-contributor-id) to verify each caller's OAuth bearer token, or with `--http-trusted-gateway <NAME>` (or REFLOW2_TRUSTED_GATEWAY) when a gateway in front authenticates every caller and names them on each call in _meta[\"reflow2/writes_for\"], or sign on a local session (stdio, --shared, or --http answering loopback only)."
+    },
+    {
+     "label": "the approver is the writer named",
+     "tool": "acknowledge_gaps",
+     "args": {
+      "gaps": [
+       {
+        "gap_id": "gap:0000000000000a02",
+        "affected_ids": [
+         "req:a"
+        ],
+        "reason": "Judged fine, case 2.",
+        "approver": "who:ann"
+       }
+      ]
+     },
+     "meta": {
+      "reflow2/writes_for": "who:ann"
+     },
+     "refused": "nothing was written — 1 of the items failed and a bulk write is all or nothing, so the valid items were discarded too: fix the listed items and send the WHOLE batch again (or send it with `check_only: true` first to validate without writing). Every failure is listed so you can fix them together: [0] gap:0000000000000a02: Validation error on AUTHORED_BY.approver: REFUSED, and nothing was written: this call would record who:ann as the approver, and this server is served for others (`--registry-root` serves designs for other people) and declares no way of establishing who is calling, so nobody can sign or settle intent through it. An owner signs through a server that knows who they are: start this one with `--http-oidc-issuer <URL>` (with --http-public-url and --http-contributor-id) to verify each caller's OAuth bearer token, or with `--http-trusted-gateway <NAME>` (or REFLOW2_TRUSTED_GATEWAY) when a gateway in front authenticates every caller and names them on each call in _meta[\"reflow2/writes_for\"], or sign on a local session (stdio, --shared, or --http answering loopback only)."
+    },
+    {
+     "label": "no approver, no writer named",
+     "tool": "acknowledge_gaps",
+     "args": {
+      "gaps": [
+       {
+        "gap_id": "gap:0000000000000a03",
+        "affected_ids": [
+         "req:a"
+        ],
+        "reason": "Judged fine, case 3."
+       }
+      ]
+     },
+     "meta": null,
+     "refused": "nothing was written — 1 of the items failed and a bulk write is all or nothing, so the valid items were discarded too: fix the listed items and send the WHOLE batch again (or send it with `check_only: true` first to validate without writing). Every failure is listed so you can fix them together: [0] gap:0000000000000a03: Validation error on AUTHORED_BY.approver: REFUSED, and nothing was written: this call would settle intent (Decision decision:ack:0000000000000a03 status=accepted), and this server is served for others (`--registry-root` serves designs for other people) and declares no way of establishing who is calling, so nobody can sign or settle intent through it. An owner signs through a server that knows who they are: start this one with `--http-oidc-issuer <URL>` (with --http-public-url and --http-contributor-id) to verify each caller's OAuth bearer token, or with `--http-trusted-gateway <NAME>` (or REFLOW2_TRUSTED_GATEWAY) when a gateway in front authenticates every caller and names them on each call in _meta[\"reflow2/writes_for\"], or sign on a local session (stdio, --shared, or --http answering loopback only)."
+    },
+    {
+     "label": "checked only, no approver",
+     "tool": "acknowledge_gaps",
+     "args": {
+      "gaps": [
+       {
+        "gap_id": "gap:0000000000000a04",
+        "affected_ids": [
+         "req:a"
+        ],
+        "reason": "Judged fine, case 4."
+       }
+      ],
+      "check_only": true
+     },
+     "meta": {
+      "reflow2/writes_for": "who:ann"
+     },
+     "reply": {
+      "applied": false,
+      "check_only": true,
+      "checked": 1,
+      "failures": [
+       {
+        "error": "Validation error on AUTHORED_BY.approver: REFUSED, and nothing was written: this call would settle intent (Decision decision:ack:0000000000000a04 status=accepted), and this server is served for others (`--registry-root` serves designs for other people) and declares no way of establishing who is calling, so nobody can sign or settle intent through it. An owner signs through a server that knows who they are: start this one with `--http-oidc-issuer <URL>` (with --http-public-url and --http-contributor-id) to verify each caller's OAuth bearer token, or with `--http-trusted-gateway <NAME>` (or REFLOW2_TRUSTED_GATEWAY) when a gateway in front authenticates every caller and names them on each call in _meta[\"reflow2/writes_for\"], or sign on a local session (stdio, --shared, or --http answering loopback only).",
+        "id": "gap:0000000000000a04",
+        "index": 0
+       }
+      ],
+      "note": "fix the listed items and send the WHOLE batch again — a bulk write is all or nothing, so the valid items are not written until every item passes",
+      "would_apply": false
+     }
+    },
+    {
+     "label": "checked only, an approver",
+     "tool": "acknowledge_gaps",
+     "args": {
+      "gaps": [
+       {
+        "gap_id": "gap:0000000000000a05",
+        "affected_ids": [
+         "req:a"
+        ],
+        "reason": "Judged fine, case 5.",
+        "approver": "who:ann"
+       }
+      ],
+      "check_only": true
+     },
+     "meta": {
+      "reflow2/writes_for": "who:ann"
+     },
+     "reply": {
+      "applied": false,
+      "check_only": true,
+      "checked": 1,
+      "failures": [
+       {
+        "error": "Validation error on AUTHORED_BY.approver: REFUSED, and nothing was written: this call would record who:ann as the approver, and this server is served for others (`--registry-root` serves designs for other people) and declares no way of establishing who is calling, so nobody can sign or settle intent through it. An owner signs through a server that knows who they are: start this one with `--http-oidc-issuer <URL>` (with --http-public-url and --http-contributor-id) to verify each caller's OAuth bearer token, or with `--http-trusted-gateway <NAME>` (or REFLOW2_TRUSTED_GATEWAY) when a gateway in front authenticates every caller and names them on each call in _meta[\"reflow2/writes_for\"], or sign on a local session (stdio, --shared, or --http answering loopback only).",
+        "id": "gap:0000000000000a05",
+        "index": 0
+       }
+      ],
+      "note": "fix the listed items and send the WHOLE batch again — a bulk write is all or nothing, so the valid items are not written until every item passes",
+      "would_apply": false
+     }
+    },
+    {
+     "label": "the decision for case 1, as stored",
+     "tool": "get_node",
+     "args": {
+      "id": "decision:ack:0000000000000a01",
+      "include_edges": true
+     },
+     "meta": null,
+     "reply": {
+      "edges": null,
+      "empty_because": "no node with id \"decision:ack:0000000000000a01\" exists under ANY declared type, so this is \"not in this design\" rather than \"present and blank\". Check the id, or find it by its words with search_design.",
+      "node": null
+     }
+    },
+    {
+     "label": "the decision for case 2, as stored",
+     "tool": "get_node",
+     "args": {
+      "id": "decision:ack:0000000000000a02",
+      "include_edges": true
+     },
+     "meta": null,
+     "reply": {
+      "edges": null,
+      "empty_because": "no node with id \"decision:ack:0000000000000a02\" exists under ANY declared type, so this is \"not in this design\" rather than \"present and blank\". Check the id, or find it by its words with search_design.",
+      "node": null
+     }
+    }
+   ]
+  }
+ ]
+}
