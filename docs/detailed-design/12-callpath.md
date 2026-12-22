@@ -7,8 +7,8 @@ its side of [interface 7 (a tool)](../interfaces/07-a-tool.md), and its part of
 [interface 10 (the tools as a client sees them)](../interfaces/10-the-tools-as-a-client-sees-them.md), on top of
 the eleven modules whose detailed designs were agreed ([1](01-store.md) to [11](11-tools.md)).
 
-**Built:** `callpath` holds code, since build 1 of 8. More of this document comes in builds 7 and 8 of 8: the caller
-the gateway names (build 7); where a call on a hub is aimed (build 8).
+**Built:** `callpath` holds code, since build 1 of 8. More of this document comes in build 8 of 8: where a
+call on a hub is aimed. The caller the gateway names came with build 7.
 
 **Added on 2026-12-16.** A stage that is not reflow2's, stage 12: every write's reply says which open increment
 is current and whether the write touched it (the increment "increments have teeth", step 3). It is designed here

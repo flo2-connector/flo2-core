@@ -6,8 +6,10 @@ detailed designs ([the order](README.md)). It says how `kinds` keeps [interface 
 and its half of [interface 4 (a kind's rules)](../interfaces/04-a-kinds-rules.md), on top of `graph`, `views` and
 `search` as their detailed designs ([3](03-graph.md), [4](04-views.md), [5](05-search.md)) were agreed.
 
-**Built:** `kinds` holds code, since build 1 of 8. More of this document comes in build 7 of 8: the checks that need a
-caller the gateway names: that an approver is the caller, and a settle with nobody established.
+**Built:** `kinds` holds code, since build 1 of 8.
+
+The checks that need a caller the gateway names, that an approver is the caller and that nothing is settled with
+nobody established, came with build 7.
 
 It is built on those documents; on the `kinds` entry of the [module list](../modules.md); on
 [where reflow2's code goes](../where-reflow2s-code-goes.md) (the `kinds` rows) and

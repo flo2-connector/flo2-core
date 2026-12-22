@@ -1150,7 +1150,7 @@ Interface 7, section 6, as written, with reflow2's words, and these of `tools`' 
 | `registry_http.rs` `open_design`: waiting for an earlier copy, finding the design | `host`'s |
 | reflow2-core `graph.rs` `open_rocksdb_stamping` | `graph`'s open, and `assemble.rs` (section 3) |
 | The person's own description of themselves that flo2.io adds to replies | not reflow2's: read from the source, reflow2 only ever takes it out. Nothing here |
-| `tools/query.rs` `TRACKED_ON_A_REGISTRY`: the note when `tracked_designs` is not served | reworded (decided 2026-12-07): it said "this server holds many designs", false on a person's own machine, and "`not_searched` names its pinned designs", which no reply holds until `hub` reads the pins in build 7 of 8. The note now says the server does not read the export file a pin names, that the search covered this design only, and to search the pinned designs through a hub's address. The `not_searched` sentence comes back with build 7 |
+| `tools/query.rs` `TRACKED_ON_A_REGISTRY`: the note when `tracked_designs` is not served | reworded (decided 2026-12-07): it said "this server holds many designs", false on a person's own machine, and "`not_searched` names its pinned designs", which no reply holds until `hub` reads the pins in build 8 of 8 (build 7 until 2026-12-20). The note now says the server does not read the export file a pin names, that the search covered this design only, and to search the pinned designs through a hub's address. The `not_searched` sentence comes back with build 8 |
 
 ## 8. Tests
 
@@ -1251,8 +1251,8 @@ Nothing. The owner ruled on 2026-12-05 and took each recommendation:
 8. **Section 9:** the six changes, to interfaces 10, 7, 9 and 3 and the module list, made.
 
 On 2026-12-07 the owner took one more recommendation: `search_design`'s note for `tracked_designs` is reworded from
-reflow2's to be true in both ways of running, and names `not_searched` again only once build 7 of 8 serves it
-(section 7).
+reflow2's to be true in both ways of running, and names `not_searched` again only once build 8 of 8 serves it
+(section 7; moved from build 7 to build 8 on 2026-12-20).
 
 On 2026-12-07 the owner also took the recommendation that `scan_nodes` refuse a `node_type` the schema does not
 declare, as reflow2 0.105.0's description of it says, in `get_node`'s words for an unknown type. reflow2's code
