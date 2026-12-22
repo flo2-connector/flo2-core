@@ -79,8 +79,20 @@ pub(crate) const NEVER_TRIM_BELOW: usize = 80;
 /// Serialized size of a value, in characters — the same measure every budget
 /// in this codebase is stated in.
 #[must_use]
-pub(crate) fn chars_of(v: &Value) -> usize {
+pub fn chars_of(v: &Value) -> usize {
     v.to_string().len()
+}
+
+/// A search of every design of a hub held to `budget` characters, as reflow2 0.105.0 holds it: whole hits and designs
+/// given up from the end of their lists, every count kept. `callpath` asks it, as the reply is put together there.
+pub fn hold_a_merged_search(reply: Value, budget: usize) -> Value {
+    bound_reply_rows_first(
+        reply,
+        budget,
+        "raise `budget_chars`, lower `limit`, or search one member with `member`",
+        &["designs_searched", "hits"],
+        &[],
+    )
 }
 
 /// Truncate every string longer than `limit`, recursively, leaving numbers,

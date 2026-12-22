@@ -285,18 +285,25 @@ pub fn call(
         facts,
         counts,
     } = *asking;
-    let ready = match program.prepare(name, args, connection, counts) {
+    // The empty finder: one design is served here, and no other is reached (interface 8, section 2). It knows the
+    // design when there is one, so a call may name it.
+    let alone = |id: &str| {
+        let finder = Arc::new(hub::finder::Alone::on(id));
+        facts.clone().with_finder(finder)
+    };
+    let known = match own.for_call(false) {
+        Ok(Some(design)) => alone(&design.id()),
+        Ok(None) => facts.clone(),
+        Err(why) => return Err(ErrorData::internal_error(why, None)),
+    };
+    let ready = match program.prepare(name, args, connection, &known, counts) {
         Stage::Ready(ready) => ready,
         Stage::Answered(answer) => return answer,
     };
     match own.for_call(ready.writes()) {
         Ok(Some(design)) => {
             let id_before = design.id();
-            // The empty finder: one design is served here, and no other is reached (interface 8, section 2).
-            let facts = facts
-                .clone()
-                .with_finder(Arc::new(hub::finder::Alone::on(&id_before)));
-            let answer = program.run(&design, ready, &facts);
+            let answer = program.run(&design, ready, &alone(&id_before));
             // An import into an empty design gives it the file's id (detailed design 8): the identity file
             // follows the design's own record, as reflow2's does.
             let id_after = design.id();
@@ -596,6 +603,46 @@ mod tests {
 
     fn args(v: Value) -> Option<Map<String, Value>> {
         v.as_object().cloned()
+    }
+
+    /// A person's own machine serves no hub (interface 8, section 8): a call sent with a hub's members runs on the one
+    /// design and says so, `member` may name that design, once there is one, and names no other.
+    #[test]
+    fn a_call_sent_with_a_hubs_members_runs_on_the_one_design_which_member_may_name() {
+        let place = scratch("no-hub").join("graph");
+        let program = Program::new(callpath::VERSION).unwrap();
+        let connection = crate::session::own_machine(false, false);
+        let sent = json!({"reflow2/view_graph_ids": ["aaaaaaaaaaaaaaaa"]});
+        let facts = crate::session::facts_on_own_machine(sent.as_object());
+        let own = OwnDesign::at_start(place.clone(), Making::AtStart, false).unwrap();
+        let here = own.for_call(false).unwrap().unwrap().id();
+        let asking = Asking {
+            place: &place,
+            connection: &connection,
+            facts: &facts,
+            counts: &Counts::default(),
+        };
+        let ask = |a: Value| call(&program, &own, "get_node", args(a), &asking);
+        for a in [
+            json!({"id": "req:a"}),
+            json!({"id": "req:a", "member": here}),
+        ] {
+            let answer = ask(a).unwrap().structured_content.unwrap();
+            let note = answer["view_note"].as_str().unwrap();
+            assert!(
+                note.contains("it holds one design") && note.contains(&here),
+                "{answer}"
+            );
+        }
+        let refused = ask(json!({"id": "req:a", "member": "aaaaaaaaaaaaaaaa"})).unwrap_err();
+        assert!(
+            refused
+                .message
+                .contains("names design aaaaaaaaaaaaaaaa, and this server serves no hub's view"),
+            "{refused:?}"
+        );
+        own.close().unwrap();
+        std::fs::remove_dir_all(place.parent().unwrap()).unwrap();
     }
 
     #[test]

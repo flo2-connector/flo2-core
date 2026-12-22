@@ -113,8 +113,13 @@ pub struct CallFacts {
     pub stop: Stop,
     /// How another design of the same hub is reached on this call (interface 8, section 2): made by `host` for this
     /// call, already narrowed to the designs the caller may read; the empty one on a person's own machine.
-    /// `callpath` hands it to the tools of `hub`, and to no other (`CallFacts::others`).
+    /// `callpath` hands it to the tools of `hub`, and to no other (`CallFacts::others`), and asks it where a call on
+    /// a hub is aimed.
     pub finder: Arc<dyn Finder<OpenDesign>>,
+    /// Why this program serves no hub, on a call that carried a list of a hub's members all the same: the call runs
+    /// on the one design, and its reply says why (reflow2's `admitted`). `None` on a call that carried no such list,
+    /// and on one whose list the finder gives.
+    pub hub_not_served: Option<&'static str>,
 }
 
 /// A call's stop signal (interface 9, section 2 and rule 7). Made not raised; a copy is the same signal. `host`
@@ -128,6 +133,17 @@ impl Stop {
     /// Raise it: the call stops reading at its next pull on a stream, and writes nothing it has not committed.
     pub fn raise(&self) {
         self.0.raise();
+    }
+
+    /// The same signal, raised of itself too once `ends` has passed: for one design's part of a call to every design
+    /// of a hub, whose clock ends then. The call's own signal is not raised by it.
+    pub(crate) fn with_time(&self, ends: Instant) -> Self {
+        Self(self.0.with_time(ends))
+    }
+
+    /// Whether its time, and not the call's own signal, stopped a reader.
+    pub(crate) fn time_stopped_it(&self) -> bool {
+        self.0.time_stopped_it()
     }
 
     /// The signal `graph` is handed, around a view or a batch.
@@ -156,6 +172,22 @@ impl CallFacts {
             increments: Increments::default(),
             stop: Stop::default(),
             finder: Arc::new(Alone::default()),
+            hub_not_served: None,
+        }
+    }
+
+    /// The facts of the same call where it runs on `member`, a member of the hub it came to (interface 8, rule 3):
+    /// the same writer, seat, memory of the increment and stop signal. The owners the host named are the hub's, and
+    /// are not carried: the member's own record says who owns it. The finder is the call's own, on a design that is
+    /// no hub: a design never serves a hub from inside another's.
+    pub(crate) fn on_a_member(&self, member: &str) -> Self {
+        Self {
+            design_owners: Vec::new(),
+            finder: Arc::new(OnAMember {
+                finder: Arc::clone(&self.finder),
+                member: member.to_string(),
+            }),
+            ..self.clone()
         }
     }
 
@@ -190,6 +222,27 @@ impl CallFacts {
             })
             .map(str::to_string);
         self
+    }
+}
+
+/// The finder of a call where it runs on a member (`CallFacts::on_a_member`).
+#[derive(Debug)]
+struct OnAMember {
+    finder: Arc<dyn Finder<OpenDesign>>,
+    member: String,
+}
+
+impl Finder<OpenDesign> for OnAMember {
+    fn members(&self) -> Option<Members> {
+        None
+    }
+
+    fn find(&self, id: &str, by: Option<Instant>) -> Result<Box<dyn Held<OpenDesign>>, NotFound> {
+        self.finder.find(id, by)
+    }
+
+    fn is_here(&self, id: &str) -> bool {
+        id == self.member
     }
 }
 
@@ -469,6 +522,50 @@ mod tests {
             ),
             kept
         );
+    }
+
+    /// Interface 8, rule 3: where a call runs on a member, its facts are the call's own, but the owners the host named,
+    /// who are the hub's, are left out, and the finder says that the design is no hub: it is the member's, and finds
+    /// still what the call may read.
+    #[test]
+    fn on_a_member_a_calls_facts_are_its_own_without_the_hubs_owners_or_its_members() {
+        #[derive(Debug)]
+        struct OfAHub;
+        impl Finder<OpenDesign> for OfAHub {
+            fn members(&self) -> Option<Members> {
+                Some(Members::default())
+            }
+            fn find(
+                &self,
+                id: &str,
+                _by: Option<Instant>,
+            ) -> Result<Box<dyn Held<OpenDesign>>, NotFound> {
+                Err(NotFound::NotNow(format!("{id} was asked for")))
+            }
+            fn is_here(&self, id: &str) -> bool {
+                id == "hub"
+            }
+        }
+        let call = CallFacts {
+            design_owners: vec!["who:owner".into()],
+            ..CallFacts::nobody_named()
+        }
+        .with_seat(Some("s-1"))
+        .with_finder(Arc::new(OfAHub));
+        let there = call.on_a_member("member");
+        assert!(there.design_owners.is_empty());
+        let (hub, member) = (call.others(), there.others());
+        assert!(hub.members().is_some() && hub.is_here("hub"));
+        assert_eq!(member.members(), None);
+        assert!(member.is_here("member") && !member.is_here("hub"));
+        assert_eq!(
+            member.find("x", None).unwrap_err().words(),
+            "x was asked for"
+        );
+        assert_eq!(there.seat.as_deref(), Some("s-1"));
+        assert_eq!(there.increments.connection(), call.increments.connection());
+        call.stop.raise();
+        assert!(there.stop.is_raised(), "the stop signal is the call's own");
     }
 
     /// A connection's seat is held while a handle on the connection lasts, and read as gone once the last goes; a

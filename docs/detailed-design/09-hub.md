@@ -6,10 +6,10 @@ recommendation of section 4 and the changes of section 9). It is the ninth of th
 on top of `graph`, `kinds`, `checks` and `exchange` as their detailed designs ([3](03-graph.md), [6](06-kinds.md),
 [7](07-checks.md), [8](08-exchange.md)) were agreed.
 
-**Built:** `hub` holds code, since build 4 of 8. More of this document comes in build 8 of 8: where a call on
-a hub is aimed with the replies put together, and a change's spread into other members. So far `hub` holds the two
-writes of intent handed between designs (`flowdown.rs`) and, built on 2026-12-22, the finder's shape (`finder.rs`;
-build 8, step 1) and the pins (`pins.rs`; step 2).
+**Built:** `hub` holds code, since build 4 of 8. More of this document comes in build 8 of 8: a change's spread into
+other members. So far `hub` holds the two writes of intent handed between designs (`flowdown.rs`) and, built on
+2026-12-22, the finder's shape (`finder.rs`; build 8, step 1), the pins (`pins.rs`; step 2), and where a call on a
+hub is aimed, its clock and its replies put together (`aim.rs`, `clock.rs`, `together.rs`; step 3).
 
 It is built on those documents; on the `hub` entry of the [module list](../modules.md); and on reflow2 0.105.0's
 source, read for this document: the handlers of `external_dependency`, `upstream_status`, `receive_from_design`
@@ -35,6 +35,7 @@ One crate, `hub`.
 |---|---|---|
 | `finder.rs` | the finder's shape, declared here and supplied by `host` (decided 2026-12-02) | — |
 | `aim.rs` | where a call is aimed: a `member` argument; an id that starts with a member's id and a colon; the tools that never leave the hub; a write naming no member stays on the hub; a read goes to every readable member; refusals | `service/view.rs` `aim`, `take_member`, `NOT_VIEWED` |
+| `clock.rs` | the one clock of a call to every design: when it ends, and what the reply says of it (added 2026-12-22, build 8, step 3) | `time_budget.rs` `ViewBudget` |
 | `together.rs` | putting the replies together: each id a member holds marked with its design (reflow2's rules for which fields are marked); a call to every member listed by design, with those not reached and why; the merged search (choice H5) | `service/view.rs` `prefix_reply`, `merged_search_payload` |
 | `pins.rs` | `external_dependency` and `upstream_status`: the baseline, the findings; and the pinned designs a search did not look in. The pin record itself is written and read by `kinds` (its `common/pin.rs`) | `depends.rs`, `upstream.rs`, `crosslink.rs` |
 | `flowdown.rs` | `receive_from_design` and `send_to_design`, through `kinds` (choice H1) | `flowdown.rs`, `crosslink.rs` |
@@ -46,6 +47,7 @@ flowchart TB
   tl["tools: the four handlers"]
   subgraph hb["hub"]
     aim["aim.rs"]
+    clock["clock.rs"]
     tog["together.rs"]
     pins["pins.rs"]
     flow["flowdown.rs"]
@@ -56,6 +58,8 @@ flowchart TB
   ck["checks: propagate_from on a member"]
   ex["exchange: a design's content fingerprint"]
   cp --> aim
+  cp --> clock
+  tog --> clock
   cp --> tog
   tl --> pins
   tl --> flow
@@ -102,6 +106,17 @@ readable member in the order the host names them, one after another, under one c
 is given a time). Members not reached in time are named, and the reply is still given. Ids in a member's reply are
 marked with its design by reflow2's rules: fields named `id`, ending `_id` or `_ids`, the ends of link sentences,
 and a value that is an id the member holds or the call passed; never a design's own id, a name or prose.
+
+Built on 2026-12-22 (build 8, step 3), in `aim.rs`, `clock.rs` and `together.rs`. `hub` may not name a tool's entry
+or the protocol's types, so `callpath` hands it what matters of the tool (`Asked`: its name, whether it writes,
+whether it stays on the hub) and each design's answer as data, words or a refusal (`Part`), and turns what it puts
+together into the protocol's reply. The marks are taken off the arguments in the one walk that finds which members
+they name: a call that names two is refused, so it does not matter that both are off. Which of the 74 stay on the
+hub was compared, on the same day, with reflow2's own list (`NOT_VIEWED`): 13 of its 31 are among the 74, and no
+tool that reads and names another design itself is left out, which reflow2's own test asks of its list.
+`upstream_status`, which asks the finder, is not on the list and runs on every design, as in reflow2. An id is
+looked up in the member's view once for a reply, and a merged search keeps each design's own order among its equal
+scores, and the order the designs were asked in between designs.
 
 ### `external_dependency`
 
@@ -214,8 +229,10 @@ Its own tests:
 
 - a search across a hub of real exported designs gives the same hits, in the same order, with the same marked
   ids, as reflow2 0.105.0 (H5);
-- a call to every member with the clock run out names the members not reached and holds at most one member at a
-  time (H3);
+- a call to every member with the clock run out names the members not reached and holds at most one member at a time
+  (H3). Both built on 2026-12-22 (build 8, step 3) in `crates/host/tests/reflow2_hub.rs`, the first on made-up
+  designs, beside reflow2 0.105.0's answers to 157 calls ([interface
+  8](../interfaces/08-find-a-design-by-its-id.md), section 9);
 - a change's spread carried into members finds the same entries as reflow2, opening each member once (H2);
 - `upstream_status` on a pin whose design has changed reports it moved, and one whose far record is gone reports
   it stale (H4). Built on 2026-12-22 (build 8, step 2), beside reflow2 0.105.0's answers to 90 calls of the two tools

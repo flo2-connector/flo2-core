@@ -39,12 +39,23 @@ pub trait Finder<D>: Debug + Send + Sync {
 pub trait Held<D>: Debug {
     /// The design.
     fn design(&self) -> &D;
+
+    /// Said by `callpath` once a call has run on the design, before the design is let go: what `host` keeps beside a
+    /// store follows the design's own record, as it does for the design a call came to. An import into an empty
+    /// design gives it the file's id, and the next open must find it by that id. Fails with why it could not.
+    fn follow_the_record(&self) -> Result<(), String> {
+        Ok(())
+    }
 }
 
-/// A hub's members, as the host named them on this call: each once, the hub itself left out.
+/// A hub, and its members as the host named them on this call: each once, the hub itself left out.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Members {
-    /// The ids of those the caller may read, in the order the host named them.
+    /// The hub's own id: the design the call came to.
+    pub hub: String,
+    /// The ids of all of them, in the order the host named them.
+    pub named: Vec<String>,
+    /// The ids of those the caller may read, in the same order.
     pub readable: Vec<String>,
     /// The ids of those the caller may not read, in the same order.
     pub not_readable: Vec<String>,

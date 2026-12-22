@@ -73,7 +73,7 @@ the call it came with and is never remembered for the next.
 | Who the call writes for | a contributor's id | the session's "who the call writes for", established as "the gateway said so" (interface 9) |
 | The acting agent | the id of a contributor that is an automated agent | taken for every write the call makes and recorded beside the person; it grants nothing (interface 4). A call that names none is never refused for it, and a reply that shows its writer says "unknown agent" (interface 10, section 11) |
 | The designs the caller may read | a list of design ids, on every call | narrows the finder (interface 8). A call without it reaches no other design |
-| The hub's members the caller may read | a list of design ids, on a call to a hub | the members the hub's view covers (interface 8). A call without it is served on the one design alone |
+| The hub's members the caller may read | a list of design ids, on a call to a hub | the members the hub's view covers (interface 8). A call without it is served on the one design alone. Sent when the tools are listed too, it is what makes the list a hub's (interface 10, rule 3; both since 2026-12-22, build 8, step 3) |
 | The design's owners | a list of contributors' ids | used only to decide whether to offer a hint about settling; nothing is written from it and it grants nothing |
 | The seat | a short handle for the caller, at most 128 printing characters | the key under which flo2-core remembers, for this design and this caller, which hints it has offered, so that one is not repeated within a batch (interface 7, section 8). It is kept in memory and written to no file. A seat that is not well formed is treated as not sent, and a caller with no seat is offered each hint each time |
 
@@ -242,7 +242,9 @@ For step 4.
   2026-12-21 (build 7, step 4), with the store's count of opens: `crates/host/src/session.rs`,
   `a_member_the_call_did_not_list_is_refused_and_never_opened`. Since 2026-12-22 (build 8, step 1) a hub's tools are
   handed the same finder, and since step 2 two of them read a pinned design through it: one the call lists is read,
-  and one it does not is not (`crates/host/tests/over_http.rs`).
+  and one it does not is not (`crates/host/tests/over_http.rs`). Since step 3 a call aimed at such a member is
+  refused in the same words, and a read of every design names it and does not ask it (the same file,
+  `a_call_on_a_hub_is_aimed_and_a_read_runs_on_each_member_the_call_may_read`).
 - With no gateway named at start, a settling call is refused and a read is answered. Built on 2026-12-21 (build 7,
   step 4): `crates/host/tests/over_http.rs`, `with_no_gateway_a_call_reads_and_proposes_and_cannot_sign_or_settle`.
 - Nothing the gateway sends with one call is seen by the next (section 3; added 2026-12-21). Built the same day:

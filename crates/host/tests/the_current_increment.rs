@@ -219,6 +219,7 @@ fn traced(
         name,
         args(a),
         &connection(),
+        facts,
         &Counts::default(),
         &mut trace,
     ) {
@@ -1857,6 +1858,7 @@ fn what_a_session_said_on_a_write_is_the_increment_what_next_answers_inside() {
         "what_next",
         args(json!({})),
         &through_shell,
+        &CallFacts::nobody_named(),
         &Counts::default(),
     ) {
         Stage::Ready(ready) => program.run(&design, ready, &CallFacts::nobody_named()),

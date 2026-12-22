@@ -42,8 +42,8 @@ impl Listing {
         ListToolsResult::with_all_items(self.plain.clone())
     }
 
-    /// The tools in a hub's form, in the protocol's reply: the form given when the design called is a hub whose
-    /// members the caller may read (choice L2). Which form a call is given is `hub`'s aim, served from build 8 of 8.
+    /// The tools in a hub's form, in the protocol's reply: the form given when the design called is a hub, which the
+    /// host says by sending its members with the asking (choice L2).
     pub fn result_on_a_hub(&self) -> ListToolsResult {
         ListToolsResult::with_all_items(self.on_a_hub.clone())
     }

@@ -385,6 +385,38 @@ fn a_read_counter_counts_each_ask_and_a_stop_signal_stops_a_stream() {
     assert!(matches!(stream.next(), Some(Err(GraphError::Stopped))));
 }
 
+/// A stop signal with a time of its own (interface 3, section 3): it is raised of itself once the time has passed and
+/// stops a stream as one raised by hand does; it says so only when a reader asked after that, so what was read to its
+/// end before is known to be whole; raising the signal it was made from raises it, and its time raises nothing else.
+#[test]
+fn a_stop_signal_with_a_time_stops_a_stream_once_it_has_passed_and_says_whether_it_did() {
+    let design = design();
+    let mut b = batch(&design);
+    b.put_record("Requirement", "req:a", req("A"), Expect::New)
+        .unwrap();
+    b.commit().unwrap();
+    let call = StopSignal::new();
+    let past = std::time::Instant::now();
+    let later = past + std::time::Duration::from_secs(600);
+    let read = |signal: &StopSignal| {
+        let view = design.view().with_stop(signal.clone());
+        view.records_of_type("Requirement").unwrap().next()
+    };
+    let timed = call.with_time(later);
+    assert!(matches!(read(&timed), Some(Ok(_))));
+    assert!(!timed.time_stopped_it());
+    let ended = call.with_time(past);
+    assert!(!ended.time_stopped_it(), "nobody has asked it since");
+    assert!(matches!(read(&ended), Some(Err(GraphError::Stopped))));
+    assert!(ended.time_stopped_it() && ended.clone().time_stopped_it());
+    assert!(
+        !call.is_raised() && !timed.is_raised(),
+        "it raised no other"
+    );
+    call.raise();
+    assert!(timed.is_raised() && !timed.time_stopped_it());
+}
+
 /// A stop signal put around a batch (interface 3, section 3; interface 9, rule 7): once raised, the next pull on a
 /// stream of the batch, and of the view it writes over, ends with "stopped", and the batch answers that it is
 /// stopped. Before it is raised, both read as they would with none.
