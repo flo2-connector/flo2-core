@@ -262,6 +262,7 @@ A batch that is let go of without a commit is discarded.
 | A paired link written directly | putting a link that disagrees with its property, or deleting one the property still names | which property rules it |
 | Names no record | a write in an ordinary batch whose record-naming property names nothing the design holds | the type, the property and the id named, in reflow2's words |
 | A link to itself where the schema forbids it | putting a link in an ordinary batch | the link type |
+| Written under a schema version not known, newer or not | opening a design (since 2026-12-22; a newer one before) | the version the design has, and every version the program knows |
 | Busy | asking for a batch | how long was waited |
 | Stopped | a pull on a stream after the stop signal | nothing |
 | Not indexed | records by a property that is not indexed, or by a value of a kind the index does not hold (added 2026-12-15) | the type and the property |
@@ -398,6 +399,7 @@ with.
 |---|---|
 | An open design (section 2) | `graph::Design` |
 | Opening a design: on a store at a place, on a store already open (anything that answers `store`'s trait for an open store, since 2026-12-16), and in memory for tests (section 3) | `graph::Design::open`, `graph::Design::from_store`, `graph::Design::in_memory` |
+| Before a store is opened for writing: whether the design there is under a schema version the program knows, asked with nothing written (added 2026-12-22, [detailed design 3](../detailed-design/03-graph.md), section 3) | `graph::Design::look_first` |
 | What a design's store is opened with: the eight key spaces, and `store`'s own place and way of opening, handed on | `graph::key_spaces`, `graph::Place`, `graph::OpenMode` |
 | Closing a design and handing its store back (`store`'s own store; a design opened on another form of a store is handed back itself) | `graph::Design::into_store` |
 | Asked of an open design: a read view, a write batch, an import batch, its identity (section 3) | `graph::Design::view`, `graph::Design::batch`, `graph::Design::import_batch`, `graph::Design::identity`, `graph::Identity`, `graph::Identity::new` |
@@ -467,6 +469,7 @@ graph::Design::identity(&self) -> Identity
 graph::Design::import_batch(&self, wait: Duration, facts: WriterFacts, keep_faulted: bool) -> Result<Batch, GraphError>
 graph::Design::in_memory(schema: &'static Schema, id: impl Into<String>, name: impl Into<String>) -> Result<Design, GraphError>
 graph::Design::into_store(self) -> Result<Store, Design>
+graph::Design::look_first(schema: &'static Schema, place: &Place) -> Result<(), GraphError>
 graph::Design::open(schema: &'static Schema, place: &Place, mode: OpenMode, new: Option<Identity>) -> Result<Design, GraphError>
 graph::Design::set_clock(&self, clock: Clock)
 graph::Design::store_stats(&self) -> StoreStats

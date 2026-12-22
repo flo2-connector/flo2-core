@@ -1101,7 +1101,7 @@ the reply to its size. `get_instructions` serves the pointer section from `skill
 
 Asked by `callpath` for `host`, with the store `host` has opened:
 
-1. `graph` opens it: the design's identity from `meta`, a store written by a newer schema refused (choice G4),
+1. `graph` opens it: the design's identity from `meta`, a design under a schema version not known refused (choice G4),
    the current view.
 2. `kinds` registers each unit's rules, in a fixed order (interface 4, rule 6).
 3. `kinds` gives the definitions; `views` is attached with them as the consumer that keeps in step.

@@ -26,7 +26,7 @@ One crate, `schema`.
 |---|---|
 | `files/*.yaml` | the 11 schema files, copied unchanged from reflow2 0.105.0 (decided 2026-12-02) |
 | `lib.rs` | `the_schema()`, which hands every caller the one schema of the program; the public types |
-| `load.rs` | reads the 11 files, joins them, checks they agree, and builds the lookup tables of section 3 |
+| `load.rs` | the versions of the schema the program knows, each with its files (section 3); reads the 11 files, joins them, checks they agree, and builds the lookup tables of section 3 |
 | `check.rs` | the three checks (a record, a link, one value) |
 | `hints.rs` | what a check says beyond yes or no, held once for every module that checks: a whole number widened where a number is declared, the properties that name a record, what a refused link should have been, the link types modelled for a pair (build 5 step 7: before it, `graph`, `kinds` and `exchange` held copies) |
 | `describe.rs` | the data `describe_schema` replies with |
@@ -83,6 +83,37 @@ While reading, `load.rs` builds the tables every later ask uses, so no ask walks
 - the paired links, and the full-text mark (a short text that changes when any full-text property is added or
   dropped);
 - the code of each type (choice S3).
+
+### The versions of the schema
+
+Decided by the owner on 2026-12-17: a design's schema version moves only when its owner says so. Built on 2026-12-22
+(build 8, step 6), as far as one version needs it.
+
+- **Each design says which version it is written under.** It takes the program's newest when it is made, and `graph`
+  keeps it ([detailed design 3](03-graph.md), choice G4). No commit, import or open changes it.
+- **The program holds every version it knows as data, named in one place:** `VERSIONS` in `load.rs`, each version's
+  number beside its files, oldest first. `the_schema()` is the last. `Schema::versions_known` gives every number
+  listed. The program does not start when a version's files give another number than the list, or when the list is out
+  of order. There is one version today, 1, reflow2 0.105.0's.
+- **A design under a version not listed is not opened** (detailed design 3, "Opening a design").
+- **A type is deprecated and never removed, and an old record is never relabelled.** A later version may add a type or
+  a property, or say of one that nothing new should use it. It drops none, and it gives a record already written no
+  other type or meaning.
+
+Nothing yet lets an owner move a design, because there is no second version to move one to. It comes with the first
+new version, which is added to `VERSIONS` only together with answers to these:
+
+1. how `graph` is handed the version a design is written under, where today every design is handed the newest: `tools`
+   learns it from the store before it puts the design together;
+2. how the owner gives the word, and what shows it was the owner's: an argument of a kept tool, or the shell. Further
+   tools are kept to a minimum;
+3. what moving writes: the version alone, or also what the new version asks of a record already there; and whether a
+   move can be taken back;
+4. what an export's stamp says: today the program's version, which is every design's; then the design's own;
+5. what a design in a hub does with a member under another version;
+6. how reflow2, which knows one version, reads a file from a design under a later one.
+
+No way of reading old records under a newer version is part of the decision.
 
 ### The asks about the types
 
@@ -150,6 +181,7 @@ thirds of the derived reading's time on a record's properties (measured: a littl
 |---|---|---|
 | The files do not read, or disagree (a link type names a record type that does not exist) | start | the program does not start, and says which file and what |
 | Two type codes collide | start | the program does not start, and names both types (S3) |
+| A listed version's files give another number, or the versions are out of order | start | the program does not start, and says which file and both numbers, or the list |
 
 No ask fails after start. A check that refuses is an answer, not a failure.
 
@@ -189,6 +221,9 @@ No ask fails after start. A check that refuses is an answer, not a failure.
 **Tests of this design's own choices:**
 
 - the files read in every build (S1);
+- the newest version listed is the schema and names every version listed, and a list that disagrees with its files or
+  is out of order makes none (`load.rs`,
+  `the_newest_version_listed_is_the_schema_and_it_names_every_version_listed`);
 - no two types have the same code, and a type's code is the same in two builds (S3);
 - a record with the same values stores as the same bytes whatever order its map was built in (S4);
 - every constant in `names.rs` names a declared type (S5);

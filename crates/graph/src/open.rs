@@ -43,7 +43,7 @@ impl Identity {
     }
 }
 
-/// What `meta`'s one key holds: the design's id and name, the schema version that last wrote it, each follow-behind
+/// What `meta`'s one key holds: the design's id and name, the schema version it is written under, each follow-behind
 /// consumer's confirmed commit number, the commit number through which lists of changes have been deleted, the
 /// newest words or answer time a record holds, how many records of each type its commits made, and the last run of
 /// each thing that marks its runs.
@@ -51,6 +51,8 @@ impl Identity {
 pub(crate) struct Meta {
     pub(crate) id: String,
     pub(crate) name: String,
+    /// The schema version the design is written under: the program's own when the design was made, and that version
+    /// from then on. No commit changes it (the owner's decision of 2026-12-17).
     pub(crate) schema_version: u32,
     #[serde(default)]
     pub(crate) followers: BTreeMap<String, u64>,
@@ -192,6 +194,18 @@ impl fmt::Debug for Design {
     }
 }
 
+/// Refuse a design whose version is not among the ones `schema` knows (choice G4; the owner's decision of 2026-12-17).
+fn known_version(schema: &Schema, meta: &Meta) -> Result<(), GraphError> {
+    let known = schema.versions_known();
+    if known.contains(&meta.schema_version) {
+        return Ok(());
+    }
+    Err(GraphError::SchemaVersionNotKnown {
+        found: meta.schema_version,
+        known: known.to_vec(),
+    })
+}
+
 impl Design {
     /// Open a design's store at `place` with the eight key spaces, as `mode` asks, and open the design on it. For a
     /// store just made, `new` is the design's id and name, written in its first commit (detailed design 13, R2).
@@ -204,8 +218,34 @@ impl Design {
         mode: OpenMode,
         new: Option<Identity>,
     ) -> Result<Design, GraphError> {
+        if mode == OpenMode::OpenExisting {
+            Design::look_first(schema, place)?;
+        }
         let store = Store::open(place, &layout::key_spaces(), mode).map_err(GraphError::storage)?;
         Design::from_store(schema, store, new)
+    }
+
+    /// Before the design at `place` is opened for writing: refuse it when it is written under a schema version that
+    /// `schema` does not know, having read `meta` only and written nothing. Opening a store for writing changes its
+    /// files before the first key can be read, so the check [`Design::from_store`] makes comes too late to leave them
+    /// as they were.
+    ///
+    /// Only that is refused here. A place with no store, one another process holds, or one that does not read is left
+    /// for the open itself to answer, in its own words.
+    pub fn look_first(schema: &'static Schema, place: &Place) -> Result<(), GraphError> {
+        if *place == Place::Memory {
+            return Ok(());
+        }
+        let meta_only: Vec<_> = layout::key_spaces()
+            .into_iter()
+            .filter(|space| space.name() == Space::Meta.name())
+            .collect();
+        let stored = Store::open(place, &meta_only, OpenMode::ReadOnly)
+            .and_then(|store| store.view()?.get(Space::Meta.name(), META_KEY));
+        match stored.ok().flatten().map(|bytes| Meta::decode(&bytes)) {
+            Some(Ok(meta)) => known_version(schema, &meta),
+            _ => Ok(()),
+        }
     }
 
     /// A new design in memory, for tests: its id and name written in its first commit.
@@ -230,7 +270,7 @@ impl Design {
     ///
     /// - A store with no identity is given `new` in a first commit of its own; with no `new`, it is refused.
     /// - A store whose identity names another id than `new` is refused.
-    /// - A store written by a newer schema version than this program's is refused; an older one opens (G4).
+    /// - A store written under a schema version `schema` does not know, newer or not, is refused (G4).
     // In the program `host` opens the store and `tools` hands it in here (interfaces 1 and 7; detailed design 3,
     // "Opening a design"): `host` may not use `graph`, so `tools` hands it `graph::key_spaces()` through
     // `callpath`. `Design::open`, which takes a place and opens the store itself, is kept for the tests of `graph`
@@ -257,7 +297,6 @@ impl Design {
                 )));
             }
         }
-        let known = schema.version();
         let view = store.view().map_err(GraphError::storage)?;
         let stored = view
             .get(Space::Meta.name(), META_KEY)
@@ -266,12 +305,7 @@ impl Design {
         let meta = match stored {
             Some(bytes) => {
                 let meta = Meta::decode(&bytes)?;
-                if meta.schema_version > known {
-                    return Err(GraphError::WrittenByNewerSchema {
-                        found: meta.schema_version,
-                        known,
-                    });
-                }
+                known_version(schema, &meta)?;
                 if let Some(new) = &new
                     && new.id != meta.id
                 {
@@ -289,7 +323,7 @@ impl Design {
                 let meta = Meta {
                     id: new.id,
                     name: new.name,
-                    schema_version: known,
+                    schema_version: schema.version(),
                     followers: BTreeMap::new(),
                     lists_kept_after: 0,
                     newest_time: None,
@@ -364,10 +398,10 @@ impl Design {
         Identity::new(meta.id.clone(), meta.name.clone())
     }
 
-    /// The schema version that last wrote this design (choice G4).
-    // Called by this module's own tests only: nothing outside asks which schema version wrote a design yet.
+    /// The schema version this design is written under (choice G4).
+    // Called by this module's own tests only: with one version known, nothing outside asks which a design has.
     #[allow(dead_code)]
-    pub(crate) fn written_by_schema(&self) -> u32 {
+    pub(crate) fn schema_version(&self) -> u32 {
         lock(&self.shared.meta).schema_version
     }
 
@@ -636,18 +670,70 @@ mod tests {
         store
     }
 
+    /// The owner's decision of 2026-12-17: a design written under a version the program does not know is refused,
+    /// newer or not, in words that say what the design has, what the program knows and what to do.
     #[test]
-    fn a_design_written_by_a_newer_schema_is_refused_and_by_an_older_one_is_not() {
-        let known = schema::the_schema().version();
-        let newer = Design::from_store(schema::the_schema(), store_with_meta(known + 1), None);
-        assert!(matches!(
-            newer,
-            Err(GraphError::WrittenByNewerSchema { found, known: k }) if found == known + 1 && k == known
-        ));
-        let older =
-            Design::from_store(schema::the_schema(), store_with_meta(known - 1), None).unwrap();
-        assert_eq!(older.written_by_schema(), known - 1);
-        // The next commit is this program's: the version moves up with it.
+    fn a_design_written_under_a_version_not_known_is_refused_whether_newer_or_not() {
+        let schema = schema::the_schema();
+        assert_eq!(schema.versions_known(), [1]);
+        let refused = |version| {
+            Design::from_store(schema, store_with_meta(version), None)
+                .expect_err("refused")
+                .to_string()
+        };
+        assert_eq!(
+            refused(2),
+            "this design is written under schema version 2, and this program knows schema version 1. Read under a \
+             version it was not written under, it could show less than is there, so it was not opened, and nothing \
+             in it was changed. Open it with a newer flo2-core, one that knows schema version 2."
+        );
+        assert_eq!(
+            refused(0),
+            "this design is written under schema version 0, and this program knows schema version 1. Read under a \
+             version it was not written under, it could show less than is there, so it was not opened, and nothing \
+             in it was changed. Open it with the program that wrote it, or with a flo2-core that knows schema \
+             version 0."
+        );
+        let several = GraphError::SchemaVersionNotKnown {
+            found: 2,
+            known: vec![1, 3],
+        };
+        assert!(
+            several
+                .to_string()
+                .contains("this program knows schema versions 1, 3. "),
+            "{several}"
+        );
+        let known = Design::from_store(schema, store_with_meta(1), None).unwrap();
+        assert_eq!(known.schema_version(), 1);
+    }
+
+    /// The same decision: a design's version moves only when its owner says so, and a commit is not that. There is one
+    /// version to open a design under, so this one is put together past the check, at a version that is not the
+    /// program's own.
+    #[test]
+    fn a_commit_leaves_the_version_a_design_is_written_under_as_it_was() {
+        let schema = schema::the_schema();
+        let store = store_with_meta(0);
+        let stored = |design: &Design| {
+            let bytes = design
+                .shared
+                .store
+                .view()
+                .unwrap()
+                .get(Space::Meta.name(), META_KEY)
+                .unwrap()
+                .expect("the design's own record");
+            Meta::decode(&bytes).unwrap()
+        };
+        let bytes = store
+            .view()
+            .unwrap()
+            .get(Space::Meta.name(), META_KEY)
+            .unwrap()
+            .expect("the design's own record");
+        let meta = Meta::decode(&bytes).unwrap();
+        let older = Design::assemble(Arc::new(store), meta, Layout::standard(schema)).unwrap();
         let mut b = older
             .batch(Duration::from_secs(1), WriterFacts::nobody("a test"))
             .unwrap();
@@ -659,7 +745,14 @@ mod tests {
         )
         .unwrap();
         b.commit().unwrap();
-        assert_eq!(older.written_by_schema(), known);
+        assert_eq!(older.schema_version(), 0);
+        let after = stored(&older);
+        assert_eq!(after.schema_version, 0);
+        assert_eq!(
+            after.made.get("Requirement"),
+            Some(&1),
+            "the commit wrote the design's own record"
+        );
     }
 
     /// `meta` as a program wrote it before 2026-12-17: no newest time.

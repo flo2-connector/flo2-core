@@ -38,7 +38,9 @@ flowchart LR
   the same as reflow2's. A later change to reflow2's schema is brought across on purpose, as a recorded change.
 - **One schema for a build of the program.** It is made once when the program starts and never changes while it
   runs. Every open design shares the one copy, and no lock guards it.
-- It has a **version number**, read from the files.
+- It has a **version number**, read from the files. The program holds every version it knows as data, and a design says
+  which one it is written under; a type is deprecated in a later version, never removed (the owner's decision of
+  2026-12-17; [detailed design 2](../detailed-design/02-schema.md), section 3). There is one version today, 1.
 
 ## 3. What crosses
 
@@ -47,6 +49,7 @@ flowchart LR
 | Ask | Given | Answer |
 |---|---|---|
 | The schema's name and version | nothing | both |
+| The versions the program knows (added 2026-12-22) | nothing | their numbers, oldest first; the last is the schema's own |
 | The record types | nothing | their names, sorted |
 | The link types | nothing | their names, sorted |
 | One record type | its name | its definition, or "not known" |
@@ -190,7 +193,7 @@ others reach a value, a property map, the date arithmetic and the hash through `
 | What it belongs to | Names in `schema` |
 |---|---|
 | The one schema of the program, read from the built-in files (`tools` hands it to `graph` when it puts a design together); and the same, or why the files do not make one (only tests ask that way yet) | `schema::the_schema`, `schema::try_the_schema`, `schema::LoadError` |
-| The schema, its name and its version (section 3) | `schema::Schema`, `schema::Schema::name`, `schema::Schema::version` |
+| The schema, its name and its version, and the versions the program knows (section 3) | `schema::Schema`, `schema::Schema::name`, `schema::Schema::version`, `schema::Schema::versions_known` |
 | The record types and the link types, by name | `schema::Schema::record_types`, `schema::Schema::link_types` |
 | One record type and one link type: its definition | `schema::Schema::record_type`, `schema::RecordType`, `schema::Schema::link_type`, `schema::LinkType` |
 | What a definition holds for a property: its kind of value, and the link it is paired with | `schema::PropertyDef`, `schema::ValueKind`, `schema::ValueKind::name`, `schema::TwinOf`, `schema::TwinEnd` |
@@ -252,6 +255,7 @@ schema::Schema::record_types(&self) -> impl ExactSizeIterator<Item = &str> + '_
 schema::Schema::type_code(&self, name: &str) -> Option<TypeCode>
 schema::Schema::types_called(&self, word: &str) -> Vec<TermHome>
 schema::Schema::version(&self) -> u32
+schema::Schema::versions_known(&self) -> &[u32]
 schema::TypeCode::bytes(self) -> [u8; 8]
 schema::Value::as_bool(&self) -> Option<bool>
 schema::Value::as_f64(&self) -> Option<f64>

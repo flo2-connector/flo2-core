@@ -306,9 +306,10 @@ For step 4.
   seconds, opens nothing, and is answered when sent again (added 2026-12-05, detailed design 13, choice R5). Built
   on 2026-12-21:
   `past_the_calls_at_once_a_request_waits_5_seconds_then_is_told_to_wait_and_is_answered_when_sent_again`.
-- A session's id sent to another design's address is answered 404, and a close sent there closes nothing (added
-  2026-12-21, when it was settled that a session belongs to the design address it was opened at). Built the same
-  day: `a_session_is_known_only_at_the_design_address_it_was_opened_at`.
+- A session's id sent to another design's address is answered 404, and a close sent there closes nothing, and is
+  answered 404 too since 2026-12-22 (added 2026-12-21, when it was settled that a session belongs to the design
+  address it was opened at). Built the same day:
+  `a_session_is_known_only_at_the_design_address_it_was_opened_at`.
 - After an import gives a design a new id, its old address answers until the design closes, as in reflow2 0.105.0,
   and the design is then found under its new id (added 2026-12-21). Built the same day:
   `after_an_import_gives_a_design_a_new_id_the_old_address_answers_until_the_design_closes`.

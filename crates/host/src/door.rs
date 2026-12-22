@@ -40,9 +40,10 @@
 //! door after that is answered 503, "this server is stopping"; and what was done is said. A second signal ends the
 //! program at once with 1.
 //!
-//! **A session belongs to the design address it was opened at** (settled on 2026-12-21): the table of sessions is wrapped so that a session id sent to another address is not
-//! known there, and rmcp answers it 404 in its own words, as reflow2, which keeps a table of sessions for each
-//! design, answers it. Closing a design still ends no session (choice R3).
+//! **A session belongs to the design address it was opened at** (settled on 2026-12-21): the table of sessions is
+//! wrapped so that a session id sent to another address is not known there, and rmcp answers it 404 in its own words,
+//! as reflow2, which keeps a table of sessions for each design, answers it. Closing a design still
+//! ends no session (choice R3).
 
 use std::collections::{HashMap, HashSet};
 use std::convert::Infallible;
@@ -648,8 +649,8 @@ tokio::task_local! {
 
 /// The program's one table of sessions, rmcp's own, with the design address each session was opened at. A session
 /// is known only at that address: elsewhere rmcp is told it is not there, and answers 404 in its own words, as
-/// reflow2's table of sessions for another design answers it; a close sent elsewhere closes nothing, as reflow2's
-/// other table finds nothing to close. Closing a design ends no session (choice R3).
+/// reflow2's table of sessions for another design answers it; a close sent elsewhere is answered so too, and closes
+/// nothing. Closing a design ends no session (choice R3).
 #[derive(Debug, Default)]
 struct ByAddress {
     sessions: LocalSessionManager,

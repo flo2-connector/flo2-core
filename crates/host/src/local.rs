@@ -182,6 +182,9 @@ impl OwnDesign {
             OpenMode::OpenExisting
         };
         let place = Place::Folder(self.place.clone());
+        if mode == OpenMode::OpenExisting {
+            callpath::look_first(&place).map_err(NotOpened::Failed)?;
+        }
         let store = match Store::open(&place, &callpath::key_spaces(), mode) {
             Ok(store) => store,
             Err(StoreError::PlaceMismatch {
