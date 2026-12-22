@@ -7,9 +7,12 @@ its side of [interface 7 (a tool)](../interfaces/07-a-tool.md), and its part of
 [interface 10 (the tools as a client sees them)](../interfaces/10-the-tools-as-a-client-sees-them.md), on top of
 the eleven modules whose detailed designs were agreed ([1](01-store.md) to [11](11-tools.md)).
 
-**Built:** `callpath` holds code, since build 1 of 8. More of this document comes in build 8 of 8: where a
-call on a hub is aimed. The caller the gateway names came with build 7. Built on 2026-12-22 (build 8, step 1): the
-finder, carried with the call's facts and handed to the tools of `hub` (section 3, "The finder").
+**Built:** `callpath` holds code, since build 1 of 8.
+
+The caller the gateway names came with build 7. Built on 2026-12-22 (build 8, step 1): the finder, carried with the
+call's facts and handed to the tools of `hub` (section 3, "The finder"); and (step 3) a call on a hub, aimed and run
+on each design it names (section 3, "A call across a hub's members"); and (step 4) a change's spread carried into a
+hub's other designs (section 3, "A change's spread carried on").
 
 **Added on 2026-12-16.** A stage that is not reflow2's, stage 12: every write's reply says which open increment
 is current and whether the write touched it (the increment "increments have teeth", step 3). It is designed here
@@ -50,14 +53,14 @@ One crate, `callpath`.
 | `opening.rs` | the answer to a new connection: the program's name and version, the protocol versions answered, the opening text (the fixed part from `tools`, and the lines that vary) | `service.rs` `get_info` and `handshake_instructions`; `handshake.rs`; `caller.rs` `handshake_note` |
 | `listing.rs` | the tool list in one of `tools`' two fixed forms, in the protocol's own types, both made once at start (choice P6) | `service.rs` `list_tools`; `service/view.rs` `declare_member`; `tool_listing.rs` |
 | `stages.rs` | a call: the stages in order, each its own function, each handing the next what it found; stage 12 is one of them (added 2026-12-16), and reflow2 0.105.0 has no such stage | `service.rs` `call_tool`, `call_tool_unshaped` |
-| `aim.rs` | stage 1: asks `hub` where the call is aimed, runs stages 4 to 9 on each design named, hands the replies to `hub` to put together, under one clock (choice P5) | `service/view.rs` `serve`, `route`, `on_one` |
+| `aim.rs` | stage 1: asks `hub` where the call is aimed, runs stages 4 to 9 on each design named, hands the replies to `hub` to put together, under one clock (choice P5); and carries a change's spread on through `hub`, before the handler runs (added 2026-12-22, build 8, step 4) | `service/view.rs` `serve`, `route`, `on_one`; `service/far.rs` `carry_walk_on` |
 | `general.rs` | stage 2's own part: the general arguments taken out after `tools` has checked them (`member`, `echo`, `budget_chars`, `check_only`, `time_budget_ms`), each tool taking the ones its entry declares | `receipt.rs` (`echo`); `service.rs` |
 | `clean.rs` | stage 3: `graph`'s cleaning function run over a write's text; an id that holds a hidden character refused; the cleaned-text note | `write_sanitize.rs` |
 | `caller.rs` | stage 4: who is calling, as this way of running allows; for a write, the read-only refusal and `kinds`' check of the writer and the acting agent; the held-back hints read from the table | `caller.rs`; `service.rs` `writes_for_precheck`, `acting_agent_precheck`, `write_lock` |
 | `batch.rs` | stages 5 and 7: a view, or a batch with the writer's facts and its wait (choice P1); then the writer's credit and the commit, or the discard | `service/unit.rs`; reflow2-core `attribution.rs` |
 | `receipt.rs` | stage 8: a write's reply cut to a receipt, unless `echo` asks for the record | `receipt.rs` |
 | `offered.rs` | stage 9, and the table of hints held back (choices P2, P3): at most three chosen by `tools`' ranks, the block at the end of the reply, their names in the notes | `cues.rs` |
-| `size.rs` | stage 10: the hints block never pushes a reply over its size; through a hub, a reply over its size with what the hub adds is asked for again, smaller | `cues.rs` `attach_block`; `service/view.rs` `within_budget` |
+| `size.rs` | stage 10: the hints block never pushes a reply over its size; through a hub, a reply over its size with what the hub adds is asked for again, smaller. As built it has no file of its own: the first is made with the block (`offered.rs`, below), and the second is `aim.rs`'s, which has what the hub adds | `cues.rs` `attach_block`; `service/view.rs` `within_budget` |
 | `reply.rs` | a handler's answer, or a stage's refusal, made into the protocol's reply or error, in interface 10's shapes (choice P6) | `service.rs` `json_result`, `dyno_err` |
 | `counts.rs` | the connection's counts of reads and writes | `service.rs` `count_call` |
 
@@ -127,7 +130,7 @@ Interface 7, section 4, in order. On a design that is not a hub, "each design" b
 | 3 | Clean a write's text | Writes only, and not `import_graph`, which `exchange` cleans (decided 2026-12-03). One walk with `graph`'s function. An id that holds a hidden character is refused, not cleaned, as reflow2 does, because cleaning it would name a different record. What was cleaned becomes the note attached at the end, at most 20 places, as reflow2 lists them |
 | 4 | Who is calling; may they write | The caller's facts are built from the session: who the call writes for and how that was established, the acting agent only when the call or the gateway names it (decided 2026-12-02), the seat, the counts, the way of running, the owners as the host names them, the program's version, and the hints held back on this call, read from the table. For a write: served for reading only is refused; otherwise `kinds` checks the writer and the acting agent (section 9, change 3). A write with nobody named runs and credits nobody, as in reflow2; signing and settling intent are `kinds`' rules (interface 4) |
 | 5 | A view, or a batch | A read gets a view, with the stop signal put around it. A write asks `graph` for an ordinary batch with the writer's facts and waits up to 10 seconds (choice P1). "Check only" gets a batch that is always discarded. `get_instructions`, `find_tools` and `mint_seat` need nothing of the design. `import_graph` is handed the open design for `exchange` (interface 7, rule 4) |
-| 6 | Run the handler | Handed its decoded arguments, the view or the batch, the caller's facts, the size allowed for the reply and, for the four tools of `hub`, the finder |
+| 6 | Run the handler | Handed its decoded arguments, the view or the batch, the caller's facts, the size allowed for the reply and, for the four tools of `hub`, the finder; on a hub, `propagate_from` is handed its walk and what that was carried into, made before stage 5 |
 | 7 | Commit or discard | A reply on a batch: `kinds` credits the writer for the records the batch named, then the batch is committed. A failed credit fails the batch (interface 13). Anything else, and every "check only", is discarded |
 | 8 | A write's receipt | A write's reply that is not an error, unless `echo` asks for the record: values over 200 characters given by their size, the fields at risk kept whole, and reflow2's note on how to get the record back |
 | 9 | Hints | From the hints the handler returned as data, at most three, by `tools`' ranks as reflow2 chooses them, in a block of at most 600 characters at the end of the reply, their names in the notes under reflow2's name for them. None on a list, a refusal, or a reply already over its size. Then the table records what was offered and what this call acted on |
@@ -154,6 +157,57 @@ adds (the marks on ids and the note). If that is over the size, the design is as
 at most four times, as reflow2 does. A read on every member is held by each design's own size, and the list of
 hits by `hub` (choice H5).
 
+**As built** (build 8, step 3, on 2026-12-22; `aim.rs`, with `stages.rs`):
+
+- **Stage 1 is handed the call's facts**, for the finder among them says whether the design is a hub. `member` is
+  taken out first, before the tool is looked for, as in reflow2, so it is never read as the tool's own argument;
+  then the tool is found; then the arguments are walked once, on a hub alone, and `hub` says where. `prepare` takes
+  the facts for this, and every caller of it hands them. A call refused for where it is aimed ran nowhere, and is
+  not counted on the connection or for the hints, as in reflow2.
+- **What stages 2 to 4 find is kept with the call (`Checked`), and is run on each design from a copy.** A call aimed
+  at a member that is refused by them, for its arguments or a hidden character, is that member's to refuse: the
+  member is found first, as in reflow2, so one that is not served here says so, and the ids in the refusal's words
+  are marked.
+- **On a member** the facts are the call's own but for two (`CallFacts::on_a_member`): the owners the gateway named
+  are left out, and the finder says the design is no hub. The writer, the seat, the memory of the increment and the
+  stop signal go with it. The finder still finds other designs, so a tool of `hub` that runs on a member reads the
+  designs that member pins; the member and one such design are then held together, the most a call through a hub
+  holds.
+- **The clock of a read of every design** is `hub`'s (`hub::clock`), and each design's read is given the call's stop
+  signal raised of itself too when the clock ends (`StopSignal::with_time`; interface 3), so a slow member cannot
+  take the whole answer with it. Whether the time stopped a read is what the signal says of itself, and not how late
+  the answer came. When the clock had ended before the hub's own turn, on a call that waited long, the hub is read
+  all the same, as in reflow2: the design a call came to is always read.
+- **Stage 10 through a hub** asks a design again from what it answered, and not from what it was asked, as reflow2
+  does: a design lists whole rows, so its reply sits anywhere up to a row below what it was asked, and lowering the
+  ask would spend that room and change nothing. A write is never asked again. `get_instructions`, the one tool of
+  the 74 whose reply is a whole document unless a size is named, is held to one only then.
+- **`host` is told once a call aimed at a member has run on it** (interface 8, section 3), so what it keeps beside
+  the store follows an import, as it does for the design a call came to.
+
+### A change's spread carried on
+
+Built on 2026-12-22 (build 8, step 4), in `aim.rs`. A call of `propagate_from` on a hub, aimed at any design of it
+or at all, is carried on into the others ([interface 8](../interfaces/08-find-a-design-by-its-id.md), section 3;
+[detailed design 9](09-hub.md), "Carrying a change's spread into other members", which says why it is carried here).
+Before stage 5 on each design the call runs on:
+
+1. The design's walk is made, by a function `tools` offers (`tools::on_checks::propagate::set_out`), which looks at
+   the arguments by their names and walks none of them (interface 7, rule 11). It makes none for a change arriving
+   from another design, nor for a call the handler refuses.
+2. A member is let go, so that one is held at a time (choice H3). The walk is carried on through the call's finder
+   (`hub::walk::carry_on`), one for the call, so the references a design keeps are read once whichever designs it runs
+   on. Its clock is the call's to every design, or, for a call aimed at one, a clock of the same 25 seconds counted
+   from when the call arrived; its stop signal is the call's, raised of itself when that clock ends.
+3. The member is found again, and the stages run on it with what was found kept in the call (`Checked::carried`).
+   The handler of a kind of its own (`Handler::ReadsCarried`) is handed it, and stage 10's asking again hands it the
+   same.
+
+A walk that fails on the design itself is that design's answer. In a call to every design the hub is answered even
+when its walk has taken the clock to its end, and the members left are then named as not reached. The size of the
+reply is measured without `increments_reached`, which is outside it (interface 10, section 11), so a reply through a
+hub is held as reflow2 holds it on a design with open increments too.
+
 ### The finder
 
 Built on 2026-12-22 (build 8, step 1). `host` makes a finder for each call ([interface
@@ -164,9 +218,11 @@ own kind (`Handler::ReadsAcross` and `Handler::WritesAcross`), so which tools ma
 the type. What such a handler is handed is `CallFacts::others`, the same finder giving a read view in place of the
 open design, with the call's stop signal around it (interface 9, rule 7). Each view keeps its design open until the
 handler lets it go. Stages 5 to 7 are the same for every tool that reads, and for every tool that writes, whether or
-not it is handed the finder.
+not it is handed the finder. `propagate_from`, whose walk goes on into other designs, is not handed it: `callpath`
+carries that walk itself (above).
 
-Stage 1 asks it nothing yet: that comes with where a call is aimed.
+Since step 3 of the same day stage 1 asks it whether the design is a hub, and who its members are, and the call's
+stages run on each member it gives (above).
 
 ### Checking and crediting the writer
 
@@ -396,9 +452,9 @@ running program's and not a thread's: a program serving many connections keeps o
   connection waits on it. It is never held across a handler.
 - **A call made with `--call` from the shell** is handed an empty memory that is dropped with the call.
 
-**Across a hub's members** (build 8 of 8): the stage runs on each design the call is aimed at, with stages 4 to
-9, and `working_on` names an increment of the design aimed at. A write aimed at one member is counted on that
-member's entry.
+**Across a hub's members** (built 2026-12-22, build 8, step 3): the stage runs on each design the call is aimed at,
+with stages 4 to 9, and `working_on` names an increment of the design aimed at. A write aimed at one member is
+counted on that member's entry.
 
 ### Stage 12: what a write left unanswered
 
@@ -647,7 +703,10 @@ with `tools` over designs in the in-memory store. Its own tests:
 - with any one stage marked "step 4" in interface 7 left out, every other stage's tests still pass (interface 7,
   rule 9);
 - a counter of the passes over a call's arguments reads one for each stage that reads them, on a plain design and
-  through a hub (interface 7, rule 11; P5);
+  through a hub, where each design's handler is handed them once (interface 7, rule 11; P5; built 2026-12-22, build
+  8, step 3, `crates/host/tests/reflow2_hub.rs`, `stages_1_to_3_run_once_and_the_rest_on_each_design`);
+- a change's spread is carried on once for a call and handed to each making of its reply, with one design held at a
+  time and under one clock (built 2026-12-22, build 8, step 4, `crates/host/tests/reflow2_hub_walk.rs`);
 - a write behind a batch held for 11 seconds is answered "busy" after 10, and the commit number has not moved; one
   held for 2 seconds runs (P1);
 - with the table full, a new key drops the entry used longest ago, and an entry unused for 15 minutes is gone (P2);
@@ -656,7 +715,7 @@ with `tools` over designs in the in-memory store. Its own tests:
 - opening a connection leaves the disk as it was, and no handler's arguments name the client (read from the types)
   (P4);
 - through a hub, a member's `loop_status` reads the connection's counts, and a call aimed at one member is counted
-  once (P5);
+  once (P5; built 2026-12-22, in the same file's comparison with reflow2 0.105.0);
 - what is measured for the size is the reply as sent: when a handler's reply fits, the reply the client receives
   fits (P6);
 - each failure of section 5 has its shape and reflow2's words;
@@ -675,8 +734,8 @@ in `host`'s tests, which go through the call path:
   touches an open increment, or plans or closes one, brings the count back, and three more are asked again;
 - two connections on one design count and are asked apart, and what one says with `working_on` the other does
   not see; one connection on two designs keeps a count and what it said for each. Both are held through `Program`:
-  two memories on one open design, and one memory on two open designs, for the program has no hub path yet (build 8
-  of 8) (`the_current_increment.rs`). Since the holder of build 6 (2026-12-18), two sessions on one design are two
+  two memories on one open design, and one memory on two open designs, for the program had no hub path then
+  (`the_current_increment.rs`). Since the holder of build 6 (2026-12-18), two sessions on one design are two
   connections to it, and that is held over the program's input and output too (`the_holder.rs`). Over the
   program's input and output one session is told the increment on every write and asked once (`over_stdio.rs`);
 - a write that changed nothing, a check-only call and a refused call move no count; `import_graph` answers with

@@ -4,6 +4,7 @@
 
 pub mod session;
 
+mod aim;
 mod clean;
 pub mod listing;
 mod offered;

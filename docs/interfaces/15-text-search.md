@@ -91,7 +91,7 @@ what it is given or what it answers.
 6. **An index that fails does not fail a write.** It is dropped, reported and built again from a view (interface
    5, rules 2 and 7).
 7. **`search` knows one design.** A search across a hub's members is run on each member by `callpath`, and `hub`
-   puts the hits in one list in order of score (interface 8, section 3).
+   puts the hits in one list in order of score (interface 8, section 3; built 2026-12-22, build 8, step 3).
 8. **Any words are a query.** They are read as plain words, as in reflow2, with no query grammar; words that hold
    no searchable word answer no hits, and are not refused (added 2026-12-05).
 

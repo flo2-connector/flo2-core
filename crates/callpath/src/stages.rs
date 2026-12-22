@@ -9,9 +9,9 @@
 //! can be run with a `Trace` of what it did: the stages run, the passes, the credits asked, the commits and what the
 //! store read while the handler ran (interface 7, section 9; interface 13, section 8).
 //!
-//! Build 1 of 8 runs stages 1 to 8 on one design. Stage 1 asks no hub where a call is aimed (that comes with a
-//! later step of build 8; since its step 1 the call's facts carry the finder, and stage 6 hands it to the tools of
-//! `hub`); stage 4 refuses a write on a design served for reading only, and names nobody
+//! Build 1 of 8 runs stages 1 to 8 on one design. Since build 8, step 1, the call's facts carry the finder, and
+//! stage 6 hands it to the tools of `hub`; since its step 3, stage 1 asks `hub` where a call on a hub is aimed, and
+//! stages 4 to 12 run on each design it names (`aim.rs`). Stage 4 refuses a write on a design served for reading only, and names nobody
 //! as the writer, as reflow2 does on a person's own machine when nobody is named. Since build 6, step 4,
 //! stage 4 also reads the end-of-batch hints held back from this caller, and stage 9 attaches the hints a
 //! reply offers, as reflow2 does, and records what was offered (`offered.rs`). Stage 10 has nothing of its
@@ -37,7 +37,8 @@ use crate::receipt::{Echo, echo_of, receipt};
 use crate::reply::{from_answer, refused_before_running, unknown_tool};
 use crate::session::{CallFacts, Connection, Counts, Established};
 
-use passes::Arguments;
+use crate::aim::To;
+pub(crate) use passes::Arguments;
 
 pub use tools::assemble::{Assembled as OpenDesign, key_spaces, look_first, put_together};
 
@@ -117,18 +118,18 @@ mod passes {
 
     use super::Trace;
 
-    #[derive(Debug)]
-    pub(super) struct Arguments {
+    #[derive(Debug, Clone)]
+    pub(crate) struct Arguments {
         map: Map<String, Value>,
     }
 
     impl Arguments {
-        pub(super) fn new(map: Map<String, Value>) -> Self {
+        pub(crate) fn new(map: Map<String, Value>) -> Self {
             Self { map }
         }
 
         /// One pass over the arguments by `stage`, counted.
-        pub(super) fn walk<T>(
+        pub(crate) fn walk<T>(
             &mut self,
             stage: u8,
             trace: &mut Trace,
@@ -139,17 +140,17 @@ mod passes {
         }
 
         /// Take one argument out, by its name.
-        pub(super) fn take(&mut self, name: &str) -> Option<Value> {
+        pub(crate) fn take(&mut self, name: &str) -> Option<Value> {
             self.map.remove(name)
         }
 
         /// Look at one argument, by its name.
-        pub(super) fn get(&self, name: &str) -> Option<&Value> {
+        pub(crate) fn get(&self, name: &str) -> Option<&Value> {
             self.map.get(name)
         }
 
         /// Hand the arguments to the handler, which decodes them: stage 6's pass.
-        pub(super) fn hand_over(self, trace: &mut Trace) -> Map<String, Value> {
+        pub(crate) fn hand_over(self, trace: &mut Trace) -> Map<String, Value> {
             trace.argument_passes[5] += 1;
             self.map
         }
@@ -165,6 +166,8 @@ pub struct Program {
     version: &'static str,
     left_out: Vec<StepFour>,
     offered: Table,
+    /// What a call to every design of a hub is allowed, in place of `hub`'s own time: for a check alone.
+    pub(crate) hub_time: Option<Duration>,
 }
 
 impl Program {
@@ -181,7 +184,17 @@ impl Program {
             version,
             left_out: left_out.to_vec(),
             offered: Table::default(),
+            hub_time: None,
         })
+    }
+
+    /// The call path with this much time for a call to every design of a hub, in place of `hub`'s own: for the check
+    /// of what such a call answers once its time is over (interface 8, rule 5). The program runs `new`.
+    pub fn allowing_every_design(self, time: Duration) -> Self {
+        Self {
+            hub_time: Some(time),
+            ..self
+        }
     }
 
     fn keeps(&self, stage: StepFour) -> bool {
@@ -205,8 +218,8 @@ impl Program {
         self.listing.result()
     }
 
-    /// The tool list in a hub's form, with `member` on every tool (detailed design 11, choice L2): what a hub whose
-    /// members the caller may read is given, once build 8 of 8 serves a hub.
+    /// The tool list in a hub's form, with `member` on every tool (detailed design 11, choice L2): what a client is
+    /// given on a hub's address, when the host sent the hub's members with the asking.
     pub fn list_tools_on_a_hub(&self) -> ListToolsResult {
         self.listing.result_on_a_hub()
     }
@@ -227,7 +240,7 @@ impl Program {
         counts: &Counts,
     ) -> Result<CallToolResult, ErrorData> {
         let mut trace = Trace::default();
-        match self.prepare_traced(name, args, connection, counts, &mut trace) {
+        match self.prepare_traced(name, args, connection, facts, counts, &mut trace) {
             Stage::Ready(ready) => self.run_traced(design, ready, facts, &mut trace),
             Stage::Answered(answer) => answer,
         }
@@ -235,15 +248,17 @@ impl Program {
 
     /// Stages 1 to 4, which need no design: find the tool, check and clean its arguments, and refuse a write the
     /// connection does not allow. `host` runs these before it makes a design at the first write, so a write that
-    /// is refused makes nothing (detailed design 13, choice R2).
+    /// is refused makes nothing (detailed design 13, choice R2). Stage 1 asks the call's finder, among its facts,
+    /// whether the design is a hub.
     pub fn prepare(
         &self,
         name: &str,
         args: Option<Map<String, Value>>,
         connection: &Connection,
+        facts: &CallFacts,
         counts: &Counts,
     ) -> Stage {
-        self.prepare_traced(name, args, connection, counts, &mut Trace::default())
+        self.prepare_traced(name, args, connection, facts, counts, &mut Trace::default())
     }
 
     /// `prepare`, with what it did added to `trace`.
@@ -252,37 +267,69 @@ impl Program {
         name: &str,
         args: Option<Map<String, Value>>,
         connection: &Connection,
+        facts: &CallFacts,
         counts: &Counts,
         trace: &mut Trace,
     ) -> Stage {
-        let stage = self.stages_one_to_four(name, args, connection, counts, trace);
+        let args = Arguments::new(args.unwrap_or_default());
+        let (tool, to, args) = match self.stage_one(name, args, connection, facts, counts, trace) {
+            Ok(found) => found,
+            Err(answer) => return Stage::Answered(answer),
+        };
+        let call = self
+            .stages_two_to_four(tool, args, connection, counts, trace)
+            .map_err(Box::new);
         // A call refused here names no design, and the table of hints counts it with the caller's next call that
         // does, as reflow2 counts every call of a session (stage 9).
-        if matches!(stage, Stage::Answered(_)) {
+        if call.is_err() {
             counts.count_refused();
         }
-        stage
+        match call {
+            // A call aimed at a member is that member's to refuse: it is found first, and it marks its ids.
+            Err(answer) if !matches!(to, To::Member { .. }) => Stage::Answered(*answer),
+            call => Stage::Ready(Box::new(Ready { tool, to, call })),
+        }
     }
 
-    /// Stages 1 to 4, for [`Program::prepare_traced`].
-    fn stages_one_to_four(
+    /// Stage 1: the tool, and where the call runs, with what aims it taken out of its arguments. A call refused
+    /// because of where it is aimed ran nowhere, and is not counted, as in reflow2.
+    fn stage_one(
         &self,
         name: &str,
-        args: Option<Map<String, Value>>,
+        mut args: Arguments,
+        connection: &Connection,
+        facts: &CallFacts,
+        counts: &Counts,
+        trace: &mut Trace,
+    ) -> Result<(&'static Tool, To, Arguments), Answered> {
+        trace.ran(1);
+        let sent = crate::aim::take_member(name, &mut args, connection, facts)?;
+        // An unknown tool is counted as a read, as reflow2 counts it.
+        let Some(tool) = find(name) else {
+            counts.count(false);
+            counts.count_refused();
+            return Err(Err(unknown_tool(name)));
+        };
+        let to = crate::aim::where_to(sent, tool, &mut args, facts, trace)?;
+        Ok((tool, to, args))
+    }
+
+    /// Stages 2 to 4, as far as they need no design, for [`Program::prepare_traced`].
+    fn stages_two_to_four(
+        &self,
+        tool: &'static Tool,
+        mut args: Arguments,
         connection: &Connection,
         counts: &Counts,
         trace: &mut Trace,
-    ) -> Stage {
+    ) -> Result<Checked, Answered> {
         // When the call arrived: the day and the instant, read once here, so no handler reads the clock (interface
         // 7, rule 7).
         let today = graph::dates::today_utc();
         let arrived = std::time::Instant::now();
         // The connection's calls before this one, as reflow2 counts them for `loop_status`' session block.
         let (reads, writes) = counts.read();
-        let tool = match find_the_tool(name, counts, trace) {
-            Ok(tool) => tool,
-            Err(answer) => return Stage::Answered(answer),
-        };
+        counts.count(tool.access() == Access::Writes);
         // And the program serving it.
         let session = Session {
             arrived,
@@ -305,24 +352,14 @@ impl Program {
         } else {
             Transport::Session
         };
-        let mut args = Arguments::new(args.unwrap_or_default());
-        let general = match check_the_arguments(tool, &mut args, transport, trace) {
-            Ok(general) => general,
-            Err(answer) => return Stage::Answered(answer),
-        };
+        let general = check_the_arguments(tool, &mut args, transport, trace)?;
         let sanitized = if self.keeps(StepFour::Clean) {
-            match clean_the_text(tool, &mut args, trace) {
-                Ok(block) => block,
-                Err(answer) => return Stage::Answered(answer),
-            }
+            clean_the_text(tool, &mut args, trace)?
         } else {
             None
         };
-        let files = match may_it_write(tool, connection, trace) {
-            Ok(files) => files,
-            Err(answer) => return Stage::Answered(answer),
-        };
-        Stage::Ready(Box::new(Ready {
+        let files = may_it_write(tool, connection, trace)?;
+        Ok(Checked {
             tool,
             args,
             general,
@@ -333,10 +370,11 @@ impl Program {
             session,
             refused_before: counts.refused(),
             stands_alone: stands_alone(connection),
-        }))
+            carried: None,
+        })
     }
 
-    /// Stages 5 to 8, on the open design.
+    /// Stages 4 to 12, on the open design the call came to, or on the designs of the hub it is.
     pub fn run(
         &self,
         design: &OpenDesign,
@@ -346,9 +384,7 @@ impl Program {
         self.run_traced(design, ready, facts, &mut Trace::default())
     }
 
-    /// `run`, with what it did added to `trace`. Whatever the call answers, stage 9 then records it in the table of
-    /// hints held back, with the hints its reply offered: every call of a caller on a design counts, as reflow2
-    /// counts every line of a session.
+    /// `run`, with what it did added to `trace`.
     pub fn run_traced(
         &self,
         design: &OpenDesign,
@@ -356,7 +392,19 @@ impl Program {
         facts: &CallFacts,
         trace: &mut Trace,
     ) -> Result<CallToolResult, ErrorData> {
-        let ready = *ready;
+        self.run_where_aimed(design, *ready, facts, trace)
+    }
+
+    /// Stages 4 to 12 on one open design. Whatever the call answers, stage 9 then records it in the table of hints
+    /// held back, with the hints its reply offered: every call of a caller on a design counts, as reflow2 counts
+    /// every line of a session.
+    pub(crate) fn run_on(
+        &self,
+        design: &OpenDesign,
+        ready: Checked,
+        facts: &CallFacts,
+        trace: &mut Trace,
+    ) -> Answered {
         if !self.keeps(StepFour::Hints) {
             return self.run_stages(design, ready, facts, None, trace).0;
         }
@@ -383,12 +431,12 @@ impl Program {
     fn run_stages(
         &self,
         design: &OpenDesign,
-        ready: Ready,
+        ready: Checked,
         facts: &CallFacts,
         key: Option<&Caller>,
         trace: &mut Trace,
     ) -> (Result<CallToolResult, ErrorData>, Vec<String>) {
-        let Ready {
+        let Checked {
             tool,
             args,
             general,
@@ -399,6 +447,7 @@ impl Program {
             mut session,
             refused_before: _,
             stands_alone,
+            carried,
         } = ready;
         session.seat = facts.seat.clone();
         // This session's own seat, made once for the connection, as reflow2 makes one for each session; none where
@@ -431,11 +480,13 @@ impl Program {
             transport,
             session,
         };
-        let (answer, wrote) =
-            match run_the_handler(design, tool, &given, facts, general.check_only, trace) {
-                Ok(answered) => answered,
-                Err(answer) => return (answer, Vec::new()),
-            };
+        let check_only = general.check_only;
+        let carried = carried.as_deref();
+        let ran = run_the_handler(design, tool, &given, carried, facts, check_only, trace);
+        let (answer, wrote) = match ran {
+            Ok(answered) => answered,
+            Err(answer) => return (answer, Vec::new()),
+        };
         trace.records_written += records_in(&wrote);
         // The hints the reply offers, read off it as the handler built it, before any stage changes it (stage 9).
         let offers = match (&answer, key) {
@@ -506,9 +557,9 @@ fn offer_the_hints(
 /// The general arguments stage 2 takes: `echo`, `budget_chars` and `working_on` taken out, `check_only` looked at
 /// and left for the handler, which words its reply by it.
 #[derive(Debug, Clone)]
-struct General {
+pub(crate) struct General {
     echo: Echo,
-    budget_chars: Option<u64>,
+    pub(crate) budget_chars: Option<u64>,
     check_only: bool,
     /// What a write sent for `working_on`, flo2-core's own argument on every write: read by stage 12, and seen by
     /// neither stage 3 nor the handler.
@@ -516,22 +567,7 @@ struct General {
 }
 
 /// What a stage answers when the call goes no further.
-type Answered = Result<CallToolResult, ErrorData>;
-
-/// Stage 1: find the tool. An unknown tool is counted as a read, as reflow2 counts it.
-fn find_the_tool(
-    name: &str,
-    counts: &Counts,
-    trace: &mut Trace,
-) -> Result<&'static Tool, Answered> {
-    trace.ran(1);
-    let Some(tool) = find(name) else {
-        counts.count(false);
-        return Err(Err(unknown_tool(name)));
-    };
-    counts.count(tool.access() == Access::Writes);
-    Ok(tool)
-}
+pub(crate) type Answered = Result<CallToolResult, ErrorData>;
 
 /// Stage 2: check the arguments against the form the tool served, then take out the general arguments that are
 /// `callpath`'s own.
@@ -593,7 +629,7 @@ fn clean_the_text(
         return Ok(None);
     }
     args.walk(3, trace, crate::clean::clean_arguments)
-        .map_err(|words| Ok(refused_before_running(words)))
+        .map_err(|words| Ok(refused_before_running(format!("{name} refused: {words}"))))
 }
 
 /// Stage 4, its part that needs no design: may this call write? And may a tool open a file a path names?
@@ -636,6 +672,7 @@ fn run_the_handler(
     design: &OpenDesign,
     tool: &Tool,
     given: &Given<'_>,
+    carried: Option<&hub::walk::Carried>,
     facts: &CallFacts,
     check_only: bool,
     trace: &mut Trace,
@@ -646,6 +683,10 @@ fn run_the_handler(
         Handler::Writes(handler) => a_write(design, name, facts, check_only, trace, |batch| {
             handler(given, batch)
         }),
+        // A change's walk is handed what it was carried into, found before it ran (build 8, step 4).
+        Handler::ReadsCarried(handler) => Ok(a_read(design, facts, trace, |view| {
+            handler(given, view, carried)
+        })),
         // The tools of `hub` are handed the call's finder beside the view or the batch, and no other tool is
         // (interface 7, section 3; build 8, step 1).
         Handler::ReadsAcross(handler) => Ok(a_read(design, facts, trace, |view| {
@@ -886,12 +927,21 @@ pub enum Stage {
     Answered(Result<CallToolResult, ErrorData>),
 }
 
-/// A call through stages 1 to 4: its tool, and its arguments checked and cleaned.
+/// A call through stages 1 to 4, as far as they need no design: its tool, where it runs, and its arguments checked and
+/// cleaned, or why it was refused before it ran, which waits only for a member it is aimed at.
 #[derive(Debug)]
 pub struct Ready {
+    pub(crate) tool: &'static Tool,
+    pub(crate) to: To,
+    pub(crate) call: Result<Checked, Box<Answered>>,
+}
+
+/// A call checked, ready for a design: for one, or for each of a hub's in turn.
+#[derive(Debug, Clone)]
+pub(crate) struct Checked {
     tool: &'static Tool,
-    args: Arguments,
-    general: General,
+    pub(crate) args: Arguments,
+    pub(crate) general: General,
     sanitized: Option<Value>,
     files: Files,
     today: String,
@@ -901,6 +951,16 @@ pub struct Ready {
     refused_before: u64,
     /// Each call stands alone: the protocol version settled is one with no sessions.
     stands_alone: bool,
+    /// On a call through a hub, for the one tool whose walk goes on into its other designs: the walk of this design and
+    /// what it was carried into (`aim.rs`).
+    pub(crate) carried: Option<std::sync::Arc<hub::walk::Carried>>,
+}
+
+impl Checked {
+    /// When the call arrived.
+    pub(crate) fn arrived(&self) -> std::time::Instant {
+        self.session.arrived
+    }
 }
 
 /// Whether each call of the connection stands alone: the protocol version settled is 2026-07-28 or later, where the
@@ -934,7 +994,7 @@ impl Ready {
 }
 
 /// Whether the tool's entry declares this argument.
-fn declares(tool: &Tool, name: &str) -> bool {
+pub(crate) fn declares(tool: &Tool, name: &str) -> bool {
     tool.entry
         .input_schema
         .get("properties")

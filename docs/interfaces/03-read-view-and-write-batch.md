@@ -414,7 +414,7 @@ with.
 | A record's stamps: the reserved names, the times, and whether they were written here or came with an import. The two names reflow2 0.105.0 does not know, for when a record's words last changed and when it last answered, are `STAMP_WORDS` and `STAMP_ANSWERED` (added 2026-12-17, rule 9) | `graph::Stamps`, `graph::StampOrigin`, `graph::STAMP_CREATED`, `graph::STAMP_CHANGED`, `graph::STAMP_NAMES`, `graph::STAMP_WORDS`, `graph::STAMP_ANSWERED` |
 | A record's content hash | `graph::content_hash` |
 | A read counter, put around a view or a batch (section 3) | `graph::ReadCounter`, `graph::ReadCounter::new`, `graph::ReadCounter::get`, `graph::ReadCounter::total`, `graph::ReadKind`, `graph::View::with_counter`, `graph::Batch::set_counter` |
-| A stop signal, put around a view or a batch (section 3; around a batch since 2026-12-20) | `graph::StopSignal`, `graph::StopSignal::new`, `graph::StopSignal::raise`, `graph::StopSignal::is_raised`, `graph::View::with_stop`, `graph::View::is_stopped`, `graph::Batch::set_stop` |
+| A stop signal, put around a view or a batch (section 3; around a batch since 2026-12-20); and the same signal raised of itself too at a time, for one design's part of a call to every design of a hub, with whether that time stopped a reader (since 2026-12-22) | `graph::StopSignal`, `graph::StopSignal::new`, `graph::StopSignal::raise`, `graph::StopSignal::is_raised`, `graph::StopSignal::with_time`, `graph::StopSignal::time_stopped_it`, `graph::View::with_stop`, `graph::View::is_stopped`, `graph::Batch::set_stop` |
 | A stand-in reader, for tests only, behind the build switch `stand-in` (section 3): a design held in memory, given its records, links, stamps and full-text properties, told which read fails and when it is stopped, and its count of asks (added 2026-12-16) | `graph::stand_in::StandInReader`, `graph::stand_in::StandInReader::new`, `graph::stand_in::StandInReader::with_record`, `graph::stand_in::StandInReader::with_link`, `graph::stand_in::StandInReader::with_stamps`, `graph::stand_in::StandInReader::with_fulltext`, `graph::stand_in::StandInReader::failing`, `graph::stand_in::StandInReader::stopped_from_read`, `graph::stand_in::StandInReader::stop`, `graph::stand_in::StandInReader::counter` |
 | A write batch, and the writer's facts an ordinary one is opened with (interface 9) | `graph::Batch`, `graph::WriterFacts`, `graph::WriterFacts::nobody`, `graph::Established`, `graph::Batch::writer_facts` |
 | Put, change and delete a record | `graph::Batch::put_record`, `graph::Expect`, `graph::Batch::change_record`, `graph::Batch::delete_record`, `graph::WriteOutcome` |
@@ -506,6 +506,8 @@ graph::SanitizeReport::total(&self) -> usize
 graph::StopSignal::is_raised(&self) -> bool
 graph::StopSignal::new() -> Self
 graph::StopSignal::raise(&self)
+graph::StopSignal::time_stopped_it(&self) -> bool
+graph::StopSignal::with_time(&self, ends: Instant) -> Self
 graph::View::is_stopped(&self) -> bool
 graph::View::runs(&self) -> Result<Runs, GraphError>
 graph::View::with_counter(&self, counter: ReadCounter) -> View

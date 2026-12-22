@@ -771,13 +771,17 @@ pub fn not_searched<R: Reader + ?Sized>(
     Ok(out)
 }
 
-/// The sentence beside [`not_searched`] on a search of one design: how many, and what an empty answer does not say
-/// (reflow2's `not_searched_note`).
-pub fn not_searched_note(count: usize) -> String {
+/// The sentence beside [`not_searched`]: how many, and what an empty answer does not say (reflow2's
+/// `not_searched_note`). `through_a_hub` when the search was of every design of a hub, and not of one.
+pub fn not_searched_note(count: usize, through_a_hub: bool) -> String {
+    let covered = if through_a_hub {
+        "This search covered the designs in `designs_searched`, and they pin"
+    } else {
+        "This search covered THIS design only. It pins"
+    };
     format!(
-        "This search covered THIS design only. It pins {count} other design(s) it did not look in, named in \
-         `not_searched` with where each could be read and why it was not searched, so a hit missing here says nothing \
-         about them. Search each where it is held: its own store, its export imported into a scratch store, or through \
-         a hub's address with `member`."
+        "{covered} {count} other design(s) it did not look in, named in `not_searched` with where each could be read \
+         and why it was not searched, so a hit missing here says nothing about them. Search each where it is held: its \
+         own store, its export imported into a scratch store, or through a hub's address with `member`."
     )
 }

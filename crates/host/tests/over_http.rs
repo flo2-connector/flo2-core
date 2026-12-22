@@ -1712,6 +1712,149 @@ fn a_pinned_design_is_read_when_the_gateway_lists_it_and_said_not_to_have_been_w
     std::fs::remove_dir_all(dir).unwrap();
 }
 
+/// Interface 8, sections 3 and 4, over HTTP (build 8, step 3): behind the gateway, a call to a design it sent a list
+/// of members with is a hub's. Its list of tools is the hub's form; a read runs on the hub and each member the call
+/// may read, with room for two open designs and three members, and one not listed readable is named and not opened;
+/// a call aimed at a member runs there, and a write is the caller's own in it; and an import aimed at an empty member
+/// leaves the identity file beside its store naming the id it took, so the next open finds it.
+#[cfg(feature = "rocksdb")]
+#[test]
+fn a_call_on_a_hub_is_aimed_and_a_read_runs_on_each_member_the_call_may_read() {
+    let (dir, root, run_dir) = root_and_run("hub");
+    let [hub, a, b, empty, private] =
+        ["hub", "first", "second", "empty", "private"].map(|name| make(&root, name, &run_dir));
+    let hosted = Hosted::start(
+        &root,
+        &["--http", "127.0.0.1:0", "--registry-max-open", "2"],
+        &[("REFLOW2_TRUSTED_GATEWAY", "flo2.io")],
+    );
+    let port = hosted.port();
+    let (on_a, _) = Session::open(port, &format!("/g/{a}/"));
+    two_people(&on_a);
+    let (session, _) = Session::open(port, &format!("/g/{hub}/"));
+    let meta = json!({
+        "reflow2/writes_for": "who:ann",
+        "reflow2/readable_graph_ids": [hub, a, b, empty],
+        "reflow2/view_graph_ids": [a, private, b, empty],
+    });
+    // The list: a hub's when its members are sent with the asking, and the plain one when they are not.
+    let program = callpath::Program::new(callpath::VERSION).expect("the call path");
+    let forms = [program.list_tools_on_a_hub(), program.list_tools()];
+    let [on_a_hub, plain] = forms.map(|list| serde_json::to_value(list).unwrap()["tools"].clone());
+    let listed = session.ask(2, "tools/list", json!({ "_meta": meta }));
+    assert_eq!(listed["result"]["tools"], on_a_hub);
+    let listed = session.ask(3, "tools/list", json!({}));
+    assert_eq!(listed["result"]["tools"], plain);
+
+    let aimed = json!({"id": "who:ann", "member": a});
+    let one = data(&session.call_with(4, "get_node", aimed, meta.clone()));
+    assert_eq!(one["node"]["node_id"], format!("{a}:who:ann"), "{one}");
+    let every = data(&session.call_with(5, "get_node", json!({"id": "who:ann"}), meta.clone()));
+    let parts = every["by_design"].as_object().unwrap();
+    assert_eq!(
+        parts.keys().collect::<std::collections::BTreeSet<_>>(),
+        [&hub, &a, &b, &empty].into(),
+        "each was opened in turn, with room for one beside the hub: {every}"
+    );
+    assert!(
+        parts.values().all(|part| part.get("error").is_none()),
+        "{every}"
+    );
+    assert_eq!(parts[&a]["node"]["node_id"], format!("{a}:who:ann"));
+    assert_eq!(every["unreachable"], json!([private]));
+    assert_eq!(every["view"], json!([a, private, b, empty]));
+
+    let one = json!({"id": format!("{a}:req:lid"), "name": "The lid", "statement": "The lid shuts by itself."});
+    let written = data(&session.call_with(6, "add_requirement", one, meta.clone()));
+    assert_eq!(written["node_id"], format!("{a}:req:lid"), "{written}");
+    let there = on_a.call(
+        7,
+        "get_node",
+        json!({"id": "req:lid", "include_edges": true}),
+    );
+    author_row(&there, "req:lid", "who:ann");
+    let refused = refusal(&session.call_with(
+        8,
+        "add_requirement",
+        json!({"id": "req:lid", "name": "The lid", "statement": "The lid shuts.", "member": b}),
+        meta.clone(),
+    ));
+    assert!(
+        refused.contains("no Contributor 'who:ann' exists"),
+        "{refused}"
+    );
+    let refused = refusal(&session.call_with(
+        9,
+        "get_node",
+        json!({"id": "who:ann", "member": private}),
+        meta.clone(),
+    ));
+    assert!(
+        refused.contains("is not in the set of designs"),
+        "{refused}"
+    );
+
+    // A change's spread goes on into the design that refers to what it reached, and on from there, back and forth, with
+    // that one place: the design a call is aimed at is let go while its walk is carried on, and the hub is entered too.
+    let refers = |in_design: &str, id: &str, to: &str, record: &str| {
+        json!({
+            "nodes": [
+                {"node_type": "Requirement", "id": id, "props": {"name": id, "statement": format!("What {id} asks.")}},
+                {"node_type": "Resource", "id": format!("xref:{to}:{record}"), "props": {
+                    "name": record, "resource_type": "design-node-reference", "design_graph_id": to,
+                    "design_node_id": record}},
+            ],
+            "member": in_design,
+        })
+    };
+    let nobody =
+        json!({"reflow2/readable_graph_ids": [hub, a, b], "reflow2/view_graph_ids": [a, b]});
+    for (n, (at, id, to, record)) in [
+        (&b, "req:rim", &a, "req:lid"),
+        (&hub, "req:ring", &b, "req:rim"),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let made = refers(at, id, to, record);
+        let link = json!({"edge_type": "DEPENDS_ON", "from_id": id, "to_id": format!("xref:{to}:{record}"), "member": at});
+        data(&session.call_with(20 + 2 * n as u64, "create_nodes", made, nobody.clone()));
+        data(&session.call_with(21 + 2 * n as u64, "create_edge", link, nobody.clone()));
+    }
+    let change = json!({"seed_ids": [format!("{a}:req:lid")]});
+    let spread = data(&session.call_with(24, "propagate_from", change, meta.clone()));
+    let rows = spread["across_designs"].as_array().unwrap();
+    let entered: Vec<&Value> = rows.iter().map(|row| &row["design"]).collect();
+    assert_eq!(entered, [&json!(b), &json!(hub)], "{spread}");
+    assert_eq!(
+        rows[1]["radius"]["direct_ring"][0]["node_id"],
+        format!("{hub}:req:ring"),
+        "{spread}"
+    );
+
+    // Nobody is named on the import, as when a person's own design is brought in before anyone is recorded in it.
+    let new = "abcdabcdabcdabcd";
+    let mut nobody = meta.clone();
+    nobody.as_object_mut().unwrap().remove("reflow2/writes_for");
+    let document = json!({"graph_id": new, "nodes": [{"node_type": "Requirement", "node_id": "req:moved",
+        "properties": {"name": "Moved", "statement": "Imported under another id."}}]});
+    let imported = data(&session.call_with(
+        10,
+        "import_graph",
+        json!({"document": document, "member": empty}),
+        nobody,
+    ));
+    assert_eq!(imported["adopted_identity"], new, "{imported}");
+    let file =
+        std::fs::read_to_string(root.join("empty").join(".reflow2").join("graph.id.json")).unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(&file).unwrap()["graph_id"],
+        new
+    );
+    drop(hosted);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
 /// Interface 12, section 4, with no gateway named: a call can read and propose, and its own word credits the write;
 /// signing or settling is refused in reflow2's words, with nothing written. The opening says so.
 #[cfg(feature = "rocksdb")]

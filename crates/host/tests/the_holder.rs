@@ -909,11 +909,16 @@ fn a_start_and_a_call_through_the_holder_are_timed() {
     for n in 0..200 {
         let sent = Instant::now();
         let args = json!({"id": format!("req:r{:04}", (n * 7) % 1000)});
-        let ready =
-            match program.prepare("get_node", args.as_object().cloned(), &connection, &counts) {
-                callpath::Stage::Ready(ready) => ready,
-                callpath::Stage::Answered(_) => panic!("get_node was answered before it ran"),
-            };
+        let ready = match program.prepare(
+            "get_node",
+            args.as_object().cloned(),
+            &connection,
+            &facts,
+            &counts,
+        ) {
+            callpath::Stage::Ready(ready) => ready,
+            callpath::Stage::Answered(_) => panic!("get_node was answered before it ran"),
+        };
         let answered = program.run(&design, ready, &facts).unwrap();
         assert_ne!(answered.is_error, Some(true));
         direct.push(sent.elapsed().as_secs_f64() * 1000.0);

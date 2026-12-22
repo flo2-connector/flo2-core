@@ -139,6 +139,11 @@ pub enum Handler {
     Reads(fn(&Given<'_>, &graph::View) -> Answer),
     /// A tool that writes.
     Writes(fn(&Given<'_>, &mut graph::Batch) -> Answer),
+    /// `propagate_from`, a tool of `checks` that reads: on a call through a hub's address it is handed, beside the view,
+    /// the walk of its design and what that was carried into in the hub's others, and nothing by which to reach one
+    /// (interface 8, section 3; detailed design 9, "Carrying a change's spread into other members"). `callpath` makes
+    /// it, with [`crate::on_checks::propagate::set_out`] and `hub::walk`; `None` on any other call.
+    ReadsCarried(fn(&Given<'_>, &graph::View, Option<&hub::walk::Carried>) -> Answer),
     /// A tool of `hub` that reads, handed the finder.
     ReadsAcross(fn(&Given<'_>, &graph::View, OtherDesigns<'_>) -> Answer),
     /// A tool of `hub` that writes, in this design alone, handed the finder.
@@ -271,7 +276,7 @@ pub fn served() -> &'static [Tool] {
             ),
             (
                 "propagate_from",
-                Handler::Reads(crate::on_checks::propagate::propagate_from),
+                Handler::ReadsCarried(crate::on_checks::propagate::propagate_from),
             ),
             (
                 "detect_gaps",
@@ -569,7 +574,9 @@ mod tests {
         assert_eq!(names.len(), 74);
         for tool in served() {
             let handler_access = match tool.handler {
-                Handler::Reads(_) | Handler::ReadsAcross(_) => Access::Reads,
+                Handler::Reads(_) | Handler::ReadsCarried(_) | Handler::ReadsAcross(_) => {
+                    Access::Reads
+                }
                 Handler::Writes(_) | Handler::WritesAcross(_) | Handler::Imports(_) => {
                     Access::Writes
                 }

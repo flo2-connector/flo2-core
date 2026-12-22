@@ -201,13 +201,6 @@ impl Hold {
     }
 }
 
-/// A design found for a call through its finder is held as any request holds one (interface 8, rule 7).
-impl hub::finder::Held<OpenDesign> for Hold {
-    fn design(&self) -> &OpenDesign {
-        &self.opened().design
-    }
-}
-
 fn ms_since(epoch: Instant) -> u64 {
     u64::try_from(epoch.elapsed().as_millis()).unwrap_or(u64::MAX)
 }

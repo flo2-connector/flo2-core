@@ -156,10 +156,10 @@ fn ask(open: &Assembled, args: &Value) -> Result<Value, String> {
     let budget_chars = args.remove("budget_chars").and_then(|v| v.as_u64());
     let identity = open.design().identity();
     let given = given(open, &identity, args, budget_chars);
-    let Handler::Reads(handler) = find(TOOL).unwrap().handler else {
+    let Handler::ReadsCarried(handler) = find(TOOL).unwrap().handler else {
         panic!("propagate_from reads");
     };
-    match handler(&given, &open.design().view()) {
+    match handler(&given, &open.design().view(), None) {
         Answer::Reply(Reply::Data(map)) => Ok(Value::Object(map)),
         Answer::Refusal(w)
         | Answer::BadArguments(w)

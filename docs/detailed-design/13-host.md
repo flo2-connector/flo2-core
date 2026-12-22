@@ -447,7 +447,7 @@ for the gateway's line in the opening):
 |---|---|---|
 | A call's time is not bounded | `--call-time`, 300 seconds unless set; at its end the stop signal is raised, and a write not committed writes nothing | choice R5; the refusal is `callpath`'s own (interface 9, rule 7), and its words add the time among the causes |
 | A caller is also established by a signed token (`--http-oidc-issuer`), and the opening has a line for it | only the trusted gateway, or nobody | signed tokens are not checked (interface 12, decided on 2026-12-02). The refusals for a program with no gateway name the token's flag, as reflow2's words do, since they are a tool's answer |
-| The finder is asked by a hub's tools, and every call to the hub reads the readable list | the same rules and words, handed to a hub's tools since 2026-12-22 (build 8, step 1), and asked by two of the four, `external_dependency` and `upstream_status`, since step 2 | the rest of what asks it, a call aimed at a member and a change's spread, comes with the later steps of build 8 of 8 (interface 8) |
+| The finder is asked by a hub's tools, and every call to the hub reads the readable list | the same rules and words, handed to a hub's tools since 2026-12-22 (build 8, step 1), asked by two of the four, `external_dependency` and `upstream_status`, since step 2, and by a call aimed at a member or at every design since step 3 | the rest of what asks it, a change's spread, comes with a later step of build 8 of 8 (interface 8) |
 
 **The finder, as built** (build 8 of 8, step 1, on 2026-12-22; `crates/host/src/session.rs`, `designs.rs`,
 `door.rs`, `local.rs`, `main.rs`, with the shape in `crates/hub/src/finder.rs`):
@@ -457,6 +457,15 @@ for the gateway's line in the opening):
   table as any request (`designs.rs`, `Hold`). The door makes one for each call and puts it among the call's facts
   (`CallFacts::with_finder`). The members are named once each, as reflow2 names them, and a call that carried no
   member list is told apart from a hub whose list is empty.
+- **A hub's address** (build 8, step 3, the same day). A client that asks for the tools is given the hub's form of
+  the list when the gateway sent a hub's members with the asking (`session.rs`, `is_a_hub`; `door.rs`,
+  `list_tools`), which it reads from the metadata alone: no design is opened for it. A call that carried such a list
+  where no hub is served, with no gateway named or on a person's own machine, is told why, in reflow2's words, which
+  are put among its facts (`CallFacts::hub_not_served`).
+- **A member's identity file follows its record.** What the finder gives remembers the design's id when it was
+  found, and `callpath` says when a call has run on it (`Held::follow_the_record`): an import into an empty member
+  writes the id it took beside its store, as the door does for the design a call came to (`designs.rs`,
+  `follow_the_record`).
 - **The wait.** Opening is asynchronous, and a call runs on a thread of the blocking pool, so the finder waits there
   for the runtime to open the design. It waits no longer than the clock the asker gives it, and looks every 25
   milliseconds whether the call's stop signal is raised, so a call past its time, cancelled, or met by a stop of the
@@ -466,7 +475,8 @@ for the gateway's line in the opening):
   given room for two for each call at once, and never fewer than 512 (`door.rs`, `blocking_threads`). A thread is
   made only when it is needed.
 - **On a person's own machine** the finder is the empty one (`hub::finder::Alone`), whatever the caller lists: made
-  with the call's facts, and told which design the call came to once that design is made or open (`local.rs`).
+  with the call's facts, and told which design the call came to once that design is made or open (`local.rs`),
+  before the call's arguments are looked at when it is open already, for `member` may name it.
 
 **As built** (build 7 of 8, step 5, on 2026-12-21; `crates/kinds/src/decision/acknowledge.rs`, with the rules of
 step 4 in `typed_links/signature.rs` and `common/owners_word.rs`, and the writer's facts
@@ -1321,6 +1331,12 @@ Not carried, each a way of running or a flag that the three ways do not need:
     section 9, names them), and of `door.rs`, the threads there are room for; of `opening.rs`, the
     caller's line in reflow2's words and order; and of `kinds`, a proposal written and nothing signed or settled
     where nothing establishes the caller.
+- **A hub's address** (built on 2026-12-22, build 8, step 3), in `crates/host/tests/over_http.rs`,
+  `a_call_on_a_hub_is_aimed_and_a_read_runs_on_each_member_the_call_may_read`: the list of tools a client is given
+  with a hub's members sent and without; a read of every design with room for two open and three members; a write in
+  a member; a member the call did not list refused; and an import into a member, whose identity file names the id it
+  took. The comparison with reflow2 0.105.0, through the call path, is `crates/host/tests/reflow2_hub.rs`
+  ([interface 8](../interfaces/08-find-a-design-by-its-id.md), section 9).
 - **An acknowledgement served for others** (built on 2026-12-21, build 7, step 5): 31 calls reflow2 0.105.0 was
   captured answering over HTTP, behind a stand-in for the trusted gateway and with no gateway named, on two made-up
   designs, each sent with the `_meta` the gateway sends

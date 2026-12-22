@@ -1137,10 +1137,19 @@ impl rmcp::ServerHandler for OnADesign {
 
     async fn list_tools(
         &self,
-        _request: Option<PaginatedRequestParams>,
-        _context: RequestContext<RoleServer>,
+        request: Option<PaginatedRequestParams>,
+        context: RequestContext<RoleServer>,
     ) -> Result<ListToolsResult, ErrorData> {
-        Ok(self.program.list_tools())
+        // The hub's form when the gateway sent a hub's members with the asking, as it does with each call to a hub
+        // (interface 10, rule 3); no design is read to answer.
+        let meta = request
+            .and_then(|r| r.meta)
+            .map_or_else(|| context.meta.0.0.clone(), |m| m.0.0);
+        Ok(if crate::session::is_a_hub(&self.caller, Some(&meta)) {
+            self.program.list_tools_on_a_hub()
+        } else {
+            self.program.list_tools()
+        })
     }
 
     async fn call_tool(
@@ -1217,7 +1226,7 @@ impl rmcp::ServerHandler for OnADesign {
             let _room = room;
             #[cfg(debug_assertions)]
             held_longer_for_a_test(&name, &hold, &raised);
-            let ready = match program.prepare(&name, args, &connection, &counts) {
+            let ready = match program.prepare(&name, args, &connection, &facts, &counts) {
                 Stage::Ready(ready) => ready,
                 Stage::Answered(answer) => return answer,
             };

@@ -11,6 +11,7 @@ use std::collections::{BTreeMap, VecDeque};
 use std::fmt;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::time::Instant;
 
 use store::{Direction, KeyRange, StoreView};
 
@@ -131,6 +132,15 @@ impl fmt::Debug for ReadCounter {
 #[derive(Clone, Default)]
 pub struct StopSignal {
     raised: Arc<AtomicBool>,
+    /// The time at which it is raised of itself, for a signal made with one.
+    time: Option<Arc<Time>>,
+}
+
+/// The time of a signal that is raised of itself.
+struct Time {
+    ends: Instant,
+    /// Whether a reader asked after it had passed, and so was stopped by it.
+    stopped: AtomicBool,
 }
 
 impl StopSignal {
@@ -146,7 +156,39 @@ impl StopSignal {
 
     /// Whether it is raised.
     pub fn is_raised(&self) -> bool {
-        self.raised.load(Ordering::Relaxed)
+        if self.raised.load(Ordering::Relaxed) {
+            return true;
+        }
+        let Some(time) = &self.time else {
+            return false;
+        };
+        let passed = Instant::now() >= time.ends;
+        if passed {
+            time.stopped.store(true, Ordering::Relaxed);
+        }
+        passed
+    }
+
+    /// The same signal, raised of itself too once `ends` has passed: for one part of a call that has a time of its
+    /// own. Raising either raises both; the time is this one's alone.
+    pub fn with_time(&self, ends: Instant) -> Self {
+        StopSignal {
+            raised: Arc::clone(&self.raised),
+            time: Some(Arc::new(Time {
+                ends,
+                stopped: AtomicBool::new(false),
+            })),
+        }
+    }
+
+    /// Whether its time, and nothing raising it, stopped a reader: one asked it after the time had passed. What was
+    /// read to its end before that, or without asking again, was not stopped.
+    pub fn time_stopped_it(&self) -> bool {
+        !self.raised.load(Ordering::Relaxed)
+            && self
+                .time
+                .as_ref()
+                .is_some_and(|time| time.stopped.load(Ordering::Relaxed))
     }
 }
 

@@ -264,6 +264,7 @@ fn run(
         name,
         args(a),
         &connection(),
+        facts,
         &Counts::default(),
         &mut trace,
     ) {

@@ -13,7 +13,7 @@
 //! (`not_searched`, from `hub`; interface 8, rule 9; build 8, step 2). reflow2 searched a local design's pins from
 //! their export files (`service/tracked.rs`); that is not carried (decided 2026-12-02; interface 8, section 8;
 //! detailed design 12, section 7), and searching a hub's members is `callpath`'s and `hub`'s (interface 15, rule 7),
-//! with a later step of build 8 of 8.
+//! since build 8, step 3: this handler answers for each design, and `hub` puts the hits in one list.
 
 use serde_json::{Map, Value, json};
 
@@ -110,7 +110,7 @@ pub(crate) fn search_design(given: &Given<'_>, view: &graph::View) -> Answer {
     if !pinned.is_empty() {
         reply.insert(
             "not_searched_note".into(),
-            json!(hub::pins::not_searched_note(pinned.len())),
+            json!(hub::pins::not_searched_note(pinned.len(), false)),
         );
         reply.insert("not_searched".into(), json!(pinned));
     }
