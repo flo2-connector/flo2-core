@@ -13,7 +13,8 @@
 //!   undone;
 //! - two sources of one statement are both kept, and an acceptance names who gave it.
 //!
-//! The third rule of the template, that a record a reader may not see comes back from no tool, is `a_marked_record.rs`.
+//! The third rule of the template, that a record a reader may not see comes back from no tool, is `a_marked_record.rs`;
+//! the fourth, that the key reads are answered the same after a restore, is `the_key_reads.rs`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -75,7 +76,7 @@ fn each_principle_has_its_check_and_every_test_the_table_names_is_there() {
         .expect("the section");
     let section = section.split("\n## ").next().unwrap();
     let (principles, template) = section
-        .split_once("\n**Three rules of the knowledge graph template")
+        .split_once("\n**Four rules of the knowledge graph template")
         .unwrap();
     // The tests a line names, each as `<file>::<test>`.
     let tests = |line: &str| -> Vec<(String, String)> {
@@ -116,7 +117,7 @@ fn each_principle_has_its_check_and_every_test_the_table_names_is_there() {
         );
     }
     let of_the_template = tests(template);
-    assert_eq!(of_the_template.len(), 3, "{of_the_template:?}");
+    assert_eq!(of_the_template.len(), 4, "{of_the_template:?}");
     let mut missing = Vec::new();
     for (file, test) in tests(principles).into_iter().chain(of_the_template) {
         let source = std::fs::read_to_string(root.join(&file)).unwrap_or_default();

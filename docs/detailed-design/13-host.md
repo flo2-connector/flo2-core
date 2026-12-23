@@ -937,6 +937,25 @@ their result file, their order and their words:
   the design's folder new, and serving it with flo2-core. A set made by reflow2 is restored by reflow2. What moves a
   design between the two is an export and an import. The text index is not in a copy, as in reflow2, and is built
   again at the copy's first open.
+- **Whether a restored design answers as it did** is asked with the key reads (build 8, step 9; [the
+  checks](../checks.md), section 6), the questions a design must always answer, by the script beside their list. No
+  tool and no flag was added for it. It needs `python3` and the program:
+  1. Before the copy, ask the design where it is served and keep its answers:
+     `python3 -I tools/key-reads/key_reads.py ask http://127.0.0.1:PORT/g/ID/ --to before.json`. The file holds the
+     design's words, as a backup does, and only its owner may read it.
+  2. Make the copy, and restore it into a new folder as above, not where it lies among the copies: opening a store
+     builds its text index beside it.
+  3. Compare: `python3 -I tools/key-reads/key_reads.py compare before.json AFTER --carried copy`, where AFTER is the
+     restored design's address on a program that serves it, or the folder `.reflow2/graph` it was put in, which the
+     program then opens as on a person's own machine (`--program` says where the program is).
+
+  It says apart whether the data is whole, whether what came in is valid and whether the answers agree, and ends with
+  0 when all three are so, 1 when one is not and 2 when it could not ask. It prints counts, content hashes and the names
+  of reads and of fields, and nothing a design says, so it can be run on real designs. A design written to between the
+  first step and the copy holds more than it was asked about, and the script says where: ask when nobody writes, or
+  hold the content hash of the copy against the one in the answers. Two things are rightly otherwise after a restore,
+  and `reads.json` names them: a search's scores, and so the order of its hits, since the text index is built again
+  ([interface 15](../interfaces/15-text-search.md), section 8), and what the program says of its own calls and clock.
 - **An open design** is held for its copy, so it is not closed under it. Reads go on. A commit on it waits until its
   copy has ended, as in reflow2, and its call is then answered. On the same mount as the designs a copy links the
   store's tables and copies only what is small, so the wait is short. On another mount, two mounts of one disk in a
@@ -1522,6 +1541,16 @@ Not carried, each a way of running or a flag that the three ways do not need:
     a program serving for reading only; a folder of designs that cannot be read; the refused folders, links and
     climbing paths among them; the stamp; and of `designs.rs`: an open that waits for a copy, the limit with a copy
     counted, and a copy that is not a use.
+- **A copy answers as the design did** (built on 2026-12-23, build 8, step 9; `crates/host/tests/the_key_reads.rs`,
+  with the script of section 3): a made-up design with a record of every type and a link of every type is served
+  behind the gateway and written to, one commit at a time, and asked the key reads after each write. It is copied on
+  SIGUSR1 while that goes on, the program is stopped, and the copy is restored into a new folder and served: it gives
+  the answers the design gave at the commit the copy holds, and the design itself, started again, those it gave last
+  (`a_copy_made_while_writes_go_on_answers_as_the_design_did_and_so_does_the_design_started_again`). On a person's own
+  machine: `a_store_served_by_a_second_start_answers_as_it_did` and
+  `a_design_exported_and_imported_answers_as_it_did_but_for_what_the_file_does_not_hold`. A record, a link, a time or
+  a sentence lost on the way is said, and nothing the design holds is printed
+  (`what_is_lost_on_the_way_is_said_and_what_a_design_says_is_not`).
 - **100 callers at once,** across designs, within the limits; the run sets R5's numbers.
 
 ## 9. Changes this asks of interface documents

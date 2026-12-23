@@ -46,7 +46,7 @@ one of the others.
 
 ## What was compared, and what was found
 
-reflow2 0.105.0's answers to 7,718 calls are kept in the repository: every one of the 74 tools, on made-up designs,
+reflow2 0.105.0's answers to 7,832 calls are kept in the repository: every one of the 74 tools, on made-up designs,
 and among them the calls reflow2's own server tests make. On every change they are made again on the program, over
 its input and output, and hosted over HTTP behind a stand-in for the gateway, where reflow2 was asked again hosted
 too ([the checks](checks.md), section 6). Each answer must be reflow2's, but for what is on this list.

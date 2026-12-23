@@ -6,6 +6,7 @@ use std::io::{BufRead as _, BufReader, Read as _, Write as _};
 use std::net::TcpStream;
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
+use std::sync::Mutex;
 use std::sync::mpsc::{Receiver, channel};
 use std::time::{Duration, Instant};
 
@@ -16,6 +17,9 @@ pub const LIMIT: Duration = Duration::from_secs(60);
 
 /// The version of the protocol the gateway speaks.
 const VERSION: &str = "2025-06-18";
+
+/// What the hosted program says before the port it listens at.
+const LISTENING: &str = "serving over HTTP at http://127.0.0.1:";
 
 /// The gateway the hosted program trusts.
 pub const GATEWAY: &str = "flo2.io";
@@ -193,20 +197,28 @@ pub fn make(root: &Path, name: &str, document: &Value) {
 
 /// The program serving every design under a folder over HTTP, behind the gateway it trusts.
 pub struct Hosted {
-    _child: Ended,
+    child: Ended,
     port: u16,
+    /// What it prints after the line that says where it listens, line by line.
+    heard: Mutex<Receiver<String>>,
 }
 
 impl Hosted {
     /// Start it on the designs under `root`, trusting `gateway`, or none.
     pub fn start(root: &Path, gateway: Option<&str>) -> Self {
+        Self::start_with(root, gateway, |_| {})
+    }
+
+    /// Start it as [`Hosted::start`] does, with what `more` puts on its command line and among its settings.
+    pub fn start_with(root: &Path, gateway: Option<&str>, more: impl FnOnce(&mut Command)) -> Self {
         let mut command = program(root);
         if let Some(gateway) = gateway {
             command.env("REFLOW2_TRUSTED_GATEWAY", gateway);
         }
+        command.args(["--http", "127.0.0.1:0", "--registry-root"]);
+        command.arg(root);
+        more(&mut command);
         let mut child = command
-            .args(["--http", "127.0.0.1:0", "--registry-root"])
-            .arg(root)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
@@ -218,20 +230,62 @@ impl Hosted {
         // Read to its end, so that a full pipe never holds the program up.
         std::thread::spawn(move || {
             for line in said.lines().map_while(Result::ok) {
-                let after = line.split_once("serving over HTTP at http://127.0.0.1:");
-                if let Some(port) = after.and_then(|(_, rest)| rest.split('/').next()?.parse().ok())
-                {
-                    let _ = send.send(port);
-                }
+                let _ = send.send(line);
             }
         });
-        let port = heard
-            .recv_timeout(LIMIT)
-            .expect("the line that says where it listens");
-        Self {
-            _child: child,
-            port,
+        let mut hosted = Self {
+            child,
+            port: 0,
+            heard: Mutex::new(heard),
+        };
+        let line = hosted.wait_for(|line| line.contains(LISTENING));
+        let (_, rest) = line.split_once(LISTENING).unwrap();
+        hosted.port = rest.split('/').next().unwrap().parse().expect("its port");
+        hosted
+    }
+
+    /// Wait for a line it prints that `matches`.
+    pub fn wait_for(&self, matches: impl Fn(&str) -> bool) -> String {
+        let end = Instant::now() + LIMIT;
+        loop {
+            let left = end.saturating_duration_since(Instant::now());
+            let line = self.heard.lock().unwrap().recv_timeout(left);
+            let line =
+                line.unwrap_or_else(|e| panic!("the line was not printed in {LIMIT:?}: {e}"));
+            if matches(&line) {
+                return line;
+            }
         }
+    }
+
+    /// Whether it has printed, since it was last asked, a line that `matches`.
+    pub fn has_said(&self, matches: impl Fn(&str) -> bool) -> bool {
+        self.heard
+            .lock()
+            .unwrap()
+            .try_iter()
+            .any(|line| matches(&line))
+    }
+
+    /// Send it `signal`, as a supervisor or a person at the terminal does.
+    #[cfg(unix)]
+    pub fn signal(&self, signal: rustix::process::Signal) {
+        let pid = i32::try_from(self.child.0.id()).unwrap();
+        let pid = rustix::process::Pid::from_raw(pid).expect("a running program has a number");
+        rustix::process::kill_process(pid, signal).expect("the signal is sent");
+    }
+
+    /// Stop it, as a supervisor does, and wait for it to end.
+    #[cfg(unix)]
+    pub fn stop(mut self) {
+        self.signal(rustix::process::Signal::TERM);
+        let status = self.child.wait();
+        assert!(status.success(), "the program ended with {status}");
+    }
+
+    /// The address of a design on it.
+    pub fn address(&self, design: &str) -> String {
+        format!("http://127.0.0.1:{}/g/{design}/", self.port)
     }
 
     /// A session at a design's address.

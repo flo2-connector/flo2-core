@@ -103,6 +103,12 @@ The file is reflow2 0.105.0's export file, unchanged: one JSON document. flo2-co
    without are each byte for byte what they were before the times were kept, because the file made with `stamps`
    is the one handed to reflow2 0.105.0, and section 7 says what reflow2 does with the two names. The argument
    given without `stamps` carries nothing more.
+   **What a file with no times does not carry, seen on the key reads (2026-12-23; [the checks](../checks.md),
+   section 6).** Imported somewhere else, a design exported with both arguments answers as it did. Exported without
+   them it holds every record and link, and three things are gone with the times: when each record was made and
+   changed; the order of the open increments, and what moved each last; and what stands unanswered after words
+   changed. So an export made to move or to keep a design takes both arguments. The design's name is in neither file:
+   the new folder gives it one.
 5. **It is read from one view.** An export is as of one commit, whatever is written while it runs, and it makes
    no writer wait.
 6. **It says what it left out.** reflow2 leaves out an artifact's checksum when it equals the one its accepting

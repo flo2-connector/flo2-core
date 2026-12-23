@@ -713,6 +713,13 @@ impl AsHere {
 
     /// What is said of a record's or a link's place in a line of reasoning, and what a write refuted.
     fn records(&mut self, tool: &str, reply: &mut Value) {
+        // The list of a type's records says the same of each as the read of one.
+        for row in rows_mut(reply, "items").filter(|_| tool == "scan_nodes") {
+            let read = READINGS.iter().filter(|name| remove(row, name)).count();
+            if remove(row, "reason_to_exist") || read > 0 {
+                self.met("a line of reasoning is not read");
+            }
+        }
         if let Some(node) = reply.get_mut("node") {
             let mut read = false;
             for name in READINGS {
@@ -1085,6 +1092,11 @@ impl AsHere {
         if a.pointer("/node/reasoning_note").is_some() && b["node"].is_object() {
             b["node"]["reasoning_note"] = a["node"]["reasoning_note"].clone();
         }
+        for (ours, theirs) in rows_mut(&mut a.clone(), "items").zip(rows_mut(&mut b, "items")) {
+            if tool == "scan_nodes" && ours.get("reasoning_note").is_some() {
+                theirs["reasoning_note"] = ours["reasoning_note"].clone();
+            }
+        }
         self.said_once(&mut a, &mut b, (&mut a_notes, &mut b_notes), cut, so_far);
         match tool {
             "loop_status" if b["session"].is_object() => self.met("the session's own counts"),
@@ -1157,7 +1169,8 @@ impl AsHere {
                 "",
             );
         }
-        if !found.is_empty() && held && tool != "describe_schema" && shape(&a) == shape(&b) {
+        let cut = tool != "describe_schema" && [&a, &b].iter().any(|reply| is_cut(reply));
+        if !found.is_empty() && cut && shape(&a) == shape(&b) {
             self.met("cut to another size");
             return Vec::new();
         }
@@ -1522,6 +1535,12 @@ fn but_for_reasoning(reply: &mut Value) {
             !line.contains("open gap(s)") && !line.contains("await an owner's word")
         });
     }
+}
+
+/// Whether a reply was shortened to fit a size. `detect_gaps` says its size of every answer, a whole one too.
+fn is_cut(reply: &Value) -> bool {
+    let budget = &reply["budget"];
+    budget.is_object() && !(budget["detail"] == "full" && budget["listed"] == budget["of"])
 }
 
 /// What a reply held to a size keeps whatever its size: its counts and its lists' lengths, but for the lines on what
